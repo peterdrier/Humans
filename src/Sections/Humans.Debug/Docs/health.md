@@ -16,10 +16,7 @@ It is also where a legacy-to-new data copy is run: every section's registered da
 shows its pending rows here, an admin applies it, and an anonymous endpoint lets another
 deployment's tooling see when each copy is done.
 
-A second, unrelated job shares the roof: the design reference. Every colour token, control and
-typographic style; a catalogue of every reusable widget rendered against sample data; the date
-formatters side by side in two cultures; and every resource set's translation coverage. The
-admin dashboard also borrows one card from here: how the member base overlaps across profile,
+The admin dashboard also borrows one card from here: how the member base overlaps across profile,
 ticket, shift and marketing opt-in. A row-by-row view of the user cache rounds it out.
 
 ## 2. The shapes
@@ -33,7 +30,6 @@ ticket, shift and marketing opt-in. A row-by-row view of the user cache rounds i
 | "What does the database server look like?" | operator, reading; deployment tooling, anonymous | `DebugController.Database`; `DebugController.DbVersion` (JSON, migration names and counts) |
 | "What was the app composed from?" | operator, reading | `DebugController.Sections`, the DI-published catalog rendered as-is |
 | "Which legacy copies are still pending, and run one" | operator reading, admin acting; other deployments, anonymous | `DataMigrationsController.Index` / `Apply` over `DataMigrationService`; `/api/data-migrations` (`Section.WriteStatusAsync`) |
-| "What does the design system contain?" | designer, developer | `ColorPaletteController.Index` (anonymous), `WidgetGalleryController.Index`, `DebugController.FormatGallery`, `DebugController.Translations` |
 | "What does the user cache hold, row by row?" | operator, reading | `UsersDebugController.Index` |
 | "How does the member base overlap?" | the admin dashboard, through a chrome slot | `UserSetMembershipCardViewComponent` over `UserSetMembershipCalculator` |
 
@@ -42,8 +38,7 @@ Vocabulary: none crosses the boundary. Every type here is `internal` except `Sec
 ## 3. Structure
 
 - **Controllers by audience**, all `internal sealed`, routed by Shell's feature provider:
-  `DebugController` (diagnostics and the two reflection galleries), `DataMigrationsController`,
-  `UsersDebugController`, `WidgetGalleryController` and `ColorPaletteController`.
+  `DebugController`, `DataMigrationsController` and `UsersDebugController`.
 - **View models per page**, built in the controller from Base singletons' snapshots. No service
   layer for the read-outs: there is no rule to enforce, only projection.
 - **One service, `DataMigrationService`**, because applying a migration is a sequence (find by
@@ -59,16 +54,8 @@ Vocabulary: none crosses the boundary. Every type here is `internal` except `Sec
 
 ## 4. Invariants
 
-- **Board and Admin read; only Admin acts.** Every controller but the colour palette carries a
-  class-level Board-or-Admin policy (`DebugController.cs#DebugController`,
-  `DataMigrationsController.cs#DataMigrationsController`,
-  `UsersDebugController.cs#UsersDebugController`,
-  `WidgetGalleryController.cs#WidgetGalleryController`, `LogsTool.cs#LogsTool`) and every POST
-  adds Admin-only (`DebugController.ResetDbStats`, `DebugController.ResetCacheStats`,
-  `DataMigrationsController.Apply`, `WidgetGalleryController.ApproveTableDemoRow`).
-- **Anonymous surfaces return no row data**: `DebugController.DbVersion` returns migration names
-  and counts, `Section.WriteStatusAsync` returns keys, pending counts and done flags, and
-  `ColorPaletteController.Index` renders static markup.
+- **Board and Admin read. Only Admin acts.** Debug controllers and `LogsTool` require Board or Admin. Stats resets and migration actions require Admin.
+- **Anonymous status endpoints.** `DebugController.DbVersion` and `Section.WriteStatusAsync` return migration status without row data.
 - **Sensitive configuration values never render in full**: at most the first four characters,
   and values of four characters or fewer are fully masked (`DebugController.Configuration`).
 - **Buffer reads are clamped**: `count` to 1..1000 on `DebugController.Logs` and
@@ -78,11 +65,8 @@ Vocabulary: none crosses the boundary. Every type here is `internal` except `Sec
   writes and audits nothing (`DataMigrationService.ApplyAsync`). A retired handover is gone from
   the screen and the endpoint (`DataMigrationService.All`).
 - **The only domain write reachable from here is a data migration's Apply.** Every other POST
-  changes in-memory state only (`DebugController.ResetDbStats`, `DebugController.ResetCacheStats`,
-  `WidgetGalleryController.ApproveTableDemoRow`).
-- **The only localizer the section binds is the shared set**, read as data by the translations
-  page; every string here is English operator copy
-  (`DebugArchitectureTests.Localizers_BindOnlySharedResource`).
+  changes in-memory state only (`DebugController.ResetDbStats`, `DebugController.ResetCacheStats`).
+- **Localizers.** `DebugArchitectureTests` checks that operator pages bind no resource set.
 - **The all-users grid clamps page size to 10..200**, and a page past the end is empty, never a
   wrap (`UsersDebugController.Index`).
 - **The dashboard card renders nothing when there are no users**
@@ -99,25 +83,18 @@ None.
 - **No caching decorator.** The sources are already in-memory singletons.
 - **No persistence for any tally.** Since-deploy is the accepted window for a debug aid
   (client-stats.md, http-errors.md).
-- **No resx.** Operator pages are exempt from localization, and the translations page reads
-  every set as data.
+- **No resx.** Operator pages are exempt from localization.
 - **No `Humans.Debug.Contracts` project.** Nothing outside the section names a Debug type; what
   Debug contributes goes through Base seams.
 - **No `/Debug/Admin/*` split.** The section has no member pages, so the `/<Section>/Admin/*`
   convention has nothing to disambiguate.
-- **No section named for the widget gallery.** Each section's own gallery cards arrive through
-  the `ChromeSlots.WidgetGallery` slot, so the page holds no per-section state.
 
 ## Load-bearing weirdness
 
-- **`ColorPaletteController` is `[AllowAnonymous]`** on purpose: a static design reference,
-  reachable without a session, linked from the admin sidebar's Debug group.
 - **`DbVersion` and `/api/data-migrations` are anonymous** because deployment tooling and other
   deployments poll them; they publish counts, never rows.
 - **`DataMigrationService` is scoped, not singleton**: each migration's delegates resolve the
   owning section's services from the request scope, so the copy stays inside its owner.
-- **The table demo's approvals are a static dictionary** shared by every viewer and reset on
-  restart; it exists only to demo the act-in-place row action.
 - **The status-code tally and the error buffer disagree slightly by design**: Kestrel-rejected
   requests never reach the middleware, so `/Debug/HttpErrors` can run below the
   `/Debug/ClientStats` meter count.

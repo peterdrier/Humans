@@ -1,0 +1,1217 @@
+@model WidgetGalleryViewModel
+@using Humans.Base.Authorization
+@using Humans.Base.Enums
+@{
+    ViewData["Title"] = Localizer["Development_Components"].Value;
+}
+
+<style nonce="@Context.Items["CspNonce"]">
+    .wg-toc {
+        position: sticky;
+        top: 1rem;
+        background: var(--h-bg-card);
+        border: 1px solid var(--h-border);
+        border-radius: var(--h-radius);
+        padding: 1rem;
+        font-size: 0.85rem;
+    }
+    .wg-toc h6 {
+        font-family: var(--h-font-display);
+        margin-bottom: 0.5rem;
+    }
+    .wg-toc a {
+        display: block;
+        padding: 0.15rem 0;
+        color: var(--h-aged-ink);
+        text-decoration: none;
+    }
+    .wg-toc a:hover { color: var(--h-gold); }
+    .wg-section { margin-bottom: 3rem; }
+    .wg-section > h2 {
+        font-family: var(--h-font-display);
+        border-bottom: 2px solid var(--h-gold);
+        padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .wg-card {
+        overflow-wrap: anywhere;
+        overflow-x: auto;
+        border: 1px solid var(--h-border);
+        border-radius: var(--h-radius);
+        padding: 1rem;
+        background: var(--h-bg-card);
+        margin-bottom: 1.5rem;
+    }
+    .wg-card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px dashed var(--h-border-light);
+    }
+    .wg-card-name {
+        font-family: 'Source Sans 3', monospace;
+        font-weight: 600;
+        font-size: 1rem;
+        color: var(--h-aged-ink);
+    }
+    .wg-card-kind {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.15rem 0.5rem;
+        border-radius: var(--h-radius);
+        background: var(--h-bg-subtle, #eee);
+        color: var(--h-sepia);
+    }
+    .wg-card-kind.kind-th { background: #d6e9ff; color: #0a3d6b; }
+    .wg-card-kind.kind-vc { background: #ffe1cc; color: #6b3a0a; }
+    .wg-card-kind.kind-pa { background: #d8f0d8; color: #1f5b1f; }
+    .wg-card-path {
+        font-family: 'Source Sans 3', monospace;
+        font-size: 0.7rem;
+        color: var(--h-sepia-light);
+        word-break: break-all;
+    }
+    .wg-card-note {
+        font-size: 0.85rem;
+        color: var(--h-sepia);
+        margin-bottom: 0.75rem;
+    }
+
+    .wg-params {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        column-gap: 0.75rem;
+        row-gap: 0.25rem;
+        margin: 0 0 0.75rem 0;
+        padding: 0.6rem 0.75rem;
+        background: var(--h-bg-page, #fafafa);
+        border-left: 3px solid var(--h-gold);
+        border-radius: 0 var(--h-radius) var(--h-radius) 0;
+        font-size: 0.8rem;
+    }
+    .wg-params dt {
+        font-family: 'Source Sans 3', monospace;
+        font-weight: 600;
+        color: var(--h-aged-ink);
+        margin: 0;
+    }
+    .wg-params dd {
+        margin: 0;
+        color: var(--h-sepia);
+    }
+    .wg-params dd code,
+    .wg-params dt code {
+        font-family: 'Source Sans 3', monospace;
+        font-size: 0.78rem;
+        background: rgba(0,0,0,0.04);
+        padding: 0 0.25rem;
+        border-radius: 3px;
+    }
+    .wg-params .wg-params-none {
+        grid-column: 1 / -1;
+        font-style: italic;
+        color: var(--h-sepia-light);
+    }
+    .wg-auth-line {
+        font-size: 0.78rem;
+        color: var(--h-sepia);
+        margin: 0 0 0.6rem 0;
+        padding: 0.35rem 0.6rem;
+        background: rgba(255, 215, 0, 0.08);
+        border-left: 3px solid #ffaa00;
+        border-radius: 0 4px 4px 0;
+    }
+    .wg-auth-line::before {
+        content: "🔒 ";
+    }
+
+    .wg-card-example {
+        padding: 0.75rem;
+        background: var(--h-bg-page, #fafafa);
+        border-radius: var(--h-radius);
+        border: 1px dashed var(--h-border-light);
+    }
+    .wg-card-example.is-empty {
+        font-style: italic;
+        color: var(--h-sepia-light);
+    }
+
+    .wg-variants {
+        display: grid;
+        grid-template-columns: minmax(160px, 240px) 1fr;
+        gap: 0;
+        background: var(--h-bg-page, #fafafa);
+        border-radius: var(--h-radius);
+        border: 1px dashed var(--h-border-light);
+        overflow: hidden;
+    }
+    .wg-variants > .wg-variant-label,
+    .wg-variants > .wg-variant-render {
+        padding: 0.65rem 0.85rem;
+        border-bottom: 1px solid var(--h-border-light);
+    }
+    .wg-variants > .wg-variant-label {
+        background: rgba(0,0,0,0.025);
+        border-right: 1px solid var(--h-border-light);
+        font-size: 0.78rem;
+        font-family: 'Source Sans 3', monospace;
+        color: var(--h-aged-ink);
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+    .wg-variants > .wg-variant-label .wg-variant-sub {
+        font-size: 0.7rem;
+        color: var(--h-sepia-light);
+        font-family: 'Source Sans 3', sans-serif;
+    }
+    .wg-variants > .wg-variant-render {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    .wg-variants > .wg-variant-label:last-of-type,
+    .wg-variants > .wg-variant-render:last-of-type {
+        border-bottom: none;
+    }
+    @@media (max-width: 767.98px) {
+        .wg-params, .wg-variants { grid-template-columns: minmax(0, 1fr); }
+        .wg-params dd { margin-bottom: 0.5rem; }
+    }
+</style>
+
+@functions {
+    private static IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
+    {
+        var html = new System.Text.StringBuilder();
+        html.Append("<dl class=\"wg-params\">");
+        if (entries.Length == 0)
+        {
+            html.Append("<dd class=\"wg-params-none\">(no parameters — uses ambient request context)</dd>");
+        }
+        else
+        {
+            foreach (var (name, desc) in entries)
+            {
+                html.Append($"<dt>{System.Net.WebUtility.HtmlEncode(name)}</dt><dd>{desc}</dd>");
+            }
+        }
+        html.Append("</dl>");
+        return new HtmlString(html.ToString());
+    }
+
+    private static IHtmlContent AuthLine(string text)
+    {
+        return new HtmlString(
+            $"<div class=\"wg-auth-line\">{text}</div>");
+    }
+}
+
+<partial name="_ReferenceTabs" />
+<div class="container my-4">
+    <page-header title="@Localizer["Development_Components"]">
+        <page-header-subtitle>@Localizer["Development_ComponentsIntro"]</page-header-subtitle>
+    </page-header>
+
+    <div class="row">
+        <div class="col-md-3 mb-3">
+            <nav class="wg-toc">
+                <h6>Sections</h6>
+                <a href="#profile">Profile &amp; Identity</a>
+                <a href="#sections">Section widgets</a>
+                <a href="#dashboard">Personal Dashboard</a>
+                <a href="#alerts">Notifications &amp; Alerts</a>
+                <a href="#admin">Admin Chrome</a>
+                <a href="#forms">Forms &amp; Inputs</a>
+                <a href="#layout">Layout Bits</a>
+                <a href="#skipped">Skipped (with reason)</a>
+                <a href="#choosing">Choosing between them</a>
+                <a href="#wg-tables">Tables</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9">
+
+            <section id="profile" class="wg-section">
+                <h2>Profile &amp; Identity</h2>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;vc:human&gt;</span>
+                            <span class="wg-card-kind kind-vc">ViewComponent</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/ViewComponents/HumanViewComponent.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        One-stop human reference — text link, avatar, avatar+name, or card. Display name and avatar are resolved internally from the Profile section by human id.
+                    </div>
+                    @ParamsBlock(
+                        ("user-id", "<code>Guid</code> — required"),
+                        ("layout", "<code>HumanLayout</code> — Text (default) · Avatar · AvatarName · Card"),
+                        ("link", "<code>HumanLink</code> — Public (default) · Admin · InsideControl · Kiosk; signed-out viewers get no link"),
+                        ("popover", "<code>bool</code> — hover-popover with profile summary (default true)"),
+                        ("size", "<code>int</code> — avatar pixel size (default 40); applies to non-Text layouts"),
+                        ("css-class", "<code>string?</code> — extra classes on the avatar element"),
+                        ("bg-color", "<code>string</code> — background class for the initial fallback (default <code>bg-secondary</code>)")
+                    )
+                    <div class="wg-variants">
+                        <div class="wg-variant-label">layout="Text"<span class="wg-variant-sub">default</span></div>
+                        <div class="wg-variant-render"><vc:human user-id="@Model.CurrentUserId" /></div>
+
+                        <div class="wg-variant-label">layout="Avatar"<span class="wg-variant-sub">size=48</span></div>
+                        <div class="wg-variant-render"><vc:human user-id="@Model.CurrentUserId" layout="Avatar" size="48" /></div>
+
+                        <div class="wg-variant-label">layout="AvatarName"<span class="wg-variant-sub">size=48</span></div>
+                        <div class="wg-variant-render"><vc:human user-id="@Model.CurrentUserId" layout="AvatarName" size="48" /></div>
+
+                        <div class="wg-variant-label">layout="Card"<span class="wg-variant-sub">size=64</span></div>
+                        <div class="wg-variant-render"><div style="max-width: 160px;"><vc:human user-id="@Model.CurrentUserId" layout="Card" size="64" /></div></div>
+
+                        <div class="wg-variant-label">link="Admin"<span class="wg-variant-sub">links to AdminDetail</span></div>
+                        <div class="wg-variant-render"><vc:human user-id="@Model.CurrentUserId" link="Admin" /></div>
+
+                        <div class="wg-variant-label">link="InsideControl"<span class="wg-variant-sub">no link, no popover: inside another link or button</span></div>
+                        <div class="wg-variant-render"><vc:human user-id="@Model.CurrentUserId" layout="Avatar" size="48" link="InsideControl" /></div>
+                    </div>
+                </div>
+
+            </section>
+
+            <section id="sections" class="wg-section">
+                <h2>Section widgets</h2>
+                <div class="wg-card-note" style="margin-bottom: 1.5rem;">
+                    Every card below arrives through one chrome slot, <code>ChromeSlots.WidgetGallery</code>
+                    (see <code>&lt;vc:chrome-slot&gt;</code> under <a href="#layout">Layout Bits</a>). Each section
+                    owns its own gallery view component and contributes it from its <code>Section</code>
+                    (<code>ISectionChrome</code>), so this page names no section and a section that is switched off
+                    takes its cards with it. Cards are grouped by contributing section, in contribution order.
+                </div>
+                <vc:chrome-slot name="@ChromeSlots.WidgetGallery" />
+
+            </section>
+
+            <section id="dashboard" class="wg-section">
+                <h2>Personal Dashboard</h2>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_DashboardActionCard.cshtml</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Views/Shared/_DashboardActionCard.cshtml</span>
+                    </div>
+                    <div class="wg-card-note">Reusable dashboard/guest action card. Caller supplies the route, text, icon, visual variant, and compact/full layout mode.</div>
+                    @ParamsBlock(
+                        ("@@model", "<code>DashboardActionCardViewModel</code> -- Controller, Action, Title, Description, IconCssClass, IconVariant, ColumnClass, Compact, IsPost, ConfirmMessage")
+                    )
+                    <div class="wg-card-example">
+                        @await Html.PartialAsync("_DashboardActionCard", new DashboardActionCardViewModel
+                        {
+                            Controller = "Profile",
+                            Action = "Index",
+                            Title = "Edit profile",
+                            Description = "Open the profile settings surface.",
+                            IconCssClass = "fa-solid fa-user-pen",
+                            IconVariant = "primary",
+                            ColumnClass = string.Empty,
+                            Compact = true,
+                        })
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;vc:things-to-do&gt;</span>
+                            <span class="wg-card-kind kind-vc">ViewComponent</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/ViewComponents/ThingsToDoViewComponent.cs + each section&#39;s ThingsToDo.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        Onboarding checklist on the human dashboard, merged from every section's
+                        <code>ISectionThingsToDo</code> contribution for the signed-in member. Lists only what is
+                        still open — if you see nothing here, there is nothing to do.
+                    </div>
+                    <div class="wg-card-example" inert>
+                        @if (RoleChecks.IsActiveMember(User))
+                        {
+                            <vc:things-to-do />
+                        }
+                    </div>
+                </div>
+
+            </section>
+
+            <section id="alerts" class="wg-section">
+                <h2>Notifications &amp; Alerts</h2>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;vc:temp-data-alerts&gt;</span>
+                            <span class="wg-card-kind kind-vc">ViewComponent</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/ViewComponents/TempDataAlertsViewComponent.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        Renders flash messages from <code>TempData</code> (success / error / info). Empty here because no flash
+                        was set on this request — see <code>HumansControllerBase.SetSuccess/SetError/SetInfo</code>.
+                    </div>
+                    @ParamsBlock()
+                    <div class="wg-card-example">
+                        <div class="text-muted small">↑ empty when no TempData keys are present.</div>
+                    </div>
+                </div>
+
+            </section>
+
+            <section id="admin" class="wg-section">
+                <h2>Admin Chrome</h2>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;vc:admin-section-name&gt;</span>
+                            <span class="wg-card-kind kind-vc">ViewComponent</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/ViewComponents/AdminSectionNameViewComponent.cs</span>
+                    </div>
+                    <div class="wg-card-note">The admin top bar's section name: the nav group the current route belongs to, from the sections' <code>ISectionAdminNav</code> contributions. Falls back to the page title when no nav item matches. The admin shell shows no breadcrumb and ignores a page's <code>@@section Crumbs</code>; the member layout renders it through <code>&lt;vc:breadcrumb&gt;</code> below.</div>
+                    @ParamsBlock()
+                    <div class="wg-card-example">
+                        <vc:admin-section-name />
+                        <div class="text-muted small">↑ resolves to whatever admin nav entry matches this route, or the page title.</div>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;vc:breadcrumb&gt;</span>
+                            <span class="wg-card-kind kind-vc">ViewComponent</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/ViewComponents/BreadcrumbViewComponent.cs</span>
+                    </div>
+                    <div class="wg-card-note">The member layout's breadcrumb: wraps the page's <code>Crumbs</code> section items in the standard Bootstrap <code>nav &gt; ol.breadcrumb</code> with the shared <code>Common_Breadcrumb</code> label. Each top-level element is one item (<code>&lt;a&gt;</code> for links, a bare <code>&lt;span&gt;</code> for text); the last is the current page. Renders nothing for an empty trail.</div>
+                    @ParamsBlock(
+                        ("trail", "<code>IHtmlContent?</code> — the rendered <code>Crumbs</code> section; <code>_Layout</code> supplies it")
+                    )
+                    <div class="wg-card-example">
+                        @{ var breadcrumbDemo = new HtmlString("<a href='#'>Teams</a><a href='#'>Fire safety</a><span>Edit</span>"); }
+                        <vc:breadcrumb trail="@breadcrumbDemo" />
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;vc:user-parts&gt;</span>
+                            <span class="wg-card-kind kind-vc">ViewComponent</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/ViewComponents/UserPartsViewComponent.cs + each contributing section&#39;s Section.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        The section-contributed parts of a profile page, merged from every active section's
+                        <code>IUserPart</code> descriptors for the target user and rendered in weight order (Events' card is
+                        the reference contributor). Users names no contributor; a contributor that throws is logged and skipped.
+                        Renders nothing when no section contributes.
+                    </div>
+                    @ParamsBlock(
+                        ("slot", "<code>string</code> — a <code>UserPartSlots</code> constant"),
+                        ("user-id", "<code>Guid</code>, required: the profile being viewed, never the viewer"),
+                        ("view-mode", "<code>ProfileCardViewMode</code> — Self · Public · Admin")
+                    )
+                    <div class="wg-card-example" inert>
+                        @if (RoleChecks.IsActiveMember(User))
+                        {
+                            <vc:user-parts slot="@UserPartSlots.Profile" user-id="@Model.CurrentUserId" view-mode="@ProfileCardViewMode.Self" />
+                        }
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;vc:access-matrix&gt;</span>
+                            <span class="wg-card-kind kind-vc">ViewComponent</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/ViewComponents/AccessMatrixViewComponent.cs</span>
+                    </div>
+                    <div class="wg-card-note">Section-help bundle: guide markdown + glossary + access matrix. Renders nothing for sections with no help content registered.</div>
+                    @ParamsBlock(
+                        ("section", "<code>string</code> — access-matrix key a section contributes through <code>ISectionAccessMatrix</code> (e.g. Teams, Shifts, Profile)")
+                    )
+                    <div class="wg-card-example">
+                        <vc:access-matrix section="Teams" />
+                    </div>
+                </div>
+
+            </section>
+
+            <section id="forms" class="wg-section">
+                <h2>Forms &amp; Inputs</h2>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">HumanSearchViewComponent.cs</span>
+                            <span class="wg-card-kind kind-vc">ViewComponent</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/ViewComponents/HumanSearchViewComponent.cs</span>
+                    </div>
+                    <div class="wg-card-note">Type-ahead human picker (<code>&lt;vc:human-search&gt;</code>). Hits <code>/api/profiles/search</code>; the picked human's id ends up on a hidden input so it submits with the surrounding form. Pass <code>selected-user-id</code> to prefill for edit forms.</div>
+                    @ParamsBlock(
+                        ("field-name", "<code>string</code> — name of the hidden input (default <code>userId</code>)"),
+                        ("instance-key", "<code>string?</code> — required when multiple instances render on the same page"),
+                        ("placeholder", "<code>string?</code> — input placeholder (default \"Search by name…\")"),
+                        ("exclude-user-ids", "<code>IEnumerable&lt;Guid&gt;?</code> — hide these users from results"),
+                        ("scope", "<code>HumanSearchScope</code> — <code>Name</code> narrows to burner-name match; <code>All</code> (default) = full-text"),
+                        ("selected-user-id", "<code>Guid?</code> — prefill the picker with this user (default null = empty)"),
+                        ("allow-email", "<code>bool</code> — when true (default false), an <code>@@</code>-containing query resolves by exact, case-insensitive verified email (0-or-1 result, no enumeration leak); safe on non-admin surfaces"),
+                        ("ticket-lookup-url", "<code>string?</code> — when set, the picker also queries this URL (<code>?q=…</code>) in parallel and merges any rows after the profile results; used by the Early Entry card for ticket-barcode lookup (default null = disabled)")
+                    )
+                    <div class="wg-card-example" style="max-width: 400px;">
+                        <vc:human-search field-name="exampleUserId"
+                                         instance-key="widget-gallery-demo"
+                                         placeholder="Type a name to search…" />
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_LanguageChooser.cshtml</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Web/Views/Shared/_LanguageChooser.cshtml</span>
+                    </div>
+                    <div class="wg-card-note">Dropdown to switch UI culture; posts <code>culture</code> + <code>returnUrl</code> to <code>/Language/SetLanguage</code>.</div>
+                    @ParamsBlock()
+                    <div class="wg-card-example">
+                        @await Html.PartialAsync("_LanguageChooser")
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;markdown-editor&gt;</span>
+                            <span class="wg-card-kind kind-th">TagHelper</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/TagHelpers/MarkdownEditorTagHelper.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        Textarea upgraded with the EasyMDE WYSIWYG-ish Markdown editor (toolbar, preview, syntax help).
+                        Server-side rendering is unchanged — the textarea posts raw Markdown and <code>HtmlHelperExtensions.SanitizedMarkdown</code> still owns rendering. Loads EasyMDE from jsDelivr with SRI; degrades to a plain textarea if JS fails.
+                        The toolbar "?" button modal (<code>_MarkdownHelp</code>) is auto-emitted once per request — no manual <code>&lt;partial&gt;</code> needed.
+                    </div>
+                    @ParamsBlock(
+                        ("asp-for", "<code>ModelExpression?</code> — standard model binding (preferred); validation/ModelState work as with a plain textarea"),
+                        ("name", "<code>string?</code> — explicit name when <code>asp-for</code> is not used"),
+                        ("value", "<code>string?</code> — explicit initial value when <code>asp-for</code> is not used"),
+                        ("id", "<code>string?</code> — optional explicit id; defaults to the asp-for/name expression"),
+                        ("rows", "<code>int</code> — textarea height before the EasyMDE upgrade (default 6)"),
+                        ("class", "<code>string?</code> — additional CSS classes for the textarea (<code>form-control</code> is always applied)"),
+                        ("required", "<code>bool</code> — emits HTML <code>required</code>"),
+                        ("maxlength", "<code>int</code> — emits HTML <code>maxlength</code> when &gt; 0"),
+                        ("placeholder", "<code>string?</code> — HTML <code>placeholder</code>")
+                    )
+                    <div class="wg-card-example">
+                        <markdown-editor name="widget-gallery-markdown" value="**Hello** _editor_." rows="4" />
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_MarkdownHelp.cshtml</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Views/Shared/_MarkdownHelp.cshtml</span>
+                    </div>
+                    <div class="wg-card-note">
+                        Hidden Bootstrap modal — include once per page, then trigger with
+                        <code>data-bs-toggle="modal" data-bs-target="#markdownHelpModal"</code>.
+                    </div>
+                    @ParamsBlock()
+                    <div class="wg-card-example">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#markdownHelpModal">
+                            <i class="fa-solid fa-circle-info me-1"></i> Open Markdown help
+                        </button>
+                        @await Html.PartialAsync("_MarkdownHelp")
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_EmailComposer.cshtml</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Views/Shared/_EmailComposer.cshtml</span>
+                    </div>
+                    <div class="wg-card-note">
+                        Shared human-composed-email component: optional subject field, an EasyMDE Markdown body
+                        (<code>&lt;markdown-editor&gt;</code>), a read-only "To:" line (warning + confirm-on-submit at or
+                        above <code>WarnRecipientCount</code>, default 25), a "Preview" button showing the exact branded,
+                        sanitized send via <code>/Email/PreviewMarkdown</code> (no outbox row is created), and a "Send to me"
+                        button that queues that send to the signed-in human via <code>/Email/SendMarkdownToSelf</code>. Every
+                        compose form — profile message, camp contact, rota messages, survey invitation, feedback
+                        reply, issue comment, campaign — renders through this one component.
+                    </div>
+                    @ParamsBlock(
+                        ("@@model", "<code>EmailComposerViewModel</code> — RecipientCount/RecipientSummary/RecipientUserId/WarnRecipientCount for the To: line, BodyName/BodyValue/BodyLabel/BodyRows/BodyRequired/BodyMaxLength/BodyHelpText/BodyPlaceholder/BodyLabelVisuallyHidden, optional SubjectName/SubjectValue/SubjectLabel/SubjectRequired/SubjectMaxLength, Category (a <code>MessageCategory</code> name — drives the placeholder unsubscribe footer in the preview), and PreviewSubjectName/PreviewModalId/IncludePreviewModal for hosts with more than one instance on a page or that inject this partial via AJAX (Feedback/Issues)")
+                    )
+                    <div class="wg-card-example" inert>
+                        @await Html.PartialAsync("_EmailComposer", new EmailComposerViewModel
+                        {
+                            SubjectName = "widget-gallery-email-subject",
+                            SubjectValue = "A message from the gallery",
+                            SubjectLabel = "Subject",
+                            BodyName = "widget-gallery-email-body",
+                            BodyValue = "**Hello** — this is a _preview_ of a human-composed email.",
+                            BodyLabel = "Message",
+                            Category = nameof(Humans.Email.Contracts.MessageCategory.FacilitatedMessages),
+                            RecipientCount = 42,
+                            RecipientSummary = "Kitchen team rota volunteers",
+                        })
+                    </div>
+                </div>
+            </section>
+
+            <section id="layout" class="wg-section">
+                <h2>Layout Bits</h2>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;page-header&gt;</span>
+                            <span class="wg-card-kind kind-th">TagHelper</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/TagHelpers/PageHeaderTagHelper.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        The page title band: exactly one <code>&lt;h1&gt;</code>, an optional badge beside it (outside the heading), an optional muted subtitle, and a right-aligned actions area. Every page title goes through it.
+                        Plain subtitle: the <code>subtitle</code> attribute. A subtitle with markup (links, sanitized markdown): a nested <code>&lt;page-header-subtitle&gt;</code>.
+                        A title with an icon, link or <code>&lt;small&gt;</code> suffix: a nested <code>&lt;page-header-title&gt;</code>. An enum status: a <code>&lt;status-badge&gt;</code> inside <code>&lt;page-header-badge&gt;</code>.
+                        <code>variant="compact"</code> renders the admin-shell <code>page-head</code> band. Every other child is an action.
+                    </div>
+                    @ParamsBlock(
+                        ("title", "<code>string</code>: the page's single <code>&lt;h1&gt;</code>; ignored when a <code>&lt;page-header-title&gt;</code> child is present"),
+                        ("subtitle", "<code>string?</code> — plain-text muted line; ignored when a <code>&lt;page-header-subtitle&gt;</code> child is present"),
+                        ("badge / badge-class", "<code>string?</code> — badge text and Bootstrap classes (default <code>bg-secondary</code>)"),
+                        ("variant", "<code>string?</code>: <code>compact</code> for the admin-shell <code>page-head</code> band (actions bottom-aligned)"),
+                        ("<page-header-title>", "child element: markup title (icon, link, <code>&lt;small&gt;</code> suffix)"),
+                        ("<page-header-subtitle>", "child element — markup subtitle"),
+                        ("<page-header-badge>", "child element: badge markup, typically <code>&lt;status-badge&gt;</code>; wins over <code>badge</code>"),
+                        ("child content", "actions, right-aligned")
+                    )
+                    <div class="wg-variants">
+                        <div class="wg-variant-label">title only</div>
+                        <div class="wg-variant-render">
+                            <page-header title="Finance" />
+                        </div>
+
+                        <div class="wg-variant-label">badge + subtitle attribute + actions</div>
+                        <div class="wg-variant-render">
+                            <page-header title="Budget 2026" subtitle="Budget year" badge="Active" badge-class="bg-success">
+                                <a href="#" class="btn btn-outline-secondary btn-sm">Back</a>
+                                <a href="#" class="btn btn-primary btn-sm">Edit</a>
+                            </page-header>
+                        </div>
+
+                        <div class="wg-variant-label">&lt;page-header-subtitle&gt; with a link<span class="wg-variant-sub">markup subtitle</span></div>
+                        <div class="wg-variant-render">
+                            <page-header title="Opening shift">
+                                <page-header-subtitle><a href="#">Cantina team</a></page-header-subtitle>
+                                <a href="#" class="btn btn-primary btn-sm">Sign up</a>
+                            </page-header>
+                        </div>
+
+                        <div class="wg-variant-label">&lt;page-header-title&gt; + &lt;page-header-badge&gt;<span class="wg-variant-sub">icon, small suffix, status-badge</span></div>
+                        <div class="wg-variant-render">
+                            <page-header>
+                                <page-header-title><i class="fa-solid fa-car me-2"></i>Rideshare <small class="text-muted">2026</small></page-header-title>
+                                <page-header-badge><status-badge value="@EmailOutboxStatus.Sent" class="fs-6" /></page-header-badge>
+                                <a href="#" class="btn btn-primary btn-sm">Offer a ride</a>
+                            </page-header>
+                        </div>
+
+                        <div class="wg-variant-label">variant="compact"<span class="wg-variant-sub">admin-shell page-head</span></div>
+                        <div class="wg-variant-render">
+                            <page-header title="Database" subtitle="humans, PostgreSQL 17" variant="compact">
+                                <a href="#" class="btn btn-outline-secondary btn-sm">Admin</a>
+                            </page-header>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_AuthorizationPill.cshtml</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Web/Views/Shared/_AuthorizationPill.cshtml</span>
+                    </div>
+                    <div class="wg-card-note">Locked-pill describing which roles can perform an action. Renders nothing when no roles are passed.</div>
+                    @ParamsBlock(
+                        ("ViewData[\"AuthPillRoles\"]", "<code>string</code> — display text (e.g. \"Admin · Board · Coordinator\")")
+                    )
+                    <div class="wg-card-example">
+                        @{
+                            var authPillData = new ViewDataDictionary(ViewData) { ["AuthPillRoles"] = "Admin · Board · Coordinator" };
+                        }
+                        @await Html.PartialAsync("_AuthorizationPill", model: null, viewData: authPillData)
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">data-copy="…"</span>
+                            <span class="wg-card-kind kind-pa">JS attribute</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Web/wwwroot/js/site.js</span>
+                    </div>
+                    <div class="wg-card-note">Delegated click handler: copies the referenced element to the clipboard (<code>.value</code> for inputs and textareas, otherwise <code>textContent</code>). No per-view script needed.</div>
+                    @ParamsBlock(
+                        ("data-copy", "<code>string</code> — CSS selector of the element to copy; put it on the button"),
+                        ("data-copied", "<code>string</code> — optional; toast text shown after a successful copy (pass a localized string)")
+                    )
+                    <div class="wg-card-example">
+                        <div class="input-group mw-600">
+                            <input type="text" class="form-control" id="wgCopySource" value="https://example.org/feed.ics" readonly />
+                            <button class="btn btn-outline-secondary" type="button" data-copy="#wgCopySource" data-copied="Copied">Copy</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">.pre-wrap · .pre-line · .mw-*</span>
+                            <span class="wg-card-kind kind-pa">CSS utility</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Web/wwwroot/css/site.css</span>
+                    </div>
+                    <div class="wg-card-note">Replace one-off inline styles. <code>.pre-wrap</code> / <code>.pre-line</code> keep user-entered line breaks; <code>.mw-240</code>, <code>.mw-540</code>, <code>.mw-600</code>, <code>.mw-720</code>, <code>.mw-760</code> cap a form card or input group (px). Bootstrap's <code>text-break</code> / <code>mw-100</code> cover the rest.</div>
+                    @ParamsBlock()
+                    <div class="wg-card-example">
+                        <p class="pre-wrap mb-0">Line one
+Line two (pre-wrap keeps this break)</p>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_Pager.cshtml</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Views/Shared/_Pager.cshtml</span>
+                    </div>
+                    <div class="wg-card-note">Numbered pager with first/last + window. Hidden entirely when <code>TotalPages &lt;= 1</code>. Synthetic 8-page pager below.</div>
+                    @ParamsBlock(
+                        ("@@model", "<code>PagerViewModel</code> — TotalPages, CurrentPage, Action, Window (default 2)")
+                    )
+                    <div class="wg-card-example">
+                        @await Html.PartialAsync("_Pager", Model.SamplePager)
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;empty-state&gt;</span>
+                            <span class="wg-card-kind kind-th">TagHelper</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/TagHelpers/EmptyStateTagHelper.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        The "nothing here yet" message for a list or collection that is empty: muted, centered, the same look
+                        <code>_Table</code> gives its <code>EmptyMessage</code> row. Renders a <code>&lt;p&gt;</code>; child content is the
+                        message. Not for hints or help text, and not inside tables.
+                    </div>
+                    @ParamsBlock(
+                        ("class", "<code>string</code> — optional; appended for context spacing (<code>mb-0</code>, <code>small</code>, <code>py-4</code>…)"),
+                        ("child content", "The message — plain text or localized markup")
+                    )
+                    <div class="wg-variants">
+                        <div class="wg-variant-label">default</div>
+                        <div class="wg-variant-render">
+                            <empty-state>No workgroups yet.</empty-state>
+                        </div>
+
+                        <div class="wg-variant-label">class="mb-0 small"</div>
+                        <div class="wg-variant-render">
+                            <empty-state class="mb-0 small">No interests yet.</empty-state>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_StatTile.cshtml</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Views/Shared/_StatTile.cshtml</span>
+                    </div>
+                    <div class="wg-card-note">
+                        A label, one big value and an optional subline. Wrap tiles in <code>&lt;div class="stats"&gt;</code> (4 columns,
+                        2 on tablets, 1 on phones; <code>style="--stats-cols: N"</code> sets the desktop column count). Same look as
+                        the admin dashboard tiles.
+                    </div>
+                    @ParamsBlock(
+                        ("@@model", "<code>StatTileViewModel</code> — Label, Value, Secondary (de-emphasised tail of the value), Subline, Severity (colours the subline), Extra (markup under the subline)")
+                    )
+                    <div class="wg-card-example">
+                        <div class="stats">
+                            <partial name="_StatTile" model='new StatTileViewModel("Shifts filled", "86", "/ 120 (72%)")' />
+                            <partial name="_StatTile" model='new StatTileViewModel("Responses", "42", Subline: "since Monday")' />
+                            <partial name="_StatTile" model='new StatTileViewModel("Stale pending", "3", Subline: "older than 7 days", Severity: TileSeverity.Warning)' />
+                            <partial name="_StatTile" model='new StatTileViewModel("Response rate", "—")' />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">authorize-policy="…"</span>
+                            <span class="wg-card-kind kind-th">TagHelper</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/TagHelpers/AuthorizeViewTagHelper.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        Attribute that conditionally renders an element based on a named ASP.NET Core authorization policy.
+                        Unknown policies fail closed (element hidden + warning logged).
+                    </div>
+                    @ParamsBlock(
+                        ("authorize-policy", "<code>string</code> — required; must match a registered policy name from <code>PolicyNames</code>")
+                    )
+                    @AuthLine("Only admins see the first example. The unknown policy hides the second example for everyone.")
+                    <div class="wg-variants">
+                        <div class="wg-variant-label">authorize-policy="AdminOnly"<span class="wg-variant-sub">visible to admins</span></div>
+                        <div class="wg-variant-render">
+                            <span authorize-policy="@PolicyNames.AdminOnly">✓ AdminOnly element rendered.</span>
+                        </div>
+
+                        <div class="wg-variant-label">authorize-policy="BogusPolicy"<span class="wg-variant-sub">should be suppressed</span></div>
+                        <div class="wg-variant-render">
+                            <span authorize-policy="DefinitelyNotARealPolicyName">✗ Bogus policy — should be hidden.</span>
+                            <span class="text-muted small">(nothing should appear to the left of this line.)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;vc:chrome-slot&gt;</span>
+                            <span class="wg-card-kind kind-vc">ViewComponent</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/ViewComponents/ChromeSlotViewComponent.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        A named hole in the layout that sections fill. Renders whatever the active sections
+                        contributed through <code>ISectionChrome</code> / <code>ISectionMemberDashboard</code>,
+                        ordered by weight — so a section that is switched off takes its chrome with it. The
+                        member dashboard renders on the home page. The remaining examples show live contributions
+                        for the signed-in viewer.
+                    </div>
+                    @ParamsBlock(
+                        ("name", "<code>string</code> — slot name from <code>ChromeSlots</code>: <code>header-right</code> · <code>above-content</code> · <code>member-dashboard</code> · <code>guest-page</code> · <code>widget-gallery</code>")
+                    )
+                    <div class="wg-variants">
+                        <div class="wg-variant-label">name="header-right"<span class="wg-variant-sub">member top nav, beside language + login</span></div>
+                        <div class="wg-variant-render" inert><vc:chrome-slot name="@ChromeSlots.HeaderRight" /></div>
+
+                        <div class="wg-variant-label">name="above-content"<span class="wg-variant-sub">between header and page, member + admin layouts</span></div>
+                        <div class="wg-variant-render"><vc:chrome-slot name="@ChromeSlots.AboveContent" /></div>
+
+                        <div class="wg-variant-label">name="member-dashboard"<span class="wg-variant-sub">contributed area of the member dashboard</span></div>
+                        @* Rendering the dashboard can finalize lapsed assembly votes. *@
+                        <div class="wg-variant-render"><code>&lt;vc:chrome-slot name="member-dashboard" /&gt;</code></div>
+
+                        <div class="wg-variant-label">name="guest-page"<span class="wg-variant-sub">contributed area of the profileless-account page</span></div>
+                        <div class="wg-variant-render" inert><vc:chrome-slot name="@ChromeSlots.GuestPage" /></div>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;vc:section-nav&gt;</span>
+                            <span class="wg-card-kind kind-vc">ViewComponent</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/ViewComponents/SectionNavViewComponent.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        The member top-nav links sections contributed through <code>ISectionNav</code>, ordered by
+                        weight, with an item carrying children rendering as a dropdown. Emits bare <code>&lt;li&gt;</code>
+                        elements for the layout's <code>&lt;ul class="navbar-nav"&gt;</code>, so the example below
+                        supplies its own list. Renders nothing while no section contributes.
+                    </div>
+                    @ParamsBlock()
+                    @AuthLine("Every item is filtered by its optional <code>Policy</code> and its <code>Visible</code> predicate. Dropdown children are gated the same way, and a dropdown left with no visible children is dropped rather than rendered empty.")
+                    <div class="wg-card-example">
+                        <ul class="nav"><vc:section-nav /></ul>
+                        <div class="text-muted small">↑ empty until a section contributes; each contributed link is gated for the current viewer.</div>
+                    </div>
+                </div>
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">&lt;status-badge&gt;</span>
+                            <span class="wg-card-kind kind-th">TagHelper</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/TagHelpers/StatusBadgeTagHelper.cs</span>
+                    </div>
+                    <div class="wg-card-note">Enum status as a badge: colour from <code>EnumBadgeMap</code> (sections register their rows in <code>Section.Register</code>), text from the enum's localized display. Views never pick a badge colour themselves.</div>
+                    @ParamsBlock(
+                        ("value", "<code>Enum</code> — required; a null value renders nothing"),
+                        ("class", "<code>string</code> — optional extra classes after <code>badge &lt;colour&gt;</code> (<code>ms-1</code>, <code>fs-6</code>)"),
+                        ("text", "<code>string</code> — optional text replacing the enum display, for views that show non-enum text"),
+                        ("localizer", "<code>IStringLocalizer</code> — optional; pass the view's <code>Localizer</code> when the enum's <code>Enum_{Type}_{Value}</code> keys live in the section's own resource (default: <code>SharedResource</code>)")
+                    )
+                    <div class="wg-card-example">
+                        <status-badge value="@EmailOutboxStatus.Queued" />
+                        <status-badge value="@EmailOutboxStatus.Sent" class="ms-1" />
+                        <status-badge value="@EmailOutboxStatus.Failed" text="Custom text" class="ms-1" />
+                    </div>
+                </div>
+
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">Shared JS (site.js)</span>
+                            <span class="wg-card-kind">JavaScript</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Web/wwwroot/js/site.js</span>
+                    </div>
+                    <div class="wg-card-note">
+                        Loaded by both layouts, so views and section scripts use these instead of re-writing them.
+                        <code>Humans.*</code> arrives after body scripts run: call it from event handlers or
+                        <code>DOMContentLoaded</code>, not at the top level of a view body.
+                    </div>
+                    <ul class="small mb-0">
+                        <li><code>data-confirm="…"</code> — on a link, button or form: asks <code>confirm()</code> first and cancels on No. No local handler needed.</li>
+                        <li><code>.js-auto-submit</code> — on a wrapper: submits the enclosing form when a control inside changes.</li>
+                        <li><code>data-href="…"</code> — on a <code>&lt;tr&gt;</code>: the row navigates on click, ignoring clicks on links and controls inside it.</li>
+                        <li><code>showToast(message, type)</code> — Bootstrap toast in the layout's toast container; <code>type</code> is <code>success</code> (default) or <code>danger</code>.</li>
+                        <li><code>Humans.csrfToken([selector])</code> — the page's antiforgery token, or <code>''</code> when absent.</li>
+                        <li><code>Humans.escapeHtml(value)</code> — escapes <code>&amp; &lt; &gt; " '</code>; <code>null</code> becomes <code>''</code>. Safe in text and quoted attributes.</li>
+                        <li><code>Humans.postJson(url, body, opts)</code> — <code>fetch</code> POST with the antiforgery header and a JSON body; <code>opts.method</code> switches to PUT, and <code>opts.headers</code> / <code>redirect</code> pass through. Resolves to the <code>Response</code>.</li>
+                        <li><code>Humans.postForm(url, data, opts)</code> — same for a <code>FormData</code>, <code>URLSearchParams</code> or plain object; the token is added to the body as well.</li>
+                        <li><code>Humans.loadChartJs()</code> — loads the pinned Chart.js once (SRI-checked) and resolves to <code>Chart</code>.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="skipped" class="wg-section">
+                <h2>Skipped (with reason)</h2>
+                <p class="text-muted">
+                    A handful of Base and Shell widgets are intentionally not rendered standalone here. A section's
+                    own widgets, including the ones it cannot render in isolation, are described in that section's
+                    gallery contribution under <a href="#sections">Section widgets</a>; a partial that is a piece of
+                    one page is not a widget and gets no entry anywhere.
+                </p>
+                <ul>
+                    <li><strong>Admin shell chrome</strong> — <code>AdminSidebarViewComponent</code>, <code>AdminTabsViewComponent</code>, <code>AdminNavComposition</code>: these render inside the admin layout.</li>
+                    <li><strong>Layout partials</strong> — <code>_Layout</code>, <code>_AdminLayout</code>, <code>_GuideLayout</code>, <code>_LoginPartial</code>, <code>_VersionInfo</code>: page chrome that doesn't render in isolation.</li>
+                    <li><strong>Coordinator dashboard</strong> — <code>AdminSummaryViewComponent</code>: the summary strip is assembled from the tiles sections contribute, so it only renders inside a request that carries an admin identity. See <a href="/Admin/Dashboard">/Admin/Dashboard</a>.</li>
+                    <li><strong>Sign-in method dial</strong> — <code>SignInMethodCardViewComponent</code>: Shell-owned dashboard card over the process-wide in-memory sign-in tally; nothing references the Shell, so it can't be invoked from here. See <a href="/Admin">/Admin</a>.</li>
+                    <li><strong>Script-only partials</strong> — <code>_GitHubFolderPathScript</code>, <code>_VolunteerSearchScript</code>, <code>_ValidationScriptsPartial</code>: emit JS only.</li>
+                    <li><strong>Infrastructure tag helper</strong> — <code>NonceTagHelper</code>: applies CSP nonces to <code>&lt;script&gt;</code>/<code>&lt;style&gt;</code>; nothing visible to render.</li>
+                </ul>
+            </section>
+
+            <section id="choosing" class="wg-section">
+                <h2>Choosing between them</h2>
+                <p class="text-muted">
+                    The three card types above (<span class="wg-card-kind kind-th">TagHelper</span>
+                    <span class="wg-card-kind kind-vc">ViewComponent</span>
+                    <span class="wg-card-kind kind-pa">Partial</span>) are not interchangeable. They sit at different
+                    layers of the Razor pipeline and the choice matters for performance, testability, and where data fetching lives.
+                </p>
+
+                <div class="table-responsive mb-3">
+                    <table class="table table-bordered align-top mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:18%;">Aspect</th>
+                                <th style="width:27%;"><span class="wg-card-kind kind-th">TagHelper</span></th>
+                                <th style="width:27%;"><span class="wg-card-kind kind-vc">ViewComponent</span></th>
+                                <th style="width:28%;"><span class="wg-card-kind kind-pa">Partial</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th>Shape on disk</th>
+                                <td>One C# class deriving from <code>TagHelper</code></td>
+                                <td>One C# class deriving from <code>ViewComponent</code> + a <code>Default.cshtml</code> under <code>Views/Shared/Components/&lt;Name&gt;/</code></td>
+                                <td>One <code>.cshtml</code> file with a <code>@@model</code>, no code-behind</td>
+                            </tr>
+                            <tr>
+                                <th>How it's invoked</th>
+                                <td>HTML-like syntax — element name (<code>&lt;environment names="Development"&gt;</code>) or attribute on an existing element (<code>&lt;li authorize-policy="…"&gt;</code>)</td>
+                                <td><code>&lt;vc:name attr="…"/&gt;</code> tag helper, or by <code>Type</code> for an internal component via a <code>@@await Component.InvokeAsync(…)</code> overload</td>
+                                <td><code>@@await Html.PartialAsync("_Name", model)</code> or <code>&lt;partial name="…" model="@@x"/&gt;</code></td>
+                            </tr>
+                            <tr>
+                                <th>Data fetching</th>
+                                <td>Yes — has DI, can be async (<code>ProcessAsync</code>); fetch in <code>Process</code></td>
+                                <td>Yes — has DI, async <code>InvokeAsync</code>; the class is the data fetcher, the view is presentation</td>
+                                <td>No — caller must pass a fully-populated model</td>
+                            </tr>
+                            <tr>
+                                <th>Self-gating by auth</th>
+                                <td>Possible (e.g. <code>AuthorizeViewTagHelper</code> reads <code>IHttpContextAccessor</code>); not the typical use</td>
+                                <td>Common — read <code>UserClaimsPrincipal</code> in the class, return <code>Content("")</code> when not authorized (see <code>HelpWidget</code>)</td>
+                                <td>No — caller decides whether to render</td>
+                            </tr>
+                            <tr>
+                                <th>Output shape</th>
+                                <td>Mutates the surrounding HTML element (sets tag name, attributes, content) — feels native to HTML</td>
+                                <td>Renders its own view fragment, full <code>IHtmlContent</code></td>
+                                <td>Renders its own view fragment, full <code>IHtmlContent</code></td>
+                            </tr>
+                            <tr>
+                                <th>Cost per render</th>
+                                <td>Low — single class instance, no extra view lookup beyond what the parent already does</td>
+                                <td>Highest — per-render component instance, separate view resolution + rendering pipeline</td>
+                                <td>Lowest — no class instance, just a view lookup</td>
+                            </tr>
+                            <tr>
+                                <th>Discoverability</th>
+                                <td>Registered via <code>@@addTagHelper *, Humans.Web</code> in <code>_ViewImports</code></td>
+                                <td>Auto-discovered by the framework</td>
+                                <td>Looked up by file path; conventions in <code>Views/Shared/</code> for cross-area reuse</td>
+                            </tr>
+                            <tr>
+                                <th>Testability</th>
+                                <td>Unit-testable as a plain C# class</td>
+                                <td>Unit-testable as a plain C# class; the view is integration-tested via the host</td>
+                                <td>Integration-tested via Razor host; no class to unit-test</td>
+                            </tr>
+                            <tr>
+                                <th>Examples in this gallery</th>
+                                <td><code>authorize-policy="…"</code></td>
+                                <td><code>&lt;vc:profile-card&gt;</code>, <code>&lt;vc:audit-log&gt;</code>, <code>&lt;vc:nav-badges&gt;</code>, <code>&lt;vc:notification-bell&gt;</code></td>
+                                <td><code>_ProfileCard</code>, <code>_RoleBadge</code>, <code>_Pager</code>, <code>_ShiftsSummaryCard</code>, <code>_EventRotaTable</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h5>Decision flow</h5>
+                <ol class="mb-3">
+                    <li>
+                        <strong>Does it need to fetch data, hit DI, or check authorization itself?</strong>
+                        Yes → <span class="wg-card-kind kind-vc">ViewComponent</span>. The widget is the data-fetcher; the caller just drops it in.
+                    </li>
+                    <li>
+                        <strong>Otherwise — does it want to feel native to HTML?</strong>
+                        i.e. add behavior to an element via an attribute (<code>authorize-policy</code>).
+                        Yes → <span class="wg-card-kind kind-th">TagHelper</span>. Best when the caller would otherwise hand-write the same HTML repeatedly with small variations.
+                    </li>
+                    <li>
+                        <strong>Otherwise — caller has the data, you're sharing presentation only?</strong>
+                        Yes → <span class="wg-card-kind kind-pa">Partial</span>. Cheapest, simplest. Use this whenever the data is already on the parent's view model.
+                    </li>
+                </ol>
+
+                <h5>Common pitfalls</h5>
+                <ul class="mb-0">
+                    <li><strong>Don't reach for a ViewComponent when a Partial would do.</strong> ViewComponents are a "mini controller + view" — every render spins one up. If the caller already has the data, a Partial is faster, simpler, and easier to test.</li>
+                    <li><strong>Don't reach for a TagHelper when you really need data.</strong> TagHelpers can do DI, but the result is a class that's secretly a controller. ViewComponents are the explicit form of that pattern.</li>
+                    <li><strong>Don't put data fetching in a Partial</strong> by injecting services into the <code>.cshtml</code> via <code>@@inject</code>. That's a ViewComponent in disguise, untestable, and easy to N+1.</li>
+                    <li><strong>Self-gating belongs in the widget, not the caller</strong> — when something is admin-only or hides for unauthenticated viewers, do it inside the ViewComponent (return <code>Content("")</code>) so callers don't have to remember the auth rule. <code>HelpWidgetViewComponent</code> is the canonical floating-widget example.</li>
+                    <li><strong>Multi-instance widgets need unique IDs.</strong> Floating-button widgets (e.g. <code>HelpWidget</code>) hard-code DOM IDs and are injected by <code>_Layout</code> exactly once — don't drop a second <code>&lt;vc:&gt;</code> on the same page (this gallery's earlier draft did, hence the floating buttons here are layout-only).</li>
+                </ul>
+            </section>
+
+
+            <section class="wg-section" id="wg-tables">
+                <h2>Tables</h2>
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_Table.cshtml (TableModel)</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Views/Shared/_Table.cshtml · src/Humans.Base/Models/Tables/</span>
+                    </div>
+                    <div class="wg-card-note">
+                        Column-model table component — the single authority for list tables. Sorting, filtering,
+                        and formatting are per-column config. Client mode shown here (sort: click headers;
+                        filter row + search box). Server mode (query-param sort links, GET filter form, _Pager)
+                        is live on /Ticket/Attendees.
+                    </div>
+                    <div class="wg-card-example">
+                        @{
+                            var demoTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name, c => c.TextFilter())
+                                .Column("Joined", r => r.JoinedAt, c => c.Date())
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .Column("Status", r => r.Status, c => c.EnumBadge().SelectFilter())
+                                .Column("VIP", r => r.IsVip, c => c.BoolIcon())
+                                .SearchBox(placeholder: "Search demo rows...")
+                                .Footer(new TableFooterCell("Total"), new TableFooterCell(""),
+                                        new TableFooterCell(Model.SampleTableRows.Sum(r => r.Amount).ToString("N2", System.Globalization.CultureInfo.CurrentCulture), "text-end"),
+                                        new TableFooterCell(""), new TableFooterCell(""))
+                                .Build();
+                        }
+                        <partial name="_Table" model="demoTable" />
+                    </div>
+                </div>
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_Table.cshtml · .ActInPlace()</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Models/Tables/TableModel.cs · src/Humans.Web/wwwroot/js/site.js</span>
+                    </div>
+                    <div class="wg-card-note">
+                        Row POST forms submit in the background. When the action redirects back to this page, only this
+                        table's rows are swapped in: scroll, client sort and filters stay, and the TempData message shows as
+                        a toast. Any other answer (error, other page, no such table) gets a normal full navigation. Give it
+                        <code>.Id(...)</code> where tables render conditionally; row actions must redirect after the POST. This demo keeps the sample approvals in this tab only.
+                    </div>
+                    @ParamsBlock(
+                        ("ActInPlace()", "no arguments — opt in per table; without <code>Id(...)</code> the table is matched by position")
+                    )
+                    <div class="wg-card-example">
+                        @{
+                            Func<TableDemoRow, IHtmlContent> approveCell = @<text>
+                                <form asp-action="ApproveTableDemoRow" method="post">
+                                    <input type="hidden" name="approved" value="@string.Join(',', Model.SampleTableRows.Where(r => r.IsApproved).Select(r => r.Name))" />
+                                    <input type="hidden" name="name" value="@item.Name" />
+                                    <button type="submit" class="btn btn-sm @(item.IsApproved ? "btn-outline-secondary" : "btn-outline-primary")">
+                                        @Localizer[item.IsApproved ? "Development_Withdraw" : "Development_Approve"]
+                                    </button>
+                                </form>
+                            </text>;
+                            var actInPlaceTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name, c => c.TextFilter())
+                                .Column("Approved", r => r.IsApproved, c => c.BoolIcon())
+                                .Template("", approveCell, c => c.NoSort())
+                                .Id("wg-act-in-place-table")
+                                .ActInPlace()
+                                .Build();
+                        }
+                        <partial name="_Table" model="actInPlaceTable" />
+                    </div>
+                </div>
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_Table: Detail, GroupBy, NoHeader</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Models/Tables/TableModel.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        <code>.Detail(template)</code> adds a toggle column; each row's content expands underneath it,
+                        moves with it when sorted and hides with it when filtered; a null template means no toggle.
+                        Its rows link to this section: the toggle never navigates.
+                        <code>.GroupBy(key, heading?)</code> puts a heading row before each run of rows sharing a key
+                        (pass rows ordered by group; grouped tables don't client-sort, the search box still filters).
+                        <code>.NoHeader()</code> hides the header row from sight but not from screen readers.
+                    </div>
+                    <div class="wg-card-example">
+                        @{
+                            Func<TableDemoRow, IHtmlContent> demoDetail =
+                                @<text><div class="small text-muted py-1">Detail for @item.Name: any Razor content, such as a note, a form or a nested table.</div></text>;
+                            var detailTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name, c => c.TextFilter())
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .Detail(r => r.Amount >= 100m ? demoDetail(r) : null)
+                                .RowHref(_ => "#wg-tables")
+                                .Build();
+                            var groupedTable = TableModel.For(Model.SampleTableRows.OrderBy(r => r.Status).ToList())
+                                .Column("Name", r => r.Name)
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .GroupBy(r => r.Status.ToString())
+                                .SearchBox(placeholder: "Search grouped rows...")
+                                .Build();
+                            var noHeaderTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name)
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .NoHeader()
+                                .Build();
+                        }
+                        <partial name="_Table" model="detailTable" />
+                        <div class="mt-3"><partial name="_Table" model="groupedTable" /></div>
+                        <div class="mt-3"><partial name="_Table" model="noHeaderTable" /></div>
+                    </div>
+                </div>
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_Table: phone cards (.Phone)</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Models/Tables/TableColumn.cs · site.css .table-cards</span>
+                    </div>
+                    <div class="wg-card-note">
+                        <code>c =&gt; c.Phone(PhonePriority.Primary | Key | Detail | Action)</code> on any column makes the
+                        table one card per row under 768px: Primary is the title, Key (and any undeclared column) shows
+                        with its header as a label, Detail collapses behind the card's Details toggle together with the
+                        <code>.Detail()</code> row, Action cells become full-width buttons (here the act-in-place Approve form: a swap keeps the cards). Sortable headers turn into
+                        sort buttons above the cards, filters stack, a <code>.GroupBy()</code> heading sits between
+                        cards and a <code>RowHref</code> card navigates. A table with no priorities stays a table:
+                        admin pages are desktop only. Narrow the window to see the cards.
+                    </div>
+                    <div class="wg-card-example">
+                        @{
+                            var cardTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name, c => c.Phone(PhonePriority.Primary).TextFilter())
+                                .Column("Status", r => r.Status, c => c.EnumBadge().SelectFilter().Phone(PhonePriority.Key))
+                                .Column("Amount", r => r.Amount, c => c.Currency().End().Phone(PhonePriority.Key))
+                                .Column("Joined", r => r.JoinedAt, c => c.Date().Phone(PhonePriority.Detail))
+                                .Column("VIP", r => r.IsVip, c => c.BoolIcon().Phone(PhonePriority.Detail))
+                                .Template(string.Empty, approveCell, c => c.NoSort().End().Phone(PhonePriority.Action))
+                                .Detail(r => r.Amount >= 100m ? demoDetail(r) : null)
+                                .SearchBox(placeholder: "Search card rows...")
+                                .Id("wg-card-table")
+                                .ActInPlace()
+                                .Footer(new TableFooterCell("Total"), new TableFooterCell(""),
+                                        new TableFooterCell(Model.SampleTableRows.Sum(r => r.Amount).ToString("N2", System.Globalization.CultureInfo.CurrentCulture), "text-end"),
+                                        new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""))
+                                .Build();
+                            var groupedCardTable = TableModel.For(Model.SampleTableRows.OrderBy(r => r.Status).ToList())
+                                .Column("Name", r => r.Name, c => c.Phone(PhonePriority.Primary))
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .Column("Joined", r => r.JoinedAt, c => c.Date().Phone(PhonePriority.Detail))
+                                .GroupBy(r => r.Status.ToString())
+                                .RowHref(_ => "#wg-tables")
+                                .Build();
+                            var emptyCardTable = TableModel.For(new List<TableDemoRow>())
+                                .Column("Name", r => r.Name, c => c.Phone(PhonePriority.Primary))
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .Empty("No rows yet.")
+                                .Build();
+                        }
+                        <partial name="_Table" model="cardTable" />
+                        <div class="mt-3"><partial name="_Table" model="groupedCardTable" /></div>
+                        <div class="mt-3"><partial name="_Table" model="emptyCardTable" /></div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</div>

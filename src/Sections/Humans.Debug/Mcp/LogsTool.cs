@@ -13,6 +13,7 @@ namespace Humans.Debug.Mcp;
 /// <summary>
 /// What <c>/Debug/Logs</c> shows, grouped: one row per message template and exception type, so a warning repeated a
 /// thousand times costs one row. The buffer is process-local and empties on every deploy, hence <c>Since</c>.
+/// Rows are cut to stay small; <c>at</c> asks for one moment's events whole, each on its own row.
 /// </summary>
 [McpServerToolType]
 [Authorize(Policy = PolicyNames.BoardOrAdmin)]
@@ -28,12 +29,15 @@ internal sealed class LogsTool(InMemoryLogSink sink)
         [Description("Errors only.")] bool errorsOnly = false,
         [Description("Words in the message or error.")] string? search = null,
         [Description("Groups to return, 1 to 50. Default 20.")] int limit = 20,
-        [Description("Add the top of the newest stack trace.")] bool stack = false)
+        [Description("Add the top of the newest stack trace.")] bool stack = false,
+        [Description("A row's last time: only that moment's events, uncut, error and trace whole.")] string? at = null)
     {
+        var whole = !string.IsNullOrWhiteSpace(at);
         var lifetime = sink.GetLifetimeCounts();
         var groups = sink.GetEvents(int.MaxValue, errorsOnly ? LogEventLevel.Error : null)
             .Where(e => string.IsNullOrWhiteSpace(search) || Matches(e, search))
-            .GroupBy(e => (e.Level, e.MessageTemplate.Text, Error: e.Exception?.GetType().FullName))
+            .Where(e => !whole || string.Equals(At(e), at!.Trim(), StringComparison.Ordinal))
+            .GroupBy(e => (e.Level, e.MessageTemplate.Text, Error: e.Exception?.GetType().FullName, Alone: whole ? e : null))
             .Select(g => (Newest: g.First(), Oldest: g.Last(), Count: g.Count()))
             .OrderByDescending(g => g.Newest.Timestamp)
             .Take(Math.Clamp(limit, 1, MaxGroups));
@@ -45,12 +49,15 @@ internal sealed class LogsTool(InMemoryLogSink sink)
             [.. groups.Select(g => new LogGroup(
                 g.Newest.Level.ToString(),
                 g.Count,
-                Instant.FromDateTimeOffset(g.Oldest.Timestamp).ToIso8601(),
-                Instant.FromDateTimeOffset(g.Newest.Timestamp).ToIso8601(),
-                Cut(g.Newest.RenderMessage()),
-                g.Newest.Exception is { } ex ? Cut($"{ex.GetType().Name}: {ex.Message}") : null,
-                stack && g.Newest.Exception?.StackTrace is { } trace ? Top(trace) : null))]);
+                At(g.Oldest),
+                At(g.Newest),
+                whole ? g.Newest.RenderMessage() : Cut(g.Newest.RenderMessage()),
+                g.Newest.Exception is not { } ex ? null : whole ? ex.ToString() : Cut($"{ex.GetType().Name}: {ex.Message}"),
+                !whole && stack && g.Newest.Exception?.StackTrace is { } trace ? Top(trace) : null))]);
     }
+
+    /// <summary>To the second, as rows show it, so a row's time finds its events again.</summary>
+    private static string At(LogEvent e) => Instant.FromDateTimeOffset(e.Timestamp).ToIso8601();
 
     private static bool Matches(LogEvent e, string search) =>
         e.RenderMessage().Contains(search, StringComparison.OrdinalIgnoreCase)

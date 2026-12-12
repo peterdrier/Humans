@@ -45,6 +45,56 @@ namespace Humans.Expenses.Tests.Services;
 [Collection("HoldedDrainGate")]
 public sealed class ExpenseReportServiceTests
 {
+    [HumansFact]
+    public async Task GetMeters_RevokedHolder_MatchesCorrectionPrompt()
+    {
+        var submitter = Guid.NewGuid();
+        var reportId = Guid.NewGuid();
+        var grant = MakeGrant(status: GrantStatus.Revoked) with
+        { CorrectionPrompt = (reportId, "PreapprovalGrantDecided", "correction-key") };
+        await SeedGrantReportAsync(reportId, submitter, grant.Id, ExpenseReportStatus.Submitted);
+        PutGrant(grant);
+        _sut.As(Caller, submitter);
+        var meter = (await _sut.GetMetersAsync(submitter)).Should().ContainSingle().Subject;
+        meter.ActionUrl.Should().Be($"/Expenses/{reportId}");
+        meter.PromptKeys.Should().ContainSingle().Which.Should().Be(("PreapprovalGrantDecided", "correction-key"));
+        (await _sut.GetMetersAsync(Guid.NewGuid())).Should().BeEmpty();
+        await _sut.WithdrawAsync(reportId);
+        (await _sut.GetMetersAsync(submitter)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetMeters_RevokedOtherReport_GetsNoCorrection()
+    {
+        var submitter = Guid.NewGuid();
+        var reportId = Guid.NewGuid();
+        var grant = MakeGrant(status: GrantStatus.Revoked) with
+        { CorrectionPrompt = (Guid.NewGuid(), "PreapprovalGrantDecided", "another-report") };
+        await SeedGrantReportAsync(reportId, submitter, grant.Id, ExpenseReportStatus.Draft);
+        PutGrant(grant);
+        _sut.As(Caller, submitter);
+        (await _sut.GetMetersAsync(submitter)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task UpdateDraft_RevokedHolder_CompletesPromptAfterCommit()
+    {
+        var completed = TrackPreapprovalCompletions();
+        SetupActiveYear();
+        var submitter = Guid.NewGuid();
+        var reportId = Guid.NewGuid();
+        var grant = MakeGrant(status: GrantStatus.Revoked) with
+        { CorrectionPrompt = (reportId, "PreapprovalGrantDecided", "correction-key") };
+        await SeedGrantReportAsync(reportId, submitter, grant.Id, ExpenseReportStatus.Draft);
+        PutGrant(grant);
+        var result = await _sut.As(Caller, submitter).UpdateHeaderAsync(reportId, CategoryAccountNumber, null, null);
+        result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
+        completed.Should().Equal(true);
+        (await _sut.GetAsync(reportId))!.PreapprovalGrantId.Should().BeNull();
+        await _preapprovalWrites.Received(1).ReleaseAsync(grant.Id, reportId, submitter,
+            Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+    }
+
     private readonly IStringLocalizer<ExpensesResource> _localizer =
         new StringLocalizer<ExpensesResource>(new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));

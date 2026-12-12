@@ -32,7 +32,7 @@
     -->
     <ProjectReference Include="..\Humans.Agent\Humans.Agent.csproj" />
     <ProjectReference Include="..\Humans.Issues\Humans.Issues.csproj" />
-    <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Notifications\Humans.Notifications.csproj" />
     <ProjectReference Include="..\Humans.Store\Humans.Store.csproj" />
     <ProjectReference Include="..\Humans.Surveys\Humans.Surveys.csproj" />
     <!--
@@ -51,7 +51,6 @@
     <ProjectReference Include="..\Humans.Budget\Humans.Budget.csproj" />
     <!-- Bulk task load: ITaskWrite, and Tasks.Manage checked on every team in the payload through IPermissionService. -->
     <ProjectReference Include="..\Humans.Tasks\Humans.Tasks.csproj" />
-    <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
   </ItemGroup>
 

@@ -1,0 +1,14 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Green beside red: two loud buttons of equal weight, one slip apart.";
+    }
+}
+<p class="mb-1 fw-semibold">Expense: gaffer tape for the bar</p>
+<p class="text-muted mb-3">@(42m.ToEuro()) from the Bar budget</p>
+<div class="d-flex gap-2">
+    <button type="button" class="btn @(Model.Do ? "btn-primary" : "btn-success")">Approve</button>
+    <button type="button" class="btn @(Model.Do ? "btn-outline-danger" : "btn-danger")">Reject</button>
+</div>

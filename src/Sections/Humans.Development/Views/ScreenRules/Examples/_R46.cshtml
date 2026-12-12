@@ -1,0 +1,23 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Two alerts stacked: each competes for attention, and the page shouts twice.";
+    }
+}
+@if (Model.Do)
+{
+    <div class="alert alert-danger mb-0" role="alert">
+        The shift was not saved:
+        <ul class="mb-0">
+            <li>The end time is before the start time.</li>
+            <li>Pick at least one team.</li>
+        </ul>
+    </div>
+}
+else
+{
+    <div class="alert alert-danger" role="alert">The end time is before the start time.</div>
+    <div class="alert alert-danger mb-0" role="alert">Pick at least one team.</div>
+}

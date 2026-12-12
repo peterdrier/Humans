@@ -9,8 +9,9 @@ namespace Humans.Permissions.Services;
 /// <summary>
 /// The rules live here, so sources stay simple: a coordinator holds every permission that applies to the owner's
 /// kind; a holding reaches the owner and everything below it; a top-level-only permission counts only holdings on a
-/// top-level owner; holdings on inactive or system owners, and on inactive targets, count for nothing; Admin and the
-/// permission's admin roles hold it on every owner.
+/// top-level owner; holdings on inactive or system owners, and on inactive targets, count for nothing; Admin, the
+/// permission's admin roles and a system-wide holding of its key (a system role carrying it) hold it on every owner,
+/// and are the only ways to hold a system-wide permission.
 /// </summary>
 internal sealed class PermissionService(
     PermissionHolders holders,
@@ -24,6 +25,15 @@ internal sealed class PermissionService(
             return holders.Find(key).OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal);
 
         return await PersonAsync(ct) is { } userId && await HoldsAsync(userId, key, owner, ct);
+    }
+
+    public async Task<bool> HasAsync(string key, CancellationToken ct = default)
+    {
+        var permission = FindSystemWide(key);
+        if (caller.SystemName is not null)
+            return true;
+
+        return await PersonAsync(ct) is { } userId && await HoldsEverywhereAsync(userId, permission, ct);
     }
 
     public async Task<IReadOnlyList<Owner>> GetOwnersAsync(string key, CancellationToken ct = default)
@@ -54,13 +64,13 @@ internal sealed class PermissionService(
             || !(await holders.GetOwnersAsync(ct)).TryGetValue(owner, out var entry))
             return false;
 
-        return await HoldsAdminRoleAsync(userId, permission, ct) || entry.Holds(userId, key);
+        return await HoldsEverywhereAsync(userId, permission, ct) || entry.Holds(userId, key);
     }
 
     public async Task<IReadOnlyList<Owner>> GetOwnersOfAsync(Guid userId, string key, CancellationToken ct = default)
     {
         var permission = holders.Find(key);
-        if (await HoldsAdminRoleAsync(userId, permission, ct))
+        if (await HoldsEverywhereAsync(userId, permission, ct))
             return await GetEveryOwnerAsync(permission, ct);
 
         return (await holders.GetOwnersAsync(ct))
@@ -73,6 +83,18 @@ internal sealed class PermissionService(
         (await holders.GetOwnersAsync(ct)).Keys
             .Where(owner => permission.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal))
             .ToList();
+
+    private Permission FindSystemWide(string key)
+    {
+        var permission = holders.Find(key);
+        return permission.OwnerKinds.Count == 0
+            ? permission
+            : throw new ArgumentException($"The permission '{key}' applies to owners: check it on one.", nameof(key));
+    }
+
+    private async Task<bool> HoldsEverywhereAsync(Guid userId, Permission permission, CancellationToken ct) =>
+        await HoldsAdminRoleAsync(userId, permission, ct)
+        || ((await holders.GetEverywhereAsync(ct)).TryGetValue(permission.Key, out var users) && users.Contains(userId));
 
     private async Task<bool> HoldsAdminRoleAsync(Guid userId, Permission permission, CancellationToken ct)
     {
@@ -88,6 +110,10 @@ internal sealed class PermissionService(
         && !node.IsSystem
         && (!permission.TopLevelOnly || node.ParentId is null)
         && (holding.IsCoordinator || holding.Keys.Contains(permission.Key, StringComparer.Ordinal));
+
+    /// <summary>A system-wide holding grants its keys everywhere; the admin overview applies it too.</summary>
+    internal static bool GrantsEverywhere(Holding holding, Permission permission) =>
+        holding.Owner is null && holding.Keys.Contains(permission.Key, StringComparer.Ordinal);
 
     internal static bool SelfOrAncestorIn(OwnerNode node, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> granting)
     {

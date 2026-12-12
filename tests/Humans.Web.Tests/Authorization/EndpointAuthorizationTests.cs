@@ -82,6 +82,7 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), null, ShiftsPolicies.DepartmentRead },
         { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), "SearchVolunteers", ShiftsPolicies.Manage },
         { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), "Voluntell", ShiftsPolicies.Manage },
+        { SectionType("Humans.Shifts.Controllers.ShiftCopyAdminController"), null, "AdminOnly" },
         { SectionType("Humans.Email.Controllers.MemberOutboxController"), "AdminOutbox", UsersPolicies.Read },
         { SectionType("Humans.Users.Controllers.ProfileViewController"), "RevealMedical", UsersPolicies.MedicalDataViewer },
         { SectionType("Humans.Tickets.Controllers.TicketController"), "ExportDonations", "AdminOnly" },
@@ -263,7 +264,6 @@ public class EndpointAuthorizationTests
             "HiEventsWebhookController",
             "PretixWebhookController",
             "CampApiController",
-            "ColorPaletteController",
             // API-key authenticated by BackdoorApiKeyAuthFilter, which runs after endpoint authorization.
             "BackdoorAgentController",
             "BackdoorFinanceController",

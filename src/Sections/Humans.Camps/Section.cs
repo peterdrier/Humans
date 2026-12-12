@@ -36,6 +36,7 @@ public sealed class Section :
     ISectionRoles,
     ISectionAccessMatrix,
     ISectionAdminNav,
+    ISectionAdminTiles,
     ISectionChrome,
     ISectionDataMigrations,
     ISectionHelp,
@@ -147,10 +148,18 @@ public sealed class Section :
         }
     ];
 
+    private static readonly AdminNavItem OverviewLink =
+        AdminLink<CampAdminController>("Overview", nameof(CampAdminController.Index), "fa-solid fa-tents", CampsPolicies.Read);
+
+    IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
+    [
+        new("camps.overview", "Barrios", null, Weight: 30) { Tools = [OverviewLink with { Label = "Barrios" }] }
+    ];
+
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<CampAdminController>("Overview", nameof(CampAdminController.Index), "fa-solid fa-tents", CampsPolicies.Read, weight: 0),
+            OverviewLink,
             AdminLink<CampAdminController>("Roles", nameof(CampAdminController.Roles), "fa-solid fa-user-tag", CampsPolicies.Read, weight: 10),
             AdminLink<CampComplianceController>("Compliance", nameof(CampComplianceController.Compliance), "fa-solid fa-clipboard-check", CampsPolicies.Compliance, weight: 20)
         ])

@@ -1,6 +1,8 @@
 using Humans.Auth.Contracts;
 using Humans.Base.Caching;
 using Humans.Base.Constants;
+using Humans.Base.Interfaces.Caching;
+using Humans.Permissions.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Teams.Contracts;
@@ -12,16 +14,22 @@ namespace Humans.Auth.Services;
 /// not held. <c>SystemRoleService</c> clears it right after each repository write (merge and erasure included, which
 /// bypass this decorator), because the Board team sync inside Assign/Revoke must read the new rows. This decorator also
 /// evicts after successful or uncertain writes; explicit refusals and zero-row revocations preserve the warmed snapshot.
-/// A role also starts or ends on its date with no write, so a read past the next such date reloads.
+/// A role also starts or ends on its date with no write, so a read past the next such date reloads. The roles'
+/// permission keys are a second, lazy snapshot that every key change clears; with the held roles they make Auth a
+/// permission source.
 /// </summary>
 internal sealed class CachingSystemRoleService
     : TrackedCache<Guid, HeldRoles>,
-      ISystemRoleManagement
+      ISystemRoleManagement,
+      IPermissionSource
 {
     public const string InnerServiceKey = "system-role-inner";
 
+    private const byte RolePermissionsKey = 0;
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IClock _clock;
+    private readonly RolePermissionCache _rolePermissions;
     private Instant? _nextChange;
 
     public CachingSystemRoleService(
@@ -32,7 +40,19 @@ internal sealed class CachingSystemRoleService
     {
         _scopeFactory = scopeFactory;
         _clock = clock;
+        _rolePermissions = new RolePermissionCache(
+            ct => WithInnerAsync(inner => inner.GetRolePermissionsAsync(ct)), logger);
     }
+
+    public ICacheStats RolePermissionStats => _rolePermissions;
+
+    /// <summary>
+    /// Moves with either snapshot, and once a role has started or ended on its date: that changes the holdings with
+    /// no write, and the next read reloads.
+    /// </summary>
+    public long Version =>
+        Generation + _rolePermissions.Generation
+        + (_nextChange is { } next && next <= _clock.GetCurrentInstant() ? 1 : 0);
 
     public async Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default) =>
         (await HeldAsync(ct))
@@ -115,6 +135,44 @@ internal sealed class CachingSystemRoleService
     public async Task<IReadOnlyList<SystemRoleSnapshot>> GetActiveForUserAsync(Guid userId, CancellationToken ct = default) =>
         (await ForUserAsync(userId, ct)).Roles;
 
+    public async Task<IReadOnlyList<SystemRolePermissionRow>> GetRolePermissionsAsync(CancellationToken ct = default) =>
+        (await _rolePermissions.GetAsync(RolePermissionsKey, ct))!;
+
+    public async Task<bool> SetRolePermissionsAsync(
+        string roleName, IReadOnlyCollection<string> permissionKeys, CancellationToken ct = default)
+    {
+        try
+        {
+            return await WithInnerAsync(inner => inner.SetRolePermissionsAsync(roleName, permissionKeys, ct));
+        }
+        finally
+        {
+            _rolePermissions.Clear();
+        }
+    }
+
+    /// <summary>One system-wide holding per active role, of each person, that carries keys.</summary>
+    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default)
+    {
+        var keysByRole = (await GetRolePermissionsAsync(ct))
+            .GroupBy(p => p.RoleName, StringComparer.Ordinal)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<string>)[.. g.Select(p => p.PermissionKey)],
+                StringComparer.Ordinal);
+        if (keysByRole.Count == 0)
+            return [];
+
+        await HeldAsync(ct);
+        return AsReadOnlyDictionary
+            .SelectMany(pair => pair.Value.Roles
+                .Where(role => keysByRole.ContainsKey(role.RoleName))
+                .Select(role => new Holding(
+                    pair.Key, Owner: null, IsCoordinator: false, keysByRole[role.RoleName],
+                    $"System role: {role.RoleName}")))
+            .ToList();
+    }
+
     /// <summary>Rows carry canonical role names, so callers pass a role's current name.</summary>
     private async Task<HeldRoles> ForUserAsync(Guid userId, CancellationToken ct)
     {
@@ -156,5 +214,15 @@ internal sealed class CachingSystemRoleService
         var inner = scope.ServiceProvider
             .GetRequiredKeyedService<ISystemRoleManagement>(InnerServiceKey);
         return await action(inner);
+    }
+
+    private sealed class RolePermissionCache(
+        Func<CancellationToken, Task<IReadOnlyList<SystemRolePermissionRow>>> load,
+        ILogger logger)
+        : TrackedCache<byte, IReadOnlyList<SystemRolePermissionRow>>("Auth.SystemRolePermissions", warmOnStartup: false, logger)
+    {
+        protected override async ValueTask<IReadOnlyList<SystemRolePermissionRow>?> LoadRowAsync(
+            byte key, CancellationToken ct) =>
+            await load(ct);
     }
 }

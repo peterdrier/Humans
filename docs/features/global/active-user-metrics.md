@@ -17,11 +17,11 @@ Admins need a count of distinct people using the app, including members whose ex
 
 ### US-AUM.1: Admin sees "is anyone using this right now"
 **As an** Admin
-**I want** a tile on `/Admin` that shows how many distinct users have hit the site in the last 5 minutes / 1 hour / 24 hours
+**I want** to see how many distinct users have hit the site in the last 5 minutes / 1 hour / 24 hours on `/Admin`
 **So that** I can answer "is the site actually being used" without checking Coolify or grafana
 **Acceptance:**
-- `/Admin` (any AnyAdminRole policy holder) shows three tiles: Online now (5m), Active (1h), Active (24h)
-- Tiles update on page load; no client-side polling
+- `/Admin` shows every AnyAdminRole holder one Active users panel with all three windows and a restart notice.
+- Counts update on page load without client-side polling.
 - Counts are distinct users, not request counts
 
 ### US-AUM.2: Prometheus scrapes the same numbers

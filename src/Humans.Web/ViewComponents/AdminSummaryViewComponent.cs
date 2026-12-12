@@ -1,5 +1,6 @@
 using System.Globalization;
 using Humans.Base.Interfaces;
+using Humans.Base.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
@@ -7,26 +8,29 @@ using NodaTime;
 namespace Humans.Web.ViewComponents;
 
 /// <summary>
-/// The admin dashboard's greeting, strapline and stats strip: the tiles sections contributed
-/// through <see cref="ISectionAdminTiles"/>, interleaved by weight with Shell's own presence
-/// counts. Nothing here names a section.
+/// Sections supply their own rows and shortcuts. Only the queue counts come from the sidebar.
 /// </summary>
 public sealed class AdminSummaryViewComponent(
     IAuthorizationService authorization,
     IUserActivityTracker activityTracker,
     IServiceProvider serviceProvider,
     IEnumerable<ISectionAdminTiles> tileContributors,
+    IEnumerable<ISectionAdminNav> navContributors,
+    IWebHostEnvironment environment,
     ILogger<AdminSummaryViewComponent> logger) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
+        var groups = await AdminNavItems.ForRequestAsync(
+            this, navContributors, authorization, environment, serviceProvider, logger);
         var tiles = tileContributors
             .SelectMany(c => c.Tiles())
-            .Concat(PresenceTiles())
             .OrderBy(t => t.Weight)
             .ThenBy(t => t.Key, StringComparer.Ordinal);
 
-        var rendered = new List<AdminSummaryTileViewModel>();
+        var rows = new List<AdminSummaryTileViewModel>();
+        var statistics = new List<StatTileViewModel>();
+        var shortcuts = new List<AdminSidebarItemViewModel>();
         foreach (var tile in tiles)
         {
             if (tile.Policy is not null)
@@ -35,48 +39,49 @@ public sealed class AdminSummaryViewComponent(
                 if (!auth.Succeeded) continue;
             }
 
-            AdminTileValue? value;
-            try
+            var tools = await AdminNavItems.VisibleAsync(tile.Tools, null, HttpContext.User,
+                authorization, environment, serviceProvider, logger);
+            if (tile.Value is null)
             {
-                value = await tile.Value(serviceProvider, CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                // One section's summary read must not take the whole dashboard down.
-                logger.LogError(ex, "Failed to compute admin tile {Key}", tile.Key);
+                shortcuts.AddRange(tools);
                 continue;
             }
 
-            if (value is not null)
-                rendered.Add(new AdminSummaryTileViewModel(tile.Label, value));
+            AdminTileValue? value;
+            try
+            {
+                value = await tile.Value(serviceProvider, HttpContext.RequestAborted);
+            }
+            catch (Exception ex) when (!HttpContext.RequestAborted.IsCancellationRequested)
+            {
+                // One section's summary read must not take the whole dashboard down.
+                logger.LogError(ex, "Failed to compute admin tile {Key}", tile.Key);
+                value = new AdminTileValue("—", "unavailable", TileSeverity.Warning);
+            }
+
+            if (value is null) continue;
+            if (tile.Tools.Count > 0)
+                rows.Add(new AdminSummaryTileViewModel(tile.Label, value, tools));
+            else
+                statistics.Add(new StatTileViewModel(tile.Label, value.Display, value.Secondary, value.Detail, value.Severity));
         }
 
-        var firstName = HttpContext.User.Identity?.Name?.Split(' ').FirstOrDefault() ?? "";
-        return View(new AdminSummaryViewModel(firstName, rendered));
+        return View(new AdminSummaryViewModel(rows, shortcuts, groups, statistics,
+            Active(Duration.FromMinutes(5)), Active(Duration.FromHours(1)), Active(Duration.FromHours(24))));
     }
 
-    /// <summary>Shell's own tiles: who is here now, from the platform activity tracker.</summary>
-    private IEnumerable<AdminTile> PresenceTiles()
-    {
-        yield return Presence("shell.online.now", "Online now", Duration.FromMinutes(5), "last 5 min", 60);
-        yield return Presence("shell.online.hour", "Active (1h)", Duration.FromHours(1), null, 70);
-        yield return Presence("shell.online.day", "Active (24h)", Duration.FromHours(24), null, 80);
-    }
-
-    private AdminTile Presence(string key, string label, Duration window, string? detail, int weight) =>
-        new(key, label, (_, _) =>
-            ValueTask.FromResult<AdminTileValue?>(
-                new AdminTileValue(activityTracker.CountActiveWithin(window).ToString(CultureInfo.CurrentCulture), Detail: detail)),
-            Weight: weight);
+    private string Active(Duration window) =>
+        activityTracker.CountActiveWithin(window).ToString("N0", CultureInfo.CurrentCulture);
 }
 
 public sealed record AdminSummaryViewModel(
-    string GreetingFirstName,
-    IReadOnlyList<AdminSummaryTileViewModel> Tiles)
-{
-    /// <summary>The strapline: every tile that phrased itself for it, in tile order.</summary>
-    public IEnumerable<string> Strapline =>
-        Tiles.Select(t => t.Value.Summary).OfType<string>();
-}
+    IReadOnlyList<AdminSummaryTileViewModel> Rows,
+    IReadOnlyList<AdminSidebarItemViewModel> Shortcuts,
+    IReadOnlyList<AdminSidebarGroupViewModel> Groups,
+    IReadOnlyList<StatTileViewModel> Statistics,
+    string ActiveFiveMinutes,
+    string ActiveHour,
+    string ActiveDay);
 
-public sealed record AdminSummaryTileViewModel(string Label, AdminTileValue Value);
+public sealed record AdminSummaryTileViewModel(
+    string Label, AdminTileValue Value, IReadOnlyList<AdminSidebarItemViewModel> Tools);

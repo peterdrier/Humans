@@ -472,7 +472,7 @@ internal sealed partial class LegalDocumentSyncService(
         if (isNew && document.IsRequired)
         {
             await TryFanoutAsync(
-                document,
+                document, newVersion.Id,
                 ConsentNotificationSources.LegalDocumentPublished,
                 "Consent_Notification_Published",
                 "Consent_Notification_PublishedBody",
@@ -482,7 +482,7 @@ internal sealed partial class LegalDocumentSyncService(
         if (newVersion.RequiresReConsent && document.IsRequired)
         {
             await TryFanoutAsync(
-                document,
+                document, newVersion.Id,
                 ConsentNotificationSources.ReConsentRequired,
                 "Consent_Notification_ReConsentRequired",
                 "Consent_Notification_ReConsentRequiredBody",
@@ -493,7 +493,7 @@ internal sealed partial class LegalDocumentSyncService(
     }
 
     private async Task TryFanoutAsync(
-        LegalDocument document,
+        LegalDocument document, Guid versionId,
         NotificationSourceDefinition source,
         string titleKey,
         string bodyKey,
@@ -528,6 +528,7 @@ internal sealed partial class LegalDocumentSyncService(
                         body: body,
                         actionUrl: "/Consent",
                         actionLabel: NoticeResources.GetString("Consent_ReviewAndConsent", culture),
+                        sourceKey: ConsentNotificationSources.Key(versionId),
                         cancellationToken: cancellationToken);
                 }
                 catch (Exception ex)

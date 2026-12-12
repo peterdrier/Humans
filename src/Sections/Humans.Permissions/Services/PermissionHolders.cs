@@ -5,7 +5,8 @@ namespace Humans.Permissions.Services;
 
 /// <summary>
 /// Who holds which permission, keyed by owner, so a check is one lookup. A holding reaches its own owner and every
-/// active owner below it, under <see cref="PermissionService.HoldingGrants"/>; admin roles are not folded in, since
+/// active owner below it, under <see cref="PermissionService.HoldingGrants"/>; a system-wide holding (no owner) is
+/// kept apart, by key, under <see cref="PermissionService.GrantsEverywhere"/>. Admin roles are not folded in, since
 /// Auth answers those per person. Built from every owner kind and source, and built again when any of them reports a
 /// new <c>Version</c>.
 /// </summary>
@@ -24,7 +25,10 @@ internal sealed class PermissionHolders(
         public bool Holds(Guid userId, string key) => Holders.TryGetValue(key, out var users) && users.Contains(userId);
     }
 
-    private sealed record Index(long[] Versions, IReadOnlyDictionary<Owner, OwnerEntry> Owners);
+    private sealed record Index(
+        long[] Versions,
+        IReadOnlyDictionary<Owner, OwnerEntry> Owners,
+        IReadOnlyDictionary<string, HashSet<Guid>> Everywhere);
 
     public Permission Find(string key) =>
         _catalog.Value.TryGetValue(key, out var permission)
@@ -32,22 +36,32 @@ internal sealed class PermissionHolders(
             : throw new ArgumentException($"No section declares the permission '{key}'.", nameof(key));
 
     /// <summary>Every owner of every registered kind, inactive ones included.</summary>
-    public async Task<IReadOnlyDictionary<Owner, OwnerEntry>> GetOwnersAsync(CancellationToken ct)
+    public async Task<IReadOnlyDictionary<Owner, OwnerEntry>> GetOwnersAsync(CancellationToken ct) =>
+        (await GetIndexAsync(ct)).Owners;
+
+    /// <summary>The people holding each declared key through a system-wide holding.</summary>
+    public async Task<IReadOnlyDictionary<string, HashSet<Guid>>> GetEverywhereAsync(CancellationToken ct) =>
+        (await GetIndexAsync(ct)).Everywhere;
+
+    private async Task<Index> GetIndexAsync(CancellationToken ct)
     {
         var versions = Versions();
         if (_index is { } current && current.Versions.SequenceEqual(versions))
-            return current.Owners;
+            return current;
 
         await _buildLock.WaitAsync(ct);
         try
         {
             versions = Versions();
             if (_index is { } built && built.Versions.SequenceEqual(versions))
-                return built.Owners;
+                return built;
 
-            var owners = await BuildAsync(ct);
-            _index = new Index(versions, owners);
-            return owners;
+            var holdings = new List<Holding>();
+            foreach (var source in sources)
+                holdings.AddRange(await source.GetHoldingsAsync(ct));
+
+            _index = new Index(versions, await BuildOwnersAsync(holdings, ct), BuildEverywhere(holdings));
+            return _index;
         }
         finally
         {
@@ -58,12 +72,21 @@ internal sealed class PermissionHolders(
     private long[] Versions() =>
         [.. ownerKinds.Select(kind => kind.Version), .. sources.Select(source => source.Version)];
 
-    private async Task<Dictionary<Owner, OwnerEntry>> BuildAsync(CancellationToken ct)
+    private Dictionary<string, HashSet<Guid>> BuildEverywhere(IReadOnlyList<Holding> holdings)
     {
-        var holdings = new List<Holding>();
-        foreach (var source in sources)
-            holdings.AddRange(await source.GetHoldingsAsync(ct));
+        var everywhere = new Dictionary<string, HashSet<Guid>>(StringComparer.Ordinal);
+        foreach (var permission in _catalog.Value.Values)
+        {
+            var users = holdings.Where(h => PermissionService.GrantsEverywhere(h, permission)).Select(h => h.UserId).ToHashSet();
+            if (users.Count > 0)
+                everywhere[permission.Key] = users;
+        }
 
+        return everywhere;
+    }
+
+    private async Task<Dictionary<Owner, OwnerEntry>> BuildOwnersAsync(IReadOnlyList<Holding> holdings, CancellationToken ct)
+    {
         var owners = new Dictionary<Owner, OwnerEntry>();
         foreach (var kind in ownerKinds)
         {
@@ -78,8 +101,9 @@ internal sealed class PermissionHolders(
             var holders = tree.Keys.ToDictionary(id => id, _ => new Dictionary<string, HashSet<Guid>>(StringComparer.Ordinal));
             foreach (var holding in holdings)
             {
-                if (!string.Equals(holding.Owner.Kind, kind.Kind, StringComparison.Ordinal)
-                    || !tree.TryGetValue(holding.Owner.Id, out var node))
+                if (holding.Owner is not { } owner
+                    || !string.Equals(owner.Kind, kind.Kind, StringComparison.Ordinal)
+                    || !tree.TryGetValue(owner.Id, out var node))
                     continue;
 
                 foreach (var permission in permissions.Where(p => PermissionService.HoldingGrants(holding, node, p)))

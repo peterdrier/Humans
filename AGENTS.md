@@ -91,7 +91,7 @@ The most common defect here is a change that works on the path you tested and is
 - **The section's invariant doc.** Behavior changes must keep `src/Sections/Humans.<Section>/Docs/<Section>.md` true — update it in the same PR or you've shipped documentation drift.
 - **Migrations.** Schema changes get an EF-generated migration in that section's own context ([`no-hand-edited-migrations`](memory/architecture/no-hand-edited-migrations.md)).
 - **Navigation.** A feature nobody can find is a dead end: the page needs a link that reaches it and a way back out.
-- **The look.** A new or reshaped page follows [`docs/design/DESIGN.md`](docs/design/DESIGN.md) and has been looked at rendered, desktop and phone ([`design-direction-for-views`](memory/code/design-direction-for-views.md)).
+- **The look.** A new or reshaped page follows [`docs/design/DESIGN.md`](docs/design/DESIGN.md) and passes [`docs/design/screen-rules.md`](docs/design/screen-rules.md), checked rendered at desktop and phone width with the `screen-review` skill ([`design-direction-for-views`](memory/code/design-direction-for-views.md)).
 - **Demo data.** New data or a new state the UI shows goes into the section's demo story ([`every-data-section-has-a-demo-story`](memory/architecture/every-data-section-has-a-demo-story.md)).
 - **Tests.** Under the section's own test project (`tests/Humans.<Section>.Tests`), covering the invariant you changed — not a screenshot of the happy path.
 
@@ -132,7 +132,7 @@ Controllers parse the request, call services, and format the response — no log
 
 ## Where code lives
 
-- `src/Humans.Base` — the bottom of the graph, with no project references: role markers, architecture attributes, `TrackedCache`, the shared view layer, the Users core (`User`, `IUserService`), the audit append path (`IAuditLogService`) and the GDPR contributor seam (`IUserDataContributor`). The only project every section may reference.
+- `src/Humans.Base` — the bottom of the graph, with no project references: role markers, architecture attributes, `TrackedCache`, the shared view layer, the Users core (`User`, `IUserService`), the audit append path (`IAuditLogService`), the GDPR contributor seam (`IUserDataContributor`) and the permission contracts (`Permission`, `IPermissionService`, `IPermissionSource`). The only project every section may reference.
 - `src/Sections/Humans.<Section>[.Contracts]` — the sections. `ls src/Sections` is the list. Each carries `Docs/<Section>.md` (its invariants, following [`docs/sections/SECTION-TEMPLATE.md`](docs/sections/SECTION-TEMPLATE.md)), and where present `Docs/features/` (its feature specs; cross-section specs live in [`docs/features/global/`](docs/features/global/)) and `Docs/data-access.md` — grep the latter to find which section owns a service, repository, or table.
 - `src/Humans.Web` — the Shell. Layouts, page composition, platform context. `/` (Home) and `/Admin/*` are Shell frames, not sections: their page bodies are section-contributed, and their services belong to the sections they act on.
 - `docs/architecture/` — the hard rules, [`design-rules.md`](docs/architecture/design-rules.md) (the **regulations**: the implementing detail behind the hard rules — open a single section on demand; read cover-to-cover only when onboarding), [`code-review-rules.md`](docs/architecture/code-review-rules.md) (reviewer reject rules), [`dependency-graph.md`](docs/architecture/dependency-graph.md), and [`code-analysis.md`](docs/architecture/code-analysis.md).

@@ -129,7 +129,7 @@ public class TicketsPageRenderTests(HumansTestDatabase database) : IntegrationTe
         // inline data, including the void and early-entry branches.
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Debug/WidgetGallery");
+        var response = await Client.GetAsync("/Development/Components");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();

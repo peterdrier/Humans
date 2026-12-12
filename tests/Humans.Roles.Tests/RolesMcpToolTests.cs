@@ -47,6 +47,7 @@ public sealed class RolesMcpToolTests
         _repository.When(r => r.AddAsync(Arg.Any<Role>(), Arg.Any<CancellationToken>()))
             .Do(call => _stored.Add(call.Arg<Role>()));
         _systemRoles.GetActiveForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
+        _users.GetUserInfoAsync(_actor, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(_actor));
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(call.Arg<IEnumerable<Guid>>()
                 .Distinct().ToDictionary(id => id, id => UserFixtures.MakeUserInfo(id) with
@@ -75,7 +76,8 @@ public sealed class RolesMcpToolTests
         var factory = Substitute.For<IStringLocalizerFactory>();
         factory.Create(Arg.Any<Type>()).Returns(localizer);
         _service = new RoleService(_repository, [tree], [owner], [catalog], [], _systemRoles, _users, _audit,
-            new FakeClock(Instant.FromUtc(2026, 12, 11, 12, 0)), localizer, factory);
+            new FakeClock(Instant.FromUtc(2026, 12, 11, 12, 0)), localizer, factory,
+            new FakeCurrentUserContext().AsUser(_actor));
     }
 
     private RequestContext<CallToolRequestParams> Context() =>

@@ -48,7 +48,7 @@ tables (Same-Rule-Different-Spelling, Enforcement Gaps, Canonical Policy Names),
 | `AccountController.GateSignIn` (GET/POST) | Action | (anonymous via the class) | — (shared kiosk credential login at `/Account/GateSignIn`; IP-throttled via `GateSignInThrottle`; never gated by role — the gate-terminal account holds no roles) |
 | `LanguageController` (`src/Humans.Web`) | Class | `AllowAnonymous` | Culture switch on the login page |
 
-`GuestController` lives in `Humans.Onboarding`; `ColorPaletteController` and `WidgetGalleryController` (`/Debug/WidgetGallery`) in `Humans.Debug`; `TicketsGateAdminController` in `Humans.Tickets` — see those sections' authorization docs.
+`GuestController` lives in `Humans.Onboarding`; `DevelopmentController` (`/Development`) in `Humans.Development`; `TicketsGateAdminController` in `Humans.Tickets` — see those sections' authorization docs.
 
 ### Public / API
 
@@ -189,7 +189,7 @@ Every other top-nav link is contributed by its section through `ISectionNav` and
 | `Shared/_HumanPopover.cshtml` (`src/Sections/Humans.Users`) | 5 | `(await AuthService.AuthorizeAsync(User, TeamsPolicies.Read)).Succeeded` | Drives `canSeeHiddenTeams` flag (hidden-team list in popover) |
 | `Shared/_HumanPopover.cshtml` | 9 | `(await AuthService.AuthorizeAsync(User, PolicyNames.AnyAdminRole)).Succeeded` | Drives `canSeeCamp` flag (camp membership in popover) |
 | `Shared/_HumanPopover.cshtml` | 17 | `(await AuthService.AuthorizeAsync(User, UsersPolicies.Read)).Succeeded` | UsersAdmin/Board/Admin popover details (preferred-language flag) |
-| `WidgetGallery/Index.cshtml` (`src/Sections/Humans.Debug`) | 805 / 810 | `authorize-policy="@PolicyNames.AdminOnly"` / `authorize-policy="DefinitelyNotARealPolicyName"` | Documentation/demo of the TagHelper (not production gating) |
+| `Development/Components.cshtml` (`src/Sections/Humans.Development`) | Authorization examples | `authorize-policy="@PolicyNames.AdminOnly"` / `authorize-policy="DefinitelyNotARealPolicyName"` | Documentation/demo of the TagHelper (not production gating) |
 | `AuthorizeViewTagHelper` (`src/Humans.Base/TagHelpers/AuthorizeViewTagHelper.cs`) | — | `IAuthorizationService.AuthorizeAsync(user, Policy)` | Backs every `authorize-policy="..."` attribute above |
 | `AdminNavItems` (`src/Humans.Web/ViewComponents/AdminNavItems.cs`) | 69 | `IAuthorizationService.AuthorizeAsync(user, null, item.Policy)` (else the item's `RoleCheck`) | Filters the admin sidebar groups and tabs per item |
 | `AdminSidebarViewComponent` | 26 | `IAuthorizationService.AuthorizeAsync(HttpContext.User, PolicyNames.AnyAdminRole)` | Dashboard link in the admin sidebar |

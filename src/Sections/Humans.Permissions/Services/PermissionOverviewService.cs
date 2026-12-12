@@ -8,8 +8,8 @@ using Microsoft.Extensions.Localization;
 namespace Humans.Permissions.Services;
 
 /// <summary>
-/// Builds <c>/Permissions/Admin</c>'s who-holds-what view from the same owner trees, holdings and admin roles the
-/// engine reads, plus owner display names.
+/// Builds <c>/Permissions/Admin</c>'s who-holds-what view from the same owner trees, holdings (system-wide ones
+/// included) and admin roles the engine reads, plus owner display names.
 /// </summary>
 internal sealed class PermissionOverviewService(
     IEnumerable<ISectionPermissions> sections,
@@ -29,9 +29,10 @@ internal sealed class PermissionOverviewService(
         var roleUsers = await LoadGlobalRoleHoldersAsync(allPermissions, ct);
 
         var grants = BuildGlobalGrants(allPermissions, roleUsers);
+        grants.AddRange(BuildSystemWideGrants(allPermissions, allHoldings));
         grants.AddRange(BuildScopedGrants(allPermissions, trees, allHoldings, names));
 
-        var catalog = allPermissions.Select(p => BuildCatalogEntry(p, roleUsers, grants)).ToList();
+        var catalog = allPermissions.Select(p => BuildCatalogEntry(p, grants)).ToList();
         var owners = trees
             .SelectMany(kv => kv.Value.Values
                 .Where(n => n.IsActive && !n.IsSystem)
@@ -125,6 +126,27 @@ internal sealed class PermissionOverviewService(
         return grants;
     }
 
+    private static List<PermissionGrant> BuildSystemWideGrants(
+        IReadOnlyList<Permission> allPermissions, IReadOnlyList<Holding> holdings)
+    {
+        var grants = new List<PermissionGrant>();
+        foreach (var holding in holdings.Where(h => h.Owner is null))
+        {
+            var keys = allPermissions
+                .Where(p => PermissionService.GrantsEverywhere(holding, p))
+                .Select(p => p.Key)
+                .ToList();
+            if (keys.Count == 0)
+                continue;
+
+            grants.Add(new PermissionGrant(
+                holding.UserId, IsGlobal: true, Owner: null, OwnerName: null,
+                InheritedOwners: [], IsCoordinator: false, keys, holding.Source));
+        }
+
+        return grants;
+    }
+
     private static List<PermissionGrant> BuildScopedGrants(
         IReadOnlyList<Permission> allPermissions,
         Dictionary<string, Dictionary<Guid, OwnerNode>> trees,
@@ -136,28 +158,29 @@ internal sealed class PermissionOverviewService(
 
         foreach (var holding in holdings)
         {
-            if (!trees.TryGetValue(holding.Owner.Kind, out var tree)
-                || !tree.TryGetValue(holding.Owner.Id, out var node))
+            if (holding.Owner is not { } owner
+                || !trees.TryGetValue(owner.Kind, out var tree)
+                || !tree.TryGetValue(owner.Id, out var node))
                 continue;
 
             var effectiveKeys = allPermissions
-                .Where(p => p.OwnerKinds.Contains(holding.Owner.Kind, StringComparer.Ordinal)
+                .Where(p => p.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal)
                     && PermissionService.HoldingGrants(holding, node, p))
                 .Select(p => p.Key)
                 .ToList();
             if (effectiveKeys.Count == 0)
                 continue;
 
-            if (!descendantsByOwner.TryGetValue(holding.Owner, out var inherited))
+            if (!descendantsByOwner.TryGetValue(owner, out var inherited))
             {
                 inherited = ActiveDescendants(node.Id, tree, names);
-                descendantsByOwner[holding.Owner] = inherited;
+                descendantsByOwner[owner] = inherited;
             }
 
             grants.Add(new PermissionGrant(
                 holding.UserId,
                 IsGlobal: false,
-                holding.Owner,
+                owner,
                 FormatOwnerName(node, tree, names),
                 inherited,
                 holding.IsCoordinator,
@@ -168,24 +191,16 @@ internal sealed class PermissionOverviewService(
         return grants;
     }
 
-    private PermissionCatalogEntry BuildCatalogEntry(
-        Permission permission,
-        Dictionary<string, IReadOnlyList<Guid>> roleUsers,
-        IReadOnlyList<PermissionGrant> grants)
+    private PermissionCatalogEntry BuildCatalogEntry(Permission permission, IReadOnlyList<PermissionGrant> grants)
     {
         var adminRoles = permission.AdminRoles
             .Prepend(RoleNames.Admin)
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
-        var globalHolders = adminRoles
-            .Where(roleUsers.ContainsKey)
-            .SelectMany(r => roleUsers[r])
-            .Distinct()
-            .Count();
-
-        var scopedMatching = grants
-            .Where(g => !g.IsGlobal && g.PermissionKeys.Contains(permission.Key, StringComparer.Ordinal));
+        var matching = grants
+            .Where(g => g.PermissionKeys.Contains(permission.Key, StringComparer.Ordinal))
+            .ToList();
 
         var localizer = localizers.Create(permission.Resource);
         return new PermissionCatalogEntry(
@@ -195,8 +210,8 @@ internal sealed class PermissionOverviewService(
             permission.OwnerKinds,
             permission.TopLevelOnly,
             adminRoles,
-            globalHolders,
-            scopedMatching.Select(g => g.UserId).Distinct().Count());
+            matching.Where(g => g.IsGlobal).Select(g => g.UserId).Distinct().Count(),
+            matching.Where(g => !g.IsGlobal).Select(g => g.UserId).Distinct().Count());
     }
 
     private static IReadOnlyList<OwnerSummary> ActiveDescendants(

@@ -1,4 +1,7 @@
 using Humans.Camps.Contracts;
+using Humans.Notifications.Contracts;
+using System.Resources;
+using System.Globalization;
 using Humans.Tickets.Contracts;
 using Humans.Shifts.Services.Dtos;
 using Humans.Base.Extensions;
@@ -27,8 +30,50 @@ internal sealed class ShiftManagementService(
     IServiceProvider serviceProvider,
     EventCalendarResolver calendarResolver,
     IClock clock,
-    ILogger<ShiftManagementService> logger) : IShiftManagement, IShiftRotaRows, IUserMerge
+    ILogger<ShiftManagementService> logger) : IShiftManagement, IShiftRotaRows, IUserMerge, INotificationMeterContributor
 {
+
+    public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(Guid viewerId, CancellationToken ct = default)
+    {
+        var teams = await TeamService.GetTeamsAsync(ct);
+        var coordinated = teams.Values.Where(team => TeamCoordinatorAccess.IsCoordinatorOfActiveTeam(teams, team.Id, viewerId))
+            .Select(team => team.Id).ToHashSet();
+        if (coordinated.Count == 0) return [];
+        var calendar = await calendarResolver.GetActiveAsync(ct);
+        if (calendar is null) return [];
+        var result = new List<NotificationMeter>();
+        var resources = new ResourceManager(typeof(ShiftsResource));
+        foreach (var rota in (await RotaRows.GetRotaRowsAsync(ct: ct)).Where(rota => coordinated.Contains(rota.Rota.TeamId)))
+        {
+            if (rota.Rota.EventSettingsId != calendar.Id) continue;
+            var gaps = rota.Shifts.Where(shift => shift.ConfirmedCount < shift.Shift.MinVolunteers &&
+                shift.Shift.GetAbsoluteStart(calendar) > clock.GetCurrentInstant()).ToList();
+            if (gaps.Count == 0) continue;
+            result.Add(new NotificationMeter
+            {
+                Title = string.Format(CultureInfo.CurrentUICulture, resources.GetString("Shifts_Work_Coverage", CultureInfo.CurrentUICulture)!, rota.Rota.Name),
+                Count = gaps.Count,
+                ActionUrl = $"/Shifts?departmentId={rota.Rota.TeamId}",
+                Audience = resources.GetString("Shifts_Work_Coordinator", CultureInfo.CurrentUICulture)!,
+                Priority = 80,
+                PromptKeys = gaps.Select(shift => (ShiftsNotificationSources.ShiftCoverageGap.Name, ShiftsNotificationSources.Key(shift.Shift.Id))).ToList()
+            });
+        }
+        return result;
+    }
+
+    private async Task ResolveCoverageAsync(Guid shiftId, Guid? actorId)
+    {
+        try
+        {
+            await serviceProvider.GetRequiredService<INotificationAutoResolve>().ResolveBySourceKeyAsync(
+                ShiftsNotificationSources.ShiftCoverageGap, ShiftsNotificationSources.Key(shiftId), actorId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to resolve shift coverage prompt {ShiftId}", shiftId);
+        }
+    }
 
     private IShiftRotaRows RotaRows => serviceProvider.GetRequiredService<IShiftRotaRows>();
 
@@ -115,6 +160,126 @@ internal sealed class ShiftManagementService(
             tagIds: tagIds is { Count: > 0 } ? tagIds : null);
     }
 
+    public async Task<RotaCopyResult> CopyEventRotasAsync(
+        Guid sourceEventId, CancellationToken ct = default)
+    {
+        var actorUserId = await shiftsCaller.RequireAdminAsync(ct);
+        var target = await calendarResolver.GetActiveAsync(ct);
+        if (target is null) return RotaCopyResult.Refused("There is no active event to copy into.");
+        if (target.Id == sourceEventId) return RotaCopyResult.Refused("The source event is the active event.");
+        var source = await calendarResolver.GetByIdAsync(sourceEventId, ct);
+        if (source is null) return RotaCopyResult.Refused("The source event was not found.");
+        if (source.GateOpeningDate >= target.GateOpeningDate)
+            return RotaCopyResult.Refused("Choose an event before the active event.");
+
+        var rows = await RotaRows.GetRotaRowsAsync(ct: ct);
+        var teamsWithTargetRotas = rows.Where(r => r.Rota.EventSettingsId == target.Id)
+            .Select(r => r.Rota.TeamId).ToHashSet();
+        var teams = await TeamService.GetTeamsAsync(ct);
+        var now = clock.GetCurrentInstant();
+
+        var outcomes = new List<TeamCopyOutcome>();
+        var dropped = new List<DroppedShift>();
+        var toAdd = new List<(Rota Rota, IReadOnlyList<Guid> TagIds)>();
+        foreach (var group in rows.Where(r => r.Rota.EventSettingsId == source.Id).GroupBy(r => r.Rota.TeamId))
+        {
+            var team = teams.GetValueOrDefault(group.Key);
+            var (name, slug) = team is null ? ("(unknown)", string.Empty) : (team.Name, team.Slug);
+            if (team is not { IsActive: true, SystemTeamType: SystemTeamType.None })
+            {
+                outcomes.Add(new(group.Key, name, slug, TeamCopyStatus.Inactive, 0, 0));
+                continue;
+            }
+            if (teamsWithTargetRotas.Contains(group.Key))
+            {
+                outcomes.Add(new(group.Key, name, slug, TeamCopyStatus.AlreadyHasRotas, 0, 0));
+                continue;
+            }
+
+            var shiftCount = 0;
+            foreach (var row in group)
+            {
+                var rota = CopyRota(row.Rota, target.Id, now);
+                var (start, end) = GetRotaDayOffsetBounds(rota.Period, target);
+                foreach (var shift in row.Shifts.Select(s => s.Shift))
+                {
+                    if (shift.DayOffset < start || shift.DayOffset > end)
+                    {
+                        dropped.Add(new DroppedShift(name, rota.Name, shift.DayOffset));
+                        continue;
+                    }
+                    rota.Shifts.Add(CopyShift(shift, rota.Id, now));
+                    shiftCount++;
+                }
+                toAdd.Add((rota, row.Rota.Tags.Select(t => t.Id).ToList()));
+            }
+            outcomes.Add(new(group.Key, name, slug, TeamCopyStatus.Copied, group.Count(), shiftCount));
+        }
+
+        if (toAdd.Count > 0)
+        {
+            await EnsureKnobsRowAsync(target.Id, new BuildSubPeriodStarts(source.FirstCrewStartOffset,
+                source.SetupWeekStartOffset, source.PreEventWeekStartOffset, source.FinishingWeekendStartOffset));
+            await repo.AddRotasAsync(toAdd, ct);
+            foreach (var copied in outcomes.Where(o => o.Status == TeamCopyStatus.Copied))
+            {
+                await auditLogService.LogAsync(
+                    ShiftsAuditActions.ShiftsCopiedFromEvent, "Team", copied.TeamId,
+                    $"Copied {copied.Rotas} rotas and {copied.Shifts} shifts for {copied.TeamName} "
+                    + $"from {source.EventName} to {target.EventName}",
+                    actorUserId);
+            }
+        }
+
+        var copiedTeams = outcomes.Where(o => o.Status == TeamCopyStatus.Copied).ToList();
+        if (copiedTeams.Count > 0)
+        {
+            try
+            {
+                await serviceProvider.GetRequiredService<IShiftSignupService>()
+                    .NotifyShiftsReadyAsync(copiedTeams, target.EventName);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to send ShiftsReady notifications for event {EventId}", target.Id);
+            }
+        }
+
+        return new RotaCopyResult(null, outcomes, dropped, [.. toAdd.Select(r => r.Rota.Id)]);
+    }
+
+    private static Rota CopyRota(RotaInfo source, Guid targetEventId, Instant now) => new()
+    {
+        Id = Guid.NewGuid(),
+        EventSettingsId = targetEventId,
+        TeamId = source.TeamId,
+        Name = source.Name,
+        Description = source.Description,
+        PracticalInfo = source.PracticalInfo,
+        Priority = source.Priority,
+        Policy = source.Policy,
+        Period = source.Period,
+        IsVisibleToVolunteers = false,
+        CreatedAt = now,
+        UpdatedAt = now,
+    };
+
+    private static Shift CopyShift(ShiftInfo source, Guid rotaId, Instant now) => new()
+    {
+        Id = Guid.NewGuid(),
+        RotaId = rotaId,
+        Description = source.Description,
+        DayOffset = source.DayOffset,
+        StartTime = source.StartTime,
+        Duration = ToShiftDuration(source.DurationHours),
+        IsAllDay = source.IsAllDay,
+        MinVolunteers = source.MinVolunteers,
+        MaxVolunteers = source.MaxVolunteers,
+        AdminOnly = source.AdminOnly,
+        CreatedAt = now,
+        UpdatedAt = now,
+    };
+
     public async Task<bool> UpdateRotaAsync(UpdateRotaInput input)
     {
         var rota = await repo.GetRotaAsync(input.RotaId, RotaReadShape.None);
@@ -188,6 +353,7 @@ internal sealed class ShiftManagementService(
         var removedSignups = rota.Shifts.SelectMany(s => s.ShiftSignups).ToList();
 
         await repo.DeleteRotaCascadeAsync(rotaId);
+        foreach (var shift in rota.Shifts) await ResolveCoverageAsync(shift.Id, actor);
         await AuditDeletedPendingSignupsAsync(removedSignups, actor, $"rota '{rota.Name}' was deleted");
         return new ShiftDeletionResult();
     }
@@ -542,6 +708,10 @@ internal sealed class ShiftManagementService(
         shift.UpdatedAt = clock.GetCurrentInstant();
 
         await repo.SaveShiftAsync(shift, EntityMutationMode.Update);
+        var staffing = await repo.GetShiftAsync(shift.Id, ShiftReadShape.ShiftSignups);
+        if (shift.GetAbsoluteStart(es) <= clock.GetCurrentInstant() ||
+            staffing?.ShiftSignups.Count(signup => signup.Status == SignupStatus.Confirmed) >= shift.MinVolunteers)
+            await ResolveCoverageAsync(shift.Id, null);
         return ShiftMutationResult.Success("Shift updated.", shift.Id);
     }
 
@@ -558,6 +728,7 @@ internal sealed class ShiftManagementService(
         var removedSignups = shift.ShiftSignups.ToList();
 
         await repo.DeleteShiftCascadeAsync(shiftId);
+        await ResolveCoverageAsync(shiftId, actorUserId);
         await AuditDeletedPendingSignupsAsync(removedSignups, actorUserId,
             $"shift in '{shift.Rota.Name}' on day {shift.DayOffset} was deleted");
         return new ShiftDeletionResult();
@@ -1505,14 +1676,14 @@ internal sealed class ShiftManagementService(
     /// Creates the knobs row on demand: "active event" is Settings' concept, and a Shifts row exists only once a
     /// rota or knob edit needs it. Callers that mutate the row save it themselves.
     /// </summary>
-    private async Task<EventSettings> EnsureKnobsRowAsync(Guid eventSettingsId)
+    private async Task<EventSettings> EnsureKnobsRowAsync(Guid eventSettingsId, BuildSubPeriodStarts? starts = null)
     {
         var existing = await repo.GetEventSettingsByIdAsync(eventSettingsId);
         if (existing is not null) return existing;
 
         var now = clock.GetCurrentInstant();
         var created = new EventSettings { Id = eventSettingsId, CreatedAt = now, UpdatedAt = now };
-        SetSubPeriods(created, BuildSubPeriodStarts.Default);
+        SetSubPeriods(created, starts ?? BuildSubPeriodStarts.Default);
         await repo.SaveEventSettingsAsync(created, EntityMutationMode.Add);
         return created;
     }

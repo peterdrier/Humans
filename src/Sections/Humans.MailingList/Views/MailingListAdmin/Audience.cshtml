@@ -1,4 +1,5 @@
 @model AudienceSegmentationViewModel
+@using Humans.Base.Models
 @{
     ViewData["Title"] = "Audience Segmentation";
 }
@@ -10,7 +11,7 @@
     <div class="col-md-6">
         <form method="get" class="d-flex gap-2 align-items-center">
             <label for="yearFilter" class="form-label mb-0 me-2 text-nowrap">Filter by ticket year:</label>
-            <select name="year" class="form-select form-select-sm js-auto-submit" style="width: auto;" id="yearFilter">
+            <select name="year" class="form-select form-select-sm w-auto js-auto-submit" id="yearFilter">
                 <option value="">All time</option>
                 @foreach (var y in Model.AvailableYears)
                 {
@@ -32,47 +33,12 @@
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-sm-6 col-lg">
-        <div class="card text-center h-100">
-            <div class="card-body">
-                <div class="display-4 fw-bold text-primary">@Model.TotalAccounts</div>
-                <div class="text-muted">Total Accounts</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-lg">
-        <div class="card text-center h-100">
-            <div class="card-body">
-                <div class="display-4 fw-bold text-success">@Model.WithProfile</div>
-                <div class="text-muted">With Profile</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-lg">
-        <div class="card text-center h-100">
-            <div class="card-body">
-                <div class="display-4 fw-bold text-info">@Model.WithTicket</div>
-                <div class="text-muted">With Ticket@(Model.SelectedYear.HasValue ? $" ({Model.SelectedYear})" : "")</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-lg">
-        <div class="card text-center h-100">
-            <div class="card-body">
-                <div class="display-4 fw-bold text-warning">@Model.WithBoth</div>
-                <div class="text-muted">Both</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-lg">
-        <div class="card text-center h-100">
-            <div class="card-body">
-                <div class="display-4 fw-bold text-secondary">@Model.WithNeither</div>
-                <div class="text-muted">Neither</div>
-            </div>
-        </div>
-    </div>
+<div class="stats" style="--stats-cols: 5">
+    <partial name="_StatTile" model='new StatTileViewModel("Total Accounts", Model.TotalAccounts.ToString())' />
+    <partial name="_StatTile" model='new StatTileViewModel("With Profile", Model.WithProfile.ToString())' />
+    <partial name="_StatTile" model='new StatTileViewModel($"With Ticket{(Model.SelectedYear.HasValue ? $" ({Model.SelectedYear})" : "")}", Model.WithTicket.ToString())' />
+    <partial name="_StatTile" model='new StatTileViewModel("Both", Model.WithBoth.ToString())' />
+    <partial name="_StatTile" model='new StatTileViewModel("Neither", Model.WithNeither.ToString())' />
 </div>
 
 @if (Model.TotalAccounts > 0)
@@ -95,7 +61,7 @@
                     <span>Profile only (no ticket)</span>
                     <span class="text-muted">@profileOnly</span>
                 </div>
-                <div class="progress" style="height: 24px;">
+                <div class="progress">
                     <div class="progress-bar bg-success" style="width: @profileOnlyPct%"></div>
                 </div>
             </div>
@@ -104,7 +70,7 @@
                     <span>Ticket only (no profile)</span>
                     <span class="text-muted">@ticketOnly</span>
                 </div>
-                <div class="progress" style="height: 24px;">
+                <div class="progress">
                     <div class="progress-bar bg-info" style="width: @ticketOnlyPct%"></div>
                 </div>
             </div>
@@ -113,7 +79,7 @@
                     <span>Both (profile + ticket)</span>
                     <span class="text-muted">@Model.WithBoth</span>
                 </div>
-                <div class="progress" style="height: 24px;">
+                <div class="progress">
                     <div class="progress-bar bg-warning" style="width: @bothPct%"></div>
                 </div>
             </div>
@@ -122,7 +88,7 @@
                     <span>Neither (account only)</span>
                     <span class="text-muted">@Model.WithNeither</span>
                 </div>
-                <div class="progress" style="height: 24px;">
+                <div class="progress">
                     <div class="progress-bar bg-secondary" style="width: @neitherPct%"></div>
                 </div>
             </div>

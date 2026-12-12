@@ -35,7 +35,7 @@
     <ProjectReference Include="..\Humans.Consent\Humans.Consent.csproj" />
     <ProjectReference Include="..\Humans.Governance\Humans.Governance.csproj" />
     <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
-    <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Notifications\Humans.Notifications.csproj" />
   </ItemGroup>
 
   <ItemGroup>

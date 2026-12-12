@@ -39,7 +39,7 @@ internal static class AdminNavItems
         var rows = new List<AdminSidebarGroupViewModel>(groups.Count);
         foreach (var group in groups)
         {
-            var visible = await VisibleAsync(group, location?.Item, component.HttpContext.User,
+            var visible = await VisibleAsync(group.Items, location?.Item, component.HttpContext.User,
                 authorization, environment, serviceProvider, logger);
             if (visible.Count > 0)
                 rows.Add(new AdminSidebarGroupViewModel(group.Label, visible, ReferenceEquals(group, location?.Group)));
@@ -49,8 +49,8 @@ internal static class AdminNavItems
         return rows;
     }
 
-    private static async Task<List<AdminSidebarItemViewModel>> VisibleAsync(
-        AdminNavGroup group,
+    internal static async Task<List<AdminSidebarItemViewModel>> VisibleAsync(
+        IReadOnlyList<AdminNavItem> items,
         AdminNavItem? activeItem,
         ClaimsPrincipal user,
         IAuthorizationService authorization,
@@ -58,8 +58,8 @@ internal static class AdminNavItems
         IServiceProvider serviceProvider,
         ILogger logger)
     {
-        var visible = new List<AdminSidebarItemViewModel>(group.Items.Count);
-        foreach (var item in group.Items)
+        var visible = new List<AdminSidebarItemViewModel>(items.Count);
+        foreach (var item in items)
         {
             if (item.EnvironmentGate is not null && !item.EnvironmentGate(environment))
                 continue;

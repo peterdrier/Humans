@@ -46,8 +46,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public enum CanonicalNotice { JoinRequest, MemberJoined, Approved, Rejected, Added, Removed }
 
     [HumansTheory]
-    [InlineData(CanonicalNotice.JoinRequest)]
-    [InlineData(CanonicalNotice.MemberJoined)]
     [InlineData(CanonicalNotice.Approved)]
     [InlineData(CanonicalNotice.Rejected)]
     [InlineData(CanonicalNotice.Added)]
@@ -75,7 +73,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         switch (notice)
         {
             case CanonicalNotice.JoinRequest: await notices.SendTeamJoinRequestSubmittedNotificationAsync(team, source, CancellationToken.None); break;
-            case CanonicalNotice.MemberJoined: await notices.SendTeamMemberAddedNotificationAsync(team, source, CancellationToken.None); break;
             case CanonicalNotice.Approved: await notices.SendJoinRequestApprovedNotificationAsync(team, source, CancellationToken.None); break;
             case CanonicalNotice.Rejected: await notices.SendJoinRequestRejectedNotificationAsync(team, source, CancellationToken.None); break;
             case CanonicalNotice.Added: await notices.SendAddedToTeamEmailAsync(source, team, CancellationToken.None); break;
@@ -144,7 +141,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
                 new(TeamsRoles.TeamsAdmin, "Teams Admin", "", ""),
             }),
             Clock,
-            NullLogger<SystemRoleService>.Instance);
+            NullLogger<SystemRoleService>.Instance,
+            Substitute.For<Humans.Base.Authorization.ICurrentUserContext>());
         _teamResourceService = Substitute.For<ITeamResourceManagement>();
         _teamResourceService
             .GetTeamResourceSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -1594,7 +1592,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
     [HumansTheory]
     [InlineData("request", 1, false)]
-    [InlineData("direct", 2, true)]
+    [InlineData("direct", 1, true)]
     [InlineData("approve", 2, true)]
     [InlineData("reject", 1, false)]
     [InlineData("add", 1, true)]
@@ -1960,8 +1958,14 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
             await _service.As(_caller, requester.Id).JoinTeamAsync(team.Id, null);
 
-            var args = Notifier.ReceivedCalls().Where(call => call.GetArguments()[0] is NotificationSourceDefinition
-                && ((IReadOnlyList<Guid>)call.GetArguments()[4]!).Contains(coordinator.Id)).Single().GetArguments();
+            var coordinatorNotices = Notifier.ReceivedCalls().Where(call => call.GetArguments()[0] is NotificationSourceDefinition
+                && ((IReadOnlyList<Guid>)call.GetArguments()[4]!).Contains(coordinator.Id)).ToList();
+            if (!requiresApproval)
+            {
+                coordinatorNotices.Should().BeEmpty();
+                continue;
+            }
+            var args = coordinatorNotices.Single().GetArguments();
             ((IReadOnlyList<Guid>)args[4]!).Should().BeEquivalentTo(new[] { coordinator.Id, secondCoordinator.Id });
             args[3].Should().Be(requiresApproval
                 ? Notice(language, "Teams_Notification_JoinRequestSubmitted", "Alpha")
@@ -2003,6 +2007,11 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var calls = Notifier.ReceivedCalls().Where(call => call.GetArguments()[0] is NotificationSourceDefinition
             && ((IReadOnlyList<Guid>)call.GetArguments()[4]!).Any(id => id != requester.Id))
             .Select(call => call.GetArguments()).ToList();
+        if (!requiresApproval)
+        {
+            calls.Should().BeEmpty();
+            return;
+        }
         calls.Should().HaveCount(2);
         var english = calls.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(failing.Id));
         english[5].Should().Be(requiresApproval
@@ -2050,7 +2059,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             "reject" => [($"Your request to join {name} was not approved", $"Your request to join {name} was not approved.")],
             "remove" => [($"You were removed from {name}", null)],
             "request" => [($"New join request for {name}", $"Requester has requested to join {name}.")],
-            _ => [($"You've been added to {name}", null), ($"Requester joined {name}", $"Requester has joined {name}.")]
+            _ => [($"You've been added to {name}", null)]
         };
         notices.Select(args => ((string)args[3]!, (string?)args[5])).Should().BeEquivalentTo(expected);
     }

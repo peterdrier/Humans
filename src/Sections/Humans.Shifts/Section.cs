@@ -81,6 +81,7 @@ public sealed class Section :
         const string inner = CachingShiftService.InnerServiceKey;
         services.AddScoped<ShiftsCaller>();
         services.AddKeyedScoped<ShiftManagementService>(inner);
+        services.AddScoped<INotificationMeterContributor>(sp => sp.GetRequiredKeyedService<ShiftManagementService>(inner));
         services.AddKeyedScoped<IShiftManagement>(inner, (sp, k) => sp.GetRequiredKeyedService<ShiftManagementService>(k));
         services.AddKeyedScoped<IShiftRotaRows>(inner, (sp, k) => sp.GetRequiredKeyedService<ShiftManagementService>(k));
         services.AddKeyedScoped<IUserMerge>(inner, (sp, k) => sp.GetRequiredKeyedService<ShiftManagementService>(k));
@@ -198,37 +199,38 @@ public sealed class Section :
         }
     ];
 
+    private static readonly AdminNavItem DashboardLink =
+        AdminLink<ShiftDashboardController>("Dashboard", nameof(ShiftDashboardController.Index), "fa-solid fa-gauge", ShiftsPolicies.DepartmentRead);
+
+    private static readonly AdminNavItem WorkloadLink =
+        AdminLink<ShiftWorkloadAdminController>("Workload", nameof(ShiftWorkloadAdminController.Index), "fa-solid fa-scale-unbalanced", ShiftsPolicies.Read);
+
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<ShiftDashboardController>("Dashboard", nameof(ShiftDashboardController.Index), "fa-solid fa-gauge", ShiftsPolicies.DepartmentRead),
+            DashboardLink,
             AdminLink<ShiftsController>("Summary by camp", nameof(ShiftsController.Summary), "fa-solid fa-campground", ShiftsPolicies.DepartmentRead),
             AdminLink<VolunteerTrackingController>("Volunteer tracking", nameof(VolunteerTrackingController.Index), "fa-solid fa-user-clock", ShiftsPolicies.Read),
-            AdminLink<ShiftWorkloadAdminController>("Workload", nameof(ShiftWorkloadAdminController.Index), "fa-solid fa-scale-unbalanced", ShiftsPolicies.Read),
+            WorkloadLink,
             AdminLink<ShiftDashboardController>("Post-event stats", nameof(ShiftDashboardController.PostEventStats), "fa-solid fa-chart-bar", ShiftsPolicies.Read),
+            AdminLink<ShiftCopyAdminController>("Copy last event", nameof(ShiftCopyAdminController.Index), "fa-solid fa-copy", PolicyNames.AdminOnly),
         ])
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("shifts.coverage", "Shifts staffed", CoverageAsync, Weight: 40)
+        new AdminTile("shifts.coverage", "Shifts", CoverageAsync, ShiftsPolicies.DepartmentRead, Weight: 10)
+        {
+            Tools = [DashboardLink with { Label = "Coverage" }, WorkloadLink]
+        }
     ];
 
     private static async ValueTask<AdminTileValue?> CoverageAsync(IServiceProvider sp, CancellationToken ct)
     {
-        var (filled, total, ratio) = await sp.GetRequiredService<IShiftManagement>().GetOverallCoverageAsync(ct);
-        var percent = total > 0 ? (int)Math.Round(ratio * 100) : 0;
-        return total > 0
-            ? new AdminTileValue(
-                filled.ToString(CultureInfo.CurrentCulture),
-                Detail: $"{percent}% of slots filled",
-                Secondary: $"/ {total}",
-                Summary: $"{percent}% shift coverage")
-            : new AdminTileValue(
-                "",
-                Detail: $"{percent}% of slots filled",
-                Secondary: "—",
-                Summary: $"{percent}% shift coverage");
+        var (_, total, ratio) = await sp.GetRequiredService<IShiftManagement>().GetOverallCoverageAsync(ct);
+        return total == 0
+            ? new AdminTileValue("—", Detail: "no scheduled slots")
+            : new AdminTileValue(ratio.ToString("P0", CultureInfo.CurrentCulture), Detail: "of slots filled");
     }
 
     IEnumerable<UserPart> IUserPart.Parts() =>
@@ -239,7 +241,6 @@ public sealed class Section :
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [
-            new(ChromeSlots.AdminDashboard, typeof(StaffingByDepartmentViewComponent), Weight: 10),
             new(ChromeSlots.WidgetGallery, typeof(ShiftsGalleryViewComponent)),
         ];
 

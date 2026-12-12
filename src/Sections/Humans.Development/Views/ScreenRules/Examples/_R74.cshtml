@@ -1,0 +1,23 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    Model.Framed = false;
+    if (!Model.Do)
+    {
+        Model.Why = "A green band for decoration: green no longer means done.";
+    }
+}
+<div class="card">
+    @if (!Model.Do)
+    {
+        <div class="card-header bg-success text-white">Kitchen</div>
+    }
+    <div class="card-body">
+        @if (Model.Do)
+        {
+            <div class="h5 mb-2">Kitchen</div>
+        }
+        <p class="mb-3">Cooks breakfast and dinner for the build crew.</p>
+        <button type="button" class="btn btn-primary">Join team</button>
+    </div>
+</div>

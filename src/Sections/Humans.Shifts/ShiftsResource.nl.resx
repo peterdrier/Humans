@@ -1273,17 +1273,17 @@
   </data>
   <data name="Shifts_StatusReasonTooLong" xml:space="preserve"><value>Redenen mogen niet langer zijn dan 1.000 tekens.</value></data>
   <data name="Shifts_Bail_NotActive" xml:space="preserve"><value>Deze aanmelding is niet meer actief. Je kunt je er niet meer voor afmelden.</value></data>
-  <data name="Shifts_Notification_CoverageGapTitle" xml:space="preserve"><value>Onderbezetting: {0} dag {1}</value></data>
+  <data name="Shifts_Notification_CoverageGapTitle" xml:space="preserve"><value>Onderbezetting: {0} op {1}</value></data>
   <data name="Shifts_Notification_CoverageGapBody" xml:space="preserve"><value>Slechts {0}/{1} humans bevestigd.</value></data>
   <data name="Shifts_Notification_FindCover" xml:space="preserve"><value>Vervanging zoeken →</value></data>
   <data name="Shifts_Notification_SignupChangeTitle" xml:space="preserve"><value>Wijziging dienstaanmelding: {0}</value></data>
   <data name="Shifts_Notification_View" xml:space="preserve"><value>Bekijken →</value></data>
-  <data name="Shifts_Notification_ChangeConfirmed" xml:space="preserve"><value>Nieuwe bevestigde aanmelding voor '{0}' op dag {1}.</value></data>
-  <data name="Shifts_Notification_ChangeApproved" xml:space="preserve"><value>Aanmelding goedgekeurd voor '{0}' op dag {1}.</value></data>
-  <data name="Shifts_Notification_ChangeRefused" xml:space="preserve"><value>Aanmelding afgewezen voor '{0}' op dag {1}.</value></data>
-  <data name="Shifts_Notification_ChangeBailed" xml:space="preserve"><value>Human heeft zich afgemeld voor '{0}' op dag {1}.</value></data>
-  <data name="Shifts_Notification_ChangeAssigned" xml:space="preserve"><value>Ingedeeld voor '{0}' op dag {1}.</value></data>
-  <data name="Shifts_Notification_ChangeRemoved" xml:space="preserve"><value>Verwijderd uit '{0}' op dag {1}.</value></data>
+  <data name="Shifts_Notification_ChangeConfirmed" xml:space="preserve"><value>Nieuwe bevestigde aanmelding voor '{0}' op {1}.</value></data>
+  <data name="Shifts_Notification_ChangeApproved" xml:space="preserve"><value>Aanmelding goedgekeurd voor '{0}' op {1}.</value></data>
+  <data name="Shifts_Notification_ChangeRefused" xml:space="preserve"><value>Aanmelding afgewezen voor '{0}' op {1}.</value></data>
+  <data name="Shifts_Notification_ChangeBailed" xml:space="preserve"><value>Human heeft zich afgemeld voor '{0}' op {1}.</value></data>
+  <data name="Shifts_Notification_ChangeAssigned" xml:space="preserve"><value>Ingedeeld voor '{0}' op {1}.</value></data>
+  <data name="Shifts_Notification_ChangeRemoved" xml:space="preserve"><value>Verwijderd uit '{0}' op {1}.</value></data>
   <data name="Shifts_Notification_ChangeAssignedRange" xml:space="preserve"><value>Ingedeeld voor een reeks in '{0}' ({1} diensten).</value></data>
   <data name="Shifts_Notification_ChangeConfirmedRange" xml:space="preserve"><value>Aanmelding voor een reeks in '{0}' ({1} diensten, bevestigd).</value></data>
   <data name="Shifts_Notification_ChangeApprovedRange" xml:space="preserve"><value>Reeks goedgekeurd ({1} diensten) voor '{0}'.</value></data>
@@ -1324,4 +1324,9 @@
   <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Roosters en diensten van het team aanmaken en bewerken, en de vrijwilligers mailen.</value></data>
   <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Aanmeldingen goedkeuren</value></data>
   <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Aanmeldingen voor de diensten van het team goedkeuren, weigeren en vrijwilligers indelen.</value></data>
+  <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Bezetting vinden voor {0}</value></data>
+  <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Teamcoördinatoren</value></data>
+  <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Je diensten voor {0} staan klaar om te bekijken</value></data>
+  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Je roosters zijn gekopieerd van het vorige evenement en zijn verborgen voor vrijwilligers. Pas ze aan en gebruik dan de oogknop om elk rooster aan vrijwilligers te tonen.</value></data>
+  <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Diensten bekijken →</value></data>
 </root>

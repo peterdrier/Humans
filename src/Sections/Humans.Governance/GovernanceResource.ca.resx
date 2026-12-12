@@ -1098,4 +1098,8 @@
   <data name="Governance_Results_Peeked" xml:space="preserve"><value>Van mirar el recompte abans que tanqués la votació:</value></data>
   <data name="Governance_Results_PeekedItem" xml:space="preserve"><value>punt {0}, {1}</value></data>
   <data name="Governance_Results_Secret" xml:space="preserve"><value>El que va votar cada persona no es mostra enlloc.</value></data>
+  <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Emet el teu vot</value></data>
+  <data name="Governance_Meter_Voter" xml:space="preserve"><value>votants amb dret de vot</value></data>
+  <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renova la condició de {0}</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>membres a prop de la renovació</value></data>
 </root>

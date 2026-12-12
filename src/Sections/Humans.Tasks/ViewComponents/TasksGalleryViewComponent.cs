@@ -19,7 +19,7 @@ internal sealed class TasksGalleryViewComponent : ViewComponent
         var tasks = new[] { fence, signs, map };
         return View(new TaskRowsModel(
             tasks, ShowTeam: true, ShowStatus: true, new Dictionary<Guid, MyPlace>(),
-            new Dictionary<Guid, string?> { [signs.Id] = fence.Title }, "/Debug/WidgetGallery", string.Empty));
+            new Dictionary<Guid, string?> { [signs.Id] = fence.Title }, "/Development/Components", string.Empty));
     }
 
     private static TaskInfo Sample(

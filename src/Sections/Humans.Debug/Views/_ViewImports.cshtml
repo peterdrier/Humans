@@ -11,9 +11,6 @@
 @using Humans.Base.Models
 @using Humans.Base.Models.Tables
 @using Microsoft.AspNetCore.Html
-@* Debug has no resource set — every string here is English developer copy. /Debug/Translations
-   reads SharedResource as data, not as its own UI strings; DebugArchitectureTests pins it as
-   the only localizer bound. *@
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @* A section can only addTagHelper against assemblies it references — a Shell-resident
    component renders as inert literal markup. <vc:human> is in Humans.Base. *@

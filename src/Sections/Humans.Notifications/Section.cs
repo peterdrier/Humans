@@ -27,16 +27,13 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionJobs
         services.AddSingleton<INotificationSourceContributor, RetiredNotificationSources>();
         services.AddSingleton<NotificationSourceRegistry>();
 
-        // Only ValidateOnBuild at startup catches a regression of the emitter's DI-cycle break.
-        services.AddScoped<NotificationEmitter>();
-        services.AddScoped<INotificationEmitter>(sp => sp.GetRequiredService<NotificationEmitter>());
+        services.AddScoped<INotificationEmitter, NotificationEmitter>();
         services.AddScoped<NotificationService>();
-        services.AddScoped<INotificationService>(sp => sp.GetRequiredService<NotificationService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<NotificationService>());
+        services.AddScoped<INotificationAutoResolve>(sp => sp.GetRequiredService<NotificationService>());
 
         services.AddScoped<NotificationInboxService>();
         services.AddScoped<INotificationInboxService>(sp => sp.GetRequiredService<NotificationInboxService>());
-        services.AddScoped<INotificationAutoResolve>(sp => sp.GetRequiredService<NotificationInboxService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<NotificationInboxService>());
 
         services.AddScoped<NotificationsCaller>();
@@ -55,6 +52,6 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionJobs
     {
         yield return new RecurringJobDescriptor(
             "notifications-cleanup", typeof(CleanupNotificationsJob), "40 4 * * *",
-            "Deletes notifications dealt with over 7 days ago, information-only ones older than 30 days, and leftovers of retired features.");
+            "Deletes notifications dealt with over 7 days ago, open alerts older than 30 days, and leftovers of retired features.");
     }
 }

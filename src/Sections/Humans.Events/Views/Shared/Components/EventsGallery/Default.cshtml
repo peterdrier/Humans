@@ -1,7 +1,7 @@
-@model Humans.Events.ViewComponents.EventsGalleryViewModel
+@model Humans.Events.ViewComponents.EventsSearchResultViewModel
 
-@* The wg-* classes are the gallery page's (Debug's /Debug/WidgetGallery); this renders inside its
-   ChromeSlots.WidgetGallery slot, so the section owns its own cards and Debug names nothing here. *@
+@* The wg-* classes are the gallery page's (/Development/Components); this renders inside its
+   ChromeSlots.WidgetGallery slot, so the section owns its own cards and the host names nothing here. *@
 
 @functions {
     private static Microsoft.AspNetCore.Html.IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
@@ -37,16 +37,9 @@
         ("event-id", "<code>Guid</code> — the matched approved event")
     )
     <div class="wg-card-example">
-        @if (Model.EventId is { } eventId)
-        {
-            <div class="list-group">
-                <vc:events-search-result key="@eventId" />
-            </div>
-        }
-        else
-        {
-            <div class="text-muted small">No approved event to key the row from, or <code>Features:Events</code> is off.</div>
-        }
+        <div class="list-group" inert>
+            <partial name="~/Views/Shared/Components/EventsSearchResult/Default.cshtml" model="Model" />
+        </div>
     </div>
 </div>
 

@@ -351,7 +351,6 @@
                 && rotaGroup.Rota.Tags.Any(t => Model.UserPreferredTagIds.Contains(t.Id));
             var fillPercent = rotaGroup.TotalSlots > 0 ? (int)Math.Round(100.0 * rotaGroup.TotalConfirmed / rotaGroup.TotalSlots) : 0;
             var fillColor = fillPercent >= 80 ? "bg-success" : fillPercent >= 40 ? "bg-warning" : "bg-danger";
-            var hasOpenSlots = rotaGroup.Shifts.Any(s => s.RemainingSlots > 0);
             var urgRotaId = $"urg-rota-{rotaGroup.Rota.Id:N}";
             var rotaHeader = new RotaHeaderViewModel
             {
@@ -361,8 +360,8 @@
                 ShowTags = false
             };
 
-            <div class="card mb-3 @(!hasOpenSlots ? "opacity-75" : "")">
-                <div class="card-header py-2" role="button" data-bs-toggle="collapse" data-bs-target="#@urgRotaId" aria-expanded="false" aria-controls="@urgRotaId" style="cursor: pointer;">
+            <div class="card mb-3">
+                <div class="card-header py-2" role="button" data-bs-toggle="collapse" data-bs-target="#@urgRotaId" aria-expanded="false" aria-controls="@urgRotaId">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fa-solid fa-chevron-right fa-xs disclosure-chevron"></i>
@@ -375,8 +374,8 @@
                                 }
                             </div>
                         </div>
-                        <div class="d-flex align-items-center gap-2" style="min-width: 160px;">
-                            <div class="progress flex-grow-1" style="height: 8px;" title="@rotaGroup.TotalConfirmed / @rotaGroup.TotalSlots @Localizer["Shifts_SlotsFilled"]">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress progress-mini" title="@rotaGroup.TotalConfirmed / @rotaGroup.TotalSlots @Localizer["Shifts_SlotsFilled"]">
                                 <div class="progress-bar @fillColor" role="progressbar" style="width: @fillPercent%;" aria-valuenow="@rotaGroup.TotalConfirmed" aria-valuemin="0" aria-valuemax="@rotaGroup.TotalSlots"></div>
                             </div>
                             <small class="text-muted text-nowrap">@rotaGroup.TotalConfirmed/@rotaGroup.TotalSlots</small>
@@ -470,15 +469,15 @@
             var deptRotaCount = dept.Rotas.Count;
 
             <div class="card mb-3">
-                <div class="card-header py-2" role="button" data-bs-toggle="collapse" data-bs-target="#@deptId" aria-expanded="@(deptExpanded ? "true" : "false")" aria-controls="@deptId" style="cursor: pointer;">
+                <div class="card-header py-2" role="button" data-bs-toggle="collapse" data-bs-target="#@deptId" aria-expanded="@(deptExpanded ? "true" : "false")" aria-controls="@deptId">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fa-solid fa-chevron-right fa-xs disclosure-chevron @(deptExpanded ? "rotated" : "")"></i>
                             <h5 class="mb-0">@dept.TeamName</h5>
                             <small class="text-muted">@deptRotaCount @(deptRotaCount == 1 ? Localizer["Shifts_RotaSingular"] : Localizer["Shifts_RotaPlural"])</small>
                         </div>
-                        <div class="d-flex align-items-center gap-2" style="min-width: 160px;">
-                            <div class="progress flex-grow-1" style="height: 8px;" title="@deptTotalConfirmed / @deptTotalSlots @Localizer["Shifts_SlotsFilled"]">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress progress-mini" title="@deptTotalConfirmed / @deptTotalSlots @Localizer["Shifts_SlotsFilled"]">
                                 <div class="progress-bar @deptFillColor" role="progressbar" style="width: @deptFillPercent%;" aria-valuenow="@deptTotalConfirmed" aria-valuemin="0" aria-valuemax="@deptTotalSlots"></div>
                             </div>
                             <small class="text-muted text-nowrap">@deptTotalConfirmed/@deptTotalSlots</small>
@@ -516,7 +515,6 @@
                                     && rotaGroup.Rota.Tags.Any(t => Model.UserPreferredTagIds.Contains(t.Id));
                                 var rotaFillPercent = rotaGroup.TotalSlots > 0 ? (int)Math.Round(100.0 * rotaGroup.TotalConfirmed / rotaGroup.TotalSlots) : 0;
                                 var rotaFillColor = rotaFillPercent >= 80 ? "bg-success" : rotaFillPercent >= 40 ? "bg-warning" : "bg-danger";
-                                var hasOpenSlots = rotaGroup.Shifts.Any(s => s.RemainingSlots > 0);
                                 var rotaHeader = new RotaHeaderViewModel
                                 {
                                     Rota = rotaGroup.Rota,
@@ -526,8 +524,8 @@
                                     BadgeSpacingClass = ""
                                 };
 
-                                <div class="card mb-2 @(!hasOpenSlots ? "opacity-75" : "")">
-                                    <div class="card-header py-2 bg-transparent" role="button" data-bs-toggle="collapse" data-bs-target="#@rotaId" aria-expanded="false" aria-controls="@rotaId" style="cursor: pointer;">
+                                <div class="card mb-2">
+                                    <div class="card-header py-2 bg-transparent" role="button" data-bs-toggle="collapse" data-bs-target="#@rotaId" aria-expanded="false" aria-controls="@rotaId">
                                         <div class="d-flex justify-content-between align-items-center">
                                             <div class="d-flex align-items-center gap-2">
                                                 <i class="fa-solid fa-chevron-right fa-xs disclosure-chevron"></i>
@@ -535,8 +533,8 @@
                                                 @await Html.PartialAsync("_RotaBadges", rotaHeader)
                                                 <small class="text-muted d-none d-md-inline">@rotaGroup.Shifts.Count @(rotaGroup.Shifts.Count == 1 ? Localizer["Shifts_ShiftSingular"] : Localizer["Shifts_ShiftPlural"])</small>
                                             </div>
-                                            <div class="d-flex align-items-center gap-2" style="min-width: 120px;">
-                                                <div class="progress flex-grow-1" style="height: 6px;" title="@rotaGroup.TotalConfirmed / @rotaGroup.TotalSlots @Localizer["Shifts_SlotsFilled"]">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="progress progress-mini" title="@rotaGroup.TotalConfirmed / @rotaGroup.TotalSlots @Localizer["Shifts_SlotsFilled"]">
                                                     <div class="progress-bar @rotaFillColor" role="progressbar" style="width: @rotaFillPercent%;" aria-valuenow="@rotaGroup.TotalConfirmed" aria-valuemin="0" aria-valuemax="@rotaGroup.TotalSlots"></div>
                                                 </div>
                                                 <small class="text-muted text-nowrap">@rotaGroup.TotalConfirmed/@rotaGroup.TotalSlots</small>

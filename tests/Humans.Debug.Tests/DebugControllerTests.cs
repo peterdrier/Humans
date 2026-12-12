@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Humans.Base;
 using Humans.Base.Configuration;
 using Humans.Base.Data;
 using Humans.Base.Interfaces;
@@ -11,9 +10,6 @@ using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
-using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using Serilog.Events;
 using Serilog.Parsing;
@@ -87,24 +83,6 @@ public class DebugControllerTests
 
         floor.Should().HaveCount(1);
         ceiling.Should().HaveCount(3);
-    }
-
-    [HumansFact]
-    public void Translations_RendersGalleryPerResourceSet()
-    {
-        _sectionCatalog.Sections.Returns(
-        [
-            new SectionInfo("Shifts", IsActive: true) { ResourceType = typeof(Shifts.ShiftsResource) },
-            new SectionInfo("Debug", IsActive: true),
-        ]);
-        var factory = new ResourceManagerStringLocalizerFactory(
-            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
-
-        var model = BuildSut().Translations(new StringLocalizer<SharedResource>(factory), factory)
-            .Should().BeOfType<ViewResult>()
-            .Which.Model.Should().BeOfType<TranslationsPageViewModel>().Subject;
-
-        model.Sets.Select(s => s.Name).Should().Equal(TranslationsPageModelBuilder.SharedName, "Shifts");
     }
 
     private DebugController BuildSut()

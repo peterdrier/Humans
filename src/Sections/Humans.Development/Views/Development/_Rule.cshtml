@@ -1,0 +1,28 @@
+@model ScreenRule
+@* One look rule: its number and words, then its example rendered twice, as the do and as the don't.
+   The examples are inert: nothing in them clicks, focuses or posts. *@
+@{
+    var good = new RuleExampleSide(isDo: true);
+    var bad = new RuleExampleSide(isDo: false);
+    var doHtml = await Html.PartialAsync(ScreenRulesGuide.ExamplePath(Model.Number), good);
+    var dontHtml = await Html.PartialAsync(ScreenRulesGuide.ExamplePath(Model.Number), bad);
+
+    static string? Stage(RuleExampleSide side) => side.Framed ? "border rounded p-3 overflow-hidden" : null;
+}
+<section id="@Model.Number" class="mb-5" aria-labelledby="@Model.Number-text">
+    <p id="@Model.Number-text" class="mb-3"><strong>@Model.Number.</strong> <partial name="_RuleText" model="Model.Text" /></p>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="mb-2"><status-badge value="@RuleVerdict.Do" text="@Localizer["Development_Do"]" /></div>
+            <div class="@Stage(good)" inert>@doHtml</div>
+        </div>
+        <div class="col-md-6">
+            <div class="mb-2"><status-badge value="@RuleVerdict.Dont" text="@Localizer["Development_Dont"]" /></div>
+            <div class="@Stage(bad)" inert>@dontHtml</div>
+            @if (bad.Why is not null)
+            {
+                <p class="small text-muted mt-2 mb-0">@bad.Why</p>
+            }
+        </div>
+    </div>
+</section>

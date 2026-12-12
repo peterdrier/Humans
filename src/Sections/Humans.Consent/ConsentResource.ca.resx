@@ -385,4 +385,5 @@
   </data>
   <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Estatuts</value></data>
   <data name="Consent_LegalDocument_AgentChat" xml:space="preserve"><value>Condicions del xat IA</value></data>
+  <data name="Consent_Meter_Personal" xml:space="preserve"><value>tu</value></data>
 </root>

@@ -29,11 +29,10 @@ internal sealed record RouteCandidate(string Url, Audience Audience, string Cont
 /// </summary>
 internal static class SweepRouteCatalog
 {
-    // Dev tooling, not member pages: a GET is noise, and a GET to a seeder could mutate state. ColorPalette is the
-    // English-only design reference.
+    // Dev tooling, not member pages: a GET is noise, and a GET to a seeder could mutate state.
     private static readonly HashSet<string> ExcludedControllers = new(StringComparer.OrdinalIgnoreCase)
     {
-        "DevLogin", "DevSeed", "ColorPalette",
+        "DevLogin", "DevSeed",
     };
 
     public static SweepCatalog Build(IServiceProvider services)

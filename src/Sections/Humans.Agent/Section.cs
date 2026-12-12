@@ -3,6 +3,7 @@ using Humans.Agent.Contracts;
 using Humans.Agent.Data;
 using Humans.Agent.Health;
 using Humans.Agent.Jobs;
+using Humans.Agent.Mcp;
 using Humans.Agent.Services;
 using Humans.Agent.Services.Preload;
 using Humans.Agent.Services.Stores;
@@ -70,6 +71,7 @@ public sealed class Section :
         services.AddScoped<AgentService>();
         services.AddScoped<IAgentService>(sp => sp.GetRequiredService<AgentService>());
         services.AddScoped<IAgentTranscriptRead>(sp => sp.GetRequiredService<AgentService>());
+        services.AddMcpServer().WithTools<AgentConversationsTool>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<AgentService>());
 
         services.AddHostedService<AgentSettingsStoreWarmupHostedService>();

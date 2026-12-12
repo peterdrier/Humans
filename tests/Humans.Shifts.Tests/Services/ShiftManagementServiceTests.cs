@@ -7,6 +7,8 @@ using Humans.Shifts.Services;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Shifts.Tests.Infrastructure;
+using Humans.Base.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 using Humans.Base.Enums;
 using Humans.Base.Extensions;
 using Humans.Shifts.Data;
@@ -84,6 +86,39 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             team.IsPublicPage, team.IsHidden, team.IsPromotedToDirectory, team.CreatedAt,
             Members: [],
             ParentTeamId: team.ParentTeamId);
+
+    [HumansFact]
+    public async Task GetMeters_UpcomingGap_MatchesCoordinatorPrompt()
+    {
+        var (_, rota) = SeedRotaScenario(RotaPeriod.Event);
+        var viewer = Guid.NewGuid();
+        var shift = new Shift
+        {
+            Id = Guid.NewGuid(),
+            RotaId = rota.Id,
+            Rota = rota,
+            DayOffset = 1,
+            StartTime = new LocalTime(10, 0),
+            Duration = Duration.FromHours(4),
+            MinVolunteers = 2,
+            MaxVolunteers = 5,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow
+        };
+        ShiftsDb.Shifts.Add(shift);
+        await SaveAllAsync();
+        var team = ToTeamInfo(await TeamsDb.Teams.SingleAsync(team => team.Id == rota.TeamId));
+        team.Members.Add(new(Guid.NewGuid(), viewer, "Coordinator", null, TeamMemberRole.Coordinator, TestNow));
+        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
+
+        var work = (await _service.GetMetersAsync(viewer)).Should().ContainSingle().Subject;
+        work.Count.Should().Be(1);
+        work.PromptKeys.Should().Contain((ShiftsNotificationSources.ShiftCoverageGap.Name, shift.Id.ToString()));
+        (await _service.GetMetersAsync(Guid.NewGuid())).Should().BeEmpty();
+        Clock.Advance(Duration.FromDays(400));
+        (await _service.GetMetersAsync(viewer)).Should().BeEmpty();
+    }
 
     [HumansFact]
     public async Task CreateBuildStrikeShifts_Days_OneAllDayShiftEach()
@@ -923,6 +958,28 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         filled.Should().Be(7);
         total.Should().Be(10);
         ratio.Should().Be(0.7);
+    }
+
+    [HumansFact]
+    public async Task Tiles_NoShiftSlots_AvoidsReportingZeroCoverage()
+    {
+        using var services = new ServiceCollection().AddSingleton<IShiftManagement>(_service).BuildServiceProvider();
+        var tile = ((ISectionAdminTiles)new Section()).Tiles().Single();
+
+        var value = await tile.Value!(services, CancellationToken.None);
+
+        value!.Display.Should().Be("—");
+        value.Detail.Should().Be("no scheduled slots");
+    }
+
+    [HumansFact]
+    public void Tiles_ShiftTools_CarryTheirDestinationPolicies()
+    {
+        var tile = ((ISectionAdminTiles)new Section()).Tiles().Single();
+
+        tile.Tools.Select(tool => (tool.Label, tool.Controller, tool.Action, tool.Policy)).Should().Equal(
+            ("Coverage", "ShiftDashboard", "Index", ShiftsPolicies.DepartmentRead),
+            ("Workload", "ShiftWorkloadAdmin", "Index", ShiftsPolicies.Read));
     }
 
     [HumansFact]

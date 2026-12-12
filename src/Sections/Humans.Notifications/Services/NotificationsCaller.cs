@@ -8,5 +8,5 @@ internal sealed class NotificationsCaller(ICurrentUserContext caller, IUserServi
 {
     /// <summary>The caller's account, the survivor for a merged-away cookie; null for nobody and system callers.</summary>
     public async Task<Guid?> GetUserIdAsync(CancellationToken ct = default) =>
-        caller.UserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id ?? id : null;
+        caller.UserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
 }

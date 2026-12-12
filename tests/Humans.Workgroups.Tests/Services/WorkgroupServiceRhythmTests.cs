@@ -131,14 +131,12 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
     [HumansTheory]
     [Xunit.InlineData("Recipients")]
     [Xunit.InlineData("CoordinatorNotice")]
-    [Xunit.InlineData("BoardNotice")]
     public async Task Job_CancelledDuringLastGroup_Propagates(string boundary)
     {
         using var shutdown = new CancellationTokenSource();
-        var boardNotice = string.Equals(boundary, "BoardNotice", StringComparison.Ordinal);
         var now = Clock.GetCurrentInstant();
         var workgroup = await SeedWorkgroupAsync(
-            status: boardNotice ? WorkgroupStatus.Applied : WorkgroupStatus.Active,
+            status: WorkgroupStatus.Active,
             appliedAt: now.Minus(Duration.FromDays(14)),
             registeredAt: now.Minus(Duration.FromDays(30)));
         async Task CancelAsync(CancellationToken ct)
@@ -156,13 +154,6 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
         {
             Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
                 .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(CancelLookupAsync(call.Arg<CancellationToken>())));
-        }
-        else if (boardNotice)
-        {
-            RoleNotifications.SendToRoleAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(),
-                Arg.Any<NotificationPriority>(), Arg.Any<string>(), Arg.Any<string>(),
-                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-                .Returns(call => CancelAsync(call.Arg<CancellationToken>()));
         }
         else
         {

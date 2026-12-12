@@ -6,6 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Humans.Notifications\Humans.Notifications.csproj" />
     <InternalsVisibleTo Include="Humans.Tasks.Tests" />
     <!-- The one assembly allowed to see many sections. -->
     <InternalsVisibleTo Include="Humans.Integration.Tests" />
@@ -20,10 +21,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
+    <!-- Auth: ISystemRoleService, for the system roles that see every task. -->
+    <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <!-- Email: IEmailService and EmailMessage, for the approved and declined emails. -->
     <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
-    <!-- Permissions: Tasks.Manage is declared here. -->
-    <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
     <!-- Settings: the event record, for names and gate opening dates. -->
     <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />
     <!-- Teams: team names and slugs, TeamOwner, and SlotPriority. -->

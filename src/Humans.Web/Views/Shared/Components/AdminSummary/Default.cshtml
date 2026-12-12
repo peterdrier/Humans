@@ -1,10 +1,106 @@
-@model Humans.Web.ViewComponents.AdminSummaryViewModel
+@using Humans.Base.Interfaces
+@using Humans.Base.Models.Tables
+@using Microsoft.AspNetCore.Html
+@model AdminSummaryViewModel
+@{
+    var href = (AdminSidebarItemViewModel link) => link.RawHref ?? Url.Action(link.Action, link.Controller, link.RouteValues);
 
-<page-header title="Welcome back, @Model.GreetingFirstName." subtitle="@string.Join(" · ", Model.Strapline)" variant="compact" />
+    Func<AdminSummaryTileViewModel, IHtmlContent> sectionCell = @<strong class="d-flex align-items-center gap-2">
+        @if (item.Tools.FirstOrDefault() is { } first)
+        {
+            <i class="@first.IconCssClass fa-fw text-muted" aria-hidden="true"></i>
+        }
+        @item.Label
+    </strong>;
+    Func<AdminSummaryTileViewModel, IHtmlContent> statusCell = @<div>
+        <strong class="me-1">@item.Value.Display</strong>
+        <span class="text-muted">@item.Value.Detail</span>
+        @if (item.Value.Secondary is { } secondary)
+        {
+            <span class="d-block small @(item.Value.Severity == TileSeverity.Normal ? "text-muted" : "text-danger")">@secondary</span>
+        }
+    </div>;
+    Func<AdminSummaryTileViewModel, IHtmlContent> toolsCell = @<div class="d-flex flex-wrap justify-content-md-end gap-2">
+        @foreach (var tool in item.Tools)
+        {
+            <a class="btn btn-outline-secondary" href="@href(tool)">@tool.Label</a>
+        }
+    </div>;
+    var operations = TableModel.For(Model.Rows)
+        .Template("Section", sectionCell, c => c.NoSort().Css("py-3").Phone(PhonePriority.Primary))
+        .Template("Status", statusCell, c => c.NoSort().Phone(PhonePriority.Key))
+        .Template("Tools", toolsCell, c => c.NoSort().End().Phone(PhonePriority.Action))
+        .Empty("No sections to show.")
+        .Build();
+    var queues = Model.Groups
+        .SelectMany(group => group.Items.Where(item => item.PillCount > 0)
+            .Select(item => (Section: group.Label, Item: item)))
+        .ToList();
+}
 
-<div class="stats">
-    @foreach (var tile in Model.Tiles)
+<page-header title="Operations">
+    @foreach (var shortcut in Model.Shortcuts)
     {
-        <partial name="_StatTile" model="new StatTileViewModel(tile.Label, tile.Value.Display, tile.Value.Secondary, tile.Value.Detail, tile.Value.Severity)" />
+        <a class="btn btn-link text-body px-1 px-md-3" href="@href(shortcut)">
+            <i class="@shortcut.IconCssClass me-1" aria-hidden="true"></i> @shortcut.Label
+        </a>
     }
-</div>
+</page-header>
+
+<vc:chrome-slot name="@ChromeSlots.AdminProblems" />
+
+<section class="card mb-4" aria-labelledby="admin-activity">
+    <div class="card-body">
+        <div class="row align-items-center g-3">
+            <div class="col-12 col-md-4">
+                <h2 class="h4 mb-0" id="admin-activity">Active users</h2>
+                <small class="text-muted">Signed-in users · resets on restart</small>
+            </div>
+            <dl class="col mb-0 text-center">
+                <dt class="text-muted small">Last 5 min</dt>
+                <dd class="fw-bold mb-0">@Model.ActiveFiveMinutes</dd>
+            </dl>
+            <dl class="col mb-0 text-center border-start">
+                <dt class="text-muted small">Last hour</dt>
+                <dd class="fw-bold mb-0">@Model.ActiveHour</dd>
+            </dl>
+            <dl class="col mb-0 text-center border-start">
+                <dt class="text-muted small">Last 24h</dt>
+                <dd class="fw-bold mb-0">@Model.ActiveDay</dd>
+            </dl>
+        </div>
+    </div>
+</section>
+
+@if (Model.Rows.Count > 0)
+{
+    <div class="card mb-4">
+        <partial name="_Table" model="operations" />
+    </div>
+}
+
+@if (queues.Count > 0)
+{
+    <section class="d-flex flex-column flex-md-row flex-wrap align-items-md-center gap-2 mb-4" aria-labelledby="admin-queues">
+        <h2 class="h4 mb-0 me-2" id="admin-queues">Queues</h2>
+        @foreach (var (groupLabel, item) in queues)
+        {
+            <a class="btn btn-link text-body d-flex align-items-center justify-content-between gap-2"
+               href="@href(item)">
+                <span>@(groupLabel == item.Label ? item.Label : $"{groupLabel} · {item.Label}")</span>
+                <span class="badge rounded-pill bg-secondary">@item.PillCount</span>
+            </a>
+        }
+    </section>
+}
+
+<details>
+    <summary class="h4 mb-3">More statistics</summary>
+    <div class="stats">
+        @foreach (var stat in Model.Statistics)
+        {
+            <partial name="_StatTile" model="stat" />
+        }
+    </div>
+    <vc:chrome-slot name="admin-dashboard" />
+</details>

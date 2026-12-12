@@ -40,6 +40,7 @@ public class EarlyEntryPageRenderTests(HumansTestDatabase database) : Integratio
 
         // Proves the view resolved, not just the route.
         html.Should().Contain("Early Entry Roster");
+        html.Should().Contain("Download spreadsheet");
         html.Should().Contain("Everyone granted early entry");
 
         // The table branch. Without the seed above, none of these three exist on the page.
@@ -52,6 +53,19 @@ public class EarlyEntryPageRenderTests(HumansTestDatabase database) : Integratio
             because: "the empty branch would render none of the markup this test guards");
 
         html.Should().NotContain("-view-component", $"GET {RosterUrl} has a rewritten vc tag");
+    }
+
+    [HumansFact(Timeout = 120000)]
+    public async Task Export_Board_CanOnlyReadRoster()
+    {
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Board);
+
+        var html = await Client.GetStringAsync(RosterUrl);
+        html.Should().Contain("Early Entry Roster").And.NotContain("Download spreadsheet");
+
+        var response = await Client.GetAsync($"{RosterUrl}/Xlsx");
+        response.StatusCode.Should().Be(HttpStatusCode.Found);
+        response.Headers.Location?.AbsolutePath.Should().Be("/Account/AccessDenied");
     }
 
     [HumansFact(Timeout = 120000)]

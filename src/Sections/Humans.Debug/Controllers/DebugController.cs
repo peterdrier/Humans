@@ -8,12 +8,10 @@ using Humans.Debug.Models;
 using Humans.Base.Data;
 using Humans.Base.Logging;
 using Humans.Base.Controllers;
-using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Localization;
 using Serilog.Events;
 using Humans.Users.Contracts;
 
@@ -283,18 +281,6 @@ internal sealed class DebugController(
 
         return View(entries);
     }
-
-    [HttpGet("FormatGallery")]
-    public IActionResult FormatGallery() => View(FormatGalleryModelBuilder.Build());
-
-    [HttpGet("Translations")]
-    public IActionResult Translations(
-        [FromServices] IStringLocalizer<SharedResource> shared,
-        [FromServices] IStringLocalizerFactory localizerFactory,
-        string? set = null,
-        string? q = null,
-        bool missing = false) =>
-        View(TranslationsPageModelBuilder.Build(shared, localizerFactory, sectionCatalog, set, q, missing));
 
     private static string StatusCategory(int statusCode) => statusCode switch
     {

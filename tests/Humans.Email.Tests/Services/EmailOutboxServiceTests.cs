@@ -1,4 +1,6 @@
 using Humans.Base.Authorization;
+using Humans.Base.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Email.Data;
@@ -33,6 +35,25 @@ public sealed class EmailOutboxServiceTests
         _users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(_actorId));
         _service = new EmailOutboxService(
             _repo, _settingsStore, Options.Create(new EmailSettings()), new FakeClock(_now), _audit, _users, _caller);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false, "2 queued")]
+    [Xunit.InlineData(true, "sending paused")]
+    public async Task Tiles_Outbox_ShowsRecentSends(bool paused, string state)
+    {
+        var outbox = Substitute.For<IEmailOutboxManagement>();
+        outbox.GetOutboxStatsAsync(0, Arg.Any<CancellationToken>()).Returns(new EmailOutboxStats(100, 2, 9, 1, paused, []));
+        using var services = new ServiceCollection().AddSingleton(outbox).BuildServiceProvider();
+        var tile = ((ISectionAdminTiles)new Section()).Tiles().Single();
+
+        var value = await tile.Value!(services, CancellationToken.None);
+
+        tile.Policy.Should().Be(PolicyNames.AdminOnly);
+        tile.Tools.Single().Policy.Should().Be(PolicyNames.AdminOnly);
+        value!.Display.Should().Be("9");
+        value.Detail.Should().Be("sent in 24h");
+        value.Secondary.Should().Be(state);
     }
 
     [HumansTheory]

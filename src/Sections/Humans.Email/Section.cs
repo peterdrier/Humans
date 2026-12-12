@@ -116,24 +116,29 @@ public sealed class Section :
         services.AddScoped<CleanupEmailOutboxJob>();
     }
 
+    private static readonly AdminNavItem OutboxLink =
+        AdminLink<EmailController>("Outbox", nameof(EmailController.EmailOutbox), "fa-solid fa-inbox", PolicyNames.AdminOnly, weight: 10);
+
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
             AdminLink<EmailController>("Preview", nameof(EmailController.EmailPreview), "fa-solid fa-envelope", PolicyNames.AdminOnly, weight: 0),
-            AdminLink<EmailController>("Outbox", nameof(EmailController.EmailOutbox), "fa-solid fa-inbox", PolicyNames.AdminOnly, weight: 10)
+            OutboxLink
         ])
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("email.outbox", "Emails", OutboxAsync, Weight: 110)
+        new("email.outbox", "Email", OutboxAsync, PolicyNames.AdminOnly, Weight: 50) { Tools = [OutboxLink] }
     ];
 
     private static async ValueTask<AdminTileValue?> OutboxAsync(IServiceProvider sp, CancellationToken ct)
     {
         // recentMessageCount: 0 — the tile wants the count, not the messages.
         var stats = await sp.GetRequiredService<IEmailOutboxManagement>().GetOutboxStatsAsync(0, ct);
-        return new AdminTileValue(stats.TotalCount.ToString("N0", CultureInfo.CurrentCulture), Detail: "outbox total");
+        var state = stats.IsPaused ? "sending paused" : string.Create(CultureInfo.CurrentCulture, $"{stats.QueuedCount:N0} queued");
+        return new AdminTileValue(stats.SentLast24HoursCount.ToString("N0", CultureInfo.CurrentCulture),
+            Detail: "sent in 24h", Severity: stats.IsPaused ? TileSeverity.Warning : TileSeverity.Normal, Secondary: state);
     }
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>

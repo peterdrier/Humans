@@ -9,10 +9,13 @@ internal sealed class AuthDbContext(DbContextOptions<AuthDbContext> options)
 {
     public DbSet<SystemRole> SystemRoles => Set<SystemRole>();
 
+    public DbSet<SystemRolePermission> SystemRolePermissions => Set<SystemRolePermission>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
         builder.ApplyConfiguration(new SystemRoleConfiguration());
+        builder.ApplyConfiguration(new SystemRolePermissionConfiguration());
     }
 }

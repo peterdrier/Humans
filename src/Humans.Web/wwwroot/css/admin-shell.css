@@ -64,7 +64,6 @@ body.admin-shell .m-nav .brand small {
     font-weight: 500;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    opacity: 0.5;
     margin-left: 10px;
     padding-left: 10px;
     border-left: 1px solid rgba(255,245,221,0.18);
@@ -187,7 +186,7 @@ body.admin-shell .sidebar .pill,
 body.admin-shell .admin-tabs .pill {
     margin-left: auto;
     background: rgba(255,245,221,0.15);
-    color: var(--h-gold);
+    color: var(--h-parchment);
     font-size: 0.65rem;
     padding: 2px 7px;
     border-radius: 999px;

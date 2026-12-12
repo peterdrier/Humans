@@ -28,13 +28,12 @@
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
     <ProjectReference Include="..\Humans.Google\Humans.Google.csproj" />
-    <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Notifications\Humans.Notifications.csproj" />
     <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
     <!-- Roles: Teams is the Team owner of roles; it calls IRoleWrite before ending a membership. -->
     <ProjectReference Include="..\Humans.Roles\Humans.Roles.csproj" />
-    <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
     <ProjectReference Include="..\Humans.Audit\Humans.Audit.csproj" />
     <!-- TeamAdmin/Members.cshtml renders <vc:audit-log>. AuditLog references only Teams.Contracts, so no cycle. -->
     <ProjectReference Include="..\Humans.EarlyEntry\Humans.EarlyEntry.csproj" />

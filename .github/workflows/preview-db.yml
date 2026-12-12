@@ -9,6 +9,11 @@ on:
       pr_number:
         description: PR number to create a preview database for
         required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
   # Clone only when previews are enabled (vars.COOLIFY_PREVIEWS_ENABLED == 'true')
@@ -16,16 +21,24 @@ jobs:
   # get no preview; repos without previews (e.g. production) skip both jobs cleanly
   # instead of queuing on a missing self-hosted runner.
   clone-db:
-    if: vars.COOLIFY_PREVIEWS_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed' && !github.event.pull_request.draft))
+    if: >-
+      vars.COOLIFY_PREVIEWS_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.action != 'closed' && !github.event.pull_request.draft))
     runs-on: [self-hosted, nuc]
+    env:
+      PR_ID: ${{ inputs.pr_number || github.event.pull_request.number }}
     steps:
-      - name: Check the PR is open
+      - name: Check preview eligibility
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          STATE=$(gh pr view "${{ github.event.inputs.pr_number }}" --repo "${{ github.repository }}" --json state --jq .state)
-          [ "$STATE" = "OPEN" ] || { echo "PR ${{ github.event.inputs.pr_number }} is $STATE, not OPEN"; exit 1; }
+          [[ "$PR_ID" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Invalid PR number"; exit 1; }
+          head_repo=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_ID" \
+            --jq 'select(.state == "open" and .draft == false and .base.ref == "main") | .head.repo.full_name')
+          [[ "$head_repo" == "$GITHUB_REPOSITORY" ]] || { echo "::error::Preview requires an open, ready, same-repo PR into main."; exit 1; }
 
       # A push re-clones only when the preview database is missing (a lost `opened` run) or when the push
       # removed a migration file: a regenerated migration (/ef-regen) gets a new id, so a database that
@@ -65,7 +78,6 @@ jobs:
       - name: Create preview database (clone from QA)
         if: github.event.action != 'synchronize' || steps.decide.outputs.clone == 'true'
         run: |
-          PR_ID=${{ github.event.inputs.pr_number || github.event.pull_request.number }}
           DB_NAME="humans_pr_${PR_ID}"
 
           # Terminate connections and drop if exists (handles reopened PRs)
@@ -84,7 +96,6 @@ jobs:
       # is already running keeps its bind mount on the original folder.
       - name: Create preview uploads (copy from QA)
         env:
-          PR_ID: ${{ github.event.inputs.pr_number || github.event.pull_request.number }}
           RECLONE: ${{ github.event.action != 'synchronize' || steps.decide.outputs.clone == 'true' }}
         run: |
           case "$PR_ID" in ''|*[!0-9]*) echo "::error::Bad PR number '$PR_ID'"; exit 1 ;; esac
@@ -100,7 +111,10 @@ jobs:
             echo "Copied QA uploads to $d ($(du -sh "$d" | cut -f1))"'
 
   cleanup-db:
-    if: vars.COOLIFY_PREVIEWS_ENABLED == 'true' && (github.event.action == 'closed' || github.event.action == 'converted_to_draft')
+    if: >-
+      vars.COOLIFY_PREVIEWS_ENABLED == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action == 'closed' || github.event.action == 'converted_to_draft')
     runs-on: [self-hosted, nuc]
     steps:
       - name: Drop preview database

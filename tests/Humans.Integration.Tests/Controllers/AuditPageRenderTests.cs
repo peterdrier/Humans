@@ -74,18 +74,15 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
                 actorUserId: adminId);
         }
 
-        // Both render the widget for the signed-in user with no extra fixtures.
-        foreach (var url in new[] { $"/Users/Admin/{adminId}", "/Debug/WidgetGallery" })
-        {
-            var response = await Client.GetAsync(url);
-            response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
+        var admin = await Client.GetAsync($"/Users/Admin/{adminId}");
+        admin.StatusCode.Should().Be(HttpStatusCode.OK);
+        var html = await admin.Content.ReadAsStringAsync();
+        html.Should().Contain(marker).And.NotContain("audit-log-view-component");
 
-            var html = await response.Content.ReadAsStringAsync();
-            html.Should().Contain(marker,
-                $"GET {url}: the seeded audit row must reach the page — an unbound <vc:audit-log> renders nothing");
-            html.Should().NotContain("audit-log-view-component",
-                $"GET {url}: a ReSharper-rewritten vc tag is inert markup too");
-        }
+        var gallery = await Client.GetAsync("/Development/Components");
+        gallery.StatusCode.Should().Be(HttpStatusCode.OK);
+        var sample = await gallery.Content.ReadAsStringAsync();
+        sample.Should().Contain("Sample calendar event created").And.NotContain(marker);
     }
 
     /// <summary>

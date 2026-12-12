@@ -9,6 +9,7 @@ using Humans.Issues.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
 using Humans.Auth.Contracts;
 using AwesomeAssertions;
@@ -181,9 +182,12 @@ public sealed class IssuesServiceTests
             FirstName = "Test",
             LastName = "User",
             PreferredLanguage = "en",
+            State = UserState.Active,
             CreatedAt = _clock.GetCurrentInstant()
         };
         _db.Users.Add(user);
+        _roleService.GetActiveForUserAsync(userId, Arg.Any<CancellationToken>())
+            .Returns([new SystemRoleSnapshot(RoleNames.Admin, null)]);
         return user;
     }
 
@@ -375,47 +379,6 @@ public sealed class IssuesServiceTests
         stored.Status.Should().Be(IssueStatus.Triage);
     }
 
-    [HumansTheory]
-    [InlineData("Tickets", false)]
-    [InlineData(null, true)]
-    public async Task SubmitIssueAsync_NewIssue_NotifiesQueueHandlers(
-        string? section, bool expectAdmins)
-    {
-        var reporterId = Guid.NewGuid();
-        var adminId = Guid.NewGuid();
-        var ticketAdminId = Guid.NewGuid();
-        SeedUser(reporterId, "R").Email = "r@x";
-        await _db.SaveChangesAsync();
-
-        _roleService
-            .GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>([adminId, reporterId]));
-        _roleService
-            .GetActiveUserIdsInRoleAsync(TicketsRoles.TicketsAdmin, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>([ticketAdminId]));
-
-        IReadOnlyList<Guid>? capturedRecipients = null;
-        await _notificationService
-            .SendAsync(
-                IssuesNotificationSources.IssueSubmitted,
-                Arg.Any<NotificationClass>(),
-                Arg.Any<NotificationPriority>(),
-                Arg.Any<string>(),
-                Arg.Do<IReadOnlyList<Guid>>(r => capturedRecipients = r),
-                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(),
-                Arg.Any<CancellationToken>());
-
-        await _service.As(_caller, reporterId).SubmitIssueAsync(
-            IssueCategory.Bug, "Title", "Desc",
-            section: section,
-            pageUrl: "/Tickets", userAgent: null, additionalContext: null,
-            screenshot: null);
-
-        capturedRecipients.Should().NotBeNull();
-        capturedRecipients.Should().BeEquivalentTo(expectAdmins ? new[] { adminId } : new[] { ticketAdminId });
-        capturedRecipients.Should().NotContain(reporterId);
-    }
 
     [HumansTheory]
     [InlineData(false)]
@@ -673,220 +636,12 @@ public sealed class IssuesServiceTests
         stored.Status.Should().Be(IssueStatus.Open);
     }
 
-    [HumansFact]
-    public async Task IssueSubmitted_InvalidRecipientLanguage_DeliversEnglishNotice()
-    {
-        var reporter = SeedUser(Guid.NewGuid(), "Reporter");
-        var handler = SeedUser(Guid.NewGuid(), "Handler");
-        handler.PreferredLanguage = "invalid!";
-        _roleService.GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>())
-            .Returns([handler.Id]);
 
-        await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
-            null, null, null, null, null);
-
-        var notice = _notificationService.ReceivedCalls().Single().GetArguments();
-        notice[3].Should().Be("New issue filed: Title");
-        ((IReadOnlyList<Guid>)notice[4]!).Should().Equal(handler.Id);
-    }
-
-    [HumansTheory]
-    [InlineData("Submit", false)]
-    [InlineData("Submit", true)]
-    [InlineData("Comment", false)]
-    [InlineData("Comment", true)]
-    public async Task SavedIssueNotice_RoleLookupFails_KeepsMutation(
-        string operation, bool allRolesFail)
-    {
-        var reporter = SeedUser(displayName: "Reporter");
-        var handler = SeedUser(displayName: "Handler");
-        var assignee = SeedUser(displayName: "Assignee");
-        var failure = new IOException("Queue role lookup failed");
-        _roleService.GetActiveUserIdsInRoleAsync(TicketsRoles.TicketsAdmin, Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<IReadOnlyList<Guid>>(failure));
-        _roleService.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>())
-            .Returns(allRolesFail ? Task.FromException<IReadOnlyList<Guid>>(failure)
-                : Task.FromResult<IReadOnlyList<Guid>>([handler.Id]));
-
-        Guid issueId;
-        if (operation is "Submit")
-        {
-            var submitted = await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Details",
-                "Scanner", null, null, null, null);
-            issueId = submitted.Issue!.Id;
-        }
-        else
-        {
-            issueId = await SeedIssueRowAsync(reporter.Id, IssueStatus.Open, "Title", "Scanner");
-            var issue = (await _repository.GetByIdAsync(issueId))!;
-            issue.AssigneeUserId = assignee.Id;
-            await _repository.SaveTrackedIssueAsync(issue);
-            ActAs(new IssueViewer(reporter.Id, []), reporter.Id);
-            var posted = await _service.PostCommentAsync(issueId, "An update");
-            posted.Comment.Should().NotBeNull();
-        }
-
-        var stored = (await _repository.GetByIdAsync(issueId))!;
-        stored.ReporterUserId.Should().Be(reporter.Id);
-        if (operation is "Comment") stored.Comments.Should().ContainSingle().Which.Content.Should().Be("An update");
-        var expectedRecipients = new List<Guid>();
-        if (!allRolesFail) expectedRecipients.Add(handler.Id);
-        if (operation is "Comment") expectedRecipients.Add(assignee.Id);
-        var notices = _notificationService.ReceivedCalls().ToList();
-        if (expectedRecipients.Count == 0) notices.Should().BeEmpty();
-        else
-        {
-            var notice = notices.Should().ContainSingle().Subject.GetArguments();
-            ((IReadOnlyList<Guid>)notice[4]!).Should().BeEquivalentTo(expectedRecipients);
-            notice[0].Should().Be(operation is "Submit"
-                ? IssuesNotificationSources.IssueSubmitted : IssuesNotificationSources.IssueComment);
-        }
-        await _roleService.Received(1).GetActiveUserIdsInRoleAsync(RoleNames.Board, CancellationToken.None);
-        _logger.ReceivedCalls().Count(call => string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal)
-            && (LogLevel)call.GetArguments()[0]! == LogLevel.Error
-            && ReferenceEquals(call.GetArguments()[3], failure)).Should().Be(allRolesFail ? 2 : 1);
-    }
 
     private static string Notice(string culture, string key, params object[] arguments)
     {
         var info = System.Globalization.CultureInfo.GetCultureInfo(culture);
         return string.Format(info, new System.Resources.ResourceManager(typeof(IssuesResource)).GetString(key, info)!, arguments);
-    }
-
-    public static TheoryData<NotificationSourceDefinition, DeliveryFailure> FanoutNoticeFailures => new()
-    {
-        { IssuesNotificationSources.IssueSubmitted, DeliveryFailure.Fault },
-        { IssuesNotificationSources.IssueSubmitted, DeliveryFailure.Cancellation },
-        { IssuesNotificationSources.IssueComment, DeliveryFailure.Fault },
-        { IssuesNotificationSources.IssueComment, DeliveryFailure.Cancellation },
-        { IssuesNotificationSources.IssueStatusChanged, DeliveryFailure.Fault },
-        { IssuesNotificationSources.IssueStatusChanged, DeliveryFailure.Cancellation },
-    };
-
-    public static TheoryData<NotificationSourceDefinition> AllNoticeSources => new(
-        IssuesNotificationSources.IssueSubmitted,
-        IssuesNotificationSources.IssueComment,
-        IssuesNotificationSources.IssueStatusChanged,
-        IssuesNotificationSources.IssueAssigned);
-
-    [HumansTheory]
-    [MemberData(nameof(FanoutNoticeFailures))]
-    public async Task IssueNotices_FailedLanguageGroup_DoesNotBlockOtherRecipients(
-        NotificationSourceDefinition source, DeliveryFailure failure)
-    {
-        var reporter = SeedUser(Guid.NewGuid(), "Reporter");
-        reporter.Email = "reporter@test.com";
-        reporter.PreferredLanguage = "es";
-        var second = SeedUser(Guid.NewGuid(), "Assignee");
-        second.Email = "assignee@test.com";
-        second.PreferredLanguage = "fr";
-        var failedRecipient = source == IssuesNotificationSources.IssueSubmitted
-            ? SeedUser(Guid.NewGuid(), "First handler") : reporter;
-        failedRecipient.PreferredLanguage = "es";
-        _roleService.GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>())
-            .Returns([failedRecipient.Id, second.Id]);
-        Exception deliveryError = failure == DeliveryFailure.Cancellation
-            ? new OperationCanceledException("notification dependency timed out")
-            : new IOException("first language delivery failed");
-        _notificationService.SendAsync(
-            Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
-            Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(call => call.ArgAt<IReadOnlyList<Guid>>(4).Contains(failedRecipient.Id)
-                ? Task.FromException(deliveryError) : Task.CompletedTask);
-
-        Guid issueId;
-        if (source == IssuesNotificationSources.IssueSubmitted)
-        {
-            issueId = (await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
-                null, null, null, null, null)).Issue!.Id;
-        }
-        else
-        {
-            issueId = await SeedIssueRowAsync(reporter.Id, IssueStatus.Open, "Title");
-            var row = await _issuesDb.Issues.FindAsync([issueId]);
-            row!.AssigneeUserId = second.Id;
-            await _issuesDb.SaveChangesAsync();
-            ActAs(Admin, Admin.UserId);
-            if (source == IssuesNotificationSources.IssueComment)
-                await _service.PostCommentAsync(issueId, "Reply");
-            else
-                await _service.UpdateStatusAsync(issueId, IssueStatus.InProgress);
-        }
-
-        var calls = _notificationService.ReceivedCalls().ToList();
-        calls.Should().HaveCount(2);
-        var arguments = calls[1].GetArguments();
-        arguments[0].Should().Be(source);
-        ((IReadOnlyList<Guid>)arguments[4]!).Should().Equal(second.Id);
-        arguments[6].Should().Be($"/Issues/{issueId}");
-        arguments[7].Should().Be(Notice("fr", "Issue_Notice_Open"));
-        arguments[10].Should().Be(CancellationToken.None);
-        _logger.ReceivedCalls().Should().Contain(call =>
-            string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal)
-            && (LogLevel)call.GetArguments()[0]! == LogLevel.Error
-            && ReferenceEquals(call.GetArguments()[3], deliveryError));
-    }
-
-    [HumansTheory]
-    [MemberData(nameof(AllNoticeSources))]
-    public async Task IssueNotices_LongTitleWithDetail_KeepFullText(NotificationSourceDefinition source)
-    {
-        var reporterId = Guid.NewGuid();
-        SeedUser(reporterId, "Reporter").Email = "reporter@test.com";
-        var recipientId = source == IssuesNotificationSources.IssueSubmitted || source == IssuesNotificationSources.IssueAssigned
-            ? Guid.NewGuid() : reporterId;
-        if (recipientId != reporterId)
-            SeedUser(recipientId, "Recipient").Email = "recipient@test.com";
-        _db.Users.Single(user => user.Id == recipientId).PreferredLanguage = "es";
-        _roleService.GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>())
-            .Returns([recipientId]);
-        var title = string.Concat(Enumerable.Repeat("🚀", 200));
-        var detail = string.Concat(Enumerable.Repeat("📚", 5000));
-        Guid issueId;
-        if (source == IssuesNotificationSources.IssueSubmitted)
-        {
-            issueId = (await _service.As(_caller, reporterId).SubmitIssueAsync(IssueCategory.Bug, title, detail,
-                null, null, null, null, null)).Issue!.Id;
-        }
-        else
-        {
-            issueId = await SeedIssueRowAsync(reporterId, IssueStatus.Open, title);
-            var row = await _issuesDb.Issues.FindAsync([issueId]);
-            row!.Description = detail;
-            await _issuesDb.SaveChangesAsync();
-            ActAs(Admin, Admin.UserId);
-            if (source == IssuesNotificationSources.IssueComment)
-                await _service.PostCommentAsync(issueId, detail);
-            else if (source == IssuesNotificationSources.IssueStatusChanged)
-                await _service.UpdateStatusAsync(issueId, IssueStatus.InProgress);
-            else if (source == IssuesNotificationSources.IssueAssigned)
-                await _service.UpdateAssigneeAsync(issueId, recipientId);
-        }
-
-        var args = _notificationService.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        var titleKey = source.Name switch
-        {
-            nameof(IssuesNotificationSources.IssueSubmitted) => "Issue_Notice_SubmittedTitle",
-            nameof(IssuesNotificationSources.IssueComment) => "Issue_Notice_CommentTitle",
-            nameof(IssuesNotificationSources.IssueStatusChanged) => "Issue_Notice_StatusChangedTitle",
-            nameof(IssuesNotificationSources.IssueAssigned) => "Issue_Notice_AssignedTitle",
-            _ => throw new ArgumentOutOfRangeException(nameof(source))
-        };
-        args[3].Should().Be(Notice("es", titleKey, title));
-        var resources = new System.Resources.ResourceManager(typeof(IssuesResource));
-        var culture = System.Globalization.CultureInfo.GetCultureInfo("es");
-        args[5].Should().Be(source == IssuesNotificationSources.IssueStatusChanged
-            ? string.Format(culture, resources.GetString("Issue_Notice_StatusChangedBody", culture)!,
-                resources.GetString("Enum_IssueStatus_Open", culture),
-                resources.GetString("Enum_IssueStatus_InProgress", culture))
-            : detail);
-        args[0].Should().Be(source);
-        args[6].Should().Be($"/Issues/{issueId}");
-        ((IReadOnlyList<Guid>)args[4]!).Should().Equal(recipientId);
-        var stored = await _issuesDb.Issues.AsNoTracking().SingleAsync(i => i.Id == issueId);
-        stored.Title.Should().Be(title);
-        stored.Description.Should().Be(detail);
     }
 
     [HumansTheory]
@@ -924,53 +679,9 @@ public sealed class IssuesServiceTests
                 && m.HtmlBody.Contains($"/Issues/{issueId}")),
             Arg.Any<CancellationToken>());
 
-        await _notificationService.Received().SendAsync(
-            IssuesNotificationSources.IssueComment,
-            NotificationClass.Informational,
-            NotificationPriority.Normal,
-            Arg.Any<string>(),
-            Arg.Is<IReadOnlyList<Guid>>(ids => ids.Contains(reporterId)),
-            Arg.Any<string?>(),
-            Arg.Any<string?>(),
-            Arg.Any<string?>(),
-            Arg.Any<string?>(),
-            Arg.Any<string?>(),
-            Arg.Any<CancellationToken>());
+        _notificationService.ReceivedCalls().Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [InlineData("Tickets", false)]
-    [InlineData(null, true)]
-    public async Task PostCommentAsync_Reporter_NotifiesQueueHandlers(
-        string? section, bool expectAdmins)
-    {
-        var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open, section: section);
-        var adminId = Guid.NewGuid();
-        var ticketAdminId = Guid.NewGuid();
-        _roleService
-            .GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>([adminId]));
-        _roleService
-            .GetActiveUserIdsInRoleAsync(TicketsRoles.TicketsAdmin, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>([ticketAdminId]));
-
-        IReadOnlyList<Guid>? capturedRecipients = null;
-        await _notificationService
-            .SendAsync(
-                IssuesNotificationSources.IssueComment,
-                Arg.Any<NotificationClass>(),
-                Arg.Any<NotificationPriority>(),
-                Arg.Any<string>(),
-                Arg.Do<IReadOnlyList<Guid>>(r => capturedRecipients = r),
-                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(),
-                Arg.Any<CancellationToken>());
-
-        ActAs(Admin, reporterId);
-        await _service.PostCommentAsync(issueId, "More info");
-
-        capturedRecipients.Should().BeEquivalentTo(expectAdmins ? new[] { adminId } : new[] { ticketAdminId });
-    }
 
     [HumansFact]
     public async Task PostCommentAsync_Reporter_DoesNotEmailSelf()
@@ -1046,12 +757,12 @@ public sealed class IssuesServiceTests
         stored.Status.Should().Be(IssueStatus.Resolved);
         (await _issuesDb.IssueComments.CountAsync(c => c.IssueId == issueId)).Should().Be(1);
         await _notificationService.Received().SendAsync(
-            IssuesNotificationSources.IssueComment, NotificationClass.Informational, NotificationPriority.Normal,
+            IssuesNotificationSources.IssueDecisionNotice, NotificationClass.Informational, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(ids => ids.Contains(reporterId)),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
             CancellationToken.None);
         await _notificationInbox.Received(1).ResolveBySourceKeyAsync(
-            IssuesNotificationSources.IssueSubmitted, issueId.ToString(), Admin.UserId, CancellationToken.None);
+            IssuesNotificationSources.IssueAssignmentPrompt, issueId.ToString(), Admin.UserId, CancellationToken.None);
         _logger.ReceivedCalls().Should().Contain(call =>
             string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal)
             && (LogLevel)call.GetArguments()[0]! == LogLevel.Error
@@ -1133,7 +844,7 @@ public sealed class IssuesServiceTests
         // The "New issue filed" alerts that fanned out on submission clear once the
         // issue is terminal, attributed to the actor who closed it.
         await _notificationInbox.Received(1).ResolveBySourceKeyAsync(
-            IssuesNotificationSources.IssueSubmitted,
+            IssuesNotificationSources.IssueAssignmentPrompt,
             issueId.ToString(),
             actorId,
             Arg.Any<CancellationToken>());
@@ -1217,7 +928,7 @@ public sealed class IssuesServiceTests
         await _service.UpdateStatusAsync(issueId, IssueStatus.Resolved);
 
         await _notificationService.Received(1).SendAsync(
-            IssuesNotificationSources.IssueStatusChanged,
+            IssuesNotificationSources.IssueDecisionNotice,
             NotificationClass.Informational,
             NotificationPriority.Normal,
             Arg.Any<string>(),
@@ -1242,7 +953,7 @@ public sealed class IssuesServiceTests
         await _service.UpdateStatusAsync(issueId, IssueStatus.Resolved);
 
         await _notificationService.DidNotReceive().SendAsync(
-            IssuesNotificationSources.IssueStatusChanged,
+            IssuesNotificationSources.IssueDecisionNotice,
             Arg.Any<NotificationClass>(),
             Arg.Any<NotificationPriority>(),
             Arg.Any<string>(),
@@ -1411,14 +1122,14 @@ public sealed class IssuesServiceTests
             "Comment" or "Status" => 0,
             _ => 1,
         });
-        if (!string.Equals(operation, "Section", StringComparison.Ordinal))
+        if (operation is "Comment" or "Status" or "Assignee")
         {
             var source = operation switch
             {
-                "Submit" => IssuesNotificationSources.IssueSubmitted,
-                "Comment" => IssuesNotificationSources.IssueComment,
-                "Status" => IssuesNotificationSources.IssueStatusChanged,
-                _ => IssuesNotificationSources.IssueAssigned,
+                "Submit" => IssuesNotificationSources.IssueAssignmentPrompt,
+                "Comment" => IssuesNotificationSources.IssueDecisionNotice,
+                "Status" => IssuesNotificationSources.IssueDecisionNotice,
+                _ => IssuesNotificationSources.IssueAssignmentPrompt,
             };
             _notificationService.ReceivedCalls().Should().Contain(call =>
                 (NotificationSourceDefinition)call.GetArguments()[0]! == source
@@ -1432,7 +1143,7 @@ public sealed class IssuesServiceTests
                 goto case "Status";
             case "Status":
                 stored.Status.Should().Be(IssueStatus.Resolved);
-                await _notificationInbox.Received(1).ResolveBySourceKeyAsync(IssuesNotificationSources.IssueSubmitted,
+                await _notificationInbox.Received(1).ResolveBySourceKeyAsync(IssuesNotificationSources.IssueAssignmentPrompt,
                     issue.Id.ToString(), Admin.UserId, CancellationToken.None);
                 break;
             case "Assignee": stored.AssigneeUserId.Should().Be(assignee.Id); break;
@@ -1538,10 +1249,10 @@ public sealed class IssuesServiceTests
         await _service.UpdateAssigneeAsync(issueId, newAssigneeId);
 
         await _notificationService.Received().SendAsync(
-            IssuesNotificationSources.IssueAssigned,
+            IssuesNotificationSources.IssueAssignmentPrompt,
             NotificationClass.Actionable,
             NotificationPriority.Normal,
-            Arg.Is<string>(title => title == Notice("es", "Issue_Notice_AssignedTitle", "Title")),
+            Arg.Is<string>(title => title == Notice("es", "Issue_Notice_Assignment")),
             Arg.Is<IReadOnlyList<Guid>>(ids => ids.Contains(newAssigneeId)),
             Arg.Any<string?>(),
             Arg.Any<string?>(),
@@ -1563,7 +1274,7 @@ public sealed class IssuesServiceTests
         await _service.UpdateAssigneeAsync(issueId, actorId);
 
         await _notificationService.DidNotReceive().SendAsync(
-            IssuesNotificationSources.IssueAssigned,
+            IssuesNotificationSources.IssueAssignmentPrompt,
             Arg.Any<NotificationClass>(),
             Arg.Any<NotificationPriority>(),
             Arg.Any<string>(),
@@ -1863,6 +1574,37 @@ public sealed class IssuesServiceTests
 
     // Visibility predicate, against the real repository: in one of my sections OR reported
     // by me; Admin sees everything.
+
+    [HumansFact]
+    public async Task Tiles_TicketsAdmin_CountsOnlyVisibleNonterminalIssues()
+    {
+        var viewer = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        SeedUser(viewer, "Viewer").Email = "viewer@example.org";
+        SeedUser(other, "Other").Email = "other@example.org";
+        await _db.SaveChangesAsync();
+        await SeedIssueRowAsync(other, IssueStatus.InProgress, "Under investigation", "Tickets");
+        await SeedIssueRowAsync(viewer, IssueStatus.Triage, "My report", "Camps");
+        await SeedIssueRowAsync(other, IssueStatus.Open, "Different queue", "Camps");
+        await SeedIssueRowAsync(other, IssueStatus.Resolved, "Closed", "Tickets");
+        ActAs(new IssueViewer(viewer, [TicketsRoles.TicketsAdmin]));
+
+        using var services = new ServiceCollection().AddSingleton<IIssuesService>(_service).BuildServiceProvider();
+        var tile = ((ISectionAdminTiles)new Section()).Tiles().Single();
+        var value = await tile.Value!(services, TestContext.Current.CancellationToken);
+
+        value!.Display.Should().Be("2");
+    }
+
+    [HumansFact]
+    public void Tiles_OpenIssuesTool_LinksToOpenView()
+    {
+        var tool = ((ISectionAdminTiles)new Section()).Tiles().Single().Tools.Single();
+
+        (tool.Label, tool.Controller, tool.Action, tool.Policy).Should()
+            .Be(("Open issues", "Issues", "Index", PolicyNames.AnyAdminRole));
+        new RouteValueDictionary(tool.RouteValues)["view"].Should().Be(IssueViewMode.Open);
+    }
 
     [HumansFact]
     public async Task GetIssueListAsync_RoleHolder_SeesOwnSection()
@@ -2677,7 +2419,7 @@ public sealed class IssuesServiceTests
         await _service.UpdateStatusAsync(issueId, IssueStatus.Resolved);
 
         await _notificationService.Received(1).SendAsync(
-            IssuesNotificationSources.IssueStatusChanged,
+            IssuesNotificationSources.IssueDecisionNotice,
             NotificationClass.Informational,
             NotificationPriority.Normal,
             Arg.Any<string>(),
@@ -2770,24 +2512,96 @@ public sealed class IssuesServiceTests
         _notificationService.ReceivedCalls().Should().BeEmpty("the actor and recipient resolve to the same human");
     }
 
+
     [HumansFact]
-    public async Task IssueSubmittedNotice_MergedHandlers_AreDeduplicated()
+    public async Task SubmitIssue_NewIssue_CreatesWorkWithoutAlert()
     {
-        var reporter = SeedUser(displayName: "Reporter");
-        var archived = SeedUser(displayName: "Archived handler");
-        var survivor = SeedUser(displayName: "Surviving handler");
-        survivor.PreferredLanguage = "es";
-        StubResolution(archived.Id, survivor.Id);
-        _roleService.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>([archived.Id, survivor.Id]));
+        var reporter = SeedUser();
+        var result = await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug,
+            "Private title", "Private description", null, null, null, null, null);
+        _notificationService.ReceivedCalls().Should().BeEmpty();
+        ActAs(Admin);
+        var work = await _service.GetMetersAsync(Admin.UserId);
+        work.Should().ContainSingle().Which.ActionUrl.Should().Be($"/Issues/{result.Issue!.Id}");
+        work[0].PromptKeys.Should().BeEmpty();
+    }
 
-        var result = await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Details",
-            null, null, null, null, null);
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateAssignee_NonHandler_IsRefused(bool reporter)
+    {
+        var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
+        var target = reporter ? reporterId : SeedUser().Id;
+        _roleService.GetActiveForUserAsync(target, Arg.Any<CancellationToken>()).Returns([]);
+        ActAs(Admin);
+        (await _service.UpdateAssigneeAsync(issueId, target)).Rejected.Should().BeTrue();
+        (await _repository.GetByIdAsync(issueId))!.AssigneeUserId.Should().BeNull();
+        _notificationService.ReceivedCalls().Should().BeEmpty();
+    }
 
-        var notice = _notificationService.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        ((IReadOnlyList<Guid>)notice[4]!).Should().ContainSingle().Which.Should().Be(survivor.Id);
-        notice[3].Should().Be(Notice("es", "Issue_Notice_SubmittedTitle", "Title"));
-        notice[9].Should().Be(result.Issue!.Id.ToString());
+    [HumansFact]
+    public async Task GetMeters_RevokedAssignee_ReturnsToOwningQueue()
+    {
+        var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
+        var assignee = SeedUser();
+        ActAs(Admin);
+        await _service.UpdateAssigneeAsync(issueId, assignee.Id);
+        ActAs(new IssueViewer(assignee.Id, [RoleNames.Admin]));
+        var assignedWork = (await _service.GetMetersAsync(assignee.Id)).Should().ContainSingle().Subject;
+        assignedWork.PromptKeys.Should().Contain((IssuesNotificationSources.IssueAssignmentPrompt.Name, issueId.ToString()));
+        _roleService.GetActiveForUserAsync(assignee.Id, Arg.Any<CancellationToken>()).Returns([]);
+        ActAs(Admin);
+        (await _service.GetMetersAsync(Admin.UserId)).Should().BeEmpty("Tickets owns the unassigned queue");
+        var handler = new IssueViewer(Guid.NewGuid(), [TicketsRoles.TicketsAdmin]);
+        ActAs(handler);
+        (await _service.GetMetersAsync(handler.UserId)).Should().ContainSingle().Which.PromptKeys.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task PostComment_ReporterReply_RaisesLivePriority()
+    {
+        var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open);
+        ActAs(Admin);
+        var before = (await _service.GetMetersAsync(Admin.UserId)).Single().Priority;
+        ActAs(new IssueViewer(reporterId, []));
+        await _service.PostCommentAsync(issueId, "Private reply");
+        ActAs(Admin);
+        (await _service.GetMetersAsync(Admin.UserId)).Single().Priority.Should().BeGreaterThan(before);
+        _notificationService.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task UpdateAssignee_ReturningOwner_ResolvesPreviousOccurrence()
+    {
+        var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
+        var first = SeedUser();
+        var second = SeedUser();
+        ActAs(Admin);
+        await _service.UpdateAssigneeAsync(issueId, first.Id);
+        await _service.UpdateAssigneeAsync(issueId, second.Id);
+        await _service.UpdateAssigneeAsync(issueId, first.Id);
+        await _notificationInbox.Received(3).ResolveBySourceKeyAsync(
+            IssuesNotificationSources.IssueAssignmentPrompt, issueId.ToString(), Admin.UserId, CancellationToken.None);
+        var notices = _notificationService.ReceivedCalls().Select(call => call.GetArguments()).ToList();
+        notices.Should().HaveCount(3);
+        notices.Should().OnlyContain(args => (string)args[9]! == issueId.ToString() && args[5] == null);
+        notices.Should().OnlyContain(args => (string)args[3]! == "An issue was assigned to you");
+    }
+
+    [HumansFact]
+    public async Task UpdateSection_IneligibleAssignee_RemovesAssignment()
+    {
+        var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
+        var assignee = SeedUser();
+        _roleService.GetActiveForUserAsync(assignee.Id, Arg.Any<CancellationToken>())
+            .Returns([new SystemRoleSnapshot(TicketsRoles.TicketsAdmin, null)]);
+        ActAs(Admin);
+        await _service.UpdateAssigneeAsync(issueId, assignee.Id);
+        await _service.UpdateSectionAsync(issueId, "Teams");
+        (await _repository.GetByIdAsync(issueId))!.AssigneeUserId.Should().BeNull();
+        await _notificationInbox.Received(2).ResolveBySourceKeyAsync(
+            IssuesNotificationSources.IssueAssignmentPrompt, issueId.ToString(), Admin.UserId, CancellationToken.None);
     }
 
     /// <summary>Makes the registry-backed user service resolve <paramref name="archived"/> forward.</summary>

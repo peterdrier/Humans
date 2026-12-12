@@ -195,4 +195,5 @@
   <data name="Tasks_Graph_Empty" xml:space="preserve"><value>Cap tasca d'aquí n'espera una altra.</value></data>
   <data name="Tasks_Filter_Undated" xml:space="preserve"><value>Només sense dates</value></data>
   <data name="Tasks_Graph_Waiting" xml:space="preserve"><value>en espera</value></data>
+  <data name="Tasks_Work_Manager" xml:space="preserve"><value>Responsable de tasques: {0}</value></data>
 </root>

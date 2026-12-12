@@ -8,6 +8,17 @@ namespace Humans.Workgroups.Tests.Controllers;
 public sealed class SectionAdminNavTests
 {
     [HumansFact]
+    public void Tiles_Queue_LinksToAuthorizedRegister()
+    {
+        var section = new Section();
+        var register = ((ISectionAdminNav)section).Groups().Single().Items.Single();
+        var tile = ((ISectionAdminTiles)section).Tiles().Single();
+
+        tile.Policy.Should().Be(PolicyNames.BoardOrAdmin);
+        tile.Tools.Single().Should().Be(register with { Label = "View register" });
+    }
+
+    [HumansFact]
     public void AdminSidebar_AlwaysContributesTheAuthorizedSetupDestination()
     {
         ISectionAdminNav navigation = new Section();

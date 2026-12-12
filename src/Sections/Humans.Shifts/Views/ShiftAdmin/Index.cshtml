@@ -34,7 +34,7 @@
 
 <div class="container py-4">
     <page-header title="@($"{Model.Department.Name} — Shifts")">
-        <span class="badge bg-primary fs-6">@Model.ConfirmedCount / @Model.TotalSlots filled</span>
+        <span class="badge bg-primary">@Model.ConfirmedCount / @Model.TotalSlots filled</span>
     </page-header>
 
 
@@ -438,8 +438,7 @@
                                                     <div class="d-flex flex-wrap gap-1">
                                                         @foreach (var ss in activeSignups)
                                                         {
-                                                            <span title="@(ss.Status == SignupStatus.Pending ? Localizer["Shifts_Pending"].Value : null)"
-                                                                  style="@(ss.Status == SignupStatus.Pending ? "border: 1px dashed var(--h-muted-text); border-radius: 50%;" : "")"><vc:human user-id="@ss.UserId" layout="Avatar" size="26" css-class="@(ss.Status == SignupStatus.Pending ? "opacity-50" : "")" /></span>
+                                                            <span title="@(ss.Status == SignupStatus.Pending ? Localizer["Shifts_Pending"].Value : null)"><vc:human user-id="@ss.UserId" layout="Avatar" size="26" css-class="@(ss.Status == SignupStatus.Pending ? "avatar-pending" : "")" /></span>
                                                         }
                                                     </div>
                                                 }
@@ -524,7 +523,7 @@
                                                         {
                                                             <div class="col-md-2">
                                                                 <div class="form-label form-label-sm">Time</div>
-                                                                <span class="form-control form-control-sm text-muted bg-light">All day</span>
+                                                                <span class="form-control-plaintext form-control-sm text-muted">All day</span>
                                                                 <input type="hidden" name="StartTime" value="00:00" />
                                                                 <input type="hidden" name="DurationHours" value="@EditValue(isEditingShift, "DurationHours", isEditingShift ? invalidShiftEdit!.DurationHours : shift.DurationHours)" />
                                                             </div>
@@ -646,8 +645,8 @@
                                     {
                                         var voluntellCollapseId = "dept-voluntell-" + shift.Id.ToString("N");
                                         <tr class="collapse" id="@voluntellCollapseId">
-                                            <td colspan="@(Model.CanApproveSignups ? 7 : 6)">
-                                                <div class="p-3 bg-light">
+                                            <td colspan="@(Model.CanApproveSignups ? 7 : 6)" class="table-light">
+                                                <div class="p-3">
                                                     <div class="input-group mb-2" style="max-width: 400px;">
                                                         <input type="text" class="form-control volunteer-search-input"
                                                                data-shift-id="@shift.Id"
@@ -711,7 +710,7 @@
                             </div>
                         </div>
 
-                        <div class="staffing-step2" style="display:none">
+                        <div class="staffing-step2" hidden>
                             <form asp-action="ConfigureStaffing" asp-route-slug="@Model.Department.Slug" asp-route-rotaId="@rota.Id" method="post">
                                 @Html.AntiForgeryToken()
                                 <div class="table-responsive">
@@ -1121,7 +1120,7 @@
                 });
             });
 
-            step2.style.display = '';
+            step2.hidden = false;
         });
     });
 
