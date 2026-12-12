@@ -45,12 +45,12 @@ test.describe('Teams — Membership (06-teams)', () => {
     await expect(page.getByRole('link', { name: 'Request to join' })).toBeVisible();
   });
 
-  test('US-6.6: My teams page loads at /Teams/My', async ({ page }) => {
+  test('volunteer can open My Teams', async ({ page }) => {
     await loginAs(page, 'volunteer');
     await page.goto('/Teams/My');
 
     expect(new URL(page.url()).pathname).toBe('/Teams/My');
-    await expect(page.locator('h1, h2').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'My teams', exact: true })).toBeVisible();
   });
 });
 
@@ -71,7 +71,7 @@ test.describe('Teams — Management (06-teams)', () => {
     await expect(page.getByText('Team Management', { exact: false })).not.toBeVisible();
   });
 
-  test('US-6.8: teams-admin can access Create Team form', async ({ page }) => {
+  test('teams-admin can open the Create Team form', async ({ page }) => {
     await loginAs(page, 'teams-admin');
     await page.goto('/Teams/Create');
 
@@ -86,12 +86,13 @@ test.describe('Teams — Management (06-teams)', () => {
     await expect(page.locator('h1, h2').first()).toBeVisible();
   });
 
-  test('US-6.8: teams-admin can access Team Summary', async ({ page }) => {
+  test('teams-admin can open Teams Summary', async ({ page }) => {
     await loginAs(page, 'teams-admin');
     await page.goto('/Teams/Summary');
 
     expect(new URL(page.url()).pathname).toBe('/Teams/Summary');
-    await expect(page.locator('h1, h2').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Teams Summary', exact: true })).toBeVisible();
+    await expect(page.getByText('Dev Test Department', { exact: true }).first()).toBeVisible();
   });
 });
 

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using AngleSharp.Html.Parser;
 using AwesomeAssertions;
 using Humans.Integration.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -41,13 +42,35 @@ public sealed class LocalizationCoverageSweep(
         await using var factory = new PseudoLocalizationWebApplicationFactory(connectionString);
         await factory.InitializeAsync();
 
-        var catalog = SweepRouteCatalog.Build(factory.Services);
+        var fixture = await ScreenFixture.CreateAsync(factory);
+        var samples = await ScreenScenarios.CreateAsync(factory, fixture);
+        var catalog = SweepRouteCatalog.Build(factory.Services, new ScreenExamples(fixture, samples));
 
-        var publicClient = CreateClient(factory);
-        await factory.SignInAsFullyOnboardedAsync(publicClient, DevPersona.Volunteer);
+        var clients = new Dictionary<string, HttpClient>(StringComparer.Ordinal);
+        foreach (var actor in catalog.Crawlable.Select(r => r.Actor).Distinct(StringComparer.Ordinal))
+        {
+            var client = CreateClient(factory);
+            clients.Add(actor, client);
+            if (!string.Equals(actor, "anonymous", StringComparison.Ordinal))
+            {
+                using var login = await client.GetAsync($"/dev/login/{actor}");
+                login.StatusCode.Should().Be(HttpStatusCode.Redirect, $"fixture {actor} must log in");
+            }
+        }
 
-        var adminClient = CreateClient(factory);
-        await factory.SignInAsFullyOnboardedAsync(adminClient, DevPersona.Admin);
+        // Page two requires a wizard session. Start anonymously and leave the draft unanswered.
+        var visitor = clients["anonymous"];
+        using var introduction = await new HtmlParser().ParseDocumentAsync(await visitor.GetStringAsync("/Survey/screen-poll"));
+        var token = introduction.QuerySelector("input[name=__RequestVerificationToken]")?.GetAttribute("value")
+            ?? throw new InvalidOperationException("The survey intro has no antiforgery token.");
+        using var fields = new FormUrlEncodedContent(new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["__RequestVerificationToken"] = token,
+            ["culture"] = "en",
+            ["anonymity"] = "Anonymous",
+        });
+        using var started = await visitor.PostAsync("/Survey/screen-poll/Start", fields);
+        started.Headers.Location?.OriginalString.Should().Be("/Survey/screen-poll/Page");
 
         // After sign-in, so the personas' own data is in it.
         var allowList = await SweepAllowList.LoadAsync(connectionString, CancellationToken.None);
@@ -55,7 +78,7 @@ public sealed class LocalizationCoverageSweep(
         var results = new List<RouteScanResult>(catalog.Crawlable.Count);
         foreach (var route in catalog.Crawlable)
         {
-            var client = route.Audience == Audience.Public ? publicClient : adminClient;
+            var client = clients[route.Actor];
             results.Add(await ScanRouteAsync(client, route, allowList));
         }
 
@@ -81,16 +104,18 @@ public sealed class LocalizationCoverageSweep(
     private static async Task<RouteScanResult> ScanRouteAsync(
         HttpClient client, RouteCandidate route, SweepAllowList allowList)
     {
+        using var request = new HttpRequestMessage(HttpMethod.Get, route.Url);
         HttpResponseMessage response;
         try
         {
-            response = await client.GetAsync(route.Url);
+            response = await client.SendAsync(request);
         }
         catch (Exception ex)
         {
             return RouteScanResult.Error(route, $"{ex.GetType().Name}: {ex.Message}");
         }
 
+        using var received = response;
         var status = (int)response.StatusCode;
         if (response.StatusCode != HttpStatusCode.OK)
             return RouteScanResult.NonOk(route, status, LocationOf(response));
@@ -98,6 +123,17 @@ public sealed class LocalizationCoverageSweep(
         var contentType = response.Content.Headers.ContentType?.MediaType;
         if (!string.Equals(contentType, "text/html", StringComparison.OrdinalIgnoreCase))
             return RouteScanResult.NonHtml(route, status, contentType);
+
+        if (route.Template is not null)
+        {
+            // A 200 on an error page or a different action is a coverage gap.
+            var expected = $"{route.Controller}/{route.Action}";
+            if (!response.Headers.TryGetValues("X-Screen-Action", out var actions)
+                || !actions.Contains(expected, StringComparer.Ordinal)
+                || !response.Headers.TryGetValues("X-Screen-Result", out var results)
+                || !results.Any(value => value is "ViewResult" or "PartialViewResult"))
+                return RouteScanResult.Error(route, $"Expected a view from {expected} for {route.Actor}.");
+        }
 
         var html = await response.Content.ReadAsStringAsync();
         var isPublic = route.Audience == Audience.Public;
@@ -221,6 +257,9 @@ internal static class SweepReport
         AppendList(sb, "## Request errors", errors
             .Select(r => $"{r.Route.Url} ({r.Route.Controller}/{r.Route.Action}) → {r.Detail}"));
 
+        AppendList(sb, "## Fixture pages (requested directly without redirects)", results
+            .Where(r => r.Route.Template is not null)
+            .Select(r => $"{r.Route.Template} — {r.Route.Actor} — {r.Outcome} {r.StatusCode} — {r.Route.Url}"));
         AppendList(sb, "## Coverage gaps — parameterized routes (need seed data)", skippedParamRoutes);
 
         return sb.ToString();
