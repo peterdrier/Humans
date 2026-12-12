@@ -93,10 +93,7 @@ internal sealed class BudgetService(
         ExpenditureType expenditureType, Guid? teamId)
     {
         var actorUserId = await RequireFinanceAdminAsync();
-        if (TextRefusal(name, "Name", 256) is { } textRefusal)
-            return new(Refusal: textRefusal);
-
-        if (ValidateMoneyAmount(allocatedAmount) is { } refusal)
+        if (CategoryRefusal(name, allocatedAmount) is { } refusal)
             return new(Refusal: refusal);
 
         var now = clock.GetCurrentInstant();
@@ -117,10 +114,7 @@ internal sealed class BudgetService(
         ExpenditureType expenditureType)
     {
         var actorUserId = await RequireFinanceAdminAsync();
-        if (TextRefusal(name, "Name", 256) is { } textRefusal)
-            return new(Refusal: textRefusal);
-
-        if (ValidateMoneyAmount(allocatedAmount) is { } refusal)
+        if (CategoryRefusal(name, allocatedAmount) is { } refusal)
             return new(Refusal: refusal);
 
         var now = clock.GetCurrentInstant();
@@ -154,15 +148,8 @@ internal sealed class BudgetService(
         Guid? responsibleTeamId, string? notes, LocalDate? expectedDate,
         int vatRate)
     {
-        if ((TextRefusal(description, "Description", 500)
-             ?? TextRefusal(notes, "Notes", 2000, required: false)) is { } textRefusal)
-            return new(Refusal: textRefusal);
-
-        if (ValidateMoneyAmount(amount) is { } refusal)
+        if (LineItemRefusal(description, notes, amount, vatRate) is { } refusal)
             return new(Refusal: refusal);
-
-        if (VatRateRefusal(vatRate) is { } vatRefusal)
-            return new(Refusal: vatRefusal);
 
         var actorUserId = await RequireCategoryEditAsync(budgetCategoryId);
         var now = clock.GetCurrentInstant();
@@ -192,15 +179,8 @@ internal sealed class BudgetService(
         Guid? responsibleTeamId, string? notes, LocalDate? expectedDate,
         int vatRate)
     {
-        if ((TextRefusal(description, "Description", 500)
-             ?? TextRefusal(notes, "Notes", 2000, required: false)) is { } textRefusal)
-            return new(Refusal: textRefusal);
-
-        if (ValidateMoneyAmount(amount) is { } refusal)
+        if (LineItemRefusal(description, notes, amount, vatRate) is { } refusal)
             return new(Refusal: refusal);
-
-        if (VatRateRefusal(vatRate) is { } vatRefusal)
-            return new(Refusal: vatRefusal);
 
         var actorUserId = await RequireLineItemEditAsync(lineItemId);
         var now = clock.GetCurrentInstant();
@@ -221,6 +201,15 @@ internal sealed class BudgetService(
             return new(Refusal: $"Budget line item {lineItemId} not found");
         return new();
     }
+
+    private static string? CategoryRefusal(string name, decimal allocatedAmount) =>
+        TextRefusal(name, "Name", 256) ?? ValidateMoneyAmount(allocatedAmount);
+
+    private static string? LineItemRefusal(string description, string? notes, decimal amount, int vatRate) =>
+        TextRefusal(description, "Description", 500)
+        ?? TextRefusal(notes, "Notes", 2000, required: false)
+        ?? ValidateMoneyAmount(amount)
+        ?? VatRateRefusal(vatRate);
 
     private static string? TextRefusal(string? value, string label, int maxLength, bool required = true)
     {
