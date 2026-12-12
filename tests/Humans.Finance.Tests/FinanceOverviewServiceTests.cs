@@ -403,11 +403,199 @@ public class FinanceOverviewServiceTests
 
     private static BudgetCategoryDetail Category(string name, decimal allocated) =>
         new(Guid.NewGuid(), name, allocated, ExpenditureType.OpEx, null, 0, []);
-    private FinanceOverviewService ReconService(SepaOptions sepa, IFinanceAdminService admin, IPleoService pleo) =>
+    private FinanceOverviewService ReconService(SepaOptions sepa, IFinanceAdminService admin, IPleoService pleo, Instant? now = null) =>
         new(FixedOrgTimeZone.Madrid, _holded, Substitute.For<IFinanceService>(), admin,
             Substitute.For<Humans.Expenses.Contracts.IExpenseReportService>(), Substitute.For<IBudgetService>(), null!,
             pleo, _stripe, Microsoft.Extensions.Options.Options.Create(sepa), _repo, _audit, TestFinanceCaller.Create(Caller),
-            new FakeClock(Instant.FromUtc(2026, 12, 10, 12, 0)));
+            new FakeClock(now ?? Instant.FromUtc(2026, 12, 10, 12, 0)));
+
+    private FinanceOverviewService Statements(Instant? sync, params HoldedLedgerLineInfo[] lines)
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(sync);
+        var balances = lines.GroupBy(l => l.AccountNum).ToDictionary(g => g.Key, g => g.Sum(l => l.Debit - l.Credit));
+        _holded.GetAccountBalancesAsync().Returns(balances);
+        _holded.GetLedgerLinesAsync(Arg.Any<int>()).Returns(c => lines.Where(l => l.AccountNum == c.Arg<int>()).ToList());
+        _holded.GetChartAsync().Returns(balances.Select(a =>
+            new HoldedChartAccountInfo(a.Key, "Ledger account", null, a.Value == 0m, a.Value)).ToList());
+        return ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>(),
+            Instant.FromUtc(2027, 6, 30, 12, 0));
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_NoSweep_ReportsUnavailable()
+    {
+        var model = await Statements(null).GetStatementsAsync(null, null, StatementMode.Standard, StatementReport.Balance);
+        model.Unavailable.Should().Contain("No ledger sweep");
+        model.Current.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_EmptyLedger_DoesNotInventCash()
+    {
+        var model = await Statements(Instant.FromUtc(2027, 6, 30, 3, 0))
+            .GetStatementsAsync(null, null, StatementMode.Spain, StatementReport.Cash);
+        model.Unavailable.Should().Contain("no entries");
+        model.Current.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_AfterSweep_RefusesIncompletePeriod()
+    {
+        var model = await Statements(Instant.FromUtc(2027, 6, 28, 3, 0))
+            .GetStatementsAsync(null, new LocalDate(2027, 6, 30), StatementMode.Standard, StatementReport.Income);
+        model.Unavailable.Should().Contain("predates");
+        model.Current.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_StaleLedger_LabelsLastKnownFigures()
+    {
+        var day = Instant.FromUtc(2026, 5, 1, 0, 0);
+        var model = await Statements(day + Duration.FromDays(2),
+                new(1, 1, 57200001, day, "entry", null, 30m, 0m),
+                new(1, 2, 70500000, day, "entry", null, 0m, 30m))
+            .GetStatementsAsync(null, null, StatementMode.Standard, StatementReport.Cash);
+        model.To.Should().Be(new LocalDate(2026, 5, 3));
+        model.MirrorIssues.Should().ContainSingle().Which.Message.Should().Contain("last known");
+        model.Prior.Should().BeNull();
+        model.ComparisonUnavailable.Should().Contain("2026");
+        model.Current!.Rows.Single(r => string.Equals(r.Label, "Opening cash", StringComparison.Ordinal)).Amount.Should().BeNull();
+        model.Current.Issues.Should().Contain(i => i.Message.Contains("No opening", StringComparison.Ordinal));
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_ArchivedZeroNetAccount_PreservesPriorComparison()
+    {
+        var first = Instant.FromUtc(2026, 6, 1, 0, 0);
+        var next = Instant.FromUtc(2027, 6, 1, 0, 0);
+        var model = await Statements(Instant.FromUtc(2027, 6, 30, 3, 0),
+                new(1, 1, 57200001, first, "entry", null, 75m, 0m),
+                new(1, 2, 70500000, first, "entry", null, 0m, 75m),
+                new(2, 1, 57200001, next, "reversal", null, 0m, 75m),
+                new(2, 2, 70500000, next, "reversal", null, 75m, 0m))
+            .GetStatementsAsync(new LocalDate(2027, 6, 1), null, StatementMode.Standard, StatementReport.Income);
+        model.Current!.Rows[0].Amount.Should().Be(-75m);
+        model.Prior!.From.Should().Be(new LocalDate(2026, 6, 1));
+        model.Prior.To.Should().Be(new LocalDate(2026, 6, 30));
+        model.Prior.Rows[0].Amount.Should().Be(75m);
+        model.MirrorIssues.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_QuietJanuaryFirst_CarriesPreviousBookWithWarning()
+    {
+        var opening = Instant.FromUtc(2026, 1, 1, 0, 0);
+        var next = Instant.FromUtc(2027, 1, 2, 0, 0);
+        var service = Statements(Instant.FromUtc(2027, 6, 30, 3, 0),
+            new(1, 1, 57200001, opening, "opening", null, 50m, 0m),
+            new(1, 2, 10100000, opening, "opening", null, 0m, 50m),
+            new(2, 1, 57200001, next, "sale", null, 25m, 0m),
+            new(2, 2, 70500000, next, "sale", null, 0m, 25m));
+
+        var model = await service.GetStatementsAsync(null, new LocalDate(2027, 1, 1), StatementMode.Standard, StatementReport.Cash);
+
+        model.Unavailable.Should().BeNull();
+        model.Current!.Rows.Single(r => string.Equals(r.Label, "Closing cash", StringComparison.Ordinal)).Amount.Should().Be(50m);
+        model.Current.Issues.Should().Contain(i => i.Message.Contains("carry forward", StringComparison.Ordinal));
+        model.Prior.Should().NotBeNull();
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_MissingYear_DoesNotCarryComparisonAcrossGap()
+    {
+        var first = Instant.FromUtc(2025, 1, 1, 0, 0);
+        var next = Instant.FromUtc(2027, 1, 1, 0, 0);
+        var service = Statements(Instant.FromUtc(2027, 6, 30, 3, 0),
+            new(1, 1, 57200001, first, "opening", null, 50m, 0m),
+            new(1, 2, 10100000, first, "opening", null, 0m, 50m),
+            new(2, 1, 57200001, next, "opening", null, 50m, 0m),
+            new(2, 2, 10100000, next, "opening", null, 0m, 50m));
+        var model = await service.GetStatementsAsync(new LocalDate(2027, 6, 1), null, StatementMode.Standard, StatementReport.Income);
+        model.Current!.Rows[0].Amount.Should().Be(0m);
+        model.Prior.Should().BeNull();
+        model.ComparisonUnavailable.Should().Contain("2026");
+
+        var absent = await service.GetStatementsAsync(null, new LocalDate(2026, 12, 31), StatementMode.Standard, StatementReport.Balance);
+        absent.Unavailable.Should().Contain("2026");
+        absent.Current.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_ChartGaps_ExposesDifferences()
+    {
+        var day = Instant.FromUtc(2026, 5, 1, 0, 0);
+        var service = Statements(day,
+            new(1, 1, 57200001, day, "entry", null, 30m, 0m),
+            new(1, 2, 42000000, day, "entry", null, 0m, 30m));
+        _holded.GetChartAsync().Returns([new HoldedChartAccountInfo(57200001, "Bank", null, false, 25m)]);
+
+        var model = await service.GetStatementsAsync(null, null, StatementMode.Standard, StatementReport.Balance);
+        model.MirrorIssues.Should().Contain(i => i.Account == 42000000 && i.Message.Contains("Missing", StringComparison.Ordinal));
+        model.MirrorIssues.Should().Contain(i => i.Account == 57200001 && i.Difference == 5m);
+        model.Current!.Issues.Should().Contain(i => i.Account == 42000000 && i.Difference == 30m);
+        model.Current.Rows[^1].Amount.Should().Be(30m);
+    }
+
+    private FinanceOverviewService TaxService() =>
+        ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>());
+
+    [HumansFact]
+    public async Task TaxForms_Unswept_ShowsNoAmounts()
+    {
+        var service = TaxService();
+        _holded.GetLedgerSyncedAtAsync().Returns((Instant?)null);
+        var report = await service.GetTaxFormsAsync(null, null);
+
+        report.Quarter.Should().Be(3);
+        report.Unavailable.Should().Contain("No ledger sweep");
+        report.Boxes.Should().OnlyContain(b => b.Amount == null);
+        await _holded.DidNotReceive().GetAccountBalancesAsync();
+    }
+
+    [HumansFact]
+    public async Task TaxForms_IncompleteSweep_DeniesClosedQuarter()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 9, 30, 8, 0));
+        var report = await TaxService().GetTaxFormsAsync(2026, 3);
+
+        report.Unavailable.Should().Contain("does not cover");
+        report.Boxes.Should().OnlyContain(b => b.Amount == null);
+    }
+
+    [HumansFact]
+    public async Task TaxForms_StaleMirror_CutsOffInMadrid()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 10, 4, 12, 0));
+        var before = Instant.FromUtc(2026, 9, 30, 21, 59);
+        var after = before + Duration.FromMinutes(1);
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal> { [47700000] = -36m, [43000000] = 36m });
+        _holded.GetChartAsync().Returns([new HoldedChartAccountInfo(47200000, "VAT", null, false, 0m)]);
+        _holded.GetLedgerLinesAsync(47700000).Returns([
+            new(1, 1, 47700000, before, null, null, 0m, 21m), new(2, 1, 47700000, after, null, null, 0m, 15m)]);
+        _holded.GetLedgerLinesAsync(43000000).Returns([
+            new(1, 2, 43000000, before, null, null, 21m, 0m), new(2, 2, 43000000, after, null, null, 15m, 0m)]);
+
+        var report = await TaxService().GetTaxFormsAsync(2026, 3);
+
+        report.Unavailable.Should().BeNull();
+        report.Boxes.Select(b => b.Amount).Should().Equal(21m, 0m, 21m, null);
+        report.Warnings.Should().Contain(w => w.Contains("overdue", StringComparison.Ordinal));
+        report.Warnings.Should().Contain(w => w.Contains("47700000", StringComparison.Ordinal));
+    }
+
+    [HumansFact]
+    public async Task TaxForms_MissingLedgerLines_WithholdsTotals()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 12, 10, 12, 0));
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal> { [47200000] = 20m });
+        _holded.GetChartAsync().Returns([]);
+        _holded.GetLedgerLinesAsync(47200000).Returns([]);
+
+        var report = await TaxService().GetTaxFormsAsync(2026, 4);
+
+        report.Unavailable.Should().Contain("47200000");
+        report.Boxes.Should().OnlyContain(b => b.Amount == null);
+    }
 
     private static HoldedPurchaseDocInfo SupplierDoc(string id, string? contactId, decimal total, decimal? pending) =>
         new(id, id, "Vendor", contactId, null, new LocalDate(2026, 5, 1), total, true, null, [], null, "https://h/" + id,

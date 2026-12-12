@@ -31,6 +31,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using ModelContextProtocol.AspNetCore.Authentication;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Server;
@@ -64,6 +65,18 @@ public sealed class McpEndpointTests : IAsyncDisposable
         _keys.MayConnectAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _keys.AdmitsAsync(_admin, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(true);
         _keys.AdmitsAsync(_tasksManager, BackdoorScope.Tasks, Arg.Any<CancellationToken>()).Returns(true);
+    }
+
+    [HumansFact]
+    public async Task AddMcp_HidesSchemeFromBrowserSignIn()
+    {
+        await StartAsync();
+        var schemes = _app!.Services.GetRequiredService<IAuthenticationSchemeProvider>();
+
+        var mcp = await schemes.GetSchemeAsync(McpAuthenticationDefaults.AuthenticationScheme);
+
+        mcp.Should().NotBeNull();
+        mcp!.DisplayName.Should().BeNullOrEmpty("Identity offers every named scheme as an external login");
     }
 
     [HumansFact]

@@ -72,6 +72,8 @@ internal sealed record WordingCheckResult(
     WordingCheckFailure? Failure = null,
     string? FailureDetail = null)
 {
+    internal int Readings => Questions.Count(q => !string.IsNullOrWhiteSpace(q.Hears));
+
     public static WordingCheckResult Failed(WordingCheckFailure failure, string? detail = null) =>
         new(null, null, [], failure, detail);
 }

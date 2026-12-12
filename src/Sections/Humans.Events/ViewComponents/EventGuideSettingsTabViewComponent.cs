@@ -2,15 +2,23 @@ using Humans.Events.Models;
 using Humans.Events.Services;
 using Humans.Settings.Contracts;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using static Humans.Events.Helpers.EventsTimeHelpers;
 
 namespace Humans.Events.ViewComponents;
 
-/// <summary>Every viewer who reaches this tab may edit: it is gated on <c>EventsPolicies.Manage</c>.</summary>
-internal sealed class EventGuideSettingsTabViewComponent(IEventManagement guide, ISettingsService settingsService) : ViewComponent
+/// <summary>The tab requires <c>EventsPolicies.Manage</c>. Its save route also requires the guide to be enabled.</summary>
+internal sealed class EventGuideSettingsTabViewComponent(
+    IEventManagement guide,
+    ISettingsService settingsService,
+    IConfiguration configuration) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
+        // Settings is a separate route. Its tab remains visible to operators even when Events returns 404.
+        if (!configuration.GetValue<bool>("Features:Events"))
+            return Content("Features:Events = false");
+
         var existing = await guide.GetGuideSettingsAsync();
         var active = settingsService.GetActiveEventSettings();
         IReadOnlyList<EventSettingsInfo> eventSettingsOptions = active is null ? [] : [active];

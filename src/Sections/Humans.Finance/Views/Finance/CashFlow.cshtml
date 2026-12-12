@@ -1,6 +1,6 @@
 @model CashFlowViewModel
 @{
-    ViewData["Title"] = $"Cash Flow - {Model.YearName}";
+    ViewData["Title"] = $"Cash forecast - {Model.YearName}";
 
     string SignCss(decimal amount) => amount >= 0 ? "text-success" : "text-danger";
     Func<CashFlowCategoryRow, IHtmlContent> unscheduledCategoryCell =
@@ -21,15 +21,13 @@
         .Build();
 }
 
-<page-header subtitle="@Model.YearName">
-    <page-header-title>
-        <i class="fa-solid fa-money-bill-transfer me-2"></i>Cash Flow
-    </page-header-title>
-    <a asp-controller="BudgetAdmin" asp-action="Index" class="btn btn-outline-secondary">
-        <i class="fa-solid fa-arrow-left me-1"></i>Back to Finance
-    </a>
+<page-header title="Cash forecast" subtitle="@Model.YearName">
+    <a asp-action="Statements" asp-route-report="@StatementReport.Cash" class="btn btn-outline-secondary">Actual cash flows</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Finance</a>
 </page-header>
 
+<p class="col-lg-8">Only periods with scheduled budget items appear. Running net includes planned income.
+    The ticket funds warning tracks when expenses use up gross receipts from paid tickets.</p>
 
 <div class="card mb-4">
     <div class="card-body py-2">
@@ -53,7 +51,7 @@
 {
     <div class="card mb-4">
         <div class="card-header">
-            <i class="fa-solid fa-table me-1"></i>Scheduled Cash Flow
+            Scheduled cash flow
         </div>
         <div class="table-responsive">
             <table class="table table-sm table-hover mb-0">
@@ -64,31 +62,35 @@
                         <th class="text-end">Expenses</th>
                         <th class="text-end">Net</th>
                         <th class="text-end">Running Net</th>
-                        <td style="width: 30px;"></td>
+                        <th><span class="visually-hidden">Details</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var periodRow in Model.Periods)
                     {
                         var detailId = $"period-{periodRow.PeriodStart.ToInvariantDate()}";
-                        <tr class="fw-semibold @(periodRow.FundsExhausted ? "table-warning" : "")" role="button" data-bs-toggle="collapse" data-bs-target="#@detailId">
+                        <tr class="fw-semibold @(periodRow.FundsExhausted ? "table-warning" : "")" data-bs-toggle="collapse" data-bs-target="#@detailId">
                             <td>
                                 @periodRow.Label
                                 @if (periodRow.FundsExhausted)
                                 {
-                                    <span class="badge bg-warning text-dark ms-2"><i class="fa-solid fa-triangle-exclamation me-1"></i>Funds exhausted</span>
+                                    <strong class="ms-2">Ticket funds exhausted</strong>
                                 }
                             </td>
-                            <td class="text-end text-success">@periodRow.IncomeTotal.ToEuro()</td>
-                            <td class="text-end text-danger">@Math.Abs(periodRow.ExpenseTotal).ToEuro()</td>
-                            <td class="text-end @(periodRow.Net >= 0 ? "text-success" : "text-danger")">
+                            <td class="text-end text-nowrap">@periodRow.IncomeTotal.ToEuro()</td>
+                            <td class="text-end text-nowrap">@Math.Abs(periodRow.ExpenseTotal).ToEuro()</td>
+                            <td class="text-end text-nowrap">
                                 @periodRow.Net.ToEuro()
                             </td>
-                            <td class="text-end @(periodRow.RunningNet >= 0 ? "text-success" : "text-danger")">
+                            <td class="text-end text-nowrap">
                                 <strong>@periodRow.RunningNet.ToEuro()</strong>
                             </td>
                             <td class="text-center">
-                                <i class="fa-solid fa-chevron-down small text-muted"></i>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" aria-expanded="false"
+                                        aria-controls="@detailId" data-bs-toggle="collapse" data-bs-target="#@detailId">
+                                    <span class="visually-hidden">Details for @periodRow.Label</span>
+                                    <i class="fa-solid fa-chevron-down small" aria-hidden="true"></i>
+                                </button>
                             </td>
                         </tr>
                         <tr class="collapse" id="@detailId">
@@ -113,11 +115,11 @@
                     }
                 </tbody>
                 <tfoot class="table-light">
-                    <tr class="fw-bold">
+                    <tr class="fw-bold text-nowrap">
                         <td>Total Scheduled</td>
-                        <td class="text-end text-success">@Model.ScheduledIncomeTotal.ToEuro()</td>
-                        <td class="text-end text-danger">@Math.Abs(Model.ScheduledExpenseTotal).ToEuro()</td>
-                        <td class="text-end @(Model.ScheduledNet >= 0 ? "text-success" : "text-danger")">@Model.ScheduledNet.ToEuro()</td>
+                        <td class="text-end">@Model.ScheduledIncomeTotal.ToEuro()</td>
+                        <td class="text-end">@Math.Abs(Model.ScheduledExpenseTotal).ToEuro()</td>
+                        <td class="text-end">@Model.ScheduledNet.ToEuro()</td>
                         <td></td>
                         <td></td>
                     </tr>
@@ -135,7 +137,7 @@ else
 {
     <div class="card mb-4">
         <div class="card-header">
-            <i class="fa-solid fa-calendar-xmark me-1"></i>Unscheduled
+            Unscheduled
             <small class="text-muted ms-2">Items without an expected date</small>
         </div>
         <partial name="_Table" model="unscheduledTable" />
