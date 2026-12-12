@@ -424,15 +424,17 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             .Coordinators.Should().ContainSingle().Which.LastSignInAt.Should().Be(coordB.LastSignInAt);
     }
 
-    [HumansFact]
-    public async Task GetCoordinatorActivity_ParentRow_IncludesSubteamPending()
+    [HumansTheory]
+    [InlineData(0, 3)]
+    [InlineData(2, 5)]
+    public async Task GetCoordinatorActivity_ParentRow_IncludesSubteamPending(int ownPending, int totalPending)
     {
         var es = await SeedEventAsync();
         var department = await SeedTeamAsync("Gate");
         var subTeam = await SeedTeamAsync("Gate Night", parentId: department.Id);
 
         var deptRota = await SeedRotaAsync(department, es, RotaPeriod.Event);
-        await SeedSignupsAsync(await SeedShiftAsync(deptRota, 1, 1, 3), SignupStatus.Pending, count: 2);
+        await SeedSignupsAsync(await SeedShiftAsync(deptRota, 1, 1, 3), SignupStatus.Pending, ownPending);
         var subRota = await SeedRotaAsync(subTeam, es, RotaPeriod.Event);
         await SeedSignupsAsync(await SeedShiftAsync(subRota, 2, 1, 3), SignupStatus.Pending, count: 3);
 
@@ -442,8 +444,9 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
 
         var parent = result.Should().ContainSingle().Subject;
         parent.TeamName.Should().Be("Gate");
-        parent.PendingSignupCount.Should().Be(2);
-        parent.AggregatePendingCount.Should().Be(5);
+        parent.PendingSignupCount.Should().Be(ownPending);
+        parent.AggregatePendingCount.Should().Be(totalPending);
+        parent.Coordinators.Should().ContainSingle().Which.LastSignInAt.Should().Be(TestNow);
         var child = parent.Subgroups.Should().ContainSingle().Subject;
         child.TeamName.Should().Be("Gate Night");
         child.PendingSignupCount.Should().Be(3);
