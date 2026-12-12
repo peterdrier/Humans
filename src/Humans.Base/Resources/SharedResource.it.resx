@@ -686,21 +686,6 @@
   <data name="ApplicationStatus_Withdrawn" xml:space="preserve">
     <value>Ritirata</value>
   </data>
-  <data name="Admin_ApplicationStats" xml:space="preserve">
-    <value>Statistiche delle candidature</value>
-  </data>
-  <data name="Admin_StatsTotal" xml:space="preserve">
-    <value>Totale</value>
-  </data>
-  <data name="Admin_StatsApproved" xml:space="preserve">
-    <value>Approvate</value>
-  </data>
-  <data name="Admin_StatsRejected" xml:space="preserve">
-    <value>Respinte</value>
-  </data>
-  <data name="Admin_StatsPending" xml:space="preserve">
-    <value>In attesa</value>
-  </data>
   <data name="Teams_Title" xml:space="preserve">
     <value>Team</value>
   </data>
@@ -716,17 +701,11 @@
   <data name="MyTeams_View" xml:space="preserve">
     <value>Visualizza</value>
   </data>
-  <data name="Admin_ProvideRejectionReason" xml:space="preserve">
-    <value>Fornisca un motivo per il rifiuto.</value>
-  </data>
   <data name="Admin_MemberSuspended" xml:space="preserve">
     <value>Il human è stato sospeso.</value>
   </data>
   <data name="Admin_MemberUnsuspended" xml:space="preserve">
     <value>La sospensione del human è stata revocata.</value>
-  </data>
-  <data name="Admin_VolunteerApproved" xml:space="preserve">
-    <value>Il human è stato approvato.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
     <value>Team "{0}" creato con successo.</value>
@@ -756,75 +735,12 @@
     <value>Ruolo "{0}" terminato per {1}.</value>
     <comment>{0} = role name, {1} = user display name</comment>
   </data>
-  <data name="Admin_GoogleSyncSuccess" xml:space="preserve">
-    <value>Risorse Google sincronizzate con successo.</value>
-  </data>
-  <data name="Admin_GoogleSyncFailed" xml:space="preserve">
-    <value>Sincronizzazione non riuscita. Verifichi i log per i dettagli.</value>
-  </data>
-  <data name="Admin_TotalMembers" xml:space="preserve">
-    <value>Humans in totale</value>
-  </data>
-  <data name="Admin_ActiveMembers" xml:space="preserve">
-    <value>Humans attivi</value>
-  </data>
-  <data name="Admin_PendingVolunteers" xml:space="preserve">
-    <value>Volontari in sospeso</value>
-  </data>
-  <data name="Admin_PendingApplications" xml:space="preserve">
-    <value>Domande in sospeso</value>
-  </data>
-  <data name="Admin_PendingConsents" xml:space="preserve">
-    <value>Accordi in sospeso</value>
-  </data>
-  <data name="Admin_QuickActions" xml:space="preserve">
-    <value>Azioni rapide</value>
-  </data>
-  <data name="Admin_ReviewPendingVolunteers" xml:space="preserve">
-    <value>Esamina volontari in sospeso</value>
-  </data>
-  <data name="Admin_ReviewApplications" xml:space="preserve">
-    <value>Esamina domande</value>
-  </data>
-  <data name="Admin_ManageMembers" xml:space="preserve">
-    <value>Gestisci Humans</value>
-  </data>
-  <data name="Admin_ManageTeams" xml:space="preserve">
-    <value>Gestisci team</value>
-  </data>
-  <data name="Admin_ManageRoles" xml:space="preserve">
-    <value>Gestisci ruoli</value>
-  </data>
-  <data name="Admin_GoogleSyncStatus" xml:space="preserve">
-    <value>Stato sincronizzazione Google</value>
-  </data>
-  <data name="Admin_BackgroundJobs" xml:space="preserve">
-    <value>Processi in background</value>
-  </data>
-  <data name="Admin_SystemHealth" xml:space="preserve">
-    <value>Stato del sistema</value>
-  </data>
-  <data name="Admin_DatabaseConnection" xml:space="preserve">
-    <value>Connessione al database</value>
-  </data>
-  <data name="Admin_ViewHealthCheck" xml:space="preserve">
-    <value>Visualizza controllo stato</value>
-  </data>
-  <data name="Admin_RecentActivity" xml:space="preserve">
-    <value>Attività recente</value>
-  </data>
-  <data name="Admin_NoRecentActivity" xml:space="preserve">
-    <value>Nessuna attività recente registrata.</value>
-  </data>
   <data name="Admin_TotalCount" xml:space="preserve">
     <value>{0} in totale</value>
     <comment>{0} = count</comment>
   </data>
   <data name="Admin_SearchPlaceholder" xml:space="preserve">
     <value>Cerca per email o nome...</value>
-  </data>
-  <data name="Admin_Search" xml:space="preserve">
-    <value>Cerca</value>
   </data>
   <data name="Admin_Clear" xml:space="preserve">
     <value>Cancella</value>
@@ -840,9 +756,6 @@
   </data>
   <data name="Admin_Never" xml:space="preserve">
     <value>Mai</value>
-  </data>
-  <data name="Admin_NoProfile" xml:space="preserve">
-    <value>Nessun profilo</value>
   </data>
   <data name="AdminHuman_Approved" xml:space="preserve">
     <value>Approvato</value>
@@ -1272,7 +1185,6 @@
   </data>
   <data name="Todo_DietaryMedical_Title" xml:space="preserve"><value>Raccontaci le tue esigenze alimentari</value></data>
   <data name="Todo_DietaryMedical_Pending" xml:space="preserve"><value>Ci serve per pianificare i pasti della cantina</value></data>
-  <data name="Todo_DietaryMedical_Done" xml:space="preserve"><value>Grazie — abbiamo le tue informazioni</value></data>
   <data name="Todo_DietaryMedical_Action" xml:space="preserve"><value>Compila</value></data>
   <data name="Todo_DietaryMedical_NoShift_Pending" xml:space="preserve"><value>Raccontaci le tue esigenze alimentari per permetterci di prepararci quando ti iscriverai.</value></data>
   <data name="Common_Optional" xml:space="preserve"><value>Facoltativo</value></data>
@@ -1454,7 +1366,6 @@
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Nome legale</value></data>
   <data name="Onboarding_LegalLastNameLabel" xml:space="preserve"><value>Cognome legale</value></data>
-  <data name="Nav_Votes" xml:space="preserve"><value>Votazioni</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Esprimi il tuo voto</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>«{0}» è aperta al voto.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Vota</value></data>

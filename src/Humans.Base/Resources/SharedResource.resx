@@ -363,13 +363,6 @@
   <data name="ApplicationStatus_Rejected" xml:space="preserve"><value>Rejected</value></data>
   <data name="ApplicationStatus_Withdrawn" xml:space="preserve"><value>Withdrawn</value></data>
 
-  <!-- Admin Application Statistics -->
-  <data name="Admin_ApplicationStats" xml:space="preserve"><value>Application Statistics</value></data>
-  <data name="Admin_StatsTotal" xml:space="preserve"><value>Total</value></data>
-  <data name="Admin_StatsApproved" xml:space="preserve"><value>Approved</value></data>
-  <data name="Admin_StatsRejected" xml:space="preserve"><value>Rejected</value></data>
-  <data name="Admin_StatsPending" xml:space="preserve"><value>Pending</value></data>
-
   <!-- Governance Create View -->
 
   <!-- Application Detail View -->
@@ -416,10 +409,8 @@
   <!-- ======================== -->
 
   <!-- Admin Controller TempData -->
-  <data name="Admin_ProvideRejectionReason" xml:space="preserve"><value>Please provide a reason for rejection.</value></data>
   <data name="Admin_MemberSuspended" xml:space="preserve"><value>Human has been suspended.</value></data>
   <data name="Admin_MemberUnsuspended" xml:space="preserve"><value>Human has been unsuspended.</value></data>
-  <data name="Admin_VolunteerApproved" xml:space="preserve"><value>Human has been approved.</value></data>
   <data name="Admin_TeamCreated" xml:space="preserve"><value>Team "{0}" created successfully.</value><comment>{0} = team name</comment></data>
   <data name="Admin_TeamCreateError" xml:space="preserve"><value>An error occurred while creating the team.</value></data>
   <data name="Admin_TeamUpdated" xml:space="preserve"><value>Team updated successfully.</value></data>
@@ -428,8 +419,6 @@
   <data name="Admin_RoleAssigned" xml:space="preserve"><value>System role '{0}' assigned.</value><comment>{0} = role name</comment></data>
   <data name="Admin_RoleNotActive" xml:space="preserve"><value>This role assignment is not currently active.</value></data>
   <data name="Admin_RoleRevoked" xml:space="preserve"><value>System role '{0}' revoked for {1}.</value><comment>{0} = role name, {1} = user display name</comment></data>
-  <data name="Admin_GoogleSyncSuccess" xml:space="preserve"><value>Google resources synced successfully.</value></data>
-  <data name="Admin_GoogleSyncFailed" xml:space="preserve"><value>Sync failed. Check logs for details.</value></data>
 
   <!-- ======================== -->
   <!-- Email Subjects           -->
@@ -447,40 +436,17 @@
   <!-- Team Detail (missing)    -->
   <!-- ======================== -->
 
-  <!-- ======================== -->
-  <!-- Admin Dashboard View     -->
-  <!-- ======================== -->
-  <data name="Admin_TotalMembers" xml:space="preserve"><value>Total Humans</value></data>
-  <data name="Admin_ActiveMembers" xml:space="preserve"><value>Active Humans</value></data>
-  <data name="Admin_PendingVolunteers" xml:space="preserve"><value>Pending Volunteers</value></data>
-  <data name="Admin_PendingApplications" xml:space="preserve"><value>Pending Applications</value></data>
-  <data name="Admin_PendingConsents" xml:space="preserve"><value>Pending Agreements</value></data>
-  <data name="Admin_QuickActions" xml:space="preserve"><value>Quick Actions</value></data>
-  <data name="Admin_ReviewPendingVolunteers" xml:space="preserve"><value>Review Pending Volunteers</value></data>
-  <data name="Admin_ReviewApplications" xml:space="preserve"><value>Review Applications</value></data>
-  <data name="Admin_ManageMembers" xml:space="preserve"><value>Manage Humans</value></data>
-  <data name="Admin_ManageTeams" xml:space="preserve"><value>Manage Teams</value></data>
-  <data name="Admin_ManageRoles" xml:space="preserve"><value>Manage Roles</value></data>
-  <data name="Admin_GoogleSyncStatus" xml:space="preserve"><value>Google Sync Status</value></data>
-  <data name="Admin_BackgroundJobs" xml:space="preserve"><value>Background Jobs</value></data>
-  <data name="Admin_SystemHealth" xml:space="preserve"><value>System Health</value></data>
-  <data name="Admin_DatabaseConnection" xml:space="preserve"><value>Database Connection</value></data>
-  <data name="Admin_ViewHealthCheck" xml:space="preserve"><value>View Health Check</value></data>
-  <data name="Admin_RecentActivity" xml:space="preserve"><value>Recent Activity</value></data>
-  <data name="Admin_NoRecentActivity" xml:space="preserve"><value>No recent activity recorded.</value></data>
 
   <!-- ======================== -->
   <!-- Admin Humans View        -->
   <!-- ======================== -->
   <data name="Admin_TotalCount" xml:space="preserve"><value>{0} total</value><comment>{0} = count</comment></data>
   <data name="Admin_SearchPlaceholder" xml:space="preserve"><value>Search by email or name...</value></data>
-  <data name="Admin_Search" xml:space="preserve"><value>Search</value></data>
   <data name="Admin_Clear" xml:space="preserve"><value>Clear</value></data>
   <data name="Admin_NoMembersFound" xml:space="preserve"><value>No humans found.</value></data>
   <data name="Admin_Joined" xml:space="preserve"><value>Joined</value></data>
   <data name="Admin_LastSignIn" xml:space="preserve"><value>Last sign-in</value></data>
   <data name="Admin_Never" xml:space="preserve"><value>Never</value></data>
-  <data name="Admin_NoProfile" xml:space="preserve"><value>No Profile</value></data>
 
   <!-- ======================== -->
   <!-- Admin Human Detail View  -->
@@ -733,7 +699,6 @@
   <data name="Profile_BuildStrip_Title" xml:space="preserve"><value>Build availability &amp; tracking</value></data>
   <data name="Todo_DietaryMedical_Title" xml:space="preserve"><value>Tell us about your food needs</value></data>
   <data name="Todo_DietaryMedical_Pending" xml:space="preserve"><value>We need this to plan cantina meals</value></data>
-  <data name="Todo_DietaryMedical_Done" xml:space="preserve"><value>Thanks — we've got it</value></data>
   <data name="Todo_DietaryMedical_Action" xml:space="preserve"><value>Fill out</value></data>
   <data name="Todo_DietaryMedical_NoShift_Pending" xml:space="preserve"><value>Tell us about your food needs so we're ready when you sign up.</value></data>
   <data name="Common_Optional" xml:space="preserve"><value>Optional</value></data>
@@ -915,7 +880,6 @@
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Legal First Name</value></data>
   <data name="Onboarding_LegalLastNameLabel" xml:space="preserve"><value>Legal Last Name(s)</value></data>
-  <data name="Nav_Votes" xml:space="preserve"><value>Votes</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Cast your vote</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>"{0}" is open for voting.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Vote</value></data>
