@@ -9,7 +9,6 @@ internal static class GdprExportSerializer
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
-        NewLine = "\n",
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter() }
     };
