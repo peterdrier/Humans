@@ -42,8 +42,8 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 | `/Debug/Database` | GET | Board, Admin | Server version, size, connections, settings, extensions; per-table live row counts (pg_stat, no count(*)), sizes and activity; per-index size and scans |
 | `/Debug/DbStats` | GET | Board, Admin | Query statistics |
 | `/Debug/DbStats/Reset` | POST | Admin | Reset query statistics |
-| `/Debug/CacheStats` | GET | Board, Admin | Cache hit/miss/size statistics |
-| `/Debug/CacheStats/Reset` | POST | Admin | Reset cache statistics |
+| `/Debug/CacheStats` | GET | Board, Admin | Cache hit/miss counts and live entries by key type, including types with no lookups since reset |
+| `/Debug/CacheStats/Reset` | POST | Admin | Reset lookup counters while retaining cached entries |
 | `/Debug/ClientStats` | GET | Board, Admin | Browser/device/status-code telemetry |
 | `/Debug/Users` | GET | Board, Admin | All-users debug grid (`UsersDebugController`): flat paginated/sortable table of every user incl. tombstones, from `IUserService.GetAllRawUserInfosAsync` plus tickets, consent review clearance and recorded marketing opt-in. Marketing sorts by the value shown. A dash means no preference. Page size 10–200, offsets past the end give an empty page |
 | `/Debug/DataMigrations` | GET | Board, Admin | Every registered data migration, one tab per key: section, title, what it retires, pending count and every pending row |
