@@ -2,9 +2,7 @@ using Humans.Base.Data;
 using Humans.Base.Interfaces.Admin;
 using Humans.Web.Data;
 using Humans.Base.Hosting;
-using JetBrains.Annotations;
 using Microsoft.EntityFrameworkCore;
-using NodaTime;
 
 namespace Humans.Web.Repositories.Admin;
 
@@ -48,35 +46,20 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
     {
         await using var db = await CreateDbContextAsync(ct);
 
-        var summary = (await db.Database.SqlQueryRaw<SummaryRow>(SummarySql).ToListAsync(ct)).Single();
-        var tables = await db.Database.SqlQueryRaw<TableRow>(TablesSql).ToListAsync(ct);
-        var indexes = await db.Database.SqlQueryRaw<IndexRow>(IndexesSql).ToListAsync(ct);
-        var connections = await db.Database.SqlQueryRaw<ConnectionRow>(ConnectionsSql).ToListAsync(ct);
-        var settings = await db.Database.SqlQueryRaw<SettingRow>(SettingsSql).ToListAsync(ct);
-        var extensions = await db.Database.SqlQueryRaw<ExtensionRow>(ExtensionsSql).ToListAsync(ct);
+        var summary = (await db.Database.SqlQueryRaw<DatabaseServerSummary>(SummarySql).ToListAsync(ct)).Single();
+        var tables = await db.Database.SqlQueryRaw<DatabaseTableInfo>(TablesSql).ToListAsync(ct);
+        var indexes = await db.Database.SqlQueryRaw<DatabaseIndexInfo>(IndexesSql).ToListAsync(ct);
+        var connections = await db.Database.SqlQueryRaw<DatabaseConnectionInfo>(ConnectionsSql).ToListAsync(ct);
+        var settings = await db.Database.SqlQueryRaw<DatabaseSettingInfo>(SettingsSql).ToListAsync(ct);
+        var extensions = await db.Database.SqlQueryRaw<DatabaseExtensionInfo>(ExtensionsSql).ToListAsync(ct);
 
-        return new DatabaseInfo(
-            new DatabaseServerSummary(
-                summary.ServerVersion, summary.FullVersion, summary.DatabaseName, summary.DatabaseSize, summary.ServerStartedAt, summary.StatsResetAt, summary.Connections,
-                summary.MaxConnections, summary.CacheHitPercent, summary.Commits, summary.Rollbacks,
-                summary.Deadlocks, summary.TempFiles, summary.TempBytes),
-            [.. tables.Select(t => new DatabaseTableInfo(
-                t.Schema, t.Name, t.Rows, t.TotalBytes, t.TableBytes, t.IndexBytes, t.DeadRows, t.SeqScans,
-                t.IndexScans, t.Inserts, t.Updates, t.Deletes, t.LastVacuum, t.LastAnalyze))],
-            [.. indexes.Select(i => new DatabaseIndexInfo(
-                i.Schema, i.Table, i.Name, i.Bytes, i.Scans, i.IsUnique, i.IsPrimary))],
-            [.. connections.Select(c => new DatabaseConnectionInfo(
-                c.Pid, c.Application, c.User, c.ClientAddress, c.State, c.WaitEvent, c.BackendStart,
-                c.QueryStart, c.Query))],
-            [.. settings.Select(s => new DatabaseSettingInfo(s.Name, s.Value, s.Source, s.Category))],
-            [.. extensions.Select(e => new DatabaseExtensionInfo(e.Name, e.Version, e.Schema))]);
+        return new DatabaseInfo(summary, tables, indexes, connections, settings, extensions);
     }
 
     private const string SummarySql = """
         SELECT current_setting('server_version') AS "ServerVersion",
                version() AS "FullVersion",
                current_database()::text AS "DatabaseName",
-               pg_database_size(current_database()) AS "DatabaseBytes",
                pg_size_pretty(pg_database_size(current_database())) AS "DatabaseSize",
                pg_postmaster_start_time() AS "ServerStartedAt",
                d.stats_reset AS "StatsResetAt",
@@ -167,84 +150,4 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
         JOIN pg_namespace n ON n.oid = e.extnamespace
         ORDER BY e.extname
         """;
-
-    [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
-    private sealed class SummaryRow
-    {
-        public string ServerVersion { get; init; } = "";
-        public string FullVersion { get; init; } = "";
-        public string DatabaseName { get; init; } = "";
-        public long DatabaseBytes { get; init; }
-        public string DatabaseSize { get; init; } = "";
-        public Instant ServerStartedAt { get; init; }
-        public Instant? StatsResetAt { get; init; }
-        public int Connections { get; init; }
-        public int MaxConnections { get; init; }
-        public double? CacheHitPercent { get; init; }
-        public long Commits { get; init; }
-        public long Rollbacks { get; init; }
-        public long Deadlocks { get; init; }
-        public long TempFiles { get; init; }
-        public long TempBytes { get; init; }
-    }
-
-    [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
-    private sealed class TableRow
-    {
-        public string Schema { get; init; } = "";
-        public string Name { get; init; } = "";
-        public long Rows { get; init; }
-        public long TotalBytes { get; init; }
-        public long TableBytes { get; init; }
-        public long IndexBytes { get; init; }
-        public long DeadRows { get; init; }
-        public long SeqScans { get; init; }
-        public long IndexScans { get; init; }
-        public long Inserts { get; init; }
-        public long Updates { get; init; }
-        public long Deletes { get; init; }
-        public Instant? LastVacuum { get; init; }
-        public Instant? LastAnalyze { get; init; }
-    }
-
-    [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
-    private sealed class IndexRow
-    {
-        public string Schema { get; init; } = "";
-        public string Table { get; init; } = "";
-        public string Name { get; init; } = "";
-        public long Bytes { get; init; }
-        public long Scans { get; init; }
-        public bool IsUnique { get; init; }
-        public bool IsPrimary { get; init; }
-    }
-
-    [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
-    private sealed class ConnectionRow
-    {
-        public int Pid { get; init; }
-        public string? Application { get; init; }
-        public string? User { get; init; }
-        public string? ClientAddress { get; init; }
-        public string? State { get; init; }
-        public string? WaitEvent { get; init; }
-        public Instant? BackendStart { get; init; }
-        public Instant? QueryStart { get; init; }
-        public string? Query { get; init; }
-    }
-
-    private sealed class SettingRow
-    {
-        public string Name { get; init; } = "";
-        public string Value { get; init; } = "";
-        public string Source { get; init; } = "";
-        public string Category { get; init; } = "";
-    }
-
-    private sealed class ExtensionRow
-    {
-        public string Name { get; init; } = "";
-        public string Version { get; init; } = "";
-        public string Schema { get; init; } = "";
-    }
 }
