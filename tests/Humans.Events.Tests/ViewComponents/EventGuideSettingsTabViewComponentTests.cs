@@ -5,6 +5,7 @@ using Humans.Events.Services;
 using Humans.Events.ViewComponents;
 using Humans.Settings.Contracts;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
+using Microsoft.Extensions.Configuration;
 using NodaTime;
 using NSubstitute;
 
@@ -18,12 +19,32 @@ public sealed class EventGuideSettingsTabViewComponentTests
     private readonly IEventManagement _guide = Substitute.For<IEventManagement>();
     private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
 
+    private EventGuideSettingsTabViewComponent BuildSut(bool enabled)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["Features:Events"] = enabled ? "true" : "false",
+            })
+            .Build();
+        return new EventGuideSettingsTabViewComponent(_guide, _settings, config);
+    }
+
+    [HumansFact]
+    public async Task InvokeAsync_GuideDisabled_ShowsFlagInsteadOfUnsavableForm()
+    {
+        var result = await BuildSut(enabled: false).InvokeAsync();
+
+        result.Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().Be("Features:Events = false");
+        await _guide.DidNotReceive().GetGuideSettingsAsync(Arg.Any<CancellationToken>());
+    }
+
     [HumansFact]
     public async Task InvokeAsync_NoGuideSettings_ReturnsEmptyForm()
     {
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns((EventGuideSettingsView?)null);
 
-        var sut = new EventGuideSettingsTabViewComponent(_guide, _settings);
+        var sut = BuildSut(enabled: true);
         var result = await sut.InvokeAsync();
         var model = (GuideSettingsViewModel)((ViewViewComponentResult)result).ViewData!.Model!;
 
@@ -55,7 +76,7 @@ public sealed class EventGuideSettingsTabViewComponentTests
         var active = edition with { Id = Guid.NewGuid() };
         _settings.GetActiveEventSettings().Returns(active);
 
-        var sut = new EventGuideSettingsTabViewComponent(_guide, _settings);
+        var sut = BuildSut(enabled: true);
         var result = await sut.InvokeAsync();
         var model = (GuideSettingsViewModel)((ViewViewComponentResult)result).ViewData!.Model!;
 

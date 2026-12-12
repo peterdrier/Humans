@@ -146,6 +146,28 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
+    public async Task Invoke_DisabledFeature_OmitsGroupBeforeCounting()
+    {
+        var reads = 0;
+        var nav = Substitute.For<ISectionAdminNav>();
+        nav.Groups().Returns([
+            new AdminNavGroup("Example", [
+                new("Dashboard", "Example", "Index", null, null, "icon", PolicyNames.AnyAdminRole,
+                    PillCount: _ => ValueTask.FromResult<int?>(++reads)) { IsEnabled = _ => false }
+            ])
+        ]);
+        var auth = AlwaysAllow();
+        var sidebar = new AdminSidebarViewComponent(auth, MakeDevEnv(), new ServiceLocatorBuilder().Build(), [nav],
+            NullLogger<AdminSidebarViewComponent>.Instance)
+        { ViewComponentContext = MakeSut(auth, "Admin", "Index").ViewComponentContext };
+
+        var result = (ViewViewComponentResult)await sidebar.InvokeAsync();
+
+        ((AdminSidebarViewModel)result.ViewData!.Model!).Groups.Should().BeEmpty();
+        reads.Should().Be(0);
+    }
+
+    [HumansFact]
     public async Task Invoke_OperationsDesk_ReusesAuthorizedQueues()
     {
         var auth = AlwaysAllow();

@@ -28,7 +28,11 @@ public sealed record AdminNavItem(
     Func<ClaimsPrincipal, bool>? RoleCheck = null,
     Func<IServiceProvider, ValueTask<int?>>? PillCount = null,
     Func<IWebHostEnvironment, bool>? EnvironmentGate = null,
-    int Weight = 0);
+    int Weight = 0)
+{
+    /// <summary>Optional feature check for links whose target can be switched off independently of access.</summary>
+    public Func<IServiceProvider, bool>? IsEnabled { get; init; }
+}
 
 /// <summary>The admin sidebar groups a section contributes.</summary>
 public interface ISectionAdminNav : ISectionContribution
