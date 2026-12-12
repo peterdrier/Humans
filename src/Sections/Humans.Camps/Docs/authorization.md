@@ -14,6 +14,8 @@
 
 ## Free Camping
 
+`FreeCampingController` serves the directory and handles both POST actions below.
+
 | Route | Access |
 |---|---|
 | `GET /FreeCamping` | Anyone can read active-event resources. Only signed-in viewers get [visible declarations](features/free-camping.md), excluding their own. Never cache the response. |

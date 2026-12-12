@@ -93,7 +93,7 @@ Go to `/Search` and type a name. Results respect your access level and exclude s
 
 ### Export your data or delete your account
 
-Both live on `/Consent/MyData`. **Download My Data** gives you a JSON file with every section of personal data the system holds about you. **Account deletion** revokes your team memberships and roles immediately, then gives you a grace period (you can still log in and cancel) before your personal data is anonymised automatically. The plain-language walkthrough — including who can see your details and how to control which emails you get — is in [Your data & privacy](YourData.md).
+Use `/Consent/MyData` to download a JSON file of your account data or request deletion. Some fields in the download are masked. **Requesting deletion ends your roles and team memberships immediately.** Cancel before the date shown. Cancellation won’t restore them automatically. See [Your data & privacy](YourData.md) for ticket holds, visibility and email preferences.
 
 ## As a Board member / Admin (Users Admin)
 
@@ -115,7 +115,7 @@ Use `/Users/Admin/{id}/Reject` for signups that should not proceed. Normal app a
 
 ### Manage a human's roles
 
-Use `/Auth/Admin/{id}/Roles/Add` to assign or end [role assignments](Glossary.md#role-assignment) (Board, Admin, and each section's admin role). The Board can see the roster but cannot assign or end roles. Role changes are recorded in the audit trail.
+On the human’s detail page, use **Add role** to assign an ordinary [role](Glossary.md#role-assignment) or **End role** on an existing assignment. For Board seats, go to `/Governance/Board`. Only Admin can assign or end Admin. Board alone can read the roster. Role changes are audited.
 
 ## Related sections
 

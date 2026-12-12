@@ -2,6 +2,8 @@
   src/Sections/Humans.Shifts/Services/**
   src/Sections/Humans.Shifts/Controllers/ShiftsController.cs
   src/Sections/Humans.Shifts/Controllers/ShiftAdminController.cs
+  src/Sections/Humans.Shifts/Controllers/ShiftCopyAdminController.cs
+  src/Sections/Humans.Shifts/Views/ShiftCopyAdmin/**
   src/Sections/Humans.Shifts/Controllers/ShiftDashboardController.cs
   src/Sections/Humans.Shifts/Models/ShiftDashboardPageBuilder.cs
   src/Sections/Humans.Shifts/Views/ShiftDashboard/**
@@ -23,6 +25,10 @@ Shifts lets coordinators staff multi-day events and volunteers find work across 
 ### US-25.1: Admin Configures Event
 Configure the event calendar at `/Settings#event` and Shifts' browsing switch, sub-periods, volunteer cap and reminder timing at `/Settings#shifts`.
 
+**Copy an earlier plan.** An Admin opens `/Shifts/Admin/Copy` and chooses an earlier source for the active event. The most recent event may be first in the list. The Admin must still select one. An invalid source or missing target leaves the plan untouched.
+
+If one department already has a rota and another is starting from scratch, the first keeps its work. The second gets hidden rotas and eligible shifts, without signups. Check the report for skipped teams and out-of-period shifts. Inactive and system teams do not take part. Department managers check the dates and staffing before publishing. A failed notice leaves the copy in place. Check the saved plan before retrying.
+
 ### US-25.2: Coordinator Manages Rotas and Shifts
 Create departmental rotas, choose their signup policy, priority and visibility, and enter individual or bulk shifts. Stage a hidden rota before opening it to volunteers, move it to another department, or remove it when deletion is allowed.
 
@@ -30,10 +36,14 @@ Create departmental rotas, choose their signup policy, priority and visibility, 
 Find work by department, phase, dates or tags, inspect staffing and participants, and toggle individual days without reloading the page. Use the onboarding shift step for a date-range signup. Receive conflict, capacity or access feedback without losing the displayed row.
 
 ### US-25.4: Coordinator Approves/Refuses Signups
-Review pending requests, including a grouped date-range request, approve or refuse them, directly assign a volunteer, or remove a confirmed assignment. Review overlap warnings before confirming.
+Review a pending request and approve or refuse it. A coordinator can also assign a human directly or remove a confirmed assignment. For a range approval, read the outcome by day. Overlap warnings arrive **after the decision is saved**.
+
+For example, Monday conflicts with another confirmed shift but has a free place. Tuesday has filled up. Approval confirms Monday with an overlap warning and refuses Tuesday. Check the saved dates and coordinate with the human about the clash. If every day has filled up, approval reports failure and all those requests are already refused. A notice failure leaves those decisions in place.
 
 ### US-25.5: Volunteer Manages Their Shifts
 Review upcoming, pending and past commitments on `/Shifts/Mine` and bail from an individual signup or a shared range when allowed. The reusable signup card also shows commitments on the dashboard and authorized human-detail view.
+
+A human trying to leave a Set-up shift after the early-entry deadline can be refused. Check that the commitment is still shown and contact a shift administrator. This restriction is separate from the capacity warning on a pending request.
 
 ### US-25.7: Guided Shift Discovery
 A Volunteer with no upcoming confirmed or pending signups sees an introduction to the three phases and urgent work when browsing is open. Existing participants see their signup card and recommendations instead; off-season Volunteers see the season-wrapped note.

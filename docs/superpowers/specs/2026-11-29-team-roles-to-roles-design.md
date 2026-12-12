@@ -1,5 +1,7 @@
 # Moving team roles into Roles — design
 
+> **Historical proposal · checked 2026-12-12.** [Teams](../../../src/Sections/Humans.Teams/Section.cs) registers `teams.move-roles`. [Tests](../../../tests/Humans.Teams.Tests/Services/TeamRoleMoveTests.cs) cover repeat application. Verify completion separately for each deployment and retain the [upgrade path](../../architecture/database-changes.md#other-deployments).
+
 Status: design agreed with Peter 2026-11-29. Nothing here is built. Revised 2026-11-29 after review (cut back on Peter's instruction: nothing new in Permissions, no new permissions, no new hooks; then tightened against the codebase for card visibility, Step 2 read/UI sites, dev seeding, migration edge cases, and PR #2805 retirement).
 
 ## Problem

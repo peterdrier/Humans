@@ -53,11 +53,11 @@
   <data name="Gdpr_AccountStatus_ReferenceId" xml:space="preserve"><value>ID di riferimento:</value></data>
   <data name="Gdpr_AccountDeletion_Title" xml:space="preserve"><value>Eliminazione account in sospeso</value></data>
   <data name="Gdpr_AccountDeletion_Heading" xml:space="preserve"><value>Il tuo account è programmato per l'eliminazione</value></data>
-  <data name="Gdpr_AccountDeletion_ScheduledFor" xml:space="preserve"><value>Sarà eliminato definitivamente il {0} a meno che tu non annulli.</value></data>
-  <data name="Gdpr_AccountDeletion_Unscheduled" xml:space="preserve"><value>Sarà eliminato definitivamente a meno che tu non annulli.</value></data>
+  <data name="Gdpr_AccountDeletion_ScheduledFor" xml:space="preserve"><value>L’eliminazione è prevista per il {0}. Se cambi idea, annulla prima di quella data. Un biglietto può posticipare la data, anche se lo ricevi in seguito. L’annullamento non ripristina automaticamente i tuoi ruoli né la tua partecipazione ai team.</value></data>
+  <data name="Gdpr_AccountDeletion_Unscheduled" xml:space="preserve"><value>Annulla ora se vuoi conservare il tuo account. L’annullamento non ripristina automaticamente i tuoi ruoli né la tua partecipazione ai team.</value></data>
   <data name="Gdpr_AccountDeletion_CancelButton" xml:space="preserve"><value>Annulla la richiesta di eliminazione</value></data>
   <data name="Gdpr_Deletion_Requested" xml:space="preserve">
-    <value>Eliminazione dell'account richiesta. Il tuo account verrà eliminato il {0}, salvo annullamento.</value>
+    <value>L’eliminazione è prevista per il {0}. Se cambi idea, annulla prima di quella data. Un biglietto può posticipare la data, anche se lo ricevi in seguito.</value>
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Gdpr_Deletion_AlreadyPending" xml:space="preserve">
@@ -67,9 +67,9 @@
     <value>Nessuna richiesta di eliminazione in sospeso.</value>
   </data>
   <data name="Gdpr_Deletion_Cancelled" xml:space="preserve">
-    <value>L'eliminazione dell'account è stata annullata.</value>
+    <value>Eliminazione dell’account annullata. L’annullamento non ripristina automaticamente i tuoi ruoli né la tua partecipazione ai team.</value>
   </data>
   <data name="Gdpr_Deletion_RequestFailed" xml:space="preserve"><value>Impossibile elaborare la richiesta di eliminazione. Riprova.</value></data>
-  <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>Richiesta di eliminazione registrata. Poiché hai biglietti per un prossimo evento, il tuo account verrà eliminato dopo il {0}.</value><comment>{0} = deletion date</comment></data>
+  <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>L’eliminazione è prevista per il {0}. Se cambi idea, annulla prima di quella data. Questa data tiene conto del tuo biglietto.</value><comment>{0} = deletion date</comment></data>
   <data name="Gdpr_Guest_CancelDeletionFailed" xml:space="preserve"><value>Impossibile annullare la richiesta di eliminazione. Riprova.</value></data>
 </root>

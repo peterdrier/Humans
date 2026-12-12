@@ -23,7 +23,7 @@ Humans provides self-service access to a member's personal data and a deletion-r
 ## Deletion journey
 
 1. Request deletion from My Data. Users records the request and immediately revokes the memberships and roles covered by its deletion lifecycle.
-2. View the effective deletion date, which includes the grace period and any ticket-related hold. Cancellation does not restore revoked memberships.
+2. Check the date shown. Without a hold, deletion becomes due 21 days after the request. A later ticket hold moves that date out. Cancel before the effective date to stop deletion. Cancellation restores neither team memberships nor roles. For example, a human who cancels the next day must still rejoin their teams and have any needed roles assigned again.
 3. When eligible, the deletion job asks each contributor to erase or anonymize its own data, including its external-processor path where applicable. A failure leaves deletion retryable; account identity is erased last.
 4. Receive the final courtesy confirmation through the no-persistence email path after the cascade completes.
 

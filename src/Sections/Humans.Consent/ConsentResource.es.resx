@@ -184,7 +184,7 @@
     <value>Exportar sus datos</value>
   </data>
   <data name="Consent_MyData_ExportDescription" xml:space="preserve">
-    <value>Descargue una copia de todos sus datos personales en formato JSON. Esto incluye:</value>
+    <value>Descarga los datos de tu cuenta. Algunos campos se muestran parcialmente. El archivo JSON incluye lo siguiente.</value>
   </data>
   <data name="Consent_MyData_ExportAccountInfo" xml:space="preserve">
     <value>Información de la cuenta</value>
@@ -217,16 +217,16 @@
     <value>Solicite la eliminación de su cuenta y datos personales.</value>
   </data>
   <data name="Consent_MyData_DeleteImmediateRevocation" xml:space="preserve">
-    <value>Sus membresías de equipo, asignaciones de roles y acceso a recursos compartidos (Google Drive, Grupos) serán revocados inmediatamente</value>
+    <value>En cuanto solicites la eliminación, perderás tus roles y dejarás de formar parte de tus equipos. Cancelar la solicitud no restablece automáticamente tus roles ni tu pertenencia a los equipos.</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Un periodo de gracia de {0} días le permite cancelar la solicitud</value>
+    <value>La eliminación de tu cuenta puede empezar como mínimo {0} días después de tu solicitud. Consulta la fecha prevista después de solicitar la eliminación. Cancela antes de esa fecha.</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Después de {0} días, su información personal será anonimizada y el acceso bloqueado permanentemente</value>
+    <value>Una entrada puede retrasar la anonimización más allá de los {0} días, incluso si la recibes después.</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
-    <value>Los registros anonimizados se conservan con fines de cumplimiento legal y auditoría, pero no pueden vincularse a su identidad</value>
+    <value>Se conservan algunos registros, incluidos los de contabilidad y auditoría.</value>
   </data>
   <data name="Consent_MyData_RequestDeletion" xml:space="preserve">
     <value>Solicitar eliminación de cuenta</value>
@@ -239,7 +239,7 @@
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Consent_MyData_DeletionCancelInfo" xml:space="preserve">
-    <value>Puede cancelar esta solicitud antes de la fecha de eliminación si cambia de opinión.</value>
+    <value>Una entrada puede retrasar la fecha, incluso si la recibes después. Cancela antes de la fecha indicada.</value>
   </data>
   <data name="Consent_MyData_CancelDeletion" xml:space="preserve">
     <value>Cancelar solicitud de eliminación</value>
@@ -266,7 +266,7 @@
     <value>Sus membresías de equipo y asignaciones de roles han sido revocadas.</value>
   </data>
   <data name="Consent_MyData_CancelNoRestore" xml:space="preserve">
-    <value>Cancelar no restaurará sus membresías de equipo anteriores. Deberá volver a unirse a los equipos.</value>
+    <value>Cancelar la solicitud no restablece automáticamente tus roles ni tu pertenencia a los equipos.</value>
   </data>
   <data name="Consent_AccountStatus_ReasonLabel" xml:space="preserve"><value>Motivo:</value></data>
   <data name="Consent_Queue_Title" xml:space="preserve">

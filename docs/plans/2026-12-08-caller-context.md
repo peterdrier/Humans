@@ -1,5 +1,7 @@
 # Plan: services read the caller, nobody passes user ids
 
+> **Historical proposal · checked 2026-12-12.** Implementation has begun. See [design rules](../architecture/design-rules.md) and the [caller analyzer](../../src/Humans.Analyzers/CallerContextAnalyzer.cs). Outstanding baseline entries still need assessment. Check current scope before acting on a task.
+
 Status: revision 4, 2026-12-08. Reviewed twice by Gemini 4 Neon (revision 2: "sound with changes"); this
 revision folds that in and is simplified by Peter's decisions in section 5. Nothing is built.
 

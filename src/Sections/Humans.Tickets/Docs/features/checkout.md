@@ -12,7 +12,7 @@
 
 # Ticket checkout (2027)
 
-Design record: [`checkout-design.md`](checkout-design.md). Humans decides who may buy which ticket at what price and owns the order and
+Design record: [November 2026](../2026-11-20-checkout-design.md). Humans decides who may buy which ticket at what price and owns the order and
 the named ticket; the ticketing platform only takes the payment and refunds it.
 
 ## The port
@@ -192,6 +192,8 @@ part of the audited ticketing settings save.
 asks for an email. Auth's magic link signs an existing member in, or starts signup (legal name, consents) for a new
 one, and returns them to the buy page, which then prefills them and shows their own price. Tickets are named, so the account always comes before the order.
 
+For example, a buyer follows the email link after a price wave changes. Check the price and availability on return before continuing. The signed-out listing alone reserves no ticket. If sales have closed, signing in cannot reopen them.
+
 ## Buying for other people
 
 A buyer adds up to 10 other people by the email address each has verified in Humans (B9). Knowing that address is the
@@ -220,9 +222,10 @@ addresses were typed. Directed resale links buy only the buyer's own ticket.
   never resold alone (Peter, 2026-11-22).
 - When the buyer's order is paid, the offer is sold, the old ticket becomes `Resold`, the old adult's children are
   voided, the buyer gets a new ticket, and the holder is told it sold (`ticket_resale_sold`).
-- **Evening refund batch** (`TicketResaleRefundJob`, daily 19:00 UTC, H11): the holder is refunded what they paid
-  (adult plus children) through the original order's platform, once the buyer's order has held for 12 hours, under the
-  offer's id so a repeat finds the same refund and a call that threw is retried. Both orders are read from their
+- **Evening refund batch** (`TicketResaleRefundJob`, daily 19:00 UTC, H11): after the buyer's order has held
+  for at least 12 hours the batch can request the eligible amount for the adult and children through the
+  original order's platform. The refund follows the original payment, even if the holder differs from the payer.
+  The offer id lets a repeat find the same refund and a call that threw be retried. Both orders are read from their
   platform first, so a refund or chargeback a missed webhook never reported still counts; when a platform cannot be
   read, the refund waits for the next batch. A sale whose buyer order is no longer paid, or has a refund (ours or the
   platform's) or a chargeback, is held back for good and flagged for the team (`TicketCheckoutNeedsAttention`,
@@ -233,6 +236,8 @@ addresses were typed. Directed resale links buy only the buyer's own ticket.
   leaves one `TicketResaleRefundBatch` audit row per event with the count and total started, held back and waiting;
   the batch refunds are reconciled with the platform like every other refund. The resale queue page shows a sold offer
   without its refund as waiting for the batch.
+
+  For example, a sale at noon UTC is too recent for that evening's batch. In a later eligible batch an unreadable payment waits. A successful request can still be pending at the provider. Check the recorded outcome before saying the money was returned. A held-back refund is flagged for the ticketing team. An operator checks the original payment and any previous refund before resolving it. For a manual refund, verify the returned funds against the order. Record the settled outcome only once. Voiding a ticket remains a separate action.
 - **Did not sell** (H12): once sales close (mode `Closed` or `SalesCloseAt` passed) on an event that is not cancelled, the reconcile job tells each
   holder whose offer is still open, once (`UnsoldNotifiedAt`, `ResaleUnsold` on the timeline, `ticket_resale_unsold`):
   no refund, and the ticket admits them. It is marked only once the mail is queued, so a failed hand-off is retried

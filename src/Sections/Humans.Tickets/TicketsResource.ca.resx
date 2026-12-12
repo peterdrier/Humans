@@ -293,10 +293,10 @@
     <value>Invitació cancel·lada. La teva entrada manté el lloc a la cua.</value>
   </data>
   <data name="Tickets_Resale_InQueue" xml:space="preserve">
-    <value>A la cua de revenda, posició {0}. Quan es vengui se't reemborsaran {1}.</value>
+    <value>Posició a la cua de revenda {0}. Possible reemborsament de {1} després de la venda. El reemborsament depèn de les comprovacions del pagament.</value>
   </data>
   <data name="Tickets_Resale_QueueNote" xml:space="preserve">
-    <value>La teva entrada continua sent vàlida fins que es vengui. Si no es ven abans de l'esdeveniment, no hi ha reemborsament, i encara la pots recuperar i venir.</value>
+    <value>No pots entrar mentre l’entrada estigui a la revenda. Si en tancar les vendes no s’ha venut, la pots tornar a fer servir i no hi ha reemborsament.</value>
   </data>
   <data name="Tickets_Resale_Withdraw" xml:space="preserve">
     <value>Recuperar-la</value>
@@ -314,13 +314,13 @@
     <value>Convidar algú</value>
   </data>
   <data name="Tickets_Resale_InviteHelp" xml:space="preserve">
-    <value>Coneixes algú que vulgui la teva entrada? Convida'l, o convida diverses persones: cadascuna rep un enllaç per comprar-la abans que la cua, al preu actual i al seu nom. Se la queda qui compri primer, i a qui arribi després se li ofereix la següent entrada en revenda. Et retornem el que vas pagar. Entre vosaltres no es mou diners. Fins que algú la compri, la teva entrada continua a la cua i es pot vendre abans a una altra persona.</value>
+    <value>Coneixes algú que vulgui la teva entrada? Convida'l, o convida diverses persones: cadascuna rep un enllaç per comprar-la abans que la cua, al preu actual i al seu nom. Se la queda qui compri primer, i a qui arribi després se li ofereix la següent entrada en revenda. El reemborsament depèn de les comprovacions del pagament. Entre vosaltres no es mou diners. Fins que algú la compri, la teva entrada continua a la cua i es pot vendre abans a una altra persona.</value>
   </data>
   <data name="Tickets_Resale_OfferHelp" xml:space="preserve">
-    <value>No pots venir? Posa la teva entrada en revenda. Quan algú la compri se't reemborsarà el que vas pagar per l'entrada (no les donacions).</value>
+    <value>No pots venir? Posa l’entrada a la revenda. Un cop venuda, només es pot reemborsar el preu de l’entrada. Se n’exclouen els donatius. El reemborsament depèn de les comprovacions del pagament.</value>
   </data>
   <data name="Tickets_Resale_OfferWithChildren" xml:space="preserve">
-    <value>Les entrades infantils associades van amb ella i també es reemborsen.</value>
+    <value>Les entrades infantils vinculades s’inclouen en la venda i en el possible reemborsament.</value>
   </data>
   <data name="Tickets_Resale_Offer" xml:space="preserve">
     <value>Posar la meva entrada en revenda</value>
@@ -410,7 +410,7 @@
     <value>Les entrades no es poden cedir, regalar ni vendre a ningú altre. Una entrada comprada a una altra persona o en un web de revenda no és vàlida.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Resale" xml:space="preserve">
-    <value>Si no pots venir, posa la teva entrada en revenda a Humans. Quan una altra persona la compri, el preu de l'entrada es reemborsa a qui la va pagar; les donacions no es reemborsen.</value>
+    <value>Si no pots venir, posa l’entrada a la revenda a Humans. Després de la venda, si les comprovacions del pagament són favorables, demanem el reemborsament del preu de l’entrada al mitjà de pagament original. Se n’exclouen els donatius.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Private" xml:space="preserve">
     <value>L'esdeveniment és un esdeveniment privat de l'associació Nobodies Collective. En fer servir aquesta entrada n'acceptes les condicions.</value>
@@ -587,7 +587,7 @@
     <value>Hola {0}: una altra persona ha comprat en revenda la teva entrada per a {1}, així que ja no et dona accés.</value>
   </data>
   <data name="Tickets_Email_ResaleSold_Refund" xml:space="preserve">
-    <value>Et retornarem {0} en la nostra tanda de reemborsaments del vespre, quan el pagament del nou comprador s'hagi consolidat. Després, el teu banc sol trigar uns quants dies feiners.</value>
+    <value>Un cop hagin passat almenys 12 hores des de la venda, comprovarem els pagaments en la revisió del vespre. Si tot és correcte, demanarem el reemborsament de {0} al mitjà de pagament original. Un problema de pagament el pot endarrerir o requerir la intervenció de l’equip d’entrades. El banc pot trigar uns dies més.</value>
   </data>
   <data name="Tickets_Email_ResaleUnsold_Subject" xml:space="preserve">
     <value>La teva entrada per a {0} no s'ha venut en revenda</value>

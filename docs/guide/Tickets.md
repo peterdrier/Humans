@@ -65,13 +65,15 @@ On the buy page you can add other people by the email address they have verified
 
 There is no refund on request: if you can't go, resell your ticket. On `/Tickets/Buy/Mine`, put your adult ticket up for resale. It joins the resale queue, oldest first, and the page shows your place. Child and companion tickets go with their adult ticket and are never resold alone. You can withdraw your offer at any time, except while a buyer is paying for it. While your offer is open your ticket does not admit you at the gate.
 
-The ticketing team opens resale when it decides to. From then on, buyers get queue tickets before new ones. When yours sells, you get an email, your ticket (and its child tickets) stops being valid, and the evening after the buyer's payment has held for 12 hours you are refunded what you paid, to the way you paid. If sales close and your ticket has not sold, you get an email saying so: there is no refund, and your ticket admits you again.
+When resale opens, eligible purchases draw from the queue first. Some special prices use new stock while regular sales are open. If yours sells, you get an email and your ticket and linked tickets stop admitting you. If sales close without a sale and the event goes ahead, you get an email, your ticket admits you again and there’s no refund.
+
+The evening run checks the payments once **at least 12 hours** have passed since the sale. If the checks pass, we request a refund of the ticket price to the original payment method. Donations are excluded. Payment problems can delay the request or require the ticketing team to review it. Your bank may take longer to credit the payment.
 
 You can also email a resale link to a friend from the same page. Only that person, signed in with that address, can use the link, and only for themselves. Your offer stays in the public queue meanwhile, so whoever buys first gets your ticket; your friend then gets the next ticket in the queue at the same resale price.
 
 ### Ask for a companion ticket
 
-If you hold an adult ticket, you can ask on `/Tickets/Buy/Mine` for a free companion ticket for someone already in Humans: give their email and a short note on why. You can have one request waiting at a time and can withdraw it. The ticketing team approves or declines it. If approved, the companion gets their ticket by email and you get a zero receipt; if declined, you see the team's note on your ticket.
+If the event offers companion tickets and you hold a valid adult ticket, you can ask on `/Tickets/Buy/Mine` for a free companion ticket for someone already in Humans: give their verified Humans email and a short note on why. You can have one request waiting at a time and can withdraw it. The ticketing team approves or declines it. If approved, the companion gets their ticket by email and you get a zero receipt; if declined, you see the team's note on your ticket.
 
 ## As a Board member / Admin (Tickets Admin)
 

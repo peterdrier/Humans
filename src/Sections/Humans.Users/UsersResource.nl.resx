@@ -691,10 +691,10 @@
   <data name="Users_Email_AccountDeletionRequested_Body" xml:space="preserve">
     <value>&lt;h2&gt;Verzoek tot accountverwijdering ontvangen&lt;/h2&gt;
 &lt;p&gt;Beste {0},&lt;/p&gt;
-&lt;p&gt;We hebben je verzoek ontvangen om je account te verwijderen. Je account en alle bijbehorende gegevens worden definitief verwijderd op &lt;strong&gt;{1}&lt;/strong&gt;.&lt;/p&gt;
-&lt;p&gt;Als je van gedachten verandert, kun je dit verzoek vóór de verwijderingsdatum annuleren via:&lt;/p&gt;
+&lt;p&gt;De verwijdering staat gepland voor &lt;strong&gt;{1}&lt;/strong&gt;. Als je van gedachten verandert, annuleer dan vóór die datum. Een ticket kan die datum uitstellen, ook als je het pas later krijgt.&lt;/p&gt;
+&lt;p&gt;Door je verzoek ben je je rollen en je plek in je teams kwijtgeraakt. Als je annuleert, krijg je je rollen en je plek in je teams niet automatisch terug.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}/Gdpr/Deletion"&gt;Verwijderingsverzoek annuleren&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Na verwijdering kan deze actie niet meer ongedaan worden gemaakt en worden al je gegevens definitief verwijderd.&lt;/p&gt;
+&lt;p&gt;Na verwijdering kan je account niet worden hersteld.&lt;/p&gt;
 &lt;p&gt;Het Humans-team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = formatted deletion date, {2} = base URL</comment>
   </data>
@@ -704,8 +704,8 @@
   <data name="Users_Email_AccountDeleted_Body" xml:space="preserve">
     <value>&lt;h2&gt;Account verwijderd&lt;/h2&gt;
 &lt;p&gt;Beste {0},&lt;/p&gt;
-&lt;p&gt;Zoals gevraagd is je Humans-account definitief verwijderd. Al je persoonsgegevens zijn uit onze systemen verwijderd.&lt;/p&gt;
-&lt;p&gt;Bedankt dat je deel uitmaakte van onze community. Wil je ooit terugkomen, dan ben je van harte welkom om een nieuw account aan te maken.&lt;/p&gt;
+&lt;p&gt;We hebben je Humans-account op je verzoek verwijderd. Sommige gegevens blijven bewaard, waaronder de boekhouding en auditlogboeken.&lt;/p&gt;
+&lt;p&gt;Bedankt dat je deel uitmaakte van onze gemeenschap.&lt;/p&gt;
 &lt;p&gt;Hartelijke groet,&lt;br/&gt;Het Humans-team&lt;/p&gt;</value>
     <comment>{0} = user name</comment>
   </data>

@@ -691,10 +691,10 @@
   <data name="Users_Email_AccountDeletionRequested_Body" xml:space="preserve">
     <value>&lt;h2&gt;Richiesta di eliminazione account ricevuta&lt;/h2&gt;
 &lt;p&gt;Ciao {0},&lt;/p&gt;
-&lt;p&gt;Abbiamo ricevuto la tua richiesta di eliminazione dell'account. Il tuo account e tutti i dati associati saranno eliminati permanentemente il &lt;strong&gt;{1}&lt;/strong&gt;.&lt;/p&gt;
-&lt;p&gt;Se cambi idea, puoi annullare questa richiesta prima della data di eliminazione:&lt;/p&gt;
+&lt;p&gt;L’eliminazione è prevista per il &lt;strong&gt;{1}&lt;/strong&gt;. Se cambi idea, annulla prima di quella data. Un biglietto può posticipare la data, anche se lo ricevi in seguito.&lt;/p&gt;
+&lt;p&gt;Quando hai inviato la richiesta hai perso i tuoi ruoli e sei uscito dai team. L’annullamento non ripristina automaticamente i tuoi ruoli né la tua partecipazione ai team.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}/Gdpr/Deletion"&gt;Annulla richiesta di eliminazione&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Dopo l'eliminazione, questa azione non può essere annullata e tutti i tuoi dati saranno rimossi permanentemente.&lt;/p&gt;
+&lt;p&gt;Dopo l’eliminazione, il tuo account non potrà essere ripristinato.&lt;/p&gt;
 &lt;p&gt;Il team di Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = formatted deletion date, {2} = base URL</comment>
   </data>
@@ -704,8 +704,8 @@
   <data name="Users_Email_AccountDeleted_Body" xml:space="preserve">
     <value>&lt;h2&gt;Account eliminato&lt;/h2&gt;
 &lt;p&gt;Ciao {0},&lt;/p&gt;
-&lt;p&gt;Come richiesto, il tuo account Humans è stato eliminato permanentemente. Tutti i tuoi dati personali sono stati rimossi dai nostri sistemi.&lt;/p&gt;
-&lt;p&gt;Grazie per aver fatto parte della nostra comunità. Se desideri tornare, sei benvenuto/a a creare un nuovo account.&lt;/p&gt;
+&lt;p&gt;Abbiamo eliminato il tuo account Humans come richiesto. Alcuni documenti vengono conservati, tra cui quelli contabili e di revisione.&lt;/p&gt;
+&lt;p&gt;Grazie per aver fatto parte della nostra comunità.&lt;/p&gt;
 &lt;p&gt;Cordiali saluti,&lt;br/&gt;Il team di Humans&lt;/p&gt;</value>
     <comment>{0} = user name</comment>
   </data>
