@@ -1,6 +1,6 @@
 ---
 name: Unattended runs never hit a permission prompt
-description: Scheduled/unattended runs (dispatcher jobs) must never stall on a prompt: take subagent results from the result, never read task `.output` files; keep risky steps out of chains.
+description: "Scheduled/unattended runs (dispatcher jobs) must never stall on a prompt: take subagent results from the result, never read task `.output` files; keep risky steps out of chains."
 ---
 
 An unattended run never issues a command that can stop on a permission prompt: nobody is there to answer it, so the run stalls for hours.

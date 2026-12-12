@@ -1,6 +1,6 @@
 ---
 name: One URL per page; a moved page takes its new owner's URL
-description: Adding a route, or moving a page or action to another section: one canonical URL under the owning section, no aliases, no redirects. Only Barrios↔Camps is an alias.
+description: "Adding a route, or moving a page or action to another section: one canonical URL under the owning section, no aliases, no redirects. Only Barrios↔Camps is an alias."
 ---
 
 Every page has exactly one URL, under its owning section: `/<Section>/...`, admin pages `/<Section>/Admin/...`.

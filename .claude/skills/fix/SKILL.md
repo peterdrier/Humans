@@ -18,9 +18,11 @@ Mechanics (fetch from both repos, per-thread reply, resolve, 👍/👎, no `@cod
 **Round** = number of bot review submissions on the PR so far (both repos):
 
 ```bash
-gh api repos/<owner>/Humans/pulls/<N>/reviews --paginate \
-  --jq '[.[] | select(.user.type=="Bot" or (.user.login|test("codex|claude|gemini";"i")))] | length'
+gh api repos/<owner>/Humans/pulls/<N>/reviews --paginate --slurp \
+  --jq '[.[][] | select(.user.type=="Bot" or (.user.login|test("codex|claude|gemini";"i")))] | length'
 ```
+
+Before acting, count separately the bot submissions for the severity table, [response commits](../../../memory/process/review-round-budget.md) including CI fixes, and [unsuccessful iterations](../../../REVIEW.md). Record the reviewed head. Stop at the first applicable ceiling, including lower skill limits. The severity table never extends a budget or waives a blocker.
 
 Zero bot reviews but inline comments exist → round 1. The round is stated in the triage table and drives the severity bar in §4.
 
@@ -85,8 +87,8 @@ Round 4 · PR #1234 · bar: P0/P1
 Then:
 
 1. **FIX rows only:** apply the fix; one commit per run, message listing each fixed finding, ending with a `Review-round: <n>` trailer — that trailer is what the five-round commit budget counts, so a round commit without one is a round spent invisibly (`memory/process/review-round-budget.md`). `<n>` is this commit's budget round (spent + 1, from the steward count), which is not §1's round: §1 counts bot review submissions to set the severity bar, the budget counts round commits. Build: `dotnet build Humans.slnx -v quiet`. Push (no force).
-2. **Every row:** reply in-thread with the verdict and one line of reasoning (`INVALID — line 88 is inside the `if (lead != null)` block`; `IMPOSSIBLE — a team without a lead can't be saved, see TeamService.ValidateAsync`; `DEFER — P2, out of round-4 bar, opened #N`), react, resolve. Nothing left open unless a live disagreement with Peter is pending.
-3. **Summary** to the user: round, counts per verdict, SHA pushed (if any), issues opened. If round ≥ 10, end with: "PR has hit the review ceiling — further bot rounds get no fixes."
+2. **Every row:** reply in-thread with the verdict and one line of reasoning (`INVALID — line 88 is inside the `if (lead != null)` block`; `IMPOSSIBLE — a team without a lead can't be saved, see TeamService.ValidateAsync`; `DEFER — P2, out of round-4 bar, opened peterdrier/Humans#N`), react, resolve. Nothing left open unless a live disagreement with Peter is pending.
+3. **Summary** to the user. Report submissions, verdict counts, response commits, unsuccessful iterations, the reviewed and pushed SHAs, and qualified issues. At ten submissions state that the submission limit has been reached. Stop earlier when a skill budget, the response ceiling or convergence rule binds. Hand unresolved blockers to the full reviewer.
 
 ## What this skill never does
 

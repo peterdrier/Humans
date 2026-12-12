@@ -1,6 +1,6 @@
 ---
 name: The size of the work never needs Peter
-description: Deciding whether to build or ask first: size is never the reason to ask. A clear ask gets built, large or small; ask only when a large ask is not well defined.
+description: "Deciding whether to build or ask first: size is never the reason to ask. A clear ask gets built, large or small; ask only when a large ask is not well defined."
 ---
 
 Never ask Peter whether to build something because it is large, and never limit an unattended run to "small" fixes. If the ask is clear and you can build it right, build it.

@@ -1,6 +1,6 @@
 ---
 name: The service is the contract, not the database
-description: HARD RULE. Designing storage or reaching for a DB constraint: invariants live in service code. No CHECK constraints ever; NOT NULL and unique indexes are not enforcement.
+description: "HARD RULE. Designing storage or reaching for a DB constraint: invariants live in service code. No CHECK constraints ever; NOT NULL and unique indexes are not enforcement."
 ---
 
 The database is storage. The owning service enforces every invariant. Don't justify a design by what a constraint or index would catch; at this scale the races they "fix" don't occur.

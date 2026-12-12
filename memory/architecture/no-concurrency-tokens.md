@@ -1,6 +1,6 @@
 ---
 name: No concurrency tokens; the audit log is the safety net
-description: HARD RULE. A reviewer flags a lost-update race, or you reach for `IsConcurrencyToken`, `[ConcurrencyCheck]`, a row version or a lock: don't. The audit log covers it.
+description: "HARD RULE. A reviewer flags a lost-update race, or you reach for `IsConcurrencyToken`, `[ConcurrencyCheck]`, a row version or a lock: don't. The audit log covers it."
 ---
 
 Never add `IsConcurrencyToken()`, `[ConcurrencyCheck]`, `RowVersion` fields or row versioning to any entity, and don't redesign a repository to route writes through delegates. Ask Peter before adding any.

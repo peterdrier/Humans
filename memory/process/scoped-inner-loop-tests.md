@@ -1,6 +1,6 @@
 ---
 name: Scope testing to what the change can actually break
-description: "Scope tests to the diff's blast radius: docs-only → none; single section → that section's test project; cross-section or unclear → `Humans.Web.Tests` + full gate."
+description: "Scope tests by consumer. Pure prose needs no build. Test single sections locally. Cross-section or uncertain changes need `Humans.Web.Tests` and the full gate."
 ---
 
 # Scope testing to what the change can actually break

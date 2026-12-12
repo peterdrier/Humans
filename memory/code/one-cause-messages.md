@@ -1,6 +1,6 @@
 ---
 name: one-cause-messages
-description: Writing a log, exception or user-facing failure message: name the one cause that happened, never "X or Y"; make the code able to tell the cases apart.
+description: "Writing a log, exception or user-facing failure message: name the one cause that happened, never \"X or Y\"; make the code able to tell the cases apart."
 ---
 
 A failure message states the single cause that occurred. Never join causes with "or" ("invalid or expired token", "not found or not allowed"). If the code can't tell the causes apart, make it able to: a result enum or refusal key per cause, or a step variable naming the step that failed. If it truly can't, state only the fact it knows ("Token didn't match any survey link").

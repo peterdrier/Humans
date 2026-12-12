@@ -1,6 +1,6 @@
 ---
 name: audit-pii-subject-allowed
-description: An audit description may carry personal data only of the entry's own subject; name anyone else through the target id, never in the text.
+description: "An audit description may carry personal data only of the entry's own subject. Identify anyone else by target id, never in the text."
 type: code
 ---
 

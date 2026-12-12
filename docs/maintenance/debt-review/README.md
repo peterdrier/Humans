@@ -75,6 +75,8 @@ migration (deletes a registration, its legacy fallback or its obsolete fields), 
 §5 report. A key that is missing or reads anything but `"pending":0,"done":true` makes that
 commit a REVERT. Codex's quoted reading is a claim, not evidence.
 
+That reading covers one deployment. Apply [Other deployments](../../architecture/database-changes.md#other-deployments) before keeping a retirement. Retain code migrations and their inputs until checkpoint support exists. Verify a retired handover stays registered with prerequisites and `Before`. Require evidence that a lagging deployment copies first and a failed copy halts the chain. Hold and report any gap.
+
 Every retirement you keep leaves storage to drop. File **one `db:Destructive` issue per
 debt PR** on `peterdrier/Humans`. It names the debt PR (squash merges change the sha, so name
 the PR, not a commit) and, for each object, its owner context, its migration key and the
@@ -175,13 +177,14 @@ One PR comment, starting `## Debt review`:
 ## 6. Open the drop PRs that are due
 
 The queue is the open `db:Destructive` issues on `peterdrier/Humans` that came from §2, from
-any night. An issue is **due** when the debt PR it names is merged and that merge is running
-on production. Read `commit` from `https://humans.nobodies.team/api/version`, fetch
-`https://github.com/nobodies-collective/Humans.git main`, take the PR's `merge_commit_sha`, and
-check `git merge-base --is-ancestor <merge sha> <prod commit>`. An unmerged PR means the issue
-isn't due. Skip an issue that isn't due, or
-that already has an open PR, and list it in the summary. Open nothing while
-[`event-deploy-freeze`](../../../memory/process/event-deploy-freeze.md) applies.
+any night. An issue is **due** only after the named retirement merged and its change is running
+on production. Record the retirement PR, promoted range, full build revision, immutable image
+identity and which deployment serves it. Compare the retirement diff to that revision and
+check it still holds. A short `/api/version` value, an ancestor alone or a reused tag cannot
+prove this, especially across a rebased promotion or revert. If the mapping is incomplete,
+list the issue as unverified. Skip unmerged, unverified and already open work. Report each
+skip. Open nothing while [`event-deploy-freeze`](../../../memory/process/event-deploy-freeze.md)
+applies. Recheck section 2's upgrade evidence, the approval scope and the separate human merge.
 
 Open **at most one drop PR a night**, for the oldest due issue, following the standing-approval
 path in [`destructive-drops-need-approval`](../../../memory/architecture/destructive-drops-need-approval.md):
@@ -199,7 +202,7 @@ path in [`destructive-drops-need-approval`](../../../memory/architecture/destruc
 **The PR has to say it is dangerous**, in the title, the label and the body's first lines:
 
 - Title: `⚠️ DESTRUCTIVE: drop <objects> (<context>)`. Label: `db:Destructive`. Open it ready
-  for review, with `Closes #<issue>` in the body.
+  for review, with `Closes peterdrier/Humans#<issue>` in the body for a complete resolution.
 - The body opens with this block, ahead of everything else:
 
   > [!CAUTION]

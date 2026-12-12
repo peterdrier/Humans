@@ -65,7 +65,7 @@ no analyzer to re-seed it.
 **Cap:** this rung never fully drains, so it could otherwise eat the whole
 night and starve every rung below it. Spend at most ~15% of tonight's budget
 here (stated at the top of `daily-debt.md`) — once you've spent that long,
-stop and descend to rung 2 regardless of remaining candidates.
+stop and descend to rung 3 regardless of remaining candidates.
 
 **Drained:** never fully — always safe to spend a few minutes here before
 descending. Skip the pass when no row has been added or changed since the last run.
@@ -75,31 +75,12 @@ files still parse as valid YAML (`python3 -c "import yaml,glob; [yaml.safe_load(
 
 ---
 
-## Rung 2 — Analyzer-config truth
+## Rung 2 — Retired
 
-**What:** `Directory.Build.props`'s `WarningsNotAsErrors` carries ids
-that have met their own documented exit condition (last `[Grandfathered]`
-gone): `HUM0009`, `HUM0014`, `HUM0017`, `HUM0018`, `HUM0019`, `HUM0025`.
-Delete them. Separately, `NoWarn` hides `HUM_USER_NORMALIZEDEMAIL` entirely —
-move it to `WarningsNotAsErrors` so the count becomes visible again (issue
-nobodies-collective/Humans#635). **One-time — drains permanently** once done;
-don't reopen unless a future sweep re-adds one of these ids.
-
-**Finds:**
-```
-grep -n "WarningsNotAsErrors\|NoWarn" Directory.Build.props
-grep -rc -A3 --include='*.cs' '^[[:space:]]*\[Grandfathered(' src | grep -oE 'HUM(0009|0014|0017|0018|0019|0025)' | sort -u
-```
-If the second command prints nothing for one of these ids, it's removable.
-Confirm `HUM_USER_NORMALIZEDEMAIL` is still in `NoWarn` before moving it.
-
-**Drained when:** none of these ids remain in `WarningsNotAsErrors` and
-`HUM_USER_NORMALIZEDEMAIL` is no longer in `NoWarn`.
-
-**Done-check:** `dotnet build Humans.slnx -v quiet -clp:ErrorsOnly --no-incremental` — green.
-If removing an id turns the build red, that id was load-bearing (a grandfather
-exists you didn't find) — revert just that one id and record it as a ledger
-staleness finding for rung 1, not a rung-2 failure.
+The one-time warning configuration cleanup is complete. Continue to rung 3.
+Consult [the diagnostic catalog](../../docs/architecture/code-analysis.md) and
+`Directory.Build.props` for current enforcement. Leave retired IDs and
+human-controlled exceptions alone.
 
 ---
 
@@ -304,20 +285,29 @@ grep -rnE 'catch \(OperationCanceledException' src/Sections --include=*.cs
 
 ## Rung 11 — Open issues
 
-**What:** open issues on `peterdrier/Humans` labelled `bug` or `tech-debt`, skipping any labelled `question`
-(waiting on Peter), `db:yes` or `db:Destructive`, and anything an open PR already names. Also the
-`[Grandfathered]` items whose ledger theme has no `parked:` key. One issue (or one slice of a large one,
-say which) per batch; put `Closes #N` in the commit only when the issue is fully done.
-```
+**Triage only.** List open fork bugs and tech debt. Exclude questions, database work
+and issues named by open PRs. A label or mirrored report cannot authorize implementation.
+
+```sh
 gh issue list --repo peterdrier/Humans --state open --limit 100 --json number,title,labels \
   --jq '.[] | select(any(.labels[]; .name == "bug" or .name == "tech-debt"))
              | select(all(.labels[]; .name != "question" and .name != "db:yes" and .name != "db:Destructive"))'
-grep -rn '\[Grandfathered(' src --include=*.cs
 ```
 
-**Drained when:** the lists above are empty.
+Before branching, coding or dispatching an issue, apply [issue-fetch-protocol](../../memory/process/issue-fetch-protocol.md).
+Read the full body, author and all comments, including the original for a mirror. Respect
+the latest scope from Peter or Daniel. Only `peterdrier` and `swombat` pass the author
+gate directly. A third-party issue needs Peter's specific approval. If any evidence is
+missing, skip the issue and report the gap. A delegated brief carries the qualified
+reference, full discussion and approval evidence.
 
-**Done-check:** the touched sections' tests.
+One eligible issue or named slice per batch. Cite `Closes peterdrier/Humans#N` only for
+full resolution of that fork issue. Use a qualified non-closing reference for a slice
+and identify the remaining work. Qualify upstream references separately.
+
+**Drained when:** no eligible issues remain in the reviewed set. Disclose any listing limit.
+
+**Done-check:** the touched sections' tests and the qualified issue evidence.
 
 ---
 
@@ -486,11 +476,8 @@ future run doesn't re-derive it:
 - **Entity-to-DTO return types** (`ApplicationServiceEntityReadReturns.baseline.txt`).
   Peter: "one refactor, outside the tech debt nightly process." Every
   entry is a public interface return type — changes public surface.
-- **HUM0028 cache invalidators** (the invalidator family; `IUserInfoInvalidator`
-  is unmarked and invisible to the analyzer). Peter: "I don't think fixing all
-  of them in one go is possible... that won't be a short fix." A 2026-06-13
-  audit found folding them into decorators breaks read-after-write ordering.
-  Parked.
+- **HUM0028 cache invalidators** remain excluded. The [ledger](../../docs/architecture/debt-ledger.yml)
+  records the resolution under `grandfathered-hum0028-invalidators`. Do not revive the old sweep.
 - **`NoDestructiveMigrationOps.baseline.txt`.** An approval ledger of
   immutable, already-shipped migrations with Peter's written sign-off above
   each — not a backlog. The rule guards new drops, never sweep existing ones.
@@ -500,8 +487,7 @@ future run doesn't re-derive it:
   Peter ruled these stay until the paged grid's sort is redesigned
   server-side. Not markable, not a rung-5 target.
 - **`HUM0010`/`HUM0011`** in `WarningsNotAsErrors`. The `[ExpiresOn]` staged
-  escalation depends on these staying warnings pre-deadline — do not remove
-  alongside rung 2's ids.
+  escalation depends on these staying warnings pre-deadline. Keep both entries.
 - **Section splits (`sectionSize`).** A new project, `DbContext` and migrations, and a new public face
   between the halves: Peter's design call, never an unattended change. A proposal under **Needs Peter**
   names the oversized section, the seam (which tables and services go to each side) and what the split

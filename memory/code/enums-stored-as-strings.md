@@ -1,6 +1,6 @@
 ---
 name: Enums are stored as strings
-description: Mapping an enum property in an EF configuration: always `HasConversion<string>()` with a max length, never `HasConversion<int>()` or the int default.
+description: "Mapping an enum property in an EF configuration: always `HasConversion<string>()` with a max length, never `HasConversion<int>()` or the int default."
 ---
 
 Every enum column is stored as its member name: `b.Property(x => x.Status).HasConversion<string>().HasMaxLength(50);`. EF's default (no conversion) and `HasConversion<int>()` both store a number, and neither is allowed.
