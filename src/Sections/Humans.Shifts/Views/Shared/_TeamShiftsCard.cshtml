@@ -9,7 +9,7 @@
         {
             var fillPct = (int)(100.0 * Model.ConfirmedCount / Model.TotalSlots);
             var barClass = fillPct >= 80 ? "bg-success" : fillPct >= 50 ? "bg-warning" : "bg-danger";
-            <div class="progress mb-3" style="height: 20px;">
+            <div class="progress mb-3">
                 <div class="progress-bar @barClass" role="progressbar"
                      style="width: @fillPct%;" aria-valuenow="@fillPct" aria-valuemin="0" aria-valuemax="100">
                     @fillPct%
