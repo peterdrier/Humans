@@ -386,7 +386,8 @@ internal sealed class AdminTeamListViewModel
     public List<AdminTeamViewModel> System { get; set; } = [];
     public List<AdminTeamViewModel> Hidden { get; set; } = [];
 
-    public bool HasAnyTeams => Departments.Count + System.Count + Hidden.Count > 0;
+    public int TotalCount => Departments.Count + System.Count + Hidden.Count;
+    public bool HasAnyTeams => TotalCount > 0;
 }
 
 internal sealed class AdminTeamViewModel

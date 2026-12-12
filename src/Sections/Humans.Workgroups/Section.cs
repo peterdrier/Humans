@@ -135,7 +135,10 @@ public sealed class Section :
     }
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new ChromeComponent(ChromeSlots.GovernanceDashboard, typeof(GovernanceWorkgroupsViewComponent), Weight: 20)];
+    [
+        new(ChromeSlots.GovernanceDashboard, typeof(GovernanceWorkgroupsViewComponent), Weight: 20),
+        new("community-groups", typeof(CommunityWorkgroupsViewComponent), Weight: 20),
+    ];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

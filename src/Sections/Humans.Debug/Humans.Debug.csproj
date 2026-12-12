@@ -21,7 +21,7 @@
   <ItemGroup>
     <!-- Base for QueryStatistics, InMemoryLogSink and the dashboard card's UserInfo. -->
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
-    <!-- The users grid's Marketing column and the dashboard card's marketing bit read ICommunicationPreferenceService. -->
+    <!-- The users grid and Community both read marketing preferences. -->
     <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
   </ItemGroup>
 
@@ -34,8 +34,11 @@
     <ProjectReference Include="..\Humans.Shifts\Humans.Shifts.csproj" />
     <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Consent\Humans.Consent.csproj" />
-    <!-- The user-set membership card reads ISettingsService. -->
+    <!-- Community compares the same roster across the active event, teams, tiers and barrios. -->
     <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />
+    <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Governance\Humans.Governance.csproj" />
+    <ProjectReference Include="..\Humans.Camps.Contracts\Humans.Camps.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

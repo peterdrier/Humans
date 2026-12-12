@@ -100,7 +100,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 | `POST /Teams/{slug}/Join` | `Join` (POST) | `TeamController` | `[Authorize]` — hidden teams 404 for non-admins |
 | `POST /Teams/{slug}/Leave` | `Leave` | `TeamController` | `[Authorize]` |
 | `POST /Teams/Requests/{id}/Withdraw` | `WithdrawRequest` | `TeamController` | `[Authorize]` |
-| `GET /Teams/Summary` | `Summary` | `TeamController` | `TeamsPolicies.Read` |
+| `GET /Teams/Summary` | `Summary` | `TeamController` | `TeamsPolicies.Read`. The heading counts the teams across the listed groups. |
 | `GET /Teams/Create` | `CreateTeam` (GET) | `TeamController` | `TeamsPolicies.Manage` |
 | `POST /Teams/Create` | `CreateTeam` (POST) | `TeamController` | `TeamsPolicies.Manage` |
 | `GET /Teams/{id:guid}/Edit` | `EditTeam` (GET) | `TeamController` | `TeamsPolicies.Read` |

@@ -207,6 +207,7 @@ internal sealed class ExpenseReviewViewModel
     public required IReadOnlyDictionary<Guid, GrantOption> Grants { get; init; }
     /// <summary>Shows the Creditor column, linking to each report's creditor statement.</summary>
     public bool IsFinanceAdmin { get; init; }
+    public (int Count, decimal Requested)? AllReportTotals { get; init; }
 
     public bool IsRevoked(Guid reportId) =>
         Grants.TryGetValue(reportId, out var grant) && grant.Status == GrantStatus.Revoked;

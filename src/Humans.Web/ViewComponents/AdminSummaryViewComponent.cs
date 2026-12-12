@@ -1,6 +1,5 @@
 using System.Globalization;
 using Humans.Base.Interfaces;
-using Humans.Base.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
@@ -29,7 +28,6 @@ public sealed class AdminSummaryViewComponent(
             .ThenBy(t => t.Key, StringComparer.Ordinal);
 
         var rows = new List<AdminSummaryTileViewModel>();
-        var statistics = new List<StatTileViewModel>();
         var shortcuts = new List<AdminSidebarItemViewModel>();
         foreach (var tile in tiles)
         {
@@ -60,13 +58,10 @@ public sealed class AdminSummaryViewComponent(
             }
 
             if (value is null) continue;
-            if (tile.Tools.Count > 0)
-                rows.Add(new AdminSummaryTileViewModel(tile.Label, value, tools));
-            else
-                statistics.Add(new StatTileViewModel(tile.Label, value.Display, value.Secondary, value.Detail, value.Severity));
+            rows.Add(new AdminSummaryTileViewModel(tile.Label, value, tools));
         }
 
-        return View(new AdminSummaryViewModel(rows, shortcuts, groups, statistics,
+        return View(new AdminSummaryViewModel(rows, shortcuts, groups,
             Active(Duration.FromMinutes(5)), Active(Duration.FromHours(1)), Active(Duration.FromHours(24))));
     }
 
@@ -78,7 +73,6 @@ public sealed record AdminSummaryViewModel(
     IReadOnlyList<AdminSummaryTileViewModel> Rows,
     IReadOnlyList<AdminSidebarItemViewModel> Shortcuts,
     IReadOnlyList<AdminSidebarGroupViewModel> Groups,
-    IReadOnlyList<StatTileViewModel> Statistics,
     string ActiveFiveMinutes,
     string ActiveHour,
     string ActiveDay);

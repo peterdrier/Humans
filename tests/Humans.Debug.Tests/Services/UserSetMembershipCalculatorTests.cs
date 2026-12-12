@@ -1,169 +1,282 @@
-using System.Globalization;
-using Humans.Email.Contracts;
 using AwesomeAssertions;
+using Humans.Base.Constants;
+using Humans.Base.Enums;
 using Humans.Debug.Services;
+using Humans.Email.Contracts;
+using Humans.Governance.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
+using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 using NodaTime;
-using NSubstitute;
 
 namespace Humans.Debug.Tests.Services;
 
-public class UserSetMembershipCalculatorTests
+public sealed class UserSetMembershipCalculatorTests
 {
-    private readonly ISettingsService _burnSettings = Substitute.For<ISettingsService>();
-    private readonly IShiftView _shiftView = Substitute.For<IShiftView>();
-    private readonly ITicketService _tickets = Substitute.For<ITicketService>();
-    private readonly ICommunicationPreferenceService _preferences = Substitute.For<ICommunicationPreferenceService>();
-    private readonly List<EventParticipationInfo> _ticketRows = [];
-    private readonly Dictionary<Guid, CommunicationPreferenceSnapshot> _marketing = [];
+    private static readonly Instant Now = Instant.FromUtc(2026, 8, 1, 0, 30);
+    private static readonly EventSettingsInfo Event = new(
+        Id: Guid.NewGuid(), EventName: "Elsewhere", Year: 2026, TimeZoneId: "Europe/Madrid",
+        GateOpeningDate: new LocalDate(2026, 7, 1), BuildStartOffset: -7, EventEndOffset: 5, StrikeEndOffset: 8,
+        EarlyEntryCapacity: new Dictionary<int, int>(), BarriosEarlyEntryAllocation: null, EarlyEntryClose: null);
 
-    public UserSetMembershipCalculatorTests()
+    [HumansFact]
+    public void Build_IneligibleAccounts_ExcludeContacts()
     {
-        _burnSettings.GetActiveEventSettings().Returns(MakeBurnSettings(2026));
-        _tickets.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(_ => _ticketRows.ToList());
-        _preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing, Arg.Any<CancellationToken>())
-            .Returns(_ => new Dictionary<Guid, CommunicationPreferenceSnapshot>(_marketing));
+        var imported = Person() with { Profile = null, State = UserState.Bare, ContactSource = ContactSource.MailerLite };
+        var noEmail = Person() with { UserEmails = [] };
+        var result = Build([
+            imported, noEmail,
+            Person() with { IsFake = true },
+            Person() with { State = UserState.Merged },
+            Person() with { State = UserState.Deleted },
+            Person() with { State = UserState.DeletePending },
+            Person() with { DeletionRequestedAt = Now },
+        ], ActiveEvent());
+
+        result.Accounts.Count.Should().Be(2);
+        result.Contacts.Count.Should().Be(1);
+        result.Contacts.Volunteers.Should().Be(0);
+        result.Open.Count.Should().Be(1);
     }
 
     [HumansFact]
-    public async Task BuildAsync_EachUser_LandsInOneBucket()
+    public void Build_MarketingPreferences_RequireExplicitOptIn()
     {
-        // u1: profile + ticket (mask 3). u2: shift only (mask 4). u3: nothing (mask 0).
-        var u1 = MakeUserInfo(hasProfile: true, ticketYear: 2026, marketingOptedOut: null);
-        var u2 = MakeUserInfo(hasProfile: false, ticketYear: null, marketingOptedOut: null);
-        var u3 = MakeUserInfo(hasProfile: false, ticketYear: null, marketingOptedOut: null);
-        var snapshot = new List<UserInfo> { u1, u2, u3 };
+        var optedIn = Person();
+        var optedOut = Person();
+        var unspecified = Person();
+        var noEmail = Person() with { UserEmails = [] };
+        var result = Build([optedIn, optedOut, unspecified, noEmail], ActiveEvent(), marketing: new()
+        {
+            [optedIn.Id] = Marketing(optedOut: false),
+            [optedOut.Id] = Marketing(optedOut: true),
+            [noEmail.Id] = Marketing(optedOut: false),
+        });
 
-        StubShifts(hasShift: [u2.Id]);
-
-        var result = await UserSetMembershipCalculator.BuildAsync(
-            snapshot, _burnSettings, _shiftView, _tickets, _preferences);
-
-        result.TotalUsers.Should().Be(3);
-        result.CountsByMask[3].Should().Be(1);
-        result.CountsByMask[4].Should().Be(1);
-        result.CountsByMask[0].Should().Be(1);
+        result.Contacts.Count.Should().Be(3);
+        result.Contacts.OptedIn.Should().Be(1);
+        result.Open.Count.Should().Be(3);
+        result.Open.OptedIn.Should().Be(1);
     }
 
     [HumansFact]
-    public async Task BuildAsync_ExplicitOptIn_SetsMarketingBit()
+    public void Build_AttendanceStatuses_SeparateExplicitDeclinesFromOtherAbsence()
     {
-        // Tri-state: null (no preference row) and true (opted out) must NOT set the bit;
-        // only explicit false (opted in) does.
-        var noPreference = MakeUserInfo(hasProfile: false, ticketYear: null, marketingOptedOut: null);
-        var optedOut = MakeUserInfo(hasProfile: false, ticketYear: null, marketingOptedOut: true);
-        var optedIn = MakeUserInfo(hasProfile: false, ticketYear: null, marketingOptedOut: false);
-        var snapshot = new List<UserInfo> { noPreference, optedOut, optedIn };
+        var declared = Person();
+        var backfilled = Person();
+        var noShow = Person();
+        var unknown = Person();
+        var result = Build([declared, backfilled, noShow, unknown], ActiveEvent(participation: [
+            Participation(declared, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared),
+            Participation(backfilled, ParticipationStatus.NotAttending, ParticipationSource.AdminBackfill),
+            Participation(noShow, ParticipationStatus.NoShow),
+        ]));
 
-        StubShifts(hasShift: []);
-
-        var result = await UserSetMembershipCalculator.BuildAsync(
-            snapshot, _burnSettings, _shiftView, _tickets, _preferences);
-
-        result.MarketingOptInsCount.Should().Be(1);
+        result.Contacts.Declined.Should().Be(1);
+        result.Contacts.Holders.Should().Be(0);
+        result.Groups.Single(g => string.Equals(g.Name, "Other recorded absence", StringComparison.Ordinal)).Count.Should().Be(2);
+        result.Groups.Single(g => string.Equals(g.Name, "Attendance unknown", StringComparison.Ordinal)).Count.Should().Be(1);
+        result.Open.Count.Should().Be(1);
     }
 
     [HumansFact]
-    public async Task BuildAsync_Counts_SumAcrossBuckets()
+    public void Build_PaidOrders_CountBuyersSeparatelyFromHolders()
     {
-        var profileTicketShift = MakeUserInfo(hasProfile: true, ticketYear: 2026, marketingOptedOut: null);
-        var profileOnly = MakeUserInfo(hasProfile: true, ticketYear: null, marketingOptedOut: null);
-        var snapshot = new List<UserInfo> { profileTicketShift, profileOnly };
+        var buyer = Person();
+        var holder = Person();
+        var complimentary = Person();
+        var refunded = Person();
+        var previousBuyer = Person();
+        var result = Build([buyer, holder, complimentary, refunded, previousBuyer], ActiveEvent(
+            participation: [Participation(holder, ParticipationStatus.Attended)],
+            orders: [
+                Order(buyer),
+                Order(buyer),
+                Order(complimentary) with { TotalAmount = 0 },
+                Order(refunded) with { PaymentStatus = TicketPaymentStatus.Refunded },
+                Order(previousBuyer) with { IsCurrentEvent = false },
+            ]));
 
-        StubShifts(hasShift: [profileTicketShift.Id]);
-
-        var result = await UserSetMembershipCalculator.BuildAsync(
-            snapshot, _burnSettings, _shiftView, _tickets, _preferences);
-
-        result.ProfilesCount.Should().Be(2);
-        result.TicketsCount.Should().Be(1);
-        result.ShiftsCount.Should().Be(1);
-        result.ProfileTicketShiftIntersection.Should().Be(1);
+        var buyers = result.Groups.Single(group => string.Equals(group.Name, "Ticket buyers", StringComparison.Ordinal));
+        buyers.Count.Should().Be(1);
+        buyers.Holders.Should().Be(0);
+        var holders = result.Groups.Single(group => string.Equals(group.Name, "Ticket holders", StringComparison.Ordinal));
+        holders.Count.Should().Be(1);
+        holders.Buyers.Should().Be(0);
+        result.Open.Count.Should().Be(3);
     }
 
-    private void StubShifts(IReadOnlyCollection<Guid> hasShift) =>
-        _shiftView.GetUsersAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(ci =>
+    [HumansFact]
+    public void Build_DifferentEventIds_IgnoreOtherEvents()
+    {
+        var person = Person();
+        var anotherEvent = Guid.NewGuid();
+        var result = Build([person], ActiveEvent(
+            participation: [
+                Participation(person, ParticipationStatus.Ticketed) with { EventSettingsId = anotherEvent },
+                Participation(person, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared)
+                    with { EventSettingsId = anotherEvent },
+            ],
+            shifts: new() { [person.Id] = Signups(Signup(SignupStatus.Confirmed) with { EventSettingsId = anotherEvent }) }));
+
+        result.Open.Count.Should().Be(1);
+        result.Contacts.Holders.Should().Be(0);
+        result.Contacts.Declined.Should().Be(0);
+        result.Contacts.SignedUp.Should().Be(0);
+    }
+
+    [HumansFact]
+    public void Build_MultipleCommitments_CountPeopleOnce()
+    {
+        var confirmed = Person();
+        var pending = Person();
+        var cancelled = Person();
+        var result = Build([confirmed, pending, cancelled], ActiveEvent(
+            participation: [
+                Participation(confirmed, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared),
+                Participation(pending, ParticipationStatus.Ticketed),
+            ],
+            shifts: new()
             {
-                var ids = (IEnumerable<Guid>)ci[0];
-                IReadOnlyDictionary<Guid, ShiftUserSummary> dict = ids.ToDictionary(
-                    id => id,
-                    id => hasShift.Contains(id)
-                        ? new ShiftUserSummary([], [MakeActiveSignup()])
-                        : ShiftUserSummary.Empty());
-                return new ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>>(dict);
-            });
+                [confirmed.Id] = Signups(Signup(SignupStatus.Confirmed), Signup(SignupStatus.Confirmed), Signup(SignupStatus.Pending)),
+                [pending.Id] = Signups(Signup(SignupStatus.Pending), Signup(SignupStatus.Pending)),
+                [cancelled.Id] = Signups(Signup(SignupStatus.Cancelled), Signup(SignupStatus.Refused), Signup(SignupStatus.Bailed)),
+            }));
 
-    private static ShiftSignupSummary MakeActiveSignup() => new(
-        Id: Guid.NewGuid(),
-        ShiftId: Guid.NewGuid(),
-        SignupBlockId: null,
-        Status: SignupStatus.Confirmed,
-        RotaName: "Rota",
-        RotaDescription: null,
-        RotaPracticalInfo: null,
-        TeamId: Guid.NewGuid(),
-        EventSettingsId: Guid.NewGuid(),
-        Date: new LocalDate(2026, 8, 1),
-        Period: ShiftPeriod.Event,
-        IsAllDay: true,
-        WindowStart: LocalTime.Midnight,
-        WindowEnd: LocalTime.Midnight,
-        DurationHours: 8,
-        ShiftDescription: null,
-        AbsoluteStart: Instant.FromUtc(2026, 8, 1, 0, 0),
-        AbsoluteEnd: Instant.FromUtc(2026, 8, 1, 8, 0));
+        result.Contacts.Confirmed.Should().Be(1);
+        result.Contacts.Pending.Should().Be(1);
+        result.Contacts.SignedUp.Should().Be(2);
+        result.Contacts.Committed.Should().Be(2);
+        var declined = result.Groups.Single(group => string.Equals(group.Name, "Said they aren’t coming", StringComparison.Ordinal));
+        declined.Committed.Should().Be(1);
+        result.Open.Count.Should().Be(1);
+    }
 
-    private static Guid EventIdOf(int year) => new(year, 0, 0, new byte[8]);
+    [HumansFact]
+    public void Build_VolunteerRoster_RequiresActiveAccountMembership()
+    {
+        var activeMember = Person();
+        var suspendedMember = Person() with { State = UserState.Suspended };
+        var activeNonMember = Person();
+        var result = Build([activeMember, suspendedMember, activeNonMember], teams: [
+            Team(SystemTeamIds.Volunteers, SystemTeamType.Volunteers, active: true, activeMember, suspendedMember),
+        ]);
 
-    private static EventSettingsInfo MakeBurnSettings(int year) => new(
-        Id: EventIdOf(year),
-        EventName: "Elsewhere " + year.ToString(CultureInfo.InvariantCulture),
-        Year: year,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(year, 7, 1),
-        BuildStartOffset: -7,
-        EventEndOffset: 5,
-        StrikeEndOffset: 8,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+        result.Roster.Count.Should().Be(1);
+        result.Contacts.Count.Should().Be(3);
+        result.Contacts.Volunteers.Should().Be(1);
+    }
 
-    private UserInfo MakeUserInfo(bool hasProfile, int? ticketYear, bool? marketingOptedOut)
+    [HumansFact]
+    public void Build_RosterBreakdowns_PartitionCurrentVolunteers()
+    {
+        var teamAndShift = Person() with { LastSignInAt = Now - Duration.FromDays(7) };
+        var shiftOnly = Person() with { LastSignInAt = Now - Duration.FromDays(30) };
+        var teamOnly = Person() with { LastSignInAt = Now - Duration.FromDays(31) };
+        var neither = Person();
+        var result = Build([teamAndShift, shiftOnly, teamOnly, neither], ActiveEvent(
+            participation: [
+                Participation(teamAndShift, ParticipationStatus.Ticketed),
+                Participation(teamAndShift, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared),
+                Participation(shiftOnly, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared),
+                Participation(teamOnly, ParticipationStatus.NoShow),
+            ],
+            shifts: new()
+            {
+                [teamAndShift.Id] = Signups(Signup(SignupStatus.Confirmed)),
+                [shiftOnly.Id] = Signups(Signup(SignupStatus.Pending)),
+            }),
+            teams: [
+                Team(SystemTeamIds.Volunteers, SystemTeamType.Volunteers, active: true, teamAndShift, shiftOnly, teamOnly, neither),
+                Team(Guid.NewGuid(), SystemTeamType.None, active: true, teamAndShift, teamOnly),
+                Team(Guid.NewGuid(), SystemTeamType.None, active: false, neither),
+            ],
+            tiers: new() { [shiftOnly.Id] = MembershipTier.Colaborador, [teamOnly.Id] = MembershipTier.Asociado });
+
+        result.Roster.Count.Should().Be(4);
+        result.ShiftOnly.Should().Be(1);
+        result.Breakdowns.Should().HaveCount(4).And.OnlyContain(group => group.Slices.Sum(slice => slice.Count) == 4);
+        SliceCounts(result, "Teams and shifts").Should().Equal(1, 1, 1, 1);
+        SliceCounts(result, "Event attendance").Should().Equal(1, 1, 1, 1);
+        SliceCounts(result, "Membership tiers").Should().Equal(2, 1, 1);
+        SliceCounts(result, "Last sign-in").Should().Equal(1, 1, 1, 1);
+    }
+
+    [HumansFact]
+    public void Build_ActivityWindow_CountsOnlyCompleteUtcDays()
+    {
+        var end = Now.InUtc().Date.AtMidnight().InUtc().ToInstant();
+        var start = end - Duration.FromDays(28);
+        var justBefore = start - Duration.FromSeconds(1);
+        var lateYesterday = end - Duration.FromMinutes(1);
+        var result = Build([
+            Person() with { CreatedAt = justBefore },
+            Person() with { CreatedAt = start },
+            Person() with { CreatedAt = lateYesterday },
+            Person() with { CreatedAt = end },
+        ], ActiveEvent(orders: [
+            Order() with { PurchasedAt = justBefore },
+            Order() with { PurchasedAt = start },
+            Order() with { PurchasedAt = lateYesterday },
+            Order() with { PurchasedAt = end },
+            Order() with { PurchasedAt = start, IsCurrentEvent = false },
+            Order() with { PurchasedAt = start, PaymentStatus = TicketPaymentStatus.Pending },
+        ]));
+
+        int[] expected = [1, .. new int[26], 1];
+        result.AccountsByDay.Should().Equal(expected);
+        result.OrdersByDay.Should().Equal(expected);
+    }
+
+    private static UserSetMembership Build(
+        UserInfo[] users, CommunityEvent? current = null, TeamInfo[]? teams = null,
+        Dictionary<Guid, MembershipTier>? tiers = null,
+        Dictionary<Guid, CommunicationPreferenceSnapshot>? marketing = null) =>
+        UserSetMembershipCalculator.Build(
+            users, (teams ?? []).ToDictionary(team => team.Id), tiers ?? new(), marketing ?? new(), current, Now);
+
+    private static CommunityEvent ActiveEvent(
+        EventParticipationInfo[]? participation = null, TicketOrderInfo[]? orders = null,
+        Dictionary<Guid, ShiftUserSummary>? shifts = null) =>
+        new(Event, participation ?? [], orders ?? [], shifts ?? new(), []);
+
+    private static UserInfo Person()
     {
         var id = Guid.NewGuid();
-        var profile = hasProfile
-            ? UserFixtures.Profile()
-            : null;
-
-        if (ticketYear.HasValue)
+        return UserFixtures.MakeUserInfo(id) with
         {
-            _ticketRows.Add(new EventParticipationInfo(
-                id, EventIdOf(ticketYear.Value), ticketYear.Value, ParticipationStatus.Ticketed, ParticipationSource.AdminBackfill, null, null));
-        }
-
-        if (marketingOptedOut.HasValue)
-        {
-            _marketing[id] = new CommunicationPreferenceSnapshot(
-                MessageCategory.Marketing, marketingOptedOut.Value, InboxEnabled: true, "Test",
-                Instant.FromUtc(2026, 1, 1, 0, 0));
-        }
-
-        return UserInfo.Create(
-            user: new User
-            {
-                Id = id,
-                BurnerName = hasProfile ? "Dusty" : null,
-                FirstName = hasProfile ? "Dusty" : null,
-                LastName = hasProfile ? "Rhoads" : null,
-                PreferredLanguage = "en",
-                CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            },
-            userEmails: [],
-            externalLogins: [],
-            profile: profile);
+            State = UserState.Active,
+            CreatedAt = UserFixtures.DefaultInstant,
+            UserEmails = [new UserEmailInfo(Guid.NewGuid(), $"{id}@example.test", true, true, null, null, null, null, Now, Now)],
+        };
     }
+
+    private static TeamInfo Team(Guid id, SystemTeamType type, bool active, params UserInfo[] members) =>
+        new(id, "Team", null, "team", active, type != SystemTeamType.None, type,
+            false, false, false, false, UserFixtures.DefaultInstant,
+            members.Select(person => new TeamMemberInfo(Guid.NewGuid(), person.Id, "Member", null, TeamMemberRole.Member, Now)).ToList());
+
+    private static CommunicationPreferenceSnapshot Marketing(bool optedOut) =>
+        new(MessageCategory.Marketing, optedOut, InboxEnabled: true, "Test", Now);
+
+    private static EventParticipationInfo Participation(
+        UserInfo person, ParticipationStatus status, ParticipationSource source = ParticipationSource.TicketSync) =>
+        new(person.Id, Event.Id, Event.Year, status, source,
+            DeclaredAt: source == ParticipationSource.UserDeclared ? Now : null, CheckedInAt: null);
+
+    private static TicketOrderInfo Order(UserInfo? person = null) =>
+        new(Guid.NewGuid(), null, 50, TicketPaymentStatus.Paid, Event.Id.ToString(),
+            Now - Duration.FromDays(1), person?.Id, IsCurrentEvent: true, Attendees: []);
+
+    private static ShiftSignupSummary Signup(SignupStatus status) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), null, status, "Rota", null, null, Guid.NewGuid(), Event.Id,
+            Event.GateOpeningDate, ShiftPeriod.Event, true, LocalTime.Midnight, LocalTime.Midnight, 8,
+            null, Now, Now + Duration.FromHours(8));
+
+    private static ShiftUserSummary Signups(params ShiftSignupSummary[] signups) => new([], signups);
+
+    private static IEnumerable<int> SliceCounts(UserSetMembership result, string label) =>
+        result.Breakdowns.Single(group => string.Equals(group.Label, label, StringComparison.Ordinal)).Slices.Select(slice => slice.Count);
 }

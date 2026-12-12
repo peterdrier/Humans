@@ -1,5 +1,4 @@
 using Humans.AuditLog.Data;
-using System.Globalization;
 using Humans.Audit.Contracts;
 using Humans.Audit.Data;
 using Humans.Audit.Services;
@@ -20,7 +19,7 @@ using Humans.Audit.Controllers;
 
 namespace Humans.Audit;
 
-public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles, ISectionChrome, ISectionAccessMatrix
+public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISectionAccessMatrix
 {
     public override string DisplayName => "Audit";
 
@@ -70,16 +69,4 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
             AdminLink<AuditController>("Audit log", nameof(AuditController.Index), "fa-solid fa-book-open", PolicyNames.BoardOrAdmin)
         ])
     ];
-
-    IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
-    [
-        new AdminTile("audit.total", "Audit entries", TotalAsync, Weight: 100)
-    ];
-
-    // Page size 1, no filter: TotalCount is the tile.
-    private static async ValueTask<AdminTileValue?> TotalAsync(IServiceProvider sp, CancellationToken ct)
-    {
-        var total = (await sp.GetRequiredService<AuditViewerService>().GetPageAsync(null, 1, 1, ct)).TotalCount;
-        return new AdminTileValue(total.ToString("N0", CultureInfo.CurrentCulture), Detail: "every automated action, logged");
-    }
 }

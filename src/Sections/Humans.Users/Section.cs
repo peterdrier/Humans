@@ -218,7 +218,6 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("users.total", "Total users", TotalAsync, Weight: 10),
         new AdminTile("users.profiles", "Humans", ProfilesAsync, UsersPolicies.Read, Weight: 30)
         {
             Tools =
@@ -228,12 +227,6 @@ public sealed class Section :
             ]
         }
     ];
-
-    private static async ValueTask<AdminTileValue?> TotalAsync(IServiceProvider sp, CancellationToken ct)
-    {
-        var count = (await SnapshotAsync(sp, ct)).Count;
-        return new AdminTileValue(count.ToString("N0", CultureInfo.CurrentCulture));
-    }
 
     private static async ValueTask<AdminTileValue?> ProfilesAsync(IServiceProvider sp, CancellationToken ct)
     {
@@ -250,8 +243,7 @@ public sealed class Section :
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [
-            new(ChromeSlots.AdminDashboard, typeof(PreferredLanguageCardViewComponent), Weight: 40),
-            new(ChromeSlots.AdminDashboard, typeof(HighContrastCardViewComponent), Weight: 41),
+            new("client-diagnostics", typeof(HighContrastCardViewComponent), Weight: 10),
             new(ChromeSlots.WidgetGallery, typeof(UsersGalleryViewComponent)),
         ];
 

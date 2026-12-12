@@ -176,6 +176,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 
 ## Invariants
 
+- Only Admin sees the Community dashboard's email activity. It uses the outbox's daily send counts for the last 28 complete UTC days and shows the latest UTC day with recorded successful sends in the outbox dashboard's 90-day window.
 - A queued personal facilitated message retains its success redirect if auditing fails afterward. The failure logs Critical with sender, recipient and contact-sharing details for reconciliation; queueing failures still propagate.
 
 - Missing or empty unsubscribe tokens are invalid before Data Protection or user reads, including the new-category validator. The anonymous one-click path refuses a missing token rather than surfacing a token-decoding exception. Both token formats and the guest page's signed-in path reject an erased account, which the Users read returns as null. A merged ID that resolves to a living survivor remains valid.

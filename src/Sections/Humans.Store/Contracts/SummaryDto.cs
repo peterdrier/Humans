@@ -11,6 +11,8 @@ internal sealed record SummaryDto(
 
     public string? EventName { get; init; }
 
+    public decimal OrderTotalDueEur => ByCounterparty.Sum(r => r.TotalDueEur);
+
     public IReadOnlyList<OrderSummaryDto> CampOrders { get; } = ByCounterparty
         .Where(r => r.CounterpartyType == OrderCounterpartyType.Camp).ToList();
 
