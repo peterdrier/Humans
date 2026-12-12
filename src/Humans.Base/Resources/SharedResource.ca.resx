@@ -1577,4 +1577,5 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Arquitectes de la col·laboració. Organitzen els grups de treball, proveeixen recursos i s'asseguren que cada equip tingui el que necessita per prosperar.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Fan aparèixer les entrades des de les API del proveïdor, associen les compres a cada human i s'asseguren que els números quadrin abans que s'obrin les portes.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Guardians del directori d'humans. Gestionen perfils, s'ocupen de les assignacions de rols i creen els comptes de Workspace. Si existeixes en aquest sistema, probablement hi van tenir a veure.</value></data>
+  <data name="Common_TableEmpty" xml:space="preserve"><value>No hi ha dades per mostrar.</value></data>
 </root>

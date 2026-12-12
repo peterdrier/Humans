@@ -16,7 +16,7 @@ public sealed class TableModelBuilder<TRow> where TRow : class
     private readonly List<TableColumn<TRow>> _columns = [];
     private readonly Dictionary<string, string?> _hiddenFields = [];
     private TableMode _mode = TableMode.Client;
-    private string _emptyMessage = "No results";
+    private string _emptyMessage = string.Empty;
     private string? _id;
     private string? _extraCssClass;
     private bool _actInPlace;

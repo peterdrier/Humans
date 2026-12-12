@@ -260,7 +260,8 @@
                 }
                 @if (Model.RowCount == 0)
                 {
-                    <tr role="@Role("row")"><td colspan="@colspan" class="text-muted text-center" role="@Role("cell")">@Model.EmptyMessage</td></tr>
+                    var emptyMessage = string.IsNullOrEmpty(Model.EmptyMessage) ? Localizer["Common_TableEmpty"].Value : Model.EmptyMessage;
+                    <tr role="@Role("row")"><td colspan="@colspan" class="text-muted text-center" role="@Role("cell")">@emptyMessage</td></tr>
                 }
             </tbody>
             @if (Model.FooterRows.Count > 0)

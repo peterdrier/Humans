@@ -31,7 +31,6 @@ public class TableModelBuilderTests
         table.Columns[2].Format.Should().Be(CellFormat.Template);
         table.RowCount.Should().Be(2);
         table.Mode.Should().Be(TableMode.Client);
-        table.EmptyMessage.Should().Be("No results");
     }
 
     [HumansFact]

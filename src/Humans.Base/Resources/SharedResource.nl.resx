@@ -1577,4 +1577,5 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architecten van samenwerking. Ze organiseren de werkgroepen, regelen middelen en zorgen dat elk team heeft wat het nodig heeft om te bloeien.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Ze toveren tickets uit de API's van de leverancier, koppelen aankopen aan humans en zorgen dat de cijfers kloppen voordat de poorten opengaan.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>De hoeders van het humans-register. Ze beheren profielen, regelen roltoewijzingen en maken Workspace-accounts aan. Besta je in dit systeem, dan hebben zij waarschijnlijk geholpen.</value></data>
+  <data name="Common_TableEmpty" xml:space="preserve"><value>Geen gegevens om weer te geven.</value></data>
 </root>

@@ -13,6 +13,7 @@ public interface ITableModel
     IReadOnlyList<ITableColumn> Columns { get; }
     IEnumerable<object> Rows { get; }
     int RowCount { get; }
+    /// <summary>Custom empty text; empty means the shared view supplies its localized default.</summary>
     string EmptyMessage { get; }
     string? Id { get; }
 
