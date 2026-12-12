@@ -61,3 +61,5 @@ HUM0068 | Humans.ScreenRules     | Info     | Screen rule R72: number formatted 
 HUM0069 | Humans.ScreenRules     | Info     | Screen rule R82: <img> with no alt, or a button with only an icon and no accessible name; reads the .cshtml text
 HUM0070 | Humans.ScreenRules     | Info     | Screen rule R86: inline event handler attribute; reads the .cshtml text
 HUM0071 | Humans.ScreenRules     | Info     | Screen rule R87: boolean attribute given a string that renders it either way; Razor-generated code mapped to a .cshtml line
+HUM0072 | Humans.Architecture   | Error    | TempData written with the SuccessMessage/ErrorMessage/InfoMessage key outside HumansControllerBase; use SetSuccess/SetError/SetInfo
+HUM0073 | Humans.Structure      | Error    | A namespace has a segment named System below its root, which shadows the BCL System namespace for its siblings
