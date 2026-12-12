@@ -47,3 +47,17 @@ HUM0054 | Humans.Architecture   | Error    | IPermissionLookup taken by a type o
 HUM0055 | Humans.Architecture   | Error    | A view uses a Bootstrap Icons class (bi bi-*); only Font Awesome 6 is loaded, so it renders nothing; reads the .cshtml text
 HUM0056 | Humans.Architecture   | Error    | A view calls Markdig.Markdown.ToHtml or constructs HtmlSanitizer instead of @Html.SanitizedMarkdown(...); analyzes Razor-generated code mapped to a .cshtml line
 HUM0057 | Humans.Architecture   | Error    | <, >, <= or >= on an enum inside a lambda converted to an expression tree; enums are stored as strings, so SQL compares names, not order
+HUM0058 | Humans.ScreenRules     | Info     | Screen rule R76: hand-picked styling in a view (style=, fs-*, fa-2x+, display-* off a heading, hard colours, hex in a view's CSS); reads the .cshtml text
+HUM0059 | Humans.ScreenRules     | Info     | Screen rule R59: raw coloured Bootstrap badge instead of <status-badge>; reads the .cshtml text
+HUM0060 | Humans.ScreenRules     | Info     | Screen rule R53: hand-written <table> instead of _Table; reads the .cshtml text
+HUM0061 | Humans.ScreenRules     | Info     | Screen rule R11: bare <h1>, or a second <page-header> in one view; reads the .cshtml text
+HUM0062 | Humans.ScreenRules     | Info     | Screen rule R19: hand-rolled breadcrumb outside the Breadcrumb component; reads the .cshtml text
+HUM0063 | Humans.ScreenRules     | Info     | Screen rule R35: field marked by an asterisk alone; reads the .cshtml text
+HUM0064 | Humans.ScreenRules     | Info     | Screen rule R45: alert with no role; reads the .cshtml text
+HUM0065 | Humans.ScreenRules     | Info     | Screen rule R47: TableModel.For(...) builder with no .Empty(...); Razor-generated code mapped to a .cshtml line
+HUM0066 | Humans.ScreenRules     | Info     | Screen rule R49: data-confirm on a control inside a form that has its own (never asked); reads the .cshtml text
+HUM0067 | Humans.ScreenRules     | Info     | Screen rule R69: "successfully", "please", "oops" or "sorry" in neutral resx text
+HUM0068 | Humans.ScreenRules     | Info     | Screen rule R72: number formatted with the currency specifier ("C") instead of ToEuro()
+HUM0069 | Humans.ScreenRules     | Info     | Screen rule R82: <img> with no alt, or a button with only an icon and no accessible name; reads the .cshtml text
+HUM0070 | Humans.ScreenRules     | Info     | Screen rule R86: inline event handler attribute; reads the .cshtml text
+HUM0071 | Humans.ScreenRules     | Info     | Screen rule R87: boolean attribute given a string that renders it either way; Razor-generated code mapped to a .cshtml line
