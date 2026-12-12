@@ -23,7 +23,7 @@
 # citing its id in the PR. Shape, `status:` values and `root:` linking:
 # memory/process/debt-ledger-additions.md.
 version: 1
-next_id: 124
+next_id: 128
 recent_sections: [Campaigns, Feedback, Governance]
 themes:
   - id: grandfathered-hum0028-invalidators
@@ -258,6 +258,22 @@ themes:
       memory/process/debt-ledger-additions.md. Count re-measured 2026-12-12
       across the central ledger plus every src/Sections/*/Docs/debt.yml.
 inbox:
+  - added: 2026-12-12
+    id: CENTRAL-124
+    what: "Base AddSectionDbContext configures IInterceptor in both registration callbacks. A suppressed save in the Base review invoked the same interceptor twice from either the scoped context or the factory. Register the options once and test both resolution paths and lifetimes."
+    review: panel
+  - added: 2026-12-12
+    id: CENTRAL-125
+    what: "Base _Table.cshtml renders an empty message only for initially empty results. Web site.js applyFilters can hide every row and heading without feedback. Show a localized no-match message while a filter excludes all results and clear it when a row matches."
+    review: panel
+  - added: 2026-12-12
+    id: CENTRAL-126
+    what: "Base SectionNav resolves member labels through SharedResource. Calendar, Events, Search and Tour supply English literals with no translations, including the Search icon name. Give member links shared keys in every culture while preserving section visibility policies."
+    review: panel
+  - added: 2026-12-12
+    id: CENTRAL-127
+    what: "Base CacheKeys.Metadata still describes the retired NavBadge prefix. The service data access map records the discrepancy. Remove the obsolete classification with its map note and check the Debug cache display without renumbering public enum values."
+    review: light
   - added: 2026-11-22
     id: CENTRAL-114
     what: "src/Sections/Humans.Tickets: the 2027 ticketing types keep the TicketCheckout prefix (TicketCheckoutOrder, TicketCheckoutTicket, TicketCheckoutRefund, TicketCheckoutOrderEvent, TicketCheckoutService, TicketCheckoutRepository, ITicketCheckoutService, ITicketCheckoutRepository, TicketCheckoutConfiguration and their siblings) because TicketTailor's TicketOrder holds the plain name; the glossary words are order, ticket, refund (CONTEXT.md, Ticketing). Peter chose (2026-11-22) to rename them when the TicketTailor code retires, about January 2027. Table names stay through EF mapping."
