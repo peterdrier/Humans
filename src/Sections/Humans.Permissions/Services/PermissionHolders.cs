@@ -19,8 +19,8 @@ internal sealed class PermissionHolders(
     private readonly SemaphoreSlim _buildLock = new(1, 1);
     private Index? _index;
 
-    /// <summary>One owner: whether it is active, and the people holding each permission key on it.</summary>
-    internal sealed record OwnerEntry(bool IsActive, IReadOnlyDictionary<string, HashSet<Guid>> Holders)
+    /// <summary>The people holding each permission key on one owner.</summary>
+    internal sealed record OwnerEntry(IReadOnlyDictionary<string, HashSet<Guid>> Holders)
     {
         public bool Holds(Guid userId, string key) => Holders.TryGetValue(key, out var users) && users.Contains(userId);
     }
@@ -118,7 +118,7 @@ internal sealed class PermissionHolders(
             }
 
             foreach (var node in tree.Values)
-                owners[new Owner(kind.Kind, node.Id)] = new OwnerEntry(node.IsActive, holders[node.Id]);
+                owners[new Owner(kind.Kind, node.Id)] = new OwnerEntry(holders[node.Id]);
         }
 
         return owners;
