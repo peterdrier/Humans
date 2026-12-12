@@ -34,6 +34,7 @@ public class FinanceReconAuthorizationTests
     [InlineData(nameof(FinanceController.SupplierRecon))]
     [InlineData(nameof(FinanceController.TaxForms))]
     [InlineData(nameof(FinanceController.StripeRecon))]
+    [InlineData(nameof(FinanceController.Statements))]
     public void ReconActions_GetOnly_UnderFinanceRead(string action)
     {
         var method = typeof(FinanceController).GetMethod(action)!;
