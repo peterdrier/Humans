@@ -87,8 +87,8 @@ name: claude-review
 # execution file, so a review that did nothing is diagnosable from the run
 # log without `show_full_output`.
 #
-# Concurrency: per-PR group with cancel-in-progress. A new push or `/review`
-# during an in-flight review cancels the stale run instead of stacking.
+# Concurrency is per PR. A later eligible run can cancel an in-flight one.
+# A push alone does not request another review. Match findings to their head.
 #
 # Setup (one-time, per repo):
 #   1. `claude setup-token` locally → copy the OAuth token.
@@ -195,7 +195,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "Comparing $BASE...$HEAD"
-          if ! files=$(gh api "repos/${{ github.repository }}/compare/${BASE}...${HEAD}" --jq '.files[].filename' 2>&1); then
+          if ! files=$(gh api "repos/${{ github.repository }}/compare/${BASE}...${HEAD}" --jq '.files[] | .filename, (.previous_filename // empty)'); then
             echo "Compare API failed; running review anyway."
             echo "$files"
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -208,11 +208,12 @@ jobs:
           fi
           echo "Changed files in delta:"
           echo "$files"
-          # The review prompt is markdown but steers every later review, so a
-          # change to it always gets reviewed.
-          if echo "$files" | grep -qvE '(^docs/|\.md$)' \
-            || echo "$files" | grep -qxF '.claude/claude-review-prompt.md'; then
-            echo "Non-docs files present; running review."
+          # Only ordinary editorial text can skip. Treat a full compare page,
+          # renamed inputs, instructions and policy changes conservatively.
+          if (( $(wc -l <<<"$files") >= 300 )) \
+            || grep -qvE '^([^/]+\.md|docs/.+\.md)$' <<<"$files" \
+            || grep -qE '^((AGENTS|CLAUDE|CODEX|GEMINI|REVIEW)\.md$|docs/(guide/|features/|scripts/|maintenance/|architecture/|design/screen-rules\.md$))' <<<"$files"; then
+            echo "Change requires review."
             echo "skip=false" >> "$GITHUB_OUTPUT"
           else
             echo "Docs-only delta; skipping review."

@@ -157,9 +157,21 @@ Push, then reply in every thread with its verdict and the sha, react, resolve (m
 
 ## 5. Report on the PR
 
-One PR comment, starting `## Debt review`:
+One PR comment. Start with these three literal lines, replacing the placeholder with the full
+lowercase SHA you reviewed after any fixes and choosing one recommendation.
 
-- right under the heading, a link back to this run so Peter can find it later: the session
+```text
+## Debt review
+Reviewed-Head = <40 lowercase hex digits>
+Recommendation = hold
+```
+
+Use `merge` for an unconditional recommendation, `hold` for further rounds or a close
+recommendation, and `unknown` for incomplete evidence. Never repeat the fields in the
+body. Only the latest owner report for the current head can support a trial yes. A new
+head needs fresh review. The label is informational.
+
+- immediately after this block, a link back to this run so Peter can find it later: the session
   (`https://claude.ai/code/<session id>`, the `Claude-Session` value) and, when the run is a
   project thread, that thread's link. Every later round's comment carries the same line.
 - the commit verdict table (all commits, one row each)
@@ -168,9 +180,9 @@ One PR comment, starting `## Debt review`:
 - issues filed, owner-qualified, and the rows they replaced; the `db:Destructive` issue each kept retirement went to
 - the ledger line: open rows before → after this review
 - the score line from the runner's `## Surface score`, and any `Score:` commit reverted
-- `Rounds spent: 1 of 3` and the pushed sha
-- a one-line recommendation: **merge**, **merge after steward rounds**, or **close**
-  (more than half the substantive commits reverted)
+- `Rounds spent: 1 of 3` and the pushed SHA
+- explain the disposition, including remaining steward rounds or the recommendation
+  to close when more than half the substantive commits were reverted
 
 ## 6. Open the drop PRs that are due
 
