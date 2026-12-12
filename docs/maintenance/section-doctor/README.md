@@ -396,8 +396,8 @@ prose that will drift again; mechanical trigger-driven doc refreshes belong to `
 **When the doc and the
 code disagree and the code looks wrong, change neither** — the pair goes to Needs-Peter.
 
-**UI strikes.** An unattended cloud run never boots the app — no Postgres, no Docker, no
-placeholder credentials. A JS strike is exercised in headless Chromium against a fake DOM; a
+**UI strikes.** An unattended cloud run never boots the app to check a strike. (Phase 7c's
+capture boots it once, after the PR is up.) A JS strike is exercised in headless Chromium against a fake DOM; a
 cshtml/resx strike gets the build plus `.claude/razor-lint.sh`; the run file records as a dated
 session line that no live render happened, and the preview deploy is where a render is checked.
 A local run with a database renders the changed page before the PR.
@@ -541,19 +541,25 @@ Needs-Peter item. It is not in the run file, which Phase 7 closed.
 
 **Where.** One of two captures; `tools/look-audit/README.md` describes both.
 
-- **Local demo data,** when all three hold: the run may boot the app (never an unattended cloud
-  run, "UI strikes" above); Docker, the .NET SDK and Node are there; and the demo seed fills the
-  section's pages (its `Section.cs` carries no `NoDemoStory`, or it is Budget, which has its own
-  seed). `local.sh` builds this branch on a throwaway database. Its pictures go on the PR.
-- **The PR's preview,** otherwise: `https://<pr>.n.burn.camp`. It shows real members, so the run
-  looks and only words leave the machine (R91).
+- **Local demo data,** wherever `local.sh` can run (Docker, the .NET SDK, Node): it builds this
+  branch on a throwaway database seeded with invented people, and its pictures go on the PR. A
+  cloud container has Docker installed but not running: start the daemon
+  (`sudo service docker start`, else `sudo dockerd >/tmp/dockerd.log 2>&1 &`) and wait for
+  `docker info`. This is the one time a run boots the app, and it happens inside the run: nothing
+  is added to CI.
+- **The PR's preview,** only when the daemon will not start or `local.sh` fails:
+  `https://<pr>.n.burn.camp`. It shows real members, so the run looks and only words leave the
+  machine (R91).
+
+A section whose `Section.cs` carries `NoDemoStory` has no invented data of its own (Budget has its
+own seed), so its pages may be empty. The comment says so in its first line.
 
 The capture tooling is installed once, in `tools/look-audit`: `npm install`, then
 `npx playwright install chromium`. Nothing else is installed to get a capture.
 
-**When.** A local capture runs as soon as the PR is up. The preview deploys after the PR's checks
-pass and no PR event announces it, so the run arms one background watcher
-(`memory/process/ci-events-not-polling.md`) and this phase runs when it reports:
+**When.** A local capture runs as soon as the PR is up. A run that falls back to the preview
+waits for it: it deploys after the PR's checks pass and no PR event announces it, so the run arms
+one background watcher (`memory/process/ci-events-not-polling.md`) and looks when it reports:
 
 ```bash
 PR=<n>
@@ -599,8 +605,8 @@ opens the image behind each `blocker` and drops what it cannot see there.
 **Post.** After a local capture, `tools/look-audit/publish.sh <pr> doctor-<Section>` first: the
 pictures, in their own comment. Then the `<!-- section-screens -->` comment, in order:
 
-1. one line: local demo data (pictures in the comment above), or the preview (no pictures, and
-   why the capture was not local);
+1. one line: local demo data (pictures in the comment above; "no demo story, pages may be empty"
+   where that holds), or the preview (no pictures, and why the capture was not local);
 2. the findings, numbered, most serious first, each with its screen, width and rule number;
 3. not covered by the rules: gaps seen on several screens that no screen rule covers, each one
    sentence Peter can accept or decline (R90);
@@ -621,7 +627,7 @@ the Resume grep gate. Unattended runs skip this; unanswered items carry forward,
 Stop working; the worktree stays until the PR is merged or closed, and everything a later session
 needs is derivable from the branch name and the run file. The session that opened the PR tends
 it, under `.claude/steward.md` and `memory/process/review-round-budget.md`; never hand it off.
-Phase 7c's watcher is armed as soon as the PR is up, and Phase 7c runs here when it reports.
+Phase 7c runs here: at once on local demo data, or when its preview watcher reports.
 
 An unattended run adds these limits, lower than the round budget:
 
