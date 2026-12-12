@@ -1,0 +1,11 @@
+{
+  "date": "2026-12",
+  "family": "GPT",
+  "model": "Luna",
+  "version": "5.6",
+  "effort": "medium",
+  "brief": "v1",
+  "notes": {
+    "en": "I aimed for a sturdy engraved Vitruvian glyph whose generous gold silhouette remains legible at navbar size while the ink tiers reveal anatomy, pose separation, and construction geometry at larger sizes. The raised and horizontal arms and the together and spread legs are kept as distinct overlapping contours inside the prescribed circle and square. The main weakness is that the small face and hands necessarily simplify heavily, and the central legs become a single graphic column at the smallest sizes."
+  }
+}
