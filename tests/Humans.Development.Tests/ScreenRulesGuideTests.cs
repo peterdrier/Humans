@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Humans.Debug.Services;
+using Humans.Development.Services;
 
-namespace Humans.Debug.Tests;
+namespace Humans.Development.Tests;
 
-/// <summary>/Debug/ScreenRules: the embedded rules file, and a do and a don't (or a reason) for every look rule.</summary>
+/// <summary>/Development/ScreenRules: the embedded rules file, and a do and a don't (or a reason) for every look rule.</summary>
 public class ScreenRulesGuideTests
 {
     [HumansFact]

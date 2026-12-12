@@ -8,7 +8,7 @@ argument-hint: "<page or feature>"
 
 Decide the page before writing markup. Flat pages come from skipping steps 1 to 3.
 
-1. **Read** `docs/design/DESIGN.md` in full, and look at `/Budget` and `/Finance` (4 on the look rubric, `tools/look-audit/rubric.md`) for hierarchy and calm only: they predate the shared components, so take markup from `/Debug/WidgetGallery`, not from them.
+1. **Read** `docs/design/DESIGN.md` in full, and look at `/Budget` and `/Finance` (4 on the look rubric, `tools/look-audit/rubric.md`) for hierarchy and calm only: they predate the shared components, so take markup from `/Development/Components`, not from them.
 2. **Answer in three lines**, in your reply or the PR body:
    - Who is it for: a member on a phone, or an admin on a laptop?
    - What is the one thing that matters on it (a number, a state, a choice)?

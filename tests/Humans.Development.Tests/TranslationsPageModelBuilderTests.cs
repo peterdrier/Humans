@@ -1,15 +1,16 @@
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Base.Interfaces;
-using Humans.Camps;
-using Humans.Debug.Models;
+using Humans.Development.Controllers;
+using Humans.Development.Models;
 using Humans.Shifts;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 
-namespace Humans.Debug.Tests;
+namespace Humans.Development.Tests;
 
 /// <summary>
 /// The page is only an audit if it reads every set the catalog knows: Shared first, then each
@@ -20,9 +21,9 @@ public class TranslationsPageModelBuilderTests
     private static readonly IStringLocalizerFactory Factory = new ResourceManagerStringLocalizerFactory(
         Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
 
-    private static readonly SectionInfo[] CampsAndShifts =
+    private static readonly SectionInfo[] SampleSections =
     [
-        new("Camps", IsActive: true) { ResourceType = typeof(CampsResource) },
+        new("Development", IsActive: true) { ResourceType = typeof(DevelopmentResource) },
         new("Shifts", IsActive: true) { ResourceType = typeof(ShiftsResource) },
     ];
 
@@ -36,14 +37,31 @@ public class TranslationsPageModelBuilderTests
     }
 
     [HumansFact]
+    public void Translations_WithSectionResources_RendersGalleryPerSet()
+    {
+        var catalog = Substitute.For<ISectionCatalog>();
+        catalog.Sections.Returns(
+        [
+            new SectionInfo("Shifts", IsActive: true) { ResourceType = typeof(ShiftsResource) },
+            new SectionInfo("Debug", IsActive: true),
+        ]);
+
+        var model = new DevelopmentController().Translations(catalog, new StringLocalizer<SharedResource>(Factory), Factory)
+            .Should().BeOfType<ViewResult>()
+            .Which.Model.Should().BeOfType<TranslationsPageViewModel>().Subject;
+
+        model.Sets.Select(s => s.Name).Should().Equal(TranslationsPageModelBuilder.SharedName, "Shifts");
+    }
+
+    [HumansFact]
     public void Build_Sets_ListSharedFirst()
     {
         var model = Build(
             new SectionInfo("Shifts", IsActive: true) { ResourceType = typeof(ShiftsResource) },
             new SectionInfo("Debug", IsActive: true),
-            new SectionInfo("Camps", IsActive: true) { ResourceType = typeof(CampsResource) });
+            new SectionInfo("Development", IsActive: true) { ResourceType = typeof(DevelopmentResource) });
 
-        model.Sets.Select(s => s.Name).Should().Equal(TranslationsPageModelBuilder.SharedName, "Camps", "Shifts");
+        model.Sets.Select(s => s.Name).Should().Equal(TranslationsPageModelBuilder.SharedName, "Development", "Shifts");
         model.Sets.Should().OnlyContain(s => s.Gallery.TotalKeys > 0,
             because: "a set resolving zero keys means its resx was never found");
     }
@@ -52,7 +70,7 @@ public class TranslationsPageModelBuilderTests
     public void TotalKeys_IsSumOfEverySet()
     {
         var model = Build(
-            new SectionInfo("Camps", IsActive: true) { ResourceType = typeof(CampsResource) },
+            new SectionInfo("Development", IsActive: true) { ResourceType = typeof(DevelopmentResource) },
             new SectionInfo("Shifts", IsActive: true) { ResourceType = typeof(ShiftsResource) });
 
         model.TotalKeys.Should().Be(model.Sets.Sum(s => s.Gallery.TotalKeys));
@@ -62,23 +80,23 @@ public class TranslationsPageModelBuilderTests
     [HumansFact]
     public void Build_UnknownSet_UsesShared()
     {
-        var camps = Build(CampsAndShifts, "camps", null);
-        camps.SelectedSet.Should().Be("Camps");
-        camps.Rows.Should().HaveCount(camps.Selected!.Gallery.TotalKeys).And.OnlyContain(h => string.Equals(h.Set, "Camps", StringComparison.Ordinal));
+        var development = Build(SampleSections, "development", null);
+        development.SelectedSet.Should().Be("Development");
+        development.Rows.Should().HaveCount(development.Selected!.Gallery.TotalKeys).And.OnlyContain(h => string.Equals(h.Set, "Development", StringComparison.Ordinal));
 
-        Build(CampsAndShifts, "NoSuchSet", null).SelectedSet.Should().Be(TranslationsPageModelBuilder.SharedName);
+        Build(SampleSections, "NoSuchSet", null).SelectedSet.Should().Be(TranslationsPageModelBuilder.SharedName);
     }
 
     [HumansFact]
     public void Build_SearchWithChosenSet_SearchesThatSet()
     {
-        var shiftsKey = Build(CampsAndShifts).Sets.Single(s => string.Equals(s.Name, "Shifts", StringComparison.Ordinal)).Gallery.Groups[0].Rows[0].Key;
+        var shiftsKey = Build(SampleSections).Sets.Single(s => string.Equals(s.Name, "Shifts", StringComparison.Ordinal)).Gallery.Groups[0].Rows[0].Key;
 
-        Build(CampsAndShifts, "Camps", shiftsKey.ToLowerInvariant()).Rows
-            .Should().OnlyContain(h => string.Equals(h.Set, "Camps", StringComparison.Ordinal));
-        Build(CampsAndShifts, TranslationsPageModelBuilder.AllName, shiftsKey.ToLowerInvariant()).Rows
+        Build(SampleSections, "Development", shiftsKey.ToLowerInvariant()).Rows
+            .Should().OnlyContain(h => string.Equals(h.Set, "Development", StringComparison.Ordinal));
+        Build(SampleSections, TranslationsPageModelBuilder.AllName, shiftsKey.ToLowerInvariant()).Rows
             .Should().Contain(h => string.Equals(h.Set, "Shifts", StringComparison.Ordinal) && string.Equals(h.Row.Key, shiftsKey, StringComparison.Ordinal));
-        Build(CampsAndShifts, TranslationsPageModelBuilder.AllName, null).Rows
+        Build(SampleSections, TranslationsPageModelBuilder.AllName, null).Rows
             .Should().BeEmpty(because: "every set without a search would render all keys at once");
     }
 }

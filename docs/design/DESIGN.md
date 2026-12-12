@@ -12,7 +12,7 @@
 
 # Design direction
 
-How a Humans page should look and read. Read it before writing or changing a view. The tokens are in `src/Humans.Web/wwwroot/css/tokens.css`, the components in `src/Humans.Base`, live examples at `/Debug/WidgetGallery`. Where this file and those disagree, the code is right and this file needs a fix.
+How a Humans page should look and read. Read it before writing or changing a view. The tokens are in `src/Humans.Web/wwwroot/css/tokens.css`, the components in `src/Humans.Base`, live examples at `/Development/Components`. Where this file and those disagree, the code is right and this file needs a fix.
 
 ## The look
 

@@ -1,4 +1,6 @@
 using Humans.Base.Authorization;
+using Humans.Base.Models.Tables;
+using Humans.Development.Models;
 using Humans.Base.Interfaces;
 using Humans.Base.Demo;
 using Humans.Base.Hosting;
@@ -19,6 +21,12 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [RuleVerdict.Do] = "bg-success",
+            [RuleVerdict.Dont] = "bg-danger",
+        });
+
         if (!IsEnabled(configuration))
         {
             return;

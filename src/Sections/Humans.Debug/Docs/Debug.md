@@ -11,13 +11,12 @@
 
 # Debug - Section Invariants
 
-Developer/diagnostics section: operator pages (Board reads, Admin acts) exposing operational insight that no domain section owns, plus the design reference (colour palette, widget gallery, format and translation galleries). Owns no tables.
+Debug owns operational diagnostics. The Board reads them and admins can act. It owns no tables.
 
 ## Concepts
 
 - The **Debug** section is the developer/diagnostics area: operator pages (readable by Board and Admin, actionable by Admin) surfacing operational insight (client demographics, request health, logs, cache/db stats, timings, configuration status, the section catalog) that belongs to no domain section.
-- It is the home for "any tool a developer wants." New developer/diagnostic pages live at `/Debug/*`, not under the `/Admin/*` shell route.
-- It also hosts the **design reference**: `/ColorPalette` (tokens, controls, typography), `/Debug/WidgetGallery` (every reusable widget rendered against sample data), `/Debug/ScreenRules` (a do and a don't for each screen rule a person checks by looking), `/Debug/FormatGallery` and `/Debug/Translations`.
+- The signed-in design reference lives in [Development](../../Humans.Development/Docs/Development.md).
 - The section owns no domain data. Most figures it shows come from process-local, in-memory trackers that reset on every restart/redeploy.
 - It is the permanent home of **data migrations**: every section's operator-run copy from a legacy shape into its own (see [Data migrations](#data-migrations)).
 
@@ -27,7 +26,7 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 
 ## Routing
 
-Controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galleries), `UsersDebugController` (`/Debug/Users`), `DataMigrationsController` (`/Debug/DataMigrations`), `WidgetGalleryController` (`/Debug/WidgetGallery`), `ScreenRulesController` (`/Debug/ScreenRules`) and `ColorPaletteController` (`/ColorPalette`). Pages sit at `/Debug/<Page>` directly, not `/Debug/Admin/*`: the section has no user-facing pages, so there is no public-vs-admin split to disambiguate. The `/<Section>/Admin/*` shape in [`../../../../memory/architecture/no-admin-url-section.md`](../../../../memory/architecture/no-admin-url-section.md) exists to separate admin actions from public ones inside a mixed section.
+`DebugController`, `UsersDebugController` and `DataMigrationsController` serve `/Debug/*`.
 
 | Route | Method | Auth | Purpose |
 |-------|--------|------|---------|
@@ -42,18 +41,12 @@ Controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galle
 | `/Debug/CacheStats` | GET | Board, Admin | Cache hit/miss/size statistics |
 | `/Debug/CacheStats/Reset` | POST | Admin | Reset cache statistics |
 | `/Debug/ClientStats` | GET | Board, Admin | Browser/device/status-code telemetry |
-| `/Debug/FormatGallery` | GET | Board, Admin | Date/time formatting reference |
-| `/Debug/Translations` | GET | Board, Admin | Translation coverage for every resource set: `SharedResource` first, then each section's `<Section>Resource` by name (from `ISectionCatalog`, so Debug references no section for it); grand key total and per-language coverage up top; the body shows one set (`?set=`, default Shared, with its orphan keys), narrowed by a search (`?q=`); `?set=All` searches every set and lists nothing without a search; optionally only rows with missing translations (`?missing=true`) |
 | `/Debug/Users` | GET | Board, Admin | All-users debug grid (`UsersDebugController`): flat paginated/sortable table of every user incl. tombstones, from `IUserService.GetAllRawUserInfosAsync` plus the consent, ticket and marketing reads; page size clamped 10-200, offsets past the end give an empty page |
 | `/Debug/DataMigrations` | GET | Board, Admin | Every registered data migration, one tab per key: section, title, what it retires, pending count and every pending row |
 | `/Debug/DataMigrations/Apply` | POST | Admin | Run one migration (`key`) for the acting admin; `data-confirm`, antiforgery, audited `DataMigrationApplied`; redirects back to that migration's tab |
 | `/api/data-migrations` | GET | Anonymous | Data-migration progress JSON — keys, pending counts, done flags; never row data |
 | `/Debug/Timings` | GET | Board, Admin | Operation timing table: per-operation call count, last/avg/min/max ms, total ms, last-called timestamp; ordered by total cost descending |
 | `/Debug/Sections` | GET | Board, Admin | The DI-published section catalog: every discovered section with its tables, contracts, resx set, seams, dependencies, and which of guide page / agent doc key / issue queue it has |
-| `/Debug/WidgetGallery` | GET | Board, Admin | Catalog of every reusable widget rendered against sample data and live keys |
-| `/Debug/WidgetGallery/TableDemo/Approve` | POST | Admin | Toggles approval of a sample row in the gallery's table demo; held in memory, reset on restart |
-| `/Debug/ScreenRules/{section?}` | GET | Admin | One section of `docs/design/screen-rules.md` per page (default the first; unknown section 404): each `look` rule's words with a do and a don't built from the real components, then every other rule with its tags |
-| `/ColorPalette` | GET | Anonymous | Static design reference: colour tokens, controls, typography; a Normal / High contrast switch previews the page in high contrast without saving |
 
 ## Actors & Roles
 
@@ -61,14 +54,14 @@ Controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galle
 |-------|--------------|
 | Board | Reads every page; no POST |
 | Admin | Full access to every page, including every POST |
-| Anyone | `/Debug/DbVersion` (migration names and counts), `/api/data-migrations` (data-migration keys and counts) and `/ColorPalette` (static markup, no data) |
+| Anyone | `/Debug/DbVersion` (migration names and counts) and `/api/data-migrations` (data-migration keys and counts) |
 | All other roles | Nothing else - an authenticated user who is neither Board nor Admin gets `302 -> /Account/AccessDenied` on every admin-gated page (cookie authentication's `AccessDeniedPath`, app-wide) |
 
 ## Invariants
 
 - Operation timing rows measure instrumented `TimeOperation` scopes and snapshot in-process aggregates since startup.
 
-- Every page requires `PolicyNames.BoardOrAdmin` (class-level `[Authorize]` on every controller except `ColorPaletteController`, which is anonymous, and `ScreenRulesController`, which is `AdminOnly`) and every POST carries its own `PolicyNames.AdminOnly`, so Board sees everything and changes nothing; the forms hide behind `authorize-policy="AdminOnly"`. The deliberate anonymous surfaces: `/Debug/DbVersion`, which returns only migration names and counts, `/api/data-migrations`, which returns only data-migration keys, counts and done flags, and `/ColorPalette`, which renders static markup. `DataMigrationsTests` exercises the status response, migration execution and audit behavior.
+- Controllers require `PolicyNames.BoardOrAdmin` and POSTs also require `PolicyNames.AdminOnly`. The anonymous migration status endpoints return counts and identifiers only.
 - Sensitive configuration values never render in full on `/Debug/Configuration`: at most the first four characters, and values of four characters or fewer are fully masked. Pinned by `DebugControllerTests`.
 - Debug owns no domain data; its in-memory telemetry is process-local and resets on restart/redeploy.
 - New developer/diagnostics pages are added here (`/Debug/*`), never under `/Admin/*`.
@@ -80,7 +73,7 @@ Controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galle
 - A user who is neither Board nor Admin cannot reach gated Debug pages: `302 -> /Account/AccessDenied`, pinned by `DebugPageRenderTests` (`Humans.Integration.Tests`, run after each merge to main and nightly, not on a PR).
 - Data-migration Apply is Admin-only (Board reads the screen), antiforgery-protected, and audited.
 - `/api/data-migrations` never returns row data — no user id, email or legacy value. Pinned by `DataMigrationsTests`.
-- No type in the section may bind `IStringLocalizer<T>` for any `T` but `SharedResource`. Debug carries no resource set of its own - every string is English developer copy - and the one localizer it binds is the shared set read as *data* by `/Debug/Translations`. That page reads every section's set the same way, through the untyped `IStringLocalizerFactory` and the catalog's `SectionInfo.ResourceType`, never by referencing the section. Enforced by `DebugArchitectureTests`.
+- Operator pages use English copy. `DebugArchitectureTests` checks that Debug binds no localizers.
 
 ## Triggers
 
@@ -112,13 +105,6 @@ The single screen and status endpoint for every section's legacy → new copy, a
 - **Why the counts are safe to publish:** they are membership-shaped aggregates (how many profiles still hold a legacy value) with no row data — no id, name, address or value — and say nothing about any one member. Row data stays behind `BoardOrAdmin` on the screen.
 - **Lifecycle:** a move PR adds the copy (a handover when plain SQL can express it, else a code migration); QA and production operators apply it from the screen; once production reports `done`, a retirement PR deletes the fallback and obsolete fields and marks a handover `Retired` (its registration stays, for other deployments); then a drop PR removes the legacy columns, and the handover names that migration as its `Before`. A code migration is not retired, and nothing it reads is dropped, until start-up can run code migrations and a checkpoint has passed ([database-changes.md](../../../../docs/architecture/database-changes.md)). Live registrations come from each section’s `ISectionDataMigrations` and `ISectionHandovers` contributions.
 
-## Screen rules guide
-
-- `/Debug/ScreenRules` reads `docs/design/screen-rules.md`, embedded in the assembly at build time (the Dockerfile copies the file in), so the page shows the file's own words and cannot drift from it. `ScreenRulesFile` parses it: a section is a `## ` heading holding `- R<n>. ` lines; a rule runs on over indented lines; its tags are the backticked words ending it.
-- A `look` rule's example is a view at `Views/ScreenRules/Examples/_R<n>.cshtml`, rendered twice (do, then don't) from one `RuleExampleSide`; the don't sets a one-line `Why`. The view's presence is what puts the rule's example on the page. A look rule an example cannot honestly show has a reason in `ScreenRulesGuide.NotShown` instead.
-- Every `look` rule has an example or a reason, and the guide names only look rules the file has: `ScreenRulesGuideTests`.
-- The don'ts break the rules on purpose, and only inside `Views/ScreenRules/`, the folder markup checks exempt. The examples are `inert` and show made-up content only.
-
 ## Cross-Section Dependencies
 
 Debug consumes in-memory telemetry trackers (`IClientStatsTracker`, `IHttpStatusTracker`, query/cache statistics), the configuration registry, `IAdminDatabaseDiagnosticsService` for migration status, `/Debug/Database` server/table/index info, and `ISectionCatalog` (`Humans.Base.Interfaces`, published by Shell at startup) to render `/Debug/Sections`. That page names no section: everything on it arrives through the catalog.
@@ -127,7 +113,7 @@ Debug consumes in-memory telemetry trackers (`IClientStatsTracker`, `IHttpStatus
 
 The all-users grid reads `IUserService.GetAllRawUserInfosAsync` and the `UserInfo` projection, plus Consent's `IConsentService.GetConsentReviewsAsync` for its consent column and Tickets' `ITicketService.GetAllParticipationsAsync` for its has-a-ticket column (any event), and Email's `ICommunicationPreferenceService.GetPreferencesForCategoryAsync(Marketing)` for its Marketing column.
 
-The dashboard card reads other sections through their contracts: `IUserService`, `ITicketService` (the membership card's ticket bit), `ICommunicationPreferenceService` (Email; its marketing bit and the users debug page's opt-out column) and `IShiftView`. The widget gallery reads no section at all: it catalogs Base and Shell widgets itself, and every section-owned widget arrives through the `ChromeSlots.WidgetGallery` chrome slot, contributed by the owning section's `Section` (`ISectionChrome`). `MemberTermStatus` (Governance) and `NotificationBell` (Notifications) get no gallery card at all — they already render on the page through the member-dashboard and header-right chrome-slot demos, and a `WidgetGallery` contribution would only duplicate them.
+The dashboard card reads other sections through their contracts: `IUserService`, `ITicketService` (the membership card's ticket bit), `ICommunicationPreferenceService` (Email; its marketing bit and the users debug page's opt-out column) and `IShiftView`.
 
 - **Audit actions:** declared on `DebugAuditActions` (`src/Sections/Humans.Debug/DebugAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `DataMigrationApplied`.
 
@@ -139,9 +125,7 @@ The dashboard card reads other sections through their contracts: `IUserService`,
 - All controllers are `internal sealed` in `Humans.Debug.Controllers`, routed by Shell's `SectionControllerFeatureProvider`. `DebugController` consumes telemetry trackers, configuration metadata, query/cache counters, and admin database diagnostics, all of them Base singletons registered by their owners.
 - `Section.Register` adds `DataMigrationService`, the `DebugAuditActions` audit-action contributor and the MCP `LogsTool`; `ISection` is also what puts the assembly in the discovered-sections log. `Contracts/` holds only a README - nothing outside the section names a Debug type (the data-migration seam lives in Base).
 - `Section`'s `ISectionEndpoints` maps `/api/data-migrations` beside the Shell's `/api/version`.
-- `Section`'s seams contribute: `ISectionAdminNav` supplies the Debug sidebar group (diagnostics plus the design references), merged into the Shell nav by `AdminNavComposition`; `ISectionChrome` contributes the `UserSetMembershipCard` view component to the admin dashboard's chrome slot.
-- `/Debug/WidgetGallery` itself is a chrome-slot *consumer*: Base-hosted widgets render through `<vc:chrome-slot>`, `<vc:admin-section-name>`, `<vc:section-nav>`, `<vc:things-to-do>` and `<vc:user-parts>`, and every section's own gallery samples render through one `<vc:chrome-slot name="@ChromeSlots.WidgetGallery">` call, fed by their `ISectionChrome` contributions (`UsersGalleryViewComponent`, `ShiftsGalleryViewComponent`, `TeamsGalleryViewComponent`, and so on) — the page holds no per-section state, names no section, and Debug references no section for it. Cards arrive grouped by contributing section; the page imposes no order of its own.
+- `Section`'s seams contribute: `ISectionAdminNav` supplies the Debug sidebar group, merged into the Shell nav by `AdminNavComposition`; `ISectionChrome` contributes the `UserSetMembershipCard` view component to the admin dashboard's chrome slot.
 - The section references `Humans.Base` despite owning no tables: it names `QueryStatistics` (`Humans.Base.Data`) and the host-local `InMemoryLogSink` (`Humans.Base.Logging`; Shell configures it from `Program.cs`, and Backdoor's `BackdoorLogsController` reads the same DI instance at `/api/backdoor/logs`). Cache-entry counts come from `ICacheStatsProvider.GetActiveEntryCounts()`; Debug never names `TrackingMemoryCache`.
-- `TranslationsGalleryModelBuilder` lives in Base (`src/Humans.Base/Models/TranslationsGalleryViewModel.cs`): it enumerates `SharedResource` and `CultureCatalog`, and `SharedResourceParityTests` asserts translation parity through it. `FormatGalleryModelBuilder` lives here - its only consumer is `/Debug/FormatGallery`. Its language comparison scopes both formatting and UI cultures for each example, restoring the caller’s cultures afterward.
 - **Decorator decision - no caching decorator.** Owns no data; the trackers are already in-memory singletons.
 - **Cross-domain navs:** N/A - owns no entities.

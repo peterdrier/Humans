@@ -86,9 +86,9 @@
     )
     @AuthLine("In <code>Public</code> mode, viewer's roles drive whether legal-name fields render — board members see legal name, others don't.")
     <div class="wg-variants">
-        <div class="wg-variant-label">view-mode="Admin"<span class="wg-variant-sub">current human</span></div>
+        <div class="wg-variant-label">view-mode="Self"<span class="wg-variant-sub">current human</span></div>
         <div class="wg-variant-render" style="display:block;">
-            <vc:profile-card user-id="@Model.CurrentUserId" view-mode="@ProfileCardViewMode.Admin" />
+            <vc:profile-card user-id="@Model.CurrentUserId" view-mode="@ProfileCardViewMode.Self" />
         </div>
     </div>
 </div>
@@ -140,9 +140,6 @@
 
         <div class="wg-variant-label">mode="email"<span class="wg-variant-sub">show address</span></div>
         <div class="wg-variant-render"><vc:nobodies-email-badge user-id="@Model.CurrentUserId" mode="email" /></div>
-
-        <div class="wg-variant-label">mode="detail"<span class="wg-variant-sub">address + linked badge</span></div>
-        <div class="wg-variant-render"><vc:nobodies-email-badge user-id="@Model.CurrentUserId" mode="detail" /></div>
     </div>
 </div>
 
@@ -158,9 +155,8 @@
     @ParamsBlock(
         ("user-id", "<code>Guid</code> — required")
     )
-    <div class="wg-card-example">
-        <vc:merged-accounts user-id="@Model.CurrentUserId" />
-        <div class="text-muted small">↑ renders nothing unless the current account is on one end of a merge.</div>
+    <div class="wg-card-example is-empty">
+        See this widget on the admin page for an account involved in a merge.
     </div>
 </div>
 

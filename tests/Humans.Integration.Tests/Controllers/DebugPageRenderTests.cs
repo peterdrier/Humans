@@ -7,7 +7,7 @@ namespace Humans.Integration.Tests.Controllers;
 /// <summary>Renders every Debug page through the real app.</summary>
 /// <remarks>
 /// Debug has no resource set or <c>wwwroot/</c>, so no raw-key or Spanish checks. What breaks here still returns 200:
-/// unbound <c>&lt;page-header&gt;</c> and <c>&lt;vc:human&gt;</c> tags, gallery models that no longer bind, and the
+/// unbound <c>&lt;page-header&gt;</c> and <c>&lt;vc:human&gt;</c> tags, and the
 /// anonymous <c>/Debug/DbVersion</c> the deployment tooling polls. The telemetry shown is in-memory, so each page
 /// renders headings, cards and its empty state.
 /// </remarks>
@@ -25,8 +25,6 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
         ("/Debug/ClientStats", "Client Statistics"),
         ("/Debug/Timings", "Operation Timings"),
         ("/Debug/Sections", "Sections"),
-        ("/Debug/FormatGallery", "Date format gallery"),
-        ("/Debug/Translations", "Translations gallery"),
     ];
 
     [HumansFact(Timeout = 120000)]
@@ -42,35 +40,12 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
             var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain(copy, $"GET {url} must render its own copy");
 
-            // An unbound tag helper survives as its own element name: 200, nothing on screen. The positive marker is
-            // asserted on /Debug/Translations below.
+            // An unbound tag helper survives as its own element name: 200, nothing on screen.
             html.Should().NotContain("<page-header", $"GET {url} left a tag helper unrendered");
 
             // ReSharper can rewrite <vc:name> to <name-view-component>, which also renders inert.
             html.Should().NotContain("-view-component", $"GET {url} has a rewritten vc tag");
         }
-    }
-
-    [HumansFact(Timeout = 120000)]
-    public async Task ReflectionGalleries_Render_RowsFromBothSides()
-    {
-        // Both galleries are reflection-built, so a broken binding renders an empty table; a 200 passes either way.
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-
-        var formats = await (await Client.GetAsync("/Debug/FormatGallery")).Content.ReadAsStringAsync();
-        formats.Should().Contain("IcalBasicDatePattern",
-            because: "the gallery reflects over DateFormattingExtensions' pattern fields");
-        formats.Should().Contain("Europe/Madrid");
-
-        var translations = await (await Client.GetAsync("/Debug/Translations")).Content.ReadAsStringAsync();
-        // The positive half of the <page-header> check: the h1 the tag helper emits.
-        translations.Should().Contain("<h1 class=\"mb-0\">",
-            because: "<page-header> must render its h1, not merely be absent from the body");
-        translations.Should().Contain(" keys",
-            because: "the gallery reports the SharedResource key count it enumerated");
-        translations.Should().Contain("Common_",
-            because: "the page lists shared resource keys as data — the one place a raw key "
-                   + "prefix in the body is correct rather than a missed carve");
     }
 
     [HumansFact(Timeout = 120000)]

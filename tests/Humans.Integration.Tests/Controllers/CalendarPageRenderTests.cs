@@ -155,18 +155,15 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Shell_Renders_UserCalendarComponent()
+    public async Task WidgetGallery_WithoutFeed_RendersSampleCalendar()
     {
-        // An @using doesn't import the tag helper: Shell needs its own @addTagHelper *, Humans.Calendar and the
-        // component must stay public, or the element ships inert. The card header renders only if the component ran,
-        // even for an empty feed.
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var response = await Client.GetAsync("/Debug/WidgetGallery");
+        var response = await Client.GetAsync("/Development/Components");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("Calendar Feed", "the component renders its own card header");
+        html.Should().Contain("Calendar Feed").And.Contain("Sample build shift");
     }
 
     [HumansFact(Timeout = 120000)]

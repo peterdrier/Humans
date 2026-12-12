@@ -1,10 +1,10 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Razor.Hosting;
 
-namespace Humans.Debug.Services;
+namespace Humans.Development.Services;
 
 /// <summary>
-/// What /Debug/ScreenRules shows for each <c>look</c> rule: a do and a don't, or a reason it shows none.
+/// What /Development/ScreenRules shows for each <c>look</c> rule: a do and a don't, or a reason it shows none.
 /// An example is a view at <c>Views/ScreenRules/Examples/_R&lt;n&gt;.cshtml</c>; adding the file is all it takes.
 /// </summary>
 internal static class ScreenRulesGuide
@@ -15,7 +15,7 @@ internal static class ScreenRulesGuide
     public static readonly IReadOnlyDictionary<string, string> NotShown = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["R5"] = "reading width shows only at the width of a page, not in a half-width example.",
-        ["R58"] = "the cards appear only below 768px wide; narrow the window on the phone-cards demo in /Debug/WidgetGallery.",
+        ["R58"] = "the cards appear only below 768px wide; narrow the window on the phone-cards demo in /Development/Components.",
     };
 
     private static readonly Lazy<IReadOnlySet<string>> CompiledExamples = new(FindExamples);

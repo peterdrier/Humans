@@ -428,15 +428,9 @@ Git Bash.)
      markers, not one** — Governance's applications controller renders *only* keys that stayed
      in `SharedResource`, so its guard is "`<Section>Resource` or `SharedResource`, nothing
      else", which still catches a controller bound to some third set (proven: Governance).
-     **A section with no keys at all can still need the guard in its bound form rather than
-     Gate's "takes no `IStringLocalizer<T>` at all".** Debug ships no resource set — its
-     copy is English developer text — and yet `/Debug/Translations` injects
-     `IStringLocalizer<SharedResource>` on the action, because the page renders the whole shared
-     set *as data*: every key in every culture, as a coverage gallery. Gate's structural
-     assertion would fail on it and Surveys' would have nothing to name, so the guard is the
-     one-marker form with `SharedResource` as the marker, and it sweeps method parameters as
-     well as constructor ones. Ask what the localizer is *for* before choosing between the two
-     shapes (proven: Debug).
+     **Account for localizers used to read data.** `/Development/Translations` injects
+     `IStringLocalizer<SharedResource>` to enumerate keys, alongside the section's own
+     `DevelopmentResource` for its UI. Inspect action parameters as well as constructors.
      **A render test is not enough here** — controller-resolved copy tends to sit on
      the failure paths (validation errors, empty-value fallbacks) that fixtures do not reach, so a
      page-renders-clean suite passes over it (proven: Surveys shipped three such call sites past
@@ -1235,7 +1229,7 @@ Git Bash.)
      second consumer's *subject*, not its location.** Debug's two reflection-built gallery
      builders sat in the same folder and went opposite ways.
      `FormatGalleryModelBuilder` reflects over `DateFormattingExtensions` for
-     `/Debug/FormatGallery` and had one other caller, its own unit test — it moved in,
+     `/Development/DateFormats` and had one other caller, its own unit test — it moved in,
      `internal`, and the test moved to `tests/Humans.<Section>.Tests`.
      `TranslationsGalleryModelBuilder` enumerates `IStringLocalizer<SharedResource>` through
      `CultureCatalog`, and its second caller is `SharedResourceParityTests`, whose subject is

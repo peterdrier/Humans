@@ -1,16 +1,13 @@
 @model TranslationsPageViewModel
 @{
-    ViewData["Title"] = "Translations gallery";
+    ViewData["Title"] = Localizer["Development_Translations"].Value;
 }
 
-<page-header title="Translations gallery">
-    <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary btn-sm">
-        <i class="fa-solid fa-arrow-left me-1"></i>Admin
-    </a>
-</page-header>
+<partial name="_ReferenceTabs" />
+<page-header title="@Localizer["Development_Translations"]" />
 
 <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
-    <strong>@Model.TotalKeys keys in @Model.Sets.Count resource sets</strong>
+    <strong>@Localizer["Development_Total", Model.TotalKeys, Model.Sets.Count]</strong>
     @foreach (var lang in Model.Languages)
     {
         var missing = Model.Sets.Sum(s => s.Gallery.MissingByLanguage[lang]);
@@ -18,11 +15,11 @@
             <code>@lang</code>
             @if (missing == 0)
             {
-                <span class="badge bg-success">complete</span>
+                <span class="badge bg-success">@Localizer["Development_Complete"]</span>
             }
             else
             {
-                <span class="badge bg-warning text-dark">@missing missing</span>
+                <span class="badge bg-warning text-dark">@Localizer["Development_Missing", missing]</span>
             }
         </span>
     }
@@ -30,45 +27,45 @@
 
 <form method="get" class="d-flex flex-wrap gap-2 align-items-center mb-3">
     <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm" style="max-width: 320px"
-           placeholder="Search by key or text…" autocomplete="off" />
-    <select name="set" id="loc-set" class="form-select form-select-sm js-auto-submit" style="max-width: 260px" aria-label="Resource set">
-        <option value="@TranslationsPageModelBuilder.AllName" selected="@(Model.SelectedSet is null)">All sets</option>
+           placeholder="@Localizer["Development_Query"]" autocomplete="off" />
+    <select name="set" id="loc-set" class="form-select form-select-sm js-auto-submit" style="max-width: 260px" aria-label="@Localizer["Development_Set"]">
+        <option value="@TranslationsPageModelBuilder.AllName" selected="@(Model.SelectedSet is null)">@Localizer["Development_AllSets"]</option>
         @foreach (var set in Model.Sets)
         {
             var setMissing = set.Gallery.MissingByLanguage.Values.Sum();
             <option value="@set.Name" selected="@string.Equals(set.Name, Model.SelectedSet, StringComparison.Ordinal)">
-                @set.Name (@set.Gallery.TotalKeys)@(setMissing > 0 ? $" · {setMissing} missing" : "")
+                @set.Name (@set.Gallery.TotalKeys)@(setMissing > 0 ? " · " + Localizer["Development_Missing", setMissing].Value : "")
             </option>
         }
     </select>
     <div class="form-check form-check-inline mb-0">
         <input class="form-check-input js-auto-submit" type="checkbox" name="missing" value="true" id="loc-missing-only"
                checked="@Model.MissingOnly" />
-        <label class="form-check-label" for="loc-missing-only">Only missing</label>
+        <label class="form-check-label" for="loc-missing-only">@Localizer["Development_OnlyMissing"]</label>
     </div>
-    <button type="submit" class="btn btn-primary btn-sm">Search</button>
+    <button type="submit" class="btn btn-primary btn-sm">@Localizer["Development_Search"]</button>
     @if (Model.IsSearch)
     {
-        <a asp-action="Translations" asp-route-set="@(Model.SelectedSet ?? TranslationsPageModelBuilder.AllName)" class="btn btn-link btn-sm">Clear search</a>
+        <a asp-action="Translations" asp-route-set="@(Model.SelectedSet ?? TranslationsPageModelBuilder.AllName)" class="btn btn-link btn-sm">@Localizer["Development_Clear"]</a>
     }
 </form>
 
 @if (Model.Selected is null && !Model.IsSearch)
 {
-    <p class="text-muted">Search to look across every set, or pick one.</p>
+    <p class="text-muted">@Localizer["Development_SearchHint"]</p>
 }
 else
 {
     <h2 class="h5 mb-2">
-        @(Model.SelectedSet ?? "All sets")@(Model.IsSearch ? $": “{Model.Query}”" : "")
-        <small class="text-muted">— @Model.Rows.Count @(Model.Rows.Count == 1 ? "key" : "keys")</small>
+        @(Model.SelectedSet ?? Localizer["Development_AllSets"].Value)@(Model.IsSearch ? $": “{Model.Query}”" : "")
+        <small class="text-muted">— @Model.Rows.Count</small>
     </h2>
 }
 
 @if (!Model.IsSearch && Model.Selected is { } selected && selected.Gallery.OrphanKeysByLanguage.Any(kv => kv.Value.Count > 0))
 {
     <div class="alert alert-warning">
-        <strong>Orphan keys</strong> — present in a language file but no longer in the English resx; safe to delete:
+        @Localizer["Development_Orphans"]
         <ul class="mb-0">
             @foreach (var (lang, keys) in selected.Gallery.OrphanKeysByLanguage.Where(kv => kv.Value.Count > 0))
             {
@@ -86,9 +83,9 @@ else
                 <tr>
                     @if (Model.Selected is null)
                     {
-                        <th>Set</th>
+                        <th>@Localizer["Development_Set"]</th>
                     }
-                    <th style="min-width: 16rem">Key</th>
+                    <th style="min-width: 16rem">@Localizer["Development_Key"]</th>
                     <th>en</th>
                     @foreach (var lang in Model.Languages)
                     {
@@ -111,7 +108,7 @@ else
                             var value = hit.Row.Values[lang];
                             @if (value is null)
                             {
-                                <td class="table-warning text-center" title="Missing: falls back to English">—</td>
+                                <td class="table-warning text-center" title="@Localizer["Development_Fallback"]">—</td>
                             }
                             else
                             {

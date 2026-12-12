@@ -264,7 +264,6 @@ public class EndpointAuthorizationTests
             "HiEventsWebhookController",
             "PretixWebhookController",
             "CampApiController",
-            "ColorPaletteController",
             // API-key authenticated by BackdoorApiKeyAuthFilter, which runs after endpoint authorization.
             "BackdoorAgentController",
             "BackdoorFinanceController",

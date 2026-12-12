@@ -4,7 +4,7 @@ using Humans.Base.Extensions;
 using NodaTime;
 using NodaTime.Text;
 
-namespace Humans.Debug.Models;
+namespace Humans.Development.Models;
 
 /// <summary>
 /// Built by reflection over <see cref="DateFormattingExtensions"/>, not a hand list, so a new formatter can never hide

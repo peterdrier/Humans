@@ -16,7 +16,7 @@ What every screen passes before it ships. Each rule is yes or no; cite it by num
 
 - **Where they come from:** the published design guidance of Apple, Microsoft, Google, IBM, GOV.UK and others
   (Sources, below), fitted to this app's look in [`DESIGN.md`](DESIGN.md). Not a list of past mistakes.
-- **See the parts:** `/Debug/WidgetGallery` (every shared component) and `/ColorPalette` (tokens and type).
+- **See the parts:** `/Development/Components` (every shared component) and `/Development` (tokens and type).
 - **Look before you ship:** the `screen-review` skill.
 
 When a rule makes a screen worse for its user, break it, say so in the PR, and propose a change to the rule.
@@ -277,8 +277,8 @@ Start a screen from one that does the same job, not from a blank page.
 | For | Look at |
 |---|---|
 | Hierarchy and calm | `/Budget` and `/Finance`: 4 on the look rubric. They predate the shared components, so do not copy their markup |
-| Markup | `/Debug/WidgetGallery` |
-| Colour and type | `/ColorPalette` |
+| Markup | `/Development/Components` |
+| Colour and type | `/Development` |
 
 ## Screens that predate the rules
 

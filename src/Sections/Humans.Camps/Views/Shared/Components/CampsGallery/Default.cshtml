@@ -1,7 +1,7 @@
-@model Humans.Camps.ViewComponents.CampsGalleryViewModel
+@model Humans.Camps.ViewComponents.CampsSearchResultViewModel
 
-@* The wg-* classes are the gallery page's (Debug's /Debug/WidgetGallery); this renders inside its
-   ChromeSlots.WidgetGallery slot, so the section owns its own cards and Debug names nothing here. *@
+@* The wg-* classes are the gallery page's (/Development/Components); this renders inside its
+   ChromeSlots.WidgetGallery slot, so the section owns its own cards and the host names nothing here. *@
 
 @functions {
     private static IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
@@ -38,10 +38,16 @@
         <span class="wg-card-path">src/Sections/Humans.Camps/ViewComponents/MyCampsViewComponent.cs</span>
     </div>
     <div class="wg-card-note">Camp memberships for the current human, grouped by year. Renders nothing if the human belongs to no camps.</div>
-    @ParamsBlock()
-    @AuthLine("Authenticated only — uses <code>UserManager.GetUserAsync</code>; logs and renders nothing on failure.")
+    @ParamsBlock(
+        ("user-id", "<code>Guid</code> — the viewer"),
+        ("view-mode", "<code>ProfileCardViewMode.Self</code>")
+    )
+    @AuthLine("Authenticated only — uses the viewer’s account.")
     <div class="wg-card-example">
-        <vc:my-camps />
+        @if (User.GetUserId() is { } userId)
+        {
+            <vc:my-camps user-id="@userId" view-mode="@ProfileCardViewMode.Self" />
+        }
     </div>
 </div>
 
@@ -53,20 +59,13 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Camps/ViewComponents/CampsSearchResultViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">One camp-search result row (<code>&lt;vc:camps-search-result&gt;</code>), keyed by camp id. Camps resolves the public-year season name itself and falls back to the slug when the camp has no season that year. Renders nothing when the id does not resolve.</div>
+    <div class="wg-card-note">One camp-search result row (<code>&lt;vc:camps-search-result&gt;</code>), keyed by camp id. Camps resolves the active event’s season name and falls back to the slug when there is no season for that event. Renders nothing when the id does not resolve.</div>
     @ParamsBlock(
         ("camp-id", "<code>Guid</code> — the matched camp")
     )
     <div class="wg-card-example">
-        @if (Model.CampId is { } campId)
-        {
-            <div class="list-group">
-                <vc:camps-search-result key="@campId" />
-            </div>
-        }
-        else
-        {
-            <div class="text-muted small">No camp in this environment to key the row from.</div>
-        }
+        <div class="list-group" inert>
+            <partial name="~/Views/Shared/Components/CampsSearchResult/Default.cshtml" model="Model" />
+        </div>
     </div>
 </div>

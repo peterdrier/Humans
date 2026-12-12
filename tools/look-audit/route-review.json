@@ -329,10 +329,6 @@
       "safe": true,
       "reason": "read-only"
     },
-    "/ColorPalette": {
-      "safe": true,
-      "reason": "read-only"
-    },
     "/Consent": {
       "safe": true,
       "reason": "read-only"
@@ -381,10 +377,6 @@
       "safe": true,
       "reason": "read-only JSON migration status"
     },
-    "/Debug/FormatGallery": {
-      "safe": true,
-      "reason": "read-only"
-    },
     "/Debug/HttpErrors": {
       "safe": true,
       "reason": "read-only"
@@ -405,17 +397,29 @@
       "safe": true,
       "reason": "read-only"
     },
-    "/Debug/Translations": {
-      "safe": true,
-      "reason": "read-only"
-    },
     "/Debug/Users": {
       "safe": true,
       "reason": "read-only"
     },
-    "/Debug/WidgetGallery": {
+    "/Development": {
       "safe": true,
-      "reason": "may close a lapsed assembly vote early, exactly as the hourly lapse job would (AssemblyVoteService.cs:81,341); accepted"
+      "reason": "read-only"
+    },
+    "/Development/Components": {
+      "safe": true,
+      "reason": "read-only"
+    },
+    "/Development/DateFormats": {
+      "safe": true,
+      "reason": "read-only"
+    },
+    "/Development/ScreenRules": {
+      "safe": true,
+      "reason": "read-only"
+    },
+    "/Development/Translations": {
+      "safe": true,
+      "reason": "read-only"
     },
     "/Email": {
       "safe": true,

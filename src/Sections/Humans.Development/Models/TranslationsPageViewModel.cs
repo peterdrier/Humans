@@ -2,11 +2,11 @@ using Humans.Base.Interfaces;
 using Humans.Base.Models;
 using Microsoft.Extensions.Localization;
 
-namespace Humans.Debug.Models;
+namespace Humans.Development.Models;
 
 /// <summary>
 /// Every resource set's gallery: <c>SharedResource</c> first, then each section's own set by name. The set list comes
-/// from <see cref="ISectionCatalog"/>, so Debug reads every section's strings without referencing a single section.
+/// from <see cref="ISectionCatalog"/>, so Development reads every section's strings without referencing a single section.
 /// The page shows one slice of it: the <see cref="SelectedSet"/>, narrowed by <see cref="Query"/> when set. A null
 /// <see cref="SelectedSet"/> means every set, which lists rows only for a search so the page never renders all keys.
 /// </summary>
