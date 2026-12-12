@@ -49,8 +49,10 @@ internal sealed class PrivateUploadMiddleware(RequestDelegate next, IClientStats
     {
         context.Response.StatusCode = StatusCodes.Status404NotFound;
         // These requests stop before ClientStatsMiddleware. Keep the private path and query out of the buffer.
-        tracker.RecordError(ClientStatsMiddleware.BuildEntry(context, StatusCodes.Status404NotFound)
-            with { Url = "/uploads/[private]" });
+        tracker.RecordError(ClientStatsMiddleware.BuildEntry(context, StatusCodes.Status404NotFound) with
+        {
+            Url = "/uploads/[private]"
+        });
     }
 
     private static PathString NormalizePath(PathString path)
