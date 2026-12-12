@@ -82,7 +82,7 @@ Reached from the Roles item of the Users admin sidebar group and the System Role
 | `GET /Auth/Admin/Roles/Permissions?role={name}` | One role's checklist of every declared permission (key, title, blurb, "System-wide" or the owner kinds it applies to); 404 for Admin, Board or an unknown role |
 | `POST /Auth/Admin/Roles/Permissions` | Saves the ticked keys as exactly the keys the role carries, then back to the checklist; 404 for a role that carries none |
 
-Reached from the "Role permissions" button on `/Auth/Admin/Roles`, shown to Admin only.
+Reached from the "Role permissions" item beside Roles in the Users admin group, shown to Admin only.
 
 ### Adding a sign-in provider
 

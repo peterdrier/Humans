@@ -2,92 +2,76 @@
 @model SystemRolePermissionsViewModel
 @* Admin-only page: English per memory/code/localization-admin-exempt.md. *@
 @{
-    ViewData["Title"] = "System role permissions";
     var selected = Model.Roles.FirstOrDefault(r => string.Equals(r.Name, Model.SelectedRole, StringComparison.Ordinal));
+    var titles = Model.Permissions.ToDictionary(p => p.Key, p => p.Title, StringComparer.Ordinal);
+    ViewData["Title"] = selected is null ? "Role permissions" : $"{selected.Title} permissions";
 }
-
-<page-header title="System role permissions">
-    <a asp-controller="SystemRoles" asp-action="Roles" class="btn btn-outline-secondary btn-sm">System roles</a>
-</page-header>
-
-<p class="text-muted">
-    Everyone holding a system role holds the permissions it carries, on every team or work group they apply to.
-    A system-wide permission is held only this way, by Admin, or by the roles it names in code.
-    Admin and Board are set in code and are not listed.
-</p>
 
 @if (selected is null)
 {
+    <page-header title="Role permissions" />
+
+    <p class="text-muted">Everyone holding a role holds the permissions ticked for it. Admin and Board are fixed and not listed.</p>
+
+    Func<RoleDefinition, IHtmlContent> roleCell =
+        @<text><a asp-action="Index" asp-route-role="@item.Name">@item.Title</a></text>;
     Func<RoleDefinition, IHtmlContent> keysCell =
         @<text>
             @if (Model.KeysByRole.TryGetValue(item.Name, out var keys) && keys.Count > 0)
             {
-                <div class="d-flex flex-wrap gap-1">
-                    @foreach (var key in keys.Order(StringComparer.Ordinal))
-                    {
-                        <code>@key</code>
-                    }
-                </div>
+                @string.Join(", ", keys.Select(k => titles.GetValueOrDefault(k, k)).Order(StringComparer.OrdinalIgnoreCase))
             }
             else
             {
                 <span class="text-muted">None</span>
             }
         </text>;
-    Func<RoleDefinition, IHtmlContent> editCell =
-        @<text><a asp-action="Index" asp-route-role="@item.Name" class="btn btn-sm btn-outline-primary">Edit</a></text>;
     var rolesTable = TableModel.For(Model.Roles)
-        .Column("Role", r => r.Title)
-        .Template("Permissions carried", keysCell, c => c.NoSort())
-        .Template("", editCell, c => c.NoSort().End())
+        .Template("Role", roleCell)
+        .Template("Permissions", keysCell, c => c.NoSort())
         .Empty("No system roles can carry permissions.")
         .Build();
 
-    <div class="card">
-        <div class="card-body p-0">
-            <partial name="_Table" model="rolesTable" />
-        </div>
-    </div>
+    <partial name="_Table" model="rolesTable" />
 }
 else
 {
-    <div class="card">
-        <div class="card-header">
-            <h2 class="h5 mb-0">@selected.Title</h2>
-        </div>
-        <div class="card-body">
+    <page-header title="@($"{selected.Title} permissions")" />
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card"><div class="card-body">
             <form asp-action="Save" method="post">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="role" value="@selected.Name" />
 
-                @if (Model.Permissions.Count == 0)
-                {
-                    <p class="text-muted">No section declares a permission.</p>
-                }
+                <fieldset class="mb-3">
+                    <legend class="visually-hidden">Permissions</legend>
 
-                @foreach (var permission in Model.Permissions)
-                {
-                    var id = $"key-{permission.Key.Replace('.', '-')}";
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" name="keys" value="@permission.Key" id="@id"
-                               checked="@Model.Carries(selected.Name, permission.Key)" />
-                        <label class="form-check-label" for="@id">
-                            <code>@permission.Key</code>
-                            <span class="ms-1 fw-semibold">@permission.Title</span>
-                            <span class="badge bg-secondary ms-1">@permission.AppliesTo</span>
-                            @if (!string.IsNullOrWhiteSpace(permission.Blurb))
-                            {
+                    @if (Model.Permissions.Count == 0)
+                    {
+                        <p class="text-muted">No section declares a permission.</p>
+                    }
+
+                    @foreach (var permission in Model.Permissions)
+                    {
+                        var id = $"key-{permission.Key.Replace('.', '-')}";
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="keys" value="@permission.Key" id="@id"
+                                   checked="@Model.Carries(selected.Name, permission.Key)" />
+                            <label class="form-check-label" for="@id">
+                                <span class="fw-semibold">@permission.Title</span>
                                 <span class="d-block small text-muted">@permission.Blurb</span>
-                            }
-                        </label>
-                    </div>
-                }
+                                <span class="d-block small text-muted">@permission.Key · @permission.AppliesTo</span>
+                            </label>
+                        </div>
+                    }
+                </fieldset>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">Save</button>
-                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
-                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a asp-action="Index" class="ms-2">Cancel</a>
             </form>
+            </div></div>
         </div>
     </div>
 }

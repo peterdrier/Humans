@@ -4,6 +4,7 @@ using Humans.Auth.Data;
 using Humans.Auth.Services;
 using Humans.Auth.Services.Demo;
 using Humans.Auth.ViewComponents;
+using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Demo;
 using Humans.Base.Extensions;
@@ -111,7 +112,8 @@ public sealed class Section :
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         new("Users", [
-            AdminLink<SystemRolesController>("Roles", nameof(SystemRolesController.Roles), "fa-solid fa-id-badge", UsersPolicies.Read, weight: 10)
+            AdminLink<SystemRolesController>("Roles", nameof(SystemRolesController.Roles), "fa-solid fa-id-badge", UsersPolicies.Read, weight: 10),
+            AdminLink<SystemRolePermissionsController>("Role permissions", nameof(SystemRolePermissionsController.Index), "fa-solid fa-key", PolicyNames.AdminOnly, weight: 11)
         ])
     ];
 

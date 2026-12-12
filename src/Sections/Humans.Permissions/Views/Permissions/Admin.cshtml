@@ -25,8 +25,8 @@
 
     var catalogTable = TableModel.For(Model.Catalog)
         .Template("Permission", permissionCell)
-        .Template("Applies to", scopeRulesCell)
-        .Column("Admin roles", p => string.Join(", ", p.AdminRoles))
+        .Template("Applies to", scopeRulesCell, c => c.Css("text-nowrap"))
+        .Column("System roles", p => string.Join(", ", p.AdminRoles))
         .Column("Global holders", p => p.GlobalHolderCount, c => c.End())
         .Column("Scoped holders", p => p.ScopedHolderCount, c => c.End())
         .Empty("No permissions declared.")

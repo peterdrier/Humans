@@ -50,7 +50,7 @@ internal sealed class SystemRolePermissionsController(
                 var localizer = localizers.Create(p.Resource);
                 return new PermissionChoice(
                     p.Key, localizer[p.Title].Value, localizer[p.Blurb].Value,
-                    p.OwnerKinds.Count == 0 ? "System-wide" : $"Every {string.Join(", ", p.OwnerKinds)}");
+                    p.OwnerKinds.Count == 0 ? "System-wide" : string.Join(", ", p.OwnerKinds));
             })
             .ToList();
 
@@ -64,7 +64,7 @@ internal sealed class SystemRolePermissionsController(
         if (!await systemRoles.SetRolePermissionsAsync(role, keys))
             return NotFound();
 
-        SetSuccess($"Saved the permissions {catalog.Title(role)} carries.");
+        SetSuccess($"Saved {catalog.Title(role)}'s permissions.");
         return RedirectToAction(nameof(Index), new { role });
     }
 }

@@ -3,9 +3,6 @@
 
 <page-header title="@(Localizer["Auth_Roles_Title"].Value)">
     <span class="text-muted">@SharedLocalizer["Admin_TotalCount", Model.TotalCount]</span>
-    @* Admin-only link: English per memory/code/localization-admin-exempt.md. *@
-    <a asp-controller="SystemRolePermissions" asp-action="Index" class="btn btn-outline-secondary btn-sm ms-2"
-       authorize-policy="@Humans.Base.Authorization.PolicyNames.AdminOnly">Role permissions</a>
 </page-header>
 
 <div class="card mb-4">
