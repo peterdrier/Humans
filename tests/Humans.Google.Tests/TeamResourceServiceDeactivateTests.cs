@@ -333,6 +333,22 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         return id;
     }
 
+    [HumansTheory]
+    [InlineData("  abcdefghijklmno  ", true)]
+    [InlineData("https://drive.google.com/open?id=abcdefghijklmno", true)]
+    [InlineData("https://docs.google.com/spreadsheets/d/abcdefghijklmno/edit", false)]
+    public async Task LookUpDriveLinkAsync_PastedLink_UsesExpectedItemType(string url, bool folder)
+    {
+        const string id = "abcdefghijklmno";
+        _googleClient.GetDriveItemAsync(id, folder, Arg.Any<CancellationToken>())
+            .Returns(new DriveLookupResult(new DriveItem(id, "Board", url, folder, "Shared/Board"), null));
+
+        var result = await _service.LookUpDriveLinkAsync(url);
+
+        result.Item.Should().Be(new DriveLinkItem(id,
+            folder ? GoogleResourceType.DriveFolder : GoogleResourceType.DriveFile, "Shared/Board", url));
+    }
+
     [HumansFact]
     public async Task LookUpDriveLink_Folder_StoresNothing()
     {
