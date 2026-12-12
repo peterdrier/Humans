@@ -188,12 +188,15 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 - **Wording check.** One `ILLMsService` call (caller `Surveys`, default model, structured JSON) reads the draft in its
   default language with audience facts computed in code (`SurveyAudience.DescribeAsync`): recipient and team counts,
   who reads named answers as a count (for a work group's survey, its coordinators rather than the author), how many recipients the author or those readers coordinate (a coordinator
-  coordinates their team and, for a department, its sub-teams), and recipient languages. No names or user ids are
-  sent. It returns, per question, what a respondent will hear, findings from a fixed list of twelve, an optional
+  coordinates their team and, for a department, its sub-teams), and recipient languages. The generated audience facts contain counts and categories without names or user IDs.
+  The model also receives the author’s text, including the introduction, invitation and questions. That text can include names.
+  The check returns, per question, what a respondent will hear, findings from a fixed list of twelve, an optional
   off-purpose note and an optional whole-question rewrite; also findings and rewrites for the title and introduction.
   It is advice only: it never blocks submitting, opening or approving, and a failure (out of credit, call failed,
   declined, cut off, unreadable answer) is shown plainly. Unknown finding codes and numbers that are not questions are
-  dropped; a rewrite is shown only when the survey would save with it, by the same validation every save runs, and is
+  dropped. The first entry for a question number wins. Information blocks keep their positions but need no reading.
+  A blank or missing reading counts as unanswered. Show the coverage warning instead of a clean result in that case,
+  retain any findings and let the author continue. A rewrite is shown only when the survey would save with it, by the same validation every save runs, and is
   checked again when accepted. Accepting saves through `UpdateAsync`: the field keeps its default-language text only
   (other languages are cleared), an option whose label is unchanged keeps its stable value, and grid, ranked and image
   settings are dropped since a rewrite is only a choice, text or rating question.

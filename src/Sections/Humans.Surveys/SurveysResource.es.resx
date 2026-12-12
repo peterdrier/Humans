@@ -435,11 +435,12 @@
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Responder</value></data>
   <data name="Surveys_Check_Title" xml:space="preserve"><value>Revisión de redacción</value></data>
   <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Encuesta sin título</value></data>
-  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Esta revisión usa un modelo de IA (Anthropic) para buscar sesgos y redacciones que la gente puede entender de forma distinta. Es solo un consejo. Las preguntas no deben pedir datos personales.</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Esta revisión usa un modelo de IA (Anthropic) para buscar sesgos y redacciones que la gente puede entender de forma distinta. Es solo un consejo. Las preguntas no deben pedir datos personales. El modelo recibe recuentos y categorías del público y el texto de tu borrador, incluido lo que escribas en la invitación y las preguntas.</value></data>
   <data name="Surveys_Check_Loading" xml:space="preserve"><value>Revisando la redacción…</value></data>
   <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>No se pudo cargar la revisión de redacción. Puedes continuar igualmente.</value></data>
   <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Volver a editar</value></data>
   <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>No se encontraron problemas en la redacción.</value></data>
+  <data name="Surveys_Check_Partial" xml:space="preserve"><value>Se han recibido recomendaciones para {0} de {1} preguntas. Revisa las que quedan. Puedes continuar.</value></data>
   <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>La revisión no dijo nada sobre esta pregunta.</value></data>
   <data name="Surveys_Check_Hears" xml:space="preserve"><value>Lo que entenderá quien responda</value></data>
   <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Fuera del propósito de la encuesta</value></data>

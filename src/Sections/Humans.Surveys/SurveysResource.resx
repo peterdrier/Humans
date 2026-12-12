@@ -416,11 +416,12 @@
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Answer</value></data>
   <data name="Surveys_Check_Title" xml:space="preserve"><value>Wording check</value></data>
   <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Untitled survey</value></data>
-  <data name="Surveys_Check_Notice" xml:space="preserve"><value>This check uses an AI model (Anthropic) to look for bias and for wording people may read differently. It is advice only. Questions should not ask for personal data.</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>This check uses an AI model (Anthropic) to look for bias and for wording people may read differently. It is advice only. Questions should not ask for personal data. The model receives audience counts and categories plus your draft text, including anything you type in the invitation and questions.</value></data>
   <data name="Surveys_Check_Loading" xml:space="preserve"><value>Checking the wording…</value></data>
   <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>The wording check could not be loaded. You can still go ahead.</value></data>
   <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Back to editing</value></data>
   <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>No problems found in the wording.</value></data>
+  <data name="Surveys_Check_Partial" xml:space="preserve"><value>Advice returned for {0} of {1} questions. Review the unanswered questions yourself. You can still continue.</value></data>
   <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>The check said nothing about this question.</value></data>
   <data name="Surveys_Check_Hears" xml:space="preserve"><value>What a respondent will hear</value></data>
   <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Outside the survey's purpose</value></data>
