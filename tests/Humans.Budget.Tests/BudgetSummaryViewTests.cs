@@ -161,6 +161,34 @@ public class BudgetSummaryViewTests
         member.Should().Contain(vat);
         admin.Should().Contain(HtmlEncoder.Default.Encode("VAT Projections"));
         admin.Should().Contain(vat);
+        var document = await new HtmlParser().ParseDocumentAsync(member);
+        var vatTable = document.QuerySelector("table.table-cards")!;
+        vatTable.Should().NotBeNull();
+        vatTable.QuerySelector("td[data-phone=primary]")!.TextContent.Should().Contain("Line");
+        vatTable.QuerySelector("td[data-phone=key] .badge")!.TextContent.Should().Contain("21%");
+    }
+
+    [HumansFact]
+    public async Task Index_PhoneCards_KeepCategoryActions()
+    {
+        using var culture = new CultureScope("en");
+        var yearId = Guid.NewGuid();
+        var teamId = Guid.NewGuid();
+        var category = new BudgetCategoryDetail(Guid.NewGuid(), "Infrastructure", 123456.78m,
+            ExpenditureType.CapEx, teamId, 0, []);
+        var group = new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, false, true, false, null, [category]);
+        var html = await RenderAsync("Index", new DepartmentBudgetViewModel
+        {
+            Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
+            EditableTeamIds = [teamId],
+        });
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+        var table = document.QuerySelector("table")!;
+
+        table.ClassList.Contains("table-cards").Should().BeTrue();
+        table.QuerySelector("td[data-phone=primary]")!.TextContent.Should().Contain(category.Name);
+        table.QuerySelector("td[data-phone=key] .badge")!.TextContent.Should().Contain("Capital expenditure");
+        table.QuerySelector("td[data-phone=action] a")!.TextContent.Should().Contain("Manage");
     }
 
     [HumansFact]

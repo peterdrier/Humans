@@ -26,11 +26,11 @@
                     <span class="badge bg-success">@(Model.Localize ? Localizer["Budget_VatCredit"].Value : "VAT Credit")</span>
                 }</text>;
             var vatTable = TableModel.For(Model.Projections)
-                .Template(Model.Localize ? Localizer["Budget_Source"].Value : "Source", sourceCell, sortBy: v => v.SourceDescription)
-                .Template(Model.Localize ? Localizer["Budget_VatAmount"].Value : "VAT Amount", amountCell, c => c.End(), sortBy: v => v.IsExpense ? -v.VatAmount : v.VatAmount)
-                .Template(Model.Localize ? Localizer["Budget_Rate"].Value : "Rate", rateCell, sortBy: v => v.VatRate)
-                .Template(Model.Localize ? Localizer["Budget_Direction"].Value : "Direction", directionCell, sortBy: v => v.IsExpense ? 1 : 0)
-                .Template(Model.Localize ? Localizer["Budget_SettlementDate"].Value : "Settlement Date", v => new HtmlContentBuilder().Append(v.SettlementDate.ToDate()), sortBy: v => v.SettlementDate)
+                .Template(Model.Localize ? Localizer["Budget_Source"].Value : "Source", sourceCell, c => c.Phone(PhonePriority.Primary), sortBy: v => v.SourceDescription)
+                .Template(Model.Localize ? Localizer["Budget_VatAmount"].Value : "VAT Amount", amountCell, c => c.End().Phone(PhonePriority.Key), sortBy: v => v.IsExpense ? -v.VatAmount : v.VatAmount)
+                .Template(Model.Localize ? Localizer["Budget_Rate"].Value : "Rate", rateCell, c => c.Phone(PhonePriority.Key), sortBy: v => v.VatRate)
+                .Template(Model.Localize ? Localizer["Budget_Direction"].Value : "Direction", directionCell, c => c.Phone(PhonePriority.Key), sortBy: v => v.IsExpense ? 1 : 0)
+                .Template(Model.Localize ? Localizer["Budget_SettlementDate"].Value : "Settlement Date", v => new HtmlContentBuilder().Append(v.SettlementDate.ToDate()), c => c.Phone(PhonePriority.Key), sortBy: v => v.SettlementDate)
                 .RowCss(_ => "fst-italic text-muted")
                 .Build();
         }
