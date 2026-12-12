@@ -1,7 +1,9 @@
 using AwesomeAssertions;
+using Humans.Base.Authorization;
 using Humans.Base.Demo;
 using Humans.Development.Data;
 using Humans.Development.Domain;
+using Humans.Development.Jobs;
 using Humans.Development.Services.Demo;
 using Humans.Integration.Tests.Infrastructure;
 using Humans.Shifts.Contracts;
@@ -61,6 +63,8 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
     private async Task<IReadOnlyList<string>> RunAsync(bool reset, Guid actorId)
     {
         using var scope = _demoHost.Services.CreateScope();
+        // As Cron runs DemoWorldJob in production: a system caller, never the admin who clicked.
+        using var caller = scope.ServiceProvider.GetRequiredService<ISystemCallerScope>().Enter(nameof(DemoWorldJob));
         return await scope.ServiceProvider.GetRequiredService<DemoWorldRunner>().RunAsync(reset, actorId, CancellationToken.None);
     }
 

@@ -138,7 +138,7 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
 
         html.Should().Contain("name=\"Intro[en]\"");
         html.Should().Contain("name=\"InvitationEmailMessage[en]\"");
-        html.Should().Contain("easymde@2.21.0");
+        html.Should().Contain("/lib/easymde/2.21.0/easymde.min.js");
         html.Should().Contain("new EasyMDE");
         html.Should().Contain("data-humans-markdown-editor=\"true\"");
         html.Should().Contain("window.HumansMarkdownEditor");

@@ -417,12 +417,26 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
     }
 
     /// <summary>Seeds a user and signs them in as the caller: Calendar reads who acts itself.</summary>
-    private static async Task<Guid> SeedCallerAsync(IServiceScope scope, string email)
+    /// <remarks>
+    /// Not async: the accessor holds the request in an AsyncLocal, and a value set inside an async method is gone once
+    /// it returns. Set here, before the first await, it stays with the calling test.
+    /// </remarks>
+    private static Task<Guid> SeedCallerAsync(IServiceScope scope, string email)
+    {
+        var userId = Guid.NewGuid();
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+        };
+        return SeedUserAsync(scope, userId, email);
+    }
+
+    private static async Task<Guid> SeedUserAsync(IServiceScope scope, Guid userId, string email)
     {
         var um = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
         var user = new User
         {
-            Id = Guid.NewGuid(),
+            Id = userId,
             DisplayName = "Test Human",
             Email = email,
             UserName = email,
@@ -432,10 +446,6 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
         if (!result.Succeeded)
             throw new InvalidOperationException("Failed to seed user: " +
                 string.Join("; ", result.Errors.Select(e => e.Description)));
-        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
-        {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], "test")),
-        };
         return user.Id;
     }
 }
