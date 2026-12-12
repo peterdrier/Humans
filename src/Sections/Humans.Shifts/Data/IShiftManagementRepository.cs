@@ -50,6 +50,9 @@ internal interface IShiftManagementRepository : IRepository
 
     Task AddShiftsAsync(IEnumerable<Shift> shifts, CancellationToken ct = default);
 
+    /// <summary>One save for new rotas, each with its <see cref="Rota.Shifts"/> and tags by id; unknown tag ids are ignored.</summary>
+    Task AddRotasAsync(IReadOnlyList<(Rota Rota, IReadOnlyList<Guid> TagIds)> rotas, CancellationToken ct = default);
+
     Task<Shift?> GetShiftAsync(Guid shiftId, ShiftReadShape shape, CancellationToken ct = default);
 
     /// <summary>One save, with every signup. The service checks for confirmed signups first.</summary>
