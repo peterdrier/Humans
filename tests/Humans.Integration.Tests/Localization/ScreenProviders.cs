@@ -76,9 +76,19 @@ internal static class ScreenProviders
             var payments = Substitute.For<IStripeMirrorClient>();
             var fee = new StripeBalanceTransaction
             {
-                Id = StripeTransaction, AccountId = Account, Type = "charge", ReportingCategory = "charge",
-                Currency = "EUR", Amount = 500L, Fee = 10L, Net = 490L, Status = "available",
-                Created = now, AvailableOn = now, Description = "Screen transaction", Raw = "{}"
+                Id = StripeTransaction,
+                AccountId = Account,
+                Type = "charge",
+                ReportingCategory = "charge",
+                Currency = "EUR",
+                Amount = 500L,
+                Fee = 10L,
+                Net = 490L,
+                Status = "available",
+                Created = now,
+                AvailableOn = now,
+                Description = "Screen transaction",
+                Raw = "{}"
             };
             payments.FetchAsync(Arg.Is<StripeMirrorAccount>(a => string.Equals(a.Id, Account, StringComparison.Ordinal)), Arg.Any<CancellationToken>())
                 .Returns(new StripeAccountFetch([fee], [], []));
@@ -98,9 +108,17 @@ internal static class ScreenProviders
         var then = sp.GetRequiredService<IClock>().GetCurrentInstant() - Duration.FromDays(365);
         var previous = new TicketOrder
         {
-            Id = Guid.NewGuid(), VendorOrderId = "old-order", VendorEventId = "past-screen-event",
-            BuyerName = "Dev Volunteer", BuyerEmail = "dev-volunteer@localhost", MatchedUserId = fixture.People["volunteer"],
-            PaymentStatus = TicketPaymentStatus.Paid, Currency = "EUR", TotalAmount = 100m, PurchasedAt = then, SyncedAt = then
+            Id = Guid.NewGuid(),
+            VendorOrderId = "old-order",
+            VendorEventId = "past-screen-event",
+            BuyerName = "Dev Volunteer",
+            BuyerEmail = "dev-volunteer@localhost",
+            MatchedUserId = fixture.People["volunteer"],
+            PaymentStatus = TicketPaymentStatus.Paid,
+            Currency = "EUR",
+            TotalAmount = 100m,
+            PurchasedAt = then,
+            SyncedAt = then
         };
         await archive.UpsertOrdersAsync([previous]);
         await archive.UpsertAttendeesAsync([new TicketAttendee

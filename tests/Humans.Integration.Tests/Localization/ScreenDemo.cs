@@ -55,7 +55,11 @@ public sealed class ScreenDemo : IAsyncDisposable
         var catalog = SweepRouteCatalog.Build(_factory.Services, new ScreenExamples(fixture, samples));
         var routes = catalog.Crawlable.Select(r => new
         {
-            r.Url, r.Template, r.Actor, Action = $"{r.Controller}/{r.Action}", Audience = r.Audience.ToString()
+            r.Url,
+            r.Template,
+            r.Actor,
+            Action = $"{r.Controller}/{r.Action}",
+            Audience = r.Audience.ToString()
         });
         var manifest = new { url, cultures = CultureCatalog.SupportedCultureCodes, fixture, routes };
         await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write);

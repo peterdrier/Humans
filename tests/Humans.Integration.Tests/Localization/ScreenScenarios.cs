@@ -101,9 +101,15 @@ internal sealed record ScreenScenarios(
         {
             var item = new Event
             {
-                Id = Guid.NewGuid(), CategoryId = category.Id, SubmitterUserId = submitter, CampId = campId,
-                GuideSharedVenueId = campId is null ? venue.Id : null, Title = title, Description = "Synthetic gathering",
-                StartAt = now + Duration.FromDays(91), DurationMinutes = 60,
+                Id = Guid.NewGuid(),
+                CategoryId = category.Id,
+                SubmitterUserId = submitter,
+                CampId = campId,
+                GuideSharedVenueId = campId is null ? venue.Id : null,
+                Title = title,
+                Description = "Synthetic gathering",
+                StartAt = now + Duration.FromDays(91),
+                DurationMinutes = 60,
             };
             var result = await guide.SubmitEventAsync(item);
             if (result.ErrorKey is { } error)
