@@ -23,24 +23,22 @@ public sealed class MetersService(ILogger<MetersService> logger) : IMeters, IDis
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(metadata);
 
-        var registration = _registrations.GetOrAdd(name, n =>
+        // Publishing a gauge can synchronously notify a listener that declares it again.
+        var candidate = new Registration(metadata);
+        var registration = _registrations.GetOrAdd(name, candidate);
+        if (ReferenceEquals(registration, candidate))
         {
-            var reg = new Registration(metadata);
-
             _otelMeter.CreateObservableGauge(
-                n,
-                observeValue: () => reg.Current,
+                name,
+                observeValue: () => registration.Current,
                 unit: metadata.Unit,
                 description: metadata.Description);
 
             logger.LogDebug(
                 "Registered gauge {GaugeName} (unit={Unit}, description={Description})",
-                n, metadata.Unit, metadata.Description);
-
-            return reg;
-        });
-
-        if (registration.Metadata != metadata)
+                name, metadata.Unit, metadata.Description);
+        }
+        else if (registration.Metadata != metadata)
         {
             logger.LogWarning(
                 "Gauge {GaugeName} re-declared with different metadata; keeping original. " +

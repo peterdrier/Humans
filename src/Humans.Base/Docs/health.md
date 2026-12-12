@@ -33,6 +33,7 @@ Keep contracts below their consumers. Share mechanisms where callers must agree 
 - A verified primary address wins. Each getter breaks ties in its own list order and falls back to Identity if no verified row supplies an address. See `User.cs#Email` and `UserInfo.cs#Email`.
 - An interrupted warmup discards partial rows. A failed replacement evicts its key. A confirmed deletion can keep a complete cache warm. See `TrackedCache.cs#EnsureWarmedAsync`, `TrackedCache.cs#ReplaceAsync` and `TrackedCache.cs#DeleteKey`.
 - Sanitize after composing authored HTML. Inputs survive only as disabled checkboxes. See `SanitizedMarkdownRenderer.cs#Render`.
+- Later queries leave published statistics unchanged. Declaring a gauge again keeps the original instrument and metadata. See `QueryStatistics.cs#GetSnapshot` and `MetersService.cs#Declare`.
 - Runtime and design time derive the history table from the context name. Recording a baseline without running it requires empty history and an existing sentinel table. See `SectionMigrationsHistory.cs#TableFor` and `SectionMigrationRunner.cs#MigrateAsync`.
 
 ## Reserved seams
