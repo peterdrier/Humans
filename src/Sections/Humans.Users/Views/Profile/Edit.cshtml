@@ -136,14 +136,6 @@
                         @Localizer["Users_ProfileEdit_ContactInfoHelp"]
                     </p>
 
-                    @if (Model.EditableContactFields.Count > 0)
-                    {
-                        <div class="row g-2 mb-1 text-muted small d-none d-md-flex">
-                            <div class="col-md-2">@Localizer["Users_ProfileEdit_ContactType"]</div>
-                            <div class="col-md-3">@Localizer["Users_ProfileEdit_ContactValue"]</div>
-                            <div class="col-md-3">@Localizer["Users_ProfileEdit_ContactVisibility"]</div>
-                        </div>
-                    }
                     @foreach (var legacy in Model.ContactFields)
                     {
                         <div class="card mb-2">
@@ -171,6 +163,7 @@
                                             @{
                                                 var fieldType = Model.EditableContactFields[i].FieldType;
                                             }
+                                            <label for="EditableContactFields_@(i)__FieldType" class="form-label small">@Localizer["Users_ProfileEdit_ContactType"]</label>
                                             <select name="EditableContactFields[@i].FieldType" id="EditableContactFields_@(i)__FieldType" class="form-select form-select-sm field-type-select">
                                                 <option value="Phone" selected="@(fieldType == ContactFieldType.Phone ? "selected" : null)">@Localizer.EnumDisplay(ContactFieldType.Phone)</option>
                                                 <option value="Signal" selected="@(fieldType == ContactFieldType.Signal ? "selected" : null)">@Localizer.EnumDisplay(ContactFieldType.Signal)</option>
@@ -183,10 +176,12 @@
                                         </div>
 
                                         <div class="col-md-2 custom-label-col" style="display: @(Model.EditableContactFields[i].FieldType == ContactFieldType.Other ? "block" : "none");">
+                                            <label for="EditableContactFields_@(i)__CustomLabel" class="form-label small">@Localizer["Users_ProfileEdit_CustomLabel"]</label>
                                             <input type="text" name="EditableContactFields[@i].CustomLabel" id="EditableContactFields_@(i)__CustomLabel" value="@Model.EditableContactFields[i].CustomLabel" class="form-control form-control-sm custom-label-input" placeholder="@Localizer["Users_ProfileEdit_CustomLabelPlaceholder"].Value" />
                                         </div>
 
                                         <div class="col-md-3">
+                                            <label for="EditableContactFields_@(i)__Value" class="form-label small">@Localizer["Users_ProfileEdit_ContactValue"]</label>
                                             <input type="text" name="EditableContactFields[@i].Value" id="EditableContactFields_@(i)__Value" value="@Model.EditableContactFields[i].Value" class="form-control form-control-sm contact-value-input" required placeholder="@Localizer["Users_ProfileEdit_ContactValuePlaceholder"].Value" />
                                             @{
                                                 var fieldKey = $"EditableContactFields[{i}].Value";
@@ -202,10 +197,11 @@
                                             }
                                         </div>
 
-                                        <div class="col-md-3">
+                                        <div class="col-md">
                                             @{
                                                 var visibility = Model.EditableContactFields[i].Visibility;
                                             }
+                                            <label for="EditableContactFields_@(i)__Visibility" class="form-label small">@Localizer["Users_ProfileEdit_ContactVisibility"]</label>
                                             <select name="EditableContactFields[@i].Visibility" id="EditableContactFields_@(i)__Visibility" class="form-select form-select-sm">
                                                 <option value="AllActiveProfiles" selected="@(visibility == ContactFieldVisibility.AllActiveProfiles ? "selected" : null)">@Localizer.EnumDisplay(ContactFieldVisibility.AllActiveProfiles)</option>
                                                 <option value="MyTeams" selected="@(visibility == ContactFieldVisibility.MyTeams ? "selected" : null)">@Localizer.EnumDisplay(ContactFieldVisibility.MyTeams)</option>
@@ -558,6 +554,7 @@
                                 <input type="hidden" name="EditableContactFields[${index}].DisplayOrder" value="${index}" class="display-order" />
 
                                 <div class="col-md-2">
+                                    <label for="EditableContactFields_${index}__FieldType" class="form-label small">@Localizer["Users_ProfileEdit_ContactType"]</label>
                                     <select name="EditableContactFields[${index}].FieldType" id="EditableContactFields_${index}__FieldType" class="form-select form-select-sm field-type-select">
                                         <option value="Phone">${_cfLabels.phone}</option>
                                         <option value="Signal">${_cfLabels.signal}</option>
@@ -570,15 +567,18 @@
                                 </div>
 
                                 <div class="col-md-2 custom-label-col" style="display: none;">
+                                    <label for="EditableContactFields_${index}__CustomLabel" class="form-label small">@Localizer["Users_ProfileEdit_CustomLabel"]</label>
                                     <input type="text" name="EditableContactFields[${index}].CustomLabel" id="EditableContactFields_${index}__CustomLabel" class="form-control form-control-sm custom-label-input" placeholder="${_cfLabels.customLabelPlaceholder}" />
                                 </div>
 
                                 <div class="col-md-3">
+                                    <label for="EditableContactFields_${index}__Value" class="form-label small">@Localizer["Users_ProfileEdit_ContactValue"]</label>
                                     <input type="text" name="EditableContactFields[${index}].Value" id="EditableContactFields_${index}__Value" class="form-control form-control-sm contact-value-input" placeholder="${_cfLabels.contactValuePlaceholder}" />
                                     <span class="text-danger small field-validation-error" data-valmsg-for="EditableContactFields[${index}].Value"></span>
                                 </div>
 
-                                <div class="col-md-3">
+                                <div class="col-md">
+                                    <label for="EditableContactFields_${index}__Visibility" class="form-label small">@Localizer["Users_ProfileEdit_ContactVisibility"]</label>
                                     <select name="EditableContactFields[${index}].Visibility" id="EditableContactFields_${index}__Visibility" class="form-select form-select-sm" required>
                                         <option value="" selected disabled>${_cfLabels.chooseVisibility}</option>
                                         <option value="AllActiveProfiles">${_cfLabels.visAllActive}</option>
@@ -651,6 +651,9 @@
                     });
                     row.querySelectorAll('[id]').forEach(el => {
                         el.id = el.id.replace(/_\d+__/, `_${idx}__`);
+                    });
+                    row.querySelectorAll('label[for]').forEach(label => {
+                        label.htmlFor = label.htmlFor.replace(/_\d+__/, `_${idx}__`);
                     });
                     const displayOrder = row.querySelector('.display-order');
                     if (displayOrder) displayOrder.value = idx;

@@ -35,6 +35,23 @@ test.describe('Profile (02-profiles)', () => {
     await expect(page.getByRole('button', { name: 'Save Changes' })).toBeVisible();
   });
 
+  test('contact labels follow their fields when rows are renumbered', async ({ page }) => {
+    await loginAs(page, 'volunteer');
+    await page.goto('/Profile/Me/Edit');
+    const rows = page.locator('.contact-field-row');
+    const add = page.locator('#addContactField');
+    await add.click();
+    await add.click();
+    const last = rows.last();
+    await last.getByLabel('Type', { exact: true }).selectOption('Other');
+    await rows.first().getByRole('button', { name: 'Remove' }).click();
+
+    await expect(last.getByLabel('Type', { exact: true })).toHaveValue('Other');
+    await expect(last.getByLabel('Custom label')).toBeVisible();
+    await expect(last.getByLabel('Value', { exact: true })).toBeEditable();
+    await expect(last.getByLabel('Visibility', { exact: true })).toBeVisible();
+  });
+
   test('GDPR: privacy page loads with data export and deletion options', async ({ page }) => {
     await loginAs(page, 'volunteer');
     await page.goto('/Consent/MyData');
