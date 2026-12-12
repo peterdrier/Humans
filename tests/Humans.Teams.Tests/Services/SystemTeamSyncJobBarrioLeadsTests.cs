@@ -36,7 +36,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
     private readonly IAuditLogService _auditLogService = Substitute.For<IAuditLogService>();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly TeamsEmails _emailMessages = TestTeamsEmails.Create();
-    private Humans.Roles.Contracts.IRoleService _roles = Infrastructure.TestRoles.With();
+    private Roles.Contracts.IRoleService _roles = TestRoles.With();
 
     private SystemTeamSyncJob CreateJob(IConsentService? consentService = null, ITeamResourceService? resources = null)
     {
@@ -133,16 +133,13 @@ public class SystemTeamSyncJobBarrioLeadsTests
         System.Globalization.CultureInfo.CurrentUICulture.Name.Should().Be("fr");
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task SyncBarrioLeadsTeam_Tombstone_SkipsWelcome(bool legacy)
+    [HumansFact]
+    public async Task SyncBarrioLeadsTeam_Tombstone_SkipsWelcome()
     {
         var erasedId = Guid.NewGuid();
         var liveId = Guid.NewGuid();
-        var erased = UserInfo.Create(new User { Id = erasedId, Email = legacy ? "erased@deleted.local" : "erased@example.org" },
+        var erased = UserInfo.Create(new User { Id = erasedId, Email = "erased@example.org", State = UserState.Deleted },
             [new UserEmail { UserId = erasedId, Email = "erased@example.org", IsVerified = true, IsPrimary = true }], [], null);
-        if (!legacy) erased = erased with { State = UserState.Deleted };
         var live = UserInfo.Create(new User { Id = liveId, BurnerName = "Live", PreferredLanguage = "es" },
             [new UserEmail { UserId = liveId, Email = "live@example.org", IsVerified = true, IsPrimary = true }], [], null);
         var team = new TeamInfo(Guid.NewGuid(), "Barrio Leads", null, "barrio-leads",
@@ -165,6 +162,24 @@ public class SystemTeamSyncJobBarrioLeadsTests
         foreach (var id in new[] { erasedId, liveId })
             await _auditLogService.Received(1).LogAsync(TeamsAuditActions.TeamMemberAdded, "Team", team.Id,
                 Arg.Any<string>(), nameof(SystemTeamSyncJob), id, nameof(User));
+    }
+
+    [HumansFact]
+    public async Task SyncBarrioLeadsTeam_MemberAdded_AuditTextOmitsName()
+    {
+        var userId = Guid.NewGuid();
+        var lead = UserInfo.Create(new User { Id = userId, BurnerName = "Sparkle Pony" },
+            [new UserEmail { UserId = userId, Email = "sparkle@example.org", IsVerified = true, IsPrimary = true }], [], null);
+        var team = StubBarrioLeadsTeam();
+        _campRepository.GetActiveLeadUserIdsAsync(Arg.Any<CancellationToken>()).Returns(new[] { userId });
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo> { [userId] = lead });
+
+        await CreateJob().SyncBarrioLeadsTeamAsync();
+
+        await _auditLogService.Received(1).LogAsync(TeamsAuditActions.TeamMemberAdded, "Team", team.Id,
+            Arg.Is<string>(s => !s.Contains("Sparkle Pony", StringComparison.Ordinal)),
+            nameof(SystemTeamSyncJob), userId, nameof(User));
     }
 
     private SystemTeamMembershipSnapshot StubBarrioLeadsTeam(IEnumerable<TeamMember>? activeMembers = null)
@@ -295,9 +310,9 @@ public class SystemTeamSyncJobBarrioLeadsTests
             "Kept", TeamMemberRole.Coordinator, SystemTeamType.None, HasManagementRoleAssignment: false);
         var promoted = kept with { TeamMemberId = Guid.NewGuid(), UserId = Guid.NewGuid(), Role = TeamMemberRole.Member };
         var otherTeam = kept with { TeamMemberId = Guid.NewGuid(), TeamId = Guid.NewGuid() };
-        _roles = Infrastructure.TestRoles.With(new Humans.Roles.Contracts.RoleInfo(
+        _roles = TestRoles.With(new Roles.Contracts.RoleInfo(
             Guid.NewGuid(), TeamOwner.Of(kept.TeamId), "Coordinator", "coordinator", null, null, 2, [], 0,
-            Humans.Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: true, [],
+            Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: true, [],
             [new(kept.UserId, 0), new(promoted.UserId, 1)]));
         _teamService.GetActiveMembershipsForRoleReconciliationAsync(Arg.Any<CancellationToken>())
             .Returns(new[] { kept, promoted, otherTeam });

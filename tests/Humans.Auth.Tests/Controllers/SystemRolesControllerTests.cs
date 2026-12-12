@@ -71,7 +71,7 @@ public sealed class SystemRolesControllerTests
     }
 
     private static ValueTask<UserInfo?> UserAsync(Guid id) => new(new UserInfo(
-        id, "Member", false, "en", Instant.FromUnixTimeSeconds(0),
+        id, "Member", "en", Instant.FromUnixTimeSeconds(0),
         null, null, null, null, null, null,
         null, null, null, [], [], null));
 
@@ -83,8 +83,8 @@ public sealed class SystemRolesControllerTests
     public async Task Roles_RendersFilteredRoster()
     {
         var summary = new SystemRoleSummarySnapshot(
-            Guid.NewGuid(), TargetId, "m@example.org", "Member", RoleNames.Board,
-            Now - Duration.FromDays(1), null, "n", ActorId, "Actor");
+            Guid.NewGuid(), TargetId, "m@example.org", RoleNames.Board,
+            Now - Duration.FromDays(1), null, "n", ActorId);
         _roles.GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, Arg.Any<CancellationToken>())
             .Returns(([summary], 51));
 

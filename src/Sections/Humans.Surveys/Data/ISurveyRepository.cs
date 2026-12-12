@@ -22,14 +22,15 @@ internal interface ISurveyRepository : IRepository
     /// <summary>Reconciles questions and options against the persisted graph by id.</summary>
     Task UpdateAsync(Survey survey, CancellationToken ct = default);
 
-    /// <summary>Null if the survey does not exist.</summary>
-    Task<SurveyStatus?> GetStatusAsync(Guid id, CancellationToken ct = default);
 
     /// <summary>Draft or submitted answers both count.</summary>
     Task<bool> HasSavedAnswersAsync(Guid surveyId, CancellationToken ct = default);
 
-    /// <summary>Stamps <c>UpdatedAt</c>. No-op if the survey does not exist.</summary>
-    Task SetStatusAsync(Guid id, SurveyStatus status, Instant updatedAt, CancellationToken ct = default);
+    /// <summary>
+    /// Sets the status and the end date together (closing ends the survey now; reopening clears a past end date).
+    /// Stamps <c>UpdatedAt</c>. No-op if the survey does not exist.
+    /// </summary>
+    Task SetStatusAsync(Guid id, SurveyStatus status, Instant? closesAt, Instant updatedAt, CancellationToken ct = default);
 
     /// <summary>Draft → PendingApproval: stamps <c>SubmittedAt</c> and clears any prior rejection note. No-op if the survey does not exist.</summary>
     Task SubmitForApprovalAsync(Guid id, Instant submittedAt, CancellationToken ct = default);

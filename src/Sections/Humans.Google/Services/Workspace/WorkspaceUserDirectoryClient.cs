@@ -4,6 +4,7 @@ using Google.Apis.Services;
 using Humans.Base.Extensions;
 using Humans.Base.Configuration;
 using Microsoft.Extensions.Options;
+using NodaTime;
 
 namespace Humans.Google.Services.Workspace;
 
@@ -173,6 +174,9 @@ internal sealed class WorkspaceUserDirectoryClient(
         return codes;
     }
 
+    /// <summary>Stands in when Google sends no creation time; the earliest date the account list can show.</summary>
+    private static readonly Instant NoCreationTime = Instant.FromUtc(1, 1, 1, 0, 0);
+
     private static WorkspaceUserAccount MapToAccount(User? user)
     {
         if (user is null || string.IsNullOrWhiteSpace(user.PrimaryEmail))
@@ -183,8 +187,8 @@ internal sealed class WorkspaceUserDirectoryClient(
             FirstName: user.Name?.GivenName ?? string.Empty,
             LastName: user.Name?.FamilyName ?? string.Empty,
             IsSuspended: user.Suspended ?? false,
-            CreationTime: user.CreationTimeDateTimeOffset?.UtcDateTime ?? DateTime.MinValue,
-            LastLoginTime: user.LastLoginTimeDateTimeOffset?.UtcDateTime,
+            CreationTime: user.CreationTimeDateTimeOffset is { } created ? Instant.FromDateTimeOffset(created) : NoCreationTime,
+            LastLoginTime: user.LastLoginTimeDateTimeOffset is { } lastLogin ? Instant.FromDateTimeOffset(lastLogin) : null,
             IsEnrolledIn2Sv: user.IsEnrolledIn2Sv ?? false,
             RecoveryEmail: string.IsNullOrWhiteSpace(user.RecoveryEmail) ? null : user.RecoveryEmail);
     }

@@ -7,8 +7,8 @@ namespace Humans.Workgroups.Data;
 
 internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext> factory) : SectionRepository<WorkgroupsDbContext>(factory), IWorkgroupRepository
 {
-    public async Task<string?> GetRootDriveFolderIdAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Settings.AsNoTracking()
+    public Task<string?> GetRootDriveFolderIdAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Settings.AsNoTracking()
             .Where(s => s.Id == WorkgroupsSettings.SingletonId)
             .Select(s => s.RootDriveFolderId).SingleOrDefaultAsync(ct), ct);
 
@@ -31,31 +31,31 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         return new WorkgroupsGraph(workgroups);
     }
 
-    public async Task<Workgroup?> GetWorkgroupAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => Register(ctx).FirstOrDefaultAsync(w => w.Id == id, ct), ct);
+    public Task<Workgroup?> GetWorkgroupAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => Register(ctx).FirstOrDefaultAsync(w => w.Id == id, ct), ct);
 
-    public async Task<bool> SlugTakenAsync(string slug, Guid? exceptId = null, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Workgroups.AsNoTracking()
+    public Task<bool> SlugTakenAsync(string slug, Guid? exceptId = null, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Workgroups.AsNoTracking()
             .AnyAsync(w => w.Slug == slug && (exceptId == null || w.Id != exceptId), ct), ct);
 
-    public async Task<WorkgroupMeeting?> GetMeetingAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Meetings.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct), ct);
+    public Task<WorkgroupMeeting?> GetMeetingAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Meetings.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct), ct);
 
-    public async Task<WorkgroupLogEntry?> GetLogEntryAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.LogEntries.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct), ct);
+    public Task<WorkgroupLogEntry?> GetLogEntryAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.LogEntries.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct), ct);
 
-    public async Task<WorkgroupDocument?> GetDocumentAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Documents.AsNoTrackingWithIdentityResolution()
+    public Task<WorkgroupDocument?> GetDocumentAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Documents.AsNoTrackingWithIdentityResolution()
             .Include(d => d.Comments)
             .FirstOrDefaultAsync(d => d.Id == id, ct), ct);
 
-    public async Task<WorkgroupDocumentComment?> GetCommentAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Comments.AsNoTrackingWithIdentityResolution()
+    public Task<WorkgroupDocumentComment?> GetCommentAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Comments.AsNoTrackingWithIdentityResolution()
             .Include(c => c.Document)
             .FirstOrDefaultAsync(c => c.Id == id, ct), ct);
 
-    public async Task AddWorkgroupAsync(Workgroup workgroup, CancellationToken ct = default) =>
-        await InsertAsync(workgroup, ct);
+    public Task AddWorkgroupAsync(Workgroup workgroup, CancellationToken ct = default) =>
+        InsertAsync(workgroup, ct);
 
     public async Task UpdateWorkgroupAsync(
         Workgroup workgroup, CancellationToken ct = default, IReadOnlyList<WorkgroupLogEntry>? logEntries = null,
@@ -94,8 +94,8 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddMeetingAsync(WorkgroupMeeting meeting, CancellationToken ct = default) =>
-        await InsertAsync(meeting, ct);
+    public Task AddMeetingAsync(WorkgroupMeeting meeting, CancellationToken ct = default) =>
+        InsertAsync(meeting, ct);
 
     public async Task UpdateMeetingAsync(WorkgroupMeeting meeting, CancellationToken ct = default)
     {
@@ -105,8 +105,8 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddLogEntryAsync(WorkgroupLogEntry entry, CancellationToken ct = default) =>
-        await InsertAsync(entry, ct);
+    public Task AddLogEntryAsync(WorkgroupLogEntry entry, CancellationToken ct = default) =>
+        InsertAsync(entry, ct);
 
     public async Task UpdateLogEntryAsync(WorkgroupLogEntry entry, CancellationToken ct = default)
     {
@@ -128,8 +128,8 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddDocumentAsync(WorkgroupDocument document, CancellationToken ct = default) =>
-        await InsertAsync(document, ct);
+    public Task AddDocumentAsync(WorkgroupDocument document, CancellationToken ct = default) =>
+        InsertAsync(document, ct);
 
     public async Task UpdateDocumentAsync(
         WorkgroupDocument document, CancellationToken ct = default, IReadOnlyList<WorkgroupLogEntry>? logEntries = null)
@@ -141,8 +141,8 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddCommentAsync(WorkgroupDocumentComment comment, CancellationToken ct = default) =>
-        await InsertAsync(comment, ct);
+    public Task AddCommentAsync(WorkgroupDocumentComment comment, CancellationToken ct = default) =>
+        InsertAsync(comment, ct);
 
     public async Task UpdateCommentsAsync(
         IReadOnlyList<WorkgroupDocumentComment> comments, CancellationToken ct = default)

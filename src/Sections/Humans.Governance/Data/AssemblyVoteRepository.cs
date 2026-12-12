@@ -34,7 +34,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
 
         var persisted = await ctx.AssemblyVotes.AsNoTracking()
             .Where(v => v.Id == vote.Id)
-            .Select(v => new { v.Status, v.ClosesAt, v.UpdatedAt })
+            .Select(v => new { v.Status, v.UpdatedAt })
             .FirstOrDefaultAsync(ct);
         if (persisted is null) return false;
 
@@ -48,34 +48,6 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         // else's transition would silently undo it. If the row has moved on — including to the
         // very state this write sets, as when two Stops race — nothing is written.
         if (persisted.Status != expectedStatus) return false;
-
-        // The deadline of an open vote only ever moves later. Two concurrent Extends both
-        // validate against the deadline they read, so the shorter could arrive second and pull
-        // the deadline back; checked here, where the row is locked.
-        if (persisted.Status == AssemblyVoteStatus.Open
-            && vote.Status == AssemblyVoteStatus.Open
-            && vote.ClosesAt < persisted.ClosesAt)
-        {
-            return false;
-        }
-
-        // An automatic close decided from the deadline it read. If the deadline has moved
-        // later since, an Extend committed in between and is the newer fact: the vote is
-        // still open, and this close is working from a deadline that no longer exists.
-        if (vote.Status == AssemblyVoteStatus.Closed
-            && vote.ClosedByUserId is null
-            && persisted.ClosesAt > vote.ClosesAt)
-        {
-            return false;
-        }
-
-        // A Stop or Cancel built before an Extend committed carries the pre-extension deadline.
-        // The extension is the newer fact and the deadline is part of the legal record, so the
-        // locked row's deadline is kept rather than the terminal write being refused.
-        if (persisted.Status == AssemblyVoteStatus.Open && vote.ClosesAt < persisted.ClosesAt)
-        {
-            vote.ClosesAt = persisted.ClosesAt;
-        }
 
         ctx.AssemblyVotes.Update(vote);
         await ctx.SaveChangesAsync(ct);
@@ -207,24 +179,15 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .FirstOrDefaultAsync(r => r.VoteId == voteId && r.UserId == userId, ct), ct);
 
     public Task StampNotifiedAsync(
-        IReadOnlyCollection<Guid> rosterIds, Instant at, Instant announcedClosesAt,
-        CancellationToken ct = default) =>
-        StampAsync(rosterIds, announcedClosesAt, (row, stampedAt) => row.NotifiedAt = stampedAt, at, ct);
+        IReadOnlyCollection<Guid> rosterIds, Instant at, CancellationToken ct = default) =>
+        StampAsync(rosterIds, (row, stampedAt) => row.NotifiedAt = stampedAt, at, ct);
 
     public Task StampReminderSentAsync(
-        IReadOnlyCollection<Guid> rosterIds, Instant at, Instant announcedClosesAt,
-        CancellationToken ct = default) =>
-        StampAsync(rosterIds, announcedClosesAt, (row, stampedAt) => row.ReminderSentAt = stampedAt, at, ct);
+        IReadOnlyCollection<Guid> rosterIds, Instant at, CancellationToken ct = default) =>
+        StampAsync(rosterIds, (row, stampedAt) => row.ReminderSentAt = stampedAt, at, ct);
 
-    /// <summary>
-    /// Writes a "this member was told" stamp only while the vote still closes at the deadline the
-    /// message named: each stamp is an idempotency anchor, so one standing for a deadline the
-    /// recipient was never told silently disenfranchises them. The deadline is re-read under the
-    /// write, because an Extend between send and stamp clears only the stamps that existed then.
-    /// </summary>
     private async Task StampAsync(
         IReadOnlyCollection<Guid> rosterIds,
-        Instant announcedClosesAt,
         Action<AssemblyVoteRoster, Instant> stamp,
         Instant at,
         CancellationToken ct)
@@ -234,28 +197,11 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
 
         await using var ctx = await CreateDbContextAsync(ct);
         var rows = await ctx.AssemblyVoteRosterEntries
-            .Where(r => rosterIds.Contains(r.Id)
-                && ctx.AssemblyVotes.Any(v => v.Id == r.VoteId && v.ClosesAt == announcedClosesAt))
+            .Where(r => rosterIds.Contains(r.Id))
             .ToListAsync(ct);
 
         foreach (var row in rows)
             stamp(row, at);
-
-        await ctx.SaveChangesAsync(ct);
-    }
-
-    public async Task ClearReminderStampsAsync(
-        Guid voteId, Instant stampedBy, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var rows = await ctx.AssemblyVoteRosterEntries
-            .Where(r => r.VoteId == voteId
-                && r.ReminderSentAt != null
-                && r.ReminderSentAt <= stampedBy)
-            .ToListAsync(ct);
-
-        foreach (var row in rows)
-            row.ReminderSentAt = null;
 
         await ctx.SaveChangesAsync(ct);
     }

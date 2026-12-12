@@ -197,7 +197,7 @@ public class EarlyEntryRosterControllerTests
         await BuildSut(actorId).Xlsx(null, null);
 
         await _audit.Received(1).LogAsync(EarlyEntryAuditActions.EarlyEntryRosterExported, "EarlyEntry", Guid.Empty,
-            Arg.Is<string>(d => d.Contains("1 people")), actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("1 people")));
     }
 
     private void GivenArrivals(params LocalDate[] dates) =>

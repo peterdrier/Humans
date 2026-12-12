@@ -1,4 +1,6 @@
 @model Humans.Calendar.Models.CalendarMonthViewModel
+@using Humans.Base.Models.Tables
+@using Microsoft.AspNetCore.Html
 @* Shared by List and Team; ViewData["ShowTeamName"] is the only difference. *@
 @{
     var showTeamName = ViewData["ShowTeamName"] as bool? ?? false;
@@ -32,30 +34,32 @@
     }
 }
 
-<table class="table table-bordered align-top">
-    <tbody>
-        @for (int d = 1; d <= daysInMonth; d++)
+@{
+    var dayRows = Enumerable.Range(0, daysInMonth)
+        .Select(i => firstOfMonth.PlusDays(i))
+        .Select(day => Tuple.Create(day, byDate.TryGetValue(day, out var list) ? list : new List<CalendarOccurrence>()))
+        .ToList();
+    Func<Tuple<LocalDate, List<CalendarOccurrence>>, IHtmlContent> dayCell = @<strong>@item.Item1.ToWeekdayDayMonth()</strong>;
+    Func<Tuple<LocalDate, List<CalendarOccurrence>>, IHtmlContent> occurrencesCell = @<text>
+        @if (item.Item2.Count == 0)
         {
-            var day = firstOfMonth.PlusDays(d - 1);
-            var dayOccs = byDate.TryGetValue(day, out var list) ? list : [];
-            <tr>
-                <td style="width: 10rem"><strong>@day.ToWeekdayDayMonth()</strong></td>
-                <td>
-                    @if (dayOccs.Count == 0)
-                    {
-                        <span class="text-muted">—</span>
-                    }
-                    else
-                    {
-                        @foreach (var o in dayOccs)
-                        {
-                            <div>
-                                @await Html.PartialAsync("_CalendarOccurrenceLabel", (o, day, zone, showTeamName, "badge bg-light text-dark"))
-                            </div>
-                        }
-                    }
-                </td>
-            </tr>
+            <span class="text-muted">—</span>
         }
-    </tbody>
-</table>
+        else
+        {
+            @foreach (var o in item.Item2)
+            {
+                <div>
+                    @await Html.PartialAsync("_CalendarOccurrenceLabel", (o, item.Item1, zone, showTeamName, "badge bg-light text-dark"))
+                </div>
+            }
+        }
+    </text>;
+    var dayTable = TableModel.For(dayRows)
+        .Template(SharedLocalizer["Common_Date"].Value, dayCell, c => c.Css("text-nowrap"))
+        .Template(Localizer["Calendar_EventTitle"].Value, occurrencesCell)
+        .NoHeader()
+        .Css("table-bordered align-top")
+        .Build();
+}
+<partial name="_Table" model="dayTable" />

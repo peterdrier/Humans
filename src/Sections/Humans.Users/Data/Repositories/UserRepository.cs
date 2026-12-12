@@ -22,8 +22,8 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     {
     }
 
-    public async Task<User?> GetByIdAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Users
+    public Task<User?> GetByIdAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == userId, ct), ct);
 
@@ -96,13 +96,9 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var user = await ctx.Users.FindAsync([userId], ct);
-        if (user is null)
+        if (user is null || !UserStateTransitions.RequestDeletion(user, requestedAt, scheduledFor, eligibleAfter))
             return false;
 
-        user.DeletionRequestedAt = requestedAt;
-        user.DeletionScheduledFor = scheduledFor;
-        user.DeletionEligibleAfter = eligibleAfter;
-        await ResyncStateInContextAsync(ctx, user, ct);
         await ctx.SaveChangesAsync(ct);
         return true;
     }
@@ -111,13 +107,9 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var user = await ctx.Users.FindAsync([userId], ct);
-        if (user is null)
+        if (user is null || !UserStateTransitions.CancelDeletion(user, await ReadProfileAsync(ctx, userId, ct)))
             return false;
 
-        user.DeletionRequestedAt = null;
-        user.DeletionScheduledFor = null;
-        user.DeletionEligibleAfter = null;
-        await ResyncStateInContextAsync(ctx, user, ct);
         await ctx.SaveChangesAsync(ct);
         return true;
     }
@@ -130,14 +122,12 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         if (user is null)
             return false;
 
-        // Read-only: the classifier needs the profile's name fields.
-        var profile = await ctx.Profiles
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.UserId == userId, ct);
-        user.State = UserStateEvaluator.Classify(
-            user, profile,
-            isSuspended: suspended && !adminSuspension,
-            isAdminSuspended: suspended && adminSuspension);
+        var moved = !suspended ? UserStateTransitions.Unsuspend(user, await ReadProfileAsync(ctx, userId, ct))
+            : adminSuspension ? UserStateTransitions.AdminSuspend(user)
+            : UserStateTransitions.SuspendForConsent(user);
+        if (!moved)
+            return false;
+
         await ctx.SaveChangesAsync(ct);
         return true;
     }
@@ -146,30 +136,16 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var user = await ctx.Users.FindAsync([userId], ct);
-        if (user is null)
+        if (user is null || !UserStateTransitions.Reject(user))
             return false;
 
-        var profile = await ctx.Profiles
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.UserId == userId, ct);
-        user.State = UserStateEvaluator.Classify(
-            user, profile,
-            isSuspended: user.State == UserState.Suspended,
-            isAdminSuspended: user.State == UserState.AdminSuspended,
-            isRejected: true);
         await ctx.SaveChangesAsync(ct);
         return true;
     }
 
-    // Caller owns SaveChangesAsync so this composes with other field mutations in one round-trip.
-    private static async Task ResyncStateInContextAsync(
-        UsersDbContext ctx, User user, CancellationToken ct)
-    {
-        var profile = await ctx.Profiles
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.UserId == user.Id, ct);
-        user.State = UserStateEvaluator.Classify(user, profile);
-    }
+    /// <summary>Read-only: a transition reads the profile only to know whether the names are filled.</summary>
+    private static Task<Profile?> ReadProfileAsync(UsersDbContext ctx, Guid userId, CancellationToken ct) =>
+        ctx.Profiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct);
 
     public async Task<bool> AnonymizeForMergeAsync(
         Guid sourceUserId, Guid targetUserId, Instant now,
@@ -177,11 +153,8 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var user = await ctx.Users.FindAsync([sourceUserId], ct);
-        if (user is null)
+        if (user is null || !UserStateTransitions.Merge(user, targetUserId, now))
             return false;
-
-        user.MergedToUserId = targetUserId;
-        user.MergedAt = now;
 
         user.DisplayName = "Merged User";
 
@@ -200,21 +173,14 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         // NormalizedEmail is a being-removed shadow column (HUM0010 forbids the C# property).
         ctx.Entry(user).Property("NormalizedEmail").CurrentValue = tombstoneAddress.ToUpperInvariant();
 
-        user.ProfilePictureUrl = null;
         user.HighContrast = null;
         user.PhoneNumber = null;
         user.PhoneNumberConfirmed = false;
-
-        // Archived via merge, not deletion.
-        user.DeletionRequestedAt = null;
-        user.DeletionScheduledFor = null;
-        user.DeletionEligibleAfter = null;
 
         user.LockoutEnabled = true;
         user.LockoutEnd = DateTimeOffset.MaxValue;
         user.SecurityStamp = Guid.NewGuid().ToString();
 
-        await ResyncStateInContextAsync(ctx, user, ct);
         await ctx.SaveChangesAsync(ct);
         return true;
     }
@@ -335,7 +301,6 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         // NormalizedEmail is a being-removed shadow column (HUM0010 forbids the C# property).
         ctx.Entry(user).Property("NormalizedEmail").CurrentValue = tombstoneAddress.ToUpperInvariant();
 
-        user.ProfilePictureUrl = null;
         user.HighContrast = null;
         user.PhoneNumber = null;
         user.PhoneNumberConfirmed = false;
@@ -346,21 +311,17 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             .ToListAsync(ct);
         ctx.Set<IdentityUserLogin<Guid>>().RemoveRange(logins);
 
-        user.DeletionRequestedAt = null;
-        user.DeletionScheduledFor = null;
-        user.DeletionEligibleAfter = null;
-
         user.LockoutEnabled = true;
         user.LockoutEnd = DateTimeOffset.MaxValue;
         user.SecurityStamp = Guid.NewGuid().ToString();
 
-        await ResyncStateInContextAsync(ctx, user, ct);
+        UserStateTransitions.Erase(user);
         await ctx.SaveChangesAsync(ct);
         return true;
     }
 
-    public async Task<Profile?> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Profiles
+    public Task<Profile?> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Profiles
             .FirstOrDefaultAsync(p => p.UserId == userId, ct), ct);
 
     public async Task<Profile?> GetByUserIdReadOnlyAsync(Guid userId, CancellationToken ct = default)
@@ -474,7 +435,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
 
         if (names is not null)
             SetNames(user, names);
-        user.State = UserStateEvaluator.Classify(user, profile);
+        UserStateTransitions.PromoteIfNamed(user, profile);
     }
 
     private static void SetNames(User user, UserNames names)
@@ -523,33 +484,22 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         var userIdList = userIds is IList<Guid> list ? list : userIds.ToList();
 
         // Profileless users are skipped: consent suspension only applies to onboarded humans.
-        var profiles = await ctx.Profiles
+        var profiled = (await ctx.Profiles
             .AsNoTracking()
             .Where(p => userIdList.Contains(p.UserId))
-            .ToListAsync(ct);
-        var profilesByUser = profiles.ToDictionary(p => p.UserId);
+            .Select(p => p.UserId)
+            .ToListAsync(ct)).ToHashSet();
 
         var users = await ctx.Users
-            .Where(u => userIdList.Contains(u.Id)
-                && u.State != UserState.Suspended
-                && u.State != UserState.AdminSuspended)
+            .Where(u => userIdList.Contains(u.Id))
             .ToListAsync(ct);
 
+        // Report only rows that moved: the caller notifies and audits off this set.
         var suspended = new HashSet<Guid>();
         foreach (var user in users)
         {
-            if (!profilesByUser.TryGetValue(user.Id, out var profile))
-                continue;
-
-            var next = UserStateEvaluator.Classify(
-                user, profile, isSuspended: true, isAdminSuspended: false);
-            // A higher-precedence state outranks Suspended and comes back unchanged. Report only
-            // rows that moved: the caller notifies and audits off this set.
-            if (next == user.State)
-                continue;
-
-            user.State = next;
-            suspended.Add(user.Id);
+            if (profiled.Contains(user.Id) && UserStateTransitions.SuspendForConsent(user))
+                suspended.Add(user.Id);
         }
 
         if (suspended.Count > 0)
@@ -764,13 +714,13 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             .Where(e => e.UserId == userId)
             .ToListAsync(ct), ct);
 
-    public async Task<UserEmail?> GetUserEmailForUserAsync(
+    public Task<UserEmail?> GetUserEmailForUserAsync(
         Guid emailId, Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.UserEmails
+        RunAsync(ctx => ctx.UserEmails
             .FirstOrDefaultAsync(e => e.Id == emailId && e.UserId == userId, ct), ct);
 
-    public async Task<UserEmail?> GetUserEmailByIdAsync(Guid emailId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.UserEmails
+    public Task<UserEmail?> GetUserEmailByIdAsync(Guid emailId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.UserEmails
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == emailId, ct), ct);
 
@@ -834,8 +784,8 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     public async Task<IReadOnlyList<ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking()
+    public Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking()
             .Where(e => e.Fingerprint == fingerprint)
             .Select(e => (LocalDate?)e.ErasedOn)
             .FirstOrDefaultAsync(ct), ct);
@@ -940,8 +890,8 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         return [.. exact, .. aliases];
     }
 
-    public async Task AddUserEmailAsync(UserEmail email, CancellationToken ct = default) =>
-        await InsertAsync(email, ct);
+    public Task AddUserEmailAsync(UserEmail email, CancellationToken ct = default) =>
+        InsertAsync(email, ct);
 
     public async Task RemoveUserEmailAsync(UserEmail email, CancellationToken ct = default)
     {

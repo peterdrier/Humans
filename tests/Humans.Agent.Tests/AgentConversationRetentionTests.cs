@@ -39,7 +39,6 @@ public class AgentConversationRetentionTests
         var settings = Substitute.For<IAgentSettingsService>();
         settings.Current.Returns(new AgentSettingsDto(
             Enabled: true,
-            Model: "test-model",
             DailyMessageCap: 30,
             HourlyMessageCap: 10,
             DailyTokenCap: 50_000,

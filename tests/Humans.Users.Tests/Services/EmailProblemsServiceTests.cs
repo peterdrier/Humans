@@ -123,6 +123,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             MergedAt = Instant.FromUtc(2026, 2, 1, 0, 0),
             MergedToUserId = Guid.NewGuid(),
+            State = UserState.Merged,
         };
         AddInfo(UserInfoStubHelpers.FromEntities(
             mergedUser,
@@ -136,9 +137,8 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
             DisplayName = "Deleted User",
             PreferredLanguage = "en",
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            // The minted tombstone email is what marks IsTombstone; the DisplayName sentinel alone
-            // is user-editable and not enough.
             Email = $"deleted-{deletedId:N}@deleted.local",
+            State = UserState.Deleted,
         };
         AddInfo(UserInfoStubHelpers.FromEntities(
             deletedUser,
@@ -530,13 +530,13 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         AddInfo(MakeInfo(userId, identityEmailColumn: "legacy@x.com", emails: [pending]));
         _userEmailService.AddVerifiedEmailAsync(userId, "legacy@x.com", Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(pending.Id, Added: false, IsConflict: false));
-        _userEmailService.AdminMarkVerifiedAsync(userId, pending.Id, actorId, Arg.Any<CancellationToken>())
+        _userEmailService.MarkVerifiedAsync(userId, pending.Id, actorId, Arg.Any<CancellationToken>())
             .Returns(new VerifyEmailResult("legacy@x.com"));
 
         var result = await Sut.BackfillLegacyIdentityEmailsAsync(actorId);
 
         result.Should().ContainSingle().Which.Should().Be((userId, "legacy@x.com"));
-        await _userEmailService.Received(1).AdminMarkVerifiedAsync(
+        await _userEmailService.Received(1).MarkVerifiedAsync(
             userId, pending.Id, actorId, Arg.Any<CancellationToken>());
     }
 
@@ -548,7 +548,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         AddInfo(MakeInfo(userId, identityEmailColumn: "legacy@x.com", emails: [pending]));
         _userEmailService.AddVerifiedEmailAsync(userId, "legacy@x.com", Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(pending.Id, Added: false, IsConflict: false));
-        _userEmailService.AdminMarkVerifiedAsync(userId, pending.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _userEmailService.MarkVerifiedAsync(userId, pending.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new VerifyEmailResult(string.Empty, "Users_Profile_EmailVerifiedOnAnotherAccount"));
 
         var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
@@ -577,13 +577,14 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task BackfillLegacyIdentityEmails_MergedSentinelColumn_SkipsUser()
+    public async Task BackfillLegacyIdentityEmails_MergeTombstone_SkipsUser()
     {
         var userId = Guid.NewGuid();
-        AddInfo(MakeInfo(userId, identityEmailColumn: $"{userId:N}@merged.local", emails:
+        var merged = MakeInfo(userId, identityEmailColumn: $"{userId:N}@merged.local", emails:
         [
             Email(userId, "real@x.com", isVerified: true, isPrimary: true)
-        ]));
+        ]);
+        AddInfo(merged with { State = UserState.Merged });
 
         var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 

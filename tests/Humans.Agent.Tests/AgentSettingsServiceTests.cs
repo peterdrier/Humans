@@ -1,13 +1,12 @@
+using Humans.Users.Contracts;
+using Humans.Base.Authorization;
+using Humans.Auth.Contracts;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Agent.Models;
-using System.ComponentModel.DataAnnotations;
 using NSubstitute;
 using Humans.Agent.Data;
 using Humans.Agent.Services;
-using Humans.LLMs.Contracts;
 using Humans.Agent.Services.Stores;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using Humans.Agent.Domain;
@@ -34,7 +33,8 @@ public class AgentSettingsServiceTests
         repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<AgentSettings?>(failure));
         var store = new AgentSettingsStore();
         var service = new AgentSettingsService(repo, store, new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0)),
-            Substitute.For<IAuditLogService>(), Substitute.For<ILLMsService>(), NullLogger<AgentSettingsService>.Instance);
+            Substitute.For<IAuditLogService>(), new FakeCurrentUserContext(), Substitute.For<IUserService>(),
+            Substitute.For<ISystemRoleService>());
         var logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<AgentSettingsStoreWarmupHostedService>>();
         using var services = new ServiceCollection().AddSingleton<IAgentSettingsService>(service)
             .AddSingleton(logger).AddHostedService<AgentSettingsStoreWarmupHostedService>().BuildServiceProvider();
@@ -62,7 +62,6 @@ public class AgentSettingsServiceTests
         {
             Id = 1,
             Enabled = false,
-            Model = "claude-sonnet-4-6",
             DailyMessageCap = 30,
             HourlyMessageCap = 10,
             DailyTokenCap = 50000,
@@ -75,16 +74,18 @@ public class AgentSettingsServiceTests
         var clock = new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0));
         var repo = new AgentRepository(db, clock);
         var audit = Substitute.For<IAuditLogService>();
-        var service = new AgentSettingsService(repo, store, clock, audit, Substitute.For<ILLMsService>(),
-            NullLogger<AgentSettingsService>.Instance);
+        var actorId = Guid.NewGuid();
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.IsUserAdminAsync(actorId, Arg.Any<CancellationToken>()).Returns(true);
+        var service = new AgentSettingsService(repo, store, clock, audit,
+            new FakeCurrentUserContext().AsUser(actorId), Substitute.For<IUserService>(), roles);
         await service.LoadAsync(CancellationToken.None);
 
-        var actorId = Guid.NewGuid();
         await service.UpdateAsync(s =>
         {
             s.Enabled = true;
             s.DailyMessageCap = 60;
-        }, actorId);
+        });
 
         store.Current.Enabled.Should().BeTrue();
         store.Current.DailyMessageCap.Should().Be(60);
@@ -100,67 +101,18 @@ public class AgentSettingsServiceTests
         entry[3]!.ToString().Should().Contain("DailyMessageCap=60").And.Contain("SettingsId=1");
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(0, false)]
-    [Xunit.InlineData(64, true)]
-    [Xunit.InlineData(65, false)]
-    public void SettingsForm_ModelMustFitTheRequiredDatabaseColumn(int length, bool valid)
-    {
-        var model = new AdminAgentSettingsViewModel { Model = new string('m', length) };
-        var errors = new List<ValidationResult>();
-
-        Validator.TryValidateObject(model, new ValidationContext(model), errors, validateAllProperties: true)
-            .Should().Be(valid);
-    }
-
     [HumansFact]
-    public async Task ModelOptions_LiveModels_KeepSavedOne()
+    public async Task Update_NonAdmin_IsDenied()
     {
-        var anthropic = Substitute.For<ILLMsService>();
-        anthropic.ListModelsAsync(Arg.Any<CancellationToken>()).Returns(new List<LLMModelInfo>
-        {
-            new("claude-sonnet-5-5", "Claude Sonnet 5.5"),
-            new("claude-brand-new", "Claude Brand New"),
-        });
-        var service = CreateModelOptionsService(anthropic, savedModel: "claude-sonnet-4-6");
+        var repo = Substitute.For<IAgentRepository>();
+        var service = new AgentSettingsService(repo, new AgentSettingsStore(),
+            new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0)), Substitute.For<IAuditLogService>(),
+            new FakeCurrentUserContext().AsUser(Guid.NewGuid()), Substitute.For<IUserService>(),
+            Substitute.For<ISystemRoleService>());
 
-        var options = await service.GetModelOptionsAsync();
-
-        options.LiveListAvailable.Should().BeTrue();
-        options.Models.Select(m => m.Id).Should().Equal("claude-sonnet-4-6", "claude-sonnet-5-5", "claude-brand-new");
-        options.Models[1].Price!.Input.Should().Be(2.00m);
-        options.Models[2].Price.Should().BeNull();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task ModelOptions_ListFails_FallBackToSavedModel(bool unexpected)
-    {
-        Exception failure = unexpected ? new InvalidOperationException("Model lookup failed") : new HttpRequestException("Model lookup failed");
-        var anthropic = Substitute.For<ILLMsService>();
-        anthropic.ListModelsAsync(Arg.Any<CancellationToken>())
-            .Returns<IReadOnlyList<LLMModelInfo>>(_ => throw failure);
-        var logger = new CapturingLogger<AgentSettingsService>();
-        var service = CreateModelOptionsService(anthropic, savedModel: "claude-sonnet-4-6", logger);
-
-        var options = await service.GetModelOptionsAsync();
-
-        options.LiveListAvailable.Should().BeFalse();
-        options.Models.Should().ContainSingle().Which.Id.Should().Be("claude-sonnet-4-6");
-        var entry = logger.Entries.Should().ContainSingle().Subject;
-        entry.Level.Should().Be(unexpected ? Microsoft.Extensions.Logging.LogLevel.Error : Microsoft.Extensions.Logging.LogLevel.Warning);
-        entry.Exception.Should().BeSameAs(unexpected ? failure : null);
-        entry.Message.Should().Contain(failure.Message);
-    }
-
-    private static AgentSettingsService CreateModelOptionsService(ILLMsService anthropic, string savedModel, Microsoft.Extensions.Logging.ILogger<AgentSettingsService>? logger = null)
-    {
-        var store = new AgentSettingsStore();
-        store.Set(new AgentSettings { Model = savedModel });
-        var clock = new TestClock(Instant.FromUtc(2026, 10, 28, 9, 0));
-        return new AgentSettingsService(Substitute.For<IAgentRepository>(), store, clock, Substitute.For<IAuditLogService>(),
-            anthropic, logger ?? NullLogger<AgentSettingsService>.Instance);
+        await FluentActions.Awaiting(() => service.UpdateAsync(s => s.Enabled = true))
+            .Should().ThrowAsync<AccessDeniedException>();
+        repo.ReceivedCalls().Should().BeEmpty();
     }
 
     private static AgentDbContext CreateDb()

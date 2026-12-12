@@ -1,13 +1,49 @@
 @using Humans.Base.Models.Tables
+@using System.Text.Encodings.Web
+@using Microsoft.AspNetCore.Html
 @using Microsoft.AspNetCore.WebUtilities
 @model Humans.Base.Models.Tables.ITableModel
 @{
     var cols = Model.Columns;
-    var clientSort = Model.Mode == TableMode.Client && cols.Any(c => c.ClientSortable);
+    var clientSort = Model.Mode == TableMode.Client && !Model.NoHeader && !Model.Grouped && cols.Any(c => c.ClientSortable);
+    // Phone cards (.Phone(...) on any column): site.css lays each row out as a card under 768px.
+    // Detail-priority cells collapse with the row's .Detail() row behind one toggle, phone only.
+    var cards = cols.Any(c => c.Phone is not null);
+    var phoneDetail = cards && cols.Any(c => c.Phone == PhonePriority.Detail);
+    var toggleCol = Model.HasDetail || phoneDetail;
+    var toggleCss = Model.HasDetail ? "table-detail-toggle" : "table-detail-toggle d-md-none";
+    var colspan = cols.Count + (toggleCol ? 1 : 0);
+    var detailIdPrefix = "table-detail-" + Guid.NewGuid().ToString("N");
     var anyFilter = cols.Any(c => c.FilterKind != ColumnFilterKind.None);
     var tableClass = string.IsNullOrEmpty(Model.ExtraCssClass)
         ? "table table-sm table-hover mb-0"
         : $"table table-sm table-hover mb-0 {Model.ExtraCssClass}";
+    if (cards)
+    {
+        tableClass += " table-cards";
+    }
+
+    // Card CSS changes the table's display, which drops its table semantics in some browsers, so a
+    // card table states every ARIA table role itself. A cell's label is CSS content (data-label)
+    // hidden from screen readers, which get the column header through those roles instead.
+    // Razor writes a null data-* value as "", so the card attributes are one encoded fragment.
+    string? Role(string role) => cards ? role : null;
+    string Label(ITableColumn col) =>
+        string.IsNullOrEmpty(col.Header) ? "" : $" data-label=\"{HtmlEncoder.Default.Encode(col.Header)}\"";
+    IHtmlContent CardAttrs(ITableColumn col)
+    {
+        if (!cards)
+            return HtmlString.Empty;
+        var phone = col.Phone ?? PhonePriority.Key;
+        var label = phone is PhonePriority.Key or PhonePriority.Detail ? Label(col) : "";
+        return new HtmlString($" role=\"cell\" data-phone=\"{phone.ToString().ToLowerInvariant()}\"{label}");
+    }
+    IHtmlContent FilterLabel(ITableColumn col) =>
+        cards && col.FilterKind != ColumnFilterKind.None ? new HtmlString(Label(col)) : HtmlString.Empty;
+    string? CellClass(ITableColumn col, string? collapseId) =>
+        col.Phone == PhonePriority.Detail && cards && collapseId is not null
+            ? $"{col.CellCssClass} collapse {collapseId}".TrimStart()
+            : col.CellCssClass;
 
     // Server-mode sort link: preserve every current query param except page,
     // toggle sortDesc when re-clicking the active column. Same technique as _Pager.cshtml.
@@ -26,18 +62,36 @@
     // Razor's null-attribute suppression skips data-* attributes, so a row without an
     // href must branch around the attribute entirely — data-href="" would make site.js
     // navigate to "" (page reload) on any row click.
-    async Task RenderCells(object row)
+    async Task RenderCells(object row, string? collapseId, bool hasDetailRow)
     {
         foreach (var col in cols)
         {
             if (col.Human(row) is { } human)
             {
-                <td class="@col.CellCssClass"><vc:human user-id="@human.UserId" layout="@human.Layout" link="@human.Link" /></td>
+                <td class="@CellClass(col, collapseId)" @CardAttrs(col)><vc:human user-id="@human.UserId" layout="@human.Layout" link="@human.Link" /></td>
             }
             else
             {
-                <td class="@col.CellCssClass" data-sort-value="@col.SortValue(row)">@col.Cell(row)</td>
+                <td class="@CellClass(col, collapseId)" @CardAttrs(col) data-sort-value="@col.SortValue(row)">@col.Cell(row)</td>
             }
+        }
+        if (toggleCol)
+        {
+            <td class="@toggleCss text-end" role="@Role("cell")">
+                @if (collapseId is not null)
+                {
+                    @* A card toggles its detail cells and detail row together, so it targets a class. *@
+                    <button type="button" class="@(hasDetailRow ? "btn btn-sm btn-link text-muted py-0" : "btn btn-sm btn-link text-muted py-0 d-md-none")"
+                            data-bs-toggle="collapse" data-bs-target="@(cards ? "." : "#")@collapseId" aria-expanded="false"
+                            aria-controls="@(hasDetailRow ? collapseId : null)" aria-label="@Localizer["Common_Details"]">
+                        @if (cards)
+                        {
+                            <span class="d-md-none">@Localizer["Common_Details"]</span>
+                        }
+                        <i class="fa-solid fa-chevron-down role-desc-chevron" aria-hidden="true"></i>
+                    </button>
+                }
+            </td>
         }
     }
 }
@@ -97,42 +151,46 @@
                placeholder="@Model.SearchPlaceholder" aria-label="@Model.SearchPlaceholder" data-table-search />
     }
     <div class="table-responsive">
-        <table id="@Model.Id" class="@tableClass" data-sortable-table="@(clientSort ? "" : null)">
-            <thead>
-                <tr>
+        <table id="@Model.Id" class="@tableClass" role="@Role("table")" data-sortable-table="@(clientSort ? "" : null)" @(Model.ActInPlace ? Html.Raw($"data-act-in-place=\"{Html.Encode(Localizer["Common_ActInPlaceUnknown"].Value)}\"") : null)>
+            <thead class="@(Model.NoHeader ? "visually-hidden" : null)" role="@Role("rowgroup")">
+                <tr role="@Role("row")">
                     @foreach (var col in cols)
                     {
-                        if (Model.Mode == TableMode.Client && col.ClientSortable)
+                        if (clientSort && col.ClientSortable)
                         {
-                            <th scope="col" class="@col.HeaderCssClass" data-sort data-sort-type="@col.SortType">
+                            <th scope="col" class="@col.HeaderCssClass" role="@Role("columnheader")" data-sort data-sort-type="@col.SortType">
                                 @col.Header <span class="sort-indicator" aria-hidden="true"></span>
                             </th>
                         }
-                        else if (Model.Mode == TableMode.Server && col.SortKey is not null)
+                        else if (Model.Mode == TableMode.Server && !Model.NoHeader && col.SortKey is not null)
                         {
                             var isActive = string.Equals(Model.SortBy, col.SortKey, StringComparison.OrdinalIgnoreCase);
-                            <th scope="col" class="@col.HeaderCssClass"
+                            <th scope="col" class="@col.HeaderCssClass" role="@Role("columnheader")"
                                 aria-sort="@(isActive ? (Model.SortDesc ? "descending" : "ascending") : null)">
                                 <a href="@SortHref(col)">@col.Header</a>@(isActive ? (Model.SortDesc ? " ▼" : " ▲") : null)
                             </th>
                         }
                         else if (string.IsNullOrEmpty(col.Header))
                         {
-                            <td class="@col.HeaderCssClass"></td>
+                            <td class="@col.HeaderCssClass" role="@Role("cell")"></td>
                         }
                         else
                         {
-                            <th scope="col" class="@col.HeaderCssClass">@col.Header</th>
+                            <th scope="col" class="@col.HeaderCssClass" role="@Role("columnheader")">@col.Header</th>
                         }
                     }
+                    @if (toggleCol)
+                    {
+                        <td class="@toggleCss" role="@Role("cell")"></td>
+                    }
                 </tr>
-                @if (Model.Mode == TableMode.Client && anyFilter)
+                @if (Model.Mode == TableMode.Client && anyFilter && !Model.NoHeader)
                 {
-                    <tr data-table-filter-row>
+                    <tr role="@Role("row")" data-table-filter-row>
                         @for (var i = 0; i < cols.Count; i++)
                         {
                             @* td, not th: a filter cell labels nothing, and an empty header cell confuses screen readers. *@
-                            <td class="@cols[i].HeaderCssClass">
+                            <td class="@cols[i].HeaderCssClass" role="@Role("cell")" @FilterLabel(cols[i])>
                                 @if (cols[i].FilterKind == ColumnFilterKind.Text)
                                 {
                                     <input type="search" class="form-control form-control-sm fw-normal"
@@ -151,40 +209,69 @@
                                 }
                             </td>
                         }
+                        @if (toggleCol)
+                        {
+                            <td class="@toggleCss" role="@Role("cell")"></td>
+                        }
                     </tr>
                 }
             </thead>
-            <tbody>
+            <tbody role="@Role("rowgroup")">
+                @{
+                    var rowIndex = 0;
+                    string? lastGroupKey = null;
+                }
                 @foreach (var row in Model.Rows)
                 {
+                    if (Model.Grouped)
+                    {
+                        var groupKey = Model.GroupKey(row);
+                        if (rowIndex == 0 || !string.Equals(groupKey, lastGroupKey, StringComparison.Ordinal))
+                        {
+                            lastGroupKey = groupKey;
+                            <tr class="table-light" role="@Role("row")" data-table-group>
+                                <th scope="rowgroup" colspan="@colspan" role="@Role("rowheader")">@Model.GroupHeading(row)</th>
+                            </tr>
+                        }
+                    }
+                    var detail = Model.Detail(row);
+                    var detailId = detail is null && !phoneDetail ? null : $"{detailIdPrefix}-{rowIndex}";
+                    rowIndex++;
                     var rowHref = Model.RowHref(row);
                     if (!string.IsNullOrEmpty(rowHref))
                     {
-                        <tr data-href="@rowHref" class="@Model.RowCss(row)" @Model.RowData(row)>
-                            @{ await RenderCells(row); }
+                        <tr data-href="@rowHref" class="@Model.RowCss(row)" role="@Role("row")" @Model.RowData(row)>
+                            @{ await RenderCells(row, detailId, detail is not null); }
                         </tr>
                     }
                     else
                     {
-                        <tr class="@Model.RowCss(row)" @Model.RowData(row)>
-                            @{ await RenderCells(row); }
+                        <tr class="@Model.RowCss(row)" role="@Role("row")" @Model.RowData(row)>
+                            @{ await RenderCells(row, detailId, detail is not null); }
+                        </tr>
+                    }
+                    @* Directly after its row: site.js sorts and filters the pair as one. *@
+                    if (detail is not null)
+                    {
+                        <tr class="@(cards ? $"collapse {detailId}" : "collapse")" id="@detailId" role="@Role("row")" data-table-detail>
+                            <td colspan="@colspan" role="@Role("cell")">@detail</td>
                         </tr>
                     }
                 }
                 @if (Model.RowCount == 0)
                 {
-                    <tr><td colspan="@cols.Count" class="text-muted text-center">@Model.EmptyMessage</td></tr>
+                    <tr role="@Role("row")"><td colspan="@colspan" class="text-muted text-center" role="@Role("cell")">@Model.EmptyMessage</td></tr>
                 }
             </tbody>
             @if (Model.FooterRows.Count > 0)
             {
-                <tfoot class="table-group-divider">
+                <tfoot class="table-group-divider" role="@Role("rowgroup")">
                     @foreach (var footerRow in Model.FooterRows)
                     {
-                        <tr class="fw-semibold">
+                        <tr class="fw-semibold" role="@Role("row")">
                             @foreach (var cell in footerRow)
                             {
-                                <td class="@cell.CssClass">@cell.Text</td>
+                                <td class="@cell.CssClass" role="@Role("cell")">@cell.Text</td>
                             }
                         </tr>
                     }

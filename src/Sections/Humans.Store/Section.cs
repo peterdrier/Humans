@@ -45,6 +45,7 @@ public sealed class Section :
         services.AddSectionDbContext<StoreDbContext>(sentinelTable: "store_orders");
 
         services.AddSingleton<IStoreRepository, Repository>();
+        services.AddScoped<StoreCaller>();
         services.AddScoped<Service>();
         services.AddScoped<CatalogService>();
         services.AddScoped<StoreEvents>();
@@ -62,14 +63,13 @@ public sealed class Section :
             AdminLink<StoreAdminController>("Summary", nameof(StoreAdminController.Summary), "fa-solid fa-chart-column", StorePolicies.Read),
             AdminLink<StoreAdminController>("Payments", nameof(StoreAdminController.Payments), "fa-solid fa-credit-card", StorePolicies.Read),
             AdminLink<StoreAdminController>("Team transfers", nameof(StoreAdminController.Transfers), "fa-solid fa-right-left", StorePolicies.Read),
-            AdminLink<StoreAdminController>("Order years", nameof(StoreAdminController.OrderYears), "fa-solid fa-calendar-check", StorePolicies.Read),
-            AdminLink<StoreAdminController>("Payment methods", nameof(StoreAdminController.PaymentMethods), "fa-solid fa-wrench", StorePolicies.Read)
+            AdminLink<StoreAdminController>("Order years", nameof(StoreAdminController.OrderYears), "fa-solid fa-calendar-check", StorePolicies.Read)
         ])
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("store.orders", "Store orders", "fa-solid fa-cart-shopping", OrdersAsync,
+        new AdminTile("store.orders", "Store orders", OrdersAsync,
             Policy: StorePolicies.Read, Weight: 120)
     ];
 

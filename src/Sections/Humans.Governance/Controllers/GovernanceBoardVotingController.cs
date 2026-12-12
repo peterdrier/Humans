@@ -41,7 +41,7 @@ internal sealed class GovernanceBoardVotingController(
                     ApplicationId = a.ApplicationId,
                     UserId = a.UserId,
                     MembershipTier = a.MembershipTier,
-                    SubmittedAt = a.SubmittedAt.ToDateTimeUtc()
+                    SubmittedAt = a.SubmittedAt
                 };
                 foreach (var vote in a.Votes)
                 {
@@ -78,9 +78,9 @@ internal sealed class GovernanceBoardVotingController(
             AdditionalInfo = application.AdditionalInfo,
             SignificantContribution = application.SignificantContribution,
             RoleUnderstanding = application.RoleUnderstanding,
-            SubmittedAt = application.SubmittedAt.ToDateTimeUtc(),
+            SubmittedAt = application.SubmittedAt,
             Votes = application.Votes
-                .OrderBy(v => v.VotedAt.ToDateTimeUtc())
+                .OrderBy(v => v.VotedAt)
                 .ToList(),
             CurrentUserVote = currentVote?.Vote,
             CurrentUserNote = currentVote?.Note,

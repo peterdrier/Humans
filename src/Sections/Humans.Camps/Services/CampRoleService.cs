@@ -12,16 +12,20 @@ namespace Humans.Camps.Services;
 internal sealed class CampRoleService(
     ICampRepository repo,
     ICampRoleCampAccess campAccess,
+    CampCaller caller,
     IUserService userService,
     IAuditLogService auditLog,
     INotificationEmitter notificationEmitter,
     IOptions<GoogleWorkspaceOptions> googleOptions,
     IClock clock,
-    ILogger<CampRoleService> logger) : ICampRoleService, ICampRoleSeeding, IGoogleGroupMembershipSource
+    ILogger<CampRoleService> logger) : ICampRoleService, ICampRoleAssignment, ICampRoleSeeding, IGoogleGroupMembershipSource
 {
     private static readonly ResourceManager NoticeResources = new(typeof(CampsResource));
 
-    public async Task<CampAdminMutationResult> CreateDefinitionAsync(CampRoleDefinitionInput input, Guid actorUserId, CancellationToken ct = default)
+    public async Task<CampAdminMutationResult> CreateDefinitionAsync(CampRoleDefinitionInput input, CancellationToken ct = default) =>
+        await CreateDefinitionCoreAsync(input, await caller.RequireCampsAdminAsync(ct), ct);
+
+    private async Task<CampAdminMutationResult> CreateDefinitionCoreAsync(CampRoleDefinitionInput input, Guid actorUserId, CancellationToken ct)
     {
         if (ValidateDefinitionInput(input.SlotCount, input.MinimumRequired, input.Slug) is { } error)
             return new(false, error);
@@ -78,8 +82,9 @@ internal sealed class CampRoleService(
             ? "\"create\" is reserved and cannot be used as a camp role slug." : null;
     }
 
-    public async Task<UpdateCampRoleDefinitionResult> UpdateDefinitionAsync(Guid id, CampRoleDefinitionInput input, Guid actorUserId, CancellationToken ct = default)
+    public async Task<UpdateCampRoleDefinitionResult> UpdateDefinitionAsync(Guid id, CampRoleDefinitionInput input, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireCampsAdminAsync(ct);
         if (ValidateDefinitionInput(input.SlotCount, input.MinimumRequired, input.Slug) is { } error)
             return UpdateCampRoleDefinitionResult.Rejected(error);
         var slug = input.Slug.Trim().ToLowerInvariant();
@@ -126,8 +131,9 @@ internal sealed class CampRoleService(
         return UpdateCampRoleDefinitionResult.Updated(input.Name);
     }
 
-    public async Task<bool> DeactivateDefinitionAsync(Guid id, Guid actorUserId, CancellationToken ct = default)
+    public async Task<bool> DeactivateDefinitionAsync(Guid id, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireCampsAdminAsync(ct);
         var existing = await repo.GetDefinitionByIdAsync(id, ct);
         if (existing is null) return false;
         if (existing.SpecialRole != CampSpecialRole.None)
@@ -152,8 +158,9 @@ internal sealed class CampRoleService(
         return true;
     }
 
-    public async Task<bool> ReactivateDefinitionAsync(Guid id, Guid actorUserId, CancellationToken ct = default)
+    public async Task<bool> ReactivateDefinitionAsync(Guid id, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireCampsAdminAsync(ct);
         var now = clock.GetCurrentInstant();
         var updated = await repo.UpdateDefinitionAsync(id, def =>
         {
@@ -170,6 +177,16 @@ internal sealed class CampRoleService(
     }
 
     public async Task<AssignCampRoleOutcome> AssignAsync(
+        Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId, CancellationToken ct = default,
+        Guid? addUserId = null) =>
+        await AssignCoreAsync(
+            campSeasonId, roleDefinitionId, campMemberId, await caller.RequireSeasonManagerAsync(campSeasonId, ct), ct, addUserId);
+
+    Task<AssignCampRoleOutcome> ICampRoleAssignment.AssignAsync(
+        Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId, Guid actorUserId, CancellationToken ct, Guid? addUserId) =>
+        AssignCoreAsync(campSeasonId, roleDefinitionId, campMemberId, actorUserId, ct, addUserId);
+
+    private async Task<AssignCampRoleOutcome> AssignCoreAsync(
         Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId, Guid actorUserId, CancellationToken ct = default,
         Guid? addUserId = null)
     {
@@ -271,10 +288,11 @@ internal sealed class CampRoleService(
         return AssignCampRoleOutcome.Assigned;
     }
 
-    public async Task<bool> UnassignAsync(Guid assignmentId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<bool> UnassignAsync(Guid assignmentId, CancellationToken ct = default)
     {
         var assignment = await repo.GetAssignmentByIdAsync(assignmentId, ct);
         if (assignment is null) return false;
+        var actorUserId = await caller.RequireSeasonManagerAsync(assignment.CampSeasonId, ct);
 
         var deleted = await repo.DeleteAssignmentAsync(assignmentId, ct);
         if (!deleted) return false;
@@ -291,12 +309,10 @@ internal sealed class CampRoleService(
         return true;
     }
 
-    public Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
-        GetDirectoryRoleSummariesAsync(Guid eventSettingsId, CancellationToken ct = default) =>
-        GetDirectoryRoleSummariesCoreAsync(eventSettingsId, ct);
+    public async Task<int> SeedSystemRolesAsync(CancellationToken ct = default) =>
+        await SeedSystemRolesCoreAsync(await caller.RequireCampsAdminAsync(ct), ct);
 
-    public async Task<int> SeedSystemRolesAsync(
-        Guid actorUserId, CancellationToken ct = default)
+    private async Task<int> SeedSystemRolesCoreAsync(Guid actorUserId, CancellationToken ct)
     {
         var now = clock.GetCurrentInstant();
 
@@ -370,7 +386,7 @@ internal sealed class CampRoleService(
         string name, string slug, string? description, int slotCount, int minimumRequired,
         int sortOrder, Guid actorUserId, CancellationToken cancellationToken)
     {
-        var result = await CreateDefinitionAsync(
+        var result = await CreateDefinitionCoreAsync(
             new CampRoleDefinitionInput(name, slug, description, slotCount, minimumRequired, sortOrder),
             actorUserId, cancellationToken);
         if (!result.Succeeded) throw new InvalidOperationException(result.ErrorMessage);
@@ -378,7 +394,7 @@ internal sealed class CampRoleService(
 
     /// <inheritdoc />
     Task<int> ICampRoleSeeding.SeedSystemRolesAsync(Guid actorUserId, CancellationToken cancellationToken) =>
-        SeedSystemRolesAsync(actorUserId, cancellationToken);
+        SeedSystemRolesCoreAsync(actorUserId, cancellationToken);
 
     /// <inheritdoc />
     async Task<Guid?> ICampRoleSeeding.GetDefinitionIdBySlugAsync(string slug, CancellationToken cancellationToken) =>
@@ -449,7 +465,7 @@ internal sealed class CampRoleService(
     }
 
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
-        GetDirectoryRoleSummariesCoreAsync(Guid eventSettingsId, CancellationToken ct = default)
+        GetDirectoryRoleSummariesAsync(Guid eventSettingsId, CancellationToken ct = default)
     {
         var definitions = await repo.ListDefinitionsAsync(includeDeactivated: false, ct);
         var targetEvent = await FindEventAsync(eventSettingsId, ct);
@@ -539,9 +555,8 @@ internal sealed class CampRoleService(
         var rows = seasons
             .Select(s =>
             {
-                var assignees = assignmentsBySeason.TryGetValue(s.CampSeasonId, out var list)
-                    ? list.Select(a => new CampRoleDrillDownAssignee(a.CampMember.UserId, a.AssignedAt)).ToList()
-                    : new List<CampRoleDrillDownAssignee>();
+                var assignees = assignmentsBySeason.GetValueOrDefault(s.CampSeasonId, [])
+                    .Select(a => new CampRoleDrillDownAssignee(a.CampMember.UserId, a.AssignedAt)).ToList();
 
                 return new CampRoleDrillDownCampRow(
                     s.CampName, s.CampSlug, assignees);
@@ -607,9 +622,7 @@ internal sealed class CampRoleService(
                 {
                     continue;
                 }
-                var directIds = assignmentsBySlugAndYear.TryGetValue((def.Slug, year), out var ids)
-                    ? ids
-                    : [];
+                var directIds = assignmentsBySlugAndYear.GetValueOrDefault((def.Slug, year), []);
 
                 // For non-Lead roles: any camp that has a lead but no direct
                 // assignee for this role contributes its lead(s) as a stand-in.

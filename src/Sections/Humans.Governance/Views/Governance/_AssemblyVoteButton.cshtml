@@ -1,0 +1,19 @@
+@model AssemblyVotingViewModel
+@* Only for a viewer on the voter list of an open item; the caller checks. *@
+@{
+    var steps = Model.Steps;
+    var allIn = steps.First() is null;
+}
+@if (allIn)
+{
+    <a asp-controller="GovernanceVotes" asp-action="Summary" asp-route-assemblyId="@Model.Agenda.Id" class="btn btn-outline-secondary btn-lg w-100 px-5">
+        <i class="fa-solid fa-check me-2" aria-hidden="true"></i>@Localizer["Governance_Flow_ReviewVotes"]
+    </a>
+}
+else
+{
+    <a asp-controller="GovernanceVotes" asp-action="Start" asp-route-assemblyId="@Model.Agenda.Id" class="btn btn-danger btn-lg w-100 px-5 py-3">
+        <i class="fa-solid fa-check-to-slot me-2" aria-hidden="true"></i>@Localizer["Governance_Flow_VoteNow"]
+    </a>
+}
+<div class="small text-muted mt-2">@Localizer["Governance_Flow_VotedOn", steps.Voted, steps.All.Count]</div>

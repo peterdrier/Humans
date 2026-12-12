@@ -1,9 +1,6 @@
-using Humans.Permissions.Contracts;
-using Humans.Tasks.Authorization;
 using Humans.Tasks.Models;
 using Humans.Tasks.Services;
 using Humans.Teams.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Tasks.ViewComponents;
@@ -14,23 +11,21 @@ namespace Humans.Tasks.ViewComponents;
 /// </summary>
 internal sealed class TeamTasksCardViewComponent(
     ITaskService tasks,
-    ITeamService teams,
-    IPermissionService permissions,
-    IAuthorizationService authorization) : ViewComponent
+    ITeamService teams) : ViewComponent
 {
     /// <summary>The card is a glance; the team's tasks page has the rest.</summary>
     internal const int RowLimit = 5;
 
     public async Task<IViewComponentResult> InvokeAsync(Guid teamId)
     {
-        if (await TasksAccess.ForAsync(UserClaimsPrincipal, permissions, authorization) is not { } access) return Content(string.Empty);
+        if (await tasks.GetAccessAsync() is not { } access) return Content(string.Empty);
         if (await teams.GetTeamAsync(teamId) is not { } team) return Content(string.Empty);
 
         var all = await tasks.GetTasksAsync();
         var onTeam = all.Where(t => t.Owner.Id == teamId).ToList();
         if (!access.CanSeeTeam(team.Id, team.IsHidden, onTeam)) return Content(string.Empty);
 
-        var open = TaskRowOrder.Order(tasks.Listed(all).Where(t => t.Owner.Id == teamId && access.CanSee(t))).ToList();
+        var open = TaskRowOrder.Order(tasks.Listed(all).Where(t => t.Owner.Id == teamId)).ToList();
         var canAdd = access.CanAddTo(team);
         if (open.Count == 0 && !canAdd) return Content(string.Empty);
 

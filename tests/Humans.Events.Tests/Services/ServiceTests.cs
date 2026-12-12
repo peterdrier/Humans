@@ -1,5 +1,8 @@
 using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
+using Humans.Events.Contracts;
+using Humans.Base.Authorization;
 using System.Security.Claims;
 using Humans.Camps.Contracts;
 using Humans.Events.Controllers;
@@ -44,11 +47,22 @@ public sealed class EventServiceTests
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly EventsEmails _emailMessages = new(new StringLocalizer<EventsResource>(new ResourceManagerStringLocalizerFactory(
         Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)), NullLogger<EventsEmails>.Instance);
+    private readonly FakeCurrentUserContext _caller = new();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly EventService _service;
 
     public EventServiceTests()
     {
-        _service = new EventService(_repo, _burnSettings, _userService, _camps, _audit, _emailService, _emailMessages, _clock, NullLogger<EventService>.Instance, _localizer);
+        _service = new EventService(_repo, _burnSettings, _userService, _camps, _audit, _emailService, _emailMessages, _clock, NewCaller(), NullLogger<EventService>.Instance, _localizer);
+        ActAsManager(Guid.NewGuid());
+    }
+
+    private EventsCaller NewCaller() => new(_caller, _roles, _userService);
+
+    private void ActAsManager(Guid userId)
+    {
+        _caller.AsUser(userId);
+        _roles.HasActiveRoleAsync(userId, EventsRoles.EventsAdmin, Arg.Any<CancellationToken>()).Returns(true);
     }
 
     [HumansTheory]
@@ -216,6 +230,7 @@ public sealed class EventServiceTests
         var actorId = Guid.NewGuid();
         _userService.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
+        ActAsManager(actorId);
         var submitterId = Guid.NewGuid();
         var burn = BurnFixtures.Burn();
         _repo.Settings = new EventGuideSettings { Id = Guid.NewGuid(), EventSettingsId = burn.Id, MaxPrintSlots = 20 };
@@ -244,7 +259,7 @@ public sealed class EventServiceTests
                 Status = EventStatus.Approved
             });
         _repo.Events.Add(new Event { Title = "Pending event", Status = EventStatus.Pending });
-        var controller = new EventsExportController(_service, _camps, _userService)
+        var controller = new EventsExportController(_service, _burnSettings, _camps, _userService)
         {
             ControllerContext = new ControllerContext
             {
@@ -309,9 +324,9 @@ public sealed class EventServiceTests
             DurationMinutes = 60
         });
 
-        var csv = HumansCsv.Utf8WithBom.GetString(await _service.GetApprovedEventsForExportAsync(Guid.NewGuid()));
+        var csv = HumansCsv.Utf8WithBom.GetString(await _service.GetApprovedEventsForExportAsync());
         csv.Should().Contain("Guide Camp").And.NotContain("Other Event Camp");
-        var controller = new EventsExportController(_service, _camps, _userService);
+        var controller = new EventsExportController(_service, _burnSettings, _camps, _userService);
         var print = (await controller.PrintGuide()).Should().BeOfType<ViewResult>().Which;
         var model = print.Model.Should().BeOfType<EventsExportController.PrintGuideViewModel>().Which;
         model.DayGroups.SelectMany(d => d.Entries).Should().ContainSingle()
@@ -346,7 +361,7 @@ public sealed class EventServiceTests
 
     [HumansTheory]
     [InlineData("Europe/Madrid", 10)]
-    [InlineData("Unavailable/Zone", 12)]
+    [InlineData("UTC", 12)]
     public async Task SaveGuideSettingsAsync_CreatesSettingsUsingEventTimezone(string zoneId, int utcHour)
     {
         var eventSettingsId = Guid.NewGuid();
@@ -403,12 +418,12 @@ public sealed class EventServiceTests
     {
         var guide = Substitute.For<IEventManagement>();
         var edition = Guid.NewGuid();
-        guide.GetEventSettingsByIdAsync(edition).Returns(BurnFixtures.Burn(year: 2026));
-        guide.GetEventSettingsOptions().Returns(Array.Empty<EventSettingsInfo>());
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetEventSettingsByIdAsync(edition).Returns(BurnFixtures.Burn(year: 2026));
         var failure = new InvalidOperationException("Private settings persistence diagnostic");
         guide.SaveGuideSettingsAsync(null, edition, default, default, default, 0)
             .ReturnsForAnyArgs(dependencyFailure ? Task.FromException<bool>(failure) : Task.FromResult(false));
-        var controller = new EventsAdminController(guide, NullLogger<EventsAdminController>.Instance,
+        var controller = new EventsAdminController(guide, settings, NullLogger<EventsAdminController>.Instance,
             Substitute.For<IUserService>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
@@ -591,7 +606,7 @@ public sealed class EventServiceTests
         {
             _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
                 .Returns(UserInfo.Create(new User { Id = userId }, [], [], null));
-            var controller = new EventsApiController(cached, Substitute.For<ICampService>(), _userService,
+            var controller = new EventsApiController(cached, _burnSettings, Substitute.For<ICampService>(), _userService,
                 NullLogger<EventsApiController>.Instance)
             {
                 ControllerContext = new()
@@ -649,10 +664,10 @@ public sealed class EventServiceTests
         };
         _repo.Events.Add(guideEvent);
         var actorUserId = Guid.NewGuid();
+        ActAsManager(actorUserId);
 
         var outcome = await _service.ApplyModerationAsync(
             guideEvent.Id,
-            actorUserId,
             EventModerationActionType.ResubmitRequested,
             "Add location", submitterEditUrl: null);
 
@@ -733,7 +748,7 @@ public sealed class EventServiceTests
         _repo.Events.Add(guideEvent);
 
         await _service.ApplyModerationAsync(
-            guideEvent.Id, Guid.NewGuid(), EventModerationActionType.Rejected,
+            guideEvent.Id, EventModerationActionType.Rejected,
             "Too loud", "https://x/edit");
 
         await _emailService.Received(1).SendAsync(
@@ -760,7 +775,7 @@ public sealed class EventServiceTests
         if (moderation)
         {
             _repo.Events.Add(guideEvent);
-            (await _service.ApplyModerationAsync(guideEvent.Id, Guid.NewGuid(), EventModerationActionType.Rejected,
+            (await _service.ApplyModerationAsync(guideEvent.Id, EventModerationActionType.Rejected,
                 "Too loud", "https://x/edit")).Should().Be(ModerationOutcome.Applied);
             guideEvent.Status.Should().Be(EventStatus.Rejected);
         }
@@ -813,11 +828,11 @@ public sealed class EventServiceTests
             await request.CancelAsync();
         });
         var service = new EventService(repo, _burnSettings, _userService, _camps, _audit, _emailService,
-            _emailMessages, _clock, NullLogger<EventService>.Instance, _localizer);
+            _emailMessages, _clock, NewCaller(), NullLogger<EventService>.Instance, _localizer);
 
         if (moderation)
         {
-            (await service.ApplyModerationAsync(guideEvent.Id, Guid.NewGuid(), EventModerationActionType.Rejected,
+            (await service.ApplyModerationAsync(guideEvent.Id, EventModerationActionType.Rejected,
                 "Too loud", "https://x/edit", request.Token)).Should().Be(ModerationOutcome.Applied);
             await repo.Received(1).SaveModeratedEventAsync(guideEvent,
                 Arg.Is<EventModerationAction>(action => action.Action == EventModerationActionType.Rejected), request.Token);
@@ -855,7 +870,7 @@ public sealed class EventServiceTests
             .Returns(Task.FromException(new InvalidOperationException("SMTP down")));
 
         var act = () => _service.ApplyModerationAsync(
-            guideEvent.Id, Guid.NewGuid(), EventModerationActionType.Rejected,
+            guideEvent.Id, EventModerationActionType.Rejected,
             "Too loud", "https://x/edit");
 
         await act.Should().NotThrowAsync();
@@ -901,7 +916,7 @@ public sealed class EventServiceTests
             .Returns(ValueTask.FromException<UserInfo?>(new InvalidOperationException("User lookup unavailable")));
 
         var act = () => _service.ApplyModerationAsync(
-            guideEvent.Id, Guid.NewGuid(), EventModerationActionType.Rejected,
+            guideEvent.Id, EventModerationActionType.Rejected,
             "Too loud", "https://x/edit");
 
         await act.Should().NotThrowAsync();
@@ -996,9 +1011,10 @@ public sealed class EventServiceTests
         };
         _repo.Events.Add(guideEvent);
         var actorUserId = Guid.NewGuid();
+        ActAsManager(actorUserId);
 
         await _service.AdminUpdateAsync(
-            guideEvent.Id, EditOf(guideEvent) with { Title = "Fixed title" }, actorUserId,
+            guideEvent.Id, EditOf(guideEvent) with { Title = "Fixed title" },
             "fixed the start time");
 
         guideEvent.Title.Should().Be("Fixed title");
@@ -1015,13 +1031,34 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
+    public async Task ManagerWrites_NonManager_AreDenied()
+    {
+        var guideEvent = new Event { Id = Guid.NewGuid(), Status = EventStatus.Pending };
+        _repo.Events.Add(guideEvent);
+        _caller.AsUser(Guid.NewGuid());
+
+        await FluentActions.Awaiting(() => _service.ApplyModerationAsync(
+                guideEvent.Id, EventModerationActionType.Approved, null))
+            .Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => _service.ModeratorWithdrawAsync(guideEvent.Id))
+            .Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => _service.GetApprovedEventsForExportAsync())
+            .Should().ThrowAsync<AccessDeniedException>();
+        _caller.AsSystem("job");
+        await FluentActions.Awaiting(() => _service.GetApprovedEventsForExportAsync())
+            .Should().ThrowAsync<AccessDeniedException>();
+        guideEvent.Status.Should().Be(EventStatus.Pending);
+    }
+
+    [HumansFact]
     public async Task ModeratorWithdrawAsync_ApprovedEvent_AppendsWithdrawnAction()
     {
         var guideEvent = new Event { Id = Guid.NewGuid(), Status = EventStatus.Approved };
         _repo.Events.Add(guideEvent);
         var actorUserId = Guid.NewGuid();
+        ActAsManager(actorUserId);
 
-        await _service.ModeratorWithdrawAsync(guideEvent.Id, actorUserId);
+        await _service.ModeratorWithdrawAsync(guideEvent.Id);
 
         guideEvent.Status.Should().Be(EventStatus.Withdrawn);
         _repo.EventModerationActions.Should().ContainSingle(action =>
@@ -1045,7 +1082,7 @@ public sealed class EventServiceTests
         var guideEvent = new Event { Id = Guid.NewGuid(), Status = status, CampId = isCampEvent ? Guid.NewGuid() : null };
         _repo.Events.Add(guideEvent);
 
-        var withdrawn = await _service.ModeratorWithdrawAsync(guideEvent.Id, Guid.NewGuid());
+        var withdrawn = await _service.ModeratorWithdrawAsync(guideEvent.Id);
 
         withdrawn.Should().Be(expected);
         guideEvent.Status.Should().Be(expected ? EventStatus.Withdrawn : status);
@@ -1061,7 +1098,7 @@ public sealed class EventServiceTests
         var guideEvent = new Event { Id = Guid.NewGuid(), CampId = Guid.NewGuid(), Status = EventStatus.Withdrawn };
         _repo.Events.Add(guideEvent);
 
-        await _service.AdminUpdateAsync(guideEvent.Id, EditOf(guideEvent), Guid.NewGuid(), note);
+        await _service.AdminUpdateAsync(guideEvent.Id, EditOf(guideEvent), note);
 
         guideEvent.Status.Should().Be(EventStatus.Withdrawn); // any state edited in place
         _repo.EventModerationActions.Should().ContainSingle(a =>
@@ -1193,7 +1230,7 @@ public sealed class EventServiceTests
         _repo.Events.Add(guideEvent);
 
         var act = () => _service.AdminUpdateAsync(
-            guideEvent.Id, EditOf(guideEvent) with { IsRecurring = true, RecurrenceDays = "7" }, Guid.NewGuid(), null);
+            guideEvent.Id, EditOf(guideEvent) with { IsRecurring = true, RecurrenceDays = "7" }, null);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         _repo.EventModerationActions.Should().BeEmpty();
@@ -1206,7 +1243,7 @@ public sealed class EventServiceTests
         _repo.Events.Add(guideEvent);
 
         var act = () => _service.AdminUpdateAsync(
-            guideEvent.Id, EditOf(guideEvent) with { VenueId = Guid.Empty }, Guid.NewGuid(), null);
+            guideEvent.Id, EditOf(guideEvent) with { VenueId = Guid.Empty }, null);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         _repo.EventModerationActions.Should().BeEmpty();
@@ -1222,7 +1259,7 @@ public sealed class EventServiceTests
         _repo.Events.Add(guideEvent);
 
         var outcome = await _service.ApplyModerationAsync(
-            guideEvent.Id, Guid.NewGuid(), actionType, reason, submitterEditUrl: null);
+            guideEvent.Id, actionType, reason, submitterEditUrl: null);
 
         outcome.Should().Be(ModerationOutcome.ReasonRequired);
         guideEvent.Status.Should().Be(EventStatus.Pending);
@@ -1236,7 +1273,7 @@ public sealed class EventServiceTests
         _repo.Events.Add(guideEvent);
 
         var outcome = await _service.ApplyModerationAsync(
-            guideEvent.Id, Guid.NewGuid(), EventModerationActionType.Rejected, "reason", submitterEditUrl: null);
+            guideEvent.Id, EventModerationActionType.Rejected, "reason", submitterEditUrl: null);
 
         outcome.Should().Be(ModerationOutcome.NotPending);
         guideEvent.Status.Should().Be(EventStatus.Approved);
@@ -1247,7 +1284,7 @@ public sealed class EventServiceTests
     public async Task ApplyModerationAsync_MissingEvent_Throws()
     {
         var act = () => _service.ApplyModerationAsync(
-            Guid.NewGuid(), Guid.NewGuid(), EventModerationActionType.Approved, null, submitterEditUrl: null);
+            Guid.NewGuid(), EventModerationActionType.Approved, null, submitterEditUrl: null);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*not found*");
     }
@@ -1293,7 +1330,7 @@ public sealed class EventServiceTests
         var edit = EditOf(entry) with { Title = "Edited" };
 
         if (moderator)
-            await _service.AdminUpdateAsync(entry.Id, edit, Guid.NewGuid(), "Historic correction");
+            await _service.AdminUpdateAsync(entry.Id, edit, "Historic correction");
         else
             (await _service.ResubmitAsync(entry.Id, edit)).ErrorKey.Should().BeNull();
 
@@ -1660,7 +1697,7 @@ public sealed class EventServiceTests
             await seed.SaveChangesAsync();
         }
         var importer = new EventService(new EventRepository(factory), _burnSettings, _userService, _camps, _audit, _emailService,
-            _emailMessages, _clock, NullLogger<EventService>.Instance, _localizer);
+            _emailMessages, _clock, NewCaller(), NullLogger<EventService>.Instance, _localizer);
         var import = () => importer.ImportAsync(campId, submitter, eventId,
             [Row(id: existing[0].Id, title: "First revised event"),
              Row(id: existing[1].Id, title: "Second revised event", rowNumber: 3),

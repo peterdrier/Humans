@@ -1,9 +1,6 @@
 namespace Humans.Base.Interfaces;
 
-/// <summary>
-/// Marker interface for Hangfire recurring jobs. All jobs must expose ExecuteAsync
-/// as their Hangfire entry point.
-/// </summary>
+/// <summary>A job Cron runs on its schedule or from the Run now button.</summary>
 public interface IRecurringJob
 {
     Task ExecuteAsync(CancellationToken cancellationToken = default);

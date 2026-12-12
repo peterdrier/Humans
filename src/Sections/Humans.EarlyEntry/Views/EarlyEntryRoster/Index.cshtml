@@ -8,7 +8,7 @@
         <span class="badge bg-warning text-dark">multiple</span> hold EE from more than one source —
         one slot is redundant and can be reallocated.
     </page-header-subtitle>
-    <a asp-action="Xlsx" asp-route-from="@Model.From?.ToInvariantDate()" asp-route-to="@Model.To?.ToInvariantDate()"
+    <a authorize-policy="@EarlyEntryPolicies.Manage" asp-action="Xlsx" asp-route-from="@Model.From?.ToInvariantDate()" asp-route-to="@Model.To?.ToInvariantDate()"
        class="btn btn-outline-secondary"><i class="fa-solid fa-file-excel me-1" aria-hidden="true"></i>Download spreadsheet</a>
 </page-header>
 
@@ -42,7 +42,7 @@ else
         .Column("Arriving", d => d.Arriving, c => c.End())
         .Column("On site", d => d.OnSite, c => c.End())
         .Build();
-    <div class="mb-4" style="max-width: 28rem;">
+    <div class="mb-4 col-lg-6">
         <partial name="_Table" model="daysTable" />
         <p class="small text-muted mb-0">On site counts everyone who has arrived by that day, including before the range shown.</p>
     </div>

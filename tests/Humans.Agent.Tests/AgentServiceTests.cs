@@ -22,6 +22,27 @@ public class AgentServiceTests
 {
     public enum TurnTermination { Complete, Abandon }
 
+    [HumansFact]
+    public async Task Ask_DefaultModelChanges_RecordsEachTurnsModel()
+    {
+        var userId = Guid.NewGuid();
+        var (service, client) = await BuildServiceAsync(settings => settings.Enabled = true);
+        var conversationId = Guid.Empty;
+        foreach (var model in new[] { "claude-sonnet-5-5", "claude-opus-5-5" })
+        {
+            client.DefaultModel = model;
+            client.EnqueueTurn(new LLMStreamEvent("Answer", null, null),
+                new LLMStreamEvent(null, null, new LLMUsage(100, 20, 0, 0, "end_turn")));
+            await foreach (var token in service.AskAsync(new AgentTurnRequest(conversationId, userId, "Question", "en")))
+                if (token.Finalizer is { } final) conversationId = final.ConversationId;
+            client.LastRequest!.Model.Should().BeNull();
+        }
+
+        var transcript = await service.GetConversationForUserAsync(userId, conversationId);
+        transcript!.Messages.Where(m => m.Role == AgentRole.Assistant).Select(m => m.Model)
+            .Should().Equal("claude-sonnet-5-5", "claude-opus-5-5");
+    }
+
     [HumansTheory]
     [Xunit.InlineData(TurnTermination.Complete)]
     [Xunit.InlineData(TurnTermination.Abandon)]
@@ -460,6 +481,8 @@ public class AgentServiceTests
         var (svc, client) = await BuildServiceAsync(s => s.Enabled = true,
             rateLimitStore: rateLimitStore, toolDispatcher: dispatcher);
 
+        client.DefaultModel = "claude-opus-5-5";
+
         // Iteration 1: the model burns the whole tool budget (MaxToolCallsPerTurn = 3).
         client.EnqueueTurn(
             new LLMStreamEvent("Let me look that up. ", null, null),
@@ -479,6 +502,8 @@ public class AgentServiceTests
         {
             tokens.Add(t);
         }
+
+        client.LastRequest!.Model.Should().Be("claude-opus-5-5");
 
         var streamedText = string.Concat(tokens.Where(t => t.TextDelta != null).Select(t => t.TextDelta));
         streamedText.Should().Contain("Teams are groups of volunteers",
@@ -1148,7 +1173,6 @@ public class AgentServiceTests
         {
             Id = 1,
             Enabled = false,
-            Model = "claude-sonnet-4-6",
             DailyMessageCap = 30,
             HourlyMessageCap = 10,
             DailyTokenCap = 50_000,
@@ -1163,8 +1187,7 @@ public class AgentServiceTests
         var store = new AgentSettingsStore();
         var repo = new AgentRepository(db, clock);
         var settingsService = new AgentSettingsService(repo, store, clock, Substitute.For<Humans.Audit.Contracts.IAuditLogService>(),
-            Substitute.For<ILLMsService>(),
-            NullLogger<AgentSettingsService>.Instance);
+            new FakeCurrentUserContext(), Substitute.For<IUserService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
         await settingsService.LoadAsync(CancellationToken.None);
         var ratelimit = rateLimitStore ?? new AgentRateLimitStore();
         var distressCheck = new AgentDistressCheck();

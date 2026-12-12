@@ -68,19 +68,6 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CountFailedAsync_UnprocessedWithError_IncludesPermanent()
-    {
-        Seed(processedAt: null); // pending, no error
-        Seed(processedAt: null, lastError: "transient"); // matches
-        Seed(processedAt: null, failedPermanently: true, lastError: "perm"); // also matches (not processed yet)
-        Seed(processedAt: Instant.FromUtc(2026, 4, 23, 12, 0), lastError: "old"); // processed — excluded
-
-        var count = await _repository.CountFailedAsync();
-
-        count.Should().Be(2);
-    }
-
-    [HumansFact]
     public async Task GetRecentAsync_Rows_NewestFirstLimited()
     {
         Seed(occurredAt: Instant.FromUtc(2026, 4, 20, 10, 0));

@@ -1,3 +1,6 @@
+@using Humans.Base.Models.Tables
+@using Humans.Calendar.Contracts
+@using Microsoft.AspNetCore.Html
 @model Humans.Calendar.ViewComponents.UserCalendarViewModel
 
 <div class="card mb-4">
@@ -21,30 +24,16 @@
     }
     else
     {
+        Func<CalendarFeedItem, IHtmlContent> sourceCell = @<text><span class="badge bg-secondary">@item.Source</span></text>;
+        var itemsTable = TableModel.For(Model.Items)
+            .Template("Source", sourceCell, sortBy: r => r.Source)
+            .Column("Summary", r => r.Summary)
+            .Column("Start", r => r.Start, c => c.DateTime())
+            .Column("End", r => r.End, c => c.DateTime())
+            .Column("Location", r => r.Location ?? "", c => c.Css("text-muted"))
+            .Build();
         <div class="card-body p-0">
-            <table class="table table-sm mb-0">
-                <thead>
-                    <tr>
-                        <th>Source</th>
-                        <th>Summary</th>
-                        <th>Start</th>
-                        <th>End</th>
-                        <th>Location</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Items)
-                    {
-                        <tr>
-                            <td><span class="badge bg-secondary">@item.Source</span></td>
-                            <td>@item.Summary</td>
-                            <td>@item.Start.ToDateTime()</td>
-                            <td>@item.End.ToDateTime()</td>
-                            <td class="text-muted">@item.Location</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            <partial name="_Table" model="itemsTable" />
         </div>
     }
 </div>

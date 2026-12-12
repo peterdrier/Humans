@@ -16,12 +16,16 @@ public interface ILLMsService : IApplicationService
 
     /// <summary>
     /// Counted as the cached <c>system</c> block, with a few tokens of request framing (≈, not exact). Counts are
-    /// model-specific: pass the model the text will be sent to.
+    /// model-specific: pass the model the text will be sent to, or null for the default.
     /// </summary>
-    Task<int> CountTokensAsync(string model, string text, CancellationToken cancellationToken = default);
+    Task<int> CountTokensAsync(string? model, string text, CancellationToken cancellationToken = default);
 
-    /// <summary>The models the API key can call, newest first, as the provider reports them.</summary>
-    Task<IReadOnlyList<LLMModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default);
+    /// <summary>
+    /// The model's published price, for spend estimates. A dated snapshot id (<c>claude-opus-4-20250514</c>) is priced as
+    /// its model; a model the catalog does not know is priced at Sonnet 4.6 rates.
+    /// </summary>
+    LLMModelPrice GetPrice(string model);
 }
 
-public sealed record LLMModelInfo(string Id, string DisplayName);
+/// <summary>USD per 1M tokens. Cache writes are not priced: callers count them as input.</summary>
+public sealed record LLMModelPrice(decimal Input, decimal Output, decimal CacheRead);

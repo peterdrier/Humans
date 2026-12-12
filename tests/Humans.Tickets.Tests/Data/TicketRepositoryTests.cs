@@ -527,7 +527,7 @@ public sealed class TicketRepositoryTests : IDisposable
             filterMultipleTickets: false);
 
         totalCount.Should().Be(1);
-        rows.Should().ContainSingle(r => r.Id == barcodeId);
+        rows.Should().ContainSingle(r => r.AttendeeName == "Alice");
     }
 
     [HumansFact]
@@ -552,7 +552,7 @@ public sealed class TicketRepositoryTests : IDisposable
             "item.[+]_50%", "date", false, 1, 1, null, null, null);
 
         totalCount.Should().Be(2);
-        orders.Take(2).Select(order => order.Id).Should().Contain(rows.Should().ContainSingle().Which.Id);
+        orders.Take(2).Select(order => order.VendorOrderId).Should().Contain(rows.Should().ContainSingle().Which.VendorOrderId);
     }
 
     [HumansFact]
@@ -594,7 +594,7 @@ public sealed class TicketRepositoryTests : IDisposable
             null, "name", false, 1, 50, null, null, null, null, true);
 
         totalCount.Should().Be(4);
-        rows.Select(row => row.Id).Should().BeEquivalentTo(new[] { 0, 1, 3, 4 }.Select(index => attendees[index].Id));
+        rows.Select(row => row.AttendeeName).Should().BeEquivalentTo(new[] { 0, 1, 3, 4 }.Select(index => attendees[index].AttendeeName));
     }
 
     [HumansFact]

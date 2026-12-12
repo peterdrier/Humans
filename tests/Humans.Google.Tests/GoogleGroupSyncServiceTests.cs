@@ -488,7 +488,7 @@ public sealed class GoogleGroupSyncServiceTests
         var result = await service.ReconcileAllAsync(SyncAction.Execute);
 
         result.ErrorCount.Should().Be(0);
-        await _provisioningClient.DidNotReceiveWithAnyArgs().CreateGroupAsync(default!, default!, default!, default);
+        await _provisioningClient.DidNotReceiveWithAnyArgs().CreateGroupAsync(default!, default!, default!);
     }
 
     [HumansFact]
@@ -751,6 +751,36 @@ public sealed class GoogleGroupSyncServiceTests
         _syncScheduler.Scheduled.Should().BeEmpty();
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task ReconcileAllAsync_MixedRejections_ReportsNewFailure(bool knownMemberFirst)
+    {
+        var first = new Guid("00000000-0000-0000-0000-000000000001");
+        var second = new Guid("00000000-0000-0000-0000-000000000002");
+        var known = knownMemberFirst ? first : second;
+        var service = CreateService(new StaticSource("team@nobodies.team", first, second));
+        var resource = StageResource("team@nobodies.team");
+        StubUsers((known, "Alice", "alice@external.test"),
+            (knownMemberFirst ? second : first, "Bob", "bob@external.test"));
+        StubGroup("team@nobodies.team", "group-1");
+        _syncLogViewer.GetForResourceAsync(resource.Id, Arg.Any<CancellationToken>()).Returns(
+        [
+            new GoogleSyncLogView(GoogleSyncLogAction.AccessGranted, _clock.GetCurrentInstant(),
+                "Google rejected alice@external.test for group membership (group team@nobodies.team)",
+                resource.Name, "alice@external.test", "MEMBER", GoogleSyncSource.ScheduledSync, Success: false,
+                ErrorMessage: "Google rejected alice@external.test for group membership", UserId: known)
+        ]);
+        _membershipClient.CreateMembershipAsync("group-1", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
+                new GoogleClientError(400, "Invalid Input: memberKey")));
+
+        var result = await service.ReconcileAllAsync(SyncAction.Execute);
+
+        result.Diffs.Single().OnlyKnownRejections.Should().BeFalse();
+        result.Diffs.Single().ErrorMessage.Should().Contain("bob@external.test");
+    }
+
     [HumansFact]
     public async Task ReconcileOneAsync_RefusedMember_StillAddsTheOthers()
     {
@@ -792,6 +822,37 @@ public sealed class GoogleGroupSyncServiceTests
         diff.ErrorMessage.Should().Contain("Google rejected alice@external.test");
         await _membershipClient.Received(1)
             .DeleteMembershipAsync("groups/group-1/memberships/left", Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(400, true)]
+    [Xunit.InlineData(503, false)]
+    public async Task ReconcileAllAsync_PreviousRejection_ClassifiesRepeatedFailure(int statusCode, bool knownRejection)
+    {
+        var userId = Guid.NewGuid();
+        var service = CreateService(new StaticSource("team@nobodies.team", userId));
+        var resource = StageResource("team@nobodies.team");
+        StubUsers((userId, "Alice", "alice@external.test"));
+        StubGroup("team@nobodies.team", "group-1");
+        _syncLogViewer.GetForResourceAsync(resource.Id, Arg.Any<CancellationToken>()).Returns(
+        [
+            new GoogleSyncLogView(GoogleSyncLogAction.AccessGranted, _clock.GetCurrentInstant(),
+                "Google rejected alice@external.test for group membership (group team@nobodies.team)",
+                resource.Name, "alice@external.test", "MEMBER", GoogleSyncSource.ScheduledSync, Success: false,
+                ErrorMessage: "Google rejected alice@external.test for group membership", UserId: userId)
+        ]);
+        _membershipClient.CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
+                new GoogleClientError(statusCode, "Invalid Input: memberKey")));
+
+        var result = await service.ReconcileAllAsync(SyncAction.Execute);
+
+        result.ErrorCount.Should().Be(1);
+        result.Diffs.Single().OnlyKnownRejections.Should().Be(knownRejection);
+        await _membershipClient.Received(1).CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>());
+        await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessGranted, resource.Id, Arg.Any<string>(),
+            nameof(GoogleGroupSyncService), "alice@external.test", "MEMBER", GoogleSyncSource.ScheduledSync,
+            success: false, errorMessage: Arg.Any<string>(), userId: userId, ct: CancellationToken.None);
     }
 
     [HumansFact]

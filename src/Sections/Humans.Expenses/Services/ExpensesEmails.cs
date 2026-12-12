@@ -19,26 +19,14 @@ internal sealed class ExpensesEmails(
     public EmailMessage ReportApproved(
         Guid userId, string userEmail, string userName, Guid reportId, decimal payable, string ibanMasked,
         string? culture = null)
-        => Localized(culture, () => new EmailMessage(
-            userEmail, userName, userId,
-            L("Expenses_Email_Approved_Subject"),
-            localizer["Expenses_Email_Approved_Body",
-                Encode(userName), payable.ToEuro(), Encode(ibanMasked), AbsoluteUrl($"/Expenses/{reportId}")],
-            "expense_approved", MessageCategory.System));
-
-    /// <summary>Webmail has no Humans origin, so a root-relative link would resolve against the reader's host.</summary>
-    private string AbsoluteUrl(string path) =>
-        $"{_settings.BaseUrl.TrimEnd('/')}/{path.TrimStart('/')}";
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
-
-    private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {
-        using (new CultureScope(culture, logger))
-        {
-            return build();
-        }
+        using var scope = new CultureScope(culture, logger);
+        return new EmailMessage(
+            userEmail, userName, userId,
+            localizer["Expenses_Email_Approved_Subject"].Value,
+            localizer["Expenses_Email_Approved_Body",
+                WebUtility.HtmlEncode(userName), payable.ToEuro(), WebUtility.HtmlEncode(ibanMasked),
+                $"{_settings.BaseUrl.TrimEnd('/')}/Expenses/{reportId}"],
+            "expense_approved", MessageCategory.System);
     }
 }

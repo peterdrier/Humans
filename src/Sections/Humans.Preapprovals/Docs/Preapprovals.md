@@ -183,7 +183,10 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
 - A program manager **cannot** create or edit a program, set its ceiling, name managers or
   close it (`ProgramOperationRequirement.Administer` is roles only).
 - A manager of program A **cannot** manage, issue under, or act on grants of program B
-  (`ProgramAuthorizationHandler`, `ControllerTests.Grant_UnderOtherProgramsUrl_IsNotFound`).
+  (`ControllerTests.Grant_UnderOtherProgramsUrl_IsNotFound`, `GrantTests.Issue_ManagerOfOtherProgram_IsDenied`).
+- Program and grant writes check their caller in the service (`PreapprovalsCaller`, roles read from the role
+  table); `ProgramAuthorizationHandler` only adapts it for pages. Claim, release and consume (`IPreapprovalWrite`,
+  called by Expenses) trust the actor they are given.
 - A member **cannot** apply to a Closed program, one not accepting applications, or one past
   its deadline.
 - Expenses **cannot** claim a grant that is Revoked, Consumed, Claimed by another report, or
@@ -210,7 +213,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
 - Nightly `preapprovals-reminders` (05:05): reminders to Open holders within the last 14 days (D14) or last 3 days including the deadline (D3), never after it,
   once per `(grant, kind, deadline)`, audited under job name `PreapprovalRemindersJob`. A failed
   notification or email leaves no sent marker; the pass finishes the other grants, then fails
-  so Hangfire retries. A shutdown checkpoint precedes each grant: cancellation rolls back the
+  so the next run tries again. A shutdown checkpoint precedes each grant: cancellation rolls back the
   active reminder transaction and stops later grants, keeping earlier failures in an aggregate
   with the cancellation; with no earlier failure it propagates with a stack-free Warning.
   Delivery and marker writes keep the job token inside their transaction; the post-commit audit
@@ -240,7 +243,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
 
 `PreapprovalService` is one class in one file holding reads,
 the three Expenses transitions, program create and edit, export/erasure/merge and audit text.
-`PreapprovalInput` owns the money and text rules; grant and program mutations call it directly.
+`PreapprovalService` owns the shared money and text rules as private members used by its grant and program mutations.
 `GetGrantsAsync` builds the public grant options directly from the repository, preserving all statuses,
 manager/holder identities and the org-date claimability rule. Neither path has a forwarding alias.
 

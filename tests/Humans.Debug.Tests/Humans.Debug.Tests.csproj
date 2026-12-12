@@ -15,7 +15,7 @@
   <!--
     No FrameworkReference: the ASP.NET types the controller tests name arrive transitively
     through Humans.Debug (Sdk.Razor). The rendered pages are covered by DebugPageRenderTests
-    in Humans.Integration.Tests (local-only).
+    in Humans.Integration.Tests (run after each merge to main and nightly, not on a PR).
   -->
 
 </Project>

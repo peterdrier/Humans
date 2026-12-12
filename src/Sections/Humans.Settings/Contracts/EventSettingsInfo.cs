@@ -26,24 +26,6 @@ public sealed record EventSettingsInfo(
     /// <inheritdoc cref="IEventSettingsInfo.TimeZone" />
     public DateTimeZone TimeZone => ((IEventSettingsInfo)this).TimeZone;
 
-    /// <summary>
-    /// Step function: the capacity at the largest key ≤ <paramref name="dayOffset"/>, or 0 if none qualifies.
-    /// </summary>
-    public int GetEarlyEntryCapacityForDay(int dayOffset)
-    {
-        if (EarlyEntryCapacity.Count == 0)
-            return 0;
-
-        var applicableKey = int.MinValue;
-        foreach (var key in EarlyEntryCapacity.Keys)
-        {
-            if (key <= dayOffset && key > applicableKey)
-                applicableKey = key;
-        }
-
-        return applicableKey == int.MinValue ? 0 : EarlyEntryCapacity[applicableKey];
-    }
-
     // C# surfaces sealed interface members only through an interface-typed
     // receiver; these forward so DTO-typed call sites need no cast.
 

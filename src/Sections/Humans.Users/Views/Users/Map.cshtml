@@ -111,7 +111,7 @@ else
                 v: "weekly"
             });
         </script>
-        <script src="https://unpkg.com/&#64;googlemaps/markerclusterer/dist/index.min.js"></script>
+        <script src="~/lib/markerclusterer/2.6.2/index.min.js"></script>
         <script>
             const markers = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }));
 

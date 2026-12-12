@@ -130,7 +130,7 @@ internal sealed class DriveActivityMonitorService(
                 JobName);
         }
 
-        // All-resources-failed = connector outage (revoked key / network). Throw so Hangfire records a failed run, not a hollow success.
+        // All-resources-failed = connector outage (revoked key / network). Throw so Cron records a failed run, not a hollow success.
         if (hadFailures && !anyResourceQueried)
         {
             throw new InvalidOperationException(
@@ -208,49 +208,18 @@ internal sealed class DriveActivityMonitorService(
         var value = await settingsStore.GetValueAsync(
             SettingKeys.DriveActivityMonitorLastRunAt,
             cancellationToken);
-        if (string.IsNullOrEmpty(value))
-        {
-            return null;
-        }
-
-        var result = DateFormattingExtensions.Iso8601InstantPattern.Parse(value);
-        if (result.Success)
-        {
-            return result.Value;
-        }
-
-        logger.LogWarning(
-            "Could not parse stored Drive activity monitor timestamp '{Value}', falling back to default lookback",
-            value);
-        return null;
+        return string.IsNullOrEmpty(value)
+            ? null
+            : DateFormattingExtensions.Iso8601InstantPattern.Parse(value).Value;
     }
 
     private static bool IsInitiatedByServiceAccount(
-        DriveActivityEvent activity, string serviceAccountEmail, string? serviceAccountClientId)
-    {
-        foreach (var actor in activity.Actors)
-        {
-            if (actor.KnownUserPersonName is null)
-            {
-                continue;
-            }
-
-            if (string.Equals(actor.KnownUserPersonName, serviceAccountEmail, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            // Drive Activity API often returns "people/{client_id}" instead of the email
-            // for service accounts.
-            if (serviceAccountClientId is not null &&
-                string.Equals(actor.KnownUserPersonName, $"people/{serviceAccountClientId}", StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+        DriveActivityEvent activity, string serviceAccountEmail, string? serviceAccountClientId) =>
+        activity.Actors.Any(actor => actor.KnownUserPersonName is { } personName &&
+            (string.Equals(personName, serviceAccountEmail, StringComparison.OrdinalIgnoreCase) ||
+             // Drive Activity API often returns "people/{client_id}" instead of the email.
+             serviceAccountClientId is not null &&
+             string.Equals(personName, $"people/{serviceAccountClientId}", StringComparison.Ordinal)));
 
     private async Task<string?> GetActorEmailAsync(
         DriveActivityEvent activity,

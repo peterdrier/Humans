@@ -130,10 +130,6 @@ namespace Humans.Users.Data.Migrations
                         .HasColumnType("character varying(10)")
                         .HasDefaultValue("en");
 
-                    b.Property<string>("ProfilePictureUrl")
-                        .HasMaxLength(2048)
-                        .HasColumnType("character varying(2048)");
-
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 

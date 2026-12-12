@@ -117,7 +117,6 @@ public class OnboardingWidgetControllerConsentsTests
                     "Privacy Policy",
                     "1.2",
                     new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "# Politica", ["en"] = "# Policy" },
-                    Instant.FromUnixTimeSeconds(0),
                     "Updated section 4",
                     HasAlreadyConsented: false,
                     ConsentedAt: null,

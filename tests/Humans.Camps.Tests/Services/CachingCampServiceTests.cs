@@ -37,27 +37,27 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
     public CachingCampServiceTests()
     {
-        _innerSubstitute = Substitute.For<ICampManagement, IUserMerge>();
-        _innerSubstitute.SetCampSeasonEeSlotCountAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _innerSubstitute = Substitute.For<ICampManagement, IUserMerge, ICampSeeding>();
+        _innerSubstitute.SetCampSeasonEeSlotCountAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(new CampAdminMutationResult(true));
-        _innerSubstitute.ReactivateSeasonAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _innerSubstitute.ReactivateSeasonAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new CampAdminMutationResult(true));
-        _innerSubstitute.DeleteCampAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _innerSubstitute.DeleteCampAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new CampAdminMutationResult(true));
-        _innerSubstitute.ApproveSeasonAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+        _innerSubstitute.ApproveSeasonAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new CampAdminMutationResult(true));
-        _innerSubstitute.RejectSeasonAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _innerSubstitute.RejectSeasonAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new CampAdminMutationResult(true));
         _settingsService = Substitute.For<ISettingsService>();
         var repo = new CampRepository(CampsDbFactory);
         var inner = new CampService(
             repo, AuditLog, Substitute.For<Humans.Teams.Contracts.ISystemTeamSync>(),
             new InMemoryFileStorage(), Notifier,
-            new Lazy<ICampRoleService>(() => Substitute.For<ICampRoleService>()),
+            new Lazy<ICampRoleAssignment>(() => Substitute.For<ICampRoleAssignment>()),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => []),
             Substitute.For<IUserService>(),
             Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService,
-            Clock, NullLogger<CampService>.Instance);
+            CampCaller, Clock, NullLogger<CampService>.Instance);
         _innerSubstitute.GetActiveEvent()
             .Returns(_ =>
             {
@@ -93,7 +93,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
         async Task<CampSettingsInfo> LoadSettingsAsync(CancellationToken ct)
         {
-            var settings = await repo.GetSettingsReadOnlyAsync(ct);
+            await repo.GetSettingsReadOnlyAsync(ct);
             var publicYear = Clock.GetCurrentInstant().InUtc().Year;
             var openYears = _openSeasons;
             return new CampSettingsInfo(publicYear, openYears)
@@ -152,37 +152,15 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         base.Dispose();
     }
 
-    /// <summary>
-    /// The leaf's seeding verb has to go through the decorator's own write path, not straight
-    /// to the inner service. Routing it to the inner leaves the all-camps snapshot unchanged,
-    /// so every list-based read — the camps index, search, the profile card — is blind to the
-    /// new camp until some unrelated later mutation happens to invalidate it. The dev-persona
-    /// flow usually approves the season next and hides it; a cancellation between the two
-    /// leaves the stale result indefinitely.
-    /// </summary>
-    [HumansFact]
-    public async Task SeedApproval_ThrowsWhenTheSeasonReviewIsRefused()
-    {
-        var seasonId = Guid.NewGuid();
-        _innerSubstitute.ApproveSeasonAsync(seasonId, Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(new CampAdminMutationResult(false, "Season not found."));
-
-        var act = () => ((ICampSeeding)_service).ApproveSeasonAsync(seasonId, TestActorId, null);
-
-        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Season not found.");
-    }
-
     [HumansFact]
     public async Task SeedingOptIn_ExplicitlyUsesTheAutomatedActorPath()
     {
         await SeedSettingsAsync([2026]);
         var (camp, _) = await SeedCampWithSeasonAsync(2026);
-        _innerSubstitute.OptInToSeasonAsync(camp.Id, EventIdFor(2027), actorUserId: null)
-            .Returns(new CampWriteResult<CampSeason>(new CampSeason { Id = Guid.NewGuid(), CampId = camp.Id, Year = 2027 }));
 
         await ((ICampSeeding)_service).OptInToSeasonAsync(camp.Id, EventIdFor(2027));
 
-        await _innerSubstitute.Received(1).OptInToSeasonAsync(camp.Id, EventIdFor(2027), actorUserId: null);
+        await ((ICampSeeding)_innerSubstitute).Received(1).OptInToSeasonAsync(camp.Id, EventIdFor(2027));
     }
 
     [HumansFact]
@@ -197,12 +175,10 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         // The inner service is a substitute here, so stand in for the real create: write the
         // rows the repository would have written, and return the new camp the way it does.
         var seeded = await SeedCampWithSeasonAsync(year: 2026);
-        _innerSubstitute.CreateCampAsync(
-                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-                Arg.Any<string?>(), Arg.Any<List<CampLink>?>(), Arg.Any<bool>(), Arg.Any<int>(),
-                Arg.Any<CampSeasonData>(), Arg.Any<List<string>?>(), Arg.Any<Guid>(),
+        ((ICampSeeding)_innerSubstitute).CreateCampForSeedAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(),
+                Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<int>(), Arg.Any<CampSeasonData>(), Arg.Any<Guid>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new CampWriteResult<Camp>(seeded.camp));
+            .Returns(seeded.camp.Id);
 
         var newCampId = await ((ICampSeeding)_service).CreateCampForSeedAsync(
             createdByUserId: Guid.NewGuid(),
@@ -266,7 +242,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         third.HasEarlyEntry = true;
         await SaveAllAsync();
 
-        await _service.ReorderImagesAsync(camp.Id, [], TestActorId);
+        await _service.ReorderImagesAsync(camp.Id, []);
 
         var refreshed = await _service.GetCampsForYearAsync(2026);
         var refreshedSeason = refreshed
@@ -601,42 +577,42 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
     public static TheoryData<string, Func<CachingCampServiceTests, Guid, Guid, CancellationToken, Task>> SnapshotWriteVerbs => new()
     {
-        { nameof(ICampManagement.CreateCampAsync), (t, _, _, ct) => t._service.CreateCampAsync(Guid.NewGuid(), "New Camp", "n@x.com", "+34600000001", null, null, false, 1, SeedSeasonData(), null, EventIdFor(2026), ct) },
-        { nameof(ICampManagement.OptInToSeasonAsync), (t, c, _, ct) => t._service.OptInToSeasonAsync(c, EventIdFor(2026), actorUserId: TestActorId, ct) },
-        { nameof(ICampManagement.UpdateSeasonAsync), (t, c, se, ct) => t._service.UpdateSeasonAsync(c, se, SeedSeasonData(), actorUserId: TestActorId, ct) },
-        { nameof(ICampManagement.ApproveSeasonAsync), (t, _, se, ct) => t._service.ApproveSeasonAsync(se, Guid.NewGuid(), null, ct) },
-        { nameof(ICampManagement.RejectSeasonAsync), (t, _, se, ct) => t._service.RejectSeasonAsync(se, Guid.NewGuid(), "notes", ct) },
-        { nameof(ICampManagement.WithdrawSeasonAsync), (t, c, se, ct) => t._service.WithdrawSeasonAsync(c, se, actorUserId: TestActorId, ct) },
-        { nameof(ICampManagement.ReactivateSeasonAsync), (t, _, se, ct) => t._service.ReactivateSeasonAsync(se, actorUserId: TestActorId, ct) },
-        { nameof(ICampManagement.MarkSeasonFullAsync), (t, c, se, ct) => t._service.MarkSeasonFullAsync(c, se, actorUserId: TestActorId, ct) },
-        { nameof(ICampManagement.UpdateCampAsync), (t, c, se, ct) => t._service.UpdateCampAsync(new CampUpdateInput(c, "e@x.com", "+34600000000", null, null, false, 1, false, se, "Name", SeedSeasonData()), actorUserId: TestActorId, ct) },
-        { nameof(ICampManagement.AddHistoricalNameAsync), (t, c, _, ct) => t._service.AddHistoricalNameAsync(c, "Old Name", TestActorId, ct) },
-        { nameof(ICampManagement.RemoveHistoricalNameAsync), (t, c, _, ct) => t._service.RemoveHistoricalNameAsync(c, Guid.NewGuid(), TestActorId, ct) },
-        { nameof(ICampManagement.UploadImageAsync), (t, c, _, ct) => t._service.UploadImageAsync(c, Stream.Null, "a.jpg", "image/jpeg", 1, actorUserId: TestActorId, ct) },
-        { nameof(ICampManagement.DeleteImageAsync), (t, c, _, ct) => t._service.DeleteImageAsync(c, Guid.NewGuid(), actorUserId: TestActorId, ct) },
-        { nameof(ICampManagement.ReorderImagesAsync), (t, c, _, ct) => t._service.ReorderImagesAsync(c, [], TestActorId, ct) },
-        { nameof(ICampManagement.SetNameLockDateAsync), (t, _, _, ct) => t._service.SetNameLockDateAsync(EventIdFor(2026), new LocalDate(2026, 5, 1), Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.CreateCampAsync), (t, _, _, ct) => t._service.CreateCampAsync("New Camp", "n@x.com", "+34600000001", null, null, false, 1, SeedSeasonData(), null, EventIdFor(2026), ct) },
+        { nameof(ICampManagement.OptInToSeasonAsync), (t, c, _, ct) => t._service.OptInToSeasonAsync(c, EventIdFor(2026), ct) },
+        { nameof(ICampManagement.UpdateSeasonAsync), (t, c, se, ct) => t._service.UpdateSeasonAsync(c, se, SeedSeasonData(), ct) },
+        { nameof(ICampManagement.ApproveSeasonAsync), (t, _, se, ct) => t._service.ApproveSeasonAsync(se, null, ct) },
+        { nameof(ICampManagement.RejectSeasonAsync), (t, _, se, ct) => t._service.RejectSeasonAsync(se, "notes", ct) },
+        { nameof(ICampManagement.WithdrawSeasonAsync), (t, c, se, ct) => t._service.WithdrawSeasonAsync(c, se, ct) },
+        { nameof(ICampManagement.ReactivateSeasonAsync), (t, _, se, ct) => t._service.ReactivateSeasonAsync(se, ct) },
+        { nameof(ICampManagement.MarkSeasonFullAsync), (t, c, se, ct) => t._service.MarkSeasonFullAsync(c, se, ct) },
+        { nameof(ICampManagement.UpdateCampAsync), (t, c, se, ct) => t._service.UpdateCampAsync(new CampUpdateInput(c, "e@x.com", "+34600000000", null, null, false, 1, false, se, "Name", SeedSeasonData()), ct) },
+        { nameof(ICampManagement.AddHistoricalNameAsync), (t, c, _, ct) => t._service.AddHistoricalNameAsync(c, "Old Name", ct) },
+        { nameof(ICampManagement.RemoveHistoricalNameAsync), (t, c, _, ct) => t._service.RemoveHistoricalNameAsync(c, Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.UploadImageAsync), (t, c, _, ct) => t._service.UploadImageAsync(c, Stream.Null, "a.jpg", "image/jpeg", 1, ct) },
+        { nameof(ICampManagement.DeleteImageAsync), (t, c, _, ct) => t._service.DeleteImageAsync(c, Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.ReorderImagesAsync), (t, c, _, ct) => t._service.ReorderImagesAsync(c, [], ct) },
+        { nameof(ICampManagement.SetNameLockDateAsync), (t, _, _, ct) => t._service.SetNameLockDateAsync(EventIdFor(2026), new LocalDate(2026, 5, 1), ct) },
         // Seasons without an event id take their year's open event, so registration and event changes can remap them.
-        { nameof(ICampManagement.OpenSeasonAsync), (t, _, _, ct) => t._service.OpenSeasonAsync(EventIdFor(2026), Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.CloseSeasonAsync), (t, _, _, ct) => t._service.CloseSeasonAsync(EventIdFor(2026), Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.OpenSeasonAsync), (t, _, _, ct) => t._service.OpenSeasonAsync(EventIdFor(2026), ct) },
+        { nameof(ICampManagement.CloseSeasonAsync), (t, _, _, ct) => t._service.CloseSeasonAsync(EventIdFor(2026), ct) },
         { nameof(IEventSettingsChangeListener.EventSettingsChanged), (t, _, _, _) => { t._service.EventSettingsChanged(EventIdFor(2026)); return Task.CompletedTask; } },
-        { nameof(ICampManagement.RequestCampMembershipAsync), (t, c, _, ct) => t._service.RequestCampMembershipAsync(c, Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.ApproveCampMemberAsync), (t, c, _, ct) => t._service.ApproveCampMemberAsync(c, Guid.NewGuid(), Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.RejectCampMemberAsync), (t, c, _, ct) => t._service.RejectCampMemberAsync(c, Guid.NewGuid(), Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.RemoveCampMemberAsync), (t, c, _, ct) => t._service.RemoveCampMemberAsync(c, Guid.NewGuid(), Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.AddCampMemberToActiveSeasonAsync), (t, c, _, ct) => t._service.AddCampMemberToActiveSeasonAsync(c, Guid.NewGuid(), Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.AddMemberWithRoleAsync), (t, c, _, ct) => t._service.AddMemberWithRoleAsync(c, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.WithdrawCampMembershipRequestAsync), (t, _, _, ct) => t._service.WithdrawCampMembershipRequestAsync(Guid.NewGuid(), Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.LeaveCampAsync), (t, _, _, ct) => t._service.LeaveCampAsync(Guid.NewGuid(), Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.SetEarlyEntryAsync), (t, c, _, ct) => t._service.SetEarlyEntryAsync(c, Guid.NewGuid(), true, Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.SetCampSeasonEeSlotCountAsync), (t, _, se, ct) => t._service.SetCampSeasonEeSlotCountAsync(se, 3, Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.RequestCampMembershipAsync), (t, c, _, ct) => t._service.RequestCampMembershipAsync(c, ct) },
+        { nameof(ICampManagement.ApproveCampMemberAsync), (t, c, _, ct) => t._service.ApproveCampMemberAsync(c, Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.RejectCampMemberAsync), (t, c, _, ct) => t._service.RejectCampMemberAsync(c, Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.RemoveCampMemberAsync), (t, c, _, ct) => t._service.RemoveCampMemberAsync(c, Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.AddCampMemberToActiveSeasonAsync), (t, c, _, ct) => t._service.AddCampMemberToActiveSeasonAsync(c, Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.AddMemberWithRoleAsync), (t, c, _, ct) => t._service.AddMemberWithRoleAsync(c, Guid.NewGuid(), Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.WithdrawCampMembershipRequestAsync), (t, _, _, ct) => t._service.WithdrawCampMembershipRequestAsync(Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.LeaveCampAsync), (t, _, _, ct) => t._service.LeaveCampAsync(Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.SetEarlyEntryAsync), (t, c, _, ct) => t._service.SetEarlyEntryAsync(c, Guid.NewGuid(), true, ct) },
+        { nameof(ICampManagement.SetCampSeasonEeSlotCountAsync), (t, _, se, ct) => t._service.SetCampSeasonEeSlotCountAsync(se, 3, ct) },
         { nameof(IUserMerge.ReassignAsync), (t, _, _, ct) => t._service.ReassignAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Instant.FromUtc(2026, 3, 13, 12, 0), ct) },
         { nameof(IUserDataContributor.EraseForUserAsync), (t, _, _, ct) => t._service.EraseForUserAsync(Guid.NewGuid(), ct) },
-        { nameof(ICampRoleService.UpdateDefinitionAsync), (t, _, _, ct) => ((ICampRoleService)t._service).UpdateDefinitionAsync(Guid.NewGuid(), RoleInput, TestActorId, ct) },
-        { nameof(ICampRoleService.DeactivateDefinitionAsync), (t, _, _, ct) => ((ICampRoleService)t._service).DeactivateDefinitionAsync(Guid.NewGuid(), TestActorId, ct) },
-        { nameof(ICampRoleService.ReactivateDefinitionAsync), (t, _, _, ct) => ((ICampRoleService)t._service).ReactivateDefinitionAsync(Guid.NewGuid(), TestActorId, ct) },
-        { nameof(ICampRoleService.AssignAsync), (t, _, se, ct) => ((ICampRoleService)t._service).AssignAsync(se, Guid.NewGuid(), Guid.NewGuid(), TestActorId, ct) },
-        { nameof(ICampRoleService.UnassignAsync), (t, _, _, ct) => ((ICampRoleService)t._service).UnassignAsync(Guid.NewGuid(), TestActorId, ct) },
+        { nameof(ICampRoleService.UpdateDefinitionAsync), (t, _, _, ct) => ((ICampRoleService)t._service).UpdateDefinitionAsync(Guid.NewGuid(), RoleInput, ct) },
+        { nameof(ICampRoleService.DeactivateDefinitionAsync), (t, _, _, ct) => ((ICampRoleService)t._service).DeactivateDefinitionAsync(Guid.NewGuid(), ct) },
+        { nameof(ICampRoleService.ReactivateDefinitionAsync), (t, _, _, ct) => ((ICampRoleService)t._service).ReactivateDefinitionAsync(Guid.NewGuid(), ct) },
+        { nameof(ICampRoleService.AssignAsync), (t, _, se, ct) => ((ICampRoleService)t._service).AssignAsync(se, Guid.NewGuid(), Guid.NewGuid(), ct) },
+        { nameof(ICampRoleService.UnassignAsync), (t, _, _, ct) => ((ICampRoleService)t._service).UnassignAsync(Guid.NewGuid(), ct) },
     };
 
     private static readonly CampRoleDefinitionInput RoleInput =
@@ -648,19 +624,19 @@ public sealed class CachingCampServiceTests : CampsTestHarness
     {
         await SeedSettingsAsync(openSeasons: [2026]);
         var (_, season) = await SeedCampWithSeasonAsync(year: 2026);
-        _roleInner.AssignAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _roleInner.AssignAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(AssignCampRoleOutcome.SlotCapReached);
-        _roleInner.UpdateDefinitionAsync(Arg.Any<Guid>(), Arg.Any<CampRoleDefinitionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _roleInner.UpdateDefinitionAsync(Arg.Any<Guid>(), Arg.Any<CampRoleDefinitionInput>(), Arg.Any<CancellationToken>())
             .Returns(UpdateCampRoleDefinitionResult.NotFound);
         var roles = (ICampRoleService)_service;
 
         _ = await _service.GetCampsForYearAsync(2026);
         _innerSubstitute.ClearReceivedCalls();
 
-        await roles.AssignAsync(season.Id, Guid.NewGuid(), Guid.NewGuid(), TestActorId);
-        await roles.UpdateDefinitionAsync(Guid.NewGuid(), RoleInput, TestActorId);
-        await roles.UnassignAsync(Guid.NewGuid(), TestActorId);
-        await roles.DeactivateDefinitionAsync(Guid.NewGuid(), TestActorId);
+        await roles.AssignAsync(season.Id, Guid.NewGuid(), Guid.NewGuid());
+        await roles.UpdateDefinitionAsync(Guid.NewGuid(), RoleInput);
+        await roles.UnassignAsync(Guid.NewGuid());
+        await roles.DeactivateDefinitionAsync(Guid.NewGuid());
 
         _ = await _service.GetCampsForYearAsync(2026);
         _innerSubstitute.ReceivedCalls()
@@ -705,7 +681,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         var input = new CampUpdateInput(camp.Id, "changed@camp.com", camp.ContactPhone, null, null,
             false, 1, false, season.Id, season.Name, SeedSeasonData());
         var failure = new InvalidOperationException("Post-write dependency failed");
-        _innerSubstitute.UpdateCampAsync(input, actorUserId: TestActorId).Returns(async _ =>
+        _innerSubstitute.UpdateCampAsync(input).Returns(async _ =>
         {
             camp.ContactEmail = input.ContactEmail;
             await SaveAllAsync();
@@ -715,12 +691,12 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
         if (throws)
         {
-            Func<Task> update = () => _service.UpdateCampAsync(input, actorUserId: TestActorId);
+            Func<Task> update = () => _service.UpdateCampAsync(input);
             (await update.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
         }
         else
         {
-            (await _service.UpdateCampAsync(input, actorUserId: TestActorId)).Succeeded.Should().BeFalse();
+            (await _service.UpdateCampAsync(input)).Succeeded.Should().BeFalse();
         }
         (await _service.GetCampByIdAsync(camp.Id))!.ContactEmail.Should().Be(input.ContactEmail);
     }
@@ -732,14 +708,14 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         var (camp, season) = await SeedCampWithSeasonAsync(2026);
         await _service.GetCampsForYearAsync(2026);
         var failure = new InvalidOperationException("Post-write dependency failed");
-        _innerSubstitute.MarkSeasonFullAsync(camp.Id, season.Id, actorUserId: TestActorId).Returns(async _ =>
+        _innerSubstitute.MarkSeasonFullAsync(camp.Id, season.Id).Returns(async _ =>
         {
             season.Status = CampSeasonStatus.Full;
             await SaveAllAsync();
             return await Task.FromException<CampUpdateResult>(failure);
         });
 
-        Func<Task> change = () => _service.MarkSeasonFullAsync(camp.Id, season.Id, actorUserId: TestActorId);
+        Func<Task> change = () => _service.MarkSeasonFullAsync(camp.Id, season.Id);
         (await change.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
         var fresh = (await _service.GetCampsForYearAsync(2026)).Single(c => c.Id == camp.Id);
         fresh.Seasons.Single().Status.Should().Be(CampSeasonStatus.Full);
@@ -788,7 +764,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
         _openSeasons = [2026, 2027];
         // A settings write verb is the decorator's own settings-slot eviction path.
-        await _service.OpenSeasonAsync(Guid.NewGuid(), TestActorId);
+        await _service.OpenSeasonAsync(Guid.NewGuid());
         (await _service.GetSettingsAsync()).OpenSeasons.Should().Contain(2027);
         release.SetResult();
         await warmup.WaitAsync(TestContext.Current.CancellationToken);
@@ -804,13 +780,13 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         using var mutationCancellation = new CancellationTokenSource();
         await SeedSettingsAsync([2026]);
         (await _service.GetSettingsAsync()).OpenSeasons.Should().NotContain(2027);
-        _innerSubstitute.OpenSeasonAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), mutationCancellation.Token).Returns(async _ =>
+        _innerSubstitute.OpenSeasonAsync(Arg.Any<Guid>(), mutationCancellation.Token).Returns(async _ =>
         {
             _openSeasons = [2026, 2027];
             await mutationCancellation.CancelAsync();
         });
 
-        Func<Task> open = () => _service.OpenSeasonAsync(Guid.NewGuid(), Guid.NewGuid(), mutationCancellation.Token);
+        Func<Task> open = () => _service.OpenSeasonAsync(Guid.NewGuid(), mutationCancellation.Token);
         (await open.Should().ThrowAsync<OperationCanceledException>()).Which.CancellationToken
             .Should().Be(mutationCancellation.Token);
         (await _service.GetSettingsAsync()).OpenSeasons.Should().Contain(2027);
@@ -818,9 +794,9 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
     public static TheoryData<string, Func<CachingCampServiceTests, CancellationToken, Task>> SettingsWriteVerbs => new()
     {
-        { nameof(ICampManagement.OpenSeasonAsync), (t, ct) => t._service.OpenSeasonAsync(Guid.NewGuid(), Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.CloseSeasonAsync), (t, ct) => t._service.CloseSeasonAsync(Guid.NewGuid(), Guid.NewGuid(), ct) },
-        { nameof(ICampManagement.SetNameLockDateAsync), (t, ct) => t._service.SetNameLockDateAsync(EventIdFor(2026), new LocalDate(2026, 5, 1), Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.OpenSeasonAsync), (t, ct) => t._service.OpenSeasonAsync(Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.CloseSeasonAsync), (t, ct) => t._service.CloseSeasonAsync(Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.SetNameLockDateAsync), (t, ct) => t._service.SetNameLockDateAsync(EventIdFor(2026), new LocalDate(2026, 5, 1), ct) },
     };
 
     [HumansTheory]
@@ -850,7 +826,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         _ = await _service.GetCampsForYearAsync(2026);
         _innerSubstitute.ClearReceivedCalls();
 
-        await _service.DeleteCampAsync(camp.Id, actorUserId: TestActorId);
+        await _service.DeleteCampAsync(camp.Id);
 
         var after = await _service.GetCampsForYearAsync(2026);
         after.Should().NotContain(c => c.Id == camp.Id,
@@ -864,27 +840,26 @@ public sealed class CachingCampServiceTests : CampsTestHarness
     /// </summary>
     private void StubSucceedingWriteResults(Camp camp)
     {
-        _innerSubstitute.UpdateCampAsync(Arg.Any<CampUpdateInput>(), actorUserId: TestActorId, Arg.Any<CancellationToken>())
+        _innerSubstitute.UpdateCampAsync(Arg.Any<CampUpdateInput>(), Arg.Any<CancellationToken>())
             .Returns(CampUpdateResult.Success());
         _innerSubstitute.UploadImageAsync(
                 Arg.Any<Guid>(), Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<string>(),
-                Arg.Any<long>(), actorUserId: TestActorId, Arg.Any<CancellationToken>())
+                Arg.Any<long>(), Arg.Any<CancellationToken>())
             .Returns(CampUpdateResult.Success());
-        _innerSubstitute.LeaveCampAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _innerSubstitute.LeaveCampAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(CampMembershipMutationResult.Success());
-        _innerSubstitute.CreateCampAsync(
-                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
+        _innerSubstitute.CreateCampAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<string?>(), Arg.Any<List<CampLink>?>(), Arg.Any<bool>(), Arg.Any<int>(),
                 Arg.Any<CampSeasonData>(), Arg.Any<List<string>?>(), Arg.Any<Guid>(),
                 Arg.Any<CancellationToken>())
             .Returns(new CampWriteResult<Camp>(camp));
-        _roleInner.UpdateDefinitionAsync(Arg.Any<Guid>(), Arg.Any<CampRoleDefinitionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _roleInner.UpdateDefinitionAsync(Arg.Any<Guid>(), Arg.Any<CampRoleDefinitionInput>(), Arg.Any<CancellationToken>())
             .Returns(UpdateCampRoleDefinitionResult.Updated("Role"));
-        _roleInner.DeactivateDefinitionAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
-        _roleInner.ReactivateDefinitionAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
-        _roleInner.AssignAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _roleInner.DeactivateDefinitionAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        _roleInner.ReactivateDefinitionAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        _roleInner.AssignAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(AssignCampRoleOutcome.Assigned);
-        _roleInner.UnassignAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        _roleInner.UnassignAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
     }
 
     private async Task<(Camp camp, CampSeason season)> SeedCampWithSeasonAsync(

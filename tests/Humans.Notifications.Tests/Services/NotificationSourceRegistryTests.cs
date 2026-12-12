@@ -35,7 +35,7 @@ public class NotificationSourceRegistryTests
     }
 
     [HumansFact]
-    public void Registry_NameDeclaredTwice_FailsStartup()
+    public void Registry_NameDeclaredTwice_IsRefused()
     {
         var act = () => new NotificationSourceRegistry([new TestSources(), new Stray()]);
 
@@ -43,7 +43,7 @@ public class NotificationSourceRegistryTests
     }
 
     [HumansFact]
-    public void Registry_NameTooLong_FailsStartup()
+    public void Registry_NameTooLong_IsRefused()
     {
         var act = () => new NotificationSourceRegistry([new TooLong()]);
 

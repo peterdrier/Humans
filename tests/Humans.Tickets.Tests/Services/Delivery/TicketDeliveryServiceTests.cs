@@ -1,7 +1,7 @@
 using AwesomeAssertions;
-using Hangfire;
 using Humans.Audit.Contracts;
 using Humans.Base.Configuration;
+using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
@@ -13,6 +13,7 @@ using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
+using NodaTime.Testing;
 using NSubstitute;
 
 namespace Humans.Tickets.Tests.Services.Delivery;
@@ -23,7 +24,8 @@ public sealed class TicketDeliveryServiceTests
     private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IEmailService _email = Substitute.For<IEmailService>();
-    private readonly IBackgroundJobClient _jobs = Substitute.For<IBackgroundJobClient>();
+    private static readonly Instant Now = Instant.FromUtc(2027, 1, 2, 10, 0);
+    private readonly ICronRunNow _cron = Substitute.For<ICronRunNow>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly List<EmailMessage> _sent = [];
 
@@ -57,14 +59,19 @@ public sealed class TicketDeliveryServiceTests
             .Returns(new EventSettingsInfo(_ticketing.EventSettingsId, "Nowhere 2027", 2027, "Europe/Madrid",
                 new LocalDate(2027, 6, 1), 0, 5, 7, new Dictionary<int, int>(), null, null));
         _users.GetUserInfoAsync(PartnerId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
-            new UserInfo(PartnerId, "Ben", false, "de", Instant.MinValue, Instant.MinValue, null, null, null, null, null, null, null,
+            new UserInfo(PartnerId, "Ben", "de", Instant.MinValue, Instant.MinValue, null, null, null, null, null, null, null,
                 "ben@example.com", [], [], null)));
         _email.SendAsync(Arg.Do<EmailMessage>(_sent.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
     }
 
     private TicketDeliveryService Create() => new(
-        _checkout, _settings, _users, _email, TestTicketsEmails.Create(), TestTicketCodeImages.Create(), _jobs, _audit,
+        _checkout, _settings, _users, _email, TestTicketsEmails.Create(), TestTicketCodeImages.Create(), new FakeClock(Now), _audit,
         Options.Create(new EmailSettings { BaseUrl = TestTicketsEmails.BaseUrl }), NullLogger<TicketDeliveryService>.Instance);
+
+    private int InvitationsDue() => _checkout.ReceivedCalls()
+        .Where(call => string.Equals(call.GetMethodInfo().Name, nameof(ITicketCheckoutService.SetJoinInvitationDueAsync), StringComparison.Ordinal)
+            && call.GetArguments()[1] is not null)
+        .Sum(call => ((IReadOnlyCollection<Guid>)call.GetArguments()[0]!).Count);
 
     private TicketCheckoutTicket Ticket(Guid? holderId, string name, string? email, TicketCheckoutTicketState state = TicketCheckoutTicketState.Valid,
         TicketHolderKind kind = TicketHolderKind.Adult, Guid? parent = null, Instant? issuedAt = null, Guid? orderId = null) => new()
@@ -119,7 +126,7 @@ public sealed class TicketDeliveryServiceTests
         _sent.Single(m => string.Equals(m.RecipientEmail, "ben@example.com", StringComparison.Ordinal)).Culture.Should().Be("de", "a holder reads their ticket in their own language");
         _sent.Single(m => string.Equals(m.RecipientEmail, "ben@example.com", StringComparison.Ordinal)).HtmlBody.Should().Contain("Ana Buyer");
         _sent.Single(m => string.Equals(m.RecipientEmail, "ben@example.com", StringComparison.Ordinal)).HtmlBody.Should().Contain(partner.Barcode);
-        _jobs.ReceivedWithAnyArgs(2).Create(default!, default!);
+        InvitationsDue().Should().Be(2);
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketDeliverySent, Arg.Any<string>(), _order.Id,
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -136,7 +143,7 @@ public sealed class TicketDeliveryServiceTests
         receipt.TemplateName.Should().Be("ticket_order_receipt");
         receipt.RecipientEmail.Should().Be("ana@example.com");
         receipt.DeliveryId.Should().Be(TicketDeliveryService.DeliveryIdFor("ticket_order_receipt", _order.Id));
-        _jobs.DidNotReceiveWithAnyArgs().Create(default!, default!);
+        InvitationsDue().Should().Be(0);
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketDeliverySent, Arg.Any<string>(), _order.Id,
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -152,7 +159,7 @@ public sealed class TicketDeliveryServiceTests
 
         var ticketMail = _sent.Where(m => string.Equals(m.TemplateName, "ticket_issued", StringComparison.Ordinal)).Should().ContainSingle().Subject;
         ticketMail.HtmlBody.Should().Contain(adult.Barcode).And.Contain(child.Barcode);
-        _jobs.ReceivedWithAnyArgs(1).Create(default!, default!);
+        InvitationsDue().Should().Be(1);
     }
 
     [HumansTheory]
@@ -220,7 +227,7 @@ public sealed class TicketDeliveryServiceTests
         else
             ticketMails.Should().BeEmpty();
         _sent.Should().ContainSingle(m => string.Equals(m.TemplateName, "ticket_order_receipt", StringComparison.Ordinal));
-        _jobs.DidNotReceiveWithAnyArgs().Create(default!, default!);
+        InvitationsDue().Should().Be(0);
     }
 
     [HumansFact]
@@ -246,7 +253,7 @@ public sealed class TicketDeliveryServiceTests
 
         result.Succeeded.Should().BeTrue();
         _sent.Should().HaveCount(2).And.AllSatisfy(m => m.DeliveryId.Should().BeNull());
-        _jobs.ReceivedCalls().Should().BeEmpty("a resend does not schedule a second invitation");
+        InvitationsDue().Should().Be(0, "a resend does not schedule a second invitation");
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketDeliveryResent, Arg.Any<string>(), _order.Id,
             Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
         await _checkout.Received(1).RecordDeliveryAsync(_order.Id, TicketCheckoutOrderEventKind.TicketsResent,
@@ -254,11 +261,11 @@ public sealed class TicketDeliveryServiceTests
     }
 
     [HumansFact]
-    public async Task HandOff_OnlyEnqueues_SoHangfireRetriesTheSending()
+    public async Task TicketsIssuedAsync_HandOff_OnlyStartsRun()
     {
-        await new TicketDeliveryHandOff(_jobs).TicketsIssuedAsync(_order.Id);
+        await new TicketDeliveryHandOff(_cron).TicketsIssuedAsync(_order.Id);
 
-        _jobs.ReceivedWithAnyArgs(1).Create(default!, default!);
+        _cron.Received(1).Run(TicketDeliveryHandOff.JobId, Arg.Any<Func<TicketDeliveryService, CancellationToken, Task>>());
         _sent.Should().BeEmpty();
     }
 
@@ -276,7 +283,7 @@ public sealed class TicketDeliveryServiceTests
         });
 
         var first = () => Create().DeliverAsync(_order.Id);
-        await first.Should().ThrowAsync<InvalidOperationException>("Hangfire retries a job that throws");
+        await first.Should().ThrowAsync<InvalidOperationException>("checkout's reconcile hands the order over again");
         await Create().DeliverAsync(_order.Id);
 
         _sent.Select(m => m.DeliveryId).Distinct().Should().HaveCount(3, "two tickets and one receipt, each deduped by its id");
@@ -286,7 +293,7 @@ public sealed class TicketDeliveryServiceTests
     public async Task Deliver_HolderNeverSignedIn_UsesOrderLanguage()
     {
         _users.GetUserInfoAsync(PartnerId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
-            new UserInfo(PartnerId, "Ben", false, "en", Instant.MinValue, null, null, null, null, null, null, null, null,
+            new UserInfo(PartnerId, "Ben", "en", Instant.MinValue, null, null, null, null, null, null, null, null,
                 "ben@example.com", [], [], null)));
         Tickets(Ticket(PartnerId, "Ben Partner", "ben@example.com"));
 
@@ -349,6 +356,20 @@ public sealed class TicketDeliveryServiceTests
         msg.TemplateName.Should().Be("ticket_join_invitation");
         msg.UserId.Should().Be(PartnerId);
         msg.Category.Should().Be(MessageCategory.VolunteerUpdates, "Ticketing is locked on for ticket holders");
+    }
+
+    [HumansFact]
+    public async Task SendDueJoinInvitationsAsync_Due_SendsThenClears()
+    {
+        var ticket = Ticket(PartnerId, "Ben Partner", "ben@example.com");
+        Tickets(ticket);
+        _checkout.GetJoinInvitationsDueAsync(Arg.Any<CancellationToken>()).Returns([ticket]);
+
+        await Create().SendDueJoinInvitationsAsync();
+
+        _sent.Should().ContainSingle().Which.TemplateName.Should().Be("ticket_join_invitation");
+        await _checkout.Received(1).SetJoinInvitationDueAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == ticket.Id), null, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

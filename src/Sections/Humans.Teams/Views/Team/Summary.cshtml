@@ -1,6 +1,9 @@
+@inject IEnumerable<ITeamShiftsParts> ShiftsParts
+@inject IAuthorizationService AuthService
 @model Humans.Teams.Models.AdminTeamListViewModel
 @{
     ViewData["Title"] = "Teams Summary";
+    var canReadTeams = (await AuthService.AuthorizeAsync(User, TeamsPolicies.Read)).Succeeded;
 
     var groups = new (string Heading, List<AdminTeamViewModel> Teams)[]
     {
@@ -29,32 +32,124 @@
     }
     else
     {
+        Func<AdminTeamViewModel, IHtmlContent> nameCell = @<text>
+            @if (item.IsChildTeam)
+            {
+                <span class="text-muted ms-3">└</span>
+            }
+            <a asp-controller="Team" asp-action="Details" asp-route-slug="@item.Slug">@item.Name</a>
+        </text>;
+        Func<AdminTeamViewModel, IHtmlContent> typeCell = @<text>
+            @if (item.IsSystemTeam)
+            {
+                <span class="badge bg-secondary">@item.SystemTeamType</span>
+            }
+            else if (item.RequiresApproval)
+            {
+                <span class="badge bg-info">@Localizer["Teams_RequiresApproval"]</span>
+            }
+            else
+            {
+                <span class="badge bg-success">@Localizer["Teams_AdminTeams_Open"]</span>
+            }
+        </text>;
+        Func<AdminTeamViewModel, IHtmlContent> pendingJoinsCell = @<text>
+            @if (item.PendingRequestCount > 0)
+            {
+                <a asp-controller="TeamAdmin" asp-action="Members" asp-route-slug="@item.Slug">
+                    <span class="badge bg-warning">@item.PendingRequestCount</span>
+                </a>
+            }
+            else
+            {
+                <span class="text-muted">0</span>
+            }
+        </text>;
+        Func<AdminTeamViewModel, IHtmlContent> pendingShiftsCell = @<text>
+            @foreach (var part in ShiftsParts)
+            {
+                @await Component.InvokeAsync(part.AdminRowCell, new TeamAdminRowShiftsArgs(item.Id, item.Slug))
+            }
+        </text>;
+        Func<AdminTeamViewModel, IHtmlContent> mailGroupCell = @<text>
+            @if (item.GoogleGroupEmail != null)
+            {
+                <small>@(item.GoogleGroupEmail.Split('@')[0])@@</small>
+            }
+            else
+            {
+                <span class="text-muted">—</span>
+            }
+        </text>;
+        Func<AdminTeamViewModel, IHtmlContent> driveCell = @<text>
+            @if (item.DriveResourceCount > 0)
+            {
+                <span>@item.DriveResourceCount</span>
+            }
+            else
+            {
+                <span class="text-muted">0</span>
+            }
+        </text>;
+        Func<AdminTeamViewModel, IHtmlContent> statusCell = @<text>
+            @if (item.IsActive)
+            {
+                <span class="badge bg-success">@SharedLocalizer["AdminHuman_Active"]</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary">@Localizer["Teams_AdminTeams_Inactive"]</span>
+            }
+            @if (item.IsHidden)
+            {
+                <span class="badge bg-dark" title="This team is hidden from non-admin users"><i class="fa-solid fa-eye-slash me-1"></i>Hidden</span>
+            }
+        </text>;
+        Func<AdminTeamViewModel, IHtmlContent> createdCell = @<text>@item.CreatedAt.ToDate()</text>;
+        Func<AdminTeamViewModel, IHtmlContent> actionsCell = @<text>
+            @if (!item.IsSystemTeam)
+            {
+                <div class="d-flex gap-1" role="group">
+                    <a asp-action="EditTeam" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">@SharedLocalizer["Common_Edit"]</a>
+                    @if (item.IsActive)
+                    {
+                        <form asp-action="DeleteTeam" asp-route-id="@item.Id" method="post" class="d-inline" authorize-policy="AdminOnly">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="@Localizer["Teams_AdminTeams_DeactivateConfirm"].Value">@Localizer["Teams_AdminTeams_Deactivate"]</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="EraseMembers" asp-route-id="@item.Id" method="post" class="d-inline" authorize-policy="AdminOnly">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Delete everyone's membership history on this team? This cannot be undone.">Erase members</button>
+                        </form>
+                    }
+                </div>
+            }
+            else
+            {
+                <span class="text-muted">@Localizer["Teams_AdminTeams_SystemManaged"]</span>
+            }
+        </text>;
+        var builder = TableModel.For(group.Teams)
+            .Template(Localizer["Teams_AdminTeams_Name"].Value, nameCell, sortBy: t => t.Name)
+            .Template(Localizer["Teams_AdminTeams_Type"].Value, typeCell)
+            .Column(Localizer["Teams_AdminTeams_Members"].Value, t => t.MemberCount)
+            .Template(Localizer["Teams_AdminTeams_PendingJoins"].Value, pendingJoinsCell, sortBy: t => t.PendingRequestCount)
+            .Template(Localizer["Teams_AdminTeams_PendingShifts"].Value, pendingShiftsCell)
+            .Template(Localizer["Teams_AdminTeams_MailGroup"].Value, mailGroupCell)
+            .Column("Slots", t => t.RoleSlotCount)
+            .Template(Localizer["Teams_AdminTeams_DriveResources"].Value, driveCell, sortBy: t => t.DriveResourceCount)
+            .Template(SharedLocalizer["Common_Status"].Value, statusCell)
+            .Template(Localizer["Teams_AdminTeams_Created"].Value, createdCell, sortBy: t => t.CreatedAt);
+        if (canReadTeams)
+        {
+            builder.Template(Localizer["Teams_MyTeams_Actions"].Value, actionsCell, c => c.NoSort());
+        }
+        var table = builder.Build();
         <div class="card mb-3">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th>@Localizer["Teams_AdminTeams_Name"]</th>
-                            <th>@Localizer["Teams_AdminTeams_Type"]</th>
-                            <th>@Localizer["Teams_AdminTeams_Members"]</th>
-                            <th>@Localizer["Teams_AdminTeams_PendingJoins"]</th>
-                            <th>@Localizer["Teams_AdminTeams_PendingShifts"]</th>
-                            <th>@Localizer["Teams_AdminTeams_MailGroup"]</th>
-                            <th>Slots</th>
-                            <th>@Localizer["Teams_AdminTeams_DriveResources"]</th>
-                            <th>@SharedLocalizer["Common_Status"]</th>
-                            <th>@Localizer["Teams_AdminTeams_Created"]</th>
-                            <th authorize-policy="@TeamsPolicies.Read">@Localizer["Teams_MyTeams_Actions"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var team in group.Teams)
-                        {
-                            <partial name="_AdminTeamRow" model="team" />
-                        }
-                    </tbody>
-                </table>
-            </div>
+            <partial name="_Table" model="table" />
         </div>
     }
 }

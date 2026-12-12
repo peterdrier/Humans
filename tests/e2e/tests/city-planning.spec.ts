@@ -1,18 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginAs, expectBlocked, postWithCsrf } from '../helpers/auth';
 
-// The container screens are keyed by season year, and QA's year moves. Read it off the
-// landing page's own container-map link rather than hard-coding it, so the spec follows
-// the season instead of being edited every rollover.
-async function containerMapYear(page: Page): Promise<string> {
+// The container screens are keyed by event id, and QA's active event moves. Read it off the
+// landing page's map, which every member sees, rather than hard-coding it, so the spec
+// follows the season instead of being edited every rollover.
+async function activeEventId(page: Page): Promise<string> {
   await page.goto('/CityPlanning');
-  const href = await page
-    .locator('a[href*="/CityPlanning/ContainerMap/"]')
-    .first()
-    .getAttribute('href');
-  const year = href?.match(/\/ContainerMap\/(\d+)/)?.[1];
-  expect(year, 'a map admin should see the container-map link on /CityPlanning').toBeTruthy();
-  return year!;
+  const eventId = await page.locator('#map[data-event-id]').getAttribute('data-event-id');
+  expect(eventId, '/CityPlanning should render the active event id on its map').toBeTruthy();
+  return eventId!;
 }
 
 test.describe('City Planning (38-city-planning)', () => {
@@ -39,36 +35,37 @@ test.describe('City Planning (38-city-planning)', () => {
   test.describe('container screens — positive', () => {
     test('city-planning team member can view the container map', async ({ page }) => {
       await loginAs(page, 'city-planning');
-      const year = await containerMapYear(page);
-      await page.goto(`/CityPlanning/ContainerMap/${year}`);
+      const eventId = await activeEventId(page);
+      await expect(page.locator(`a[href*="/CityPlanning/ContainerMap/${eventId}"]`).first(),
+        'a map admin should see the container-map link on /CityPlanning').toBeVisible();
+      await page.goto(`/CityPlanning/ContainerMap/${eventId}`);
 
-      expect(page.url()).toContain(`/CityPlanning/ContainerMap/${year}`);
+      expect(page.url()).toContain(`/CityPlanning/ContainerMap/${eventId}`);
       await expect(page.locator('#container-sidebar')).toBeVisible();
     });
 
     test('city-planning team member can view the org container list', async ({ page }) => {
       await loginAs(page, 'city-planning');
-      const year = await containerMapYear(page);
-      await page.goto(`/CityPlanning/BarrioMap/Admin/Containers/${year}`);
+      const eventId = await activeEventId(page);
+      await page.goto(`/CityPlanning/BarrioMap/Admin/Containers/${eventId}`);
 
-      expect(page.url()).toContain(`/CityPlanning/BarrioMap/Admin/Containers/${year}`);
+      expect(page.url()).toContain(`/CityPlanning/BarrioMap/Admin/Containers/${eventId}`);
       await expect(page.locator('a[href*="/CityPlanning/ContainerMap/"]').first()).toBeVisible();
     });
   });
 
   test.describe('container screens — boundary', () => {
-    // Both guards run before the year is used, so any year exercises the deny path. Without an
-    // active event on the target host the page 404s before the guards, and these fail too.
-    const anyYear = new Date().getUTCFullYear();
-
+    // An unknown event id 404s before the guards, so the deny path needs the real one.
     test('volunteer cannot access the container map', async ({ page }) => {
       await loginAs(page, 'volunteer');
-      await expectBlocked(page, `/CityPlanning/ContainerMap/${anyYear}`);
+      const eventId = await activeEventId(page);
+      await expectBlocked(page, `/CityPlanning/ContainerMap/${eventId}`);
     });
 
     test('volunteer cannot access the org container list', async ({ page }) => {
       await loginAs(page, 'volunteer');
-      await expectBlocked(page, `/CityPlanning/BarrioMap/Admin/Containers/${anyYear}`);
+      const eventId = await activeEventId(page);
+      await expectBlocked(page, `/CityPlanning/BarrioMap/Admin/Containers/${eventId}`);
     });
   });
 

@@ -30,6 +30,7 @@ internal sealed class IssuesService(
     IFileStorage fileStorage,
     ISectionCatalog sectionCatalog,
     IssueSectionRouting routing,
+    IssuesCaller caller,
     ILogger<IssuesService> logger) : IIssuesService, IUserDataContributor, IUserMerge
 {
     private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -78,7 +79,6 @@ internal sealed class IssuesService(
     }
 
     public async Task<IssueSubmissionResult> SubmitIssueAsync(
-        Guid reporterUserId,
         IssueCategory category,
         string title,
         string description,
@@ -88,8 +88,26 @@ internal sealed class IssuesService(
         string? additionalContext,
         IFormFile? screenshot,
         LocalDate? dueDate = null,
-        IReadOnlyList<string>? reporterRoles = null,
         CancellationToken ct = default)
+    {
+        var reporter = await caller.RequireAsync(ct);
+        return await SubmitAsync(reporter.UserId, category, title, description, section, pageUrl, userAgent,
+            additionalContext, screenshot, dueDate, reporter.Roles, ct);
+    }
+
+    private async Task<IssueSubmissionResult> SubmitAsync(
+        Guid reporterUserId,
+        IssueCategory category,
+        string title,
+        string description,
+        string? section,
+        string? pageUrl,
+        string? userAgent,
+        string? additionalContext,
+        IFormFile? screenshot,
+        LocalDate? dueDate,
+        IReadOnlyList<string>? reporterRoles,
+        CancellationToken ct)
     {
         if (!Enum.IsDefined(category))
             throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown issue category.");
@@ -196,14 +214,14 @@ internal sealed class IssuesService(
 
     public async Task<IssueCommentResult> PostCommentAsync(
         Guid issueId,
-        IssueViewer viewer,
-        Guid? senderUserId,
         string content,
         bool resolveOnPost = false,
         CancellationToken ct = default)
     {
+        var viewer = await caller.RequireAsync(ct);
+        var senderUserId = viewer.UserId;
         var issue = await repo.GetByIdAsync(issueId, ct);
-        if (issue is null || !await CanSeeAsync(issue, viewer, ct))
+        if (issue is null || !CanSee(issue, viewer))
         {
             logger.LogWarning("Issue {IssueId} not found during PostComment", issueId);
             return new IssueCommentResult(null, NotFound: true);
@@ -213,8 +231,7 @@ internal sealed class IssuesService(
         // handler's move, so the flag is dropped rather than refused.
         var viewerCanHandle = CanHandle(issue, viewer);
 
-        var senderIsReporter = senderUserId is { } senderId
-            && await IsReporterAsync(issue.ReporterUserId, senderId, ct);
+        var senderIsReporter = issue.ReporterUserId == viewer.UserId;
 
         var now = clock.GetCurrentInstant();
         var comment = new IssueComment
@@ -278,16 +295,16 @@ internal sealed class IssuesService(
         string description,
         string? section,
         LocalDate? dueDate = null,
-        Guid? actorUserId = null,
         CancellationToken ct = default)
     {
+        var actorUserId = (await caller.RequireAsync(ct)).UserId;
         if (reporterUserId == Guid.Empty || await users.GetUserInfoAsync(reporterUserId, ct) is null)
             return null;
 
-        var submission = await SubmitIssueAsync(
+        var submission = await SubmitAsync(
             reporterUserId, category, title, description, section,
             pageUrl: null, userAgent: null, additionalContext: null, screenshot: null,
-            dueDate: dueDate, ct: ct);
+            dueDate: dueDate, reporterRoles: null, ct: ct);
         var issue = submission.Issue!;
 
         // In-app the reporter is their own actor, so creation goes unaudited. Here the two can differ, and the audit
@@ -318,11 +335,12 @@ internal sealed class IssuesService(
         }
     }
 
-    public Task<IssueMutationResult> UpdateStatusAsync(
-        Guid issueId, IssueViewer viewer, IssueStatus newStatus, Guid? actorUserId,
-        CancellationToken ct = default)
+    public async Task<IssueMutationResult> UpdateStatusAsync(
+        Guid issueId, IssueStatus newStatus, CancellationToken ct = default)
     {
-        return MutateAsync(issueId, viewer, "UpdateStatus", "Failed to update status.", async issue =>
+        var viewer = await caller.RequireAsync(ct);
+        var actorUserId = viewer.UserId;
+        return await MutateAsync(issueId, viewer, "UpdateStatus", "Failed to update status.", async issue =>
         {
             if (!Enum.IsDefined(newStatus))
             {
@@ -351,18 +369,17 @@ internal sealed class IssuesService(
         }, ct);
     }
 
-    public Task<IssueMutationResult> UpdateAssigneeAsync(
-        Guid issueId, IssueViewer viewer, Guid? newAssigneeUserId, Guid? actorUserId,
-        CancellationToken ct = default)
+    public async Task<IssueMutationResult> UpdateAssigneeAsync(
+        Guid issueId, Guid? newAssigneeUserId, CancellationToken ct = default)
     {
-        return MutateAsync(issueId, viewer, "UpdateAssignee", "Failed to update assignee.", async issue =>
+        var viewer = await caller.RequireAsync(ct);
+        var actorUserId = viewer.UserId;
+        return await MutateAsync(issueId, viewer, "UpdateAssignee", "Failed to update assignee.", async issue =>
         {
             if (issue.AssigneeUserId == newAssigneeUserId) return IssueMutationResult.Success();
 
             var oldAssigneeId = issue.AssigneeUserId;
-            var idsToResolve = new List<Guid>(2);
-            if (oldAssigneeId.HasValue) idsToResolve.Add(oldAssigneeId.Value);
-            if (newAssigneeUserId.HasValue) idsToResolve.Add(newAssigneeUserId.Value);
+            var idsToResolve = new[] { oldAssigneeId, newAssigneeUserId }.OfType<Guid>().ToList();
 
             var users1 = idsToResolve.Count == 0
                 ? null
@@ -407,13 +424,14 @@ internal sealed class IssuesService(
         }, ct);
     }
 
-    public Task<IssueMutationResult> UpdateSectionAsync(
-        Guid issueId, IssueViewer viewer, string? newSection, Guid? actorUserId,
-        CancellationToken ct = default)
+    public async Task<IssueMutationResult> UpdateSectionAsync(
+        Guid issueId, string? newSection, CancellationToken ct = default)
     {
+        var viewer = await caller.RequireAsync(ct);
+        var actorUserId = viewer.UserId;
         // Authorized against the section the issue is in, not the one it is going to — the
         // same test the browser applies, where a handler routes an issue out of their queue.
-        return MutateAsync(issueId, viewer, "UpdateSection", "Failed to update section.", async issue =>
+        return await MutateAsync(issueId, viewer, "UpdateSection", "Failed to update section.", async issue =>
         {
             if (newSection?.Trim().Length > MaxSectionLength)
             {
@@ -447,11 +465,12 @@ internal sealed class IssuesService(
         }, ct);
     }
 
-    public Task<IssueMutationResult> SetGitHubIssueNumberAsync(
-        Guid issueId, IssueViewer viewer, int? githubIssueNumber, Guid? actorUserId,
-        CancellationToken ct = default)
+    public async Task<IssueMutationResult> SetGitHubIssueNumberAsync(
+        Guid issueId, int? githubIssueNumber, CancellationToken ct = default)
     {
-        return MutateAsync(issueId, viewer, "SetGitHubIssueNumber", "Failed to link GitHub issue.", async issue =>
+        var viewer = await caller.RequireAsync(ct);
+        var actorUserId = viewer.UserId;
+        return await MutateAsync(issueId, viewer, "SetGitHubIssueNumber", "Failed to link GitHub issue.", async issue =>
         {
             if (githubIssueNumber is <= 0)
             {
@@ -497,17 +516,8 @@ internal sealed class IssuesService(
     }
 
     private async Task LogAuditAsync(
-        AuditActionDefinition action, Guid issueId, Guid? actorUserId, string description)
-    {
-        if (actorUserId.HasValue)
-        {
-            await audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description, actorUserId.Value);
-        }
-        else
-        {
-            await audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description, "API");
-        }
-    }
+        AuditActionDefinition action, Guid issueId, Guid actorUserId, string description) =>
+        await audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description, actorUserId);
 
     internal const string Issues = "Issues";
     internal const string IssueComments = "IssueComments";
@@ -536,17 +546,10 @@ internal sealed class IssuesService(
         }
     }
 
-    public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-        await ContributeForUserIdsAsync(await UserIdsAsync(userId, ct), ct);
-
-    private async Task<IReadOnlyList<UserDataSlice>> ContributeForUserIdsAsync(IReadOnlyList<Guid> resolvedUserIds, CancellationToken ct)
+    public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
-        var userIds = resolvedUserIds.ToHashSet();
-        var issues = new List<Issue>();
-        foreach (var id in userIds)
-            issues.AddRange(await repo.GetForUserExportAsync(id, ct));
-        var distinctIssues = issues.DistinctBy(i => i.Id).ToList();
-        var shaped = distinctIssues.Where(i => userIds.Contains(i.ReporterUserId)).Select(i => new
+        var issues = await repo.GetForUserExportAsync(userId, ct);
+        var shaped = issues.Where(i => i.ReporterUserId == userId).Select(i => new
         {
             i.Title,
             i.Description,
@@ -561,15 +564,15 @@ internal sealed class IssuesService(
             Comments = i.Comments.OrderBy(c => c.CreatedAt).Select(c => new
             {
                 c.Content,
-                IsFromUser = c.SenderUserId is { } senderId && userIds.Contains(senderId),
+                IsFromUser = c.SenderUserId == userId,
                 CreatedAt = c.CreatedAt.ToIso8601()
             })
         }).ToList();
 
-        var comments = distinctIssues
-            .Where(i => !userIds.Contains(i.ReporterUserId))
+        var comments = issues
+            .Where(i => i.ReporterUserId != userId)
             .SelectMany(i => i.Comments)
-            .Where(c => c.SenderUserId is { } senderId && userIds.Contains(senderId))
+            .Where(c => c.SenderUserId == userId)
             .OrderBy(c => c.CreatedAt)
             .Select(c => new
             {
@@ -611,19 +614,6 @@ internal sealed class IssuesService(
         var moved = await repo.ReassignToUserAsync(mergedFromUserId, mergedToUserId, ct);
         if (moved > 0)
             logger.LogInformation("Account merge moved {Count} issue row(s) to the surviving account.", moved);
-    }
-
-    /// <summary>
-    /// Merges done before <see cref="ReassignAsync"/> existed left rows on the merged-away id: one entry per such
-    /// account, with the survivor it moves to and how many references it still holds.
-    /// </summary>
-    internal async Task<IReadOnlyList<(Guid From, Guid To, int References)>> PendingMergeMovesAsync(CancellationToken ct)
-    {
-        var survivorByMergedId = (await users.GetAllUserInfosAsync(ct))
-            .SelectMany(u => u.MergedUserIds.Select(m => (Merged: m, Survivor: u.Id)))
-            .ToDictionary(p => p.Merged, p => p.Survivor);
-        var counts = await repo.CountRowsForUsersAsync(survivorByMergedId.Keys, ct);
-        return [.. counts.Select(c => (c.Key, survivorByMergedId[c.Key], c.Value))];
     }
 
     /// <summary>
@@ -891,10 +881,10 @@ internal sealed class IssuesService(
         }
     }
 
-    public async Task<IssueDetail?> GetIssueByIdAsync(Guid id, IssueViewer viewer, CancellationToken ct = default)
+    public async Task<IssueDetail?> GetIssueByIdAsync(Guid id, CancellationToken ct = default)
     {
         var issue = await repo.GetByIdAsync(id, ct);
-        return issue is null || !await CanSeeAsync(issue, viewer, ct) ? null : new IssueDetail(
+        return issue is null || await caller.GetAsync(ct) is not { } viewer || !CanSee(issue, viewer) ? null : new IssueDetail(
             issue.Id,
             issue.Status,
             issue.Category,
@@ -916,33 +906,28 @@ internal sealed class IssuesService(
             issue.Comments.Count);
     }
 
-    public async Task<IssueScreenshot?> GetScreenshotAsync(Guid id, IssueViewer viewer, CancellationToken ct = default)
+    public async Task<IssueScreenshot?> GetScreenshotAsync(Guid id, CancellationToken ct = default)
     {
         var issue = await repo.GetByIdAsync(id, ct);
-        if (issue is null || !await CanSeeAsync(issue, viewer, ct) || issue.ScreenshotStoragePath is not { } key)
+        if (issue is null || await caller.GetAsync(ct) is not { } viewer || !CanSee(issue, viewer) || issue.ScreenshotStoragePath is not { } key)
             return null;
 
         var content = await fileStorage.TryReadAsync(key, ct);
         return content is null ? null : new IssueScreenshot(content, issue.ScreenshotContentType ?? "application/octet-stream");
     }
 
-    internal bool CanHandle(Issue issue, IssueViewer viewer) =>
+    private bool CanHandle(Issue issue, IssueViewer viewer) =>
         routing.CanHandle(issue.Section, viewer.Roles);
 
     /// <summary>The same test the queue applies row by row: a handler, or the reporter.</summary>
-    internal async Task<bool> CanSeeAsync(Issue issue, IssueViewer viewer, CancellationToken ct) =>
-        CanHandle(issue, viewer) || await IsReporterAsync(issue.ReporterUserId, viewer.UserId, ct);
+    private bool CanSee(Issue issue, IssueViewer viewer) =>
+        CanHandle(issue, viewer) || issue.ReporterUserId == viewer.UserId;
 
-    internal async Task<IReadOnlyList<Guid>> UserIdsAsync(Guid userId, CancellationToken ct) =>
-        (await users.GetUserInfoAsync(userId, ct))?.AllUserIds ?? [userId];
-
-    internal async Task<bool> IsReporterAsync(Guid reporterId, Guid userId, CancellationToken ct) =>
-        reporterId == userId || (await UserIdsAsync(userId, ct)).Contains(reporterId);
 
     /// <summary>
     /// Out of reach and gone are the same answer, so an id cannot probe for issues the caller's queue would never list.
     /// </summary>
-    internal async Task<Issue?> FindHandleableAsync(Guid issueId, IssueViewer viewer, CancellationToken ct)
+    private async Task<Issue?> FindHandleableAsync(Guid issueId, IssueViewer viewer, CancellationToken ct)
     {
         var issue = await repo.GetByIdAsync(issueId, ct);
         return issue is not null && CanHandle(issue, viewer)
@@ -952,23 +937,19 @@ internal sealed class IssuesService(
 
     public async Task<IReadOnlyList<IssueListSnapshot>> GetIssueListAsync(
         IssueListFilter filter,
-        IssueViewer viewer,
         CancellationToken ct = default)
     {
+        if (await caller.GetAsync(ct) is not { } viewer) return [];
         IReadOnlySet<string>? sectionFilter = null;
-        IReadOnlyCollection<Guid>? reporterFallback = null;
+        Guid? reporterFallback = null;
 
         if (!viewer.IsAdmin)
         {
             sectionFilter = routing.SectionsForRoles(viewer.Roles);
-            reporterFallback = await UserIdsAsync(viewer.UserId, ct);
+            reporterFallback = viewer.UserId;
         }
 
-        var reporterFilter = filter.ReporterUserId is { } reporterId
-            ? await UserIdsAsync(reporterId, ct) : null;
-        var assigneeFilter = filter.AssigneeUserId is { } assigneeId
-            ? await UserIdsAsync(assigneeId, ct) : null;
-        var issues = await repo.GetListAsync(filter, sectionFilter, reporterFallback, reporterFilter, assigneeFilter, ct);
+        var issues = await repo.GetListAsync(filter, sectionFilter, reporterFallback, filter.ReporterUserId, filter.AssigneeUserId, ct);
         return await BuildListSnapshotsAsync(issues, ct);
     }
 
@@ -977,13 +958,10 @@ internal sealed class IssuesService(
     {
         if (issues.Count == 0) return [];
 
-        var userIds = new HashSet<Guid>();
-        foreach (var issue in issues)
-        {
-            userIds.Add(issue.ReporterUserId);
-            if (issue.AssigneeUserId.HasValue)
-                userIds.Add(issue.AssigneeUserId.Value);
-        }
+        var userIds = issues
+            .SelectMany(issue => new[] { (Guid?)issue.ReporterUserId, issue.AssigneeUserId })
+            .OfType<Guid>()
+            .ToHashSet();
 
         var users1 = await users.GetUserInfosAsync(userIds, ct);
         return issues.Select(issue => new IssueListSnapshot(
@@ -1014,10 +992,10 @@ internal sealed class IssuesService(
     }
 
     public async Task<IReadOnlyList<IssueThreadEvent>> GetThreadAsync(
-        Guid issueId, IssueViewer viewer, CancellationToken ct = default)
+        Guid issueId, CancellationToken ct = default)
     {
         var issue = await repo.GetByIdAsync(issueId, ct);
-        if (issue is null || !await CanSeeAsync(issue, viewer, ct))
+        if (issue is null || await caller.GetAsync(ct) is not { } viewer || !CanSee(issue, viewer))
             throw new InvalidOperationException($"Issue {issueId} not found");
 
         // IssueCreated is written only by the machine path, where filer and reporter can differ, so it is the one
@@ -1047,7 +1025,6 @@ internal sealed class IssuesService(
             ? new Dictionary<Guid, UserInfo>()
             : await users.GetUserInfosAsync(actorIds, ct);
 
-        var reporterIds = await UserIdsAsync(issue.ReporterUserId, ct);
         var commentEvents = issue.Comments.Select(c => (IssueThreadEvent)new IssueCommentEvent(
             c.Id,
             c.CreatedAt,
@@ -1055,7 +1032,7 @@ internal sealed class IssuesService(
             c.SenderUserId.HasValue && actorUsers.TryGetValue(c.SenderUserId.Value, out var sender)
                 ? sender.BurnerName
                 : null,
-            ActorIsReporter: c.SenderUserId is { } senderId && reporterIds.Contains(senderId),
+            ActorIsReporter: c.SenderUserId == issue.ReporterUserId,
             c.Content));
 
         var auditEvents = auditEntries.Select(a => (IssueThreadEvent)new IssueAuditEvent(
@@ -1073,14 +1050,18 @@ internal sealed class IssuesService(
             .ToList();
     }
 
-    public async Task<int> GetActionableCountForViewerAsync(IssueViewer viewer, CancellationToken ct = default) =>
-        viewer.IsAdmin
-            ? await repo.CountActionableAsync(null, null, ct)
-            : await repo.CountActionableAsync(routing.SectionsForRoles(viewer.Roles), await UserIdsAsync(viewer.UserId, ct), ct);
+    public async Task<int> GetActionableCountAsync(CancellationToken ct = default) =>
+        await caller.GetAsync(ct) switch
+        {
+            null => 0,
+            { IsAdmin: true } => await repo.CountActionableAsync(null, null, ct),
+            var viewer => await repo.CountActionableAsync(routing.SectionsForRoles(viewer.Roles), viewer.UserId, ct),
+        };
 
     public async Task<IReadOnlyList<DistinctReporterRow>> GetDistinctReportersAsync(
         CancellationToken ct = default)
     {
+        if (await caller.GetAsync(ct) is not { IsAdmin: true }) return [];
         var rows = await repo.GetReporterCountsAsync(ct);
         if (rows.Count == 0) return [];
 

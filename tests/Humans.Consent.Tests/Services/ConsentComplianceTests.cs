@@ -52,7 +52,7 @@ public sealed class ConsentComplianceTests
     private Guid Require(Guid teamId, Instant? effectiveFrom = null, int graceDays = 7)
     {
         var version = new RequiredDocumentVersionSnapshot(
-            Guid.NewGuid(), "Doc", graceDays, effectiveFrom ?? Now);
+            Guid.NewGuid(), graceDays, effectiveFrom ?? Now);
         _legalDocuments.GetRequiredDocumentVersionsForTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns([version]);
         return version.Id;

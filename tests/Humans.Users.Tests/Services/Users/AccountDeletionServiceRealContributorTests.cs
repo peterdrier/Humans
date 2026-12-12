@@ -27,6 +27,8 @@ namespace Humans.Users.Tests.Services.Users;
 /// </summary>
 public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarness
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly UserService _userService;
     private readonly AccountDeletionService _service;
     private readonly ITeamWrite _teamService = Substitute.For<ITeamWrite>();
@@ -34,6 +36,7 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
 
     public AccountDeletionServiceRealContributorTests()
     {
+        Caller.AsUser(Guid.NewGuid());
         _userService = new UserService(
             new UserRepository(DbFactory, Clock),
             Substitute.For<IFileStorage>(),
@@ -64,7 +67,7 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
             TestUsersEmails.Create(),
             Clock,
             Substitute.For<IHostEnvironment>(),
-            NullLogger<AccountDeletionService>.Instance);
+            TestUsersCaller.Create(Caller), NullLogger<AccountDeletionService>.Instance);
     }
 
     [HumansTheory]
@@ -117,7 +120,7 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
         var service = new AccountDeletionService(cache, Substitute.For<IUserEmailService>(),
             _teamService, Substitute.For<ISystemRoleWrite>(), gdpr, _ticketQueryService, cache,
             audit, Substitute.For<IEmailService>(), TestUsersEmails.Create(), Clock,
-            Substitute.For<IHostEnvironment>(), NullLogger<AccountDeletionService>.Instance);
+            Substitute.For<IHostEnvironment>(), TestUsersCaller.Create(Caller), NullLogger<AccountDeletionService>.Instance);
         Func<Task> erase = expiry
             ? async () => { await service.AnonymizeExpiredAccountAsync(survivor.Id, cancellation.Token); }
         : async () => { await service.PurgeAsync(survivor.Id, ct: cancellation.Token); };
@@ -155,7 +158,7 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
             .FirstAsync(u => u.Id == user.Id);
 
         // The GDPR sentinel exactly — a second collapse would have captured this
-        // tombstone as "Purged (Deleted User)" and broken IsGdprAnonymized.
+        // tombstone as "Purged (Deleted User)".
         purged.DisplayName.Should().Be(UserInfo.GdprAnonymizedBurnerName);
         purged.UserName.Should().Be($"deleted-{user.Id:N}@deleted.local");
         purged.LockoutEnd.Should().Be(DateTimeOffset.MaxValue);

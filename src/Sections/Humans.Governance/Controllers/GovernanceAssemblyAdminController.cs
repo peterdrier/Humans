@@ -32,19 +32,24 @@ internal sealed class GovernanceAssemblyAdminController(
     private const string IndexView = "~/Views/Governance/Assembly/Admin/Index.cshtml";
     private const string EditView = "~/Views/Governance/Assembly/Admin/Edit.cshtml";
     private const string TranslateAction = "save-translate";
+    private const string VotingOpenedLock = "Voting has opened, so the start time can no longer change.";
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var assemblies = await voteService.GetAssembliesAsync();
-        return View(IndexView, assemblies.OrderByDescending(a => a.StartsAt).ToList());
+        var assemblies = (await voteService.GetAssembliesAsync()).OrderBy(a => a.StartsAt).ToList();
+        var today = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date;
+        bool IsEarlierDay(GeneralAssemblyListItem a) => a.StartsAt.InZone(orgTimeZone.Zone).Date < today;
+        return View(IndexView, new GeneralAssemblyListViewModel(
+            [.. assemblies.Where(a => !IsEarlierDay(a))],
+            [.. assemblies.Where(IsEarlierDay)]));
     }
 
     [HttpGet("Create")]
     public IActionResult Create() => View(EditView, new GeneralAssemblyFormViewModel
     {
         // Today at 19:00, so the picker opens on a real date instead of year 1.
-        StartsAt = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date.At(new LocalTime(19, 0)).ToDateTimeUnspecified()
+        StartsAt = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date.At(new LocalTime(19, 0))
     });
 
     [HttpPost("Create")]
@@ -102,6 +107,9 @@ internal sealed class GovernanceAssemblyAdminController(
                 return RedirectToAction(nameof(Edit), new { assemblyId });
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
+            case AssemblyVoteActionResult.WrongState:
+                SetError(VotingOpenedLock);
+                return await EditFormAsync(model);
             default:
                 SetError("That assembly was rejected — it needs a start time and a place.");
                 return await EditFormAsync(model);
@@ -142,6 +150,9 @@ internal sealed class GovernanceAssemblyAdminController(
                 break;
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
+            case AssemblyVoteActionResult.WrongState:
+                SetError("Voting has opened, so the agenda is not announced again.");
+                break;
             default:
                 SetError("Pick who to email.");
                 break;
@@ -179,6 +190,35 @@ internal sealed class GovernanceAssemblyAdminController(
         return RedirectToAction(nameof(Edit), new { assemblyId });
     }
 
+    /// <summary>The voting-opened email as the signed-in admin would get it, for the preview dialog. Sends nothing.</summary>
+    [HttpGet("{assemblyId:guid}/VotingOpenedPreview")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> VotingOpenedPreview(
+        Guid assemblyId, [FromServices] IEmailPreviewService previews)
+    {
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
+
+        if (await voteService.GetVotingOpenedAsync(assemblyId, actorId) is not { } message) return NotFound();
+        var preview = previews.RenderSystemMessage(message);
+        return Json(new { subject = preview.Subject, html = preview.HtmlBody });
+    }
+
+    /// <summary>Mails the voting-opened email to the signed-in admin only; nothing opens.</summary>
+    [HttpPost("{assemblyId:guid}/VotingOpenedToMe")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> VotingOpenedToMe(Guid assemblyId)
+    {
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
+
+        if (await voteService.MailVotingOpenedToAsync(assemblyId, actorId) is { } address)
+            SetSuccess($"Sent to {address} only. Voting was not opened and nobody else was emailed.");
+        else
+            SetError("Not sent: your account has no email address.");
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
     /// <summary>Opens every draft item in agenda order through the per-vote Open, stopping at the first refusal.</summary>
     [HttpPost("{assemblyId:guid}/OpenVoting")]
     [ValidateAntiForgeryToken]
@@ -198,7 +238,7 @@ internal sealed class GovernanceAssemblyAdminController(
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
             case AssemblyVoteActionResult.NotAnnounced:
-                SetError("Announce the agenda first: the opening email links to it, and members cannot see it until then.");
+                SetError("Announce the agenda before a Board-only opening: members cannot find votes on an unpublished agenda.");
                 break;
             default:
                 SetError($"Opened {opened} item(s), then stopped at “{refusedItem}”: "
@@ -247,6 +287,33 @@ internal sealed class GovernanceAssemblyAdminController(
         return RedirectToAction(nameof(Edit), new { assemblyId });
     }
 
+    /// <summary>TEMPORARY (December 2026 test GA): fixes the seat count of an open election.</summary>
+    [HttpPost("{assemblyId:guid}/Items/{voteId:guid}/Seats")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> ChangeSeats(Guid assemblyId, Guid voteId, int seats)
+    {
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
+
+        var result = await voteService.ChangeSeatsAsync(voteId, seats, actorId);
+        switch (result)
+        {
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess($"Seats changed to {seats}. Ballots already cast stay valid.");
+                break;
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            case AssemblyVoteActionResult.WrongState:
+                SetError("Only an open election's seats can be changed here; edit a draft instead.");
+                break;
+            default:
+                SetError("Seats must be 1 or more.");
+                break;
+        }
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
     private static bool IsTranslate(string? submitAction) =>
         string.Equals(submitAction, TranslateAction, StringComparison.Ordinal);
 
@@ -270,9 +337,13 @@ internal sealed class GovernanceAssemblyAdminController(
 
     private async Task<IActionResult> EditFormAsync(GeneralAssemblyFormViewModel model)
     {
-        model.Agenda = model.AssemblyId is { } id
-            ? await voteService.GetAgendaAsync(id, viewerIsBoardOrAdmin: true)
-            : null;
+        if (model.AssemblyId is { } id)
+        {
+            model.Agenda = await voteService.GetAgendaAsync(id, viewerIsBoardOrAdmin: true);
+            model.Participation = (await voteService.GetAllForAdminAsync())
+                .Where(v => v.GeneralAssemblyId == id)
+                .ToDictionary(v => v.Id, v => v.Participation);
+        }
         return View(EditView, model);
     }
 }

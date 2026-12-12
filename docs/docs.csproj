@@ -26,6 +26,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Directory.Build.props adds this to every project; with no framework references it phantom-fails reforge. -->
+    <Compile Remove="$(MSBuildThisFileDirectory)../CultureInsensitiveTypes.cs" />
     <None Include="**/*" Exclude="obj/**;bin/**;*.csproj" />
   </ItemGroup>
 

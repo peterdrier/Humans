@@ -176,8 +176,7 @@ Sole owner of `google_resources`. All consumers call
 `GoogleIntegrationDbContext` and `IGoogleResourceRepository` plus
 HUM0008/HUM0009/HUM0025. Cross-section calls via
 `ITeamResourceGoogleClient`, `IGoogleDrivePermissionsClient`,
-`IAuditLogService`, plus `IServiceProvider` to lazy-resolve
-`ISystemRoleService` and `IPermissionService` (breaks a DI cycle). No cache.
+`IAuditLogService`, `ISystemRoleService` and `IPermissionService`. No cache.
 
 ### GoogleSyncOutboxProcessor (Scoped, `internal`)
 
@@ -187,7 +186,7 @@ Repository: `IGoogleSyncOutboxRepository`.
 |-------|-----|
 | GoogleSyncOutboxEvents | R/W (`GetProcessingBatchAsync` / `MarkProcessedAsync` / `MarkPermanentlyFailedAsync` / `IncrementRetryAsync`) |
 
-The outbox drain, run via Hangfire.
+The outbox drain, run by Cron.
 Outbox processing writes Google email status back to the user:
 `AddUserToTeamResources` / `RemoveUserFromTeamResources`
 events are dispatched via `IGoogleSyncManagement`, then the user's

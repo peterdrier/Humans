@@ -21,7 +21,7 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
         var pending = await db.Database.GetPendingMigrationsAsync(ct);
 
         // Section contexts are scoped, so resolve them through a scope, as DatabaseMigrationHostedService does.
-        // The top-level fields report SystemDbContext, which this repository already opens for the Hangfire lock.
+        // The top-level fields report SystemDbContext.
         var sections = new List<SectionMigrationStatus>();
         using var scope = scopeFactory.CreateScope();
         foreach (var section in sectionContexts)
@@ -43,9 +43,6 @@ internal sealed class AdminDatabaseDiagnosticsRepository(
             Applied: applied,
             Sections: sections);
     }
-
-    public async Task<int> ClearHangfireLocksAsync(CancellationToken ct = default) =>
-        await RunAsync(db => db.Database.ExecuteSqlRawAsync("DELETE FROM hangfire.lock", ct), ct);
 
     public async Task<DatabaseInfo> GetDatabaseInfoAsync(CancellationToken ct = default)
     {

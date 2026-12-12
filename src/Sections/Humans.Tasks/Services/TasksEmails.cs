@@ -21,45 +21,35 @@ internal sealed class TasksEmails(
 
     public EmailMessage RequestApproved(TaskAnswerEmail request)
     {
-        return Localized(request.Culture, () => new EmailMessage(
+        using var cultureScope = new CultureScope(request.Culture, logger);
+        return new EmailMessage(
             request.RecipientEmail, request.RecipientName, request.RecipientUserId,
-            Lf("Tasks_Email_RequestApproved_Subject", request.TaskTitle),
-            Lf("Tasks_Email_RequestApproved_Body",
-                Greeting(request.RecipientName), Encode(request.TaskTitle), Encode(request.TeamName), TaskUrl(request)),
-            "task_request_approved", MessageCategory.VolunteerUpdates));
+            localizer["Tasks_Email_RequestApproved_Subject", request.TaskTitle].Value,
+            localizer["Tasks_Email_RequestApproved_Body",
+                Greeting(request.RecipientName), WebUtility.HtmlEncode(request.TaskTitle), WebUtility.HtmlEncode(request.TeamName), TaskUrl(request)].Value,
+            "task_request_approved", MessageCategory.VolunteerUpdates, Culture: CultureInfo.CurrentUICulture.Name);
     }
 
     public EmailMessage RequestDeclined(TaskAnswerEmail request)
     {
-        return Localized(request.Culture, () => new EmailMessage(
+        using var cultureScope = new CultureScope(request.Culture, logger);
+        return new EmailMessage(
             request.RecipientEmail, request.RecipientName, request.RecipientUserId,
-            Lf("Tasks_Email_RequestDeclined_Subject", request.TaskTitle),
-            Lf("Tasks_Email_RequestDeclined_Body",
-                Greeting(request.RecipientName), Encode(request.TaskTitle), Encode(request.TeamName),
-                ReasonLine(request.Reason), TaskUrl(request)),
-            "task_request_declined", MessageCategory.VolunteerUpdates));
+            localizer["Tasks_Email_RequestDeclined_Subject", request.TaskTitle].Value,
+            localizer["Tasks_Email_RequestDeclined_Body",
+                Greeting(request.RecipientName), WebUtility.HtmlEncode(request.TaskTitle), WebUtility.HtmlEncode(request.TeamName),
+                ReasonLine(request.Reason), TaskUrl(request)].Value,
+            "task_request_declined", MessageCategory.VolunteerUpdates, Culture: CultureInfo.CurrentUICulture.Name);
     }
 
-    private string Greeting(string recipientName) => Lf("Tasks_Email_Greeting", Encode(recipientName));
+    private string Greeting(string recipientName) => localizer["Tasks_Email_Greeting", WebUtility.HtmlEncode(recipientName)].Value;
 
     /// <summary>Nothing when the manager gave no reason.</summary>
     private string ReasonLine(string? reason) =>
-        string.IsNullOrWhiteSpace(reason) ? string.Empty : Lf("Tasks_Email_ReasonLine", Encode(reason));
+        string.IsNullOrWhiteSpace(reason) ? string.Empty : localizer["Tasks_Email_ReasonLine", WebUtility.HtmlEncode(reason)].Value;
 
     private string TaskUrl(TaskAnswerEmail request) => $"{_settings.BaseUrl}/Tasks/{request.TaskId}";
 
-    private string Lf(string key, params object[] args) =>
-        localizer[key, args].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
-
-    private EmailMessage Localized(string? culture, Func<EmailMessage> build)
-    {
-        using (new CultureScope(culture, logger))
-        {
-            return build() with { Culture = CultureInfo.CurrentUICulture.Name };
-        }
-    }
 }
 
 /// <summary>

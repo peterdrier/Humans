@@ -10,8 +10,8 @@ internal interface ILLMsRepository : IRepository
 
     Task<IReadOnlyList<LLMCall>> GetSinceAsync(Instant since, CancellationToken ct = default);
 
-    /// <summary>The newest call, or the newest with one of <paramref name="outcomes"/> when given.</summary>
-    Task<LLMCall?> GetLatestAsync(IReadOnlyCollection<LLMCallOutcome>? outcomes = null, CancellationToken ct = default);
+    /// <summary>The newest call with one of <paramref name="outcomes"/>.</summary>
+    Task<LLMCall?> GetLatestAsync(IReadOnlyCollection<LLMCallOutcome> outcomes, CancellationToken ct = default);
 
     Task<int> DeleteStartedBeforeAsync(Instant cutoff, CancellationToken ct = default);
 }

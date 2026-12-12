@@ -1,7 +1,6 @@
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
 using Humans.Users.Models;
-using Humans.Base.Helpers;
 using Humans.Auth.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Humans.Base.Enums;
@@ -36,7 +35,6 @@ public sealed class ProfileCardViewComponent(
 
         var isOwnProfile = viewMode == ProfileCardViewMode.Self;
         var canViewLegalName = viewMode != ProfileCardViewMode.Public;
-        var viewerUserId = userId; // default for self/admin
 
         if (viewMode == ProfileCardViewMode.Public)
         {
@@ -45,15 +43,14 @@ public sealed class ProfileCardViewComponent(
             var viewer = await userService.GetUserInfoAsync(viewerId);
             if (viewer is null) return Content(string.Empty);
 
-            viewerUserId = viewer.Id;
-            canViewLegalName = await systemRoleService.IsUserBoardMemberAsync(viewerUserId);
+            canViewLegalName = await systemRoleService.IsUserBoardMemberAsync(viewer.Id);
         }
 
         var contactFields = profile is not null
-            ? await contactFieldService.GetVisibleContactFieldsAsync(userId, viewerUserId)
+            ? await contactFieldService.GetVisibleContactFieldsAsync(userId)
             : [];
 
-        var accessLevel = await contactFieldService.GetViewerAccessLevelAsync(userId, viewerUserId);
+        var accessLevel = await contactFieldService.GetViewerAccessLevelAsync(userId);
         var visibleEmails = await userEmailService.GetVisibleEmailsAsync(userId, accessLevel);
 
         var teamsById = await teamService.GetTeamsAsync();
@@ -119,14 +116,7 @@ public sealed class ProfileCardViewComponent(
                     Description = cv.Description
                 }).ToList(),
             Teams = displayableTeams,
-            Languages = (profile?.Languages ?? [])
-                .OrderByDescending(pl => pl.Proficiency)
-                .ThenBy(pl => pl.LanguageCode, StringComparer.OrdinalIgnoreCase)
-                .Select(pl => new ProfileLanguageDisplayViewModel
-                {
-                    LanguageName = LanguageCatalog.GetDisplayName(pl.LanguageCode),
-                    Proficiency = pl.Proficiency
-                }).ToList(),
+            Languages = ProfileLanguageDisplayViewModel.FromLanguages(profile?.Languages ?? []),
             PreferredLanguage = info.PreferredLanguage,
         };
         // The card offers one way to reach the member: the email it shows, or else the button.

@@ -358,9 +358,9 @@
             </div>
         }
 
-        @if (Model.ViewerUserId is { } viewerId && Model.SystemTeamType is null)
+        @if (Model.ViewerUserId is not null && Model.SystemTeamType is null)
         {
-            var boxArgs = new TeamShiftsBoxArgs(Model.Id, Model.Slug, Model.ChildTeams.Select(c => c.Id).ToList(), viewerId);
+            var boxArgs = new TeamShiftsBoxArgs(Model.Id, Model.Slug, Model.ChildTeams.Select(c => c.Id).ToList());
             foreach (var part in ShiftsParts)
             {
                 @await Component.InvokeAsync(part.Box, boxArgs)

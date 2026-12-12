@@ -1,24 +1,19 @@
 using Humans.Google.Services;
-using Hangfire;
 using NodaTime;
 using Humans.Base.Interfaces;
-using Humans.Base.Constants;
 using Humans.Google.Contracts;
-using Humans.Notifications.Contracts;
 
 namespace Humans.Google.Jobs;
 
 /// <summary>
-/// Each phase runs in isolation, so one failing does not abort the others; any failure raises one summary alert.
+/// Each phase runs in isolation, so one failing does not abort the others; any failure fails the run once all have run.
 /// Public because Section.cs names it (HUM0034 allows public job types).
 /// </summary>
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class GoogleResourceReconciliationJob(
     IGoogleSyncManagement googleSyncService,
     IGoogleGroupSync googleGroupSync,
     IGoogleDriveSync googleDriveSync,
     IGoogleDriveActivityClient googleClient,
-    INotificationService notificationService,
     ILogger<GoogleResourceReconciliationJob> logger,
     IClock clock) : IRecurringJob
 {
@@ -66,10 +61,11 @@ internal sealed class GoogleResourceReconciliationJob(
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var groupResult = await googleGroupSync.ReconcileAllAsync(SyncAction.Execute, cancellationToken);
-                if (groupResult.ErrorCount > 0)
+                var newErrors = groupResult.Diffs.Count(diff => diff.ErrorMessage is not null && !diff.OnlyKnownRejections);
+                if (newErrors > 0)
                 {
                     logger.LogError("Google reconciliation phase 'Group membership reconcile' had {ErrorCount} resource error(s)",
-                        groupResult.ErrorCount);
+                        newErrors);
                     phaseFailures.Add("Group membership reconcile");
                 }
             }
@@ -163,74 +159,28 @@ internal sealed class GoogleResourceReconciliationJob(
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning("Google resource reconciliation interrupted by shutdown");
-            await ReportAsync(phaseFailures, inheritanceCorrected, groupSettingsCorrected, completed: false);
+            Report(phaseFailures, inheritanceCorrected, groupSettingsCorrected, completed: false);
             throw;
         }
 
-        await ReportAsync(phaseFailures, inheritanceCorrected, groupSettingsCorrected, completed: true);
+        Report(phaseFailures, inheritanceCorrected, groupSettingsCorrected, completed: true);
     }
 
-    private async Task ReportAsync(
-        IReadOnlyCollection<string> phaseFailures,
-        int inheritanceCorrected,
-        int groupSettingsCorrected,
-        bool completed)
+    private void Report(IReadOnlyCollection<string> phaseFailures, int inheritanceCorrected, int groupSettingsCorrected, bool completed)
     {
-        // Recorded outcomes must reach admins even when shutdown stops later phases.
         var totalDrift = inheritanceCorrected + groupSettingsCorrected;
         if (totalDrift > 0)
-        {
-            try
-            {
-                await notificationService.SendToRoleAsync(
-                    GoogleNotificationSources.GoogleDriftDetected,
-                    NotificationClass.Informational,
-                    NotificationPriority.Normal,
-                    $"Google reconciliation fixed {totalDrift} drift issue(s)",
-                    RoleNames.Admin,
-                    body: $"Inheritance corrections: {inheritanceCorrected}, group settings drift: {groupSettingsCorrected}",
-                    actionUrl: "/Google/Sync",
-                    actionLabel: "View sync status",
-                    cancellationToken: CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to dispatch GoogleDriftDetected notification");
-            }
-        }
+            logger.LogInformation(
+                "Google reconciliation fixed {DriftCount} drift issue(s): {InheritanceCorrected} inherited access, {GroupSettingsCorrected} group settings",
+                totalDrift, inheritanceCorrected, groupSettingsCorrected);
 
-        // One summary alert and no rethrow: Hangfire must not fail the whole run when only some phases failed.
+        if (!completed)
+            return;
+
+        // Every phase has run and logged its own error; failing the run is what shows it on /Cron.
         if (phaseFailures.Count > 0)
-        {
-            var failedPhaseList = string.Join(", ", phaseFailures);
-            logger.LogError("Google reconciliation recorded {FailureCount} phase failure(s): {Phases}",
-                phaseFailures.Count, failedPhaseList);
+            throw new InvalidOperationException($"Google reconciliation phase(s) failed: {string.Join(", ", phaseFailures)}");
 
-            try
-            {
-                await notificationService.SendToRoleAsync(
-                    GoogleNotificationSources.SyncError,
-                    NotificationClass.Actionable,
-                    NotificationPriority.High,
-                    $"Google reconciliation: {phaseFailures.Count} phase(s) failed",
-                    RoleNames.Admin,
-                    body: $"The following phase(s) encountered errors and did not complete: {failedPhaseList}. " +
-                          "Check application logs for details.",
-                    actionUrl: "/Google/Sync",
-                    actionLabel: "View sync status",
-                    cancellationToken: CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to dispatch SyncError notification for phase failures");
-            }
-
-            if (completed)
-                logger.LogInformation("Completed Google resource reconciliation with phase failures");
-        }
-        else if (completed)
-        {
-            logger.LogInformation("Completed Google resource reconciliation");
-        }
+        logger.LogInformation("Completed Google resource reconciliation");
     }
 }

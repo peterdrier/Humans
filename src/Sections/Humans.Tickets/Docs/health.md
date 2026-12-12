@@ -28,7 +28,7 @@ them.
 | Shape | Members | Notes |
 |---|---|---|
 | Mirror the vendor | `TicketSyncService`, `TicketSyncJob`, `POST /Tickets/Sync`, `POST /Tickets/FullResync`, `TicketSyncState` | One pipeline: fetch → verified-email lookup → upsert orders → fee enrichment → upsert attendees → check-ins → VAT → code redemption → participation reconcile; incremental by cursor |
-| "Does this human hold a ticket" | `ITicketService` (`GetTicketOrdersAsync`, `GetUserTicketHoldingsAsync`) | One projection per question; holdings rows are vendor tickets, and Humans-issued tickets feed only the post-event deletion hold |
+| "Does this human hold a ticket" | `ITicketService` (`GetTicketOrdersAsync`, `GetUserTicketHoldingsAsync`) | One projection per question; orders carry the mirror and checkout's paid or settling orders (`IsCheckout`), holdings rows are vendor tickets, and Humans-issued tickets feed only the post-event deletion hold |
 | Ticketing settings | `/Tickets/Admin/Sales`, `/Tickets/Admin/Sales/Edit/{id}`, `SaveTicketingSettingsAsync`, `SetResaleOpenAsync`, `/Tickets/Admin/Platforms/{key}` | One set of ticketing settings per event; the switches live on them |
 | Buy | `/Tickets/Buy`, `/Tickets/Buy/Public`, `/Tickets/Buy/Resale/{token}`, `StartCheckoutAsync`, `/Tickets/Buy/Order/{id}` | One checkout path; partners, children, VIP tickets and donations are lines on one order |
 | Ticketing platforms | `ITicketingPlatform`, `ITicketingPlatformEvents`, `PlatformOrderChangedAsync`, `RefreshOrderAsync` | The port the adapter sections implement; GETs apply read-only platform status, while webhooks and reconcile also recover cancellations and refunds |
@@ -70,7 +70,7 @@ them.
 ## Invariants
 
 - Buyer-only matches never count as holding a vendor ticket: ownership is the attendee's
-  `MatchedUserId` (`Services/TicketAttendeeOwnership.cs:12`) and `HasEventTicketAsync` reads
+  `MatchedUserId` (filtered directly by `TicketQueryService.GetUserTicketHoldingsAsync`) and `HasEventTicketAsync` reads
   attendee rows only (`Data/TicketRepository.cs:408`).
 - Sync is cursor-driven: success moves `LastSyncAt` (`Services/TicketSyncService.cs:137`), a
   transient vendor error restores the previous cursor (`Services/TicketSyncService.cs:159`), any

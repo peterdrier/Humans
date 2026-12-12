@@ -54,9 +54,9 @@ internal sealed record StoreInvoicePlan(
             .Where(x => x.Eur > 0m)
             .ToList();
         var returns = order.Payments
-            .Where(p => p.Method == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
+            .Where(p => p.MethodName == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
             .ToList();
-        // Returns recorded before they named a product returned every deposit on their order (Peter, 2026-11-19).
+        // Returns recorded before they named a product returned every deposit on their order.
         var legacyReturnsCoverAll = returns.Any(r => r.ProductId is null);
         var returnedByProduct = returns.Where(r => r.ProductId is not null)
             .GroupBy(r => r.ProductId!.Value)
@@ -83,7 +83,7 @@ internal sealed record StoreInvoicePlan(
         var depositsCharged = chargedByProduct.Sum(x => x.Eur);
         var depositsReturned = legacyReturnsCoverAll ? depositsCharged : returns.Sum(r => r.AmountEur);
         var writeOff = order.Payments
-            .Where(p => p.Method == PaymentMethod.WriteOff && p.Status == PaymentStatus.Paid)
+            .Where(p => p.MethodName == PaymentMethod.WriteOff && p.Status == PaymentStatus.Paid)
             .Sum(p => p.AmountEur);
 
         var undiscounted = Model(lines, 0m);
@@ -108,7 +108,7 @@ internal sealed record StoreInvoicePlan(
     /// exactly zero.</summary>
     private static string? GateRefusal(Order order, BalanceCalculator.Result totals)
     {
-        if (order.Payments.Any(p => p.Method == PaymentMethod.Refund && p.Status == PaymentStatus.Pending))
+        if (order.Payments.Any(p => p.MethodName == PaymentMethod.Refund && p.Status == PaymentStatus.Pending))
             return "A refund is still pending in Stripe; wait for it to go through before invoicing.";
         if (totals.BalanceEur < 0m)
             return string.Create(CultureInfo.InvariantCulture, $"The camp is owed a refund of EUR {-totals.BalanceEur:0.00}; refund it in Stripe and record it before invoicing.");

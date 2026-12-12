@@ -1,0 +1,107 @@
+@model AssemblyVoteSummaryViewModel
+@inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
+@{
+    var agenda = Model.Agenda;
+    var steps = Model.Steps;
+    var assemblyTitle = $"{Localizer["Governance_Assembly_Title"].Value} · {agenda.StartsAt.ToDate(OrgTimeZone.Zone)}";
+    var missing = steps.All.Count - steps.Voted;
+    var allIn = steps.All.Count > 0 && missing == 0;
+    var nextUp = steps.First();
+    var heading = steps.All.Count == 0 ? Localizer["Governance_Flow_YourVotes"]
+        : allIn ? Localizer["Governance_Flow_AllIn"]
+        : missing == 1 ? Localizer["Governance_Flow_OneMissing"]
+        : Localizer["Governance_Flow_Missing", missing];
+    var tally = steps.All.Count == 0 || (allIn && steps.All.Count == 1) ? null
+        : allIn ? Localizer["Governance_Flow_VotedAll", steps.All.Count].Value
+        : Localizer["Governance_Flow_VotedSome", steps.Voted, steps.All.Count].Value;
+    ViewData["Title"] = Localizer["Governance_Flow_YourVotes"].Value;
+
+    string Ballot(AssemblyVoteDetail vote)
+    {
+        if (vote.OwnBallot is not { } ballot)
+            return (vote.Status == AssemblyVoteStatus.Open ? Localizer["Governance_Flow_NotVotedYet"] : Localizer["Governance_Flow_DidNotVote"]).Value;
+        if (ballot.Choice == AssemblyBallotChoice.Ranked && vote.Options.Count == 1)
+            return Localizer["Governance_Votes_Choice_" + (ballot.Ranking is { Count: > 0 } ? "Yes" : "No")].Value;
+        if (ballot.Choice != AssemblyBallotChoice.Ranked || ballot.Ranking is not { Count: > 0 } ranking)
+            return Localizer["Governance_Votes_Choice_" + ballot.Choice].Value;
+        var labels = vote.Options.ToDictionary(o => o.Key, o => o.Label, StringComparer.Ordinal);
+        return string.Join(", ", ranking.Select((key, i) => $"{i + 1}. {(labels.TryGetValue(key, out var label) ? label : key)}"));
+    }
+}
+
+@section Crumbs {
+    <a asp-controller="Governance" asp-action="Index">@Localizer["Governance_Title"]</a>
+    <a asp-controller="Governance" asp-action="Assembly" asp-route-assemblyId="@agenda.Id">@assemblyTitle</a>
+    <span>@Localizer["Governance_Flow_YourVotes"]</span>
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <page-header subtitle="@(assemblyTitle + (tally is null ? null : " · " + tally))">
+            <page-header-title>
+                @if (allIn)
+                {
+                    <i class="fa-solid fa-circle-check text-success me-2" aria-hidden="true"></i>
+                }
+                @heading
+            </page-header-title>
+        </page-header>
+
+        <div class="card mb-3">
+            <div class="card-header">@Localizer["Governance_Flow_YourVotes"]</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var row in Model.Rows)
+                {
+                    var vote = row.Vote;
+                    var voted = vote.OwnBallot is not null;
+                    <li class="list-group-item d-flex align-items-center gap-3 py-3">
+                        @if (voted)
+                        {
+                            <i class="fa-solid fa-circle-check text-success flex-shrink-0" aria-hidden="true"></i>
+                        }
+                        else
+                        {
+                            <i class="fa-regular fa-circle text-muted flex-shrink-0" aria-hidden="true"></i>
+                        }
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">
+                                @row.Number. @vote.Title
+                                @if (vote.Status != AssemblyVoteStatus.Open)
+                                {
+                                    <span class="badge @EnumBadgeMap.For(vote.Status) ms-1">@Localizer["Governance_Votes_Status_" + vote.Status]</span>
+                                }
+                            </div>
+                            <div class="small text-muted">
+                                @(vote.IsOnRoster ? Ballot(vote) : Localizer["Governance_Votes_NotOnRosterShort"].Value)
+                            </div>
+                        </div>
+                        @if (row.IsStep)
+                        {
+                            <a asp-action="Item" asp-route-assemblyId="@agenda.Id" asp-route-voteId="@vote.Id"
+                               class="btn btn-sm flex-shrink-0 @(voted ? "btn-outline-secondary" : "btn-primary")">
+                                @(voted ? Localizer["Governance_Flow_Change"] : Localizer["Governance_CastVote"])
+                            </a>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+
+        @if (nextUp is not null)
+        {
+            <a asp-action="Item" asp-route-assemblyId="@agenda.Id" asp-route-voteId="@nextUp.VoteId" class="btn btn-primary btn-lg w-100 py-3 mb-3">
+                @Localizer["Governance_Flow_VoteOn", nextUp.Number, nextUp.Title]
+            </a>
+            <p class="text-center"><a asp-controller="Governance" asp-action="Index">@Localizer["Governance_Flow_Back"]</a></p>
+        }
+        else
+        {
+            <a asp-controller="Governance" asp-action="Index" class="btn btn-primary btn-lg w-100 py-3 mb-3">@Localizer["Governance_Flow_Back"]</a>
+        }
+
+        @if (steps.All.Count > 0)
+        {
+            <p class="small text-muted">@Localizer["Governance_Flow_Footer"]</p>
+        }
+    </div>
+</div>

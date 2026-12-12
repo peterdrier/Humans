@@ -23,7 +23,7 @@ AssemblyLoadContext.Default.Resolving += (ctx, name) =>
     return File.Exists(path) ? ctx.LoadFromAssemblyPath(path) : null;
 };
 
-string[] excludedPrefixes = ["/api", "/dev", "/hangfire", "/health", "/signin-", "/signout-"];
+string[] excludedPrefixes = ["/api", "/dev", "/health", "/signin-", "/signout-"];
 
 var routes = new List<Route>();
 var dropped = new List<Dropped>();

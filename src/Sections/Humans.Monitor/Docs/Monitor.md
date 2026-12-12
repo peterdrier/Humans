@@ -48,6 +48,8 @@ pages and data.
 
 - The last-run marker uses the shared `ToIso8601` formatter and
   `DateFormattingExtensions.Iso8601InstantPattern` parser for seconds-precision UTC values.
+  An invalid stored marker fails the scan: the scheduled job logs and rethrows the failure;
+  manual requests propagate it. Only a missing marker starts the initial lookback window.
 - The last-run marker advances only when every resource was queried and the connector is
   configured. Ordinary resource failures still audit anomalies from the incomplete run.
 - Job cancellation propagates from a resource read and is checked between resources and
@@ -59,7 +61,7 @@ pages and data.
   reads while the job token remains live is handled as an ordinary resource failure.
 - A requested job shutdown logs a warning without an exception and propagates cancellation;
   unexpected failures still log their exception and rethrow.
-- When every resource query fails, the service throws so Hangfire records a failed run.
+- When every resource query fails, the service throws so Cron records a failed run.
 - The manual controller action lets that exception reach the error page, which logs it.
 
 ## Negative Access Rules

@@ -10,15 +10,13 @@ internal interface IMailerLiteAudienceSyncService : IApplicationService
     Task<IReadOnlyList<AudienceStats>> ComputeAllStatsAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// Writes the summary audit entry. A null <paramref name="actorUserId"/> (the scheduled job) uses the
-    /// job-actor overload.
+    /// Admin, or the system (the scheduled job). Writes the summary audit entry: under the Admin, or under
+    /// the job name for the system.
     /// </summary>
     [ExternalWrite]
-    Task<AudienceSyncResult> SyncAsync(
-        IMailerLiteAudience audience, Guid? actorUserId = null, CancellationToken ct = default);
+    Task<AudienceSyncResult> SyncAsync(IMailerLiteAudience audience, CancellationToken ct = default);
 
     /// <summary>One audience at a time.</summary>
     [ExternalWrite]
-    Task<IReadOnlyList<AudienceSyncResult>> SyncAllAsync(
-        Guid? actorUserId = null, CancellationToken ct = default);
+    Task<IReadOnlyList<AudienceSyncResult>> SyncAllAsync(CancellationToken ct = default);
 }

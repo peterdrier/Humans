@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NodaTime;
 using Humans.Base.Extensions;
+using Humans.Base.Helpers;
 using Humans.Users.Contracts;
 
 namespace Humans.Users.Models;
@@ -255,7 +256,7 @@ internal sealed class VolunteerHistoryEntryViewModel
     {
         get
         {
-            return Date.AtMidnight().ToDateTimeUnspecified().ToMonthYear();
+            return Date.ToYearMonth().ToMonthYear();
         }
     }
 }
@@ -334,6 +335,15 @@ internal sealed class ProfileLanguageEditViewModel
 
 internal sealed class ProfileLanguageDisplayViewModel
 {
+    public static IReadOnlyList<ProfileLanguageDisplayViewModel> FromLanguages(IEnumerable<ProfileLanguageInfo> languages) =>
+        languages.OrderByDescending(language => language.Proficiency)
+            .ThenBy(language => language.LanguageCode, StringComparer.OrdinalIgnoreCase)
+            .Select(language => new ProfileLanguageDisplayViewModel
+            {
+                LanguageName = LanguageCatalog.GetDisplayName(language.LanguageCode),
+                Proficiency = language.Proficiency
+            }).ToList();
+
     public string LanguageName { get; set; } = string.Empty;
     public LanguageProficiency Proficiency { get; set; }
 

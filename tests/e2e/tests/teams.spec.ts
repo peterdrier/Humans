@@ -96,11 +96,12 @@ test.describe('Teams — Management (06-teams)', () => {
 });
 
 test.describe('Teams — Cross-Team Views', () => {
-  test('cross-team Roster page loads at /Teams/Roster', async ({ page }) => {
+  // /Teams/Roster hands over to the Roles board once no active team has old roles left.
+  test('cross-team Roster page loads at /Teams/Roster or the Roles board', async ({ page }) => {
     await loginAs(page, 'volunteer');
     await page.goto('/Teams/Roster');
 
-    expect(new URL(page.url()).pathname).toBe('/Teams/Roster');
+    expect(['/Teams/Roster', '/Roles']).toContain(new URL(page.url()).pathname);
     await expect(page.locator('h1, h2').first()).toBeVisible();
   });
 });

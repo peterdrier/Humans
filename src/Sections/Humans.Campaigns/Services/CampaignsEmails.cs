@@ -11,12 +11,10 @@ internal sealed class CampaignsEmails
 {
     public EmailMessage CampaignCode(CampaignCodeEmailRequest request)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
         // Keep values out of the Markdown parser, including code spans and link destinations.
         // Restore HTML-encoded data before the shared sanitizer checks the completed HTML/URLs.
-        var encodedCode = Encode(request.Code);
-        var encodedName = Encode(request.RecipientName);
+        var encodedCode = WebUtility.HtmlEncode(request.Code);
+        var encodedName = WebUtility.HtmlEncode(request.RecipientName);
         var marker = "humans" + Guid.NewGuid().ToString("N");
         var codeMarker = marker + "code";
         var nameMarker = marker + "name";
@@ -30,7 +28,7 @@ internal sealed class CampaignsEmails
         {
             // Expansion can exceed the stored template's bound. Keep the complete subject
             // in the body, including codes absent from the authored body, and shorten only the header.
-            html = "<p><strong>" + Encode(subject) + "</strong></p>\n" + html;
+            html = "<p><strong>" + WebUtility.HtmlEncode(subject) + "</strong></p>\n" + html;
             subject = string.Concat(subjectRunes.Take(Campaign.EmailSubjectMaxLength - 1).Select(rune => rune.ToString())) + "…";
         }
 
@@ -48,6 +46,4 @@ internal sealed class CampaignsEmails
         Regex.Replace(template, Regex.Escape(codePlaceholder) + "|" + Regex.Escape(namePlaceholder),
             match => string.Equals(match.Value, codePlaceholder, StringComparison.Ordinal) ? code : name,
             RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 }

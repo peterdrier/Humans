@@ -6,8 +6,8 @@ using Humans.Base.Interfaces;
 namespace Humans.Expenses.Services;
 
 /// <summary>
-/// Callers authorize report mutations. Ordinary edits require Draft; explicit Finance-correction commands also
-/// accept Submitted and CoordinatorEndorsed. The actor identifies audit attribution, never permission.
+/// Every write reads the caller and enforces <see cref="ExpenseCaller"/>'s rules, throwing AccessDeniedException when
+/// they refuse. Ordinary edits require Draft; Admin and Finance Admin also edit Submitted and CoordinatorEndorsed.
 /// </summary>
 internal interface IExpenseReportManagement : IExpenseReportService
 {
@@ -18,19 +18,19 @@ internal interface IExpenseReportManagement : IExpenseReportService
     Task<IReadOnlyList<ExpenseReportDto>> GetAllAsync(CancellationToken ct = default);
 
     /// <summary>The budget category is derived from the account. A non-null <paramref name="preapprovalGrantId"/> must
-    /// be claimable by the submitter, and the account then comes from the grant, with no category. An actor other than
-    /// the submitter is audited as on-behalf.</summary>
+    /// be claimable by the submitter, and the account then comes from the grant, with no category. Only Admin or Finance
+    /// Admin files for someone else, audited as on-behalf.</summary>
     Task<ExpenseCreateDraftResult> CreateDraftAsync(
-        Guid submitterUserId, Guid actorUserId, int holdedAccountNumber, string? note,
+        Guid submitterUserId, int holdedAccountNumber, string? note,
         Guid? preapprovalGrantId = null,
         CancellationToken ct = default);
 
-    /// <summary>Updates a Draft after caller authorization; a pre-approval may be kept, swapped or dropped.
-    /// Like every header, line and attachment edit here, an Admin or Finance Admin actor may also edit a Submitted or
+    /// <summary>Updates a Draft; a pre-approval may be kept, swapped or dropped.
+    /// Like every header, line and attachment edit here, an Admin or Finance Admin caller may also edit a Submitted or
     /// CoordinatorEndorsed report. Past Draft, a pre-approval and its account remain locked; other accounts stay in
     /// their booked year.</summary>
     Task<ExpenseMutationResult> UpdateHeaderAsync(
-        Guid reportId, Guid actorUserId,
+        Guid reportId,
         int holdedAccountNumber, string? note,
         Guid? preapprovalGrantId = null,
         CancellationToken ct = default);
@@ -41,7 +41,7 @@ internal interface IExpenseReportManagement : IExpenseReportService
     /// backing that Invoice line.
     /// </summary>
     Task<ExpenseAddLineResult> AddLineAsync(
-        Guid reportId, Guid actorUserId,
+        Guid reportId,
         string description, decimal amount,
         ExpenseLineType lineType = ExpenseLineType.Receipt,
         Guid? parentLineId = null,
@@ -49,41 +49,39 @@ internal interface IExpenseReportManagement : IExpenseReportService
         CancellationToken ct = default);
 
     Task<ExpenseMutationResult> UpdateLineAsync(
-        Guid reportId, Guid actorUserId,
+        Guid reportId,
         Guid lineId, string description, decimal amount,
         CancellationToken ct = default);
 
     Task<ExpenseMutationResult> RemoveLineAsync(
-        Guid reportId, Guid actorUserId, Guid lineId,
+        Guid reportId, Guid lineId,
         CancellationToken ct = default);
 
     Task<ExpenseMutationResult> AttachFileToLineAsync(
-        Guid reportId, Guid actorUserId,
+        Guid reportId,
         Guid lineId, string originalFileName, string contentType,
         Stream content, CancellationToken ct = default);
 
     /// <summary>Idempotent: no-op if the line has no attachment.</summary>
     Task<ExpenseMutationResult> RemoveAttachmentFromLineAsync(
-        Guid reportId, Guid actorUserId,
+        Guid reportId,
         Guid lineId, CancellationToken ct = default);
 
-    /// <summary>The caller authorizes submission; the service requires a Draft. The payee snapshot comes from the
-    /// submitter's profile, never the actor's. A pre-approved report claims
+    /// <summary>The submitter, Admin or Finance Admin submits a Draft. The payee snapshot comes from the
+    /// submitter's profile, never the caller's. A pre-approved report claims
     /// its grant in the same transaction and is restamped with the grant's account and cap; a first submit past the
     /// claim deadline is refused, a resubmit of the report holding the grant is not.</summary>
-    Task<ExpenseMutationResult> SubmitAsync(
-        Guid reportId, Guid actorUserId, CancellationToken ct = default);
+    Task<ExpenseMutationResult> SubmitAsync(Guid reportId, CancellationToken ct = default);
 
     /// <summary>The submitter's own decision; there is no on-behalf path. A pre-approved report releases its grant.
     /// Approved reports are refused: approval has already queued the Holded push.</summary>
-    Task<ExpenseMutationResult> WithdrawAsync(
-        Guid reportId, Guid submitterUserId, CancellationToken ct = default);
+    Task<ExpenseMutationResult> WithdrawAsync(Guid reportId, CancellationToken ct = default);
 
     /// <summary>Sets the submitter's profile IBAN and, while the report is pending approval, its payee snapshot too.
-    /// Removal is refused on those statuses. An actor other than the submitter gets audit entries naming both, with
-    /// the raw IBAN.</summary>
+    /// Removal is refused on those statuses. The submitter, or whoever may edit the report; anyone else gets audit
+    /// entries naming both, with the raw IBAN.</summary>
     Task<ExpenseIbanSaveResult> SaveSubmitterIbanAsync(
-        Guid reportId, Guid actorUserId, string? iban, CancellationToken ct = default);
+        Guid reportId, string? iban, CancellationToken ct = default);
 
     Task<ExpenseMutationResult> AddMileageLineAsync(
         Guid reportId, Guid submitterUserId,
@@ -106,54 +104,54 @@ internal interface IExpenseReportManagement : IExpenseReportService
 /// <summary>Coordinator and finance decisions on submitted reports, and the Holded push re-queue.</summary>
 internal interface IExpenseReview : IApplicationService
 {
-    Task<IReadOnlyList<ExpenseReportDto>> GetCoordinatorQueueAsync(
-        Guid coordinatorUserId, CancellationToken ct = default);
+    /// <summary>The Submitted reports the caller may endorse; empty for nobody and system callers.</summary>
+    Task<IReadOnlyList<ExpenseReportDto>> GetCoordinatorQueueAsync(CancellationToken ct = default);
 
-    /// <summary>A null cap uses the grant ceiling on pre-approved reports and leaves other reports uncapped. The caller authorizes the reviewer.</summary>
+    /// <summary>A null cap uses the grant ceiling on pre-approved reports and leaves other reports uncapped. Only the category's coordinator, the grant's manager, Admin or Finance Admin.</summary>
     /// <remarks><paramref name="auditReviewerLabel"/> records review context in audit text only.</remarks>
     Task<ExpenseMutationResult> CoordinatorEndorseAsync(
-        Guid reportId, Guid coordinatorUserId, decimal? maxAmount,
+        Guid reportId, decimal? maxAmount,
         CancellationToken ct = default, string? auditReviewerLabel = null);
 
-    /// <summary>The caller authorizes the reviewer; the repository enforces Submitted status.</summary>
+    /// <summary>The same reviewers as endorsing; the repository enforces Submitted status.</summary>
     /// <remarks><paramref name="auditReviewerLabel"/> records review context in audit text only.</remarks>
     Task<ExpenseMutationResult> CoordinatorRejectAsync(
-        Guid reportId, Guid coordinatorUserId, string reason,
+        Guid reportId, string reason,
         CancellationToken ct = default, string? auditReviewerLabel = null);
 
     /// <summary>
-    /// For Submitted reports, and CoordinatorEndorsed ones when the actor is Admin or Finance Admin. The caller
-    /// authorizes the reviewer. Declined lines leave
+    /// For Submitted reports, and CoordinatorEndorsed ones when the caller is Admin or Finance Admin; the
+    /// same reviewers as endorsing. Declined lines leave
     /// Total and Payable but stay on the report; proof rows cannot be declined and the cap is untouched.
     /// </summary>
     Task<ExpenseMutationResult> DeclineLineAsync(
-        Guid reportId, Guid actorUserId, Guid lineId, string reason,
+        Guid reportId, Guid lineId, string reason,
         CancellationToken ct = default);
 
-    /// <summary>Undoes a decline after caller authorization, in the same status window as declining.</summary>
+    /// <summary>Undoes a decline, for the same reviewers and in the same status window as declining.</summary>
     Task<ExpenseMutationResult> UndoDeclineLineAsync(
-        Guid reportId, Guid actorUserId, Guid lineId,
+        Guid reportId, Guid lineId,
         CancellationToken ct = default);
 
     /// <summary>A non-null <paramref name="maxAmount"/> overrides the coordinator's cap; a non-null
     /// <paramref name="overrideAccountNumber"/> rebooks. On a pre-approved report the account is locked, a blank cap
     /// keeps the grant's amount, and a higher cap is refused; approval consumes the grant in the same transaction.</summary>
     Task<ExpenseMutationResult> ApproveAsync(
-        Guid reportId, Guid actorUserId, int? overrideAccountNumber, decimal? maxAmount,
+        Guid reportId, int? overrideAccountNumber, decimal? maxAmount,
         CancellationToken ct = default);
 
     Task<ExpenseMutationResult> FinanceRejectAsync(
-        Guid reportId, Guid actorUserId, string reason,
+        Guid reportId, string reason,
         CancellationToken ct = default);
 
     /// <summary>
     /// Re-queues a written-off or backing-off push and resets the retry budget. Fails when the report has neither.
     /// </summary>
     Task<ExpenseMutationResult> RequeueHoldedPushAsync(
-        Guid reportId, Guid actorUserId, CancellationToken ct = default);
+        Guid reportId, CancellationToken ct = default);
 
     /// <summary>
-    /// Queue-wide, not scoped to the actor. The caller must authorize Finance access before loading these IDs.
+    /// Queue-wide, not scoped to the caller. The controller authorizes Finance access before loading these IDs.
     /// </summary>
     Task<IReadOnlyList<Guid>> GetFailedHoldedPushReportIdsAsync(CancellationToken ct = default);
 }

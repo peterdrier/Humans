@@ -16,10 +16,10 @@ internal sealed record AssemblyVoteListItem(
     Instant ClosesAt,
     Instant? ClosedAt,
     bool IsOnRoster,
-    bool IsOfficial,
     bool HasBallot,
     AssemblyVoteParticipation Participation,
-    Guid? GeneralAssemblyId = null);
+    Guid? GeneralAssemblyId = null,
+    int? AgendaOrder = null);
 
 /// <summary>
 /// A vote as shown on its own page; only the ballot-form fields differ by roster membership.
@@ -47,7 +47,8 @@ internal sealed record AssemblyVoteDetail(
     IReadOnlyList<AssemblyVoteOptionView> Options,
     AssemblyBallotView? OwnBallot,
     AssemblyVoteParticipation Participation,
-    Guid? GeneralAssemblyId = null);
+    Guid? GeneralAssemblyId = null,
+    int? Seats = null);
 
 /// <summary>
 /// One authored option, resolved to the viewer's culture; <paramref name="UserId"/> is the linked
@@ -71,33 +72,18 @@ internal sealed record AssemblyBallotRevisionView(
     Instant RecordedAt);
 
 /// <summary>
-/// The results page after close: the stored result, who peeked early, the acta block the
-/// Secretary pastes into the minutes, and — only where disclosure allows — the individual
-/// ballots.
+/// The results page after close: the stored result, who peeked early, and the acta block the
+/// Secretary pastes into the minutes. Totals only: no one's ballot.
 /// </summary>
 internal sealed record AssemblyVoteResultsView(
     AssemblyVoteDetail Vote,
     AssemblyVoteResult Result,
     IReadOnlyList<AssemblyVotePeekView> Peeks,
-    IReadOnlyList<AssemblyBallotDisclosureRow>? DisclosedBallots,
     string ActaText,
     AssemblyElections? Elections = null);
 
 /// <summary>An Admin who looked at the tally before close. Always visible after close.</summary>
 internal sealed record AssemblyVotePeekView(Guid AdminUserId, Instant PeekedAt);
-
-/// <summary>
-/// One member's ballot as disclosed after close. Reachable only by Board/Admin (audited) or,
-/// when the vote's disclosure switch is on, by roster members.
-/// </summary>
-/// <remarks><paramref name="UserId"/> is null when erasure has anonymized the roster row.</remarks>
-internal sealed record AssemblyBallotDisclosureRow(
-    Guid? UserId,
-    string DisplayName,
-    bool IsOfficial,
-    AssemblyBallotChoice Choice,
-    IReadOnlyList<string>? Ranking,
-    int Revision);
 
 /// <summary>Authored content for a draft vote, as submitted by the Board.</summary>
 /// <remarks>

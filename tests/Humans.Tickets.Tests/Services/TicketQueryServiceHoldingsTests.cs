@@ -19,6 +19,8 @@ namespace Humans.Tickets.Tests.Services;
 
 public sealed class TicketQueryServiceHoldingsTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private static readonly Guid UserA = Guid.NewGuid();
     private static readonly Guid UserB = Guid.NewGuid();
 
@@ -45,7 +47,7 @@ public sealed class TicketQueryServiceHoldingsTests
             Substitute.For<IAuditLogService>(),
             SystemClock.Instance,
             Substitute.For<IEventParticipationRepository>(),
-            Substitute.For<ITicketCheckoutService>());
+            Substitute.For<ITicketCheckoutService>(), TestTicketsCaller.Create(Caller));
 
         // Default: no orders, no visible attendees
         _ticketRepo.GetOrdersMatchedToUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -151,14 +153,12 @@ public sealed class TicketQueryServiceHoldingsTests
     {
         var orderId = Guid.NewGuid();
         var order = new TicketOrder { Id = orderId, MatchedUserId = UserA };
-        var scannedAt = Instant.FromUtc(2026, 7, 1, 20, 0);
         var mine = new TicketAttendee
         {
             Id = Guid.NewGuid(),
             AttendeeName = "Mine",
             MatchedUserId = UserA,
             Status = TicketAttendeeStatus.Valid,
-            CheckedInAt = scannedAt,
             TicketOrder = order,
             TicketOrderId = orderId,
         };
@@ -184,8 +184,7 @@ public sealed class TicketQueryServiceHoldingsTests
         var result = await _service.GetUserTicketHoldingsAsync(UserA);
 
         var row = result.Tickets.Should().ContainSingle().Subject;
-        row.AttendeeId.Should().Be(mine.Id);
-        row.CheckedInAt.Should().Be(scannedAt);
+        row.Should().Be(new UserTicketHoldingRow(mine.AttendeeName, mine.AttendeeEmail, mine.Status));
     }
 
     private static UserInfo UserWithVerifiedEmail(Guid id, string email) =>

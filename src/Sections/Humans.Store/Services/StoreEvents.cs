@@ -57,9 +57,6 @@ internal sealed class StoreEvents(ISettingsService settingsService, IClock clock
             .Where(e => e.Status != EventSettingsStatus.Deleted)
             .OrderByDescending(e => e.GateOpeningDate)];
 
-    public Task<IReadOnlyList<EventSettingsInfo>> GetAllAsync(CancellationToken ct = default) =>
-        settingsService.GetAllEventSettingsAsync(ct);
-
     private static StoreEventKey KeyFor(IReadOnlyList<EventSettingsInfo> events, EventSettingsInfo evt) =>
         new(evt.Id, evt.Year, PickEventForYear(events, evt.Year)?.Id == evt.Id);
 

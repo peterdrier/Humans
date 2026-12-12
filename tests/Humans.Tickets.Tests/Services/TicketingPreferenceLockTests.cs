@@ -32,7 +32,7 @@ public sealed class TicketingPreferenceLockTests
         var tickets = Substitute.For<ITicketService>();
         tickets.GetUserTicketHoldingsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserTicketHoldings(0,
-                [new UserTicketHoldingRow(Guid.NewGuid(), "A", null, TicketAttendeeStatus.Valid)]));
+                [new UserTicketHoldingRow("A", null, TicketAttendeeStatus.Valid)]));
 
         (await new TicketingPreferenceLock(tickets).GetLockedCategoriesAsync(userId))
             .Should().Equal(MessageCategory.Ticketing);

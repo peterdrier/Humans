@@ -43,7 +43,7 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
   `RetentionPeriodJob` (03:45) asks every Base `IRetentionPeriodContributor` to delete
   what is older and audits each deletion with its count (`RetentionPeriodDeleted`); one
   contributor failing does not stop the others, and the run then reports as failed.
-  Contributors never read the period. An admin sets it on `/Settings#retention`
+  The tab and job read days through `GetRetentionDaysAsync`; contributors never read the period. An admin sets it on `/Settings#retention`
   (`RetentionPeriodChanged`); below 1 day is refused.
 - **EventSettingsStatus** is `Active` (at most one row), `Inactive`, `Deleted`.
   Other sections store the id, so a cycle ends by going `Inactive`; nothing sets
@@ -129,6 +129,8 @@ named by `SectionMigrationsHistory.TableFor`.
 
 ## Invariants
 
+- **Writes read the signed-in member themselves** and refuse system and anonymous
+  callers. Settings sits below Auth, so the Admin check stays on the route.
 - **At most one `Active` row in `settings_events`; zero is legal** (a cycle ends
   by deactivation). An admin save is refused while another row is active
   (`AnyOtherActiveEventSettingsAsync(excludingId)`); this is the only home of the
@@ -151,7 +153,7 @@ named by `SectionMigrationsHistory.TableFor`.
   strike-end window (inclusive days) overlaps any other non-Deleted event's,
   naming that event. Several events in one year are allowed. Seeded activation
   skips the check.
-- **The timezone is a known IANA id.** `SaveTimeZoneAsync` refuses anything else.
+- **The timezone is a known IANA id.** `SaveTimeZoneAsync` refuses anything else. Organization and event zone reads resolve it directly; an unknown stored id fails when used.
 - **Admin save refusals are results.** Invalid dates, early-entry offsets,
   overlaps and competing active cycles return refusal results before any write,
   audit or listener notification. Unexpected dependency failures propagate.

@@ -1,6 +1,8 @@
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
+using Humans.Users.Contracts;
 using Humans.Agent.Data;
-using Humans.LLMs.Contracts;
 using Humans.Agent.Services.Stores;
 using NodaTime;
 using Humans.Agent.Domain;
@@ -12,13 +14,11 @@ internal sealed class AgentSettingsService(
     IAgentSettingsStore store,
     IClock clock,
     IAuditLogService audit,
-    ILLMsService anthropic,
-    ILogger<AgentSettingsService> logger)
+    ICurrentUserContext caller,
+    IUserService users,
+    ISystemRoleService roles)
     : IAgentSettingsService
 {
-    // The list is fetched on every settings-tab render, so a slow Anthropic must not hold the page up.
-    private static readonly TimeSpan ModelListTimeout = TimeSpan.FromSeconds(5);
-
     public AgentSettingsDto Current => ToDto(store.Current);
 
     public async Task LoadAsync(CancellationToken cancellationToken)
@@ -28,49 +28,29 @@ internal sealed class AgentSettingsService(
             store.Set(row);
     }
 
-    public async Task UpdateAsync(Action<AgentSettings> mutator, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task UpdateAsync(Action<AgentSettings> mutator, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await RequireAdminAsync(cancellationToken);
         var row = await repo.UpdateSettingsAsync(mutator, clock.GetCurrentInstant(), cancellationToken);
         store.Set(row);
         await audit.LogAsync(AgentAuditActions.AgentSettingsUpdated, "AgentSettings", Guid.Empty,
-            $"SettingsId={row.Id}; Enabled={row.Enabled}; Model={row.Model}; " +
+            $"SettingsId={row.Id}; Enabled={row.Enabled}; " +
             $"DailyMessageCap={row.DailyMessageCap}; HourlyMessageCap={row.HourlyMessageCap}; " +
             $"DailyTokenCap={row.DailyTokenCap}; RetentionDays={row.RetentionDays}", actorUserId);
     }
 
-    public async Task<AgentModelOptions> GetModelOptionsAsync(CancellationToken cancellationToken = default)
+    /// <summary>The signed-in Admin, checked on the survivor of a merged-away cookie.</summary>
+    private async Task<Guid> RequireAdminAsync(CancellationToken ct)
     {
-        var saved = store.Current.Model;
-        var live = await GetLiveModelsAsync(cancellationToken);
-        var models = (live ?? [])
-            .Select(m => new AgentModelOption(m.Id, m.DisplayName, AgentPricing.FindPriceRow(m.Id)))
-            .ToList();
-        if (!models.Any(m => string.Equals(m.Id, saved, StringComparison.Ordinal)))
-            models.Insert(0, new AgentModelOption(saved, saved, AgentPricing.FindPriceRow(saved)));
-        return new AgentModelOptions(models, live is not null);
-    }
-
-    private async Task<IReadOnlyList<LLMModelInfo>?> GetLiveModelsAsync(CancellationToken cancellationToken)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(ModelListTimeout);
-        try
-        {
-            return await anthropic.ListModelsAsync(timeout.Token);
-        }
-        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-        {
-            if (ex is HttpRequestException or IOException or TimeoutException or OperationCanceledException)
-                logger.LogWarning("Could not list Anthropic models; the settings dropdown shows only the saved model: {Reason}", ex.Message);
-            else
-                logger.LogError(ex, "Could not list Anthropic models; the settings dropdown shows only the saved model: {Reason}", ex.Message);
-            return null;
-        }
+        var userId = caller.RequireUserId();
+        userId = (await users.GetUserInfoAsync(userId, ct))?.Id ?? userId;
+        if (!await roles.IsUserAdminAsync(userId, ct))
+            throw new AccessDeniedException("Only an Admin does this.");
+        return userId;
     }
 
     private static AgentSettingsDto ToDto(AgentSettings settings) => new(
         settings.Enabled,
-        settings.Model,
         settings.DailyMessageCap,
         settings.HourlyMessageCap,
         settings.DailyTokenCap,

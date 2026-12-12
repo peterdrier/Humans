@@ -62,6 +62,7 @@
   <data name="Common_Filter" xml:space="preserve"><value>Filtrar</value></data>
   <data name="Common_FilterColumn" xml:space="preserve"><value>Filtrar {0}</value></data>
   <data name="Common_All" xml:space="preserve"><value>Todos</value></data>
+  <data name="Common_Details" xml:space="preserve"><value>Detalles</value></data>
   <data name="SectionHelp_Title" xml:space="preserve"><value>Ayuda de la sección</value></data>
   <data name="SectionHelp_Guide" xml:space="preserve"><value>Guía</value></data>
   <data name="SectionHelp_Glossary" xml:space="preserve"><value>Glosario</value></data>
@@ -193,6 +194,9 @@
   </data>
   <data name="Common_Error" xml:space="preserve">
     <value>Algo salió mal. Por favor, inténtalo de nuevo más tarde.</value>
+  </data>
+  <data name="Common_ActInPlaceUnknown" xml:space="preserve">
+    <value>No pudimos confirmar si funcionó, así que se ha recargado la página. Comprueba el estado actual.</value>
   </data>
   <data name="Common_Unknown" xml:space="preserve">
     <value>Desconocido</value>
@@ -1307,7 +1311,6 @@
   <data name="About_DotNetDesc" xml:space="preserve"><value>ASP.NET Core MVC con vistas Razor, Identity y todo el stack de Microsoft. El armazón que lo mantiene todo unido.</value></data>
   <data name="About_FrontendHeading" xml:space="preserve"><value>Dependencias de frontend / CDN</value></data>
   <data name="About_GoogleDesc" xml:space="preserve"><value>Admin Directory, Drive y Groups — aprovisionando Shared Drives, carpetas y listas de correo para que nadie tenga que hacerlo a mano.</value></data>
-  <data name="About_HangfireDesc" xml:space="preserve"><value>Trabajos en segundo plano para sincronización, conciliación y cualquier cosa que no deba bloquear una petición HTTP. Respaldado por PostgreSQL, panel incluido.</value></data>
   <data name="About_IngredientsHeading" xml:space="preserve"><value>Los ingredientes</value></data>
   <data name="About_IngredientsIntro" xml:space="preserve"><value>Todo taller necesita sus materiales. Esto es de lo que está hecho Humans:</value></data>
   <data name="About_Intro" xml:space="preserve"><value>Humans es el sistema de membresía que mantiene en marcha a Nobodies Collective — incorporación de humans, aprovisionamiento de equipos, seguimiento de la gobernanza y toda la fontanería que permite a una asociación sin ánimo de lucro española operar con la memoria organizativa de algo diez veces su tamaño. Construido con esmero, mantenido con tozudez y desplegado con los dedos cruzados.</value></data>
@@ -1317,11 +1320,9 @@
   <data name="About_License_ISC" xml:space="preserve"><value>permisiva, funcionalmente equivalente a BSD-2-Clause; requiere aviso de copyright.</value></data>
   <data name="About_License_AGPL30" xml:space="preserve"><value>la misma licencia que el propio Humans; el código fuente completo de Humans es público, lo que la cumple.</value></data>
   <data name="About_License_CCBY40" xml:space="preserve"><value>requiere atribución; esta página cumple esa obligación.</value></data>
-  <data name="About_License_LGPL30" xml:space="preserve"><value>la biblioteca debe poder ser reemplazada por el usuario final. Se consume como paquetes NuGet sin modificar (enlazados dinámicamente), cumpliendo las obligaciones de la LGPL.</value></data>
   <data name="About_License_MIT" xml:space="preserve"><value>requiere aviso de copyright; esta página cumple con esa obligación.</value></data>
   <data name="About_License_PostgreSQL" xml:space="preserve"><value>permisiva, similar a MIT; requiere aviso de copyright.</value></data>
   <data name="About_License_SILOFL" xml:space="preserve"><value>libre de usar y redistribuir; las fuentes no pueden venderse por separado.</value></data>
-  <data name="About_License_SourceAvailableAt" xml:space="preserve"><value>Código fuente disponible en</value></data>
   <data name="About_LicenseBody" xml:space="preserve"><value>Humans es software libre, publicado bajo la</value></data>
   <data name="About_LicenseComplianceHeading" xml:space="preserve"><value>Resumen de cumplimiento de licencias</value></data>
   <data name="About_LicenseComplianceSummary" xml:space="preserve"><value>Todas las dependencias de producción usan licencias permisivas, de copyleft débil o compatibles con AGPL. No se han encontrado infracciones.</value></data>
@@ -1558,4 +1559,22 @@
   <data name="Validation_Format_Date" xml:space="preserve"><value>Usa año-mes-día, por ejemplo 2026-06-05.</value></data>
   <data name="Validation_Format_DateTime" xml:space="preserve"><value>Usa año-mes-día y la hora en formato de 24 horas, por ejemplo 2026-06-05T14:30.</value></data>
   <data name="Validation_Format_Time" xml:space="preserve"><value>Usa la hora en formato de 24 horas, por ejemplo 14:30.</value></data>
+  <data name="About_Staff_Blurb_Board" xml:space="preserve"><value>Personas elegidas para velar por el colectivo. Marcan la estrategia, aprueban las solicitudes de categoría y toman las grandes decisiones para que el resto podamos centrarnos en hacer que las cosas ocurran.</value></data>
+  <data name="About_Staff_Blurb_Admin" xml:space="preserve"><value>Quienes mantienen las luces encendidas. Acceso total al sistema, todas las llaves, toda la responsabilidad. Cuando algo se rompe a las 3 de la madrugada, estos son los humans que lo arreglan.</value></data>
+  <data name="About_Staff_Blurb_CampsAdmin" xml:space="preserve"><value>Señores del universo de los barrios. Revisan las inscripciones, gestionan los ajustes y mantienen el ecosistema de los barrios funcionando temporada tras temporada.</value></data>
+  <data name="About_Staff_Blurb_CantinaAdmin" xml:space="preserve"><value>Planifican las comidas. Consultan el cuadrante semanal, el desglose de dietas y el resumen de alergias para que la cocina cocine para quienes realmente están en el recinto.</value></data>
+  <data name="About_Staff_Blurb_ConsentAdmin" xml:space="preserve"><value>Guardianes de la confianza y la seguridad. Revisan el proceso de consentimiento de cada nuevo human para asegurar que nuestras normas de comunidad se entienden y se respetan desde el primer día.</value></data>
+  <data name="About_Staff_Blurb_EarlyEntryAdmin" xml:space="preserve"><value>Porteros antes de la puerta. Conceden, modifican y revocan los pases de entrada anticipada de todos los equipos que abren antes, para que las cuadrillas de montaje lleguen cuando marca el plan.</value></data>
+  <data name="About_Staff_Blurb_EventsAdmin" xml:space="preserve"><value>Marcan el tono del programa. Revisan las propuestas para la guía de eventos, piden cambios y acompañan la programación desde el primer borrador hasta la versión definitiva.</value></data>
+  <data name="About_Staff_Blurb_FinanceAdmin" xml:space="preserve"><value>Guardianes de la caja. Gestionan los presupuestos, siguen los gastos y se aseguran de que cada euro quede justificado con la transparencia que merece una entidad sin ánimo de lucro.</value></data>
+  <data name="About_Staff_Blurb_GrantsAdmin" xml:space="preserve"><value>Responsables de los programas de concesiones. Crean programas, nombran a las personas que gestionan cada uno y emiten, revocan y reenvían concesiones en cualquier programa.</value></data>
+  <data name="About_Staff_Blurb_RideshareAdmin" xml:space="preserve"><value>Capitanes de ruta. Fijan el destino del evento y las ventanas de viaje, vigilan las estadísticas de la temporada y llevan el cuadrante diario de trayectos y pasajeros.</value></data>
+  <data name="About_Staff_Blurb_RolesAdmin" xml:space="preserve"><value>Define el rol de coordinación de cada equipo y quién lo ocupa, y puede gestionar los roles de cualquier equipo. No tiene permisos propios.</value></data>
+  <data name="About_Staff_Blurb_ShiftsAdmin" xml:space="preserve"><value>El comité de bienvenida y guardianes de los turnos. Acompañan a los nuevos humans en su incorporación, gestionan los turnos de todo el sistema y se aseguran de que nadie se pierda por el camino.</value></data>
+  <data name="About_Staff_Blurb_StoreAdmin" xml:space="preserve"><value>Intendentes de la tienda del colectivo. Cuidan el catálogo, siguen los pedidos, concilian los pagos y mantienen la tesorería al día.</value></data>
+  <data name="About_Staff_Blurb_SurveysAdmin" xml:space="preserve"><value>Responsables de las encuestas. Aprueban o rechazan las encuestas enviadas, editan cualquiera, las abren y cierran, envían las invitaciones y leen los resultados de todas.</value></data>
+  <data name="About_Staff_Blurb_TasksAdmin" xml:space="preserve"><value>Gestiona las tareas de todos los equipos y consulta la página de administración de tareas. Los equipos gestionan sus propias tareas sin este rol.</value></data>
+  <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Arquitectos de la colaboración. Organizan los grupos de trabajo, facilitan recursos y se aseguran de que cada equipo tenga lo que necesita para prosperar.</value></data>
+  <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Hacen aparecer las entradas desde las API del proveedor, asocian las compras a cada human y se aseguran de que las cuentas cuadren antes de que se abran las puertas.</value></data>
+  <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Guardianes del directorio de humans. Gestionan perfiles, se ocupan de las asignaciones de roles y crean las cuentas de Workspace. Si existes en este sistema, probablemente tuvieron algo que ver.</value></data>
 </root>

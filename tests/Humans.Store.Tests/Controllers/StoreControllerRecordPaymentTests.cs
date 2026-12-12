@@ -1,3 +1,4 @@
+using Humans.Auth.Contracts;
 using Humans.Finance.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -43,6 +44,8 @@ namespace Humans.Store.Tests.Controllers;
 /// </summary>
 public sealed class StoreControllerRecordPaymentTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly IStoreRepository _repo = Substitute.For<IStoreRepository>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly IStripeService _stripe = Substitute.For<IStripeService>();
@@ -76,12 +79,18 @@ public sealed class StoreControllerRecordPaymentTests
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new List<Product>());
         var stripe = _stripe;
         var holded = Substitute.For<IHoldedService>();
-        _catalog = new CatalogService(_repo, _audit, clock, holded, new StoreEvents(settings, clock), NullLogger<CatalogService>.Instance);
+        Caller.AsUser(_userId);
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.IsUserAdminAsync(_userId, Arg.Any<CancellationToken>())
+            .Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
+        roles.HasActiveRoleAsync(_userId, role, Arg.Any<CancellationToken>()).Returns(true);
+        var storeCaller = TestStoreCaller.Create(Caller, roles, camps, settings: settings, clock: clock);
+        _catalog = new CatalogService(_repo, _audit, clock, holded, new StoreEvents(settings, clock), storeCaller, NullLogger<CatalogService>.Instance);
         var service = _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), camps, teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), clock, settings, stripe, _catalog,
-            new StoreEvents(settings, clock), NullLogger<Service>.Instance);
+            new StoreEvents(settings, clock), storeCaller, NullLogger<Service>.Instance);
         var invoices = new InvoiceService(_repo, _audit, clock, holded, Substitute.For<IHoldedWrite>(), stripe,
-            Substitute.For<IFinanceService>(), service, NullLogger<InvoiceService>.Instance);
+            Substitute.For<IFinanceService>(), service, storeCaller, NullLogger<InvoiceService>.Instance);
 
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
@@ -89,7 +98,7 @@ public sealed class StoreControllerRecordPaymentTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAuthorizationCore();
-        services.AddSingleton<IAuthorizationHandler>(new OrderAuthorizationHandler(camps, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), users, settings, clock));
+        services.AddSingleton<IAuthorizationHandler>(new OrderAuthorizationHandler(storeCaller));
         var auth = services.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
 
         var localizer = Substitute.For<IStringLocalizer<StoreResource>>();
@@ -108,7 +117,7 @@ public sealed class StoreControllerRecordPaymentTests
     }
 
     private static UserInfo MakeUserInfo(Guid id) => new(
-        id, "Tester", false, "en", Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null,
+        id, "Tester", "en", Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null,
         null, null, null, null, null, [], [], null);
 
     [HumansTheory]
@@ -209,7 +218,7 @@ public sealed class StoreControllerRecordPaymentTests
         else
         {
             result.Should().BeOfType<RedirectToActionResult>();
-            await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p => p.AmountEur == 12.34m && p.Method == PaymentMethod.WriteOff), CancellationToken.None);
+            await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p => p.AmountEur == 12.34m && p.MethodName == PaymentMethod.WriteOff), CancellationToken.None);
         }
     }
 
@@ -276,7 +285,7 @@ public sealed class StoreControllerRecordPaymentTests
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(
-            Arg.Is<Payment>(p => p.Method == PaymentMethod.Refund && p.AmountEur == -10m),
+            Arg.Is<Payment>(p => p.MethodName == PaymentMethod.Refund && p.AmountEur == -10m),
             Arg.Any<CancellationToken>());
     }
 
@@ -303,7 +312,7 @@ public sealed class StoreControllerRecordPaymentTests
 
         result.Should().BeOfType<RedirectToActionResult>();
         var payment = _order.Payments.Should().ContainSingle().Which;
-        payment.Method.Should().Be(PaymentMethod.BankTransfer);
+        payment.MethodName.Should().Be(PaymentMethod.BankTransfer);
         payment.AmountEur.Should().Be(7216.71m);
         payment.Status.Should().Be(PaymentStatus.Paid);
         payment.ExternalRef.Should().Be("6a3b8e7cbd5b6f5ec40cbb87");
@@ -335,7 +344,7 @@ public sealed class StoreControllerRecordPaymentTests
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(
-            Arg.Is<Payment>(p => p.Method == PaymentMethod.DepositReturn && p.AmountEur == 30m),
+            Arg.Is<Payment>(p => p.MethodName == PaymentMethod.DepositReturn && p.AmountEur == 30m),
             Arg.Any<CancellationToken>());
     }
 
@@ -346,7 +355,7 @@ public sealed class StoreControllerRecordPaymentTests
             Id = Guid.NewGuid(),
             OrderId = _order.Id,
             AmountEur = amount,
-            Method = method,
+            MethodName = method,
             Status = PaymentStatus.Paid,
             ExternalRef = "ref-1",
             ReceivedAt = Instant.FromUtc(2026, 8, 1, 9, 30),
@@ -425,7 +434,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(RoleNames.Admin);
         var failure = new InvalidOperationException("Private persistence diagnostic");
-        var payment = new Payment { Id = Guid.NewGuid(), OrderId = _order.Id };
+        var payment = new Payment { Id = Guid.NewGuid(), OrderId = _order.Id, MethodName = PaymentMethod.Stripe };
         if (string.Equals(operation, "payment-delete", StringComparison.Ordinal)) _order.Payments.Add(payment);
         _repo.AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.DeletePaymentAsync(payment.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
@@ -468,7 +477,7 @@ public sealed class StoreControllerRecordPaymentTests
             Id = Guid.NewGuid(),
             OrderId = _order.Id,
             AmountEur = 10m,
-            Method = PaymentMethod.Stripe,
+            MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
         });
         var controller = BuildController(RoleNames.Admin);

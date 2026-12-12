@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Events.Domain;
 using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
@@ -18,14 +19,14 @@ namespace Humans.Events.Controllers;
 [Authorize(Policy = EventsPolicies.Read)]
 [Route("Events/Dashboard")]
 [ServiceFilter(typeof(EventsFeatureFilter))]
-internal sealed class EventsDashboardController(IEventManagement guide, ICampService camps, IUserService userService)
+internal sealed class EventsDashboardController(IEventManagement guide, ISettingsService settingsService, ICampService camps, IUserService userService)
     : HumansControllerBase(userService)
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
         var guideSettings = await guide.GetGuideSettingsAsync();
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var tz = eventSettings?.TimeZone;
 
         var allEvents = await guide.GetAllEventsForDashboardAsync();

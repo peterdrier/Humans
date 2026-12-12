@@ -10,6 +10,13 @@
 #                            cat/tee/sed/python/etc., which never touch the
 #                            Write/Edit tools.
 #
+# It also blocks raw data-mutating SQL anywhere else in src/: an ExecuteSql* or
+# SqlQuery* call with UPDATE/INSERT/DELETE in a *.cs file that is not a
+# repository. A repository is where a section writes its own rows; data moved
+# between old and new places goes through a registered Handover, whose statements
+# are shown on /Debug/DataMigrations before anything runs
+# (docs/architecture/database-changes.md).
+#
 # Schema migrations are left alone — CreateTable/AddColumn and even raw DDL via
 # migrationBuilder.Sql (e.g. CREATE INDEX) pass through; only data-mutating SQL
 # (UPDATE/INSERT/DELETE) trips the block.
@@ -37,6 +44,22 @@ is_data_migration() {
     && printf '%s' "$1" | grep -qiE '\b(UPDATE|INSERT|DELETE)\b'
 }
 
+RAW_GUIDANCE='Raw data-mutating SQL belongs in the owning section'"'"'s repository. To move or fix existing rows, register a Handover (ISectionHandovers) so every row shows on /Debug/DataMigrations before an admin applies it — see docs/architecture/database-changes.md. Never a one-off SQL call from a service, job, controller or start-up code.'
+
+# True for a src/ C# file that is neither a migration nor a repository.
+is_plain_source() {
+  echo "$1" | grep -qE '(^|[/\\])src[/\\].*\.cs$' \
+    && ! echo "$1" | grep -qE '([/\\])Migrations[/\\]|([/\\])Repositories[/\\]|Repository\.cs$'
+}
+
+# True when a blob runs raw data-mutating SQL through EF: an ExecuteSql*/SqlQuery*
+# call AND a word-bounded UPDATE/INSERT/DELETE somewhere in the blob. Same
+# conservative bias as is_data_migration.
+is_raw_dml() {
+  printf '%s' "$1" | grep -qE '\b(ExecuteSql|SqlQuery)[A-Za-z]*\s*[<(]' \
+    && printf '%s' "$1" | grep -qiE '\b(UPDATE|INSERT|DELETE)\b'
+}
+
 deny() {
   jq -nc --arg r "$1" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
   exit 0
@@ -46,8 +69,14 @@ case "$TOOL" in
   Write|Edit|MultiEdit)
     FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""')
 
-    # Only C# files inside a Migrations/ directory (handles / and \ separators).
-    echo "$FILE" | grep -qE '([/\\])Migrations[/\\].*\.cs$' || exit 0
+    # Only C# files inside a Migrations/ directory (handles / and \ separators), or plain source files.
+    if echo "$FILE" | grep -qE '([/\\])Migrations[/\\].*\.cs$'; then
+      KIND=migration
+    elif is_plain_source "$FILE"; then
+      KIND=source
+    else
+      exit 0
+    fi
 
     # New text this call would introduce: Write -> content; Edit -> new_string;
     # MultiEdit -> edits[].new_string.
@@ -69,6 +98,11 @@ case "$TOOL" in
     fi
     CONTENT=$(printf '%s\n%s' "$EXISTING" "$NEW")
 
+    if [ "$KIND" = source ]; then
+      is_raw_dml "$CONTENT" || exit 0
+      deny "BLOCKED (hard rule, no bypass): this writes raw data-mutating SQL (ExecuteSql*/SqlQuery* with UPDATE/INSERT/DELETE) outside a repository. $RAW_GUIDANCE"
+    fi
+
     is_data_migration "$CONTENT" || exit 0
     deny "BLOCKED (hard rule, no bypass): this writes an EF *data* migration — a migrationBuilder.Sql(...) containing UPDATE/INSERT/DELETE in a Migrations/*.cs file. $GUIDANCE"
     ;;
@@ -85,17 +119,25 @@ case "$TOOL" in
     # a plain commit ships only the index → diff --cached + read the staged blob.
     # (Mirrors .claude/razor-lint-hook.sh's mode selection.)
     if echo "$CMD" | grep -qE '(\s-[a-zA-Z]*a[a-zA-Z]*(\s|$|"))|(\s--all(\s|=|$|"))'; then
-      files=$(git diff HEAD --name-only 2>/dev/null | grep -E '(^|/)Migrations/.*\.cs$' || true)
+      files=$(git diff HEAD --name-only --diff-filter=d 2>/dev/null | grep -E '\.cs$' || true)
       staged=0
     else
-      files=$(git diff --cached --name-only 2>/dev/null | grep -E '(^|/)Migrations/.*\.cs$' || true)
+      files=$(git diff --cached --name-only --diff-filter=d 2>/dev/null | grep -E '\.cs$' || true)
       staged=1
     fi
     [ -n "$files" ] || exit 0
 
     hits=""
+    raw_hits=""
     while IFS= read -r f; do
       [ -n "$f" ] || continue
+      if echo "$f" | grep -qE '(^|/)Migrations/.*\.cs$'; then
+        kind=migration
+      elif is_plain_source "$f"; then
+        kind=source
+      else
+        continue
+      fi
       # A merge commit absorbs the other parent's already-reviewed migrations. A staged
       # blob byte-identical to MERGE_HEAD's copy was authored (and hook-gated) on the
       # side being merged, not here — skip it. Without this, every branch that merges a
@@ -111,10 +153,16 @@ case "$TOOL" in
       else
         body=$(cat "$f" 2>/dev/null || true)
       fi
-      if is_data_migration "$body"; then
+      if [ "$kind" = migration ] && is_data_migration "$body"; then
         hits="$hits $f"
+      elif [ "$kind" = source ] && is_raw_dml "$body"; then
+        raw_hits="$raw_hits $f"
       fi
     done <<< "$files"
+
+    if [ -n "$raw_hits" ]; then
+      deny "BLOCKED (hard rule, no bypass): this commit would ship raw data-mutating SQL outside a repository —$raw_hits calls ExecuteSql*/SqlQuery* with UPDATE/INSERT/DELETE. $RAW_GUIDANCE"
+    fi
     [ -n "$hits" ] || exit 0
 
     deny "BLOCKED (hard rule, no bypass): this commit would ship an EF *data* migration —$hits contains a migrationBuilder.Sql(...) with UPDATE/INSERT/DELETE. $GUIDANCE"

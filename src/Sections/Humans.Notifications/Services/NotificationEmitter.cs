@@ -92,12 +92,12 @@ internal sealed class NotificationEmitter(
         IEnumerable<IEnumerable<Guid>> recipientGroups = sharedAcrossRecipients
             ? [recipients]
             : recipients.Select(userId => new[] { userId });
-        var notifications = new List<Notification>();
-        foreach (var group in recipientGroups)
+        var notifications = recipientGroups.Select(group =>
         {
-            var notification = new Notification
+            var notificationId = Guid.NewGuid();
+            return new Notification
             {
-                Id = Guid.NewGuid(),
+                Id = notificationId,
                 Title = title,
                 Body = body,
                 ActionUrl = actionUrl,
@@ -108,19 +108,13 @@ internal sealed class NotificationEmitter(
                 Class = notificationClass,
                 TargetGroupName = targetGroupName,
                 CreatedAt = now,
-            };
-
-            foreach (var userId in group)
-            {
-                notification.Recipients.Add(new NotificationRecipient
+                Recipients = group.Select(userId => new NotificationRecipient
                 {
-                    NotificationId = notification.Id,
+                    NotificationId = notificationId,
                     UserId = userId,
-                });
-            }
-
-            notifications.Add(notification);
-        }
+                }).ToList(),
+            };
+        }).ToList();
 
         await repo.AddRangeAsync(notifications, cancellationToken);
 

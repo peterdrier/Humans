@@ -8,8 +8,8 @@ using Humans.Gdpr.Contracts;
 using Humans.MailerLite.Data;
 using Humans.MailerLite.Jobs;
 using Humans.MailerLite.Services;
-using Humans.MailerLite.Services.Audiences;
 using Humans.MailerLite.Services.MailerLite;
+using Humans.MailingList.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -64,18 +64,16 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         services.AddScoped<MailerLiteGdprContributor>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<MailerLiteGdprContributor>());
 
+        services.AddScoped<MailerLiteCaller>();
         services.AddScoped<IMailerLiteImportService, MailerLiteImportService>();
 
-        // Audiences are Scoped because their dependencies are.
+        // MailingList owns who is in each audience; this section only maps each one to its group.
         services.AddScoped<IMailerLiteAudienceSyncService, MailerLiteAudienceSyncService>();
-        services.AddScoped<IMailerLiteAudience, TicketNoShiftsAudience>();
-        services.AddScoped<IMailerLiteAudience, HasShiftAudience>();
-        services.AddScoped<IMailerLiteAudience, HasShiftSetupAudience>();
-        services.AddScoped<IMailerLiteAudience, HasShiftEventAudience>();
-        services.AddScoped<IMailerLiteAudience, HasShiftStrikeAudience>();
-        services.AddScoped<IMailerLiteAudience, HasTicketAudience>();
-        services.AddScoped<IMailerLiteAudience, MarketingAudience>();
-        services.AddScoped<IMailerLiteAudience, MarketingNoTicketAudience>();
+        foreach (var (key, groupName) in MailerLiteGroupAudience.Groups)
+        {
+            services.AddScoped<IMailerLiteAudience>(sp => new MailerLiteGroupAudience(
+                sp.GetRequiredService<IMailingListService>(), key, groupName));
+        }
 
         services.AddTransient<MailerLiteAudienceSyncJob>();
     }

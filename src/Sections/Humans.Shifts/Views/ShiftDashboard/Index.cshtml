@@ -300,12 +300,8 @@
 </div>
 
 @section Scripts {
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css"
-      integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt"
-      crossorigin="anonymous" />
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"
-        integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6"
-        crossorigin="anonymous"></script>
+<link rel="stylesheet" href="~/lib/flatpickr/4.6.13/flatpickr.min.css" />
+<script src="~/lib/flatpickr/4.6.13/flatpickr.min.js"></script>
 <script>
 // Re-scroll to the hash after load: the charts above the accordion settle after DOMContentLoaded and push the
 // target offscreen. Two rAF ticks let their resize observers settle first.

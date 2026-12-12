@@ -34,17 +34,17 @@ internal interface ICalendarService : IApplicationService
 
     // Only the result-returning forms are published: a caller catching ValidationException to fill a form field
     // would be doing the service's job.
-    Task<CalendarEventMutationResult> CreateEventWithResultAsync(CreateCalendarEventDto dto, Guid createdByUserId, CancellationToken ct = default);
+    Task<CalendarEventMutationResult> CreateEventWithResultAsync(CreateCalendarEventDto dto, CancellationToken ct = default);
 
-    Task<CalendarEventMutationResult> UpdateEventWithResultAsync(Guid id, CreateCalendarEventDto dto, Guid updatedByUserId, CancellationToken ct = default);
+    Task<CalendarEventMutationResult> UpdateEventWithResultAsync(Guid id, CreateCalendarEventDto dto, CancellationToken ct = default);
 
-    Task DeleteEventAsync(Guid id, Guid deletedByUserId, CancellationToken ct = default);
+    Task DeleteEventAsync(Guid id, CancellationToken ct = default);
 
     /// <summary>Returns false for a missing series or invalid occurrence identity; dependency faults propagate.</summary>
-    Task<bool> CancelOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null);
+    Task<bool> CancelOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, CancellationToken ct = default, LocalDate? originalDate = null);
 
     /// <summary>Returns false for a missing series or invalid occurrence override; dependency faults propagate.</summary>
-    Task<bool> OverrideOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, OverrideOccurrenceDto dto, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null);
+    Task<bool> OverrideOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, OverrideOccurrenceDto dto, CancellationToken ct = default, LocalDate? originalDate = null);
 }
 
 internal sealed record CalendarEventMutationResult(

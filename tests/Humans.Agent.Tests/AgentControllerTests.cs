@@ -26,7 +26,7 @@ public class AgentControllerTests
             new AgentAskRequest { Message = new string('x', AgentAskRequest.MaxMessageLength + 1) });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
-        agent.DidNotReceiveWithAnyArgs().AskAsync(default!, default);
+        agent.DidNotReceiveWithAnyArgs().AskAsync(default!);
     }
 
     [HumansTheory]
@@ -43,7 +43,7 @@ public class AgentControllerTests
             new AgentAskRequest { Message = message! });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
-        agent.DidNotReceiveWithAnyArgs().AskAsync(default!, default);
+        agent.DidNotReceiveWithAnyArgs().AskAsync(default!);
     }
 
     [HumansFact]
@@ -127,7 +127,7 @@ public class AgentControllerTests
 
         var settings = Substitute.For<IAgentSettingsService>();
         settings.Current.Returns(new AgentSettingsDto(
-            Enabled: enabled, Model: "m",
+            Enabled: enabled,
             DailyMessageCap: 10, HourlyMessageCap: 5, DailyTokenCap: 50_000,
             RetentionDays: 30, UpdatedAt: Instant.MinValue));
 

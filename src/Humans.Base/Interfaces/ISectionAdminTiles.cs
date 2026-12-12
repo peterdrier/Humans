@@ -20,11 +20,7 @@ public enum TileSeverity
 public sealed record AdminTile(
     string Key,
     string Label,
-    string IconCssClass,
     Func<IServiceProvider, CancellationToken, ValueTask<AdminTileValue?>> Value,
-    string? Controller = null,
-    string? Action = null,
-    string? RawHref = null,
     string? Policy = null,
     int Weight = 0);
 

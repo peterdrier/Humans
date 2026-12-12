@@ -57,7 +57,7 @@ public sealed class BoxOfficePlatformTests
             _stripe, new FakeClock(Now), NullLogger<BoxOfficePlatform>.Instance, _http);
 
     private static PlatformOrderRequest Order(Instant expiresAt, params PlatformOrderLine[] lines) => new(
-        Guid.NewGuid(), Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "es-ES", lines, expiresAt,
+        Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "es-ES", lines, expiresAt,
         new Uri("https://humans.example/Tickets/Buy/Order/x"));
 
     /// <summary>A real <c>Stripe-Signature</c> header, so the parse runs Stripe.NET's own verification.</summary>
@@ -140,7 +140,7 @@ public sealed class BoxOfficePlatformTests
         var orderId = Guid.NewGuid();
 
         var session = await Platform().CreateOrderAsync(new PlatformOrderRequest(
-            orderId, Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "ca-ES",
+            orderId, null, "Ana García", "ana@example.com", "EUR", "ca-ES",
             [
                 new PlatformOrderLine(OrderLineKind.Ticket, "Ticket: Wave 1", 22500, 0.10m, "Ana García"),
                 new PlatformOrderLine(OrderLineKind.Donation, "Donation", 77500, 0m, null),
@@ -188,7 +188,7 @@ public sealed class BoxOfficePlatformTests
     public async Task Checkout_NonEuroOrder_IsRefused()
     {
         var act = () => Platform().CreateOrderAsync(new PlatformOrderRequest(
-            Guid.NewGuid(), Guid.NewGuid(), null, "A", "a@example.com", "USD", "en", [new PlatformOrderLine(OrderLineKind.Ticket, "T", 100, 0m, "A")],
+            Guid.NewGuid(), null, "A", "a@example.com", "USD", "en", [new PlatformOrderLine(OrderLineKind.Ticket, "T", 100, 0m, "A")],
             Now, new Uri("https://humans.example/")));
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
@@ -570,12 +570,15 @@ public sealed class BoxOfficePlatformTests
     }
 
     private static BoxOfficeStripeWebhookController Webhook(
-        BoxOfficePlatform platform, ITicketingPlatformEvents events, string body, string signature)
+        BoxOfficePlatform platform, ITicketingPlatformEvents events, string body, string signature,
+        TestCallerContext? caller = null)
     {
         var http = new DefaultHttpContext();
         http.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
         http.Request.Headers["Stripe-Signature"] = signature;
-        return new BoxOfficeStripeWebhookController(platform, events, NullLogger<BoxOfficeStripeWebhookController>.Instance)
+        return new BoxOfficeStripeWebhookController(
+            platform, events, caller ?? new TestCallerContext(new HttpContextAccessor()),
+            NullLogger<BoxOfficeStripeWebhookController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
         };
@@ -596,5 +599,20 @@ public sealed class BoxOfficePlatformTests
         forged.Should().BeOfType<BadRequestResult>();
         verified.Should().BeOfType<OkResult>();
         await events.Received(1).PlatformOrderChangedAsync("boxoffice", "cs_9", Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Webhook_Verified_NudgesAsSystem()
+    {
+        var events = Substitute.For<ITicketingPlatformEvents>();
+        var caller = new TestCallerContext(new HttpContextAccessor());
+        string? seen = null;
+        events.When(e => e.PlatformOrderChangedAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()))
+            .Do(_ => seen = caller.SystemName);
+        var body = Event("checkout.session.expired", """{"id":"cs_9","object":"checkout.session"}""");
+
+        await Webhook(Platform(WebhookSecret), events, body, Sign(body), caller).Receive();
+
+        seen.Should().Be(nameof(BoxOfficeStripeWebhookController));
     }
 }

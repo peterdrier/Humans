@@ -1,3 +1,6 @@
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
+using Humans.Permissions.Contracts;
 using Humans.Google.Contracts;
 using System.Globalization;
 using System.Resources;
@@ -23,6 +26,9 @@ internal sealed class EmailProvisioningService(
     GoogleEmails emailMessages,
     INotificationEmitter notificationService,
     IAuditLogService auditLogService,
+    IPermissionService permissions,
+    ISystemRoleService systemRoles,
+    ICurrentUserContext caller,
     ILogger<EmailProvisioningService> logger) : IEmailProvisioningService
 {
     private static readonly ResourceManager NoticeResources = new(typeof(GoogleResource));
@@ -31,9 +37,15 @@ internal sealed class EmailProvisioningService(
     public async Task<EmailProvisioningResult> ProvisionNobodiesEmailAsync(
         Guid userId,
         string emailPrefix,
-        Guid provisionedByUserId,
         Guid? teamId = null)
     {
+        var provisionedByUserId = caller.RequireUserId();
+        if (teamId is { } managedTeamId)
+            await permissions.RequireAsync(TeamsPermissions.Manage, TeamOwner.Of(managedTeamId));
+        else if (!await systemRoles.HasActiveRoleAsync(provisionedByUserId, UsersRoles.UsersAdmin)
+            && !await systemRoles.IsUserAdminAsync(provisionedByUserId))
+            throw new AccessDeniedException("Only Users Admin or Admin provisions an address outside a team.");
+
         // userId comes from a form, so an archived id must never reach Workspace: GetUserInfoAsync resolves a
         // merged-away id to its survivor, and a GDPR tombstone keeps an anonymized name that passes the checks below.
         var user = await userService.GetUserInfoAsync(userId);
@@ -115,7 +127,7 @@ internal sealed class EmailProvisioningService(
                 string.Equals(r.Email, fullEmail, StringComparison.OrdinalIgnoreCase));
             if (workspaceRow is not null && !workspaceRow.IsVerified)
             {
-                await userEmailService.AdminMarkVerifiedAsync(
+                await userEmailService.MarkVerifiedAsync(
                     userId, workspaceRow.Id, provisionedByUserId);
                 rows = await userEmailService.GetUserEmailsAsync(userId);
                 workspaceRow = rows.FirstOrDefault(r =>

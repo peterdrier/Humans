@@ -8,9 +8,15 @@ contributions.
 
 ### PermissionService (Scoped)
 
-No repository. Implements `IPermissionService`. Builds the permission catalog once per scope
-from every `ISectionPermissions` registration, reads each owner tree through the matching
-`IOwnerKind`, asks each `IPermissionSource` which owners grant the user a permission, and
-checks admin roles through Auth's `ISystemRoleService` (`GetActiveForUserAsync`). No direct DB
-access, no `IMemoryCache`. `PermissionHandler` (Scoped `IAuthorizationHandler`) is its only
-in-section caller.
+No repository. Implements `IPermissionService` and `IPermissionLookup`. Builds the permission catalog once per scope from
+every `ISectionPermissions` registration, reads each owner tree through the matching `IOwnerKind`,
+reads active holdings from each `IPermissionSource`, and checks admin roles through Auth's
+`ISystemRoleService` (`GetActiveForUserAsync`). No direct DB access, no `IMemoryCache`.
+Its in-section callers are `PermissionHandler` (Scoped `IAuthorizationHandler`, which first resolves the signed-in id to the surviving account through `IUserService`) and `PermissionOverviewService`.
+
+### PermissionOverviewService (Scoped)
+
+No repository. Implements internal `IPermissionOverviewService` for `PermissionsController`
+(`/Permissions/Admin`). Reads the declared permissions from every `ISectionPermissions`, the same owner trees and
+holdings, admin-role holders through `ISystemRoleService.GetActiveUserIdsInRoleAsync`, and owner
+names through `IEntityNameContributor`.

@@ -1,11 +1,11 @@
 using Humans.Backdoor.Models;
-using Humans.Backdoor.OAuth;
 using Humans.Backdoor.Services;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ActionConstraints;
 using Microsoft.Extensions.Localization;
 
 namespace Humans.Backdoor.Controllers;
@@ -37,15 +37,24 @@ internal sealed class BackdoorController(
         return View(await BuildViewModelAsync(meId, TempData[NewKeyTempDataKey] as string));
     }
 
+    /// <summary>
+    /// What a browser sees at the MCP address: an explanation for the person, who is never signed in here. Only a GET
+    /// that asks for HTML matches; every MCP call and any other GET reaches the endpoint exactly as before.
+    /// </summary>
+    [HttpGet(Section.McpPath)]
+    [AcceptsHtml]
+    [AllowAnonymous]
+    public IActionResult McpAddress() => View(nameof(McpAddress), Section.McpResource(Request));
+
     /// <summary>No owner means the caller's own key; naming someone else is Admin-only.</summary>
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Guid? ownerUserId, string label)
+    public async Task<IActionResult> Create(Guid? ownerUserId, string? label)
     {
         if (GetCurrentUserId() is not { } actorId) return NotFound();
 
         var owner = ownerUserId ?? actorId;
-        var result = await keys.CreateAsync(owner, label ?? string.Empty, User);
+        var result = await keys.CreateAsync(owner, label ?? string.Empty);
         return RedirectAfter(result);
     }
 
@@ -55,7 +64,7 @@ internal sealed class BackdoorController(
     {
         if (GetCurrentUserId() is null) return NotFound();
 
-        var result = await keys.RotateAsync(id, User);
+        var result = await keys.RotateAsync(id);
         return RedirectAfter(result);
     }
 
@@ -65,7 +74,7 @@ internal sealed class BackdoorController(
     {
         if (GetCurrentUserId() is null) return NotFound();
 
-        if (await keys.RevokeAsync(id, User) is { } error)
+        if (await keys.RevokeAsync(id) is { } error)
             SetError(localizer[$"Backdoor_Error_{error}"]);
         else
             SetSuccess(localizer["Backdoor_Revoked"]);
@@ -80,7 +89,7 @@ internal sealed class BackdoorController(
     {
         if (GetCurrentUserId() is null) return NotFound();
 
-        if (await connections.RevokeAsync(id, User))
+        if (await connections.RevokeAsync(id))
             SetSuccess(localizer["Backdoor_Connections_Revoked"]);
         else
             SetError(localizer["Backdoor_Connections_Error_NotFound"]);
@@ -112,10 +121,10 @@ internal sealed class BackdoorController(
     private async Task<BackdoorKeysViewModel> BuildViewModelAsync(
         Guid viewerId, string? newPlaintextKey)
     {
-        var rows = await keys.ListAsync(User);
+        var rows = await keys.ListAsync();
         var seesEveryKey = await SeesEveryKeyAsync();
         var isAdmin = await IsAdminAsync();
-        var connectionRows = await connections.ListAsync(User);
+        var connectionRows = await connections.ListAsync();
 
         return new BackdoorKeysViewModel
         {
@@ -127,7 +136,6 @@ internal sealed class BackdoorController(
             ShowsKeys = seesEveryKey || await keys.IsEligibleAsync(viewerId),
             Connections = [.. connectionRows.OrderByDescending(c => c.CreatedAt)],
             McpAddress = Section.McpResource(Request),
-            ClaudeClientId = BackdoorOAuthClients.Claude.ClientId,
         };
     }
 
@@ -141,4 +149,15 @@ internal sealed class BackdoorController(
             .Select(kv => new BackdoorKeyCandidate(kv.Key, kv.Value.BurnerName))
             .OrderBy(c => c.DisplayName, StringComparer.CurrentCulture)];
     }
+}
+
+/// <summary>Matches only a request whose Accept header asks for HTML, as a browser's does and an MCP client's never does.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class AcceptsHtmlAttribute : Attribute, IActionConstraint
+{
+    public int Order => 0;
+
+    public bool Accept(ActionConstraintContext context) =>
+        context.RouteContext.HttpContext.Request.GetTypedHeaders().Accept
+            .Any(a => a.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase));
 }

@@ -23,7 +23,7 @@
 # citing its id in the PR. Shape, `status:` values and `root:` linking:
 # memory/process/debt-ledger-additions.md.
 version: 1
-next_id: 122
+next_id: 124
 recent_sections: [Campaigns, Feedback, Governance]
 themes:
   - id: grandfathered-hum0028-invalidators
@@ -148,6 +148,88 @@ themes:
       for the roles panel/members/lead-pills; TeamResourceService maps straight
       to UI/API snapshots). Repo sorts restored + re-baselined; they join the
       deferred multi-consumer view-moves above.
+  - id: chaff-slop0001
+    title: "Chaff SLOP0001: Doc comment restates the declaration"
+    detect: "build:SLOP0001"
+    review: light
+    last_swept: never
+    remaining: 4
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0003
+    title: "Chaff SLOP0003: Trivial async/await pass-through"
+    detect: "build:SLOP0003"
+    review: light
+    last_swept: never
+    remaining: 246
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0004
+    title: "Chaff SLOP0004: Parameterized test branches on its parameter"
+    detect: "build:SLOP0004"
+    review: light
+    last_swept: never
+    remaining: 146
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0005
+    title: "Chaff SLOP0005: Throw assertion checks only a broad type"
+    detect: "build:SLOP0005"
+    review: light
+    last_swept: never
+    remaining: 72
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0006
+    title: "Chaff SLOP0006: Comment restates the next statement"
+    detect: "build:SLOP0006"
+    review: light
+    last_swept: never
+    remaining: 2
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0007
+    title: "Chaff SLOP0007: Sentence-length or And-joined method/test names"
+    detect: "build:SLOP0007"
+    review: light
+    last_swept: never
+    remaining: 256
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0009
+    title: "Chaff SLOP0009: Dead speculative optional parameter"
+    detect: "build:SLOP0009"
+    review: light
+    last_swept: never
+    remaining: 119
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: chaff-slop0011
+    title: "Chaff SLOP0011: Redundant null guard or null-coalesce"
+    detect: "build:SLOP0011"
+    review: light
+    last_swept: never
+    remaining: 1
+    notes: >-
+      Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
+      fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: resharper-warnings
+    title: ReSharper code-quality warnings (peterdrier/Humans#2582)
+    detect: "jb inspectcode Humans.slnx --severity=WARNING -f=Sarif -o=insp.sarif; jq -r '.runs[].results[] | select(.level==\"warning\") | .ruleId' insp.sarif | grep -vc '^SLOP'"
+    review: light
+    last_swept: 2026-12-11
+    remaining: 560
+    notes: >-
+      Not in the build, so agents never see them. Tooling, traps and per-PR
+      counts on the issue. AccessToDisposedClosure is off under tests/ only
+      (Peter, 2026-12-11); every other rule stays on.
   - id: inbox
     title: One-off inbox items
     detect: "cat docs/architecture/debt-ledger.yml src/Sections/*/Docs/debt.yml 2>/dev/null | grep -c '^  - added:'"
@@ -165,3 +247,11 @@ inbox:
     id: CENTRAL-114
     what: "src/Sections/Humans.Tickets: the 2027 ticketing types keep the TicketCheckout prefix (TicketCheckoutOrder, TicketCheckoutTicket, TicketCheckoutRefund, TicketCheckoutOrderEvent, TicketCheckoutService, TicketCheckoutRepository, ITicketCheckoutService, ITicketCheckoutRepository, TicketCheckoutConfiguration and their siblings) because TicketTailor's TicketOrder holds the plain name; the glossary words are order, ticket, refund (CONTEXT.md, Ticketing). Peter chose (2026-11-22) to rename them when the TicketTailor code retires, about January 2027. Table names stay through EF mapping."
     review: standard
+  - added: 2026-12-11
+    id: CENTRAL-122
+    what: "docs/README.md: the section index calls Debug's pages admin-only; Board reads every Debug page and only the POSTs are Admin (src/Sections/Humans.Debug/Docs/Debug.md). Found by the Debug section-doctor run."
+    review: light
+  - added: 2026-12-11
+    id: CENTRAL-123
+    what: "src/Humans.Base/Interfaces/IClientStatsTracker.cs: the summary names the /Admin/ClientStats screen; the page is /Debug/ClientStats. Found by the Debug section-doctor run."
+    review: light

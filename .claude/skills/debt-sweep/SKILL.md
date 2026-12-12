@@ -182,6 +182,7 @@ Only after Phase 7 resolves: `cd $REPO_ROOT && git worktree remove $WORKTREE` (`
 - **Section-owned migrations are allowed** when the item needs them, under [`no-hand-edited-migrations`](../../../memory/architecture/no-hand-edited-migrations.md). Migrations and snapshots are generated; existing review and approval requirements remain. Substantial architecture transitions are explicitly scoped tasks, not sweep items.
 - **Never touch `[DontFix]`** — Peter-applied permanent exceptions; skip those sites entirely.
 - **No analyzer suppressions** in any form (`no-analyzer-suppressions`).
+- **Chaff (`SLOP*`) warnings** are ledger themes, one per rule; section doctors burn them down too. Never add one. Chaff is new: treat each warning as a hypothesis — verify it before fixing, and file a false positive on `peterdrier/chaff` instead of bending the code or suppressing it.
 - **No data migrations / backfills** (`no-data-backfills`).
 - Explicit subagent models, tagged in name + description (sonnet workers, opus-tier panel reviewers).
 - The sweep touches only: the theme's item files and their required section-owned migrations/snapshots, `docs/architecture/debt-ledger.yml`, the `src/Sections/*/Docs/debt.yml` files whose items it worked, and `docs/debt/last-report.md`.

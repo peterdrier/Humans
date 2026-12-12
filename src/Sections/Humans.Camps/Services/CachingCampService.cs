@@ -51,7 +51,8 @@ internal sealed class CachingCampService(
         await EnsureWarmedAsync(cancellationToken);
         // Cold year — fall back to inner service so admin/year-driven flows
         // that pass arbitrary years still get correct results.
-        if (!IsWarmYear(year))
+        var warmYears = _warmYears;
+        if (warmYears is null || !warmYears.Contains(year))
         {
             return await WithInnerAsync(inner => inner.GetCampsForYearAsync(year, cancellationToken));
         }
@@ -62,7 +63,7 @@ internal sealed class CachingCampService(
         {
             if (camp.Seasons.Any(s => s.Year == year))
             {
-                result.Add(FilterToYear(camp, year));
+                result.Add(camp with { Seasons = camp.Seasons.Where(s => s.Year == year).ToList() });
             }
         }
         return result;
@@ -76,12 +77,6 @@ internal sealed class CachingCampService(
         return targetEvent is null
             ? []
             : CampService.FilterToEvent(await GetCampsForYearAsync(targetEvent.Year, cancellationToken), eventSettingsId);
-    }
-
-    private bool IsWarmYear(int year)
-    {
-        var snapshot = _warmYears;
-        return snapshot is not null && snapshot.Contains(year);
     }
 
     public async Task<CampSettingsInfo> GetSettingsAsync(CancellationToken cancellationToken = default)
@@ -207,14 +202,14 @@ internal sealed class CachingCampService(
     }
 
     public Task<CampWriteResult<Camp>> CreateCampAsync(
-        Guid createdByUserId, string name, string contactEmail, string contactPhone,
+        string name, string contactEmail, string contactPhone,
         string? webOrSocialUrl, List<CampLink>? links, bool isSwissCamp, int timesAtNowhere,
         CampSeasonData seasonData, List<string>? historicalNames, Guid eventSettingsId,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
             var camp = await WithInnerAsync(inner => inner.CreateCampAsync(
-                createdByUserId, name, contactEmail, contactPhone, webOrSocialUrl,
+                name, contactEmail, contactPhone, webOrSocialUrl,
                 links, isSwissCamp, timesAtNowhere, seasonData, historicalNames, eventSettingsId,
                 cancellationToken));
             if (camp.Value is { } created) InvalidateCamp(created.Id);
@@ -222,157 +217,157 @@ internal sealed class CachingCampService(
         });
 
     public Task<CampWriteResult<CampSeason>> OptInToSeasonAsync(
-        Guid campId, Guid eventSettingsId, Guid? actorUserId, CancellationToken cancellationToken = default) =>
+        Guid campId, Guid eventSettingsId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.OptInToSeasonAsync(campId, eventSettingsId, actorUserId: actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.OptInToSeasonAsync(campId, eventSettingsId, cancellationToken));
             InvalidateCamp(campId);
             return result;
         });
 
     public Task<CampUpdateResult> UpdateSeasonAsync(
-        Guid scopedCampId, Guid seasonId, CampSeasonData data, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        Guid scopedCampId, Guid seasonId, CampSeasonData data, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.UpdateSeasonAsync(scopedCampId, seasonId, data, actorUserId: actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.UpdateSeasonAsync(scopedCampId, seasonId, data, cancellationToken));
             await InvalidateBySeasonAsync(seasonId, cancellationToken);
             return result;
         });
 
     public Task<CampAdminMutationResult> ApproveSeasonAsync(
-        Guid seasonId, Guid reviewedByUserId, string? notes, CancellationToken cancellationToken = default) =>
+        Guid seasonId, string? notes, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.ApproveSeasonAsync(seasonId, reviewedByUserId, notes, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.ApproveSeasonAsync(seasonId, notes, cancellationToken));
             if (result.Succeeded) await InvalidateBySeasonAsync(seasonId, cancellationToken);
             return result;
         });
 
     public Task<CampAdminMutationResult> RejectSeasonAsync(
-        Guid seasonId, Guid reviewedByUserId, string notes, CancellationToken cancellationToken = default) =>
+        Guid seasonId, string notes, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.RejectSeasonAsync(seasonId, reviewedByUserId, notes, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.RejectSeasonAsync(seasonId, notes, cancellationToken));
             if (result.Succeeded) await InvalidateBySeasonAsync(seasonId, cancellationToken);
             return result;
         });
 
     public Task<CampUpdateResult> WithdrawSeasonAsync(
-        Guid scopedCampId, Guid seasonId, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        Guid scopedCampId, Guid seasonId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.WithdrawSeasonAsync(scopedCampId, seasonId, actorUserId: actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.WithdrawSeasonAsync(scopedCampId, seasonId, cancellationToken));
             await InvalidateBySeasonAsync(seasonId, cancellationToken);
             return result;
         });
 
-    public Task<CampAdminMutationResult> ReactivateSeasonAsync(Guid seasonId, Guid actorUserId, CancellationToken cancellationToken = default) =>
+    public Task<CampAdminMutationResult> ReactivateSeasonAsync(Guid seasonId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.ReactivateSeasonAsync(seasonId, actorUserId: actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.ReactivateSeasonAsync(seasonId, cancellationToken));
             if (result.Succeeded) await InvalidateBySeasonAsync(seasonId, cancellationToken);
             return result;
         });
 
     public Task<CampUpdateResult> MarkSeasonFullAsync(
-        Guid scopedCampId, Guid seasonId, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        Guid scopedCampId, Guid seasonId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.MarkSeasonFullAsync(scopedCampId, seasonId, actorUserId: actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.MarkSeasonFullAsync(scopedCampId, seasonId, cancellationToken));
             await InvalidateBySeasonAsync(seasonId, cancellationToken);
             return result;
         });
 
     public Task<CampUpdateResult> UpdateCampAsync(
-        CampUpdateInput input, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        CampUpdateInput input, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.UpdateCampAsync(input, actorUserId: actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.UpdateCampAsync(input, cancellationToken));
             // The inner can report failure after committing camp fields.
             InvalidateCamp(input.CampId);
             return result;
         });
 
-    public Task<CampAdminMutationResult> DeleteCampAsync(Guid campId, Guid actorUserId, CancellationToken cancellationToken = default) =>
+    public Task<CampAdminMutationResult> DeleteCampAsync(Guid campId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.DeleteCampAsync(campId, actorUserId: actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.DeleteCampAsync(campId, cancellationToken));
             // Tombstone without flipping warmth — preserves the all-rows invariant.
             DeleteKey(campId);
             return result;
         });
 
     public Task<CampUpdateResult> AddHistoricalNameAsync(
-        Guid campId, string name, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        Guid campId, string name, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.AddHistoricalNameAsync(campId, name, actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.AddHistoricalNameAsync(campId, name, cancellationToken));
             InvalidateCamp(campId);
             return result;
         });
 
     public Task<CampUpdateResult> RemoveHistoricalNameAsync(
-        Guid scopedCampId, Guid historicalNameId, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        Guid scopedCampId, Guid historicalNameId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.RemoveHistoricalNameAsync(scopedCampId, historicalNameId, actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.RemoveHistoricalNameAsync(scopedCampId, historicalNameId, cancellationToken));
             InvalidateCamp(scopedCampId);
             return result;
         });
 
     public Task<CampUpdateResult> UploadImageAsync(
         Guid campId, Stream fileStream, string fileName, string contentType, long length,
-        Guid actorUserId, CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.UploadImageAsync(
-                campId, fileStream, fileName, contentType, length, actorUserId: actorUserId, cancellationToken));
+                campId, fileStream, fileName, contentType, length, cancellationToken));
             if (result.Succeeded)
                 InvalidateCamp(campId);
             return result;
         });
 
     public Task<CampUpdateResult> DeleteImageAsync(
-        Guid scopedCampId, Guid imageId, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        Guid scopedCampId, Guid imageId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.DeleteImageAsync(scopedCampId, imageId, actorUserId: actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.DeleteImageAsync(scopedCampId, imageId, cancellationToken));
             InvalidateCamp(scopedCampId);
             return result;
         });
 
     public Task ReorderImagesAsync(
-        Guid campId, List<Guid> imageIdsInOrder, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        Guid campId, List<Guid> imageIdsInOrder, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            await WithInnerAsync(inner => inner.ReorderImagesAsync(campId, imageIdsInOrder, actorUserId, cancellationToken));
+            await WithInnerAsync(inner => inner.ReorderImagesAsync(campId, imageIdsInOrder, cancellationToken));
             InvalidateCamp(campId);
         });
 
     public Task<IReadOnlyList<CampEventRegistration>> GetRegistrationByEventAsync(CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.GetRegistrationByEventAsync(cancellationToken));
 
-    public Task OpenSeasonAsync(Guid eventSettingsId, Guid actorUserId, CancellationToken cancellationToken = default) =>
+    public Task OpenSeasonAsync(Guid eventSettingsId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            await WithInnerAsync(inner => inner.OpenSeasonAsync(eventSettingsId, actorUserId, cancellationToken));
+            await WithInnerAsync(inner => inner.OpenSeasonAsync(eventSettingsId, cancellationToken));
             // Registration changes alter which years the decorator warms.
             RefreshAll();
             await InvalidateSettingsAsync(cancellationToken);
         });
 
     public Task SetRegistrationInfoAsync(
-        Guid eventSettingsId, string? registrationInfo, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        Guid eventSettingsId, string? registrationInfo, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            await WithInnerAsync(inner => inner.SetRegistrationInfoAsync(eventSettingsId, registrationInfo, actorUserId, cancellationToken));
+            await WithInnerAsync(inner => inner.SetRegistrationInfoAsync(eventSettingsId, registrationInfo, cancellationToken));
             await InvalidateSettingsAsync(cancellationToken);
         });
 
-    public Task CloseSeasonAsync(Guid eventSettingsId, Guid actorUserId, CancellationToken cancellationToken = default) =>
+    public Task CloseSeasonAsync(Guid eventSettingsId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            await WithInnerAsync(inner => inner.CloseSeasonAsync(eventSettingsId, actorUserId, cancellationToken));
+            await WithInnerAsync(inner => inner.CloseSeasonAsync(eventSettingsId, cancellationToken));
             RefreshAll();
             await InvalidateSettingsAsync(cancellationToken);
         });
@@ -388,10 +383,10 @@ internal sealed class CachingCampService(
     }
 
     public Task SetNameLockDateAsync(
-        Guid eventSettingsId, LocalDate lockDate, Guid actorUserId, CancellationToken cancellationToken = default) =>
+        Guid eventSettingsId, LocalDate lockDate, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            await WithInnerAsync(inner => inner.SetNameLockDateAsync(eventSettingsId, lockDate, actorUserId, cancellationToken));
+            await WithInnerAsync(inner => inner.SetNameLockDateAsync(eventSettingsId, lockDate, cancellationToken));
             // Touches every season of the event — RefreshAll.
             RefreshAll();
             await InvalidateSettingsAsync(cancellationToken);
@@ -400,105 +395,106 @@ internal sealed class CachingCampService(
     // Membership writes — invalidate the parent camp (EeGrantedCount + MemberCount move).
 
     public Task<CampMemberRequestResult> RequestCampMembershipAsync(
-        Guid campId, Guid userId, CancellationToken cancellationToken = default) =>
+        Guid campId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.RequestCampMembershipAsync(campId, userId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.RequestCampMembershipAsync(campId, cancellationToken));
             InvalidateCamp(campId);
             return result;
         });
 
     public Task<CampMembershipMutationResult> ApproveCampMemberAsync(
-        Guid scopedCampId, Guid campMemberId, Guid approvedByUserId,
+        Guid scopedCampId, Guid campMemberId,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.ApproveCampMemberAsync(scopedCampId, campMemberId, approvedByUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.ApproveCampMemberAsync(scopedCampId, campMemberId, cancellationToken));
             InvalidateCamp(scopedCampId);
             return result;
         });
 
     public Task<CampMembershipMutationResult> RejectCampMemberAsync(
-        Guid scopedCampId, Guid campMemberId, Guid rejectedByUserId,
+        Guid scopedCampId, Guid campMemberId,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.RejectCampMemberAsync(scopedCampId, campMemberId, rejectedByUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.RejectCampMemberAsync(scopedCampId, campMemberId, cancellationToken));
             InvalidateCamp(scopedCampId);
             return result;
         });
 
     public Task<CampMembershipMutationResult> RemoveCampMemberAsync(
-        Guid scopedCampId, Guid campMemberId, Guid removedByUserId,
+        Guid scopedCampId, Guid campMemberId,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.RemoveCampMemberAsync(scopedCampId, campMemberId, removedByUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.RemoveCampMemberAsync(scopedCampId, campMemberId, cancellationToken));
             InvalidateCamp(scopedCampId);
             return result;
         });
 
     public Task<AddCampMemberOutcome> AddCampMemberToActiveSeasonAsync(
-        Guid campId, Guid userId, Guid actorUserId,
+        Guid campId, Guid userId,
         CancellationToken cancellationToken = default, Guid? eventSettingsId = null) =>
         MutateAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.AddCampMemberToActiveSeasonAsync(
-                campId, userId, actorUserId, cancellationToken, eventSettingsId));
+                campId, userId, cancellationToken, eventSettingsId));
             InvalidateCamp(campId);
             return result;
         });
 
     public Task<AssignCampRoleOutcome> AddMemberWithRoleAsync(
-        Guid campId, Guid roleDefinitionId, Guid userId, Guid actorUserId,
+        Guid campId, Guid roleDefinitionId, Guid userId,
         CancellationToken cancellationToken = default, Guid? eventSettingsId = null) =>
         MutateAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.AddMemberWithRoleAsync(
-                campId, roleDefinitionId, userId, actorUserId, cancellationToken, eventSettingsId));
-            InvalidateCamp(campId);
+                campId, roleDefinitionId, userId, cancellationToken, eventSettingsId));
+            // The assignment lands in every camp's role projection, not only this camp's.
+            if (result == AssignCampRoleOutcome.Assigned) RefreshAll(); else InvalidateCamp(campId);
             return result;
         });
 
     public Task<CampMembershipMutationResult> WithdrawCampMembershipRequestAsync(
-        Guid campMemberId, Guid userId, CancellationToken cancellationToken = default) =>
+        Guid campMemberId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
             // No campId on the API surface — RefreshAll.
-            var result = await WithInnerAsync(inner => inner.WithdrawCampMembershipRequestAsync(campMemberId, userId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.WithdrawCampMembershipRequestAsync(campMemberId, cancellationToken));
             RefreshAll();
             return result;
         });
 
     public Task<CampMembershipMutationResult> LeaveCampAsync(
-        Guid campMemberId, Guid userId, CancellationToken cancellationToken = default) =>
+        Guid campMemberId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
             // No campId on the API surface; can move EeGrantedCount — RefreshAll on success.
-            var result = await WithInnerAsync(inner => inner.LeaveCampAsync(campMemberId, userId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.LeaveCampAsync(campMemberId, cancellationToken));
             if (result.Succeeded)
                 RefreshAll();
             return result;
         });
 
     public Task<CampAdminMutationResult> SetCampSeasonEeSlotCountAsync(
-        Guid campSeasonId, int slotCount, Guid actorUserId,
+        Guid campSeasonId, int slotCount,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
-            var result = await WithInnerAsync(inner => inner.SetCampSeasonEeSlotCountAsync(campSeasonId, slotCount, actorUserId, cancellationToken));
+            var result = await WithInnerAsync(inner => inner.SetCampSeasonEeSlotCountAsync(campSeasonId, slotCount, cancellationToken));
             if (result.Succeeded)
                 await InvalidateBySeasonAsync(campSeasonId, cancellationToken);
             return result;
         });
 
     public Task<SetEarlyEntryOutcome> SetEarlyEntryAsync(
-        Guid scopedCampId, Guid campMemberId, bool granted, Guid actorUserId,
+        Guid scopedCampId, Guid campMemberId, bool granted,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.SetEarlyEntryAsync(
-                scopedCampId, campMemberId, granted, actorUserId, cancellationToken));
+                scopedCampId, campMemberId, granted, cancellationToken));
             InvalidateCamp(scopedCampId);
             return result;
         });
@@ -539,37 +535,37 @@ internal sealed class CachingCampService(
 
     // A new definition has no assignments yet, so nothing cached changes.
     Task<CampAdminMutationResult> ICampRoleService.CreateDefinitionAsync(
-        CampRoleDefinitionInput input, Guid actorUserId, CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.CreateDefinitionAsync(input, actorUserId, ct));
+        CampRoleDefinitionInput input, CancellationToken ct) =>
+        WithInnerRolesAsync(inner => inner.CreateDefinitionAsync(input, ct));
 
     // Name/SortOrder are baked into the role projection of every camp that assigns the
     // definition, and (de)activation drops or restores it there: no single camp to target.
     Task<UpdateCampRoleDefinitionResult> ICampRoleService.UpdateDefinitionAsync(
-        Guid id, CampRoleDefinitionInput input, Guid actorUserId, CancellationToken ct) =>
+        Guid id, CampRoleDefinitionInput input, CancellationToken ct) =>
         MutateRolesAsync(
-            inner => inner.UpdateDefinitionAsync(id, input, actorUserId, ct),
+            inner => inner.UpdateDefinitionAsync(id, input, ct),
             result => result.Status == UpdateCampRoleDefinitionStatus.Updated);
 
-    Task<bool> ICampRoleService.DeactivateDefinitionAsync(Guid id, Guid actorUserId, CancellationToken ct) =>
-        MutateRolesAsync(inner => inner.DeactivateDefinitionAsync(id, actorUserId, ct), changed => changed);
+    Task<bool> ICampRoleService.DeactivateDefinitionAsync(Guid id, CancellationToken ct) =>
+        MutateRolesAsync(inner => inner.DeactivateDefinitionAsync(id, ct), changed => changed);
 
-    Task<bool> ICampRoleService.ReactivateDefinitionAsync(Guid id, Guid actorUserId, CancellationToken ct) =>
-        MutateRolesAsync(inner => inner.ReactivateDefinitionAsync(id, actorUserId, ct), changed => changed);
+    Task<bool> ICampRoleService.ReactivateDefinitionAsync(Guid id, CancellationToken ct) =>
+        MutateRolesAsync(inner => inner.ReactivateDefinitionAsync(id, ct), changed => changed);
 
     Task<CampRolesPanelData> ICampRoleService.BuildPanelAsync(Guid campSeasonId, CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.BuildPanelAsync(campSeasonId, ct));
 
     Task<AssignCampRoleOutcome> ICampRoleService.AssignAsync(
-        Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId, Guid actorUserId, CancellationToken ct, Guid? addUserId) =>
+        Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId, CancellationToken ct, Guid? addUserId) =>
         MutateRolesAsync(
-            inner => inner.AssignAsync(campSeasonId, roleDefinitionId, campMemberId, actorUserId, ct, addUserId),
+            inner => inner.AssignAsync(campSeasonId, roleDefinitionId, campMemberId, ct, addUserId),
             outcome => outcome == AssignCampRoleOutcome.Assigned);
 
     Task<CampRoleAssignmentInfo?> ICampRoleService.GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.GetAssignmentByIdAsync(assignmentId, ct));
 
-    Task<bool> ICampRoleService.UnassignAsync(Guid assignmentId, Guid actorUserId, CancellationToken ct) =>
-        MutateRolesAsync(inner => inner.UnassignAsync(assignmentId, actorUserId, ct), deleted => deleted);
+    Task<bool> ICampRoleService.UnassignAsync(Guid assignmentId, CancellationToken ct) =>
+        MutateRolesAsync(inner => inner.UnassignAsync(assignmentId, ct), deleted => deleted);
 
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
         ICampRoleService.GetDirectoryRoleSummariesAsync(Guid eventSettingsId, CancellationToken ct) =>
@@ -579,8 +575,8 @@ internal sealed class CachingCampService(
         WithInnerRolesAsync(inner => inner.BuildComplianceMatrixAsync(eventSettingsId, ct));
 
     // Seeding creates definitions only; no assignment, so nothing cached changes.
-    Task<int> ICampRoleService.SeedSystemRolesAsync(Guid actorUserId, CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.SeedSystemRolesAsync(actorUserId, ct));
+    Task<int> ICampRoleService.SeedSystemRolesAsync(CancellationToken ct) =>
+        WithInnerRolesAsync(inner => inner.SeedSystemRolesAsync(ct));
 
     Task<IReadOnlyList<CampSpecialRole>> ICampRoleService.GetMissingSpecialRolesAsync(CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.GetMissingSpecialRolesAsync(ct));
@@ -630,7 +626,7 @@ internal sealed class CachingCampService(
         var years = new HashSet<int>();
         years.Add(settings.PublicYear);
         foreach (var y in settings.OpenSeasons) years.Add(y);
-        years.Add(SystemClockYear());
+        years.Add(clock.GetCurrentInstant().InUtc().Year);
 
         var campIds = new HashSet<Guid>();
         foreach (var year in years)
@@ -652,8 +648,6 @@ internal sealed class CachingCampService(
 
         _warmYears = years;
     }
-
-    private int SystemClockYear() => clock.GetCurrentInstant().InUtc().Year;
 
     /// <summary>Drop the dict; next read triggers a fresh <see cref="WarmAllAsync"/>.</summary>
     private void RefreshAll()
@@ -695,12 +689,6 @@ internal sealed class CachingCampService(
         if (season is not null)
             InvalidateCamp(season.CampId);
     }
-
-    private static CampInfo FilterToYear(CampInfo camp, int year) =>
-        camp with
-        {
-            Seasons = camp.Seasons.Where(s => s.Year == year).ToList()
-        };
 
     // Writes and their invalidation can fail after committing. Clear both cache shapes
     // before propagating the original failure; cleanup must survive request cancellation.
@@ -771,47 +759,46 @@ internal sealed class CachingCampService(
     public Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken cancellationToken = default) =>
         WithInnerLeadDirectoryAsync(inner => inner.IsLeadAnywhereAsync(userId, cancellationToken));
 
-    /// <inheritdoc />
-    /// <remarks>
-    /// Goes through this decorator's own <see cref="CreateCampAsync"/> rather than the inner
-    /// service, so the new camp lands in the snapshot before the call returns. Routing it
-    /// straight to the inner service would leave every list-based read —
-    /// <see cref="GetCampsForYearAsync"/>, <see cref="SearchAsync"/>,
-    /// <see cref="GetCampUserInfoAsync"/> — blind to the seeded camp until some later mutation
-    /// happened to invalidate it.
-    /// </remarks>
+    /// <summary>The dev seeders act for named people, so these go to the inner service's actor-taking writes.</summary>
     async Task<Guid> ICampSeeding.CreateCampForSeedAsync(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         bool isSwissCamp, int timesAtNowhere, CampSeasonData seasonData, Guid eventSettingsId,
-        CancellationToken cancellationToken)
-    {
-        var camp = await CreateCampAsync(
-            createdByUserId, name, contactEmail, contactPhone,
-            webOrSocialUrl: null, links: [], isSwissCamp, timesAtNowhere,
-            seasonData, historicalNames: [], eventSettingsId, cancellationToken);
-        return camp.Value?.Id ?? throw new InvalidOperationException("Camp seed registration was refused.");
-    }
+        CancellationToken cancellationToken) =>
+        await MutateAsync(async () =>
+        {
+            var campId = await WithInnerAsync(inner => ((ICampSeeding)inner).CreateCampForSeedAsync(
+                createdByUserId, name, contactEmail, contactPhone, isSwissCamp, timesAtNowhere, seasonData,
+                eventSettingsId, cancellationToken));
+            InvalidateCamp(campId);
+            return campId;
+        });
 
     /// <inheritdoc />
-    async Task ICampSeeding.OptInToSeasonAsync(Guid campId, Guid eventSettingsId, CancellationToken cancellationToken)
-    {
-        var result = await OptInToSeasonAsync(campId, eventSettingsId, actorUserId: null, cancellationToken);
-        if (result.ErrorKey is not null) throw new InvalidOperationException("Camp seed season opt-in was refused.");
-    }
+    Task ICampSeeding.OptInToSeasonAsync(Guid campId, Guid eventSettingsId, CancellationToken cancellationToken) =>
+        MutateAsync(async () =>
+        {
+            await WithInnerAsync(inner => ((ICampSeeding)inner).OptInToSeasonAsync(campId, eventSettingsId, cancellationToken));
+            InvalidateCamp(campId);
+        });
 
     /// <inheritdoc />
-    async Task ICampSeeding.ApproveSeasonAsync(Guid seasonId, Guid reviewedByUserId, string? notes, CancellationToken cancellationToken)
-    {
-        var result = await ApproveSeasonAsync(seasonId, reviewedByUserId, notes, cancellationToken);
-        if (!result.Succeeded) throw new InvalidOperationException(result.ErrorMessage);
-    }
+    Task ICampSeeding.ApproveSeasonAsync(Guid seasonId, Guid reviewedByUserId, string? notes, CancellationToken cancellationToken) =>
+        MutateAsync(async () =>
+        {
+            await WithInnerAsync(inner => ((ICampSeeding)inner).ApproveSeasonAsync(seasonId, reviewedByUserId, notes, cancellationToken));
+            await InvalidateBySeasonAsync(seasonId, cancellationToken);
+        });
 
     /// <inheritdoc />
-    async Task ICampSeeding.AddMemberWithRoleAsync(
+    Task ICampSeeding.AddMemberWithRoleAsync(
         Guid campId, Guid roleDefinitionId, Guid userId, Guid actorUserId,
         CancellationToken cancellationToken) =>
-        await AddMemberWithRoleAsync(
-            campId, roleDefinitionId, userId, actorUserId, cancellationToken);
+        MutateAsync(async () =>
+        {
+            await WithInnerAsync(inner => ((ICampSeeding)inner).AddMemberWithRoleAsync(
+                campId, roleDefinitionId, userId, actorUserId, cancellationToken));
+            RefreshAll();
+        });
 
     private async Task<T> WithInnerLeadDirectoryAsync<T>(Func<ICampLeadDirectory, Task<T>> work)
     {

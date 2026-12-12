@@ -1,6 +1,5 @@
-using Humans.Base.Extensions;
+using Humans.Permissions.Contracts;
 using System.Globalization;
-using System.Security.Claims;
 using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Audit.Contracts;
@@ -58,6 +57,9 @@ public sealed class Section :
         services.AddKeyedScoped<IWorkgroupService, WorkgroupService>(CachingWorkgroupService.InnerServiceKey);
         services.AddSingleton<CachingWorkgroupService>();
         services.AddSingleton<IWorkgroupService>(sp => sp.GetRequiredService<CachingWorkgroupService>());
+        services.AddSingleton<IOwnerKind>(sp => sp.GetRequiredService<CachingWorkgroupService>());
+        services.AddSingleton<IPermissionSource>(sp => sp.GetRequiredService<CachingWorkgroupService>());
+        services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingWorkgroupService>());
 
         // The GDPR and merge fan-outs bind to the decorator: erasure and the merge fold change cached rows.
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingWorkgroupService>());
@@ -101,8 +103,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("workgroups.queue", "Workgroups", "fa-solid fa-people-group", QueueAsync,
-            Controller: "WorkgroupsAdmin", Action: "Index",
+        new AdminTile("workgroups.queue", "Workgroups", QueueAsync,
             Policy: PolicyNames.BoardOrAdmin, Weight: 55)
     ];
 
@@ -140,9 +141,9 @@ public sealed class Section :
         [new ChromeComponent(ChromeSlots.MemberDashboard, typeof(MyWorkgroupsViewComponent), Weight: 35)];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId)
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
             return [];
 
         var viewer = await services.GetRequiredService<IUserService>().GetUserInfoAsync(userId, ct);

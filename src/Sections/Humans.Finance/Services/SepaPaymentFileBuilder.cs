@@ -108,7 +108,7 @@ internal static class SepaPaymentFileBuilder
                         new XElement(ns + "MsgId", request.MsgId),
                         new XElement(ns + "CreDtTm",
                             request.CreatedAt.InZone(request.CreationTimeZone)
-                                .ToDateTimeUnspecified().ToSepaDateTime()),
+                                .LocalDateTime.ToSepaDateTime()),
                         new XElement(ns + "NbOfTxs", count),
                         new XElement(ns + "CtrlSum", controlSum),
                         new XElement(ns + "InitgPty",
@@ -178,7 +178,7 @@ internal static class SepaPaymentFileBuilder
         }
     }
 
-    private static void RequireId(string value, string what)
+    private static void RequireId(string? value, string what)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > MaxIdLength)
             throw new SepaPaymentFileException(

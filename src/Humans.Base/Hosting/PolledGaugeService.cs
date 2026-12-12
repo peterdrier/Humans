@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -6,9 +7,10 @@ namespace Humans.Base.Hosting;
 /// <summary>
 /// Base for a section's observable-gauge refresh loop: owns the 60-second timer driving <see cref="RefreshAsync"/>.
 /// Subclasses create their own <c>Meter("Humans.Metrics")</c> (instances may share a name; listeners aggregate by
-/// name) and register gauges against a snapshot <see cref="RefreshAsync"/> updates.
+/// name) and register gauges against a snapshot <see cref="RefreshAsync"/> updates. Each refresh is the system caller
+/// named after the subclass.
 /// </summary>
-public abstract class PolledGaugeService(IServiceScopeFactory scopeFactory, ILogger logger)
+public abstract class PolledGaugeService(IServiceScopeFactory scopeFactory, ISystemCallerScope systemCaller, ILogger logger)
     : IHostedService, IDisposable
 {
     /// <summary>Scope factory for subclasses whose gauge reads need scoped section services.</summary>
@@ -42,6 +44,7 @@ public abstract class PolledGaugeService(IServiceScopeFactory scopeFactory, ILog
 
     private async Task RefreshSafeAsync()
     {
+        using var caller = systemCaller.Enter(GetType().Name);
         try
         {
             await RefreshAsync().ConfigureAwait(false);

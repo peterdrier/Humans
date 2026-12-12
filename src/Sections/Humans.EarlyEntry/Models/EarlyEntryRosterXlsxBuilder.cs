@@ -15,7 +15,7 @@ internal sealed class EarlyEntryRosterXlsxBuilder(IAuditLogService audit, IUserS
 {
     private const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-    public async Task<EarlyEntryRosterXlsx> BuildAsync(EarlyEntryRosterPageVm page, Guid actorUserId)
+    public async Task<EarlyEntryRosterXlsx> BuildAsync(EarlyEntryRosterPageVm page)
     {
         using var workbook = new XLWorkbook();
 
@@ -50,7 +50,7 @@ internal sealed class EarlyEntryRosterXlsxBuilder(IAuditLogService audit, IUserS
 
         var range = $"{page.From?.ToInvariantDate() ?? "start"} to {page.To?.ToInvariantDate() ?? "end"}";
         await audit.LogAsync(EarlyEntryAuditActions.EarlyEntryRosterExported, "EarlyEntry", Guid.Empty,
-            $"Early entry roster XLSX exported: {page.Rows.Count} people, range {range}", actorUserId);
+            $"Early entry roster XLSX exported: {page.Rows.Count} people, range {range}");
 
         var suffix = page.IsFiltered ? $"-{page.From?.ToInvariantDate() ?? "start"}-to-{page.To?.ToInvariantDate() ?? "end"}" : "";
         return new EarlyEntryRosterXlsx(stream.ToArray(), XlsxContentType, $"early-entry{suffix}.xlsx");

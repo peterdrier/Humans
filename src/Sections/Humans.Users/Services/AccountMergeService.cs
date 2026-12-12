@@ -17,7 +17,8 @@ internal sealed class AccountMergeService(
     ILogger<AccountMergeService> logger,
     IClock clock,
     IEnumerable<IUserMerge> userMerges,
-    IUserManagement userService) : IAccountMergeService, IUserDataContributor
+    IUserManagement userService,
+    UsersCaller usersCaller) : IAccountMergeService, IUserDataContributor
 {
     internal const string AccountMergeRequests = "AccountMergeRequests";
 
@@ -32,6 +33,10 @@ internal sealed class AccountMergeService(
             r.CreatedAt)).ToList();
     }
 
+    public async Task<AccountMergeResult> AdminMergeAsync(
+        Guid survivorUserId, Guid archivedUserId, string? notes = null, CancellationToken ct = default) =>
+        await MergeAsync(survivorUserId, archivedUserId, await usersCaller.RequireAdminAsync(ct), notes, ct: ct);
+
     public async Task<AccountMergeResult> MergeAsync(
         Guid survivorUserId, Guid archivedUserId, Guid actorUserId,
         string? notes = null, Guid? pendingEmailIdToVerify = null,
@@ -44,11 +49,11 @@ internal sealed class AccountMergeService(
         if (survivor is null) return new(Refusal: $"Survivor user {survivorUserId} not found.");
         var archived = await userService.GetRawUserInfoAsync(archivedUserId, ct);
         if (archived is null) return new(Refusal: $"Archived user {archivedUserId} not found.");
-        if (survivor.State == UserState.Deleted || survivor.IsGdprAnonymized)
+        if (survivor.State == UserState.Deleted)
             return new(Refusal: $"Survivor user {survivorUserId} is deleted and cannot be merged.");
         if (survivor.IsTombstone)
             return new(Refusal: $"Survivor user {survivorUserId} is already tombstoned.");
-        if (archived.State == UserState.Deleted || archived.IsGdprAnonymized)
+        if (archived.State == UserState.Deleted)
             return new(Refusal: $"Archived user {archivedUserId} is deleted and cannot be merged.");
         if (archived.IsTombstone)
             return new(Refusal: archived.MergedToUserId is { } mergedTo
@@ -73,7 +78,7 @@ internal sealed class AccountMergeService(
 
             // 2. Settle the pending email the row-collapse missed. A missing or consumed one is
             //    the desired end state, so the result is ignored.
-            if (pendingEmailIdToVerify is Guid pendingId)
+            if (pendingEmailIdToVerify is { } pendingId)
                 await userRepository.MarkUserEmailVerifiedAsync(pendingId, now, ct);
 
             // 3. Tombstone the archived account LAST: the observable commit point. No wipe —

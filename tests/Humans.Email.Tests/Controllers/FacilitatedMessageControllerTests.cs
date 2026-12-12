@@ -83,7 +83,7 @@ public sealed class FacilitatedMessageControllerTests
     }
 
     private static UserInfo Info(Guid id, string name, string email, string language = "en") =>
-        new(id, name, false, language, Instant.FromUnixTimeSeconds(0),
+        new(id, name, language, Instant.FromUnixTimeSeconds(0),
             null, null, null, null, null, null,
             null, null, email, [], [], null);
 
@@ -135,7 +135,7 @@ public sealed class FacilitatedMessageControllerTests
     {
         var failure = new InvalidOperationException("Audit unavailable");
         _audit.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).ThrowsAsync(failure);
+            Arg.Any<string>()).ThrowsAsync(failure);
 
         var result = await _controller.SendMessage(
             _targetId, new SendMessageViewModel { Message = "Hello" });
@@ -328,8 +328,7 @@ public sealed class FacilitatedMessageControllerTests
             Arg.Is<EmailMessage>(m => m.ReplyTo == null && m.UserId == _targetId), Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             EmailAuditActions.FacilitatedMessageSent, "User", _targetId,
-            Arg.Is<string>(d => d.Contains("contact info shared: yes", StringComparison.Ordinal)),
-            _viewerId);
+            Arg.Is<string>(d => d.Contains("contact info shared: yes", StringComparison.Ordinal)));
     }
 
     [HumansTheory]

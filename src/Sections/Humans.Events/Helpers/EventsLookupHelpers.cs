@@ -3,7 +3,6 @@ using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Events.Models;
-using Humans.Events.Services;
 using Humans.Users.Contracts;
 
 namespace Humans.Events.Helpers;
@@ -17,12 +16,11 @@ internal static class EventsLookupHelpers
         for (var offset = 0; offset <= burn.EventEndOffset; offset++)
         {
             var date = burn.GateOpeningDate.PlusDays(offset);
-            var dt = date.AtStartOfDayInZone(burn.TimeZone).ToDateTimeUnspecified();
             days.Add(new EventDayOptionViewModel
             {
                 DayOffset = offset,
                 Label = date.ToWeekdayDayMonth(),
-                Date = dt
+                Date = date
             });
         }
         return days;
@@ -44,13 +42,11 @@ internal static class EventsLookupHelpers
     }
 
     /// <summary>The record's event when supplied, otherwise the guide's; null when the guide is not configured.</summary>
-    public static async Task<EventSettingsInfo?> LoadBurnSettingsAsync(
-        IEventManagement guide, EventGuideSettingsView? guideSettings, CancellationToken ct = default,
-        Guid? eventSettingsId = null)
-    {
-        if (guideSettings == null) return null;
-        return await guide.GetEventSettingsByIdAsync(eventSettingsId ?? guideSettings.EventSettingsId, ct);
-    }
+    public static Task<EventSettingsInfo?> LoadBurnSettingsAsync(
+        ISettingsService settings, EventGuideSettingsView? guideSettings, CancellationToken ct = default,
+        Guid? eventSettingsId = null) => guideSettings is null
+            ? Task.FromResult<EventSettingsInfo?>(null)
+            : settings.GetEventSettingsByIdAsync(eventSettingsId ?? guideSettings.EventSettingsId, ct);
 
     // Event-scoped CampInfo carries only that season, so Active cannot pick another event's name.
     public static async Task<Dictionary<Guid, CampInfo>> LoadCampsByIdAsync(

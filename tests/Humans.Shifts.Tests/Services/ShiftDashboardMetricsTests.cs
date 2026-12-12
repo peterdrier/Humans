@@ -1,3 +1,4 @@
+using Humans.Permissions.Contracts;
 using Humans.Base.Extensions;
 using Humans.Shifts.Domain;
 using Humans.Auth.Contracts;
@@ -66,6 +67,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         _service = new ShiftManagementService(
             repo,
             AuditLog,
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,

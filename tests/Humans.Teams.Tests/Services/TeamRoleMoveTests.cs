@@ -26,6 +26,7 @@ namespace Humans.Teams.Tests.Services;
 
 public sealed class TeamRoleMoveTests : TeamsTestHarness
 {
+    private readonly FakeCurrentUserContext _caller = new();
     private readonly TeamService _service;
     private readonly IRoleWrite _roleWrite = Substitute.For<IRoleWrite>();
     private readonly IRoleService _roles = TestRoles.With();
@@ -46,7 +47,6 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         var serviceProvider = new ServiceLocatorBuilder()
             .With<ITeamManagement>()
             .With<ISystemRoleService>(systemRoleService)
-            .With(TestTeamPermissions.Create(systemRoleService, () => _service!))
             .With<ISystemTeamSync>()
             .With(_roleWrite)
             .With(_roles)
@@ -55,9 +55,10 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
             .With(userService)
             .Build();
         _service = new TeamService(
-            new TeamRepository(TeamsDbFactory), AuditLog, Notifier, AdminAuthorization, serviceProvider, Clock,
+            new TeamRepository(TeamsDbFactory), AuditLog, Notifier,
+            TestTeamPermissions.Create(systemRoleService, () => _service!, _caller), systemRoleService, _caller, serviceProvider, Clock,
             NullLogger<TeamService>.Instance);
-        _roleWrite.ImportAsync(default!, default!, default, default).ReturnsForAnyArgs((string?)null);
+        _roleWrite.ImportAsync(default!, default!, default).ReturnsForAnyArgs((string?)null);
     }
 
     private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
@@ -120,7 +121,7 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         var moved = await _service.MoveRolesAsync(_actor, Ct);
 
         moved.Should().Be(1);
-        await _roleWrite.DidNotReceiveWithAnyArgs().ImportAsync(default!, default!, default, default);
+        await _roleWrite.DidNotReceiveWithAnyArgs().ImportAsync(default!, default!, default);
         (await TeamsDb.TeamRoleDefinitions.AnyAsync(Ct)).Should().BeFalse();
     }
 
@@ -130,7 +131,7 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         var team = SeedTeam("Kitchen");
         SeedRole(team, "Dishwasher");
         await SaveAllAsync(Ct);
-        _roleWrite.ImportAsync(default!, default!, default, default).ReturnsForAnyArgs("no");
+        _roleWrite.ImportAsync(default!, default!, default).ReturnsForAnyArgs("no");
 
         var moved = await _service.MoveRolesAsync(_actor, Ct);
 
@@ -166,7 +167,7 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         var moved = await _service.MoveRolesAsync(_actor, Ct);
 
         moved.Should().Be(0);
-        await _roleWrite.DidNotReceiveWithAnyArgs().ImportAsync(default!, default!, default, default);
+        await _roleWrite.DidNotReceiveWithAnyArgs().ImportAsync(default!, default!, default);
         (await _service.GetRoleMoveRowsAsync(Ct)).Should().NotBeEmpty().And.OnlyContain(r => r.Note.Length > 0);
     }
 
@@ -186,7 +187,7 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
     [Xunit.InlineData(true)]
     public async Task GetRoleMoveRowsAsync_InactiveOrSystemTeam_NotListed(bool system)
     {
-        var team = system ? SeedTeam("Volunteers", Humans.Base.Enums.SystemTeamType.Volunteers) : SeedTeam("Old", isActive: false);
+        var team = system ? SeedTeam("Volunteers", Base.Enums.SystemTeamType.Volunteers) : SeedTeam("Old", isActive: false);
         SeedRole(team, "Lead");
         await SaveAllAsync(Ct);
 
@@ -209,8 +210,8 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         await SaveAllAsync(Ct);
         _roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([RolesRole(team.Id, "Coordinator")]);
 
-        var result = await _service.CreateRoleDefinitionAsync(
-            team.Id, "Dishwasher", null, 1, [SlotPriority.None], 0, RolePeriod.YearRound, admin.Id, cancellationToken: Ct);
+        var result = await _service.As(_caller, admin.Id).CreateRoleDefinitionAsync(
+            team.Id, "Dishwasher", null, 1, [SlotPriority.None], 0, RolePeriod.YearRound, cancellationToken: Ct);
 
         result.Refusal.Should().Contain("moved");
         (await TeamsDb.TeamRoleDefinitions.AnyAsync(Ct)).Should().BeFalse();
@@ -251,6 +252,6 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
     }
 
     private static RoleInfo RolesRole(Guid teamId, string name, Guid? id = null) => new(
-        id ?? Guid.NewGuid(), TeamOwner.Of(teamId), name, Humans.Base.Helpers.SlugHelper.GenerateSlug(name), null, null,
+        id ?? Guid.NewGuid(), TeamOwner.Of(teamId), name, Base.Helpers.SlugHelper.GenerateSlug(name), null, null,
         1, [], 0, Humans.Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: false, [], []);
 }

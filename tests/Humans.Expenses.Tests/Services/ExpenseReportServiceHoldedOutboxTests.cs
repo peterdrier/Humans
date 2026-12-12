@@ -40,6 +40,7 @@ public class ExpenseReportServiceHoldedOutboxTests
     private readonly FakeClock _clock;
     private readonly ExpenseReportService _sut;
     private readonly ExpenseReviewService _review;
+    private FakeCurrentUserContext Caller { get; } = new();
     private readonly ExpenseReportBackgroundProcessor _backgroundProcessor;
 
     private static readonly Instant Now = Instant.FromUtc(2026, 5, 10, 12, 0);
@@ -93,8 +94,13 @@ public class ExpenseReportServiceHoldedOutboxTests
         _holdedService.GetContactsAsync(Arg.Any<CancellationToken>())
             .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "holded-contact-1", SupplierAccountNum = 40000050 }]));
 
-        _sut = new ExpenseReportService(_repo, _fileStorage, budgetService, _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, Substitute.For<IFinanceWrite>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, Substitute.For<ILogger<ExpenseReportService>>(), Options.Create(new TravelReimbursementConfig()));
-        _review = new ExpenseReviewService(_repo, _sut, budgetService, Substitute.For<IPermissionService>(), _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), Substitute.For<IEmailService>(), TestExpensesEmails.Create(), _auditLog, Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, NullLogger<ExpenseReviewService>.Instance);
+        var callerUsers = Substitute.For<IUserService>();
+        callerUsers.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => MinimalUserInfo(new User { Id = call.Arg<Guid>() }));
+        var expenseCaller = new ExpenseCaller(Caller, callerUsers, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
+            budgetService, Substitute.For<IPermissionService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>());
+        _sut = new ExpenseReportService(_repo, expenseCaller, _fileStorage, budgetService, _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, Substitute.For<IFinanceWrite>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, Substitute.For<ILogger<ExpenseReportService>>(), Options.Create(new TravelReimbursementConfig()));
+        _review = new ExpenseReviewService(_repo, _sut, expenseCaller, budgetService, Substitute.For<IPermissionService>(), _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), Substitute.For<IEmailService>(), TestExpensesEmails.Create(), _auditLog, Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, NullLogger<ExpenseReviewService>.Instance);
         _backgroundProcessor = new ExpenseReportBackgroundProcessor(
             _repo, _fileStorage, _userService, _holdedService, _holdedWrite, _finance, _financeWrite, _auditLog, _clock,
             NullLogger<ExpenseReportBackgroundProcessor>.Instance);
@@ -1487,8 +1493,8 @@ public class ExpenseReportServiceHoldedOutboxTests
         var actorId = Guid.NewGuid();
         _repo.RequeueOutboxForReportAsync(reportId, Arg.Any<CancellationToken>()).Returns(true);
 
-        var result = await _review.RequeueHoldedPushAsync(
-            reportId, actorId);
+        var result = await _review.As(Caller, actorId).RequeueHoldedPushAsync(
+            reportId);
 
         result.Succeeded.Should().BeTrue();
         await _auditLog.Received(1).LogAsync(
@@ -1502,8 +1508,8 @@ public class ExpenseReportServiceHoldedOutboxTests
         var reportId = Guid.NewGuid();
         _repo.RequeueOutboxForReportAsync(reportId, Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _review.RequeueHoldedPushAsync(
-            reportId, Guid.NewGuid());
+        var result = await _review.As(Caller, Guid.NewGuid()).RequeueHoldedPushAsync(
+            reportId);
 
         result.Succeeded.Should().BeFalse();
         await _auditLog.DidNotReceiveWithAnyArgs()
@@ -1586,32 +1592,5 @@ public class ExpenseReportServiceHoldedOutboxTests
             Arg.Is<object>(o => o.ToString()!.Contains("ES9121000418450200051332")),
             Arg.Any<Exception?>(),
             Arg.Any<Func<object, Exception?, string>>());
-    }
-
-    [HumansFact]
-    public async Task CreateIncomingDoc_MergedSubmitter_BindsCreditorToSurvivor()
-    {
-        // The report stays under the archived id, but the human is the survivor now, so
-        // one member keeps one Holded contact rather than a second one under the old id.
-        var survivorId = Guid.NewGuid();
-        var survivor = new User { Id = survivorId, DisplayName = "Alice Smith" };
-        _userService.GetUserInfoAsync(SubmitterId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(MinimalUserInfo(survivor) with { MergedUserIds = [SubmitterId] }));
-        var report = MakeReport();
-        var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
-        _repo.GetUnprocessedOutboxAsync(Arg.Any<Instant>(), 100, Arg.Any<CancellationToken>())
-            .Returns([outboxEvent]);
-        _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>())
-            .Returns(report);
-        _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
-            .Returns("holded-doc-1");
-
-        await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
-
-        await _financeWrite.Received(1).EnsureCreditorContactAsync(
-            survivorId, Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _repo.Received(1).GetForSubmitterAsync(survivorId, Arg.Any<CancellationToken>());
-        await _repo.Received(1).GetForSubmitterAsync(SubmitterId, Arg.Any<CancellationToken>());
     }
 }

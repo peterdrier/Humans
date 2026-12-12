@@ -15,7 +15,7 @@ internal sealed class NotificationInboxService(
     internal const string Notifications = "Notifications";
 
     public async Task<NotificationInboxResult> GetInboxAsync(
-        Guid userId, string? search, string filter, string tab,
+        Guid userId, string? search, string? filter, string? tab,
         CancellationToken ct = default)
     {
         var (parsedFilter, effectiveTab) = ParseQuery(filter, tab);
@@ -31,29 +31,16 @@ internal sealed class NotificationInboxService(
         var recipients = await repo.GetInboxAsync(
             userId, search, parsedFilter, groupSources, effectiveTab, cutoff, ct);
 
-        var needsAttention = new List<NotificationRowDto>();
-        var informational = new List<NotificationRowDto>();
-        var resolved = new List<NotificationRowDto>();
-
-        foreach (var nr in recipients)
-        {
-            var row = MapToRow(nr);
-            if (row.IsResolved)
-                resolved.Add(row);
-            else if (nr.Notification.Class == NotificationClass.Actionable)
-                needsAttention.Add(row);
-            else
-                informational.Add(row);
-        }
+        var rows = recipients.Select(MapToRow).ToList();
 
         var unreadCount = recipients.Count(nr =>
             nr.Notification.ResolvedAt == null && nr.ReadAt == null);
 
         return new NotificationInboxResult
         {
-            NeedsAttention = needsAttention,
-            Informational = informational,
-            Resolved = resolved,
+            NeedsAttention = rows.Where(r => !r.IsResolved && r.Class == NotificationClass.Actionable).ToList(),
+            Informational = rows.Where(r => !r.IsResolved && r.Class != NotificationClass.Actionable).ToList(),
+            Resolved = rows.Where(r => r.IsResolved).ToList(),
             UnreadCount = unreadCount,
             EffectiveTab = effectiveTab == NotificationInboxTab.Unread ? "unread" : "all",
         };
@@ -65,22 +52,12 @@ internal sealed class NotificationInboxService(
     {
         var recipients = await repo.GetPopupAsync(userId, ct);
 
-        var actionable = new List<NotificationRowDto>();
-        var informational = new List<NotificationRowDto>();
-
-        foreach (var nr in recipients)
-        {
-            var row = MapToRow(nr);
-            if (nr.Notification.Class == NotificationClass.Actionable)
-                actionable.Add(row);
-            else
-                informational.Add(row);
-        }
+        var rows = recipients.Select(MapToRow).ToList();
 
         return new NotificationPopupResult
         {
-            Actionable = actionable,
-            Informational = informational,
+            Actionable = rows.Where(r => r.Class == NotificationClass.Actionable).ToList(),
+            Informational = rows.Where(r => r.Class != NotificationClass.Actionable).ToList(),
         };
     }
 
@@ -99,12 +76,10 @@ internal sealed class NotificationInboxService(
         CancellationToken ct = default) =>
         repo.MarkReadAsync(notificationId, userId, clock.GetCurrentInstant(), ct);
 
-    public async Task MarkAllReadAsync(
+    public Task MarkAllReadAsync(
         Guid userId,
-        CancellationToken ct = default)
-    {
-        await repo.MarkAllReadAsync(userId, clock.GetCurrentInstant(), ct);
-    }
+        CancellationToken ct = default) =>
+        repo.MarkAllReadAsync(userId, clock.GetCurrentInstant(), ct);
 
     public async Task BulkResolveAsync(
         List<Guid> notificationIds, Guid userId,
@@ -127,20 +102,16 @@ internal sealed class NotificationInboxService(
         CancellationToken ct = default) =>
         repo.ClickThroughAsync(notificationId, userId, clock.GetCurrentInstant(), ct);
 
-    public async Task ResolveBySourceAsync(
+    public Task ResolveBySourceAsync(
         Guid userId, NotificationSourceDefinition source,
-        CancellationToken ct = default, string? sourceKey = null)
-    {
-        await repo.ResolveBySourceAsync(userId, source.Name, clock.GetCurrentInstant(), ct, sourceKey);
-    }
+        CancellationToken ct = default, string? sourceKey = null) =>
+        repo.ResolveBySourceAsync(userId, source.Name, clock.GetCurrentInstant(), ct, sourceKey);
 
-    public async Task ResolveBySourceKeyAsync(
+    public Task ResolveBySourceKeyAsync(
         NotificationSourceDefinition source, string sourceKey, Guid? resolvedByUserId,
-        CancellationToken ct = default)
-    {
-        await repo.ResolveBySourceKeyAsync(
+        CancellationToken ct = default) =>
+        repo.ResolveBySourceKeyAsync(
             source.Name, sourceKey, clock.GetCurrentInstant(), resolvedByUserId, ct);
-    }
 
     public Task<(int Actionable, int Informational)> GetUnreadBadgeCountsAsync(
         Guid userId, CancellationToken ct = default) =>
@@ -194,7 +165,7 @@ internal sealed class NotificationInboxService(
         repo.EraseForUserAsync(userId, ct);
 
     private static (NotificationInboxFilter Filter, NotificationInboxTab Tab)
-        ParseQuery(string filter, string tab)
+        ParseQuery(string? filter, string? tab)
     {
         var parsedFilter = filter?.ToLowerInvariant() switch
         {
@@ -231,10 +202,10 @@ internal sealed class NotificationInboxService(
             Priority = n.Priority,
             Source = n.Source,
             Class = n.Class,
-            CreatedAt = n.CreatedAt.ToDateTimeUtc(),
+            CreatedAt = n.CreatedAt,
             IsRead = nr.ReadAt is not null,
             IsResolved = n.ResolvedAt is not null,
-            ResolvedAt = n.ResolvedAt?.ToDateTimeUtc(),
+            ResolvedAt = n.ResolvedAt,
             ResolvedByUserId = n.ResolvedByUserId,
         };
     }

@@ -53,7 +53,7 @@ internal sealed class GuideController(
             return View("NotFound");
         }
 
-        var roleContext = await roles.ResolveAsync(User);
+        var roleContext = await roles.ResolveAsync();
 
         string html;
         try

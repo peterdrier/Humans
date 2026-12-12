@@ -27,7 +27,7 @@ public class MailerLiteAudienceSyncJobTests
         };
         if (includesSecondAudience)
             results.Add(new("second", "g2", "Humans - Second", 1, 0, 0, 0, 1, 0, 0));
-        sync.SyncAllAsync(null, Arg.Any<CancellationToken>()).Returns(results);
+        sync.SyncAllAsync(Arg.Any<CancellationToken>()).Returns(results);
         var job = new MailerLiteAudienceSyncJob(sync, [first, second],
             NullLogger<MailerLiteAudienceSyncJob>.Instance);
 
@@ -41,6 +41,6 @@ public class MailerLiteAudienceSyncJobTests
             Assert.Contains($"{operationErrors} subscriber operations failed", error.Message, StringComparison.Ordinal);
         }
 
-        await sync.Received(1).SyncAllAsync(null);
+        await sync.Received(1).SyncAllAsync();
     }
 }

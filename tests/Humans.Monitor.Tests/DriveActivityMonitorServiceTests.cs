@@ -614,27 +614,6 @@ public class DriveActivityMonitorServiceTests
             Arg.Any<CancellationToken>());
     }
 
-    [HumansFact]
-    public async Task CheckForAnomalousActivityAsync_UnparsableMarker_UsesLookbackDefault()
-    {
-        var resource = BuildResource("Bad-Marker-Drive");
-        SeedResources(resource);
-        _settingsStore.GetValueAsync(
-                SettingKeys.DriveActivityMonitorLastRunAt,
-                Arg.Any<CancellationToken>())
-            .Returns("not-an-instant");
-
-        SeedActivity(resource.GoogleId /* no events */);
-
-        await _service.CheckForAnomalousActivityAsync();
-
-        var expectedLookback = _clock.GetCurrentInstant().Minus(Duration.FromHours(24));
-        _client.Received(1).QueryActivityAsync(
-            resource.GoogleId,
-            MarkerValue(expectedLookback),
-            Arg.Any<CancellationToken>());
-    }
-
     private static string MarkerValue(Instant instant) =>
         NodaTime.Text.InstantPattern.General.Format(instant);
 
@@ -661,7 +640,6 @@ public class DriveActivityMonitorServiceTests
         new(
             Guid.NewGuid(),
             BurnerName: email,
-            IsGdprAnonymized: false,
             PreferredLanguage: "en",
             CreatedAt: _clock.GetCurrentInstant(),
             LastSignInAt: null,
@@ -681,7 +659,6 @@ public class DriveActivityMonitorServiceTests
         new(
             Guid.NewGuid(),
             BurnerName: "Deleted User",
-            IsGdprAnonymized: true,
             PreferredLanguage: "en",
             CreatedAt: _clock.GetCurrentInstant(),
             LastSignInAt: null,
@@ -695,7 +672,8 @@ public class DriveActivityMonitorServiceTests
             IdentityEmailColumn: null,
             UserEmails: [],
             ExternalLogins: externalLogins,
-            Profile: null);
+            Profile: null)
+        { State = UserState.Deleted };
 
     private static DriveActivityEvent BuildPermissionChangeEvent(
         string actorPersonName, string addedRole, string targetUser) =>

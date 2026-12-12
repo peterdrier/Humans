@@ -1,10 +1,8 @@
-using Hangfire;
 using Humans.Base.Interfaces;
 using Humans.MailerLite.Services;
 
 namespace Humans.MailerLite.Jobs;
 
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class MailerLiteAudienceSyncJob(
     IMailerLiteAudienceSyncService sync,
     IEnumerable<IMailerLiteAudience> audiences,
@@ -14,7 +12,7 @@ internal sealed class MailerLiteAudienceSyncJob(
     public async Task ExecuteAsync(CancellationToken ct = default)
     {
         logger.LogInformation("MailerLiteAudienceSyncJob starting");
-        var results = await sync.SyncAllAsync(actorUserId: null, ct);
+        var results = await sync.SyncAllAsync(ct);
         var failedAudiences = audiences.Select(a => a.Key)
             .Except(results.Select(r => r.Key), StringComparer.Ordinal)
             .Count();

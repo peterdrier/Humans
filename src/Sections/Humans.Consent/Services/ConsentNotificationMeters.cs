@@ -1,5 +1,4 @@
-using System.Security.Claims;
-using Humans.Base.Constants;
+using Humans.Auth.Contracts;
 using Humans.Consent.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
@@ -14,13 +13,15 @@ namespace Humans.Consent.Services;
 internal sealed class ConsentNotificationMeters(
     IUserService userService,
     IConsentService consentService,
-    IStringLocalizer<ConsentResource> localizer) : INotificationMeterContributor
+    IStringLocalizer<ConsentResource> localizer,
+    ISystemRoleService roles) : INotificationMeterContributor
 {
     public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(
-        ClaimsPrincipal viewer, Guid viewerId, CancellationToken ct = default)
+        Guid viewerId, CancellationToken ct = default)
     {
-        var isReviewer = viewer.IsInRole(RoleNames.Admin) || viewer.IsInRole(ConsentRoles.ConsentAdmin);
-        var isBoard = viewer.IsInRole(RoleNames.Board);
+        var isReviewer = await roles.IsUserAdminAsync(viewerId, ct)
+            || await roles.HasActiveRoleAsync(viewerId, ConsentRoles.ConsentAdmin, ct);
+        var isBoard = await roles.IsUserBoardMemberAsync(viewerId, ct);
         if (!isReviewer && !isBoard)
             return [];
 
@@ -42,8 +43,8 @@ internal sealed class ConsentNotificationMeters(
                 Priority = 10,
             });
         }
-
-        if (isBoard)
+        // Same queue and count as the reviewer meter: someone who is both sees it once.
+        else if (isBoard)
         {
             meters.Add(new NotificationMeter
             {

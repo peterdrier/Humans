@@ -4,6 +4,7 @@ using Humans.Base.Attributes;
 using Humans.Camps.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Settings.Contracts;
+using Humans.Store.Authorization;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
 using Humans.Store.Domain;
@@ -30,6 +31,7 @@ internal sealed class Service(
     IStripeService stripeService,
     CatalogService catalogService,
     StoreEvents storeEvents,
+    StoreCaller storeCaller,
     ILogger<Service> logger) : IStoreAccountingRead
 {
     public async Task<OrderPageData> GetOrderPageDataAsync(
@@ -55,8 +57,10 @@ internal sealed class Service(
             stripeService.IsStoreCheckoutConfigured);
     }
 
-    public async Task<MutationResult> CreateOrderAsync(Guid campSeasonId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<MutationResult> CreateOrderAsync(Guid campSeasonId, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireAsync(
+            new OrderAccess(campSeasonId, TeamId: null, State: null), OrderOperationRequirement.Create, ct);
         var season = await campService.GetCampSeasonByIdAsync(campSeasonId, ct);
         if (season is null)
             return RefuseCreation("Store_CampSeasonMissing", "camp season", campSeasonId, actorUserId);
@@ -78,8 +82,10 @@ internal sealed class Service(
             "Created store order", ct);
     }
 
-    public async Task<MutationResult> CreateTeamOrderAsync(Guid teamId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<MutationResult> CreateTeamOrderAsync(Guid teamId, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireAsync(
+            new OrderAccess(CampSeasonId: null, teamId, State: null), OrderOperationRequirement.Create, ct);
         var team = await teamService.GetTeamAsync(teamId, ct);
         if (team is null)
             return RefuseCreation("Store_TeamMissing", "team", teamId, actorUserId);
@@ -126,8 +132,9 @@ internal sealed class Service(
         return MutationResult.Failure(errorKey);
     }
 
-    public async Task<MutationResult> AddLineAsync(Guid orderId, Guid productId, int qty, Guid actorUserId, CancellationToken ct = default)
+    public async Task<MutationResult> AddLineAsync(Guid orderId, Guid productId, int qty, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
         if (qty <= 0)
             return RefuseMutation("Store_QuantityPositive", orderId, actorUserId);
 
@@ -137,12 +144,13 @@ internal sealed class Service(
         if (order.State != OrderState.Open)
             return RefuseMutation("Store_OrderLinesFrozen", orderId, actorUserId);
 
+        var product = await repo.GetProductByIdAsync(productId, ct);
+        if (product is null) return RefuseMutation("Store_ProductMissing", orderId, actorUserId);
+        await storeCaller.RequireAsync(OrderAccess.Of(order, product.OrderableUntil), OrderOperationRequirement.AddLine, ct);
+
         await ResolveLegacyOrderYearAsync(order, actorUserId, nameof(AddLineAsync), ct);
         if (order.Year == 0)
             return RefuseMutation("Store_OrderYearUnresolved", orderId, actorUserId);
-
-        var product = await repo.GetProductByIdAsync(productId, ct);
-        if (product is null) return RefuseMutation("Store_ProductMissing", orderId, actorUserId);
 
         if (!product.IsActive)
             return RefuseMutation("Store_ProductInactive", orderId, actorUserId);
@@ -150,7 +158,7 @@ internal sealed class Service(
         if (!SameEvent(product, order))
             return RefuseMutation("Store_ProductYearMismatch", orderId, actorUserId);
 
-        // OrderableUntil is enforced by OrderAuthorizationHandler; the auth-free service only annotates the audit entry.
+        // A Store admin may edit past OrderableUntil; the audit entry says so.
         var today = clock.TodayIn(settingsService.GetActiveEventSettings()?.TimeZone);
         var deadlinePassed = today > product.OrderableUntil;
 
@@ -178,18 +186,23 @@ internal sealed class Service(
         return MutationResult.Success;
     }
 
-    public async Task<MutationResult> RemoveLineAsync(Guid orderId, Guid lineId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<MutationResult> RemoveLineAsync(Guid orderId, Guid lineId, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
         var ctx = await repo.GetLineAsync(lineId, ct);
         if (ctx is null) return RefuseMutation("Store_LineMissing", orderId, actorUserId, lineId);
 
         if (ctx.OrderId != orderId)
             return RefuseMutation("Store_LineWrongOrder", orderId, actorUserId, lineId);
 
+        await storeCaller.RequireAsync(
+            new OrderAccess(ctx.CampSeasonId, ctx.TeamId, ctx.OrderState, ctx.ProductOrderableUntil),
+            OrderOperationRequirement.RemoveLine, ct);
+
         if (ctx.OrderState != OrderState.Open)
             return RefuseMutation("Store_OrderLinesFrozen", orderId, actorUserId, lineId);
 
-        // OrderableUntil is enforced by OrderAuthorizationHandler; the auth-free service only annotates the audit entry.
+        // A Store admin may edit past OrderableUntil; the audit entry says so.
         var today = clock.TodayIn(settingsService.GetActiveEventSettings()?.TimeZone);
         var deadlinePassed = today > ctx.ProductOrderableUntil;
 
@@ -202,13 +215,14 @@ internal sealed class Service(
         return MutationResult.Success;
     }
 
-    public async Task<MutationResult> UpdateCounterpartyAsync(Guid orderId, OrderCounterpartyInput input, Guid actorUserId, CancellationToken ct = default)
+    public async Task<MutationResult> UpdateCounterpartyAsync(Guid orderId, OrderCounterpartyInput input, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
         var order = await repo.GetOrderByIdAsync(orderId, ct);
         if (order is null) return RefuseMutation("Store_OrderMissing", orderId, actorUserId);
-
         if (order.TeamId is not null)
             return RefuseMutation("Store_NonBillableText", orderId, actorUserId);
+        await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.EditCounterparty, ct);
 
         if (input.Name is { Length: > 200 } || input.VatId is { Length: > 50 }
             || input.Address is { Length: > 500 } || input.CountryCode is { Length: > 2 }
@@ -237,7 +251,6 @@ internal sealed class Service(
         return MutationResult.Failure(errorKey);
     }
 
-    /// <summary>Where a FinanceAdmin issues a refund of the payment by hand.</summary>
     public async Task<OrderYearRepairReport> GetOrderYearRepairReportAsync(CancellationToken ct = default)
     {
         var orders = await repo.GetOrdersWithMissingYearAsync(ct);
@@ -257,8 +270,9 @@ internal sealed class Service(
         return new OrderYearRepairReport(rows);
     }
 
-    public async Task<int> RepairOrderYearsAsync(Guid actorUserId, CancellationToken ct = default)
+    public async Task<int> RepairOrderYearsAsync(CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var orders = await repo.GetOrdersWithMissingYearAsync(ct);
         var repaired = 0;
         foreach (var order in orders)
@@ -268,30 +282,6 @@ internal sealed class Service(
         }
 
         return repaired;
-    }
-
-    public async Task<IReadOnlyList<PaymentMethodRepairRow>> GetPaymentMethodRepairRowsAsync(CancellationToken ct = default)
-    {
-        var payments = await repo.GetPaymentsMissingMethodNameAsync(ct);
-        return payments
-            .Select(p => new PaymentMethodRepairRow(p.OrderId, p.Method, p.AmountEur, p.ReceivedAt))
-            .ToList();
-    }
-
-    /// <summary>Copies each legacy payment's int <see cref="Payment.Method"/> into <see cref="Payment.MethodName"/>, one audit entry per row.</summary>
-    public async Task<int> RepairPaymentMethodNamesAsync(Guid actorUserId, CancellationToken ct = default)
-    {
-        var payments = await repo.GetPaymentsMissingMethodNameAsync(ct);
-        foreach (var payment in payments)
-        {
-            await repo.SetPaymentMethodNameAsync(payment.Id, payment.Method, ct);
-            await audit.LogAsync(
-                StoreAuditActions.StorePaymentMethodBackfilled, StoreAuditSubjectTypes.Payment, payment.Id,
-                $"Copied payment method {payment.Method} into the string column",
-                actorUserId, payment.OrderId, StoreAuditSubjectTypes.Order);
-        }
-
-        return payments.Count;
     }
 
     internal async Task<bool> ResolveLegacyOrderYearAsync(
@@ -327,12 +317,14 @@ internal sealed class Service(
         return true;
     }
 
-    public async Task<AdminMutationResult> DeleteOrderAsync(Guid orderId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<AdminMutationResult> DeleteOrderAsync(Guid orderId, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
         // Checkout creation and webhook recording must finish before deletion checks their retained state.
         using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null) return RefuseAdminMutation(orderId, actorUserId, "Order not found.");
+        await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.Delete, ct);
 
         // An issued order is held by a restrictive FK from store_invoices, and a paid one reads zero-balance; without
         // this the delete blows up in EF.
@@ -378,10 +370,10 @@ internal sealed class Service(
         string? externalRef,
         string? notes,
         LocalDate? valueDate,
-        Guid actorUserId,
         CancellationToken ct = default,
         Guid? productId = null)
     {
+        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
         if (method is not (PaymentMethod.BankTransfer or PaymentMethod.DepositReturn or PaymentMethod.Refund
             or PaymentMethod.WriteOff))
             return RefuseAdminMutation(orderId, actorUserId,
@@ -404,6 +396,7 @@ internal sealed class Service(
         if (order is null) return RefuseAdminMutation(orderId, actorUserId, "Order not found.");
         if (order.TeamId is not null)
             return RefuseAdminMutation(orderId, actorUserId, "Team orders are non-billable.");
+        await storeCaller.RequireAsync(OrderAccess.Of(order, method: method), OrderOperationRequirement.RecordPayment, ct);
 
         externalRef = string.IsNullOrWhiteSpace(externalRef) ? null : externalRef.Trim();
         notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
@@ -420,7 +413,7 @@ internal sealed class Service(
             var lineTotals = totals.Lines.ToDictionary(t => t.LineId);
             var depositTotal = order.Lines.Where(l => l.ProductId == productId).Sum(l => lineTotals[l.Id].DepositEur);
             var returns = order.Payments
-                .Where(p => p.Method == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
+                .Where(p => p.MethodName == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
                 .ToList();
             // Returns recorded before they named a product returned every deposit on their order.
             var alreadyReturned = returns.Any(p => p.ProductId is null)
@@ -447,7 +440,6 @@ internal sealed class Service(
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = signed,
-            Method = method,
             MethodName = method,
             Status = PaymentStatus.Paid,
             ExternalRef = externalRef,
@@ -471,22 +463,28 @@ internal sealed class Service(
     }
 
     public async Task<AdminMutationResult> DeletePaymentAsync(
-        Guid orderId, Guid paymentId, Guid actorUserId, CancellationToken ct = default)
+        Guid orderId, Guid paymentId, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null) return RefuseAdminMutation(orderId, actorUserId, "Order not found.");
+        await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.DeletePayment, ct);
         var payment = order.Payments.FirstOrDefault(p => p.Id == paymentId);
         if (payment is null) return RefuseAdminMutation(orderId, actorUserId, "Payment not found on this order.");
 
         await repo.DeletePaymentAsync(paymentId, ct);
         await audit.LogAsync(
             StoreAuditActions.StorePaymentDeleted, StoreAuditSubjectTypes.Payment, payment.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Deleted {payment.Method} payment of EUR {payment.AmountEur:0.00} ({payment.Status}), ")
+            string.Create(CultureInfo.InvariantCulture, $"Deleted {payment.MethodName} payment of EUR {payment.AmountEur:0.00} ({payment.Status}), ")
                 + string.Create(CultureInfo.InvariantCulture, $"received {payment.ReceivedAt}, ref {payment.ExternalRef ?? "none"}, PI {payment.StripePaymentIntentId ?? "none"}, ")
                 + $"recorded by {payment.RecordedByUserId?.ToString() ?? "none"}, notes {payment.Notes ?? "none"}",
             actorUserId, orderId, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
     }
+
+    // Every row has a method name: production had none missing when the int Method column was dropped.
+    private static PaymentMethod MethodOf(Payment p) => p.MethodName
+        ?? throw new InvalidOperationException($"Payment {p.Id} has no MethodName.");
 
     private static string MethodDescription(PaymentMethod method) => method switch
     {
@@ -515,17 +513,11 @@ internal sealed class Service(
         return await MapOrderAsync(o, productNames, currentPrices, ct);
     }
 
-    public Task<IndexData> GetIndexDataAsync(Guid userId, CancellationToken ct = default) =>
-        BuildIndexDataAsync(userId, allCounterparties: false, ct);
-
-    public Task<IndexData> GetAllCounterpartiesIndexDataAsync(CancellationToken ct = default) =>
-        BuildIndexDataAsync(userId: Guid.Empty, allCounterparties: true, ct);
-
-    private async Task<IndexData> BuildIndexDataAsync(
-        Guid userId,
-        bool allCounterparties,
-        CancellationToken ct)
+    /// <summary>Every counterparty for Store admins and Teams Admins; otherwise the caller's own camps and teams.</summary>
+    public async Task<IndexData> GetIndexDataAsync(CancellationToken ct = default)
     {
+        var userId = await storeCaller.RequireUserIdAsync(ct);
+        var allCounterparties = await storeCaller.ReadsAllOrdersAsync(userId, ct);
         var key = await storeEvents.CurrentAsync(ct);
         var products = await repo.GetAllProductsForEventAsync(key, ct);
         var activeProducts = products.Where(product => product.IsActive).Select(CatalogService.MapProduct).ToList();
@@ -540,7 +532,7 @@ internal sealed class Service(
 
         HashSet<Guid> orderingFor = allCounterparties
             ? []
-            : (await permissions.GetOwnersAsync(userId, StorePermissions.TeamOrders, ct)).Select(o => o.Id).ToHashSet();
+            : (await permissions.GetOwnersAsync(StorePermissions.TeamOrders, ct)).Select(o => o.Id).ToHashSet();
         var teams = (await teamService.GetTeamsAsync(ct)).Values
             .Where(t => t.ParentTeamId is null && (allCounterparties || orderingFor.Contains(t.Id)))
             .ToList();
@@ -604,7 +596,7 @@ internal sealed class Service(
     internal async Task<IReadOnlyList<(int Year, int Products, int Orders, EventSettingsInfo Event)>> GetEventIdPlanAsync(
         CancellationToken ct = default)
     {
-        var all = await storeEvents.GetAllAsync(ct);
+        var all = await settingsService.GetAllEventSettingsAsync(ct);
         return [.. (await repo.GetUnstampedCountsAsync(ct))
             .Select(r => (r.Year, r.Products, r.Orders, Event: StoreEvents.PickEventForYear(all, r.Year)))
             .Where(r => r.Event is not null)
@@ -662,7 +654,7 @@ internal sealed class Service(
 
         var payments = o.Payments
             .Select(p => new OrderPaymentDto(
-                p.Id, p.AmountEur, p.Method, p.Status, p.StripePaymentIntentId, p.ExternalRef, p.ReceivedAt, p.Notes, p.ProductId))
+                p.Id, p.AmountEur, MethodOf(p), p.Status, p.StripePaymentIntentId, p.ExternalRef, p.ReceivedAt, p.Notes, p.ProductId))
             .ToList();
 
         var counterpartyType = o.TeamId is not null
@@ -806,10 +798,6 @@ internal sealed class Service(
                 g.Sum(x => x.TotalEur)))
             .ToList();
 
-        var productColumns = byItem
-            .Select(p => new CrossTabColumn(p.ProductId, p.ProductName, p.TotalQty))
-            .ToList();
-
         var counterpartyRows = counterparties
             .GroupBy(c => (c.Type, c.Id))
             .Select(g =>
@@ -825,7 +813,7 @@ internal sealed class Service(
             key.Year,
             byCounterparty,
             byItem,
-            new CrossTabDto(productColumns, counterpartyRows))
+            new CrossTabDto(byItem, counterpartyRows))
         { EventSettingsId = key.EventSettingsId, EventName = eventName };
     }
 
@@ -855,16 +843,15 @@ internal sealed class Service(
                 orders.Where(o => o.IssuedInvoiceId is not null).Select(o => o.Id).ToList(), ct))
             .ToDictionary(i => i.OrderId, i => i.HoldedDocNumber);
 
-        var rows = new List<AccountingOrderLineDto>();
-        foreach (var o in orders)
+        return orders.SelectMany(o =>
         {
             var (counterpartyType, label) = CounterpartyOf(o, context);
             var totalsByLine = totalsByOrder[o.Id].Lines.ToDictionary(t => t.LineId);
-            foreach (var l in o.Lines)
+            return o.Lines.Select(l =>
             {
                 var t = totalsByLine[l.Id];
                 products.TryGetValue(l.ProductId, out var product);
-                rows.Add(new AccountingOrderLineDto(
+                return new AccountingOrderLineDto(
                     year,
                     o.Id,
                     counterpartyType,
@@ -889,10 +876,9 @@ internal sealed class Service(
                     t.SubtotalEur,
                     t.VatEur,
                     t.DepositEur,
-                    l.AddedAt));
-            }
-        }
-        return rows;
+                    l.AddedAt);
+            });
+        }).ToList();
     }
 
     public async Task<IReadOnlyList<AccountingPaymentDto>> GetPaymentsAsync(int year, CancellationToken ct = default)
@@ -900,26 +886,22 @@ internal sealed class Service(
         // Team orders never carry payments; the Paid filter below is what selects.
         var (orders, context) = await LoadYearOrdersForAccountingAsync(year, ct);
 
-        var rows = new List<AccountingPaymentDto>();
-        foreach (var o in orders)
+        return orders.SelectMany(o =>
         {
             var (counterpartyType, label) = CounterpartyOf(o, context);
-            foreach (var p in o.Payments.Where(p => p.Status == PaymentStatus.Paid))
-            {
-                rows.Add(new AccountingPaymentDto(
+            return o.Payments.Where(p => p.Status == PaymentStatus.Paid)
+                .Select(p => new AccountingPaymentDto(
                     year,
                     o.Id,
                     counterpartyType,
                     label,
                     p.Id,
                     p.AmountEur,
-                    p.Method.ToString(),
+                    MethodOf(p).ToString(),
                     p.StripePaymentIntentId,
                     p.ExternalRef,
                     p.ReceivedAt));
-            }
-        }
-        return rows;
+        }).ToList();
     }
 
     /// <summary>Far above any real order's trail; a cap only so a runaway writer can't make the export unbounded.</summary>
@@ -929,9 +911,9 @@ internal sealed class Service(
     /// The order page's admin history for every order of the year, one audit read per order and per product: the
     /// audit log is the history and Store keeps no copy.
     /// </summary>
-    public async Task<IReadOnlyList<AccountingOrderHistoryDto>> GetOrderHistoryAsync(
-        int year, Guid actorUserId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<AccountingOrderHistoryDto>> GetOrderHistoryAsync(int year, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var (orders, context) = await LoadYearOrdersForAccountingAsync(year, ct);
         var orderActions = StoreAuditActions.OrderHistoryForAdmins.Select(a => a.Name).ToList();
 
@@ -1038,15 +1020,14 @@ internal sealed class Service(
             if (order is not null) orders[id] = order;
         }
 
-        var rows = new List<StripeReconciliationRow>(sessions.Count);
-        foreach (var s in sessions)
+        var rows = sessions.Select(s =>
         {
             OrderDto? order = s.OrderId is { } oid && orders.TryGetValue(oid, out var o) ? o : null;
-            rows.Add(new StripeReconciliationRow(
+            return new StripeReconciliationRow(
                 s.PaymentIntentId, s.AmountEur, s.CreatedAt,
                 s.OrderId, order?.CounterpartyDisplayName,
-                ClassifyStripeSession(s, order, recordedByPi)));
-        }
+                ClassifyStripeSession(s, order, recordedByPi));
+        }).ToList();
 
         // Orphans only when Stripe was actually queried: an unreadable Stripe yields an empty session list, which
         // does not make every recorded payment an orphan.
@@ -1089,9 +1070,9 @@ internal sealed class Service(
         return StripeReconciliationStatus.Missing;
     }
 
-    public async Task<StripeReconciliationResult> RecordMissingStripePaymentsAsync(
-        Guid actorUserId, CancellationToken ct = default)
+    public async Task<StripeReconciliationResult> RecordMissingStripePaymentsAsync(CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var sessions = await stripeService.ListStoreCheckoutSessionsAsync(ct) ?? [];
         var recorded = await repo.GetRecordedStripePaymentsAsync(ct);
         var recordedPis = recorded.Select(p => p.PaymentIntentId).ToHashSet(StringComparer.Ordinal);
@@ -1121,7 +1102,7 @@ internal sealed class Service(
         if (count > 0)
         {
             await audit.LogAsync(
-                StoreAuditActions.StorePaymentsReconciled, "Store", Guid.Empty,
+                StoreAuditActions.StorePaymentsReconciled, StoreAuditSubjectTypes.Store, Guid.Empty,
                 string.Create(CultureInfo.InvariantCulture, $"Reconciled {count} Stripe payment(s) totalling EUR {total:0.00} from the Store Stripe account"),
                 actorUserId);
         }
@@ -1136,14 +1117,16 @@ internal sealed class Service(
     /// is issued by a person on the Stripe dashboard. Running it again books nothing new.
     /// </summary>
     public async Task<StripeRefundCheckResult> RecordStripeRefundsAsync(
-        Guid orderId, Guid actorUserId, CancellationToken ct = default)
+        Guid orderId, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null) return RefuseRefundCheck(orderId, "Order not found.");
         if (order.TeamId is not null) return RefuseRefundCheck(orderId, "Team orders are non-billable.");
+        await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.RecordFinancePayment, ct);
 
         var paymentIntents = order.Payments
-            .Where(p => p.Method == PaymentMethod.Stripe && p.Status == PaymentStatus.Paid && p.StripePaymentIntentId is not null)
+            .Where(p => p.MethodName == PaymentMethod.Stripe && p.Status == PaymentStatus.Paid && p.StripePaymentIntentId is not null)
             .Select(p => p.StripePaymentIntentId!)
             .ToList();
         if (paymentIntents.Count == 0)
@@ -1164,7 +1147,7 @@ internal sealed class Service(
         order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null) return RefuseRefundCheck(orderId, "Order not found.");
         var booked = order.Payments
-            .Where(p => p.Method == PaymentMethod.Refund && p.ExternalRef is not null)
+            .Where(p => p.MethodName == PaymentMethod.Refund && p.ExternalRef is not null)
             .GroupBy(p => p.ExternalRef!, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
@@ -1204,7 +1187,6 @@ internal sealed class Service(
                 Id = Guid.NewGuid(),
                 OrderId = orderId,
                 AmountEur = -refund.AmountEur,
-                Method = PaymentMethod.Refund,
                 MethodName = PaymentMethod.Refund,
                 Status = status,
                 ExternalRef = refund.RefundId,
@@ -1327,7 +1309,6 @@ internal sealed class Service(
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = amountEur,
-            Method = PaymentMethod.Stripe,
             MethodName = PaymentMethod.Stripe,
             Status = status,
             StripePaymentIntentId = paymentIntentId,

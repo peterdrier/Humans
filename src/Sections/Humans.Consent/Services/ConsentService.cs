@@ -235,7 +235,6 @@ internal sealed class ConsentService(
             DocumentName: version.LegalDocumentName,
             VersionNumber: version.VersionNumber,
             Content: new Dictionary<string, string>(version.Content, StringComparer.Ordinal),
-            EffectiveFrom: version.EffectiveFrom,
             ChangesSummary: version.ChangesSummary,
             HasAlreadyConsented: consentRecord is not null,
             ConsentedAt: consentRecord?.ConsentedAt,

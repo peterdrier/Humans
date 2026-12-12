@@ -20,7 +20,6 @@ using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Expenses.Controllers;
 using Humans.Users.Contracts;
-using NodaTime;
 
 [assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
@@ -30,7 +29,6 @@ public sealed class Section :
     SectionBase,
     ISectionAdminNav,
     ISectionAdminTiles,
-    ISectionDataMigrations,
     ISectionJobs,
     ISectionPermissions,
     ISectionPolicies
@@ -41,6 +39,7 @@ public sealed class Section :
         services.AddSectionDbContext<ExpensesDbContext>(sentinelTable: "expense_reports");
 
         services.AddSingleton<IExpenseRepository, ExpenseRepository>();
+        services.AddScoped<ExpenseCaller>();
         services.AddScoped<ExpenseReportService>();
         services.AddScoped<IExpenseReportManagement>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IExpenseReportService>(sp => sp.GetRequiredService<ExpenseReportService>());
@@ -72,32 +71,6 @@ public sealed class Section :
         services.AddScoped<HoldedExpenseOutboxJob>();
     }
 
-    internal const string MergeMovesKey = "expenses.move-merged-account-reports";
-
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
-    [
-        new(MergeMovesKey, "Expenses",
-            "Move expense reports left on merged-away accounts to the surviving account",
-            "The merged-id lookups in Expenses reads, which then find no report on a merged-away id",
-            MergeMovesStatusAsync, ApplyMergeMovesAsync),
-    ];
-
-    private static async Task<DataMigrationStatus> MergeMovesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Merged-away account", "Surviving account", "Reports to move"],
-            [.. (await sp.GetRequiredService<ExpenseReportService>().PendingMergeMovesAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[p.From.ToString(), p.To.ToString(),
-                    p.Reports.ToString(CultureInfo.InvariantCulture)])]);
-
-    private static async Task<int> ApplyMergeMovesAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
-    {
-        var reports = sp.GetRequiredService<ExpenseReportService>();
-        var now = sp.GetRequiredService<IClock>().GetCurrentInstant();
-        var pending = await reports.PendingMergeMovesAsync(ct);
-        foreach (var (from, to, _) in pending)
-            await reports.ReassignAsync(from, to, actorUserId, now, ct);
-        return pending.Sum(p => p.Reports);
-    }
-
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
@@ -109,7 +82,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("expenses.reports", "Expense reports", "fa-solid fa-receipt", ReportsAsync,
+        new AdminTile("expenses.reports", "Expense reports", ReportsAsync,
             Policy: FinancePolicies.Read, Weight: 130)
     ];
 

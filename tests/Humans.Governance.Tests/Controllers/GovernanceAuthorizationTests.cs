@@ -34,9 +34,7 @@ public sealed class GovernanceAuthorizationTests
 
         foreach (var action in new[]
                  {
-                     nameof(GovernanceVotesAdminController.Open),
                      nameof(GovernanceVotesAdminController.Stop),
-                     nameof(GovernanceVotesAdminController.Extend),
                      nameof(GovernanceVotesAdminController.Cancel),
                      nameof(GovernanceVotesAdminController.Peek)
                  })

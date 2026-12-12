@@ -32,12 +32,14 @@ internal sealed class Service(
     IExpenseHoldedBookingService expenses,
     IClock clock,
     IAuditLogService audit,
+    IAuditViewerService auditViewer,
     IUserService users,
     IEmailService emailService,
     FinanceEmails emails,
     IOptions<SepaOptions> sepa,
     TrackedCache<string, Dictionary<string, int>> bookingState,
     IPaymentDetailsManagement paymentDetails,
+    FinanceCaller financeCaller,
     ILogger<Service> logger) : IFinanceService, IFinanceWrite, IFinanceAdminService, IUserDataContributor, IUserMerge
 {
     public string? BankTreasuryAccountId =>
@@ -312,9 +314,9 @@ internal sealed class Service(
         return new HoldedProvisioningPlan(rows, nextFree);
     }
 
-    public async Task<int> ProvisionAsync(
-        int blockStart, bool addAll, Guid actorUserId, CancellationToken ct = default)
+    public async Task<int> ProvisionAsync(int blockStart, bool addAll, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         // The plan proposes numbers the mirror lacks; a stale mirror would propose one made in Holded's UI since.
         await holded.SyncChartAsync(ct);
         var plan = await GetProvisioningPlanAsync(blockStart, ct);
@@ -626,8 +628,9 @@ internal sealed class Service(
     }
 
     public async Task<CreditorBindResult> SetCreditorContactAsync(
-        Guid userId, int supplierAccountNum, Guid actorUserId, CancellationToken ct = default)
+        Guid userId, int supplierAccountNum, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         // The dropdown is filtered, but the number arrives on a POST. Holded numbers every supplier contact, so without
         // this an org vendor's account is bindable.
         if (!IsMemberCreditorAccount(supplierAccountNum))
@@ -863,6 +866,19 @@ internal sealed class Service(
         var binding = await repo.GetCreditorContactByUserAsync(userId, ct);
         if (binding is null) return;
 
+        // A numbered binding is moved only by an admin. Holded handing the contact a new number is how a reset
+        // supplier_record shows (40000004 → 40000060), so it is flagged, not followed.
+        if (binding.SupplierAccountNum is { } bound && bound != supplierAccountNum)
+        {
+            logger.LogError(
+                "Refused to move member {UserId}'s creditor binding from account {BoundAccountNum} to "
+                + "{ReportedAccountNum}, which Holded now reports for contact {HoldedContactId}. Flagged on "
+                + "/Finance/Creditors; an admin rebinds there.",
+                userId, bound, supplierAccountNum, binding.HoldedContactId);
+            await RecordCreditorDriftAsync(binding, supplierAccountNum, jobName, ct);
+            return;
+        }
+
         // Holded's own word, so it is written either way; the contact-id overlap is covered upstream.
         var conflict = FindConflictingBinding(
             await repo.GetCreditorContactsAsync(ct), await MemberIdsAsync(userId, ct), supplierAccountNum,
@@ -899,8 +915,125 @@ internal sealed class Service(
             jobName, userId, AuditSubjectTypes.User);
     }
 
-    public async Task<bool> ClearCreditorContactAsync(Guid userId, Guid actorUserId, CancellationToken ct = default)
+    internal const string CreditorLinkCheckJobName = "CreditorLinkCheckJob";
+
+    public async Task<CreditorLinkCheckResult> CheckCreditorLinksAsync(CancellationToken ct = default)
     {
+        if (!holded.IsConfigured) return CreditorLinkCheckResult.Skipped("Holded is not configured.");
+        try
+        {
+            if (!await holded.SyncContactsAsync(ct))
+                logger.LogInformation("Creditor link check: a contact sync was already running; checking its mirror.");
+        }
+        catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
+        {
+            return CreditorLinkCheckResult.Skipped($"The Holded contact list could not be refreshed: {ex.Message}");
+        }
+        if (await ContactsByIdAsync(ct) is not { } contacts)
+            return CreditorLinkCheckResult.Skipped(ContactListUnavailable);
+
+        var bindings = await repo.GetCreditorContactsAsync(ct);
+        var sharedContacts = bindings.GroupBy(b => b.HoldedContactId, StringComparer.Ordinal)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+        int checkedCount = 0, drifted = 0, updated = 0, failed = 0;
+        foreach (var binding in bindings)
+        {
+            // Unresolved bindings have no number to verify; /Finance/Creditors lists them for a manual bind.
+            if (binding.SupplierAccountNum is not { } bound) continue;
+            checkedCount++;
+            var held = contacts.GetValueOrDefault(binding.HoldedContactId);
+            if (held?.SupplierAccountNum != bound)
+            {
+                drifted++;
+                await RecordCreditorDriftAsync(binding, held?.SupplierAccountNum, CreditorLinkCheckJobName, ct,
+                    contactMissing: held is null);
+                continue;
+            }
+            // Two members on one contact is a collision for an admin; whose name would win is not ours to pick.
+            if (sharedContacts.Contains(binding.HoldedContactId)) continue;
+
+            switch (await SyncCreditorContactAsync(binding, held, bound, ct))
+            {
+                case true: updated++; break;
+                case null: failed++; break;
+            }
+        }
+
+        logger.LogInformation(
+            "Creditor link check: {Checked} bindings checked, {Drifted} drifted, {Updated} contacts updated, {Failed} updates failed.",
+            checkedCount, drifted, updated, failed);
+        return new CreditorLinkCheckResult(checkedCount, drifted, updated, failed);
+    }
+
+    /// <summary>Carries the member's legal name and IBAN to their Holded contact when they differ. Blank values in
+    /// Humans never blank Holded's. True when written, false when nothing differed, null when the write failed.</summary>
+    private async Task<bool?> SyncCreditorContactAsync(
+        HoldedCreditorContact binding, HoldedContactDto held, int bound, CancellationToken ct)
+    {
+        if (await users.GetUserInfoAsync(binding.UserId, ct) is not { } info) return false;
+        var legalName = CollapseSpaces(info.FullName);
+        var iban = await paymentDetails.GetIbanAsync(binding.UserId, ct) is { } raw && !string.IsNullOrWhiteSpace(raw)
+            ? IbanValidator.Normalize(raw)
+            : null;
+
+        var name = legalName.Length > 0 && !string.Equals(legalName, CollapseSpaces(held.Name), StringComparison.Ordinal)
+            ? legalName
+            : null;
+        var newIban = iban is not null
+                      && !string.Equals(iban, string.IsNullOrWhiteSpace(held.Iban) ? null : IbanValidator.Normalize(held.Iban),
+                          StringComparison.Ordinal)
+            ? iban
+            : null;
+        if (name is null && newIban is null) return false;
+
+        try
+        {
+            await holdedWrite.UpdateContactIdentityAsync(binding.HoldedContactId, bound, name, newIban, CancellationToken.None);
+        }
+        catch (HoldedApiException ex)
+        {
+            logger.LogError(ex,
+                "Creditor link check: updating Holded contact {HoldedContactId} for member {UserId} failed.",
+                binding.HoldedContactId, binding.UserId);
+            return null;
+        }
+
+        var changes = new List<string>();
+        if (name is not null) changes.Add($"name from \"{held.Name}\" to \"{name}\"");
+        if (newIban is not null)
+            changes.Add($"IBAN from {(string.IsNullOrWhiteSpace(held.Iban) ? "(none)" : IbanFormatter.Mask(held.Iban))} to {IbanFormatter.Mask(newIban)}");
+        await audit.LogAsync(FinanceAuditActions.HoldedCreditorContactUpdated, HoldedCreditorAccount, binding.UserId,
+            $"Updated Holded contact {binding.HoldedContactId} (creditor account {bound}): {string.Join("; ", changes)}",
+            CreditorLinkCheckJobName, binding.UserId, AuditSubjectTypes.User);
+        return true;
+    }
+
+    private static string CollapseSpaces(string? s) =>
+        string.Join(' ', (s ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+    /// <summary>Audits a binding whose contact is gone or carries another number, once per drifted state: the push that
+    /// met it and every nightly check after would otherwise write the same entry again.</summary>
+    private async Task RecordCreditorDriftAsync(
+        HoldedCreditorContact binding, int? holdedAccountNum, string jobName, CancellationToken ct,
+        bool contactMissing = false)
+    {
+        var bound = binding.SupplierAccountNum?.ToString(CultureInfo.InvariantCulture) ?? "(unresolved)";
+        var description = contactMissing
+            ? $"Creditor link drift: Holded contact {binding.HoldedContactId} is gone; the binding says account {bound}. Not rebound."
+            : $"Creditor link drift: Holded contact {binding.HoldedContactId} carries account "
+              + $"{holdedAccountNum?.ToString(CultureInfo.InvariantCulture) ?? "(none)"}; the binding says {bound}. Not rebound.";
+        var last = await auditViewer.GetFilteredAsync(HoldedCreditorAccount, binding.UserId, userId: null,
+            [FinanceAuditActions.HoldedCreditorDriftDetected.Name], limit: 1, ct: ct);
+        if (last.Count > 0 && string.Equals(last[0].Description, description, StringComparison.Ordinal)) return;
+
+        logger.LogWarning("Member {UserId}: {Drift}", binding.UserId, description);
+        await audit.LogAsync(FinanceAuditActions.HoldedCreditorDriftDetected, HoldedCreditorAccount, binding.UserId,
+            description, jobName, binding.UserId, AuditSubjectTypes.User);
+    }
+
+    public async Task<bool> ClearCreditorContactAsync(Guid userId, CancellationToken ct = default)
+    {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         // The audit names the row the delete removed, not an earlier read a push could have overtaken.
         if (await DeleteCreditorBindingAsync(userId, ct) is not { } binding) return false;
 
@@ -1473,10 +1606,11 @@ internal sealed class Service(
             : $"has a payment on it ({Euros(d.Total - d.PaymentsPending.GetValueOrDefault())} of {Euros(d.Total)} paid) — settle it in Holded by hand";
     }
 
-    public async Task<HoldedDuplicateApplyResult> RemoveHoldedDuplicatesAsync(Guid actorUserId)
+    public async Task<HoldedDuplicateApplyResult> RemoveHoldedDuplicatesAsync()
     {
         // A deletion that has started finishes.
         var ct = CancellationToken.None;
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
 
         HoldedDuplicatesVm plan;
         try
@@ -1524,7 +1658,7 @@ internal sealed class Service(
                         await audit.LogAsync(
                             FinanceAuditActions.HoldedDuplicateRemoved, ExpenseLineSubjectType, line.LineId,
                             $"DELETED duplicate Holded purchase document {docId} ({Euros(line.Amount)}, "
-                            + $"'{line.Description}') of {member.ContactName} on creditor account {account}; "
+                            + $"'{line.Description}') on creditor account {account}; "
                             + $"kept {line.KeptDocId}.",
                             actorUserId, member.UserId, AuditSubjectTypes.User);
                     }
@@ -2083,9 +2217,11 @@ internal sealed class Service(
 
     /// <summary>The row is kept and flagged; nothing pairs, books or counts it again. Only an unbooked row with no
     /// Holded posting can be withdrawn.</summary>
-    public Task<SepaBookingResult> WithdrawSepaTransferAsync(
-        Guid transferId, Guid actorUserId, CancellationToken ct = default) =>
-        UnderBookingGateAsync(() => WithdrawSepaTransferGatedAsync(transferId, actorUserId, ct));
+    public async Task<SepaBookingResult> WithdrawSepaTransferAsync(Guid transferId, CancellationToken ct = default)
+    {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        return await UnderBookingGateAsync(() => WithdrawSepaTransferGatedAsync(transferId, actorUserId, ct));
+    }
 
     private async Task<SepaBookingResult> WithdrawSepaTransferGatedAsync(
         Guid transferId, Guid actorUserId, CancellationToken ct)
@@ -2116,8 +2252,11 @@ internal sealed class Service(
     /// <summary>For a file the bank rejected whole: withdraws every transfer still live in it, in one save, so it is
     /// cancelled. All or nothing: refused if any live transfer could not be withdrawn on its own. No member email,
     /// unlike a single withdrawal: the file is usually reissued at once, and that sends the payout email again.</summary>
-    public Task<SepaBookingResult> CancelSepaFileAsync(Guid fileId, Guid actorUserId, CancellationToken ct = default) =>
-        UnderBookingGateAsync(() => CancelSepaFileGatedAsync(fileId, actorUserId, ct));
+    public async Task<SepaBookingResult> CancelSepaFileAsync(Guid fileId, CancellationToken ct = default)
+    {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        return await UnderBookingGateAsync(() => CancelSepaFileGatedAsync(fileId, actorUserId, ct));
+    }
 
     private async Task<SepaBookingResult> CancelSepaFileGatedAsync(Guid fileId, Guid actorUserId, CancellationToken ct)
     {
@@ -3184,9 +3323,9 @@ internal sealed class Service(
     }
 
     public async Task<SepaPayoutResult> GenerateSepaPayoutAsync(
-        IReadOnlyList<SepaPayoutSelection> selections, decimal maxPerTransfer, Guid actorUserId,
-        CancellationToken ct = default)
+        IReadOnlyList<SepaPayoutSelection> selections, decimal maxPerTransfer, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         var (plan, error) = await PlanSepaPayoutAsync(selections, maxPerTransfer, ct);
         if (plan is null) return SepaPayoutResult.Failure(error!);
         var (fileId, now, transfers, _, xml) = plan;
@@ -3194,7 +3333,7 @@ internal sealed class Service(
         // The stamp is minute-resolution, and the name is what ties a file on the treasurer's disk to its row, so the
         // file id's first 8 hex characters keep two batches in one minute apart.
         var fileName = $"{FileSlug(sepa.Value.CreditorName!)}-"
-                     + $"{now.InZone(OrgZone).ToDateTimeUnspecified().ToFileTimestamp()}-"
+                     + $"{now.InZone(OrgZone).LocalDateTime.ToFileTimestamp()}-"
                      + $"{fileId.ToString("N")[..8]}.xml";
 
         await repo.AddSepaPayoutAsync(new SepaPayoutFile

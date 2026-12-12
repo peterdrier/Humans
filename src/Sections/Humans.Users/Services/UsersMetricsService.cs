@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,8 +16,9 @@ internal sealed class UsersMetricsService : PolledGaugeService
 
     private volatile GaugeSnapshot _snapshot = GaugeSnapshot.Empty;
 
-    public UsersMetricsService(IServiceScopeFactory scopeFactory, ILogger<UsersMetricsService> logger)
-        : base(scopeFactory, logger)
+    public UsersMetricsService(
+        IServiceScopeFactory scopeFactory, ISystemCallerScope systemCaller, ILogger<UsersMetricsService> logger)
+        : base(scopeFactory, systemCaller, logger)
     {
         HumansMeter.CreateObservableGauge(
             "humans.humans_total",
@@ -49,33 +51,16 @@ internal sealed class UsersMetricsService : PolledGaugeService
         var userInfos = await scope.ServiceProvider.GetRequiredService<IUserService>()
             .GetAllUserInfosAsync().ConfigureAwait(false);
 
-        int activeCount = 0, suspendedCount = 0, pendingCount = 0, inactiveCount = 0;
-        foreach (var userInfo in userInfos)
-        {
-            if (userInfo.State == UserState.Active)
-            {
-                activeCount++;
-            }
-            else if (userInfo.State is UserState.Suspended or UserState.AdminSuspended)
-            {
-                suspendedCount++;
-            }
-            else if (userInfo.State == UserState.Bare)
-            {
-                pendingCount++;
-            }
-            else
-            {
-                inactiveCount++;
-            }
-        }
+        var activeCount = userInfos.Count(u => u.State == UserState.Active);
+        var suspendedCount = userInfos.Count(u => u.State is UserState.Suspended or UserState.AdminSuspended);
+        var pendingCount = userInfos.Count(u => u.State == UserState.Bare);
 
         _snapshot = new GaugeSnapshot
         {
             ActiveCount = activeCount,
             SuspendedCount = suspendedCount,
             PendingCount = pendingCount,
-            InactiveCount = inactiveCount,
+            InactiveCount = userInfos.Count - activeCount - suspendedCount - pendingCount,
             PendingDeletions = userInfos.Count(u => u.DeletionScheduledFor != null)
         };
     }

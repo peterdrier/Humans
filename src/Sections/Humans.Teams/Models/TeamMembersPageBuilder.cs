@@ -38,7 +38,7 @@ internal sealed class TeamMembersPageBuilder(
                 return new TeamMemberViewModel
                 {
                     UserId = m.UserId,
-                    JoinedAt = m.JoinedAt.ToDateTimeUtc(),
+                    JoinedAt = m.JoinedAt,
                     IsCoordinator = m.Role == TeamMemberRole.Coordinator,
                     NobodiesTeamEmail = nobodiesEmail,
                     LiveUserId = info?.Id ?? m.UserId

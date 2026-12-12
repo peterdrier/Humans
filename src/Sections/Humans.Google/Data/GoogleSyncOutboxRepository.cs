@@ -26,15 +26,6 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<int> CountFailedAsync(CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        // Dead-lettered events stay in the count, or the badge silently reads zero.
-        return await ctx.GoogleSyncOutboxEvents
-            .AsNoTracking()
-            .CountAsync(e => e.FailedPermanently || (e.ProcessedAt == null && e.LastError != null), ct);
-    }
-
     public async Task<int> CountPendingAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.GoogleSyncOutboxEvents
             .AsNoTracking()

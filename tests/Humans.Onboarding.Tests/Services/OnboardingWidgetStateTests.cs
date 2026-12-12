@@ -1,7 +1,6 @@
 using Humans.Consent.Contracts;
 using Humans.Base.Constants;
 using Humans.Onboarding.Services;
-using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Users.Contracts;
 using NodaTime;
@@ -14,7 +13,6 @@ public class OnboardingWidgetStateTests
 {
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IShiftView _shiftView = Substitute.For<IShiftView>();
-    private readonly ISettingsService _burnSettings = Substitute.For<ISettingsService>();
     private readonly IConsentService _consents = Substitute.For<IConsentService>();
     private readonly IOnboardingWidgetSessionState _session = Substitute.For<IOnboardingWidgetSessionState>();
 
@@ -30,7 +28,7 @@ public class OnboardingWidgetStateTests
     }
 
     private OnboardingWidgetState BuildSut() =>
-        new(_users, _shiftView, _burnSettings, _consents, _session);
+        new(_users, _shiftView, _consents, _session);
 
     private static UserInfo NonStubUserInfo(Guid userId) =>
         WrapInUserInfo(userId, UserFixtures.Profile(), burnerName: "Burner", firstName: "First", lastName: "Last");
@@ -119,11 +117,9 @@ public class OnboardingWidgetStateTests
     public async Task ProfileButNoSignupAndNoSkip_ReturnsShifts()
     {
         var userId = Guid.NewGuid();
-        var eventId = Guid.NewGuid();
         _consents.HasAllRequiredConsentsForTeamAsync(userId, SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
             .Returns(false);
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(NonStubUserInfo(userId));
-        _burnSettings.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: eventId));
 
         var step = await BuildSut().GetCurrentStepAsync(userId);
 
@@ -134,11 +130,9 @@ public class OnboardingWidgetStateTests
     public async Task ProfileWithSkipFlag_ReturnsConsents()
     {
         var userId = Guid.NewGuid();
-        var eventId = Guid.NewGuid();
         _consents.HasAllRequiredConsentsForTeamAsync(userId, SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
             .Returns(false);
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(NonStubUserInfo(userId));
-        _burnSettings.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: eventId));
         _session.ShiftSkipActive.Returns(true);
 
         var step = await BuildSut().GetCurrentStepAsync(userId);
@@ -153,12 +147,10 @@ public class OnboardingWidgetStateTests
     {
         var userId = Guid.NewGuid();
         var inputId = mergedAlias ? Guid.NewGuid() : userId;
-        var eventId = Guid.NewGuid();
         var shiftId = Guid.NewGuid();
         _consents.HasAllRequiredConsentsForTeamAsync(userId, SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
             .Returns(false);
         _users.GetUserInfoAsync(inputId, Arg.Any<CancellationToken>()).Returns(NonStubUserInfo(userId));
-        _burnSettings.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: eventId));
         _shiftView.GetUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<ShiftUserSummary>(ShiftFixtures.UserSummary(
                 [ShiftFixtures.Signup(shiftId: shiftId, status: SignupStatus.Pending)])));
@@ -182,7 +174,6 @@ public class OnboardingWidgetStateTests
             .Returns([new RequiredConsentRow(Guid.NewGuid(), "Replacement document", Signed: false)]);
         _consents.GetConsentedVersionIdsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid> { Guid.NewGuid() });
-        _burnSettings.GetActiveEventSettings().Returns(BurnFixtures.Burn());
 
         var step = await BuildSut().GetCurrentStepAsync(inputId);
 
@@ -197,31 +188,16 @@ public class OnboardingWidgetStateTests
         // required doc) but at least one current required doc is signed.
         // Should bypass the Shifts step.
         var userId = Guid.NewGuid();
-        var eventId = Guid.NewGuid();
         var signedDocId = Guid.NewGuid();
         _consents.HasAllRequiredConsentsForTeamAsync(userId, SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
             .Returns(false);
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(NonStubUserInfo(userId));
         _consents.GetConsentedVersionIdsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid> { signedDocId });
-        _burnSettings.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: eventId));
 
         var step = await BuildSut().GetCurrentStepAsync(userId);
 
         Assert.Equal(OnboardingWidgetStep.Consents, step);
     }
 
-    [HumansFact]
-    public async Task ProfileWithNoActiveEvent_ReturnsShifts()
-    {
-        var userId = Guid.NewGuid();
-        _consents.HasAllRequiredConsentsForTeamAsync(userId, SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
-            .Returns(false);
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(NonStubUserInfo(userId));
-        _burnSettings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
-
-        var step = await BuildSut().GetCurrentStepAsync(userId);
-
-        Assert.Equal(OnboardingWidgetStep.Shifts, step);
-    }
 }

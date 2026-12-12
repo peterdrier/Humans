@@ -22,7 +22,7 @@ internal sealed class VolunteerTrackingService(
 {
     public async Task<bool> SetAvailabilityAsync(Guid userId, Guid eventSettingsId, IReadOnlyList<int> dayOffsets)
     {
-        var calendar = await calendarResolver.GetAsync(eventSettingsId);
+        var calendar = await calendarResolver.GetByIdAsync(eventSettingsId);
         if (calendar is null || dayOffsets.Any(day => day < calendar.BuildStartOffset || day > calendar.StrikeEndOffset))
             return false;
 
@@ -55,7 +55,7 @@ internal sealed class VolunteerTrackingService(
     {
         if (available)
         {
-            var calendar = await calendarResolver.GetAsync(eventSettingsId, ct).ConfigureAwait(false);
+            var calendar = await calendarResolver.GetByIdAsync(eventSettingsId, ct).ConfigureAwait(false);
             if (calendar is null || dayOffset < calendar.BuildStartOffset || dayOffset >= 0)
                 return false;
         }
@@ -216,11 +216,9 @@ internal sealed class VolunteerTrackingService(
         return new ClearDayOffResult(removed);
     }
 
-    public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
-        CancellationToken ct)
-    {
-        await trackingRepo.ReassignAvailabilityToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
-    }
+    public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
+        CancellationToken ct) =>
+        trackingRepo.ReassignAvailabilityToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
 
     private async Task<BurnSettingsInfo> RequireActiveEventAsync(CancellationToken ct) =>
         await calendarResolver.GetActiveAsync(ct).ConfigureAwait(false)
@@ -322,7 +320,7 @@ internal sealed class VolunteerTrackingService(
         return mainRows;
     }
 
-    private static MainCohortCells BuildMainCohortCells(
+    private static (List<VolunteerCell> Cells, int GapCount) BuildMainCohortCells(
         BurnSettingsInfo es,
         IReadOnlyDictionary<int, VolunteerDaySignup> daySignups,
         VolunteerBuildStatus? bs,
@@ -342,7 +340,7 @@ internal sealed class VolunteerTrackingService(
             cells.Add(cell);
         }
 
-        return new MainCohortCells(cells, gapCount);
+        return (cells, gapCount);
     }
 
     private static VolunteerCell BuildMainCohortCell(
@@ -416,7 +414,7 @@ internal sealed class VolunteerTrackingService(
         return unbookedRows;
     }
 
-    private static UnbookedCohortCells BuildUnbookedCohortCells(
+    private static (List<VolunteerCell> Cells, int UnbookedCount) BuildUnbookedCohortCells(
         BurnSettingsInfo es,
         IReadOnlySet<int> inBuild,
         int todayOffset,
@@ -433,7 +431,7 @@ internal sealed class VolunteerTrackingService(
             cells.Add(new VolunteerCell(day, state, []));
         }
 
-        return new UnbookedCohortCells(cells, unbookedCount);
+        return (cells, unbookedCount);
     }
 
     private static VolunteerCellState GetUnbookedCohortCellState(
@@ -540,11 +538,4 @@ internal sealed class VolunteerTrackingService(
         SignupStatus Status,
         IReadOnlyList<string> RotaNames);
 
-    private sealed record MainCohortCells(
-        List<VolunteerCell> Cells,
-        int GapCount);
-
-    private sealed record UnbookedCohortCells(
-        List<VolunteerCell> Cells,
-        int UnbookedCount);
 }

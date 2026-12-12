@@ -19,7 +19,6 @@ using Humans.Audit.Contracts;
 using Humans.Issues.Controllers;
 using Humans.Issues.Mcp;
 using Humans.Users.Contracts;
-using NodaTime;
 
 [assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
@@ -28,7 +27,7 @@ namespace Humans.Issues;
 /// <summary>
 /// Issue reads, including per-viewer actionable counts, query the repository directly.
 /// </summary>
-public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISectionJobs, ISectionDataMigrations
+public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISectionJobs
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -52,6 +51,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddScoped<IssuesEmails>();
         services.AddScoped<IEmailPreviewContributor, IssuesEmailPreviews>();
 
+        services.AddScoped<IssuesCaller>();
         services.AddScoped<IssuesService>();
         services.AddScoped<IIssuesService>(sp => sp.GetRequiredService<IssuesService>());
         services.AddMcpServer().WithTools<IssuesTool>();
@@ -59,35 +59,9 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<IssuesService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<IssuesService>());
 
-        services.AddSingleton<IAuthorizationHandler, IssuesAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, IssuesAuthorizationHandler>();
 
         services.AddScoped<CleanupIssuesJob>();
-    }
-
-    internal const string MergeMovesKey = "issues.move-merged-account-rows";
-
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
-    [
-        new(MergeMovesKey, "Issues",
-            "Move issues, assignments and comments left on merged-away accounts to the surviving account",
-            "The merged-id lookups in Issues reads, which then find nothing left on a merged-away id",
-            MergeMovesStatusAsync, ApplyMergeMovesAsync),
-    ];
-
-    private static async Task<DataMigrationStatus> MergeMovesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Merged-away account", "Surviving account", "References to move"],
-            [.. (await sp.GetRequiredService<IssuesService>().PendingMergeMovesAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[p.From.ToString(), p.To.ToString(),
-                    p.References.ToString(System.Globalization.CultureInfo.InvariantCulture)])]);
-
-    private static async Task<int> ApplyMergeMovesAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
-    {
-        var issues = sp.GetRequiredService<IssuesService>();
-        var now = sp.GetRequiredService<IClock>().GetCurrentInstant();
-        var pending = await issues.PendingMergeMovesAsync(ct);
-        foreach (var (from, to, _) in pending)
-            await issues.ReassignAsync(from, to, actorUserId, now, ct);
-        return pending.Sum(p => p.References);
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>

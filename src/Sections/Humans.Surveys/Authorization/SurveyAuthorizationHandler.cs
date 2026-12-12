@@ -1,47 +1,22 @@
-using Humans.Base.Extensions;
-using Humans.Surveys.Contracts;
 using Humans.Surveys.Services;
 using Microsoft.AspNetCore.Authorization;
-using Humans.Users.Contracts;
 
 namespace Humans.Surveys.Authorization;
 
 /// <summary>
-/// The browser's copy of the rule <see cref="SurveyService"/> also enforces: it shapes the page and answers 403 before
-/// the service would throw.
+/// Shapes the page and answers 403 before the service would refuse. The rule itself is
+/// <see cref="SurveysCaller.CanAsync"/>, which the services also enforce.
 /// </summary>
-internal sealed class SurveyAuthorizationHandler(IUserService users) : AuthorizationHandler<SurveyOperationRequirement, SurveyDetail>
+internal sealed class SurveyAuthorizationHandler(SurveysCaller caller)
+    : AuthorizationHandler<SurveyOperationRequirement, SurveyDetail>
 {
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context,
         SurveyOperationRequirement requirement,
         SurveyDetail resource)
     {
-        if (context.User.GetUserId() is not { } userId)
-            return;
-
-        var user = await users.GetUserInfoAsync(userId);
-        if (user is null) return;
-
-        var manages = SurveysRoles.ManagesEverySurvey(context.User);
-        var sees = SurveysRoles.SeesEverySurvey(context.User);
-        var isOwner = resource.CreatedByUserId == user.Id;
-        var ownClosed = isOwner && resource.Status == SurveyStatus.Closed;
-
-        var allowed = requirement.Operation switch
-        {
-            SurveyOperation.Edit => manages || (isOwner && resource.Status == SurveyStatus.Draft),
-            SurveyOperation.Submit => isOwner && resource.Status == SurveyStatus.Draft,
-            SurveyOperation.ViewResults => sees || ownClosed,
-            SurveyOperation.ExportResults => manages || ownClosed,
-            SurveyOperation.Preview => sees || isOwner,
-            _ => false,
-        };
-
-        if (allowed)
-        {
+        if (await caller.CanAsync(requirement.Operation, resource.Status, resource.CreatedByUserId,
+                resource.Editable.MadeForId, resource.Editable.ShareResults))
             context.Succeed(requirement);
-        }
-
     }
 }

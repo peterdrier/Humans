@@ -34,13 +34,13 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     {
         var serviceProvider = new ServiceLocatorBuilder()
             .With(_teamService)
-            .With<IPermissionService>()
             .Build();
 
         var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
         var shiftMgmt = new ShiftManagementService(
             repo,
             AuditLog,
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -49,7 +49,6 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
         _service = new ShiftSignupService(
             repo,
             Substitute.For<IVolunteerTrackingRepository>(),
-            shiftMgmt,
             NewCalendarResolver(),
             AuditLog,
             Substitute.For<INotificationEmitter>(),
@@ -57,11 +56,13 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
             Clock,
             NullLogger<ShiftSignupService>.Instance,
             Substitute.For<IUserService>(),
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
+            Substitute.For<IPermissionLookup>(),
             new StringLocalizer<ShiftsResource>(new ResourceManagerStringLocalizerFactory(
                 Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)));
     }
 
-    private (EventSettings es, Rota rota, Shift shift) SeedShiftScenario()
+    private (Rota rota, Shift shift) SeedShiftScenario()
     {
         var es = new EventSettings
         {
@@ -125,7 +126,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
         };
         shift.Rota = rota;
         ShiftsDb.Shifts.Add(shift);
-        return (es, rota, shift);
+        return (rota, shift);
     }
 
     private ShiftSignup SeedSignup(Shift shift, Guid userId, SignupStatus status)
@@ -147,7 +148,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     [HumansFact]
     public async Task GetCalendarItems_ConfirmedSignup_ResolvesTimesWithTeam()
     {
-        var (_, rota, shift) = SeedShiftScenario();
+        var (rota, shift) = SeedShiftScenario();
         var userId = Guid.NewGuid();
         var signup = SeedSignup(shift, userId, SignupStatus.Confirmed);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
@@ -188,7 +189,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     public async Task GetCalendarItems_PendingSignup_MarkedPendingInSummary()
     {
         using var culture = new CultureScope(CultureCatalog.DefaultCultureCode);
-        var (_, _, shift) = SeedShiftScenario();
+        var (_, shift) = SeedShiftScenario();
         var userId = Guid.NewGuid();
         SeedSignup(shift, userId, SignupStatus.Pending);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
@@ -210,7 +211,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     [InlineData(SignupStatus.Refused)]
     public async Task GetCalendarItems_InactiveStatuses_Excluded(SignupStatus status)
     {
-        var (_, _, shift) = SeedShiftScenario();
+        var (_, shift) = SeedShiftScenario();
         var userId = Guid.NewGuid();
         SeedSignup(shift, userId, status);
         await SaveAllAsync();
@@ -231,7 +232,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     [HumansFact]
     public async Task GetCalendarItems_NoDescriptionOrInfo_DescriptionIsNull()
     {
-        var (_, rota, shift) = SeedShiftScenario();
+        var (rota, shift) = SeedShiftScenario();
         rota.PracticalInfo = null;
         shift.Description = null;
         var userId = Guid.NewGuid();
@@ -249,7 +250,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     [HumansFact]
     public async Task GetCalendarItems_AllDayShift_UsesAllDayWindow()
     {
-        var (_, _, shift) = SeedShiftScenario();
+        var (_, shift) = SeedShiftScenario();
         shift.IsAllDay = true;
         var userId = Guid.NewGuid();
         SeedSignup(shift, userId, SignupStatus.Confirmed);

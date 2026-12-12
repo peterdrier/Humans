@@ -1,44 +1,30 @@
 <!-- freshness:triggers
-  src/Humans.Web/Extensions/RecurringJobExtensions.cs
-  src/Humans.Web/Program.cs
   src/Sections/*/Section.cs
   src/Sections/*/Jobs/*Job.cs
   src/Humans.Base/Interfaces/ISectionJobs.cs
-  src/Humans.Base/Interfaces/CronJobIds.cs
+  src/Humans.Base/Interfaces/ICronRunNow.cs
   src/Sections/Humans.Cron/**
 -->
 <!-- freshness:flag-on-change
-  Job contribution, scheduler ownership, startup registration/sweeping or operator entry points may have changed. Job-specific behavior belongs to the owning section.
+  Job contribution, Cron's ownership of running jobs, or operator entry points may have changed. Job-specific behavior belongs to the owning section.
 -->
 
 # Background Jobs
 
-Scheduled work syncs documents and external resources, sends reminders, maintains membership and performs retention or deletion. Sections own that work end to end; Shell composes their schedules without a central list of job types.
+Scheduled work syncs documents and external resources, sends reminders, maintains membership and performs retention or deletion. Sections own that work end to end; [Cron](../../../src/Sections/Humans.Cron/Docs/Cron.md) runs it, with no central list of job types.
 
 ## Operator journey
 
-- Open `/Cron` for the live contributed-job catalog, descriptions, schedules and scheduler assignment. It includes jobs still run by Hangfire as well as jobs migrated to Cron.
-- Inspect or run Cron-owned jobs through Cron's authorized controls. For jobs still owned by Hangfire, use `/hangfire` or the owning section's manual action where one exists.
+- Open `/Cron` for the live contributed-job catalog, descriptions, schedules and run history.
+- Run a scheduled job by hand through Cron's Run now, or the owning section's manual action where one exists.
 - Use section settings for optional schedules and sync modes. A scheduled job being present does not imply every external write is enabled; its owning service applies its settings.
-- Diagnose a failed run through its scheduler and owning section. There is no single retry or failure policy common to both schedulers.
+- A failed run shows red on `/Cron` and is not retried before its next scheduled time.
 
 ## Contribution contract
 
-An active section implements `ISectionJobs.Jobs(IServiceProvider)` and registers its own job dependencies. It contributes `RecurringJobDescriptor(Id, JobType, Cron, Description)`: a section-first ID, the resolvable job type, cron expression and Markdown description for `/Cron`. JobType may be an interface, as for Teams' system sync; its entry point is `ExecuteAsync(CancellationToken)`. Shell's scheduling expression invokes that entry point with CancellationToken.None; scheduler execution supplies its own runtime cancellation behavior.
+An active section implements `ISectionJobs.Jobs(IServiceProvider)` and registers its own job dependencies. It contributes `RecurringJobDescriptor(Id, JobType, Cron, Description)`: a section-first ID, the resolvable job type, cron expression and Markdown description for `/Cron`. JobType may be an interface, as for Teams' system sync. A scheduled job's type is an `IRecurringJob`.
 
-The contribution is the source of truth for both scheduling and stale-job removal. Read current descriptors rather than keeping a second schedule inventory here. An empty cron means configured off: the descriptor stays in the contributed set, but its stored Hangfire schedule is removed. Opt-in schedules can therefore be turned off without deleting their contribution.
-
-## Scheduler handoff and registration
-
-[Cron](../../../src/Sections/Humans.Cron/Docs/Cron.md) owns the replacement scheduler, run records, manual-run authorization, catch-up and shutdown behavior. `CronJobIds` selects its migrated jobs; Hangfire runs the remaining contributions. Every startup removes the migrated IDs from Hangfire individually so they cannot keep running in both schedulers, even when another registration fails.
-
-`Program.cs` configures Hangfire storage and its dashboard, optionally starts its server (`Hangfire:ServerEnabled`, default true), then calls `UseHumansRecurringJobs`. The health check requires an available server only when that server is enabled. [Admin Shell](../../sections/admin-shell.md) owns dashboard access, including the Development exception.
-
-`UseHumansRecurringJobs` resolves the current host's IRecurringJobManager and JobStorage, rather than process-global statics. It registers each remaining nonempty schedule independently. Registration errors are logged without aborting startup; a failed registration is retried on a later restart.
-
-Only after every registration succeeds does startup remove stored schedules absent from the contributed set. If one fails, the sweep is skipped so it cannot remove an older working schedule. Sweep failures are logged and do not stop startup.
-
-Changing a job ID creates its new schedule and leaves the old one for that sweep; deleting a contribution likewise lets startup remove its old schedule. Jobs re-register on boot. No Hangfire compatibility shim, type remap or migration is needed for moved or renamed job types.
+An empty cron means no schedule. A configured-off schedule stays listed that way, and one-off background work (ticket delivery, one Google group's sync, the demo world) is contributed the same way and started by its section through `ICronRunNow`, which runs a lambda on the job type as a run of that job. Nothing is stored before a run starts, so a restart drops runs still waiting.
 
 ## Functional owners
 
@@ -52,4 +38,4 @@ Changing a job ID creates its new schedule and leaves the old one for that sweep
 | Grant deadline reminders and delivery markers | [Preapprovals](../../../src/Sections/Humans.Preapprovals/Docs/Preapprovals.md) |
 | Shared retention period and contributor pass | [Settings](../../../src/Sections/Humans.Settings/Docs/Settings.md) |
 
-Other contributions are documented in their owning section and listed by `/Cron`. Current job code and its descriptor own schedules, retries, metrics and failure boundaries; generic sample jobs or illustrative metric names are not runtime contracts.
+Other contributions are documented in their owning section and listed by `/Cron`. Current job code and its descriptor own schedules, metrics and failure boundaries.

@@ -21,6 +21,7 @@ namespace Humans.Events.Controllers;
 [ServiceFilter(typeof(EventsFeatureFilter))]
 internal sealed class EventsController(
     IEventManagement guide,
+    ISettingsService settingsService,
     IUserService users,
     ICampService camps,
     IAuthorizationService authorizationService,
@@ -28,7 +29,7 @@ internal sealed class EventsController(
     ILogger<EventsController> logger,
     IStringLocalizer<EventsResource> localizer) : HumansCampControllerBase(users, camps, authorizationService)
 {
-    private readonly EventGuidePageBuilder _guidePageBuilder = new(guide, camps);
+    private readonly EventGuidePageBuilder _guidePageBuilder = new(guide, settingsService, camps);
 
     [HttpGet("MySubmissions")]
     public async Task<IActionResult> MySubmissions()
@@ -36,7 +37,7 @@ internal sealed class EventsController(
         if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var guideSettings = await guide.GetGuideSettingsAsync();
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var isSubmissionOpen = IsSubmissionOpen(guideSettings);
 
         var tz = eventSettings?.TimeZone;
@@ -78,7 +79,7 @@ internal sealed class EventsController(
         {
             var key = $"BulkErrors_{block.CampSlug}";
             if (TempData[key] is string json)
-                block.BulkUploadErrors = System.Text.Json.JsonSerializer.Deserialize<List<BulkRowError>>(json) ?? [];
+                block.BulkUploadErrors = System.Text.Json.JsonSerializer.Deserialize<List<BulkImportRowError>>(json) ?? [];
         }
 
         var model = new MySubmissionsViewModel
@@ -119,7 +120,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var model = await BuildFormAsync(eventSettings);
         return View("IndividualEventForm", model);
@@ -138,12 +139,12 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
         ValidateSchedule(model.StartDate,
-            model.IsAllDay ? TimeOnly.MinValue : model.StartTime,
+            model.IsAllDay ? LocalTime.Midnight : model.StartTime,
             model.IsAllDay ? Event.AllDayDurationMinutes : model.DurationMinutes, eventSettings);
 
         if (!ModelState.IsValid)
@@ -154,7 +155,7 @@ internal sealed class EventsController(
 
         var tz = eventSettings.TimeZone;
         var (startTime, durationMinutes) = Event.ResolveAllDaySchedule(
-            model.IsAllDay, model.StartTime.ToTimeSpan(), model.DurationMinutes);
+            model.IsAllDay, model.StartTime, model.DurationMinutes);
 
         var guideEvent = new Event
         {
@@ -167,7 +168,7 @@ internal sealed class EventsController(
             Description = model.Description,
             LocationNote = model.LocationNote,
             Host = model.Host,
-            StartAt = ToInstant(model.StartDate.ToDateTime(TimeOnly.FromTimeSpan(startTime)), tz),
+            StartAt = ToInstant(model.StartDate + startTime, tz),
             DurationMinutes = durationMinutes,
             IsRecurring = model.IsRecurring,
             RecurrenceDays = model.IsRecurring ? model.RecurrenceDays : null,
@@ -211,7 +212,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var tz = eventSettings.TimeZone;
         var localStart = ToLocalDateTime(guideEvent.StartAt, tz);
@@ -241,12 +242,12 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, eventSettingsId: editable.Event!.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: editable.Event!.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
         ValidateSchedule(model.StartDate,
-            model.IsAllDay ? TimeOnly.MinValue : model.StartTime,
+            model.IsAllDay ? LocalTime.Midnight : model.StartTime,
             model.IsAllDay ? Event.AllDayDurationMinutes : model.DurationMinutes, eventSettings);
 
         if (!ModelState.IsValid)
@@ -258,11 +259,11 @@ internal sealed class EventsController(
 
         var tz = eventSettings.TimeZone;
         var (startTime, durationMinutes) = Event.ResolveAllDaySchedule(
-            model.IsAllDay, model.StartTime.ToTimeSpan(), model.DurationMinutes);
+            model.IsAllDay, model.StartTime, model.DurationMinutes);
 
         var result = await guide.ResubmitAsync(eventId, new EventEdit(
             model.CategoryId, model.VenueId, model.Title, model.Description,
-            ToInstant(model.StartDate.ToDateTime(TimeOnly.FromTimeSpan(startTime)), tz), durationMinutes,
+            ToInstant(model.StartDate + startTime, tz), durationMinutes,
             model.LocationNote, model.Host, model.IsRecurring, model.RecurrenceDays, PriorityRank: null));
         if (result.ErrorKey is { } errorKey)
         {
@@ -340,10 +341,10 @@ internal sealed class EventsController(
     private bool IsSubmissionOpen(EventGuideSettingsView? settings) =>
         settings?.IsSubmissionOpenAt(clock.GetCurrentInstant()) ?? false;
 
-    private void ValidateSchedule(DateOnly date, TimeOnly time, int durationMinutes, EventSettingsInfo settings)
+    private void ValidateSchedule(LocalDate date, LocalTime time, int durationMinutes, EventSettingsInfo settings)
     {
         if (!ModelState.IsValid || CanDisplaySchedule(
-            LocalDateTime.FromDateTime(date.ToDateTime(time)), durationMinutes, settings.TimeZone)) return;
+            date + time, durationMinutes, settings.TimeZone)) return;
         logger.LogWarning("Event form rejected: schedule is outside the supported calendar range");
         ModelState.AddModelError(nameof(IndividualEventFormViewModel.StartDate),
             localizer["Events_Upload_DateRange"].Value);
@@ -357,14 +358,14 @@ internal sealed class EventsController(
             localizer["Events_RecurrenceDaysInvalid"].Value);
     }
 
-    private static void PopulateProposalForm(EventProposalFormViewModel model, EventInfo guideEvent, DateTime localStart)
+    private static void PopulateProposalForm(EventProposalFormViewModel model, EventInfo guideEvent, LocalDateTime localStart)
     {
         model.Id = guideEvent.Id;
         model.Title = guideEvent.Title;
         model.Description = guideEvent.Description;
         model.CategoryId = guideEvent.CategoryId;
-        model.StartDate = DateOnly.FromDateTime(localStart);
-        model.StartTime = TimeOnly.FromDateTime(localStart);
+        model.StartDate = localStart.Date;
+        model.StartTime = localStart.TimeOfDay;
         model.LocationNote = guideEvent.LocationNote;
         model.Host = guideEvent.Host;
         model.IsRecurring = guideEvent.IsRecurring;
@@ -410,7 +411,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var model = await BuildBarrioFormAsync(slug, camp, eventSettings);
         return View("BarrioEventForm", model);
@@ -430,7 +431,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
@@ -455,7 +456,7 @@ internal sealed class EventsController(
             Description = model.Description,
             LocationNote = model.LocationNote,
             Host = model.Host,
-            StartAt = ToInstant(model.StartDate.ToDateTime(model.StartTime), tz),
+            StartAt = ToInstant(model.StartDate + model.StartTime, tz),
             DurationMinutes = model.DurationMinutes,
             IsRecurring = model.IsRecurring,
             RecurrenceDays = model.IsRecurring ? model.RecurrenceDays : null,
@@ -502,7 +503,7 @@ internal sealed class EventsController(
 
         var guideSettings = await guide.GetGuideSettingsAsync()
             ?? throw new InvalidOperationException("Guide settings not configured.");
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var tz = eventSettings.TimeZone;
         var localStart = ToLocalDateTime(guideEvent.StartAt, tz);
@@ -533,7 +534,7 @@ internal sealed class EventsController(
 
         var guideSettings = await guide.GetGuideSettingsAsync()
             ?? throw new InvalidOperationException("Guide settings not configured.");
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
@@ -551,7 +552,7 @@ internal sealed class EventsController(
         var tz = eventSettings.TimeZone;
         var result = await guide.ResubmitAsync(eventId, new EventEdit(
             model.CategoryId, VenueId: null, model.Title, model.Description,
-            ToInstant(model.StartDate.ToDateTime(model.StartTime), tz), model.DurationMinutes,
+            ToInstant(model.StartDate + model.StartTime, tz), model.DurationMinutes,
             model.LocationNote, model.Host, model.IsRecurring, model.RecurrenceDays, model.PriorityRank));
         if (result.ErrorKey is { } errorKey)
         {
@@ -626,7 +627,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var tz = eventSettings.TimeZone;
 
@@ -681,10 +682,7 @@ internal sealed class EventsController(
         }
         if (result.HasErrors)
         {
-            var viewErrors = result.Errors
-                .Select(e => new BulkRowError { RowNumber = e.RowNumber, Title = e.Title, Errors = e.Errors.ToList() })
-                .ToList();
-            TempData[$"BulkErrors_{slug}"] = System.Text.Json.JsonSerializer.Serialize(viewErrors);
+            TempData[$"BulkErrors_{slug}"] = System.Text.Json.JsonSerializer.Serialize(result.Errors);
             return RedirectToAction(nameof(MySubmissions));
         }
 

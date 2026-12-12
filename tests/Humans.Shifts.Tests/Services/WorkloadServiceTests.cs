@@ -1,3 +1,4 @@
+using Humans.Permissions.Contracts;
 using Humans.Shifts.Domain;
 using Humans.Teams.Domain;
 using AwesomeAssertions;
@@ -27,7 +28,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     {
         var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
 
-        var rows = new ShiftManagementService(repo, AuditLog, new ServiceLocatorBuilder().Build(),
+        var rows = new ShiftManagementService(repo, AuditLog, TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll), new ServiceLocatorBuilder().Build(),
             NewCalendarResolver(), Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
 
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())

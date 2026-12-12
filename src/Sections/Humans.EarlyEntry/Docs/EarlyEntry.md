@@ -64,6 +64,7 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
 | Any authenticated human | Sees their own EE date on ticket-stub surfaces (homepage strip, holdings, my-tickets page). The stub and holdings view components answer for the user they are invoked with; an admin profile view shows the profiled user's. |
 | Gate / Scanner staff | Sees the *scanned attendee's* EE on the gate card (`ScannerController`, `GateService`). |
 | `EarlyEntryPolicies.Roster` (Admin, Board, EarlyEntryAdmin) | Reads the full cross-source roster at `/Shifts/Admin/EarlyEntry`. |
+| `EarlyEntryPolicies.Manage` (Admin, EarlyEntryAdmin) | Downloads the roster spreadsheet. Board membership alone grants no export access. |
 | `EarlyEntryAdmin` | The grantable role this section declares (`EarlyEntryRoles`): grants, edits and revokes early-entry grants on any team with early entry enabled. Also reads the roster, reached from the admin shell's Early Entry group; confers nothing else here. |
 
 ## Invariants

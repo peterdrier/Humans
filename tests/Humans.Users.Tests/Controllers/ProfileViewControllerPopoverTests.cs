@@ -48,7 +48,7 @@ public class ProfileViewControllerPopoverTests
             _teamService,
             _campService,
             _authorizationService,
-            new MedicalConditionsService(_userRepo, _userService, _audit));
+            new MedicalConditionsService(_userRepo, _userService, _audit, TestUsersCaller.Create(new FakeCurrentUserContext())));
 
         var identity = new ClaimsIdentity([
             new Claim(ClaimTypes.NameIdentifier, _viewerId.ToString()),
@@ -90,7 +90,7 @@ public class ProfileViewControllerPopoverTests
             .Returns(BuildActiveUserInfo(_viewerId, "Viewer", "viewer@example.com"));
         _userService.GetUserInfoAsync(targetId, Arg.Any<CancellationToken>())
             .Returns(BuildActiveUserInfo(targetId, "Target", "target@example.com"));
-        _shiftManagement.CanManageOrApproveAnyShiftsAsync(_viewerId, Arg.Any<CancellationToken>()).Returns(false);
+        _shiftManagement.CanManageOrApproveAnyShiftsAsync(Arg.Any<CancellationToken>()).Returns(false);
         if (privileged)
         {
             ((ClaimsIdentity)_controller.User.Identity!).AddClaim(new Claim(ClaimTypes.Role, ShiftsRoles.ShiftsAdmin));
@@ -102,7 +102,7 @@ public class ProfileViewControllerPopoverTests
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ProfileViewModel>().Which;
         model.CanViewSentMessages.Should().Be(!ownProfile && privileged);
-        await _shiftManagement.Received(ownProfile ? 0 : 1).CanManageOrApproveAnyShiftsAsync(_viewerId);
+        await _shiftManagement.Received(ownProfile ? 0 : 1).CanManageOrApproveAnyShiftsAsync();
     }
 
     [HumansFact]

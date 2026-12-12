@@ -78,7 +78,7 @@ internal sealed class EmailsViewModelBuilder(
             }).ToList(),
             RawUserEmails = rawUserEmails,
             LinkedAccounts = linkedAccounts,
-            CanAddEmail = !UserStateEvaluator.IsTombstone(user) && (isAdminContext || canAdd),
+            CanAddEmail = !UserStateTransitions.IsTombstone(user) && (isAdminContext || canAdd),
             MinutesUntilResend = minutesUntilResend,
             TargetUserId = user.Id,
             IsAdminContext = isAdminContext,

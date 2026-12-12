@@ -31,7 +31,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
 
         _service = new CampRoleService(
             repo,
-            _campAccess,
+            _campAccess, CampCaller,
             _userService,
             AuditLog,
             Notifier,
@@ -89,7 +89,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             Name: "Sound Lead", Slug: "sound-lead", Description: "Manages sound system",
             SlotCount: 1, MinimumRequired: 0, SortOrder: 60);
 
-        var result = await _service.CreateDefinitionAsync(input, _actorUserId);
+        var result = await _service.As(Caller, _actorUserId).CreateDefinitionAsync(input);
 
         result.Succeeded.Should().BeTrue();
         var created = await _service.GetDefinitionBySlugAsync(input.Slug);
@@ -116,7 +116,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             Name: "Consent Lead", Slug: "consent-lead-2", Description: null,
             SlotCount: 1, MinimumRequired: 1, SortOrder: 99);
 
-        var result = await _service.CreateDefinitionAsync(input, _actorUserId);
+        var result = await _service.As(Caller, _actorUserId).CreateDefinitionAsync(input);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("already exists");
@@ -131,7 +131,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             Name: "Bad Role", Slug: "bad-role", Description: null,
             SlotCount: 1, MinimumRequired: 2, SortOrder: 99);
 
-        var result = await _service.CreateDefinitionAsync(input, _actorUserId);
+        var result = await _service.As(Caller, _actorUserId).CreateDefinitionAsync(input);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("MinimumRequired");
@@ -145,10 +145,10 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     public async Task DefinitionForms_InvalidSlug_RefuseWithoutWriting(string slug)
     {
         var definition = await SeedDefinitionAsync();
-        var create = await _service.CreateDefinitionAsync(
-            new CampRoleDefinitionInput("Worker", slug, null, 1, 0, 0), _actorUserId);
-        var update = await _service.UpdateDefinitionAsync(definition.Id,
-            new CampRoleDefinitionInput("Worker", slug, null, 1, 0, 0), _actorUserId);
+        var create = await _service.As(Caller, _actorUserId).CreateDefinitionAsync(
+            new CampRoleDefinitionInput("Worker", slug, null, 1, 0, 0));
+        var update = await _service.As(Caller, _actorUserId).UpdateDefinitionAsync(definition.Id,
+            new CampRoleDefinitionInput("Worker", slug, null, 1, 0, 0));
 
         create.Succeeded.Should().BeFalse();
         create.ErrorMessage.Should().NotBeNullOrEmpty();
@@ -179,7 +179,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             Name: "New Name", Slug: "new-name", Description: "Updated description",
             SlotCount: 2, MinimumRequired: 0, SortOrder: 99);
 
-        var result = await _service.UpdateDefinitionAsync(def.Id, input, _actorUserId);
+        var result = await _service.As(Caller, _actorUserId).UpdateDefinitionAsync(def.Id, input);
 
         result.Status.Should().Be(UpdateCampRoleDefinitionStatus.Updated);
         result.SuccessMessage.Should().Be("Updated camp role 'New Name'.");
@@ -207,7 +207,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             SlotCount: def2.SlotCount, MinimumRequired: def2.MinimumRequired,
             SortOrder: def2.SortOrder);
 
-        var result = await _service.UpdateDefinitionAsync(def2.Id, input, _actorUserId);
+        var result = await _service.As(Caller, _actorUserId).UpdateDefinitionAsync(def2.Id, input);
 
         result.Status.Should().Be(UpdateCampRoleDefinitionStatus.Rejected);
         result.ErrorMessage.Should().Contain("already exists");
@@ -221,7 +221,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             Name: "Anything", Slug: "anything", Description: null,
             SlotCount: 1, MinimumRequired: 0, SortOrder: 0);
 
-        var result = await _service.UpdateDefinitionAsync(Guid.NewGuid(), input, _actorUserId);
+        var result = await _service.As(Caller, _actorUserId).UpdateDefinitionAsync(Guid.NewGuid(), input);
 
         result.Status.Should().Be(UpdateCampRoleDefinitionStatus.NotFound);
     }
@@ -231,7 +231,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     {
         var def = await SeedDefinitionAsync("Will Be Deactivated");
 
-        var ok = await _service.DeactivateDefinitionAsync(def.Id, _actorUserId);
+        var ok = await _service.As(Caller, _actorUserId).DeactivateDefinitionAsync(def.Id);
 
         ok.Should().BeTrue();
         var reloaded = await _service.GetDefinitionByIdAsync(def.Id);
@@ -245,7 +245,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task DeactivateDefinition_NotFound_ReturnsFalse()
     {
-        var ok = await _service.DeactivateDefinitionAsync(Guid.NewGuid(), _actorUserId);
+        var ok = await _service.As(Caller, _actorUserId).DeactivateDefinitionAsync(Guid.NewGuid());
         ok.Should().BeFalse();
     }
 
@@ -254,7 +254,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     {
         var def = await SeedDefinitionAsync("Was Deactivated", deactivated: true);
 
-        var ok = await _service.ReactivateDefinitionAsync(def.Id, _actorUserId);
+        var ok = await _service.As(Caller, _actorUserId).ReactivateDefinitionAsync(def.Id);
 
         ok.Should().BeTrue();
         var reloaded = await _service.GetDefinitionByIdAsync(def.Id);
@@ -275,7 +275,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         _campAccess.GetCampMemberStatusAsync(member.Id, Arg.Any<CancellationToken>())
             .Returns(new CampMemberLookup(season.Id, member.UserId, CampMemberStatus.Active));
 
-        var outcome = await _service.AssignAsync(season.Id, def.Id, member.Id, _actorUserId);
+        var outcome = await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id);
 
         outcome.Should().Be(AssignCampRoleOutcome.Assigned);
 
@@ -315,7 +315,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             return ValueTask.FromResult<UserInfo?>(null);
         });
 
-        var outcome = await _service.AssignAsync(season.Id, def.Id, member.Id, _actorUserId, request.Token);
+        var outcome = await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id, request.Token);
 
         outcome.Should().Be(AssignCampRoleOutcome.Assigned);
         request.IsCancellationRequested.Should().BeTrue();
@@ -343,7 +343,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             _userService.GetUserInfoAsync(member.UserId, Arg.Any<CancellationToken>())
                 .Returns(ValueTask.FromException<UserInfo?>(new IOException("Language lookup unavailable")));
 
-        var outcome = await _service.AssignAsync(season.Id, def.Id, member.Id, _actorUserId);
+        var outcome = await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id);
 
         outcome.Should().Be(AssignCampRoleOutcome.Assigned);
         var notice = Notifier.ReceivedCalls().Single().GetArguments();
@@ -367,7 +367,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             .Returns(new ValueTask<UserInfo?>(UserInfo.Create(
                 new User { Id = liveUserId, PreferredLanguage = "es" }, [], [], null)));
 
-        var outcome = await _service.AssignAsync(season.Id, def.Id, member.Id, _actorUserId);
+        var outcome = await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id);
 
         outcome.Should().Be(AssignCampRoleOutcome.Assigned);
         var notice = Notifier.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
@@ -388,7 +388,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         _campAccess.GetCampMemberStatusAsync(member.Id, Arg.Any<CancellationToken>())
             .Returns(new CampMemberLookup(season.Id, member.UserId, CampMemberStatus.Pending));
 
-        var outcome = await _service.AssignAsync(season.Id, def.Id, member.Id, _actorUserId);
+        var outcome = await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id);
 
         outcome.Should().Be(AssignCampRoleOutcome.MemberNotActive);
         (await CampsDb.CampRoleAssignments.CountAsync()).Should().Be(0);
@@ -405,7 +405,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         _campAccess.GetCampMemberStatusAsync(member.Id, Arg.Any<CancellationToken>())
             .Returns(new CampMemberLookup(otherSeason.Id, member.UserId, CampMemberStatus.Active));
 
-        var outcome = await _service.AssignAsync(season.Id, def.Id, member.Id, _actorUserId);
+        var outcome = await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id);
 
         outcome.Should().Be(AssignCampRoleOutcome.MemberSeasonMismatch);
     }
@@ -427,10 +427,10 @@ public sealed class CampRoleServiceTests : CampsTestHarness
                 return null;
             });
 
-        (await _service.AssignAsync(season.Id, def.Id, member1.Id, _actorUserId))
+        (await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member1.Id))
             .Should().Be(AssignCampRoleOutcome.Assigned);
 
-        (await _service.AssignAsync(season.Id, def.Id, member2.Id, _actorUserId))
+        (await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member2.Id))
             .Should().Be(AssignCampRoleOutcome.SlotCapReached);
     }
 
@@ -444,9 +444,9 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         _campAccess.GetCampMemberStatusAsync(member.Id, Arg.Any<CancellationToken>())
             .Returns(new CampMemberLookup(season.Id, member.UserId, CampMemberStatus.Active));
 
-        (await _service.AssignAsync(season.Id, def.Id, member.Id, _actorUserId))
+        (await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id))
             .Should().Be(AssignCampRoleOutcome.Assigned);
-        (await _service.AssignAsync(season.Id, def.Id, member.Id, _actorUserId))
+        (await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id))
             .Should().Be(AssignCampRoleOutcome.AlreadyHoldsRole);
     }
 
@@ -460,7 +460,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         _campAccess.GetCampMemberStatusAsync(member.Id, Arg.Any<CancellationToken>())
             .Returns(new CampMemberLookup(season.Id, member.UserId, CampMemberStatus.Active));
 
-        var outcome = await _service.AssignAsync(season.Id, def.Id, member.Id, _actorUserId);
+        var outcome = await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id);
 
         outcome.Should().Be(AssignCampRoleOutcome.RoleDeactivated);
     }
@@ -474,10 +474,10 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         _campAccess.GetCampMemberStatusAsync(member.Id, Arg.Any<CancellationToken>())
             .Returns(new CampMemberLookup(season.Id, member.UserId, CampMemberStatus.Active));
 
-        await _service.AssignAsync(season.Id, def.Id, member.Id, _actorUserId);
+        await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id);
         var assignment = await CampsDb.CampRoleAssignments.FirstAsync();
 
-        var ok = await _service.UnassignAsync(assignment.Id, _actorUserId);
+        var ok = await _service.As(Caller, _actorUserId).UnassignAsync(assignment.Id);
 
         ok.Should().BeTrue();
         (await CampsDb.CampRoleAssignments.CountAsync()).Should().Be(0);
@@ -490,7 +490,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task Unassign_NotFound_ReturnsFalse()
     {
-        var ok = await _service.UnassignAsync(Guid.NewGuid(), _actorUserId);
+        var ok = await _service.As(Caller, _actorUserId).UnassignAsync(Guid.NewGuid());
         ok.Should().BeFalse();
     }
 
@@ -928,7 +928,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             SlotCount: def.SlotCount, MinimumRequired: def.MinimumRequired,
             SortOrder: def.SortOrder);
 
-        var result = await _service.UpdateDefinitionAsync(def.Id, input, _actorUserId);
+        var result = await _service.As(Caller, _actorUserId).UpdateDefinitionAsync(def.Id, input);
 
         result.Status.Should().Be(UpdateCampRoleDefinitionStatus.Rejected);
         result.ErrorMessage.Should().Contain("system role");
@@ -958,7 +958,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             SlotCount: 5, MinimumRequired: def.MinimumRequired,
             SortOrder: def.SortOrder);
 
-        var result = await _service.UpdateDefinitionAsync(def.Id, input, _actorUserId);
+        var result = await _service.As(Caller, _actorUserId).UpdateDefinitionAsync(def.Id, input);
 
         result.Status.Should().Be(UpdateCampRoleDefinitionStatus.Updated);
         var reloaded = await _service.GetDefinitionByIdAsync(def.Id);
@@ -983,7 +983,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         CampsDb.CampRoleDefinitions.Add(def);
         await SaveAllAsync();
 
-        var act = async () => await _service.DeactivateDefinitionAsync(def.Id, _actorUserId);
+        var act = async () => await _service.As(Caller, _actorUserId).DeactivateDefinitionAsync(def.Id);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*system role*");
     }
@@ -991,7 +991,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task SeedSystemRoles_Empty_CreatesBothDefinitions()
     {
-        var definitionsCreated = await _service.SeedSystemRolesAsync(_actorUserId);
+        var definitionsCreated = await _service.As(Caller, _actorUserId).SeedSystemRolesAsync();
 
         definitionsCreated.Should().Be(2);
 
@@ -1006,10 +1006,10 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     [HumansFact]
     public async Task SeedSystemRoles_SecondRun_ChangesNothing()
     {
-        var first = await _service.SeedSystemRolesAsync(_actorUserId);
+        var first = await _service.As(Caller, _actorUserId).SeedSystemRolesAsync();
         first.Should().Be(2);
 
-        var second = await _service.SeedSystemRolesAsync(_actorUserId);
+        var second = await _service.As(Caller, _actorUserId).SeedSystemRolesAsync();
         second.Should().Be(0);
 
         (await CampsDb.CampRoleDefinitions.CountAsync(d => d.SpecialRole != CampSpecialRole.None))

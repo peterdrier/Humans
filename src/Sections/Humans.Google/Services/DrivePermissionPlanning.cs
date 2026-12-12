@@ -39,8 +39,9 @@ internal static class DrivePermissionPlanning
             var inheritedLevels = perm.InheritedRoles.Select(DrivePermissionRoleMapper.Parse).ToArray();
             if (inheritedLevels.Length > 0 && inheritedLevels.All(level => level.HasValue))
                 inheritedLevelByEmail[email] = inheritedLevels.Max()!.Value;
-            if (IsDirectManagedPermission(perm) && perm.Id is not null &&
-                (!perm.HasInheritedComponent || inheritedLevelByEmail.ContainsKey(email)))
+            // Mixed permissions retain their inherited floor while their direct elevation can change.
+            if (perm.HasDirectComponent && !string.Equals(perm.Role, "owner", StringComparison.OrdinalIgnoreCase)
+                && perm.Id is not null && (!perm.HasInheritedComponent || inheritedLevelByEmail.ContainsKey(email)))
             {
                 directEmails.Add(email);
                 idByEmail[email] = perm.Id;
@@ -74,7 +75,7 @@ internal static class DrivePermissionPlanning
 
             members.Add(new MemberSyncStatus(
                 member.Email, member.DisplayName, state, [],
-                currentRole, expectedRole, member.UserId, member.ProfilePictureUrl));
+                currentRole, expectedRole, member.UserId));
         }
 
         var extraEmails = directEmails.Where(email => !byEmail.ContainsKey(email)).ToList();
@@ -94,19 +95,8 @@ internal static class DrivePermissionPlanning
             byEmail.ToDictionary(kv => kv.Key, kv => kv.Value.IdentityEmail, GmailAliasEmailComparer.Instance));
     }
 
-    private static bool IsDirectManagedPermission(DrivePermission perm)
-    {
-        if (!DrivePermissionRoleMapper.IsAnyUserPermission(perm))
-            return false;
-        if (string.Equals(perm.Role, "owner", StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        // Mixed permissions cannot be deleted, but their direct elevation can drop to the inherited floor.
-        return perm.HasDirectComponent;
-    }
-
     internal sealed record DriveExpectedMember(
-        Guid UserId, string Email, string DisplayName, string? ProfilePictureUrl, DrivePermissionLevel Level, string IdentityEmail,
+        Guid UserId, string Email, string DisplayName, DrivePermissionLevel Level, string IdentityEmail,
         bool Refused);
 
     internal sealed record DrivePlan(

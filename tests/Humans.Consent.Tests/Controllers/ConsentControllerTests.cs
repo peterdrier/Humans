@@ -241,7 +241,7 @@ public sealed class ConsentControllerTests
                 Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"History{i:D2}"), "v1", stamp)).ToList()));
 
         var result = Assert.IsType<ViewResult>(await BuildSut(userId).Index());
-        var html = await RenderIndexAsync(Assert.IsType<ConsentIndexViewModel>(result.Model));
+        var html = await RenderIndexAsync(Assert.IsType<ConsentDashboard>(result.Model));
 
         Assert.True(html.IndexOf("A-pending-team", StringComparison.Ordinal) < html.IndexOf("B-pending-team", StringComparison.Ordinal));
         Assert.True(html.IndexOf("B-pending-team", StringComparison.Ordinal) < html.IndexOf("Z-complete-team", StringComparison.Ordinal));
@@ -254,7 +254,7 @@ public sealed class ConsentControllerTests
         Assert.DoesNotContain("History10", html, StringComparison.Ordinal);
     }
 
-    private static async Task<string> RenderIndexAsync(ConsentIndexViewModel model)
+    private static async Task<string> RenderIndexAsync(ConsentDashboard model)
     {
         using var culture = new CultureScope("en");
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions

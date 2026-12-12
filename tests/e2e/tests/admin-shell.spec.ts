@@ -39,11 +39,12 @@ const sidebarMatrix: SidebarExpectation[] = [
       { label: 'Budget', items: ['Overview'] },
       { label: 'Cantina', items: ['Roster'] },
       { label: 'Consent', items: ['Review queue', 'Legal documents'] },
+      { label: 'Cron', items: ['Cron'] },
       {
         label: 'Debug',
         items: [
           'Logs', 'HTTP errors', 'Database', 'DB stats', 'Cache stats', 'Client stats', 'Timings', 'Sections',
-          'Configuration', 'Maintenance', 'All users', 'Data migrations', 'Hangfire', 'Health',
+          'Configuration', 'All users', 'Data migrations', 'Health',
           'Color palette', 'Components', 'Date formats', 'Translations',
         ],
       },
@@ -52,16 +53,18 @@ const sidebarMatrix: SidebarExpectation[] = [
       {
         label: 'Finance',
         items: [
-          'Overview', 'Cash flow', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon', 'Account map',
-          'Unmatched docs',
+          'Overview', 'Cash flow', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon', 'Supplier recon',
+          'Stripe recon', 'Account map', 'Unmatched docs',
         ],
       },
       { label: 'Gate', items: ['Terminal', 'Arrivals'] },
       { label: 'Google', items: ['Resource sync'] },
-      { label: 'Governance', items: ['Voting', 'Applications', 'Assembly Votes', 'General Assemblies'] },
+      { label: 'Governance', items: ['Voting', 'Applications', 'General Assemblies'] },
       { label: 'Hi.Events', items: ['Hi.Events'] },
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
       { label: 'Issues', items: ['Issues'] },
+      { label: 'LLMs', items: ['LLMs'] },
+      { label: 'Permissions', items: ['Permissions'] },
       { label: 'Pleo', items: ['Summary', 'Entries', 'Categories'] },
       { label: 'pretix', items: ['pretix'] },
       { label: 'Rideshare', items: ['Settings & stats', 'Day roster'] },
@@ -131,8 +134,8 @@ const sidebarMatrix: SidebarExpectation[] = [
       {
         label: 'Finance',
         items: [
-          'Overview', 'Cash flow', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon', 'Account map',
-          'Unmatched docs',
+          'Overview', 'Cash flow', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon', 'Supplier recon',
+          'Stripe recon', 'Account map', 'Unmatched docs',
         ],
       },
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },

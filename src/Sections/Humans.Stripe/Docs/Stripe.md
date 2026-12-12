@@ -18,8 +18,8 @@ see reserve holds). Spec: [`features/stripe-mirror.md`](features/stripe-mirror.m
   Stripe accounts those ticketing platforms charge into (ledger, fees, key check) for Tickets' reconciliation.
 - **Good looks like:** a thin, honest translator. Each call answers, returns `null` for a case
   it checked, or throws — never a silent failure, never a decision about what a payment means.
-- **Deliberate choices:** two Stripe accounts on least-privilege restricted keys; no retries (except one
-  paced retry of a mirror read on a 429), no cache; the webhook registrar exists only for PR previews.
+- **Deliberate choices:** two Stripe accounts on least-privilege restricted keys; no retries (except up to
+  three paced retries of a mirror read on a 429), no cache; the webhook registrar exists only for PR previews.
 - **Out of scope:** issuing payouts and chargebacks (dashboard-manual; the mirror only reads
   them), invoicing (Store/Holded), payment bookkeeping (Store) and booking the mirror into
   Holded (a later step, after Peter has reviewed the mirror). Refunds are issued on the dashboard too; this
@@ -105,7 +105,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 - Blank Ticket, Store, webhook-registrar and mirror API keys use the existing unconfigured paths; direct mirror fetches refuse with `InvalidOperationException`. Malformed admin keys fail when an operation constructs the Stripe.net client, not during service resolution. A missing optional checkout-probe key adds a failure finding while preserving valid reporting probes. Webhook signing secrets retain their separate validation.
 
 - No Stripe.NET SDK type appears on `Contracts/`; consumers see only `StripePaymentDetails`,
-  `StoreCheckoutWebhookEvent`, `StoreCheckoutSessionData`, `StripeAccountBalance` and the account-read records
+  `StoreCheckoutWebhookEvent`, `StoreCheckoutSessionData`, `StoreRefundData`, `StoreChargeData`, `StripeAccountBalance`, `StripeAccountActivity`, `StripeMonthActivity`, `StripePayoutInfo` and the account-read records
   (`StripeAccountLedger`, `StripeLedgerLine`, `StripeLedgerPayment`, `StripeLedgerPayout`, `StripeAccountCheck`) — verified by
   `StripeConnectorArchitectureTests.IStripeService_PublicSurface_HasNoSdkTypes`,
   which walks nested generics and arrays.
@@ -143,8 +143,6 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   the buckets do not sum to the balance transaction's total fee (an unrecognised fee type), the
   read logs a Warning and still returns the known buckets.
 
-- Store-session diagnostics mask valid human-formatted IBANs in provider-controlled fields, including whitespace or hyphens within country codes and check digits.
-
 - **Mirror:** a sweep fetches an account's transactions (sources expanded), payouts, each
   automatic payout's transaction list and the balance before writing anything, then replaces
   that account's rows in one save: rows the sweep did not return are deleted, other accounts
@@ -153,8 +151,10 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   accounts or replacing caller cancellation; the sync gate is still released. The shared transaction, payout
   and automatic-payout breakdown pager requires an explicit boolean `has_more` in the raw response; the SDK's
   default `false` cannot complete a sweep when the field is missing. Only an explicit `false` completes a list. Every list item requires a nonblank ID, unique within its page walk; a repeat within or across pages fails the fetch before mirror replacement. IDs may still recur in separate transaction and payout-breakdown walks. Full transaction records additionally require type, status, currency, reporting category, integer amount/fee/net and creation/availability timestamps; full payout records require currency, status, integer amount and creation/arrival timestamps, plus an explicit automatic flag. Missing fields fail the fetch rather than accepting SDK defaults. Payout-breakdown reads consume and validate IDs only; optional metadata remains optional.
-  The pager also fails closed on `has_more` on an empty page or a 500-page cap. A 429 on a mirror read waits for `Retry-After` (2 s
-  without one, 60 s at most) and retries once; a second 429 fails the account. One sweep at a time: an in-process gate shared by
+  The pager also fails closed on `has_more` on an empty page or a 500-page cap. A 429 on a mirror read waits for `Retry-After` (without one 2 s,
+  then 4 s, then 8 s; 60 s at most) and retries, up to three times; a fourth 429 fails the account, and Cron does not
+  retry a failed run, so the mirror stays stale until the next nightly sweep or Sync now. Cancellation during a wait
+  stops the fetch. One sweep at a time: an in-process gate shared by
   the job and Sync now.
 - Account startup saves are covered by account failure handling, so one failed `Running` save does not stop
   healthy accounts. Preparation shutdown restores `Idle` with the previous summary and diagnostic. Reads and
@@ -180,6 +180,10 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 - Account totals are EUR only; non-EUR rows are mirrored and flagged, never summed in.
 - Mirror screens live under `/Stripe`: Accounts compares available + pending EUR with the sum of mirrored EUR net, highlighting a nonzero difference, and shows charges, fees, refunds, paid-out totals, risk reserve held today/peak and the latest payout-minimum hold. Transactions accepts account/type/payout filters and case-insensitive substring search across transaction, source, PaymentIntent and payout IDs, description, buyer name/email and metadata. The controller orders newest first with ordinal ID ties, displays at most 1,000 rows and retains the complete match count. Transaction detail shows the metadata and stored raw row. Payouts lists linked transaction counts/net and flags a paid automatic payout whose linked net differs; manual payouts have no linked breakdown. Reserves plots risk-reserve history for accounts with reserve rows. These screens use the read/sync policies above; no operator bulk export is provided.
 - Display order is the controller's.
+- Store payment reads use the Store key: `GetStoreChargeAsync` returns a payment intent's latest
+  charge (gross EUR and `created`), which Store matches to Holded's Stripe gateway feed line by
+  amount and that second; `ListStoreRefundsAsync` reads its refunds back. Both return null when
+  the key, permission or charge is missing.
 
 ## Negative Access Rules
 
@@ -190,8 +194,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   recording, transitioning and reconciling a payment is Store's.
 - The webhook registrar **cannot** run outside a `*.n.burn.camp` host, and **cannot** run
   at all without `STRIPE_STORE_WEBHOOK_REGISTRAR_KEY` (never set in QA or production).
-- `GetStoreChargeAsync` reads a Store payment intent's latest charge (gross EUR and `created`) with the Store key; Store matches it to Holded's Stripe gateway feed line by amount and that second. Null when the key, permission or charge is missing.
-- Refunds, payouts and chargebacks **cannot** be issued from the app; `ListStoreRefundsAsync` only reads
+- Refunds, payouts and chargebacks **cannot** be issued from the app
   ([`memory/architecture/stripe-money-out.md`](../../../../memory/architecture/stripe-money-out.md)).
 
 ## Triggers
@@ -200,7 +203,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   every configured account. No key: logs and skips. A failed account fails the job run.
 - At boot, the smoke probe lists one PaymentIntent (Tickets key) and one Checkout Session
   (Store key), logging a warning per unconfigured or under-scoped key. It never blocks or
-  fails startup. Expected Stripe/API boot failures log Warning with their reason and no exception stack; unexpected faults log Error with the original exception. Webhook cleanup treats only 404 as an already-deleted endpoint; other Stripe deletion failures remain visible at Warning. GitHub cleanup-read failures follow the same expected/unexpected distinction. Cleanup continuation, timeout handling and startup behavior are unchanged.
+  fails startup. Webhook cleanup treats only 404 as an already-deleted endpoint.
 - At boot in an ephemeral environment, the registrar lists the account's webhook endpoints
   once and, from that one listing, deletes any `{N}.n.burn.camp` endpoint whose PR `{N}` is no
   longer open and then any endpoint already pointing at this host's URL — then creates a fresh
@@ -214,13 +217,15 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 
 ## Cross-Section Dependencies
 
-- Outbound, contracts leaves only: Finance.Contracts (`FinancePolicies`) and Users.Contracts
-  (`IUserService`, through `HumansControllerBase`). Neither reaches back to Stripe, so
-  `Humans.Store`, `Humans.Tickets`, `Humans.Pretix` and `Humans.HiEvents → Humans.Stripe` stay acyclic.
-- Inbound: **Finance** injects `IStripeMirrorService` for the Stripe rows of /Finance's Cash on hand. **Store** injects `IStripeService` for checkout creation, webhook parsing,
-  reconciliation and refund read-back with dashboard links (`Service`, `StoreStripeWebhookController`). **Tickets** injects it for
-  fee enrichment on `TicketOrder` (`TicketSyncService`). **Pretix** and **HiEvents** inject it for their
-  account reads (`PretixPlatform`, `HiEventsPlatform`).
+- Outbound: Base and Finance.Contracts (`FinancePolicies`) only. `IUserService` comes from Base
+  (`HumansControllerBase`, and the GDPR export's user lookup). Neither reaches back to Stripe, so
+  `Humans.Store`, `Humans.Tickets`, `Humans.Pretix`, `Humans.HiEvents`, `Humans.BoxOffice` and
+  `Humans.Finance → Humans.Stripe` stay acyclic.
+- Inbound: **Finance** injects `IStripeMirrorService` for the Stripe rows of /Finance's Cash on hand and for `/Finance/StripeRecon`. **Store** injects `IStripeService` for checkout creation, webhook parsing,
+  reconciliation and refund read-back with dashboard links (`Service`, `StoreStripeWebhookController`), and for the
+  charge and refund reads that book an invoice (`InvoiceService`). **Tickets** injects it for
+  fee enrichment on `TicketOrder` (`TicketSyncService`). **Pretix**, **HiEvents** and **BoxOffice** inject it for their
+  account reads (`PretixPlatform`, `HiEventsPlatform`, `BoxOfficePlatform`).
 
 ## Architecture
 
@@ -232,8 +237,8 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 
 | Public interface | Methods | Notes |
 |---|---:|---|
-| `IStripeService` | 10 + 3 flags | The live connector. |
-| `IStripeMirrorService` | 1 | Mirror reads: each account's EUR balance as last swept. Never calls Stripe. |
+| `IStripeService` | 11 + 3 flags | The live connector. |
+| `IStripeMirrorService` | 2 | Mirror reads: each account's EUR balance as last swept (`GetEurBalancesAsync`), and its EUR ledger by UTC creation month (the Accounts page's buckets: charges, fees, refunds, risk reserve, payouts, other; `Net` is their sum) with its EUR payouts and reserve held today (`GetAccountActivityAsync`). Never calls Stripe. |
 | `I<Section>Write` | — | The connector's one write is a call to Stripe, not to a table. |
 
 - Services never import `Microsoft.EntityFrameworkCore`; `Data/Repository.cs` (`IStripeMirrorRepository`) is the only reader and writer of the mirror tables, and only `StripeMirrorService` calls it.

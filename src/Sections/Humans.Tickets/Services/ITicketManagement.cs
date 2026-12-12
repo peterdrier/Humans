@@ -1,13 +1,18 @@
 using Humans.Gdpr.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Services.Dtos;
-using NodaTime;
 
 namespace Humans.Tickets.Services;
 
 /// <summary>Tickets-internal; other sections depend on <see cref="ITicketService"/>.</summary>
 internal interface ITicketManagement : ITicketService
 {
+    /// <summary>The Ticket Tailor mirror alone, current by the sync state; the slice the caching decorator keeps.</summary>
+    Task<IReadOnlyList<TicketOrderInfo>> GetVendorTicketOrdersAsync(CancellationToken ct = default);
+
+    /// <summary>Checkout orders that took or are taking money, read live: checkout writes never pass the decorator.</summary>
+    Task<CheckoutTicketOrders> GetCheckoutTicketOrdersAsync(CancellationToken ct = default);
+
     Task<TicketDashboardStats> GetDashboardStatsAsync(CancellationToken ct = default);
 
     Task<BreakEvenResult> CalculateBreakEvenAsync(
@@ -39,39 +44,18 @@ internal interface ITicketManagement : ITicketService
         int page, int pageSize, CancellationToken ct = default);
 
     /// <summary>Unordered; the export controller orders them.</summary>
-    Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(Guid actorUserId, CancellationToken ct = default);
+    Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(CancellationToken ct = default);
 
     /// <summary>Unordered; the export controller orders them.</summary>
-    Task<List<OrderExportRow>> GetOrderExportDataAsync(Guid actorUserId, CancellationToken ct = default);
+    Task<List<OrderExportRow>> GetOrderExportDataAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Unordered and dated in the org time zone; the export controller orders by purchase time.
-    /// Audits the actor: this is a bulk export of buyer identity leaving the system.
+    /// Admin only, and audits the caller: this is a bulk export of buyer identity leaving the system.
     /// </summary>
-    Task<List<DonationExportRow>> GetDonationExportDataAsync(Guid actorUserId, CancellationToken ct = default);
+    Task<List<DonationExportRow>> GetDonationExportDataAsync(CancellationToken ct = default);
 
     Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct);
 
     Task EraseForUserAsync(Guid userId, CancellationToken ct);
 }
-
-internal sealed record UserTicketExportData(
-    IReadOnlyList<UserTicketOrderExportRow> Orders,
-    IReadOnlyList<UserTicketAttendeeExportRow> Attendees);
-
-internal sealed record UserTicketOrderExportRow(
-    string? BuyerName,
-    string? BuyerEmail,
-    decimal TotalAmount,
-    string Currency,
-    string PaymentStatus,
-    string? DiscountCode,
-    Instant PurchasedAt);
-
-internal sealed record UserTicketAttendeeExportRow(
-    string? AttendeeName,
-    string? AttendeeEmail,
-    string? TicketTypeName,
-    decimal Price,
-    string Status);
-

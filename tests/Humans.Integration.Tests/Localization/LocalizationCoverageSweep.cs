@@ -49,11 +49,14 @@ public sealed class LocalizationCoverageSweep(
         var adminClient = CreateClient(factory);
         await factory.SignInAsFullyOnboardedAsync(adminClient, DevPersona.Admin);
 
+        // After sign-in, so the personas' own data is in it.
+        var allowList = await SweepAllowList.LoadAsync(connectionString, CancellationToken.None);
+
         var results = new List<RouteScanResult>(catalog.Crawlable.Count);
         foreach (var route in catalog.Crawlable)
         {
             var client = route.Audience == Audience.Public ? publicClient : adminClient;
-            results.Add(await ScanRouteAsync(client, route));
+            results.Add(await ScanRouteAsync(client, route, allowList));
         }
 
         var report = SweepReport.Build(results, catalog.SkippedParamRoutes);
@@ -75,7 +78,8 @@ public sealed class LocalizationCoverageSweep(
         return location.IsAbsoluteUri ? location.PathAndQuery : location.OriginalString;
     }
 
-    private static async Task<RouteScanResult> ScanRouteAsync(HttpClient client, RouteCandidate route)
+    private static async Task<RouteScanResult> ScanRouteAsync(
+        HttpClient client, RouteCandidate route, SweepAllowList allowList)
     {
         HttpResponseMessage response;
         try
@@ -96,10 +100,12 @@ public sealed class LocalizationCoverageSweep(
             return RouteScanResult.NonHtml(route, status, contentType);
 
         var html = await response.Content.ReadAsStringAsync();
-        var runs = RenderedTextScanner.ExtractTextRuns(html);
+        var isPublic = route.Audience == Audience.Public;
+        var runs = RenderedTextScanner.ExtractTextRuns(
+            html, isPublic ? SweepAllowList.SkippedElementsFor(route.Url) : null);
 
-        var findings = route.Audience == Audience.Public
-            ? runs.Where(r => !RenderedTextScanner.HasMarker(r)).Distinct(StringComparer.Ordinal).ToList()
+        var findings = isPublic
+            ? runs.Where(r => !RenderedTextScanner.HasMarker(r) && !allowList.Allows(r)).Distinct(StringComparer.Ordinal).ToList()
             : runs.Where(RenderedTextScanner.HasMarker).Distinct(StringComparer.Ordinal).ToList();
 
         return RouteScanResult.Scanned(route, status, findings);

@@ -2,7 +2,6 @@ using System.Security.Claims;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
-using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Audit.Contracts;
 using Humans.Calendar.Contracts;
@@ -46,6 +45,7 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionAdminNav,
     ISectionChrome,
+    ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
     ISectionMemberDashboard,
@@ -120,6 +120,7 @@ public sealed class Section :
             [ApplicationStatus.Submitted] = "bg-primary",
             [ApplicationStatus.Approved] = "bg-success",
             [ApplicationStatus.Rejected] = "bg-danger",
+            [ApplicationStatus.Withdrawn] = "bg-secondary",
 
             [VoteChoice.Yay] = "bg-success",
             [VoteChoice.Maybe] = "bg-warning text-dark",
@@ -183,10 +184,7 @@ public sealed class Section :
             AdminLink<GovernanceBoardVotingController>("Voting", nameof(GovernanceBoardVotingController.BoardVoting), "fa-solid fa-check-to-slot", PolicyNames.BoardOrAdmin,
                  pillCount: PillCounts.VotingQueueAsync),
             AdminLink<GovernanceApplicationsController>("Applications", nameof(GovernanceApplicationsController.Admin), "fa-solid fa-file-signature", PolicyNames.BoardOrAdmin),
-            AdminLink<GovernanceVotesAdminController>("Assembly Votes", nameof(GovernanceVotesAdminController.Index), "fa-solid fa-landmark-flag", PolicyNames.BoardOrAdmin),
-            AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin),
-            // Temporary: term-expiry repair for rows approved under the pre-September-2026 rule.
-            AdminLink<GovernanceApplicationsController>("Term expiry (temp)", nameof(GovernanceApplicationsController.AdminTermExpiry), "fa-solid fa-calendar-check", PolicyNames.AdminOnly)
+            AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin)
         ])
     ];
 
@@ -196,6 +194,7 @@ public sealed class Section :
             new(ChromeSlots.WidgetGallery, typeof(GovernanceGalleryViewComponent)),
         ];
 
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [GovernanceBodyLinksHandover.FromTeams];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 
@@ -235,9 +234,9 @@ public sealed class Section :
     ];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId)
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
         {
             return [];
         }
@@ -249,7 +248,8 @@ public sealed class Section :
     /// <summary>
     /// One entry per open vote the member may cast in, until they have a ballot on
     /// record. Non-roster members get nothing here: they can see the vote, but there is
-    /// nothing for them to do.
+    /// nothing for them to do. Assembly items are left out: the home page's assembly card
+    /// carries them, with its "Vote now" button into the voting flow.
     /// </summary>
     private static async ValueTask<IEnumerable<ThingsToDoEntry>> VoteEntriesAsync(
         IServiceProvider services, Guid userId, IStringLocalizer<SharedResource> localizer, CancellationToken ct)
@@ -258,7 +258,7 @@ public sealed class Section :
             .GetVotesForMemberAsync(userId, ct);
 
         return votes
-            .Where(v => v.Status == AssemblyVoteStatus.Open && v.IsOnRoster && !v.HasBallot)
+            .Where(v => v.Status == AssemblyVoteStatus.Open && v.IsOnRoster && !v.HasBallot && v.GeneralAssemblyId is null)
             .OrderByDescending(v => v.ClosesAt)
             .Select(v => new ThingsToDoEntry(
                 $"assembly-vote-{v.Id}",

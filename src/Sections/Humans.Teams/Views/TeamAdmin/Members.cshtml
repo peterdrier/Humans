@@ -131,7 +131,7 @@
             var pendingTable = TableModel.For(Model.PendingRequests)
                 .Template(SharedLocalizer["AdminApp_Applicant"].Value, pendingApplicantCell)
                 .Template(Localizer["Teams_TeamAdmin_Message"].Value, pendingMessageCell)
-                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTimeUtc().ToDateTime())
+                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTime())
                 .Template(Localizer["Teams_MyTeams_Actions"].Value, pendingActionsCell, c => c.NoSort())
                 .Build();
         }

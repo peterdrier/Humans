@@ -49,6 +49,11 @@ public sealed class GoogleCredentiallessProductionTests
         services.AddSingleton(outbox);
         services.AddSingleton(audit);
         services.AddSingleton(scheduler);
+        services.AddSingleton(Substitute.For<Humans.Base.Authorization.ICurrentUserContext>());
+        services.AddSingleton(Substitute.For<Humans.Users.Contracts.IUserService>());
+        services.AddSingleton(Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
+        services.AddSingleton(Substitute.For<Humans.Permissions.Contracts.IPermissionService>());
+        services.AddSingleton(Substitute.For<Humans.Teams.Contracts.ITeamService>());
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var scope = provider.CreateScope();
         var drive = scope.ServiceProvider.GetRequiredService<IGoogleDriveSync>();

@@ -12,7 +12,6 @@ namespace Humans.Tickets.Tests.Contracts;
 public class TicketStubInfoTests
 {
     private static UserTicketHoldingRow Row() => new(
-        AttendeeId: Guid.NewGuid(),
         AttendeeName: "Ada Lovelace",
         AttendeeEmail: "ada@example.com",
         Status: TicketAttendeeStatus.Valid);

@@ -24,16 +24,17 @@ internal sealed class EarlyEntryRosterController(
         return View(await BuildPageAsync(from, to));
     }
 
+    [Authorize(Policy = EarlyEntryPolicies.Manage)]
     [HttpGet("Xlsx")]
     public async Task<IActionResult> Xlsx(LocalDate? from, LocalDate? to)
     {
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
 
-        if (await GetCurrentUserInfoAsync() is not { } actor)
+        if (await GetCurrentUserInfoAsync() is null)
             return Unauthorized();
 
-        var export = await xlsxBuilder.BuildAsync(await BuildPageAsync(from, to), actor.Id);
+        var export = await xlsxBuilder.BuildAsync(await BuildPageAsync(from, to));
         return File(export.Content, export.ContentType, export.FileName);
     }
 

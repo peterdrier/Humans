@@ -35,18 +35,17 @@
   <data name="Roles_Added" xml:space="preserve"><value>{0} toegevoegd.</value></data>
   <data name="Roles_Assigned" xml:space="preserve"><value>Persoon toegevoegd aan {0}.</value></data>
   <data name="Roles_Board_Critical" xml:space="preserve"><value>Kritiek</value></data>
-  <data name="Roles_Board_Empty" xml:space="preserve"><value>Op dit moment zijn alle rollen gevuld.</value></data>
   <data name="Roles_Board_OpenSlots" xml:space="preserve"><value>Open plekken</value></data>
-  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Alle rollen die nog mensen zoeken, de meest nodige eerst.</value></data>
-  <data name="Roles_Board_Title" xml:space="preserve"><value>Open rollen</value></data>
-  <data name="Roles_Card_Board" xml:space="preserve"><value>Alle open rollen</value></data>
+  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Alle rollen en wie ze vervult, de meest nodige eerst.</value></data>
+  <data name="Roles_Board_Title" xml:space="preserve"><value>Rollen</value></data>
+  <data name="Roles_Card_Board" xml:space="preserve"><value>Alle rollen</value></data>
   <data name="Roles_Card_Manage" xml:space="preserve"><value>Rollen beheren</value></data>
   <data name="Roles_Card_Title" xml:space="preserve"><value>Rollen</value></data>
   <data name="Roles_Col_Filled" xml:space="preserve"><value>Gevuld</value></data>
+  <data name="Roles_Col_HeldBy" xml:space="preserve"><value>Vervuld door</value></data>
   <data name="Roles_Col_OpenPriority" xml:space="preserve"><value>Meest nodig</value></data>
   <data name="Roles_Col_Owner" xml:space="preserve"><value>Team</value></data>
   <data name="Roles_Col_Period" xml:space="preserve"><value>Periode</value></data>
-  <data name="Roles_Col_Priority" xml:space="preserve"><value>Prioriteit</value></data>
   <data name="Roles_Col_Public" xml:space="preserve"><value>Openbaar</value></data>
   <data name="Roles_Col_Role" xml:space="preserve"><value>Rol</value></data>
   <data name="Roles_Deleted" xml:space="preserve"><value>{0} verwijderd.</value></data>
