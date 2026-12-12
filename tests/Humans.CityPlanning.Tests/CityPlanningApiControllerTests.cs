@@ -207,8 +207,12 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     {
         var eventId = EventIdOf(2025);
         var editableCampId = Guid.NewGuid();
-        var editable = new ContainerDto(Guid.NewGuid(), editableCampId, "Mine", null, []);
-        var other = new ContainerDto(Guid.NewGuid(), Guid.NewGuid(), "Theirs", null, []);
+        var editable = new ContainerDto(Guid.NewGuid(), editableCampId, "Mine", null,
+            [new(Guid.NewGuid(), "/cover.jpg", null)])
+        { RegistrationNumber = "BB73" };
+        var other = new ContainerDto(Guid.NewGuid(), Guid.NewGuid(), "Theirs", null,
+            [new(Guid.NewGuid(), "/other.jpg", null)])
+        { RegistrationNumber = "BB74" };
         _containers.GetAllAsync(Arg.Any<CancellationToken>()).Returns([editable, other]);
         _containers.GetPlacementsForEventAsync(eventId, Arg.Any<CancellationToken>()).Returns([]);
         _campService.GetCampsForEventAsync(eventId, Arg.Any<CancellationToken>()).Returns([]);
@@ -224,7 +228,11 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var rows = result.Should().BeOfType<OkObjectResult>().Which.Value
             .Should().BeAssignableTo<IEnumerable<ContainerWithPlacementApiDto>>().Subject.ToList();
         rows.Single(r => r.Id == editable.Id).CanEdit.Should().BeTrue();
+        rows.Single(r => r.Id == editable.Id).RegistrationNumber.Should().Be("BB73");
+        rows.Single(r => r.Id == editable.Id).PhotoUrl.Should().Be("/cover.jpg");
         rows.Single(r => r.Id == other.Id).CanEdit.Should().BeFalse();
+        rows.Single(r => r.Id == other.Id).RegistrationNumber.Should().BeNull();
+        rows.Single(r => r.Id == other.Id).PhotoUrl.Should().BeNull();
     }
 
     private const string Square = """{"type":"Polygon","coordinates":[[[0,0],[0,1],[1,1],[0,0]]]}""";

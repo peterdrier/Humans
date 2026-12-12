@@ -308,6 +308,29 @@ internal sealed class CityPlanningController(
         });
     }
 
+    [HttpGet("BarrioMap/Admin/Containers/{eventId:guid}/Print")]
+    public async Task<IActionResult> PrintContainerPlacements(Guid eventId)
+    {
+        var (error, _) = await RequireMapAdminAsync();
+        if (error is not null) return error;
+
+        if (await cityPlanningService.GetSettingsAsync(eventId) is not { } settings) return NotFound();
+        var placements = (await containerService.GetPlacementsForEventAsync(eventId))
+            .Where(placement => placement.IsPlaced)
+            .ToDictionary(placement => placement.ContainerId);
+        var containers = (await containerService.GetAllAsync())
+            .Where(container => placements.ContainsKey(container.Id))
+            .OrderBy(container => container.RegistrationNumber, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(container => container.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(container => container.Id)
+            .Select(container => new ContainerWithPlacement(container, placements[container.Id]))
+            .ToList();
+        var camps = await cityPlanningService.GetCampPolygonsAsync(eventId);
+
+        return View(new ContainerPlacementSheetsViewModel(eventId, settings.EventName, containers, camps,
+            settings.LimitZoneGeoJson, settings.OfficialZonesGeoJson));
+    }
+
     private static (string Slug, string Name) LeadCampDisplay(bool isMapAdmin, CampInfo? userCamp, Guid eventId)
     {
         if (isMapAdmin || userCamp is null) return (string.Empty, string.Empty);

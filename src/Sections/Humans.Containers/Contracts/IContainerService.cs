@@ -56,10 +56,15 @@ public record ContainerImageDto(Guid Id, string Url, string? FileName)
 
 public record ContainerDto(
     Guid Id,
-    Guid CampId,
+    Guid? CampId,
     string Name,
     string? Description,
-    IReadOnlyList<ContainerImageDto> Images);
+    IReadOnlyList<ContainerImageDto> Images)
+{
+    public Guid? DepartmentId { get; init; }
+    public string? RegistrationNumber { get; init; }
+    public string? OwnerName { get; init; }
+}
 
 public record ContainerPlacementDto(
     Guid ContainerId,
@@ -76,13 +81,22 @@ public record ContainerPlacementDto(
 }
 
 public record ContainerData(
-    Guid CampId,
+    Guid? CampId,
     string Name,
     string? Description,
     IReadOnlyList<ContainerImageUpload>? NewImages = null,
     IReadOnlyList<Guid>? RemoveImageIds = null
-);
+)
+{
+    // Camp and map forms never carry an inventory edit, even when submitted by an admin.
+    internal InventoryEdit? Inventory { get; init; }
+}
+
+internal sealed record InventoryEdit(Guid? DepartmentId, string? RegistrationNumber);
 
 /// <summary>Successful owner DTO or a refusal key and arguments for caller localization.</summary>
 public sealed record ContainerMutationResult<T>(T? Value, string? ErrorKey = null, object[]? ErrorArgs = null)
-    where T : class;
+    where T : class
+{
+    internal string? ErrorField { get; init; }
+}

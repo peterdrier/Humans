@@ -114,7 +114,8 @@ Admin sub-pages hosted on `CityPlanningController` under `/CityPlanning/BarrioMa
 | Route | Purpose |
 |-------|---------|
 | `/CityPlanning/BarrioMap/Admin` | Upload limit zone and official zones, containers, export/import . Placement override and placement schedule are on `/Settings#city-planning` |
-| `/CityPlanning/BarrioMap/Admin/Containers/{eventId}` | Org-level + all-barrio container admin: CRUD, image management, container placement phase toggle |
+| `/CityPlanning/BarrioMap/Admin/Containers/{eventId}` | Event camps, galleries, placement phase and links to the full inventory and placement sheets |
+| `/CityPlanning/BarrioMap/Admin/Containers/{eventId}/Print` | Map admins can print one sheet per placed container, including department containers. The sheet shows the number, owner, cover photo, planned latitude and longitude and a north-up excerpt of the event plan. |
 | `POST /CityPlanning/BarrioMap/Admin/OpenPlacement` | Force barrio placement open — manual override (redirects to `/Settings#city-planning`) |
 | `POST /CityPlanning/BarrioMap/Admin/ClosePlacement` | Force barrio placement closed — manual override (redirects to `/Settings#city-planning`) |
 | `POST /CityPlanning/BarrioMap/Admin/FollowPlacementSchedule` | Clear the override so barrio placement follows the schedule (redirects to `/Settings#city-planning`) |
@@ -149,7 +150,7 @@ The container entity CRUD for barrio leads is served by `ContainerController` at
 | `GET /api/city-planning/camp-polygons/{campSeasonId}/history` | Version history (newest first) |
 | `POST /api/city-planning/camp-polygons/{campSeasonId}/restore/{historyId}` | Restore historical version (map admin only; 404 when the history id is not the season's) |
 | `GET /api/city-planning/export.geojson?eventId={eventId}` | Export all polygons as GeoJSON (map admin only) |
-| `GET /api/city-planning/containers/{eventId}` | Container placement map state for the event |
+| `GET /api/city-planning/containers/{eventId}` | Event placement state. Only containers the caller may place carry a registration number, cover photo URL and department details. |
 | `GET /api/city-planning/containers/{eventId}/export.geojson` | Export all container placements as GeoJSON |
 | `PUT /api/city-planning/containers/{id}/placement/{eventId}` | Save or update a container placement |
 | `PUT /api/city-planning/containers/{id}/placement/{eventId}/notes` | Set placement notes and/or sketch image (multipart form); Containers refuses nonblank notes over 5,000 characters with localized 422 feedback before image or metadata changes |

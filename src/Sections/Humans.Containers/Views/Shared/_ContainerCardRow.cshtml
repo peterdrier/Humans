@@ -21,6 +21,10 @@
     </div>
     <div class="flex-grow-1 min-width-0">
         <div class="fw-semibold d-flex align-items-center gap-2">
+            @if (c.RegistrationNumber is not null)
+            {
+                <code>@c.RegistrationNumber</code>
+            }
             @c.Name
             @if (Model.IsPlaced)
             {

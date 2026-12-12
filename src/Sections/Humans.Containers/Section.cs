@@ -1,7 +1,9 @@
 using System.Globalization;
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Containers.Authorization;
 using Humans.Containers.Contracts;
+using Humans.Containers.Controllers;
 using Humans.Containers.Data;
 using Humans.Containers.Services;
 using Humans.Base.Hosting;
@@ -10,11 +12,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
+[assembly: Humans.Base.Demo.NoDemoStory("The demo runs as a system job, and inventory writes require a signed-in user.")]
 
 namespace Humans.Containers;
 
-public sealed class Section : SectionBase, ISectionDataMigrations
+public sealed class Section : SectionBase, ISectionAdminNav, ISectionDataMigrations
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -27,6 +29,14 @@ public sealed class Section : SectionBase, ISectionDataMigrations
         services.AddScoped<IContainerService>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IAuthorizationHandler, ContainerAuthorizationHandler>();
     }
+
+    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
+    [
+        AdminGroup([
+            AdminLink<InventoryController>("Inventory", nameof(InventoryController.Index), "fa-solid fa-boxes-stacked",
+                PolicyNames.CityPlanningMapAdmin)
+        ])
+    ];
 
     internal const string EventIdsKey = "containers.event-ids";
 

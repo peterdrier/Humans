@@ -29,6 +29,10 @@
     <a asp-action="ContainerMap" asp-route-eventId="@Model.EventId" class="btn btn-outline-primary btn-sm">
         <i class="fa-solid fa-map-location-dot me-1"></i> @ContainersLocalizer["Containers_MapPlaceOnMap"]
     </a>
+    <a asp-action="PrintContainerPlacements" asp-route-eventId="@Model.EventId" class="btn btn-outline-secondary btn-sm">
+        Print placement sheets
+    </a>
+    <a href="/Containers/Admin" class="btn btn-outline-secondary btn-sm">Inventory</a>
 </page-header>
 
 
