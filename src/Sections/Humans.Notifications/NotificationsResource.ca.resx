@@ -156,4 +156,15 @@
   <data name="Notifications_Audience_ShiftsAdmin" xml:space="preserve">
     <value>administradors de torns</value>
   </data>
+  <data name="Notifications_MyWork" xml:space="preserve"><value>La meva feina</value></data>
+  <data name="Notifications_History" xml:space="preserve"><value>Historial</value></data>
+  <data name="Notifications_MarkRead" xml:space="preserve"><value>Marca com a llegida</value></data>
+  <data name="Notifications_MarkResultsRead" xml:space="preserve"><value>Marca els resultats com a llegits</value></data>
+  <data name="Notifications_SaveError" xml:space="preserve"><value>No s’ha pogut marcar com a llegida. Torna-ho a provar.</value></data>
+  <data name="Notifications_Incomplete" xml:space="preserve"><value>No s’han pogut comprovar alguns elements.</value></data>
+  <data name="Notifications_Retry" xml:space="preserve"><value>Torna-ho a provar</value></data>
+  <data name="Notifications_NoMatches" xml:space="preserve"><value>Cap resultat.</value></data>
+  <data name="Notifications_NoHistory" xml:space="preserve"><value>Cap novetat llegida en els últims 30 dies.</value></data>
+  <data name="Notifications_NoWork" xml:space="preserve"><value>No hi ha tasques pendents.</value></data>
+  <data name="Notifications_OptionalSettings" xml:space="preserve"><value>Tria quins avisos opcionals vols rebre</value></data>
 </root>

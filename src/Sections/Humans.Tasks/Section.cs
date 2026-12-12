@@ -1,3 +1,4 @@
+using Humans.Notifications.Contracts;
 using Humans.Base.Authorization;
 using Humans.Audit.Contracts;
 using Humans.Base.Demo;
@@ -91,6 +92,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         services.AddScoped<IEmailPreviewContributor, TasksEmailPreviews>();
 
         services.AddScoped<TaskService>();
+        services.AddScoped<INotificationMeterContributor>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<ITaskService>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<ITaskSeeding>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<ITaskWrite>(sp => sp.GetRequiredService<TaskService>());

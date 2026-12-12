@@ -6,6 +6,8 @@ namespace Humans.Issues.Services;
 
 internal interface IIssuesService : IIssueTriage
 {
+    Task<IReadOnlyList<Humans.Users.Contracts.UserInfo>> GetAssignableUsersAsync(Guid issueId, CancellationToken ct = default);
+
     /// <summary>
     /// Deletes issues terminal for at least 6 months, with their screenshot files. Returns rows removed.
     /// </summary>

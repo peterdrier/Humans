@@ -27,7 +27,7 @@ internal sealed class NotificationEmitter(
         return (title, body);
     }
 
-    public Task SendAsync(
+    public async Task SendAsync(
         NotificationSourceDefinition source,
         NotificationClass notificationClass,
         NotificationPriority priority,
@@ -38,28 +38,19 @@ internal sealed class NotificationEmitter(
         string? actionLabel = null,
         string? targetGroupName = null,
         string? sourceKey = null,
-        CancellationToken cancellationToken = default) =>
-        SendAsync(source, notificationClass, priority, title, recipientUserIds, body, actionUrl,
-            actionLabel, targetGroupName, sourceKey, sharedAcrossRecipients: false, cancellationToken);
-
-    internal async Task SendAsync(
-        NotificationSourceDefinition source,
-        NotificationClass notificationClass,
-        NotificationPriority priority,
-        string title,
-        IReadOnlyList<Guid> recipientUserIds,
-        string? body,
-        string? actionUrl,
-        string? actionLabel,
-        string? targetGroupName,
-        string? sourceKey,
-        bool sharedAcrossRecipients,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
+        if (source.Retired || (notificationClass == NotificationClass.Actionable &&
+            (string.IsNullOrWhiteSpace(sourceKey) || sourceKey.Length > 128 || !string.Equals(sourceKey, sourceKey.Trim(), StringComparison.Ordinal))))
+        {
+            logger.LogError("Rejected notification from retired source or invalid prompt key for {Source}", source.Name);
+            return;
+        }
+
         if (recipientUserIds.Count == 0)
         {
-            logger.LogWarning("SendAsync called with empty recipient list for source {Source}, title '{Title}'",
-                source, title);
+            logger.LogWarning("SendAsync called with empty recipient list for source {Source}",
+                source.Name);
             return;
         }
 
@@ -89,10 +80,7 @@ internal sealed class NotificationEmitter(
             return;
         }
 
-        IEnumerable<IEnumerable<Guid>> recipientGroups = sharedAcrossRecipients
-            ? [recipients]
-            : recipients.Select(userId => new[] { userId });
-        var notifications = recipientGroups.Select(group =>
+        var notifications = recipients.Select(userId =>
         {
             var notificationId = Guid.NewGuid();
             return new Notification
@@ -108,18 +96,18 @@ internal sealed class NotificationEmitter(
                 Class = notificationClass,
                 TargetGroupName = targetGroupName,
                 CreatedAt = now,
-                Recipients = group.Select(userId => new NotificationRecipient
+                Recipients = [new NotificationRecipient
                 {
                     NotificationId = notificationId,
                     UserId = userId,
-                }).ToList(),
+                }],
             };
         }).ToList();
 
         await repo.AddRangeAsync(notifications, cancellationToken);
 
         logger.LogInformation(
-            "Dispatched {Source} notification '{Title}' as {Count} notification(s) to {RecipientCount} recipient(s)",
-            source, title, notifications.Count, recipients.Length);
+            "Dispatched {Source} to {RecipientCount} recipient(s)",
+            source.Name, recipients.Length);
     }
 }

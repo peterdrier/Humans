@@ -33,6 +33,8 @@ Administrators and the Board reach member support, governance and operational to
 - See presence counts and links to the section tools available in the admin sidebar.
 - A failed tile does not take down the dashboard.
 
+The [Problems panel](../../../src/Sections/Humans.Problems/Docs/Problems.md) appears above the summary when an authorized check finds a problem or fails. Each section owns its checks through `IProblemsFanout`.
+
 ### US-9.2: Search and View Members
 **As an** administrator
 **I want to** search for and view member details

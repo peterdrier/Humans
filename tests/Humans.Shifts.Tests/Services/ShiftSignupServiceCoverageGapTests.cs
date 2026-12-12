@@ -27,6 +27,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
     private readonly INotificationEmitter _notificationService;
     private readonly ITeamService _teamService;
+    private readonly INotificationAutoResolve _notificationInbox = Substitute.For<INotificationAutoResolve>();
     private readonly ShiftSignupService _service;
     private readonly IUserService _users = Substitute.For<IUserService>();
 
@@ -38,7 +39,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         var systemRoleService = Substitute.For<ISystemRoleService>();
 
         var serviceProvider = new ServiceLocatorBuilder()
-            .With(_teamService)
+            .With(_notificationInbox)
             .With(_teamService)
             .With(systemRoleService)
             .Build();
@@ -89,7 +90,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
         result.Success.Should().BeTrue();
         var notices = _notificationService.ReceivedCalls().Select(call => call.GetArguments()).ToList();
-        notices.Should().HaveCount(2);
+        notices.Should().HaveCount(1);
         var gap = notices.Single(args => (NotificationSourceDefinition)args[0]! == ShiftsNotificationSources.ShiftCoverageGap);
         var culture = System.Globalization.CultureInfo.GetCultureInfo(language);
         var resources = new System.Resources.ResourceManager(typeof(ShiftsResource));
@@ -100,10 +101,6 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         gap[3].Should().Be(Copy("Shifts_Notification_CoverageGapTitle", "Rota", shiftDate));
         gap[5].Should().Be(Copy("Shifts_Notification_CoverageGapBody", 1, 2));
         gap[7].Should().Be(Copy("Shifts_Notification_FindCover"));
-        var change = notices.Single(args => (NotificationSourceDefinition)args[0]! == ShiftsNotificationSources.ShiftSignupChange);
-        change[3].Should().Be(Copy("Shifts_Notification_SignupChangeTitle", "Rota"));
-        change[5].Should().Be(Copy("Shifts_Notification_ChangeRemoved", "Rota", shiftDate));
-        change[7].Should().Be(Copy("Shifts_Notification_View"));
         foreach (var notice in notices)
         {
             ((IReadOnlyList<Guid>)notice[4]!).Should().ContainSingle().Which.Should().Be(coordinatorId);
@@ -146,19 +143,13 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
         result.Success.Should().BeTrue();
         var notices = _notificationService.ReceivedCalls().Select(call => call.GetArguments()).ToList();
-        notices.Should().HaveCount(4);
-        foreach (var source in new[] { ShiftsNotificationSources.ShiftCoverageGap, ShiftsNotificationSources.ShiftSignupChange })
-        {
-            var groups = notices.Where(args => (NotificationSourceDefinition)args[0]! == source).ToList();
-            groups.Should().HaveCount(2);
-            var fallback = groups.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(unavailable));
-            fallback[3].Should().Be(source == ShiftsNotificationSources.ShiftCoverageGap
-                ? $"Coverage gap: Rota on {DateIn("en")}" : "Shift signup change: Rota");
-            var translated = groups.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(spanish[0]));
-            ((IReadOnlyList<Guid>)translated[4]!).Should().BeEquivalentTo(spanish);
-            translated[3].Should().Be(source == ShiftsNotificationSources.ShiftCoverageGap
-                ? $"Falta de cobertura: Rota el {DateIn("es")}" : "Cambio de inscripción a un turno: Rota");
-        }
+        notices.Should().HaveCount(2);
+        notices.Should().OnlyContain(args => (NotificationSourceDefinition)args[0]! == ShiftsNotificationSources.ShiftCoverageGap);
+        var fallback = notices.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(unavailable));
+        fallback[3].Should().Be($"Coverage gap: Rota on {DateIn("en")}");
+        var translated = notices.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(spanish[0]));
+        ((IReadOnlyList<Guid>)translated[4]!).Should().BeEquivalentTo(spanish);
+        translated[3].Should().Be($"Falta de cobertura: Rota el {DateIn("es")}");
     }
 
     [HumansFact]
@@ -223,10 +214,10 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
         signup.Status.Should().Be(SignupStatus.Bailed);
         // A pending withdrawal leaves staffing unchanged. A confirmed withdrawal
-        // reduces it below the minimum. Both still produce an ordinary change notice.
+        // reduces it below the minimum. Routine activity has no inbox delivery.
         var sources = _notificationService.ReceivedCalls()
             .Select(call => (NotificationSourceDefinition)call.GetArguments()[0]!).ToList();
-        sources.Should().Contain(ShiftsNotificationSources.ShiftSignupChange);
+        sources.Should().NotContain(ShiftsNotificationSources.ShiftSignupChange);
         if (confirmed)
             sources.Should().ContainSingle(source => source == ShiftsNotificationSources.ShiftCoverageGap);
         else
@@ -299,7 +290,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         if (longName)
         {
             var notices = _notificationService.ReceivedCalls().Select(call => call.GetArguments()).ToList();
-            notices.Should().HaveCount(2);
+            notices.Should().HaveCount(1);
             foreach (var args in notices)
             {
                 if ((NotificationSourceDefinition)args[0]! == ShiftsNotificationSources.ShiftCoverageGap)
@@ -314,6 +305,51 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
                 }
             }
         }
+    }
+
+    [HumansFact]
+    public async Task Bail_ExistingGap_DoesNotRenewPrompt()
+    {
+        var (_, rota, shift, first, second) = await SeedScenarioAsync(2, 5);
+        var coordinator = Guid.NewGuid();
+        _teamService.GetTeamAsync(rota.TeamId, Arg.Any<CancellationToken>())
+            .Returns(BuildTeamInfoWithCoordinator(rota.TeamId, coordinator));
+        var signups = await ShiftsDb.ShiftSignups.ToListAsync();
+        await _service.BailAsync(signups.Single(signup => signup.UserId == first).Id, first, null);
+        await _service.BailAsync(signups.Single(signup => signup.UserId == second).Id, second, null);
+        var notice = _notificationService.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
+        notice[9].Should().Be(shift.Id.ToString());
+    }
+
+    [HumansFact]
+    public async Task SignUp_RestoredCoverage_ResolvesGapPrompt()
+    {
+        var (_, rota, shift, first, _) = await SeedScenarioAsync(2, 5);
+        var coordinator = Guid.NewGuid();
+        _teamService.GetTeamAsync(rota.TeamId, Arg.Any<CancellationToken>())
+            .Returns(BuildTeamInfoWithCoordinator(rota.TeamId, coordinator));
+        var signup = await ShiftsDb.ShiftSignups.FirstAsync(signup => signup.UserId == first);
+        await _service.BailAsync(signup.Id, first, null);
+        var replacement = Guid.NewGuid();
+        _users.GetUserInfoAsync(replacement, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(replacement) with { State = UserState.Active });
+        var result = await _service.SignUpAsync(replacement, shift.Id);
+        result.Success.Should().BeTrue();
+        await _notificationInbox.Received(1).ResolveBySourceKeyAsync(
+            ShiftsNotificationSources.ShiftCoverageGap, shift.Id.ToString(), null, CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task NotifyCoverageGap_StartedShift_SendsNothing()
+    {
+        var (_, rota, shift, first, _) = await SeedScenarioAsync(2, 5);
+        _teamService.GetTeamAsync(rota.TeamId, Arg.Any<CancellationToken>())
+            .Returns(BuildTeamInfoWithCoordinator(rota.TeamId, Guid.NewGuid()));
+        var signup = await ShiftsDb.ShiftSignups.FirstAsync(signup => signup.UserId == first);
+        signup.Status = SignupStatus.Bailed;
+        await SaveAllAsync();
+        Clock.Advance(Duration.FromDays(60));
+        await _service.NotifyCoverageGapAsync(signup, shift);
+        _notificationService.ReceivedCalls().Should().BeEmpty();
     }
 
     private async Task<(EventSettings es, Rota rota, Shift shift, Guid userA, Guid userB)>
@@ -419,6 +455,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
         var notice = _notificationService.ReceivedCalls().Single().GetArguments();
         notice[0].Should().Be(ShiftsNotificationSources.ShiftsReady);
+        notice[1].Should().Be(NotificationClass.Informational);
         notice[3].Should().Be("Your shifts for Elsewhere 2027 are ready to review");
         ((IReadOnlyList<Guid>)notice[4]!).Should().Equal(coordinatorId);
         notice[6].Should().Be("/Teams/bar/Shifts");

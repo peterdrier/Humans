@@ -14,6 +14,9 @@ public static class ChromeSlots
     /// <summary>The member dashboard's contributed section area.</summary>
     public const string MemberDashboard = "member-dashboard";
 
+    /// <summary>Live operator problems at the top of /Admin.</summary>
+    public const string AdminProblems = "admin-problems";
+
     /// <summary>The /Admin dashboard body's contributed section area.</summary>
     public const string AdminDashboard = "admin-dashboard";
 

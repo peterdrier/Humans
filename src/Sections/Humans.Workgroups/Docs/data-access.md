@@ -50,7 +50,7 @@ Repository: `IWorkgroupRepository`.
 
 Cross-section calls: `IUserService`, `ISystemRoleService`,
 `ISettingsService` (legacy root read only), `IGoogleSyncService`, `IGoogleSyncWrite`, `IFinanceWrite`,
-`IHoldedService`, `INotificationService`, `IEmailService`, the section's own
+`IHoldedService`, `INotificationEmitter`, `IEmailService`, the section's own
 `WorkgroupsEmails` builder, `IAuditLogService`, `IClock` (NodaTime).
 The inner service has no `IMemoryCache`. `ITeamService` is used by
 `WorkgroupsController` and `WorkgroupDriveAccessSource` (Board membership), not the service.
@@ -96,3 +96,9 @@ None owns a table or touches `WorkgroupsDbContext` directly — all go through
 `IWorkgroupService`, consistent with "repository is the only DbContext caller."
 
 ---
+### WorkgroupProblems / WorkgroupNotificationMeters (Scoped)
+
+Both compose the existing `IWorkgroupService` snapshot and Auth roles; neither accesses a
+repository. Problems checks `ICurrentUserContext` and Admin authorization before reading
+the register. Notification meters use Board eligibility for registration/document queues
+and current coordinator membership for requests/updates. Neither stores viewer state.

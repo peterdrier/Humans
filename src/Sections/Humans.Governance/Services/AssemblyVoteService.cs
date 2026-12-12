@@ -992,7 +992,7 @@ internal sealed class AssemblyVoteService(
         AfterTransitionAsync(
             "resolving the open-vote notification", vote.Id,
             ct => notificationResolve.ResolveBySourceKeyAsync(
-                GovernanceNotificationSources.AssemblyVoteOpened, vote.Id.ToString(), actorUserId, ct));
+                GovernanceNotificationSources.AssemblyVoteOpened, GovernanceNotificationSources.Key(vote.Id), actorUserId, ct));
 
     /// <summary>
     /// Runs a side effect after an irreversible, committed transition without letting a throw
@@ -1065,7 +1065,7 @@ internal sealed class AssemblyVoteService(
                 vote.Title.Resolve(vote.OfficialCulture, vote.OfficialCulture),
                 userIds,
                 actionUrl: VoteUrl(vote.Id),
-                sourceKey: vote.Id.ToString(),
+                sourceKey: GovernanceNotificationSources.Key(vote.Id),
                 cancellationToken: ct);
 
             // A stop or cancel landing between the check and the send resolves a key with no rows
@@ -1395,6 +1395,21 @@ internal sealed class AssemblyVoteService(
         return false;
     }
 
+    public async Task<IReadOnlyList<Guid>> GetOutstandingVotesAsync(Guid userId, CancellationToken ct)
+    {
+        var votes = await repository.GetAllAsync(ct);
+        var now = clock.GetCurrentInstant();
+        var outstanding = new List<Guid>();
+        var chainIds = (await users.GetUserInfoAsync(userId, ct))?.AllUserIds ?? [userId];
+        foreach (var vote in votes.Where(v => v.AcceptsBallotsAt(now)))
+        {
+            var roster = await EffectiveRosterAsync(vote.Id, userId, ct, chainIds);
+            if (roster is not null && await repository.GetBallotForRosterAsync(vote.Id, roster.Id, ct) is null)
+                outstanding.Add(vote.Id);
+        }
+        return outstanding;
+    }
+
     public async Task<IReadOnlyList<AssemblyVoteListItem>> GetVotesForMemberAsync(
         Guid userId, CancellationToken ct = default)
     {
@@ -1544,7 +1559,7 @@ internal sealed class AssemblyVoteService(
         await AfterTransitionAsync(
             "resolving the voter's open-vote notification", voteId,
             token => notificationResolve.ResolveBySourceAsync(
-                userId, GovernanceNotificationSources.AssemblyVoteOpened, token, sourceKey: voteId.ToString()));
+                userId, GovernanceNotificationSources.AssemblyVoteOpened, token, sourceKey: GovernanceNotificationSources.Key(voteId)));
 
         return BallotSubmissionOutcome.Recorded;
     }

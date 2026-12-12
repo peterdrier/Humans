@@ -333,4 +333,6 @@
   <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>In de wachtrij, maar deze omgeving heeft geen Holded-API-sleutel, dus er wordt niets verzonden.</value></data>
   <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>In de wachtrij sinds {0}.</value></data>
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Laatste fout:</value></data>
+  <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Onkostendeclaratie corrigeren of intrekken</value></data>
+  <data name="Expenses_Work_Submitter" xml:space="preserve"><value>Je onkostendeclaratie</value></data>
 </root>

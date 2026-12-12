@@ -156,4 +156,15 @@
   <data name="Notifications_Audience_ShiftsAdmin" xml:space="preserve">
     <value>administrateurs des créneaux</value>
   </data>
+  <data name="Notifications_MyWork" xml:space="preserve"><value>Mes tâches</value></data>
+  <data name="Notifications_History" xml:space="preserve"><value>Historique</value></data>
+  <data name="Notifications_MarkRead" xml:space="preserve"><value>Marquer comme lue</value></data>
+  <data name="Notifications_MarkResultsRead" xml:space="preserve"><value>Marquer les résultats comme lus</value></data>
+  <data name="Notifications_SaveError" xml:space="preserve"><value>Échec du marquage comme lu. Réessaie.</value></data>
+  <data name="Notifications_Incomplete" xml:space="preserve"><value>Certains éléments n’ont pas pu être vérifiés.</value></data>
+  <data name="Notifications_Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Notifications_NoMatches" xml:space="preserve"><value>Aucun résultat.</value></data>
+  <data name="Notifications_NoHistory" xml:space="preserve"><value>Aucune actualité lue ces 30 derniers jours.</value></data>
+  <data name="Notifications_NoWork" xml:space="preserve"><value>Aucune tâche en attente.</value></data>
+  <data name="Notifications_OptionalSettings" xml:space="preserve"><value>Choisir les informations facultatives à recevoir</value></data>
 </root>

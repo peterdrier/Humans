@@ -333,4 +333,6 @@
   <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>En cola, pero este entorno no tiene clave de API de Holded, así que no se envía nada.</value></data>
   <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Encolado el {0}.</value></data>
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Último error:</value></data>
+  <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Corregir o retirar el informe de gastos</value></data>
+  <data name="Expenses_Work_Submitter" xml:space="preserve"><value>Tu informe de gastos</value></data>
 </root>

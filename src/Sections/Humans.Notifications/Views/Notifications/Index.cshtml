@@ -1,236 +1,52 @@
-@inject IStringLocalizer<SharedResource> SharedLocalizer
-@model Humans.Notifications.Models.NotificationInboxViewModel
+@model NotificationInboxViewModel
 @{
     ViewData["Title"] = Localizer["Notifications_PageTitle"];
+    var tabs = new[] {
+        ("unread", "Notifications_Tab_Unread", (int?)Model.UnreadCount),
+        ("work", "Notifications_MyWork", (int?)Model.WorkCount),
+        ("history", "Notifications_History", (int?)null),
+    };
 }
 
 <page-header title="@(Localizer["Notifications_PageTitle"].Value)" />
 
-<div class="notification-toolbar mb-3">
-    <form method="get" asp-action="Index" class="notification-search-form">
-        <input type="hidden" name="filter" value="@Model.ActiveFilter" />
-        <input type="hidden" name="tab" value="@Model.ActiveTab" />
-        <div class="input-group input-group-sm">
-            <input type="text" name="search" class="form-control" value="@Model.SearchTerm"
-                   placeholder="@Localizer["Notifications_SearchPlaceholder"]" />
-            <button type="submit" class="btn btn-outline-secondary">
-                <i class="fa-solid fa-search"></i>
-            </button>
-        </div>
-    </form>
-    <div class="notification-filter-pills">
-        @{
-            var filters = new[] {
-                ("all", Localizer["Notifications_Filter_All"].Value),
-                ("action", Localizer["Notifications_Filter_NeedsAction"].Value),
-                ("shifts", Localizer["Notifications_Filter_Shifts"].Value),
-                ("approvals", Localizer["Notifications_Filter_Approvals"].Value),
-                ("resolved", Localizer["Notifications_Filter_Resolved"].Value)
-            };
-        }
-        @foreach (var (value, label) in filters)
+<div class="card notification-inbox-card">
+    <nav class="d-flex flex-wrap gap-1 p-2 border-bottom" aria-label="@Localizer["Notifications_Inbox_Title"]">
+        @foreach (var (tab, label, count) in tabs)
         {
-            var active = string.Equals(Model.ActiveFilter, value, StringComparison.OrdinalIgnoreCase);
-            <a href="@Url.Action("Index", new { filter = value, tab = Model.ActiveTab, search = Model.SearchTerm })"
-               class="btn btn-sm @(active ? "btn-primary" : "btn-outline-secondary") notification-filter-pill">
-                @label
+            var active = Model.ActiveTab == tab;
+            <a asp-action="Index" asp-route-tab="@tab" class="btn btn-sm @(active ? "btn-primary" : "btn-outline-secondary")"
+               aria-current="@(active ? "page" : null)">
+                @Localizer[label]
+                @if (count.HasValue && !Model.Incomplete)
+                {
+                    <span class="ms-1">@count</span>
+                }
             </a>
         }
-    </div>
-</div>
-
-<!-- Bulk action toolbar (hidden until items selected) -->
-<div class="notification-bulk-toolbar mb-2" id="bulkToolbar" style="display: none;"
-     data-error="@SharedLocalizer["Common_Error"]">
-    <span class="notification-bulk-count" id="bulkCount"
-          data-template="@Localizer["Notifications_Bulk_Selected"]">@Localizer["Notifications_Bulk_Selected", 0]</span>
-    <button type="button" class="btn btn-sm btn-outline-primary" id="bulkResolveBtn">@Localizer["Notifications_Bulk_Resolve"]</button>
-    <button type="button" class="btn btn-sm btn-outline-secondary" id="bulkDismissBtn">@Localizer["Notifications_Bulk_Dismiss"]</button>
-</div>
-
-<div class="card notification-inbox-card">
-    <div class="notification-inbox-header">
-        <div class="d-flex align-items-center gap-2">
-            <i class="fa-solid fa-bell"></i>
-            <span>@Localizer["Notifications_Inbox_Title"]</span>
-            @if (Model.UnreadCount > 0)
-            {
-                <span class="badge rounded-pill bg-danger">@Model.UnreadCount</span>
-            }
-        </div>
-        <div class="notification-tab-toggle">
-            @{
-                var unreadActive = string.Equals(Model.ActiveTab, "unread", StringComparison.OrdinalIgnoreCase);
-            }
-            <a href="@Url.Action("Index", new { filter = Model.ActiveFilter, tab = "unread", search = Model.SearchTerm })"
-               class="notification-tab @(unreadActive ? "active" : "")">@Localizer["Notifications_Tab_Unread"]</a>
-            <a href="@Url.Action("Index", new { filter = Model.ActiveFilter, tab = "all", search = Model.SearchTerm })"
-               class="notification-tab @(!unreadActive ? "active" : "")">@Localizer["Notifications_Tab_All"]</a>
-        </div>
-    </div>
-
-    <div class="notification-inbox-body" id="notificationInboxBody">
-        @if (Model.Meters.Count == 0 && Model.NeedsAttention.Count == 0 && Model.Informational.Count == 0 && Model.Resolved.Count == 0)
-        {
-            <div class="notification-empty-state">
-                <i class="fa-solid fa-bell notification-empty-icon"></i>
-                <p>@Localizer["Notifications_Popup_CaughtUp"]</p>
-            </div>
-        }
-        else
-        {
-            @if (Model.NeedsAttention.Count > 0)
-            {
-                <div class="notification-section-label">@Localizer["Notifications_Section_NeedsAttention"]</div>
-                @foreach (var item in Model.NeedsAttention)
-                {
-                    <div class="notification-row-wrapper d-flex align-items-start">
-                        <div class="notification-checkbox-col">
-                            <input type="checkbox" class="form-check-input notification-select"
-                                   data-notification-id="@item.Id" data-notification-class="actionable"
-                                   aria-label="@Localizer["Notifications_SelectNotification"]" />
-                        </div>
-                        <div class="flex-grow-1">
-                            <partial name="_NotificationRow" model="item" />
-                        </div>
-                    </div>
-                }
-            }
-            @if (Model.Meters.Count > 0)
-            {
-                <div class="notification-section-label">@Localizer["Notifications_Section_WorkQueues"]</div>
-                @foreach (var meter in Model.Meters)
-                {
-                    <div class="notification-meter-row">
-                        <div class="notification-meter-text">
-                            <div class="notification-meter-info">
-                                <span class="notification-meter-title">@meter.Title</span>
-                                <span class="badge rounded-pill bg-warning text-dark notification-meter-badge">@meter.Count</span>
-                            </div>
-                            <div class="notification-audience">@Localizer["Notifications_SentTo", meter.Audience]</div>
-                        </div>
-                        <a href="@meter.ActionUrl" class="btn btn-sm btn-outline-primary notification-meter-action">
-                            @Localizer["Notifications_DefaultActionLabel"]
-                        </a>
-                    </div>
-                }
-            }
-            @if (Model.Informational.Count > 0)
-            {
-                <div class="notification-section-label">@Localizer["Notifications_Section_Informational"]</div>
-                @foreach (var item in Model.Informational)
-                {
-                    <div class="notification-row-wrapper d-flex align-items-start">
-                        <div class="notification-checkbox-col">
-                            <input type="checkbox" class="form-check-input notification-select"
-                                   data-notification-id="@item.Id" data-notification-class="informational"
-                                   aria-label="@Localizer["Notifications_SelectNotification"]" />
-                        </div>
-                        <div class="flex-grow-1">
-                            <partial name="_NotificationRow" model="item" />
-                        </div>
-                    </div>
-                }
-            }
-            @if (Model.Resolved.Count > 0)
-            {
-                <div class="notification-section-label">@Localizer["Notifications_Section_Resolved"]</div>
-                @foreach (var item in Model.Resolved)
-                {
-                    <partial name="_NotificationRow" model="item" />
-                }
-            }
-        }
-    </div>
-
-    <div class="notification-inbox-footer">
-        <form method="post" asp-controller="Notifications" asp-action="MarkAllRead">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-sm btn-outline-secondary">
-                @Localizer["Notifications_MarkAllRead"]
+    </nav>
+    <form method="get" asp-action="Index" class="p-3 border-bottom" role="search">
+        <input type="hidden" name="tab" value="@Model.ActiveTab" />
+        <div class="input-group">
+            <input type="search" name="search" class="form-control" value="@Model.SearchTerm"
+                   aria-label="@Localizer["Notifications_SearchPlaceholder"]" placeholder="@Localizer["Notifications_SearchPlaceholder"]" />
+            <button type="submit" class="btn btn-outline-secondary" aria-label="@Localizer["Notifications_SearchPlaceholder"]">
+                <i class="fa-solid fa-search" aria-hidden="true"></i>
             </button>
-        </form>
+            @if (Model.SearchTerm is not null)
+            {
+                <a asp-action="Index" asp-route-tab="@Model.ActiveTab" class="btn btn-outline-secondary">@Localizer["Notifications_Filter_All"]</a>
+            }
+        </div>
+    </form>
+    <div id="notificationInboxBody">
+        <partial name="_NotificationList" model="Model" />
     </div>
 </div>
+<a class="d-inline-block mt-3" href="/Email/CommunicationPreferences">@Localizer["Notifications_OptionalSettings"]</a>
 
 @section Scripts {
 <script>
-(function() {
-    var toolbar = document.getElementById('bulkToolbar');
-    var countEl = document.getElementById('bulkCount');
-    var resolveBtn = document.getElementById('bulkResolveBtn');
-    var dismissBtn = document.getElementById('bulkDismissBtn');
-
-    function getSelected() {
-        return Array.from(document.querySelectorAll('.notification-select:checked'));
-    }
-
-    function updateBulkToolbar() {
-        var selected = getSelected();
-        if (selected.length === 0) {
-            toolbar.style.display = 'none';
-            return;
-        }
-        toolbar.style.display = 'flex';
-        countEl.textContent = countEl.dataset.template.replace('{0}', selected.length);
-
-        var hasActionable = selected.some(function(cb) { return cb.dataset.notificationClass === 'actionable'; });
-        var hasInformational = selected.some(function(cb) { return cb.dataset.notificationClass === 'informational'; });
-        resolveBtn.style.display = hasActionable ? '' : 'none';
-        dismissBtn.style.display = hasInformational ? '' : 'none';
-    }
-
-    document.querySelectorAll('.notification-select').forEach(function(cb) {
-        cb.addEventListener('change', updateBulkToolbar);
-    });
-
-    var bulkPending = false;
-
-    function bulkAction(url, filterClass) {
-        if (bulkPending) return;
-        var selected = getSelected().filter(function(cb) {
-            return cb.dataset.notificationClass === filterClass;
-        });
-        if (selected.length === 0) return;
-
-        var formData = new FormData();
-        selected.forEach(function(cb) {
-            formData.append('selectedIds', cb.dataset.notificationId);
-        });
-
-        bulkPending = true;
-        resolveBtn.disabled = true;
-        dismissBtn.disabled = true;
-        Humans.postForm(url, formData, {
-            redirect: 'error',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        }).then(function(r) {
-            if (!r.ok) throw new Error(r.status);
-            selected.forEach(function(cb) {
-                var wrapper = cb.closest('.notification-row-wrapper');
-                if (wrapper) wrapper.remove();
-            });
-            updateBulkToolbar();
-        }).catch(function() {
-            showToast(toolbar.dataset.error, 'danger');
-        }).finally(function() {
-            bulkPending = false;
-            resolveBtn.disabled = false;
-            dismissBtn.disabled = false;
-        });
-    }
-
-    if (resolveBtn) {
-        resolveBtn.addEventListener('click', function() {
-            bulkAction('@Url.Action("BulkResolve", "Notifications")', 'actionable');
-        });
-    }
-    if (dismissBtn) {
-        dismissBtn.addEventListener('click', function() {
-            bulkAction('@Url.Action("BulkDismiss", "Notifications")', 'informational');
-        });
-    }
-
     var body = document.getElementById('notificationInboxBody');
     if (body) {
         body.addEventListener('keydown', function(e) {
@@ -240,22 +56,12 @@
                 var idx = current ? rows.indexOf(current) : -1;
                 var next = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
                 if (next >= 0 && next < rows.length) {
-                    var focusable = rows[next].querySelector('a, button, input[type="checkbox"]');
+                    var focusable = rows[next].querySelector('a, button');
                     if (focusable) focusable.focus();
                     e.preventDefault();
-                }
-            } else if (e.key === 'Enter') {
-                var row = document.activeElement ? document.activeElement.closest('.notification-row') : null;
-                if (row) {
-                    var actionBtn = row.querySelector('.notification-action-btn, .notification-text-link');
-                    if (actionBtn) {
-                        e.preventDefault();
-                        actionBtn.click();
-                    }
                 }
             }
         });
     }
-})();
 </script>
 }

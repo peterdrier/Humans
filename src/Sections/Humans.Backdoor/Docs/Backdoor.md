@@ -4,7 +4,7 @@
   src/Humans.Web/Authorization/NameRequiredFilter.cs
   src/Sections/Humans.Agent/Contracts/IAgentTranscriptRead.cs
   src/Sections/Humans.Issues/Contracts/IIssueTriage.cs
-  src/Sections/Humans.Notifications.Contracts/INotificationInboxRead.cs
+  src/Sections/Humans.Notifications/Contracts/INotificationInboxRead.cs
   src/Sections/Humans.Surveys/Contracts/ISurveyAnalysisRead.cs
   src/Sections/Humans.Store/Contracts/IStoreAccountingRead.cs
   src/Sections/Humans.Expenses/Contracts/IExpenseReportService.cs
@@ -152,6 +152,7 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 - Token validation checks the stored token and connection on every call, so a revoked connection stops its access and refresh tokens at once. Access tokens last one hour, refresh tokens 30 days, not sliding.
 - MCP tools give burner names, never emails or other contact details. They return typed records with no output schema, and the gateway turns the JSON into Markdown (`McpMarkdown`), which costs an agent a fraction of the tokens: a list of records is a table, one record is `key: value` lines (empty fields left out, an empty list says `none`) with a table after them for each list of records it holds, a `null` result says `Not found.`, an empty list `None found.`, and text that is not a JSON object or list passes through. `McpToolBudgetTests` caps the gateway's list plus the initialize instructions at 400 tokens and each tool's `describe_tool` answer at 200. Dates go out as ISO text (`ToIso8601`): the MCP library's serializer knows no NodaTime and writes an `Instant` as `{}`, and the same test class fails any tool whose result holds a date type.
 - Creditor-account JSON orders each account's bindings and unresolved bindings by creation time ascending. Finance supplies the timestamp metadata; the JSON binding fields remain unchanged.
+- A partial notifications read returns HTTP 503 so integrations can retry without reporting a false zero.
 - The notifications JSON projection orders unread rows newest first and visible meters by priority descending. Notifications supplies the role-filtered data and priority metadata; the JSON meter fields remain label, count and link.
 - The Holded-sync JSON projection orders unmatched documents by document date descending, matching Finance's unmatched queue. Finance supplies date metadata without imposing list order; the JSON document fields remain unchanged.
 - Direct IBAN masking strips presentation separators, including no-break spaces, tabs and wrapped lines, before retaining the visible prefix and suffix.
@@ -220,7 +221,7 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 - **Holded**: `IHoldedService.GetPurchaseDocumentsAsync` for the purchase-document sync state on `holded-sync` (`Humans.Holded`'s `Contracts/` folder, a section reference).
 - **Budget**: `IBudgetService.GetYearByIdAsync` for the budget-year label (e.g. "2026") an expense report is booked to, for the year filter/field.
 - **Tasks**: loads a set of tasks via `ITaskWrite` (`Humans.Tasks/Contracts`, a section reference). Before calling it the controller checks `Tasks.Manage` on every team in the payload through `IPermissionService` (`Humans.Permissions`), finding each team by slug or id through `ITeamService` (`Humans.Teams.Contracts`) and passing Tasks the id it checked; Tasks holds every other rule. A refusal is logged at Warning.
-- **Notifications**: reads the key owner's unread inbox and meters via `INotificationInboxRead` (the `Humans.Notifications.Contracts` leaf, so Backdoor never references the Notifications section project). Rows are the owner's own; meters follow the owner's roles.
+- **Notifications**: reads the key owner's unread inbox and meters via `INotificationInboxRead`. Rows are the owner's own; meters follow the owner's roles.
 - **Permissions**: `IPermissionService.GetOwnersAsync` admits the Tasks scope in `BackdoorApiKeyService.AdmitsAsync`, besides the controller's `HasAsync` check named under Tasks.
 - **Auth**: `ISystemRoleService.GetActiveForUserAsync` supplies the roles for the Admin and Board scope check (`ResolveOwnerAsync` at sign-in, `AdmitsAsync` per route or tool). The principal's role claims come separately from the Shell's claims transformation, so a call reads roles more than once; scope decisions use only the service's own lookups, never the claims. `BackdoorApiKeyService.GetOwnerCandidatesAsync` starts from the active Admin and Board role sets and applies the same owner eligibility and scope checks as key creation. The controller resolves their names and sorts them for the dropdown. Each listed key's usable/refused badge reads `BackdoorKeyRow.IsOwnerEligible`, which `ListAsync` computes with the same eligibility test as authentication.
 - **Audit**: `IAuditLogService.LogAsync` for the key and connection lifecycle.

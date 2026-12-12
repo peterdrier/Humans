@@ -18,49 +18,25 @@ Repository: `INotificationRepository`.
 | Notifications | R/W |
 | NotificationRecipients | R/W |
 
-Resolves role holders through `ISystemRoleService`, then delegates all emission to the
-section-internal `NotificationEmitter`. Its only repository write is merge reassignment.
-Implements `IUserMerge`.
+Implements owner-driven resolution and account merge. It has no dependency on the
+meter contributors that may themselves need to resolve deliveries.
 
 ### NotificationEmitter (Scoped)
 
-Repository: `INotificationRepository`.
-
-| Table | R/W |
-|-------|-----|
-| Notifications | R/W |
-| NotificationRecipients | R/W |
-
-Owns preference filtering, copy normalization and persistence for both individual delivery
-and shared role broadcasts. `NotificationService` resolves role recipients; direct callers
-use `INotificationEmitter` with their known recipient lists. Both resolve the same scoped
-emitter. Cross-section calls via `ICommunicationPreferenceService`.
+Reads recipient and preference data through Users and Email. Uses the repository to
+create individual deliveries or refresh an open prompt while preserving its receipt.
 
 ### NotificationInboxService (Scoped)
 
-Repository: `INotificationRepository`.
-
-| Table | R/W |
-|-------|-----|
-| Notifications | R/W (shared resolution/dismissal) |
-| NotificationRecipients | R/W (per-user read state) |
-
-Resolve/dismiss share class-scoped single and bulk repository writes; the service selects the eligible class. Unread badge counts query this repository directly on each read.
-
-Cross-section calls via `IUserService`. Implements `IUserDataContributor`.
+Reads deliveries for the signed-in account, intersects prompts with live meter keys,
+and writes only the selected receipts through the repository. Owns source and age
+cleanup, GDPR export and erasure.
 
 ### NotificationMeterProvider (Scoped)
 
-No repository and no cache. Collects every registered `INotificationMeterContributor`'s meters for the
-viewer, highest priority first; each section computes and caches its own counts.
+Collects each registered contributor's authorized work once per caller per scope.
+The owning services perform their own reads. No repository or persistent cache.
 
 ### NotificationInboxRead (Scoped)
 
-No repository. Implements `INotificationInboxRead` (`Humans.Notifications.Contracts`), the
-snapshot Backdoor serves at `/api/backdoor/notifications`: the unread tab
-of `NotificationInboxService.GetInboxAsync` plus
-`NotificationMeterProvider.GetMetersForUserAsync`, both same-section.
-
----
-
-
+Projects the same inbox result for Backdoor and MCP. No repository.

@@ -219,15 +219,11 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task Refer_BoardNoticeFault_DecisionStands()
+    public async Task Refer_PendingApplication_EmailsBoard()
     {
         var group = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied);
         var actor = group.Members.Single().UserId;
         Roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([actor]);
-        RoleNotifications.SendToRoleAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(),
-                Arg.Any<NotificationPriority>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new IOException("Notification storage unavailable"));
 
         var result = await NewService().As(Caller, actor).ReferAsync(group.Id, "Review");
 
@@ -305,8 +301,11 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id)).Should().Be(1);
         await repository.DidNotReceive().AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), cancellation.Token);
         AuditLog.ReceivedCalls().Should().ContainSingle();
-        NotificationCalls().Should().ContainSingle().Which.GetArguments()
-            .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
+        if (string.Equals(action, "refer", StringComparison.Ordinal))
+            NotificationCalls().Should().BeEmpty();
+        else
+            NotificationCalls().Should().ContainSingle().Which.GetArguments()
+                .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
         Email.ReceivedCalls().Should().ContainSingle().Which.GetArguments()
             .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
         if (action is "withdraw" or "close" or "done" or "reactivate")
@@ -349,10 +348,13 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
             }
         }
 
-        var args = NotificationCalls().Should().ContainSingle().Subject.GetArguments();
-        args[3].Should().Be(fullTitle);
-        args[5].Should().Be(string.Equals(action, "apply", StringComparison.Ordinal)
-            ? "A new working group is waiting on the Secretary." : detail);
+        if (string.Equals(action, "refuse", StringComparison.Ordinal))
+        {
+            var args = NotificationCalls().Should().ContainSingle().Subject.GetArguments();
+            args[3].Should().Be(fullTitle);
+            args[5].Should().Be(detail);
+        }
+        else NotificationCalls().Should().BeEmpty();
         await using var ctx = OpenContext();
         var stored = await ctx.Workgroups.SingleAsync(w => w.Id == id);
         stored.Name.Should().Be(name);
