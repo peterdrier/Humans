@@ -8,6 +8,7 @@ internal static class EarlyEntryPolicies
 {
     /// <summary>The full cross-source roster: the holders of <see cref="RosterPermission"/>.</summary>
     public const string Roster = "EarlyEntryRoster";
+    public const string Manage = "EarlyEntryManage";
 
     /// <summary>
     /// System-wide. Admin, Board and Early Entry Admin hold it in code; Admin may tick it onto other system roles.

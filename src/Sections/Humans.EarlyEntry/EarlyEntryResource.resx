@@ -31,6 +31,8 @@
   <resheader name="version"><value>1.3</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="EarlyEntry_Card_Title" xml:space="preserve"><value>Early entry</value></data>
+  <data name="EarlyEntry_Card_From" xml:space="preserve"><value>You can enter the site from {0}.</value></data>
   <data name="EarlyEntry_Permission_Roster_Title" xml:space="preserve"><value>See the early-entry roster</value></data>
   <data name="EarlyEntry_Permission_Roster_Blurb" xml:space="preserve"><value>See everyone with early entry, from every source, with their legal name and arrival date.</value></data>
 </root>

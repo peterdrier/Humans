@@ -1,3 +1,5 @@
+@using Humans.Base.Interfaces
+@using Humans.Base.Models
 @model WeeklyRosterDto
 
 @{
@@ -85,22 +87,13 @@
         </div>
     </page-header>
 
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card h-100">
-                <div class="card-body">
-                    <div class="display-5 fw-bold">@Model.TotalUniqueOnSite</div>
-                    <div class="text-muted small">@Localizer["Cantina_Roster_TotalOnSite"]</div>
-                    <hr class="my-2" />
-                    <div class="@(Model.UnansweredCount > 0 ? "text-warning fw-semibold" : "text-muted")">
-                        <i class="fa-solid @(Model.UnansweredCount > 0 ? "fa-triangle-exclamation" : "fa-check") me-1"></i>
-                        @Model.UnansweredCount @Localizer["Cantina_Roster_Unanswered"]
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="stats" style="--stats-cols: 2">
+        <partial name="_StatTile" model='new StatTileViewModel(Localizer["Cantina_Roster_TotalOnSite"].Value, Model.TotalUniqueOnSite.ToString())' />
+        <partial name="_StatTile" model='new StatTileViewModel(Localizer["Cantina_Roster_Unanswered"].Value, Model.UnansweredCount.ToString(), Severity: Model.UnansweredCount > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
+    </div>
 
-        <div class="col-md-4">
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
             <div class="card h-100">
                 <div class="card-body">
                     <h6 class="card-title text-muted text-uppercase small">@Localizer["Cantina_Roster_DietaryBreakdown"]</h6>
@@ -118,7 +111,7 @@
             </div>
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-6">
             <div class="card h-100">
                 <div class="card-body">
                     <h6 class="card-title text-muted text-uppercase small">@Localizer["Cantina_Roster_AllergyRollup"]</h6>
@@ -199,11 +192,6 @@
     @* Overview only: per-person detail is the per-day drill-down, reached from the table above. *@
     @if (Model.TotalUniqueOnSite == 0)
     {
-        <div class="card">
-            <div class="card-body text-center text-muted py-5">
-                <i class="fa-solid fa-users-slash fa-2x mb-2"></i>
-                <div>@Localizer["Cantina_Roster_EmptyState"]</div>
-            </div>
-        </div>
+        <empty-state>@Localizer["Cantina_Roster_EmptyState"]</empty-state>
     }
 </div>

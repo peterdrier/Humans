@@ -21,10 +21,9 @@
         .Build();
 }
 
-<page-header>
+<page-header subtitle="@Model.YearName">
     <page-header-title>
         <i class="fa-solid fa-money-bill-transfer me-2"></i>Cash Flow
-        <small class="text-muted fs-5">@Model.YearName</small>
     </page-header-title>
     <a asp-controller="BudgetAdmin" asp-action="Index" class="btn btn-outline-secondary">
         <i class="fa-solid fa-arrow-left me-1"></i>Back to Finance
@@ -129,12 +128,7 @@
 }
 else
 {
-    <div class="card mb-4">
-        <div class="card-body text-center py-4 text-muted">
-            <i class="fa-solid fa-calendar-xmark fa-2x mb-2"></i>
-            <p class="mb-0">No scheduled line items found. Add expected dates to line items to see cash flow projections.</p>
-        </div>
-    </div>
+    <empty-state class="mb-4">No scheduled line items found. Add expected dates to line items to see cash flow projections.</empty-state>
 }
 
 @if (Model.Unscheduled.Categories.Any())

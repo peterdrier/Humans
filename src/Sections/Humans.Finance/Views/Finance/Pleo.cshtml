@@ -162,26 +162,12 @@
     </div>
 </page-header>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-muted small text-uppercase">Pleo wallet</div>
-            <div class="fs-3 fw-bold">@(Model.Wallet?.CurrentEur.ToEuro() ?? "—")</div>
-        </div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-muted small text-uppercase">Holded @PleoBooking.PleoTreasury</div>
-            <div class="fs-3 fw-bold"><a href="/Holded/Accounts/@PleoBooking.PleoTreasury" class="text-reset">@Model.Holded.ToEuro()</a></div>
-        </div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-muted small text-uppercase">Difference</div>
-            <div class="fs-3 fw-bold @(difference is { } d && d != 0m ? "text-danger" : "text-success")">@(difference?.ToEuro() ?? "—")</div>
-            <div class="small text-muted">Pleo − Holded</div>
-        </div></div>
-    </div>
+<div class="stats" style="--stats-cols: 3">
+    <partial name="_StatTile" model='new StatTileViewModel("Pleo wallet", Model.Wallet?.CurrentEur.ToEuro() ?? "—")' />
+    <a href="/Holded/Accounts/@PleoBooking.PleoTreasury" class="text-reset text-decoration-none d-block">
+        <partial name="_StatTile" model='new StatTileViewModel($"Holded {PleoBooking.PleoTreasury}", Model.Holded.ToEuro())' />
+    </a>
+    <partial name="_StatTile" model='new StatTileViewModel("Difference", difference?.ToEuro() ?? "—", Subline: "Pleo − Holded", Severity: difference is { } d && d != 0m ? TileSeverity.Critical : TileSeverity.Normal)' />
 </div>
 
 <h2 class="h4 mb-3">Top-ups (Sabadell → Pleo)</h2>
@@ -200,36 +186,23 @@
 }
 
 <h2 class="h4 mb-3">Spend</h2>
-<div class="row g-3 mb-3">
-    <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-muted small text-uppercase">Already in Holded</div>
-            <div class="fs-3 fw-bold">@booked.Count · @booked.Sum(r => r.Amount).ToEuro()</div>
-        </div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-muted small text-uppercase">Ready to book</div>
-            <div class="fs-3 fw-bold">@ready.Count · @ready.Sum(r => r.Amount).ToEuro()</div>
-            <div class="small text-muted">
-                Category mapped to a Holded account@(ready.Count > 0 ? $" · {ready[0].Date.ToDate()} → {ready[^1].Date.ToDate()}" : "")
-                @if (readyNoReceipt > 0)
-                {
-                    <br /><span>@readyNoReceipt charge@(readyNoReceipt == 1 ? " has" : "s have") no receipt yet; it is attached when it arrives.</span>
-                }
-                @if (unfinished.Count > 0)
-                {
-                    <br /><span>@unfinished.Count half-done purchase@(unfinished.Count == 1 ? "" : "s"), finished by the next run.</span>
-                }
-            </div>
-        </div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-            <div class="text-muted small text-uppercase">Not ready</div>
-            <div class="fs-3 fw-bold @(notReady.Count > 0 ? "text-warning" : "")">@notReady.Count · @notReady.Sum(r => r.Amount).ToEuro()</div>
-        </div></div>
-    </div>
+@{
+    var readyNotes = new HtmlContentBuilder();
+    if (readyNoReceipt > 0)
+    {
+        readyNotes.AppendHtml("<div class=\"delta\">").Append($"{readyNoReceipt} charge{(readyNoReceipt == 1 ? " has" : "s have")} no receipt yet; it is attached when it arrives.").AppendHtml("</div>");
+    }
+    if (unfinished.Count > 0)
+    {
+        readyNotes.AppendHtml("<div class=\"delta\">").Append($"{unfinished.Count} half-done purchase{(unfinished.Count == 1 ? "" : "s")}, finished by the next run.").AppendHtml("</div>");
+    }
+}
+<div class="stats" style="--stats-cols: 3">
+    <partial name="_StatTile" model='new StatTileViewModel("Already in Holded", $"{booked.Count} · {booked.Sum(r => r.Amount).ToEuro()}")' />
+    <partial name="_StatTile" model='new StatTileViewModel("Ready to book", $"{ready.Count} · {ready.Sum(r => r.Amount).ToEuro()}",
+        Subline: "Category mapped to a Holded account" + (ready.Count > 0 ? $" · {ready[0].Date.ToDate()} → {ready[^1].Date.ToDate()}" : ""),
+        Extra: readyNotes)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Not ready", $"{notReady.Count} · {notReady.Sum(r => r.Amount).ToEuro()}", Severity: notReady.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
 </div>
 
 @if (running)

@@ -1,0 +1,72 @@
+@model ScreenRulesPageViewModel
+@{
+    ViewData["Title"] = $"Screen rules: {Model.Current.Name}";
+
+    Func<ScreenRule, IHtmlContent> ruleText = @<text>
+        <partial name="_RuleText" model="item.Text" />
+        @if (ScreenRulesGuide.NotShown.TryGetValue(item.Number, out var why))
+        {
+            <div class="small text-muted">Not shown: @why</div>
+        }
+    </text>;
+
+    var listed = TableModel.For(Model.Listed)
+        .Column("Rule", r => r.Number, c => c.NoSort())
+        .Template("Says", ruleText, c => c.NoSort())
+        .Column("Checked by", r => r.Tags.Count == 0 ? "—" : string.Join(", ", r.Tags), c => c.NoSort().HeaderCss("text-nowrap"))
+        .Empty("Every rule in this section has a picture above.")
+        .Build();
+
+    string Range(ScreenRuleSection s) => s.Rules.Count == 1 ? s.Rules[0].Number : $"{s.Rules[0].Number} to {s.Rules[^1].Number}";
+}
+
+<page-header title="Screen rules" variant="compact">
+    <page-header-subtitle>
+        A do and a don't for each rule you can see, built from the real components. The words come from
+        <code>docs/design/screen-rules.md</code>; nothing in an example does anything when pressed.
+    </page-header-subtitle>
+</page-header>
+
+<div class="row g-4 mt-1">
+    <nav class="col-xl-3" aria-label="Rule sections">
+        <div class="list-group">
+            @foreach (var entry in Model.Sections)
+            {
+                var current = entry == Model.Current;
+                <a asp-action="Index" asp-route-section="@entry.Slug"
+                   class="list-group-item list-group-item-action d-flex justify-content-between gap-2 @(current ? "active" : null)"
+                   aria-current="@(current ? "page" : null)">
+                    <span>@entry.Name</span>
+                    <span class="small text-nowrap">@Range(entry)</span>
+                </a>
+            }
+        </div>
+    </nav>
+
+    <div class="col-xl-9">
+        <h2 class="mb-4">@Model.Current.Name</h2>
+
+        @foreach (var rule in Model.Shown)
+        {
+            <partial name="_Rule" model="rule" />
+        }
+
+        <h3 class="h5 mt-2 mb-3">Checked without a picture</h3>
+        <partial name="_Table" model="listed" />
+
+        <div class="d-flex justify-content-between mt-4">
+            @if (Model.Previous is { } previous)
+            {
+                <a asp-action="Index" asp-route-section="@previous.Slug"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>@previous.Name</a>
+            }
+            else
+            {
+                <span></span>
+            }
+            @if (Model.Next is { } next)
+            {
+                <a asp-action="Index" asp-route-section="@next.Slug">@next.Name<i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i></a>
+            }
+        </div>
+    </div>
+</div>

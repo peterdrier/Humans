@@ -311,7 +311,7 @@ else if (allDayShifts.All(s => s.RemainingSlots <= 0) && allDayShifts.Any(s => s
                     var userSignedUpDays = range.Count(x => Model.UserSignupShiftIds.Contains(x.Shift.Id));
                     var rangeStart = es.GateOpeningDate.PlusDays(range.First().Shift.DayOffset);
                     var rangeEnd = es.GateOpeningDate.PlusDays(range.Last().Shift.DayOffset);
-                    <tr class="@(allRangeFull ? "table-secondary" : "") shift-range-header" role="button" data-range="@rangeKey" style="cursor: pointer;">
+                    <tr class="@(allRangeFull ? "table-secondary" : "") shift-range-header" role="button" data-range="@rangeKey">
                         <td>
                             <i class="fa-solid fa-chevron-right fa-xs me-1 range-icon"></i>
                             @rangeStart.ToWeekdayDayMonth()–@rangeEnd.ToWeekdayDayMonth()

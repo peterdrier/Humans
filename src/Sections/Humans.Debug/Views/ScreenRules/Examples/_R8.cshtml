@@ -1,0 +1,13 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "An icon on every line: the one that matters, the warning, no longer stands out.";
+    }
+}
+<ul class="list-unstyled mb-0">
+    <li class="mb-2">@if (!Model.Do) {<i class="fa-solid fa-utensils me-2" aria-hidden="true"></i>}Kitchen: 2 shifts open</li>
+    <li class="mb-2">@if (!Model.Do) {<i class="fa-solid fa-martini-glass me-2" aria-hidden="true"></i>}Bar: full</li>
+    <li><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Gate: a shift starts in an hour with nobody on it</li>
+</ul>

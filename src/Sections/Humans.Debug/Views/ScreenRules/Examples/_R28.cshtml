@@ -1,0 +1,15 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Cancel what: this view, or the shift? Giving the shift back names it.";
+    }
+}
+<div class="d-flex justify-content-between align-items-center gap-3">
+    <div>
+        <div class="fw-semibold">Bar</div>
+        <div class="small text-muted">Saturday, 14:00 to 18:00</div>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary">@(Model.Do ? "Bail from shift" : "Cancel")</button>
+</div>

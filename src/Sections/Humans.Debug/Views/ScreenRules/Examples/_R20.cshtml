@@ -1,0 +1,16 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "No step count, and the last button says Next: nothing tells the person this sends it.";
+    }
+}
+@if (Model.Do)
+{
+    <p class="small text-muted mb-2">Step 3 of 3</p>
+}
+<label class="form-label" for="@Model.Id("r20-why")">Why do you want to join?</label>
+<textarea class="form-control mb-3" id="@Model.Id("r20-why")" rows="2">I have run the bar at two burns.</textarea>
+<button type="button" class="btn btn-primary">@(Model.Do ? "Submit application" : "Next")</button>
+<a href="#" class="ms-2">Back</a>
