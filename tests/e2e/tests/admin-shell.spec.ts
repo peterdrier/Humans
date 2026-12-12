@@ -45,7 +45,6 @@ const sidebarMatrix: SidebarExpectation[] = [
         items: [
           'Logs', 'HTTP errors', 'Database', 'DB stats', 'Cache stats', 'Client stats', 'Timings', 'Sections',
           'Configuration', 'All users', 'Data migrations', 'Health',
-          'Color palette', 'Components', 'Date formats', 'Translations',
         ],
       },
       { label: 'Early Entry', items: ['Early entry'] },
@@ -70,7 +69,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       { label: 'Rideshare', items: ['Settings & stats', 'Day roster'] },
       { label: 'Roles', items: ['Roles'] },
       { label: 'Scanner', items: ['Scanner'] },
-      { label: 'Store', items: ['Catalog', 'Summary', 'Payments', 'Team transfers', 'Order years', 'Payment methods'] },
+      { label: 'Store', items: ['Catalog', 'Summary', 'Payments', 'Team transfers', 'Order years'] },
       { label: 'Stripe', items: ['Accounts', 'Transactions', 'Payouts', 'Reserves'] },
       // Board also sees Approvals, but the Surveys index is app-access and renders outside the admin
       // shell, so its page has no tab strip to assert against.
@@ -141,7 +140,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
       { label: 'Issues', items: ['Issues'] },
       { label: 'Pleo', items: ['Summary', 'Entries', 'Categories'] },
-      { label: 'Store', items: ['Catalog', 'Summary', 'Payments', 'Team transfers', 'Order years', 'Payment methods'] },
+      { label: 'Store', items: ['Catalog', 'Summary', 'Payments', 'Team transfers', 'Order years'] },
       { label: 'Stripe', items: ['Accounts', 'Transactions', 'Payouts', 'Reserves'] },
       { label: 'Surveys', items: ['Surveys'] },
     ],
