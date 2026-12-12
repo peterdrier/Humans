@@ -167,6 +167,7 @@ public sealed class Section :
         services.AddSingleton<ITicketCheckoutRepository, TicketCheckoutRepository>();
         services.AddSingleton<ITicketRulesSource, GitHubTicketRulesSource>();
         services.AddScoped<TicketHolderParticipation>();
+        services.AddScoped<TicketsCaller>();
         services.AddScoped<TicketCheckoutService>();
         services.AddScoped<ITicketCheckoutService>(sp => sp.GetRequiredService<TicketCheckoutService>());
         services.AddScoped<ITicketingPlatformEvents>(sp => sp.GetRequiredService<TicketCheckoutService>());

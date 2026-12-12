@@ -336,7 +336,7 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
         var now = Clock.GetCurrentInstant();
         var group = await SeedWorkgroupAsync(registeredAt: now.Minus(Duration.FromDays(60)));
         var member = group.Members.Single().UserId;
-        await NewService().AddLogEntryAsync(group.Id, member,
+        await NewService().As(Caller, member).AddLogEntryAsync(group.Id,
             new WorkgroupLogEntrySave(WorkgroupLogKind.MeetingNotes, now.InUtc().Date, null, "Decided things"));
 
         var info = (await NewService().GetByIdAsync(group.Id))!;

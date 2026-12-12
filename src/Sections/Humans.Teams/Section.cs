@@ -1,4 +1,3 @@
-using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using System.Globalization;
@@ -17,6 +16,7 @@ using Humans.Teams.Authorization;
 using Humans.Teams.Contracts;
 using Humans.Teams.Data;
 using Humans.Teams.Services;
+using Humans.Teams.Mcp;
 using Humans.Teams.Services.Demo;
 using Humans.Base.Demo;
 using Humans.Teams.ViewComponents;
@@ -97,6 +97,7 @@ public sealed class Section :
         services.AddSingleton<ITeamService>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<ITeamWrite>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<ITeamSeeding>(sp => sp.GetRequiredService<CachingTeamService>());
+        services.AddSingleton<ITeamDemoWrites>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<IUserMerge>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingTeamService>());
@@ -109,6 +110,8 @@ public sealed class Section :
         services.AddHostedService(sp => sp.GetRequiredService<CachingTeamService>());
 
         services.AddScoped<ITeamPageService, TeamPageService>();
+        services.AddScoped<IAuthorizationHandler, TeamsManagerHandler>();
+        services.AddMcpServer().WithTools<TeamsTool>().WithTools<TeamManagerTool>();
 
         services.AddDemoStory<TeamsDemoStory>(configuration);
 
@@ -204,6 +207,9 @@ public sealed class Section :
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
+        options.AddPolicy(TeamsManagerPolicy.Name, policy =>
+            policy.RequireAuthenticatedUser().AddRequirements(new TeamsManagerRequirement()));
+
         options.AddPolicy(TeamsPolicies.Read, policy =>
             policy.RequireRole(TeamsRoles.TeamsAdmin, RoleNames.Board, RoleNames.Admin));
 
@@ -228,7 +234,6 @@ public sealed class Section :
 
     private static async Task<IReadOnlyList<SearchHit>> SearchTeamsAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(
-                sp.GetRequiredService<ICurrentUserContext>().UserId, query, ct))
+        [.. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(query, ct))
             .Select(t => new SearchHit(t.TeamId, t.Name, t.Score))];
 }

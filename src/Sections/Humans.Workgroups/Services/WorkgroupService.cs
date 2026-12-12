@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using Humans.Auth.Contracts;
@@ -36,14 +37,16 @@ internal sealed class WorkgroupService(
     IEmailService email,
     WorkgroupsEmails emailFactory,
     IAuditLogService auditLog,
+    ICurrentUserContext caller,
     IClock clock,
     ILogger<WorkgroupService> logger) : IWorkgroupService
 {
     private static readonly string[] ReservedSlugs = ["apply", "admin"];
 
     public async Task<WorkgroupMutationResult<Guid>> ApplyAsync(
-        Guid actorUserId, WorkgroupApplication application, CancellationToken ct = default)
+        WorkgroupApplication application, CancellationToken ct = default)
     {
+        var actorUserId = caller.RequireUserId();
         ct = CancellationToken.None;
         var validation = await ValidateApplicationAsync(application, ct);
         if (validation.Refusal is { } applicationRefusal) return new(Refusal: applicationRefusal);
@@ -87,8 +90,9 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> RequestStatusAsync(
-        Guid workgroupId, Guid actorUserId, string? question, CancellationToken ct = default)
+        Guid workgroupId, string? question, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
@@ -115,11 +119,12 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> EditRegisterAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupRegisterEdit edit, CancellationToken ct = default)
+        Guid workgroupId, WorkgroupRegisterEdit edit, CancellationToken ct = default)
     {
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (ValidateRegisterFields(edit.Name, edit.Purpose, edit.Deliverable, edit.DiscordChannelUrl) is { } fieldsRefusal) return new(Refusal: fieldsRefusal);
 
         var now = clock.GetCurrentInstant();
@@ -148,7 +153,7 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> MarkDoneAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupDormantReason reason, CancellationToken ct = default)
+        Guid workgroupId, WorkgroupDormantReason reason, CancellationToken ct = default)
     {
         // Quiet is the Secretary's close, never a member's own ending.
         if (reason is not (WorkgroupDormantReason.Delivered or WorkgroupDormantReason.Abandoned))
@@ -157,6 +162,7 @@ internal sealed class WorkgroupService(
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
 
         // Ending while a comment period runs would cut short a window the group promised publicly.
         var now = clock.GetCurrentInstant();
@@ -168,8 +174,9 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> SetGoogleGroupAsync(
-        Guid workgroupId, Guid actorUserId, string? prefix, CancellationToken ct = default)
+        Guid workgroupId, string? prefix, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         var parsed = ParseGoogleGroupPrefix(prefix);
         if (parsed.Refusal is { } prefixRefusal) return new(Refusal: prefixRefusal);
         var newPrefix = parsed.Value;
@@ -230,6 +237,40 @@ internal sealed class WorkgroupService(
     }
 
     /// <summary>The group, refused unless it exists and accepts member work.</summary>
+    /// <summary>The caller, when Board or Admin.</summary>
+    private async Task<Guid> RequireBoardAsync(CancellationToken ct)
+    {
+        var userId = caller.RequireUserId();
+        if (!await IsBoardOrAdminAsync(userId, ct))
+            throw new AccessDeniedException("Only Board or Admin does this.");
+        return userId;
+    }
+
+    /// <summary>The caller, when a current member of the group, or Board or Admin.</summary>
+    private async Task<Guid> RequireMemberWorkAsync(Workgroup workgroup, CancellationToken ct)
+    {
+        var userId = caller.RequireUserId();
+        if (!ToInfo(workgroup).IsMember(await SurvivorIdAsync(userId, ct)) && !await IsBoardOrAdminAsync(userId, ct))
+            throw new AccessDeniedException("Only the group's members do this.");
+        return userId;
+    }
+
+    /// <summary>The caller, when a coordinator of the group, or Board or Admin.</summary>
+    private async Task<Guid> RequireMembershipManagerAsync(Workgroup workgroup, CancellationToken ct)
+    {
+        var userId = caller.RequireUserId();
+        if (!ToInfo(workgroup).IsCoordinator(await SurvivorIdAsync(userId, ct)) && !await IsBoardOrAdminAsync(userId, ct))
+            throw new AccessDeniedException("Only the group's coordinators decide membership.");
+        return userId;
+    }
+
+    private async Task<bool> IsBoardOrAdminAsync(Guid userId, CancellationToken ct) =>
+        await roles.IsUserAdminAsync(userId, ct) || await roles.IsUserBoardMemberAsync(userId, ct);
+
+    // A merged-away account acts as its survivor, whose id the membership rows carry.
+    private async Task<Guid> SurvivorIdAsync(Guid userId, CancellationToken ct) =>
+        (await users.GetUserInfoAsync(userId, ct))?.Id ?? userId;
+
     internal async Task<WorkgroupMutationResult<Workgroup>> RequireActiveAsync(Guid workgroupId, CancellationToken ct)
     {
         var result = await RequireAsync(workgroupId, ct);
@@ -260,11 +301,12 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult<Guid>> CreateMeetingAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupMeetingSave save, CancellationToken ct = default)
+        Guid workgroupId, WorkgroupMeetingSave save, CancellationToken ct = default)
     {
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (ValidateMeeting(save) is { } meetingValidationRefusal) return new(Refusal: meetingValidationRefusal);
 
         var now = clock.GetCurrentInstant();
@@ -283,7 +325,7 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> UpdateMeetingAsync(
-        Guid meetingId, Guid actorUserId, WorkgroupMeetingSave save, CancellationToken ct = default)
+        Guid meetingId, WorkgroupMeetingSave save, CancellationToken ct = default)
     {
         var meetingResult = await RequireLiveMeetingAsync(meetingId, ct);
         if (meetingResult.Refusal is { } meetingRefusal) return new(Refusal: meetingRefusal);
@@ -291,6 +333,7 @@ internal sealed class WorkgroupService(
         var workgroupResult = await RequireActiveAsync(meeting.WorkgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (ValidateMeeting(save) is { } meetingValidationRefusal) return new(Refusal: meetingValidationRefusal);
 
         ApplyMeetingFields(meeting, save);
@@ -304,7 +347,7 @@ internal sealed class WorkgroupService(
         return new();
     }
 
-    public async Task<WorkgroupMutationResult> DeleteMeetingAsync(Guid meetingId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<WorkgroupMutationResult> DeleteMeetingAsync(Guid meetingId, CancellationToken ct = default)
     {
         var meetingResult = await RequireLiveMeetingAsync(meetingId, ct);
         if (meetingResult.Refusal is { } meetingRefusal) return new(Refusal: meetingRefusal);
@@ -312,6 +355,7 @@ internal sealed class WorkgroupService(
         var workgroupResult = await RequireActiveAsync(meeting.WorkgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
 
         var now = clock.GetCurrentInstant();
         meeting.DeletedAt = now;
@@ -325,11 +369,12 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult<Guid>> AddLogEntryAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupLogEntrySave save, CancellationToken ct = default)
+        Guid workgroupId, WorkgroupLogEntrySave save, CancellationToken ct = default)
     {
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (RequireMemberKind(save.Kind) is { } kindRefusal) return new(Refusal: kindRefusal);
         if (string.IsNullOrWhiteSpace(save.Body))
             return new(Refusal: new(WorkgroupErrorKeys.BodyRequired));
@@ -358,13 +403,14 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> UpdateLogEntryAsync(
-        Guid entryId, Guid actorUserId, WorkgroupLogEntrySave save, CancellationToken ct = default)
+        Guid entryId, WorkgroupLogEntrySave save, CancellationToken ct = default)
     {
         var entry = await repository.GetLogEntryAsync(entryId, ct);
         if (entry is null) return new(Refusal: new(WorkgroupErrorKeys.NotFound));
         var workgroupResult = await RequireActiveAsync(entry.WorkgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (RequireMemberKind(entry.Kind) is { } kindRefusal) return new(Refusal: kindRefusal);
         if (RequireMemberKind(save.Kind) is { } newKindRefusal) return new(Refusal: newKindRefusal);
         if (string.IsNullOrWhiteSpace(save.Body))
@@ -389,13 +435,14 @@ internal sealed class WorkgroupService(
         return new();
     }
 
-    public async Task<WorkgroupMutationResult> DeleteLogEntryAsync(Guid entryId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<WorkgroupMutationResult> DeleteLogEntryAsync(Guid entryId, CancellationToken ct = default)
     {
         var entry = await repository.GetLogEntryAsync(entryId, ct);
         if (entry is null) return new(Refusal: new(WorkgroupErrorKeys.NotFound));
         var workgroupResult = await RequireActiveAsync(entry.WorkgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (RequireMemberKind(entry.Kind) is { } kindRefusal) return new(Refusal: kindRefusal);
 
         await repository.DeleteLogEntryAsync(entryId, ct);
@@ -485,8 +532,9 @@ internal sealed class WorkgroupService(
     private const decimal MaxBudgetAmount = 9_999_999_999_999_999.99m;
 
     public async Task<WorkgroupMutationResult<ExpenseAccountRef?>> SetBudgetAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupBudgetSave save, CancellationToken ct = default)
+        Guid workgroupId, WorkgroupBudgetSave save, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         if (ValidateBudgetAmount(save.Amount) is { } budgetRefusal)
             return new(Refusal: budgetRefusal);
 
@@ -703,11 +751,12 @@ internal sealed class WorkgroupService(
     private const int MaxCommentCategoryLength = 100;
 
     public async Task<WorkgroupMutationResult<Guid>> CreateDocumentAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupDocumentSave save, CancellationToken ct = default)
+        Guid workgroupId, WorkgroupDocumentSave save, CancellationToken ct = default)
     {
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (string.IsNullOrWhiteSpace(save.Title))
             return new(Refusal: new(WorkgroupErrorKeys.NameRequired));
 
@@ -730,11 +779,12 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> UpdateDocumentAsync(
-        Guid documentId, Guid actorUserId, WorkgroupDocumentSave save, CancellationToken ct = default)
+        Guid documentId, WorkgroupDocumentSave save, CancellationToken ct = default)
     {
         var documentResult = await RequireDocumentAsync(documentId, ct);
         if (documentResult.Refusal is { } documentRefusal) return new(Refusal: documentRefusal);
-        var (_, document) = documentResult.Value;
+        var (workgroup, document) = documentResult.Value;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (string.IsNullOrWhiteSpace(save.Title))
             return new(Refusal: new(WorkgroupErrorKeys.NameRequired));
         // Delivered is the association's copy of what it received; the body stops moving.
@@ -750,11 +800,12 @@ internal sealed class WorkgroupService(
         return new();
     }
 
-    public async Task<WorkgroupMutationResult> PublishDocumentAsync(Guid documentId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<WorkgroupMutationResult> PublishDocumentAsync(Guid documentId, CancellationToken ct = default)
     {
         var documentResult = await RequireDocumentAsync(documentId, ct);
         if (documentResult.Refusal is { } documentRefusal) return new(Refusal: documentRefusal);
         var (workgroup, document) = documentResult.Value;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (document.Status != WorkgroupDocumentStatus.Draft)
             return new(Refusal: new(WorkgroupErrorKeys.WrongStatus));
         if (string.IsNullOrWhiteSpace(document.Body))
@@ -776,11 +827,12 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> OpenCommentsAsync(
-        Guid documentId, Guid actorUserId, WorkgroupCommentWindow window, CancellationToken ct = default)
+        Guid documentId, WorkgroupCommentWindow window, CancellationToken ct = default)
     {
         var documentResult = await RequireDocumentAsync(documentId, ct);
         if (documentResult.Refusal is { } documentRefusal) return new(Refusal: documentRefusal);
         var (workgroup, document) = documentResult.Value;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (document.Status != WorkgroupDocumentStatus.Published)
             return new(Refusal: new(WorkgroupErrorKeys.NotPublished));
 
@@ -814,11 +866,12 @@ internal sealed class WorkgroupService(
         return new();
     }
 
-    public async Task<WorkgroupMutationResult> CloseCommentsAsync(Guid documentId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<WorkgroupMutationResult> CloseCommentsAsync(Guid documentId, CancellationToken ct = default)
     {
         var documentResult = await RequireDocumentAsync(documentId, ct);
         if (documentResult.Refusal is { } documentRefusal) return new(Refusal: documentRefusal);
         var (workgroup, document) = documentResult.Value;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (document.CommentsOpenAt is null)
             return new(Refusal: new(WorkgroupErrorKeys.WrongStatus));
 
@@ -832,11 +885,12 @@ internal sealed class WorkgroupService(
         return new();
     }
 
-    public async Task<WorkgroupMutationResult> DeliverDocumentAsync(Guid documentId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<WorkgroupMutationResult> DeliverDocumentAsync(Guid documentId, CancellationToken ct = default)
     {
         var documentResult = await RequireDocumentAsync(documentId, ct);
         if (documentResult.Refusal is { } documentRefusal) return new(Refusal: documentRefusal);
         var (workgroup, document) = documentResult.Value;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
         if (document.Status != WorkgroupDocumentStatus.Published)
             return new(Refusal: new(WorkgroupErrorKeys.NotPublished));
 
@@ -863,8 +917,9 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult<Guid>> AddCommentAsync(
-        Guid documentId, Guid actorUserId, string category, string body, CancellationToken ct = default)
+        Guid documentId, string category, string body, CancellationToken ct = default)
     {
+        var actorUserId = caller.RequireUserId();
         var documentResult = await RequireDocumentAsync(documentId, ct);
         if (documentResult.Refusal is { } documentRefusal) return new(Refusal: documentRefusal);
         var (workgroup, document) = documentResult.Value;
@@ -901,7 +956,6 @@ internal sealed class WorkgroupService(
 
     public async Task<WorkgroupMutationResult> RespondToCommentAsync(
         Guid commentId,
-        Guid actorUserId,
         WorkgroupCommentDisposition disposition,
         string? response,
         CancellationToken ct = default)
@@ -912,6 +966,7 @@ internal sealed class WorkgroupService(
         var workgroupResult = await RequireActiveAsync(comment.Document.WorkgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
 
         if (response?.Trim().Length is > 4000)
             return new(Refusal: new(WorkgroupErrorKeys.TextTooLong, 4000));
@@ -932,7 +987,6 @@ internal sealed class WorkgroupService(
 
     public async Task<WorkgroupMutationResult> RespondToCategoryAsync(
         Guid documentId,
-        Guid actorUserId,
         string category,
         WorkgroupCommentDisposition disposition,
         string? response,
@@ -941,6 +995,7 @@ internal sealed class WorkgroupService(
         var documentResult = await RequireDocumentAsync(documentId, ct);
         if (documentResult.Refusal is { } documentRefusal) return new(Refusal: documentRefusal);
         var (workgroup, document) = documentResult.Value;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
 
         var matched = document.CommentCategories
             .FirstOrDefault(c => string.Equals(c, category.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -971,7 +1026,7 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> HideCommentAsync(
-        Guid commentId, Guid actorUserId, string reason, CancellationToken ct = default)
+        Guid commentId, string reason, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(reason))
             return new(Refusal: new(WorkgroupErrorKeys.HideReasonRequired));
@@ -981,6 +1036,7 @@ internal sealed class WorkgroupService(
         var workgroupResult = await RequireActiveAsync(comment.Document.WorkgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMemberWorkAsync(workgroup, ct);
 
         if (reason.Trim().Length > 500)
             return new(Refusal: new(WorkgroupErrorKeys.TextTooLong, 500));
@@ -1032,8 +1088,9 @@ internal sealed class WorkgroupService(
         return stored is null ? null : NormalizeFolderId(stored);
     }
 
-    public async Task<WorkgroupMutationResult> SetRootDriveFolderIdAsync(string folderId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<WorkgroupMutationResult> SetRootDriveFolderIdAsync(string folderId, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         if (string.IsNullOrWhiteSpace(folderId))
             return new(Refusal: new(WorkgroupErrorKeys.RootFolderNotConfigured));
 
@@ -1138,8 +1195,9 @@ internal sealed class WorkgroupService(
     internal static string? Trimmed(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    public async Task<WorkgroupMutationResult> JoinAsync(Guid workgroupId, Guid userId, CancellationToken ct = default)
+    public async Task<WorkgroupMutationResult> JoinAsync(Guid workgroupId, CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
@@ -1161,11 +1219,12 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> ApproveMemberAsync(
-        Guid workgroupId, Guid actorUserId, Guid userId, CancellationToken ct = default)
+        Guid workgroupId, Guid userId, CancellationToken ct = default)
     {
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMembershipManagerAsync(workgroup, ct);
 
         var pending = workgroup.Members.FirstOrDefault(m => m.UserId == userId && m.LeftAt is null && m.IsPending == true);
         if (pending is null) return new(Refusal: new(WorkgroupErrorKeys.NoPendingRequest));
@@ -1175,11 +1234,12 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> DeclineMemberAsync(
-        Guid workgroupId, Guid actorUserId, Guid userId, CancellationToken ct = default)
+        Guid workgroupId, Guid userId, CancellationToken ct = default)
     {
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMembershipManagerAsync(workgroup, ct);
 
         var pending = workgroup.Members.FirstOrDefault(m => m.UserId == userId && m.LeftAt is null && m.IsPending == true);
         if (pending is null) return new(Refusal: new(WorkgroupErrorKeys.NoPendingRequest));
@@ -1197,11 +1257,12 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> AddMemberAsync(
-        Guid workgroupId, Guid actorUserId, Guid userId, CancellationToken ct = default)
+        Guid workgroupId, Guid userId, CancellationToken ct = default)
     {
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
+        var actorUserId = await RequireMembershipManagerAsync(workgroup, ct);
         var target = await ResolveMemberTargetAsync(userId, ct);
         if (target is null)
             return new(Refusal: new(WorkgroupErrorKeys.NotFound));
@@ -1242,10 +1303,10 @@ internal sealed class WorkgroupService(
 
     public async Task<WorkgroupMutationResult> LeaveAsync(
         Guid workgroupId,
-        Guid userId,
         Guid? replacementCoordinatorUserId,
         CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         var workgroupResult = await RequireActiveAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
@@ -1307,21 +1368,21 @@ internal sealed class WorkgroupService(
 
     public async Task<WorkgroupMutationResult> SetCoordinatorsAsync(
         Guid workgroupId,
-        Guid actorUserId,
         IReadOnlyList<Guid> coordinatorUserIds,
         CancellationToken ct = default)
     {
         var result = await RequireActiveAsync(workgroupId, ct);
-        return result.Refusal is { } refusal ? new(Refusal: refusal)
-            : await ApplyCoordinatorsAsync(result.Value!, actorUserId, coordinatorUserIds, actorUserId, ct);
+        if (result.Refusal is { } refusal) return new(Refusal: refusal);
+        var actorUserId = await RequireMemberWorkAsync(result.Value!, ct);
+        return await ApplyCoordinatorsAsync(result.Value!, actorUserId, coordinatorUserIds, actorUserId, ct);
     }
 
     public async Task<WorkgroupMutationResult> AppointCoordinatorsAsync(
         Guid workgroupId,
-        Guid actorUserId,
         IReadOnlyList<Guid> coordinatorUserIds,
         CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         var result = await RequireAsync(workgroupId, ct);
         return result.Refusal is { } refusal ? new(Refusal: refusal)
             : await ApplyCoordinatorsAsync(result.Value!, actorUserId, coordinatorUserIds, null, ct);
@@ -1707,8 +1768,9 @@ internal sealed class WorkgroupService(
 
     internal const string WorkgroupRhythmJobName = "WorkgroupRhythmJob";
 
-    public async Task<WorkgroupMutationResult> RegisterAsync(Guid workgroupId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<WorkgroupMutationResult> RegisterAsync(Guid workgroupId, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         // Registration completes even if the initiating request disconnects.
         ct = CancellationToken.None;
         var workgroupResult = await RequireAsync(workgroupId, ct);
@@ -1740,8 +1802,9 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> ReferAsync(
-        Guid workgroupId, Guid actorUserId, string? note, CancellationToken ct = default)
+        Guid workgroupId, string? note, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         var workgroupResult = await RequireAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
@@ -1767,8 +1830,9 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> RefuseAsync(
-        Guid workgroupId, Guid actorUserId, string reasons, CancellationToken ct = default)
+        Guid workgroupId, string reasons, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         if (RequireReasons(reasons) is { } reasonsRefusal) return new(Refusal: reasonsRefusal);
         var workgroupResult = await RequireAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
@@ -1790,8 +1854,9 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> WithdrawAsync(
-        Guid workgroupId, Guid actorUserId, string reasons, CancellationToken ct = default)
+        Guid workgroupId, string reasons, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         if (RequireReasons(reasons) is { } reasonsRefusal) return new(Refusal: reasonsRefusal);
         var workgroupResult = await RequireAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
@@ -1818,8 +1883,9 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult> CloseAsync(
-        Guid workgroupId, Guid actorUserId, string reasons, CancellationToken ct = default)
+        Guid workgroupId, string reasons, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         if (RequireReasons(reasons) is { } reasonsRefusal) return new(Refusal: reasonsRefusal);
         var workgroupResult = await RequireAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
@@ -1831,8 +1897,9 @@ internal sealed class WorkgroupService(
         return new();
     }
 
-    public async Task<WorkgroupMutationResult> ReactivateAsync(Guid workgroupId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<WorkgroupMutationResult> ReactivateAsync(Guid workgroupId, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         var workgroupResult = await RequireAsync(workgroupId, ct);
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
@@ -1857,8 +1924,9 @@ internal sealed class WorkgroupService(
     }
 
     public async Task<WorkgroupMutationResult<Guid>> RegisterExistingAsync(
-        Guid actorUserId, WorkgroupBootstrap bootstrap, CancellationToken ct = default)
+        WorkgroupBootstrap bootstrap, CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         ct = CancellationToken.None;
         var validation = await ValidateApplicationAsync(bootstrap.Application, ct);
         if (validation.Refusal is { } applicationRefusal) return new(Refusal: applicationRefusal);
@@ -1933,11 +2001,11 @@ internal sealed class WorkgroupService(
 
     public async Task<WorkgroupMutationResult> RecordDispositionAsync(
         Guid documentId,
-        Guid actorUserId,
         WorkgroupDisposition disposition,
         string note,
         CancellationToken ct = default)
     {
+        var actorUserId = await RequireBoardAsync(ct);
         if (RequireReasons(note) is { } noteRefusal)
             return new(Refusal: noteRefusal);
 

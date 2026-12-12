@@ -42,7 +42,7 @@ public class MailerLiteImportServiceSameHumanTests
         plan.Decisions.Should().HaveCount(2)
             .And.OnlyContain(d => d.Outcome == SubscriberOutcome.VerifiedFlipToOptOut && d.TargetUserId == h.UserId);
 
-        var result = await h.Service.ApplyAsync(plan, Guid.NewGuid());
+        var result = await h.Service.ApplyAsync(plan);
 
         result.PrefsFlippedToOptOut.Should().Be(1);
         result.PrefsFlippedToOptIn.Should().Be(0);
@@ -60,13 +60,13 @@ public class MailerLiteImportServiceSameHumanTests
     {
         var h = new Harness(activeFirst, initialOptedOut: false, initialSource: "MailerLiteSync");
 
-        await h.Service.ApplyAsync(await h.Service.BuildPlanAsync(), Guid.NewGuid());
+        await h.Service.ApplyAsync(await h.Service.BuildPlanAsync());
         h.PrefWrite.ClearReceivedCalls();
 
         var plan2 = await h.Service.BuildPlanAsync();
         plan2.Decisions.Should().OnlyContain(d => d.Outcome == SubscriberOutcome.VerifiedPrefsAlreadyMatch);
 
-        var result2 = await h.Service.ApplyAsync(plan2, Guid.NewGuid());
+        var result2 = await h.Service.ApplyAsync(plan2);
 
         result2.PrefsFlippedToOptIn.Should().Be(0);
         result2.PrefsFlippedToOptOut.Should().Be(0);
@@ -85,7 +85,7 @@ public class MailerLiteImportServiceSameHumanTests
         var plan = await h.Service.BuildPlanAsync();
         plan.Decisions.Should().OnlyContain(d => d.Outcome == SubscriberOutcome.VerifiedPrefsAlreadyMatch);
 
-        var result = await h.Service.ApplyAsync(plan, Guid.NewGuid());
+        var result = await h.Service.ApplyAsync(plan);
 
         result.PrefsFlippedToOptIn.Should().Be(0);
         h.Pref!.OptedOut.Should().BeTrue();
@@ -99,8 +99,7 @@ public class MailerLiteImportServiceSameHumanTests
         var h = new Harness(activeFirst: true, initialOptedOut: false, initialSource: "MailerLiteSync");
 
         // Both decisions share one bucket; a limit of 1 holds back the unsubscribed address.
-        var result = await h.Service.ApplyAsync(
-            await h.Service.BuildPlanAsync(), Guid.NewGuid(), maxPerOutcome: 1);
+        var result = await h.Service.ApplyAsync(await h.Service.BuildPlanAsync(), maxPerOutcome: 1);
 
         result.DecisionsThrottled.Should().Be(1);
         h.Pref!.OptedOut.Should().BeTrue();
@@ -157,7 +156,7 @@ public class MailerLiteImportServiceSameHumanTests
                 Substitute.For<IAuditLogService>(),
                 InMemoryMailerLiteRepository.New(),
                 clock,
-                NullLogger<MailerLiteImportService>.Instance);
+                TestCaller.Admin(), NullLogger<MailerLiteImportService>.Instance);
         }
     }
 }

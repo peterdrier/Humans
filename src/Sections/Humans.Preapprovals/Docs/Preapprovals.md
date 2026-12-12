@@ -183,7 +183,10 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
 - A program manager **cannot** create or edit a program, set its ceiling, name managers or
   close it (`ProgramOperationRequirement.Administer` is roles only).
 - A manager of program A **cannot** manage, issue under, or act on grants of program B
-  (`ProgramAuthorizationHandler`, `ControllerTests.Grant_UnderOtherProgramsUrl_IsNotFound`).
+  (`ControllerTests.Grant_UnderOtherProgramsUrl_IsNotFound`, `GrantTests.Issue_ManagerOfOtherProgram_IsDenied`).
+- Program and grant writes check their caller in the service (`PreapprovalsCaller`, roles read from the role
+  table); `ProgramAuthorizationHandler` only adapts it for pages. Claim, release and consume (`IPreapprovalWrite`,
+  called by Expenses) trust the actor they are given.
 - A member **cannot** apply to a Closed program, one not accepting applications, or one past
   its deadline.
 - Expenses **cannot** claim a grant that is Revoked, Consumed, Claimed by another report, or

@@ -2,6 +2,9 @@ using System.Globalization;
 using System.Resources;
 using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
+using Humans.Permissions.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Budget.Data;
 using Humans.Finance.Contracts;
@@ -21,6 +24,9 @@ internal sealed class BudgetService(
     ISettingsService settingsService,
     ITeamService teamService,
     IUserService userService,
+    ICurrentUserContext caller,
+    ISystemRoleService systemRoles,
+    IPermissionService permissions,
     IClock clock,
     ILogger<BudgetService> logger) : IBudgetManagement, IUserDataContributor
 {
@@ -30,8 +36,9 @@ internal sealed class BudgetService(
     private const string TicketingSyncJobName = "Ticketing budget sync";
 
     public async Task<BudgetSaveResult<BudgetGroupDetail>> CreateGroupAsync(
-        Guid budgetYearId, string name, bool isRestricted, Guid actorUserId)
+        Guid budgetYearId, string name, bool isRestricted)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         if (TextRefusal(name, "Name", 256) is { } textRefusal)
             return new(Refusal: textRefusal);
 
@@ -49,8 +56,9 @@ internal sealed class BudgetService(
     }
 
     public async Task<BudgetSaveResult<BudgetGroupDetail>> UpdateGroupAsync(
-        Guid groupId, string name, int sortOrder, bool isRestricted, Guid actorUserId)
+        Guid groupId, string name, int sortOrder, bool isRestricted)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         if (TextRefusal(name, "Name", 256) is { } textRefusal)
             return new(Refusal: textRefusal);
 
@@ -65,8 +73,9 @@ internal sealed class BudgetService(
         return new();
     }
 
-    public async Task<BudgetSaveResult<BudgetGroupDetail>> DeleteGroupAsync(Guid groupId, Guid actorUserId)
+    public async Task<BudgetSaveResult<BudgetGroupDetail>> DeleteGroupAsync(Guid groupId)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         var now = clock.GetCurrentInstant();
 
         var changes = new List<BudgetAuditEntry>();
@@ -81,8 +90,9 @@ internal sealed class BudgetService(
 
     public async Task<BudgetSaveResult<BudgetCategoryDetail>> CreateCategoryAsync(
         Guid budgetGroupId, string name, decimal allocatedAmount,
-        ExpenditureType expenditureType, Guid? teamId, Guid actorUserId)
+        ExpenditureType expenditureType, Guid? teamId)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         if (TextRefusal(name, "Name", 256) is { } textRefusal)
             return new(Refusal: textRefusal);
 
@@ -104,8 +114,9 @@ internal sealed class BudgetService(
 
     public async Task<BudgetSaveResult<BudgetCategoryDetail>> UpdateCategoryAsync(
         Guid categoryId, string name, decimal allocatedAmount,
-        ExpenditureType expenditureType, Guid actorUserId)
+        ExpenditureType expenditureType)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         if (TextRefusal(name, "Name", 256) is { } textRefusal)
             return new(Refusal: textRefusal);
 
@@ -123,8 +134,9 @@ internal sealed class BudgetService(
         return new();
     }
 
-    public async Task<BudgetSaveResult<BudgetCategoryDetail>> DeleteCategoryAsync(Guid categoryId, Guid actorUserId)
+    public async Task<BudgetSaveResult<BudgetCategoryDetail>> DeleteCategoryAsync(Guid categoryId)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         var now = clock.GetCurrentInstant();
 
         var changes = new List<BudgetAuditEntry>();
@@ -140,7 +152,7 @@ internal sealed class BudgetService(
     public async Task<BudgetSaveResult> CreateLineItemAsync(
         Guid budgetCategoryId, string description, decimal amount,
         Guid? responsibleTeamId, string? notes, LocalDate? expectedDate,
-        int vatRate, Guid actorUserId)
+        int vatRate)
     {
         if ((TextRefusal(description, "Description", 500)
              ?? TextRefusal(notes, "Notes", 2000, required: false)) is { } textRefusal)
@@ -152,6 +164,7 @@ internal sealed class BudgetService(
         if (VatRateRefusal(vatRate) is { } vatRefusal)
             return new(Refusal: vatRefusal);
 
+        var actorUserId = await RequireCategoryEditAsync(budgetCategoryId);
         var now = clock.GetCurrentInstant();
 
         var draft = new BudgetLineItemDraft(
@@ -177,7 +190,7 @@ internal sealed class BudgetService(
     public async Task<BudgetSaveResult> UpdateLineItemAsync(
         Guid lineItemId, string description, decimal amount,
         Guid? responsibleTeamId, string? notes, LocalDate? expectedDate,
-        int vatRate, Guid actorUserId)
+        int vatRate)
     {
         if ((TextRefusal(description, "Description", 500)
              ?? TextRefusal(notes, "Notes", 2000, required: false)) is { } textRefusal)
@@ -189,6 +202,7 @@ internal sealed class BudgetService(
         if (VatRateRefusal(vatRate) is { } vatRefusal)
             return new(Refusal: vatRefusal);
 
+        var actorUserId = await RequireLineItemEditAsync(lineItemId);
         var now = clock.GetCurrentInstant();
 
         var update = new BudgetLineItemUpdate(
@@ -236,8 +250,9 @@ internal sealed class BudgetService(
     private static string? VatRateRefusal(int vatRate) =>
         vatRate is < 0 or > 21 ? "VAT rate must be between 0 and 21." : null;
 
-    public async Task<BudgetSaveResult> DeleteLineItemAsync(Guid lineItemId, Guid actorUserId)
+    public async Task<BudgetSaveResult> DeleteLineItemAsync(Guid lineItemId)
     {
+        var actorUserId = await RequireLineItemEditAsync(lineItemId);
         var now = clock.GetCurrentInstant();
 
         var changes = new List<BudgetAuditEntry>();
@@ -253,9 +268,10 @@ internal sealed class BudgetService(
     public async Task<TicketingProjectionSaveResult> UpdateTicketingProjectionAsync(
         Guid budgetGroupId, LocalDate? startDate, LocalDate? eventDate,
         int initialSalesCount, decimal dailySalesRate, decimal averageTicketPrice, int vatRate,
-        decimal stripeFeePercent, decimal stripeFeeFixed, decimal platformFeePercent, Guid actorUserId,
+        decimal stripeFeePercent, decimal stripeFeeFixed, decimal platformFeePercent,
         bool refreshProjections = false, CancellationToken ct = default)
     {
+        var actorUserId = await RequireFinanceAdminAsync(ct);
         if (VatRateRefusal(vatRate) is { } vatRefusal)
             return new(Refusal: vatRefusal);
 
@@ -456,9 +472,10 @@ internal sealed class BudgetService(
     public async Task<int> SyncTicketingActualsAsync(
         Guid budgetYearId,
         IReadOnlyList<TicketingWeeklyActualsInput> weeklyActuals,
-        Guid? actorUserId,
         CancellationToken ct = default)
     {
+        // The nightly sync runs as the system and is audited under its job name.
+        Guid? actorUserId = caller.SystemName is null ? await RequireFinanceAdminAsync(ct) : null;
         var now = clock.GetCurrentInstant();
         var today = now.InUtc().Date;
 
@@ -698,8 +715,9 @@ internal sealed class BudgetService(
             .Sum(week => week.Tickets) ?? 0;
     }
 
-    public async Task<BudgetSaveResult<BudgetYearDetail>> CreateYearAsync(string year, string name, Guid actorUserId)
+    public async Task<BudgetSaveResult<BudgetYearDetail>> CreateYearAsync(string year, string name)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         if ((TextRefusal(year, "Year identifier", 50)
              ?? TextRefusal(name, "Name", 256)) is { } textRefusal)
             return new(Refusal: textRefusal);
@@ -732,8 +750,9 @@ internal sealed class BudgetService(
             Groups: []));
     }
 
-    public async Task<BudgetYearMutationResult> UpdateYearStatusAsync(Guid yearId, BudgetYearStatus status, Guid actorUserId)
+    public async Task<BudgetYearMutationResult> UpdateYearStatusAsync(Guid yearId, BudgetYearStatus status)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         var now = clock.GetCurrentInstant();
 
         var changes = new List<BudgetAuditEntry>();
@@ -747,8 +766,9 @@ internal sealed class BudgetService(
         return result;
     }
 
-    public async Task<BudgetYearMutationResult> UpdateYearAsync(Guid yearId, string year, string name, string? platformEventId, Guid actorUserId)
+    public async Task<BudgetYearMutationResult> UpdateYearAsync(Guid yearId, string year, string name, string? platformEventId)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         platformEventId = string.IsNullOrWhiteSpace(platformEventId) ? null : platformEventId.Trim();
 
         if ((TextRefusal(year, "Year identifier", 50)
@@ -765,8 +785,9 @@ internal sealed class BudgetService(
         return result;
     }
 
-    public async Task<BudgetYearMutationResult> ArchiveYearAsync(Guid yearId, Guid actorUserId)
+    public async Task<BudgetYearMutationResult> ArchiveYearAsync(Guid yearId)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         var now = clock.GetCurrentInstant();
 
         var changes = new List<BudgetAuditEntry>();
@@ -785,8 +806,9 @@ internal sealed class BudgetService(
             .Select(t => new BudgetableTeamRef(t.Id, t.Name))
             .ToList();
 
-    public async Task<int> SyncDepartmentsAsync(Guid budgetYearId, Guid actorUserId)
+    public async Task<int> SyncDepartmentsAsync(Guid budgetYearId)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         var now = clock.GetCurrentInstant();
 
         var teamRefs = await GetBudgetableTeamsAsync();
@@ -804,8 +826,9 @@ internal sealed class BudgetService(
         return created;
     }
 
-    public async Task<EnsureTicketingGroupResult> EnsureTicketingGroupAsync(Guid budgetYearId, Guid actorUserId)
+    public async Task<EnsureTicketingGroupResult> EnsureTicketingGroupAsync(Guid budgetYearId)
     {
+        var actorUserId = await RequireFinanceAdminAsync();
         var now = clock.GetCurrentInstant();
 
         var changes = new List<BudgetAuditEntry>();
@@ -820,5 +843,64 @@ internal sealed class BudgetService(
             created
                 ? "Ticketing group added to this budget year."
                 : "Ticketing group already exists for this budget year.");
+    }
+
+    public Task<bool> CanViewCategoryAsync(BudgetCategorySnapshot category, CancellationToken ct = default) =>
+        CanAsync(category, editing: false, ct);
+
+    public Task<bool> CanEditCategoryAsync(BudgetCategorySnapshot category, CancellationToken ct = default) =>
+        CanAsync(category, editing: true, ct);
+
+    /// <summary>
+    /// Finance Admin sees and edits everything. Otherwise restricted and ticketing groups are closed; holding
+    /// Budget.Edit anywhere opens the category pages, and editing needs it on the category's team in an open year.
+    /// </summary>
+    private async Task<bool> CanAsync(BudgetCategorySnapshot category, bool editing, CancellationToken ct)
+    {
+        if (caller.UserId is not { } userId)
+            return false;
+        if (await IsFinanceAdminAsync(userId, ct))
+            return true;
+        if (category.BudgetGroup?.IsRestricted == true || category.BudgetGroup?.IsTicketingGroup == true)
+            return false;
+        if (!editing)
+            return (await permissions.GetOwnersAsync(BudgetPermissions.Edit, ct)).Count > 0;
+        if (category.BudgetGroup?.BudgetYear?.IsArchived == true || category.TeamId is not { } teamId)
+            return false;
+        return await permissions.HasAsync(BudgetPermissions.Edit, new Owner(TeamOwner.Kind, teamId), ct);
+    }
+
+    private async Task<Guid> RequireFinanceAdminAsync(CancellationToken ct = default)
+    {
+        var userId = caller.RequireUserId();
+        if (!await IsFinanceAdminAsync(userId, ct))
+            throw new AccessDeniedException("Only Finance Admin or Admin does this.");
+        return userId;
+    }
+
+    /// <summary>A missing category leaves the not-found answer to Finance Admin.</summary>
+    private async Task<Guid> RequireCategoryEditAsync(Guid categoryId, CancellationToken ct = default)
+    {
+        var userId = caller.RequireUserId();
+        var allowed = await GetCategoryByIdAsync(categoryId, ct) is { } category
+            ? await CanAsync(category, editing: true, ct)
+            : await IsFinanceAdminAsync(userId, ct);
+        if (!allowed)
+            throw new AccessDeniedException("Only Finance Admin or the category's department edits its line items.");
+        return userId;
+    }
+
+    private async Task<Guid> RequireLineItemEditAsync(Guid lineItemId, CancellationToken ct = default) =>
+        await repository.GetLineItemCategoryIdAsync(lineItemId, ct) is { } categoryId
+            ? await RequireCategoryEditAsync(categoryId, ct)
+            : await RequireFinanceAdminAsync(ct);
+
+    /// <summary>A cookie can still carry a merged-away id; the roles live on the surviving account.</summary>
+    private async Task<bool> IsFinanceAdminAsync(Guid userId, CancellationToken ct)
+    {
+        if ((await userService.GetUserInfoAsync(userId, ct))?.Id is not { } survivorId)
+            return false;
+        return await systemRoles.IsUserAdminAsync(survivorId, ct)
+            || await systemRoles.HasActiveRoleAsync(survivorId, FinanceRoles.FinanceAdmin, ct);
     }
 }

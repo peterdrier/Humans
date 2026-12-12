@@ -23,7 +23,7 @@ public sealed class NotificationsControllerTests
     {
         var userId = Guid.NewGuid();
         var inbox = Substitute.For<INotificationInboxService>();
-        var meterProvider = new NotificationMeterProvider([], NullLogger<NotificationMeterProvider>.Instance);
+        var meterProvider = new NotificationMeterProvider([], new NotificationsCaller(new FakeCurrentUserContext(), Substitute.For<IUserService>()), NullLogger<NotificationMeterProvider>.Instance);
         var context = new DefaultHttpContext();
         if (authenticated)
             context.User = new ClaimsPrincipal(new ClaimsIdentity(

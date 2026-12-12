@@ -26,6 +26,8 @@ namespace Humans.Tickets.Tests.Services;
 
 public sealed class TicketSyncServiceTests : TicketsTestHarness
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private static readonly Guid SyncEventId = Guid.NewGuid();
 
     private readonly ITicketVendorService _vendorService;
@@ -74,7 +76,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             _userService,
             _participations, _ticketReads,
             _campaignService,
-            _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo);
+            _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo, TestTicketsCaller.Create(Caller));
 
         TicketsDb.TicketSyncStates.Add(new TicketSyncState
         {
@@ -138,7 +140,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var service = new TicketSyncService(_ticketRepository, new TicketTransferRepository(TicketsDbFactory),
             _vendorService, _stripeService, Clock, Options.Create(new TicketVendorSettings
             { EventId = "ev_test_123", ApiKey = "test_key" }), logger,
-            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo);
+            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo, TestTicketsCaller.Create(Caller));
 
         var error = await Xunit.Record.ExceptionAsync(() => service.SyncAsync(shutdown.Token));
 
@@ -178,7 +180,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var service = new TicketSyncService(repository, new TicketTransferRepository(TicketsDbFactory),
             _vendorService, _stripeService, Clock, Options.Create(new TicketVendorSettings
             { EventId = "ev_test_123", ApiKey = "test_key" }), logger,
-            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo);
+            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo, TestTicketsCaller.Create(Caller));
 
         var error = await Xunit.Record.ExceptionAsync(() => service.SyncAsync(shutdown.Token));
 
@@ -286,12 +288,12 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var service = new TicketSyncService(_ticketRepository, new TicketTransferRepository(TicketsDbFactory),
             _vendorService, _stripeService, Clock, Options.Create(new TicketVendorSettings()),
             NullLogger<TicketSyncService>.Instance, _userService, _participations, _ticketReads,
-            _campaignService, _shiftManagementService, audit, _checkoutRepo);
+            _campaignService, _shiftManagementService, audit, _checkoutRepo, TestTicketsCaller.Create(Caller));
         var actor = Guid.NewGuid();
 
         (await service.IsScheduledSyncEnabledAsync()).Should().BeFalse();
 
-        await service.SetScheduledSyncEnabledAsync(true, actor);
+        await service.As(Caller, actor).SetScheduledSyncEnabledAsync(true);
 
         (await service.IsScheduledSyncEnabledAsync()).Should().BeTrue();
         await audit.Received(1).LogAsync(TicketsAuditActions.TicketScheduledSyncEnabled, "TicketSettings", Guid.Empty,
@@ -331,7 +333,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var service = new TicketSyncService(repository, new TicketTransferRepository(TicketsDbFactory),
             _vendorService, _stripeService, Clock, Options.Create(new TicketVendorSettings
             { EventId = "ev_test_123", ApiKey = "test_key" }), logger,
-            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo);
+            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo, TestTicketsCaller.Create(Caller));
 
         var observed = await Xunit.Record.ExceptionAsync(() => service.SyncAsync(cancellation.Token));
 
@@ -371,7 +373,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             new TicketRepository(new TestDbContextFactory<TicketsDbContext>(options), Clock),
             transferRepository, _vendorService, _stripeService, Clock,
             Options.Create(new TicketVendorSettings()), NullLogger<TicketSyncService>.Instance,
-            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo);
+            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo, TestTicketsCaller.Create(Caller));
 
         if (failTransferWrite)
         {
@@ -673,7 +675,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             Substitute.For<ITicketService>(),
             Substitute.For<ICampaignWrite>(),
             Substitute.For<ISettingsService>(),
-            Substitute.For<IAuditLogService>(), _checkoutRepo);
+            Substitute.For<IAuditLogService>(), _checkoutRepo, TestTicketsCaller.Create(Caller));
 
         var result = await service.SyncAsync();
 

@@ -17,9 +17,8 @@ public interface IStoreAccountingRead : IApplicationService
     Task<IReadOnlyList<AccountingPaymentDto>> GetPaymentsAsync(int year, CancellationToken ct = default);
 
     /// <summary>
-    /// Camp and team orders' audit history, read from the audit log; oldest first per order. It names members, so each
-    /// call is audited against <paramref name="actorUserId"/>.
+    /// Camp and team orders' audit history, read from the audit log; oldest first per order. Store admins only. It names
+    /// members, so each call is audited against the caller.
     /// </summary>
-    Task<IReadOnlyList<AccountingOrderHistoryDto>> GetOrderHistoryAsync(
-        int year, Guid actorUserId, CancellationToken ct = default);
+    Task<IReadOnlyList<AccountingOrderHistoryDto>> GetOrderHistoryAsync(int year, CancellationToken ct = default);
 }

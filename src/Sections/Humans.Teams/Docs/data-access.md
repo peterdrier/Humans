@@ -82,7 +82,7 @@ Repository: `ITeamRepository`.
 | GoogleSyncOutboxEvents | W via `IGoogleSyncOutboxService` (not the Teams repo) |
 
 Cross-section calls via `IAuditLogService`, `INotificationEmitter`,
-`IAdminAuthorizationService`; lazy-resolved via `IServiceProvider` for
+`ISystemRoleService` (the caller's Admin and Teams Admin checks); lazy-resolved via `IServiceProvider` for
 cycle-breaking: `IGoogleSyncOutboxService` (transactional outbox appends),
 `IGoogleSyncWrite`, `ITeamResourceService`, `ISystemRoleService`,
 `IEmailService`, `IUserService`, `ISystemTeamSync`. Implements `ITeamManagementService`

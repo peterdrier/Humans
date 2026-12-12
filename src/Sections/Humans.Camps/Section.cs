@@ -103,8 +103,10 @@ public sealed class Section :
         services.AddSingleton<ICampRoleService>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddScoped<ICampRoleSeeding>(sp => sp.GetRequiredService<CampRoleService>());
         services.AddScoped<IGoogleGroupMembershipSource>(sp => sp.GetRequiredService<CampRoleService>());
-        // Lazy<ICampRoleService> resolves a circular dep: CampService -> ICampRoleService -> ICampRoleCampAccess.
-        services.AddTransient(sp => new Lazy<ICampRoleService>(sp.GetRequiredService<ICampRoleService>));
+        services.AddScoped<ICampRoleAssignment>(sp => sp.GetRequiredService<CampRoleService>());
+        // Lazy resolves a circular dep: CampService -> CampRoleService -> ICampRoleCampAccess.
+        services.AddTransient(sp => new Lazy<ICampRoleAssignment>(sp.GetRequiredService<ICampRoleAssignment>));
+        services.AddScoped<CampCaller>();
         // Lazy: a deletion listener (City Planning) injects ICampService, so resolving them eagerly would be circular.
         services.AddTransient(sp => new Lazy<IEnumerable<ICampDeletionListener>>(sp.GetServices<ICampDeletionListener>));
 
@@ -189,7 +191,7 @@ public sealed class Section :
         var camps = sp.GetRequiredService<ICampManagement>();
         var pending = await PendingRegistrationInfoCopiesAsync(sp, ct);
         foreach (var (ev, info) in pending)
-            await camps.SetRegistrationInfoAsync(ev.EventSettingsId, info, actorUserId, ct);
+            await camps.SetRegistrationInfoAsync(ev.EventSettingsId, info, ct);
         return pending.Count;
     }
 

@@ -75,6 +75,7 @@ public sealed class Section :
             sp.GetRequiredService<ILogger<Service>>()));
         services.AddSingleton<ICacheStats>(sp =>
             sp.GetRequiredService<TrackedCache<string, Dictionary<string, int>>>());
+        services.AddScoped<FinanceCaller>();
         services.AddScoped<Service>();
         services.AddScoped<IFinanceService>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IFinanceWrite>(sp => sp.GetRequiredService<Service>());

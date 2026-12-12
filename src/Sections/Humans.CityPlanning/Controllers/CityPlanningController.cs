@@ -349,16 +349,13 @@ internal sealed class CityPlanningController(
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
     public async Task<IActionResult> CreateBarrioContainer(Guid eventId, Guid campId, ContainerFormModel model)
     {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
         if (!ModelState.IsValid)
         {
             SetError("Please correct the validation errors.");
             return RedirectToAction(nameof(Containers), new { eventId });
         }
 
-        var result = await containerService.CreateAsync(model.ToContainerData(campId), userId);
+        var result = await containerService.CreateAsync(model.ToContainerData(campId));
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container create refused for camp {CampId}, event {EventId}: {ErrorKey}", campId, eventId, key);
@@ -375,9 +372,6 @@ internal sealed class CityPlanningController(
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
     public async Task<IActionResult> EditContainer(Guid eventId, Guid id, ContainerFormModel model)
     {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
         var container = await containerService.GetByIdAsync(id);
         if (container is null) return NotFound();
 
@@ -387,7 +381,7 @@ internal sealed class CityPlanningController(
             return RedirectToAction(nameof(Containers), new { eventId });
         }
 
-        var result = await containerService.UpdateAsync(id, model.ToContainerData(container.CampId), userId);
+        var result = await containerService.UpdateAsync(id, model.ToContainerData(container.CampId));
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container update refused for camp {CampId}, event {EventId}: {ErrorKey}", container.CampId, eventId, key);
@@ -403,13 +397,10 @@ internal sealed class CityPlanningController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteContainer(Guid eventId, Guid id)
     {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
         var container = await containerService.GetByIdAsync(id);
         if (container is null) return NotFound();
 
-        await containerService.DeleteAsync(id, userId);
+        await containerService.DeleteAsync(id);
         SetSuccess("Container deleted.");
         return RedirectToAction(nameof(Containers), new { eventId });
     }

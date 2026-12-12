@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 244 244" role="img" aria-label="Vitruvian Man">
+  <!-- faint gold construction: axes, navel compass, eighth-head ticks -->
+  <g stroke="#c9a96e" stroke-width="0.6" fill="none" opacity="0.2">
+    <line x1="120" y1="1" x2="120" y2="239"/>
+    <line x1="2" y1="120" x2="238" y2="120"/>
+    <circle cx="120" cy="120" r="2.2"/>
+    <g stroke-width="0.7">
+      <line x1="23" y1="46" x2="29" y2="46"/>
+      <line x1="23" y1="70.25" x2="29" y2="70.25"/>
+      <line x1="23" y1="94.5" x2="29" y2="94.5"/>
+      <line x1="23" y1="118.75" x2="29" y2="118.75"/>
+      <line x1="23" y1="143" x2="29" y2="143"/>
+      <line x1="23" y1="167.25" x2="29" y2="167.25"/>
+      <line x1="23" y1="191.5" x2="29" y2="191.5"/>
+      <line x1="23" y1="215.75" x2="29" y2="215.75"/>
+    </g>
+  </g>
+
+  <!-- gold frame: circle on navel, square resting on circle -->
+  <g fill="none" stroke="#c9a96e" stroke-width="5" stroke-linejoin="round">
+    <circle cx="120" cy="120" r="120"/>
+    <rect x="23" y="46" width="194" height="194"/>
+  </g>
+
+  <!-- body: each part ink-outline underlay then gold fill, back to front -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+
+    <!-- spread legs -->
+    <g fill="none">
+      <path stroke="#3d2b1f" stroke-width="17" d="M110,150 L80,188"/>
+      <path stroke="#3d2b1f" stroke-width="13" d="M80,188 L54,216"/>
+      <path stroke="#3d2b1f" stroke-width="17" d="M130,150 L160,188"/>
+      <path stroke="#3d2b1f" stroke-width="13" d="M160,188 L186,216"/>
+    </g>
+    <ellipse cx="51" cy="220" rx="6.5" ry="4.5" fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.3" transform="rotate(-38 51 220)"/>
+    <ellipse cx="189" cy="220" rx="6.5" ry="4.5" fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.3" transform="rotate(38 189 220)"/>
+    <g fill="none">
+      <path stroke="#c9a96e" stroke-width="14" d="M110,150 L80,188"/>
+      <path stroke="#c9a96e" stroke-width="10" d="M80,188 L54,216"/>
+      <path stroke="#c9a96e" stroke-width="14" d="M130,150 L160,188"/>
+      <path stroke="#c9a96e" stroke-width="10" d="M160,188 L186,216"/>
+    </g>
+
+    <!-- together legs -->
+    <g fill="none">
+      <path stroke="#3d2b1f" stroke-width="17" d="M112,151 L109,192"/>
+      <path stroke="#3d2b1f" stroke-width="13" d="M109,192 L111,233"/>
+      <path stroke="#3d2b1f" stroke-width="17" d="M128,151 L131,192"/>
+      <path stroke="#3d2b1f" stroke-width="13" d="M131,192 L129,233"/>
+    </g>
+    <ellipse cx="109" cy="236" rx="4.5" ry="6" fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.3" transform="rotate(12 109 236)"/>
+    <ellipse cx="131" cy="236" rx="4.5" ry="6" fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.3" transform="rotate(-12 131 236)"/>
+    <g fill="none">
+      <path stroke="#c9a96e" stroke-width="14" d="M112,151 L109,192"/>
+      <path stroke="#c9a96e" stroke-width="10" d="M109,192 L111,233"/>
+      <path stroke="#c9a96e" stroke-width="14" d="M128,151 L131,192"/>
+      <path stroke="#c9a96e" stroke-width="10" d="M131,192 L129,233"/>
+    </g>
+
+    <!-- torso -->
+    <path fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.8"
+      d="M94,88 L146,88 C144,100 138,112 136,121 C139,134 141,143 140,151 L123,151 L120,145 L117,151 L100,151 C99,143 101,134 104,121 C102,112 96,100 94,88 Z"/>
+
+    <!-- raised arms -->
+    <g fill="none">
+      <path stroke="#3d2b1f" stroke-width="15" d="M96,89 L75,59"/>
+      <path stroke="#3d2b1f" stroke-width="11" d="M75,59 L52,27"/>
+      <path stroke="#3d2b1f" stroke-width="15" d="M144,89 L165,59"/>
+      <path stroke="#3d2b1f" stroke-width="11" d="M165,59 L188,27"/>
+    </g>
+    <circle cx="49" cy="23" r="4" fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.3"/>
+    <circle cx="191" cy="23" r="4" fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.3"/>
+    <g fill="none">
+      <path stroke="#c9a96e" stroke-width="12" d="M96,89 L75,59"/>
+      <path stroke="#c9a96e" stroke-width="8" d="M75,59 L52,27"/>
+      <path stroke="#c9a96e" stroke-width="12" d="M144,89 L165,59"/>
+      <path stroke="#c9a96e" stroke-width="8" d="M165,59 L188,27"/>
+    </g>
+
+    <!-- horizontal arms -->
+    <g fill="none">
+      <path stroke="#3d2b1f" stroke-width="14" d="M96,89 L60,90"/>
+      <path stroke="#3d2b1f" stroke-width="10.5" d="M60,90 L31,90"/>
+      <path stroke="#3d2b1f" stroke-width="14" d="M144,89 L180,90"/>
+      <path stroke="#3d2b1f" stroke-width="10.5" d="M180,90 L209,90"/>
+    </g>
+    <ellipse cx="27" cy="90" rx="4.5" ry="3.6" fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.3"/>
+    <ellipse cx="213" cy="90" rx="4.5" ry="3.6" fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.3"/>
+    <g fill="none">
+      <path stroke="#c9a96e" stroke-width="11" d="M96,89 L60,90"/>
+      <path stroke="#c9a96e" stroke-width="7.5" d="M60,90 L31,90"/>
+      <path stroke="#c9a96e" stroke-width="11" d="M144,89 L180,90"/>
+      <path stroke="#c9a96e" stroke-width="7.5" d="M180,90 L209,90"/>
+    </g>
+
+    <!-- neck -->
+    <path fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.5" d="M113,69 L127,69 L129,89 L111,89 Z"/>
+
+    <!-- head -->
+    <ellipse cx="120" cy="58" rx="11" ry="12.5" fill="#c9a96e" stroke="#3d2b1f" stroke-width="1.5"/>
+  </g>
+
+  <!-- etch tier 2: muscle groups, hair, creases -->
+  <g fill="none" stroke="#3d2b1f" stroke-linecap="round" stroke-width="1.4">
+    <path d="M120,91 L120,149"/>
+    <path d="M102,92 Q120,87 138,92"/>
+    <path d="M105,104 Q120,113 135,104"/>
+    <path d="M109,119 Q120,123 131,119"/>
+    <path d="M110,133 Q120,136 130,133"/>
+    <path d="M110,50 Q120,45 130,50"/>
+    <path d="M112,53 Q120,49 128,53"/>
+    <path d="M96,92 Q92,98 95,104"/>
+    <path d="M144,92 Q148,98 145,104"/>
+    <path d="M107,190 Q110,192 113,190"/>
+    <path d="M127,190 Q130,192 133,190"/>
+    <path d="M77,186 Q81,189 84,186"/>
+    <path d="M156,186 Q160,189 163,186"/>
+  </g>
+
+  <!-- etch tier 3: face, fingers, toes, navel, hatching -->
+  <g fill="none" stroke="#3d2b1f" stroke-linecap="round" stroke-width="0.85">
+    <path d="M113,55 Q120,53.5 127,55"/>
+    <path d="M115,58.6 L117.6,59"/>
+    <path d="M122.4,59 L125,58.6"/>
+    <path d="M120,58 L118.6,63 Q120,63.8 121.4,63"/>
+    <path d="M117.5,66.3 L122.5,66.3"/>
+    <circle cx="120" cy="120" r="1.1" fill="#3d2b1f" stroke="none"/>
+    <!-- horizontal left hand fingers -->
+    <path d="M28,87 L21,85.5"/>
+    <path d="M28,89 L20,88.5"/>
+    <path d="M28,91 L20,91.5"/>
+    <path d="M28,93 L21,94.5"/>
+    <!-- horizontal right hand fingers -->
+    <path d="M212,87 L219,85.5"/>
+    <path d="M212,89 L220,88.5"/>
+    <path d="M212,91 L220,91.5"/>
+    <path d="M212,93 L219,94.5"/>
+    <!-- raised left hand fingers -->
+    <path d="M47,26 L43,20"/>
+    <path d="M49,25 L47,18"/>
+    <path d="M51,25 L51,18"/>
+    <path d="M52,26 L55,20"/>
+    <!-- raised right hand fingers -->
+    <path d="M193,26 L197,20"/>
+    <path d="M191,25 L193,18"/>
+    <path d="M189,25 L189,18"/>
+    <path d="M188,26 L185,20"/>
+    <!-- together feet toes -->
+    <path d="M105,238 L104,241"/>
+    <path d="M108,239 L108,242"/>
+    <path d="M111,239 L112,242"/>
+    <path d="M135,238 L136,241"/>
+    <path d="M132,239 L132,242"/>
+    <path d="M129,239 L128,242"/>
+    <!-- spread feet toes -->
+    <path d="M46,222 L43,225"/>
+    <path d="M48,224 L46,227"/>
+    <path d="M194,222 L197,225"/>
+    <path d="M192,224 L194,227"/>
+    <!-- light hatching, shadow side of torso -->
+    <g stroke-width="0.65" opacity="0.55">
+      <path d="M100,100 L103,108"/>
+      <path d="M101,110 L104,118"/>
+      <path d="M102,122 L105,130"/>
+    </g>
+  </g>
+</svg>

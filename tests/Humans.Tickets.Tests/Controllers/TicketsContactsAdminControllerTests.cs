@@ -82,7 +82,7 @@ public class TicketsContactsAdminControllerTests
         var plan = new AttendeeImportPlan([], 0);
         import.BuildPlanAsync(Arg.Any<CancellationToken>()).Returns(plan);
         import.ApplyAsync(Arg.Any<AttendeeImportPlan>(),
-                Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+                Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new AttendeeImportResult(
                 TotalAttempted: 1, UsersCreated: 1, AttachedToExistingVerified: 0,
                 UnverifiedRowsDeletedAndUserCreated: 0, AmbiguousSkipped: 0, NoEmailSkipped: 0, ErasedSkipped: 0,
@@ -101,7 +101,6 @@ public class TicketsContactsAdminControllerTests
         await import.Received(1).ApplyAsync(
             plan,
             Arg.Is<IReadOnlySet<Guid>>(s => s.Contains(selectedId) && s.Count == 1),
-            currentUser.Id,
             Arg.Any<CancellationToken>());
     }
 
@@ -116,6 +115,6 @@ public class TicketsContactsAdminControllerTests
         result.Should().BeOfType<RedirectToActionResult>();
         controller.TempData[TempDataKeys.ErrorMessage].Should().NotBeNull();
         await import.DidNotReceive().ApplyAsync(
-            Arg.Any<AttendeeImportPlan>(), Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            Arg.Any<AttendeeImportPlan>(), Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<CancellationToken>());
     }
 }

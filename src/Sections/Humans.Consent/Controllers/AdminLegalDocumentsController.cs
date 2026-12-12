@@ -60,15 +60,13 @@ internal sealed class AdminLegalDocumentsController(
             return View("~/Views/AdminLegalDocuments/CreateLegalDocument.cshtml", model);
         }
 
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-
         var result = await adminLegalDocumentService.CreateLegalDocumentWithInitialSyncAsync(
-            ToUpsertRequest(model, folderPath), actorId);
+            ToUpsertRequest(model, folderPath));
         if (result is null) return NotFound();
         var document = result.Document;
 
         logger.LogInformation("Admin {AdminId} created legal document {DocumentId} ({Name})",
-            actorId, document.Id, document.Name);
+            GetCurrentUserId(), document.Id, document.Name);
 
         if (result.InitialSyncStatus == AdminLegalDocumentInitialSyncStatus.Synced)
         {
@@ -141,18 +139,16 @@ internal sealed class AdminLegalDocumentsController(
             return View("~/Views/AdminLegalDocuments/EditLegalDocument.cshtml", model);
         }
 
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-
         var document = await adminLegalDocumentService.UpdateLegalDocumentAsync(
             id,
-            ToUpsertRequest(model, folderPath), actorId);
+            ToUpsertRequest(model, folderPath));
 
         if (document is null)
         {
             return NotFound();
         }
 
-        logger.LogInformation("Admin {AdminId} updated legal document {DocumentId}", actorId, id);
+        logger.LogInformation("Admin {AdminId} updated legal document {DocumentId}", GetCurrentUserId(), id);
 
         SetSuccess($"Legal document '{document.Name}' updated successfully.");
         return RedirectToAction(nameof(LegalDocuments));
@@ -162,15 +158,13 @@ internal sealed class AdminLegalDocumentsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ArchiveLegalDocument(Guid id)
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-
-        var document = await adminLegalDocumentService.ArchiveLegalDocumentAsync(id, actorId);
+        var document = await adminLegalDocumentService.ArchiveLegalDocumentAsync(id);
         if (document is null)
         {
             return NotFound();
         }
 
-        logger.LogInformation("Admin {AdminId} archived legal document {DocumentId}", actorId, id);
+        logger.LogInformation("Admin {AdminId} archived legal document {DocumentId}", GetCurrentUserId(), id);
 
         SetSuccess($"Legal document '{document.Name}' archived.");
         return RedirectToAction(nameof(LegalDocuments));
@@ -180,16 +174,14 @@ internal sealed class AdminLegalDocumentsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SyncLegalDocument(Guid id)
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-
         try
         {
-            var result = await adminLegalDocumentService.SyncLegalDocumentAsync(id, actorId);
-            logger.LogInformation("Admin {AdminId} triggered sync for legal document {DocumentId}", actorId, id);
+            var result = await adminLegalDocumentService.SyncLegalDocumentAsync(id);
+            logger.LogInformation("Admin {AdminId} triggered sync for legal document {DocumentId}", GetCurrentUserId(), id);
 
             SetSuccess(result ?? "Document is already up to date.");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not AccessDeniedException)
         {
             logger.LogError(ex, "Error syncing legal document {DocumentId}", id);
             SetError($"Sync failed: {ex.Message}");
@@ -202,9 +194,7 @@ internal sealed class AdminLegalDocumentsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateVersionSummary(Guid id, Guid versionId, [FromForm] string? changesSummary)
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-
-        var updated = await adminLegalDocumentService.UpdateVersionSummaryAsync(id, versionId, changesSummary, actorId);
+        var updated = await adminLegalDocumentService.UpdateVersionSummaryAsync(id, versionId, changesSummary);
         if (updated == VersionSummaryUpdateResult.NotFound)
         {
             return NotFound();

@@ -1,3 +1,5 @@
+using Humans.Auth.Contracts;
+using Humans.Base.Constants;
 using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Finance.Contracts;
@@ -26,6 +28,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
     protected static readonly LocalDate Today = new(2026, 3, 1);
 
     private readonly Dictionary<Guid, UserInfo> _users = [];
+    private readonly Dictionary<Guid, string[]> _roles = [];
     private bool _disposed;
 
     protected PreapprovalsTestHarness()
@@ -48,6 +51,14 @@ public abstract class PreapprovalsTestHarness : IDisposable
                 return new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(dict);
             });
 
+        Roles = Substitute.For<ISystemRoleService>();
+        Roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => CallerIsAdmin || HasRole(call.Arg<Guid>(), RoleNames.Admin));
+        Roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => HasRole(call.Arg<Guid>(), RoleNames.Board));
+        Roles.HasActiveRoleAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => HasRole(call.Arg<Guid>(), call.Arg<string>()));
+
         Finance = Substitute.For<IFinanceService>();
         Finance.ListExpenseAccountsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<IReadOnlyList<ExpenseAccountOption>>(
@@ -68,6 +79,11 @@ public abstract class PreapprovalsTestHarness : IDisposable
     private protected TestDbContextFactory<PreapprovalsDbContext> DbFactory { get; }
     private protected FakeClock Clock { get; }
     private protected IUserService Users { get; }
+    private protected ISystemRoleService Roles { get; }
+    private protected FakeCurrentUserContext Caller { get; } = new();
+
+    /// <summary>While true every caller is an Admin; tests of who may do what turn it off and grant roles.</summary>
+    private protected bool CallerIsAdmin { get; set; } = true;
     private protected IFinanceService Finance { get; }
     private protected INotificationEmitter Notifications { get; }
     private protected INotificationAutoResolve NotificationResolve { get; }
@@ -78,7 +94,16 @@ public abstract class PreapprovalsTestHarness : IDisposable
 
     /// <summary>The service over the real repository and the substitutes above.</summary>
     private protected PreapprovalService NewService(PreapprovalsEmails? emailFactory = null) => new(
-        FixedOrgTimeZone.Madrid, new PreapprovalRepository(DbFactory), Users, Finance, NewNotices(emailFactory), AuditLog, Clock, Logger);
+        FixedOrgTimeZone.Madrid, new PreapprovalRepository(DbFactory), Users, Finance, NewNotices(emailFactory), NewCaller(),
+        AuditLog, Clock, Logger);
+
+    private protected PreapprovalsCaller NewCaller() => new(Caller, Users, Roles);
+
+    /// <summary>The roles <paramref name="userId"/> holds, replacing any granted before.</summary>
+    private protected void GrantRoles(Guid userId, params string[] roles) => _roles[userId] = roles;
+
+    private bool HasRole(Guid userId, string role) =>
+        _roles.TryGetValue(userId, out var held) && held.Contains(role, StringComparer.Ordinal);
 
     private protected PreapprovalNotices NewNotices(PreapprovalsEmails? emailFactory = null) => new(
         Users, Notifications, NotificationResolve, Email, emailFactory ?? EmailFactory, Logger);

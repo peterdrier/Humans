@@ -47,10 +47,7 @@ internal sealed class GateReportController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Undo(Guid scanId, string? reason, string? day)
     {
-        if (GetCurrentUserId() is not { } actorId)
-            return Unauthorized();
-
-        var result = await gate.UndoAdmitAsync(scanId, reason, actorId);
+        var result = await gate.UndoAdmitAsync(scanId, reason);
         switch (result.Outcome)
         {
             case GateUndoOutcome.Undone:

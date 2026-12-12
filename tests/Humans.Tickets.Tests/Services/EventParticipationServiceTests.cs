@@ -35,6 +35,8 @@ namespace Humans.Tickets.Tests.Services;
 
 public sealed class EventParticipationServiceTests : IDisposable
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private static readonly Instant Now = Instant.FromUtc(2026, 10, 21, 12, 0);
     private static readonly Instant Earlier = Instant.FromUtc(2026, 7, 8, 9, 0);
 
@@ -59,7 +61,7 @@ public sealed class EventParticipationServiceTests : IDisposable
             Substitute.For<ICampaignService>(), _users, Substitute.For<IUserEmailService>(),
             Substitute.For<ITeamService>(), Substitute.For<IGovernanceService>(),
             _settings, _audit, _clock, repo,
-            Substitute.For<Humans.Tickets.Services.Checkout.ITicketCheckoutService>());
+            Substitute.For<Humans.Tickets.Services.Checkout.ITicketCheckoutService>(), TestTicketsCaller.Create(Caller));
         _sut = new EventParticipationService(repo, _queries, _settings, _audit, _clock,
             NullLogger<EventParticipationService>.Instance);
     }

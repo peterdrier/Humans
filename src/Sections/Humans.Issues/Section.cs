@@ -51,6 +51,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddScoped<IssuesEmails>();
         services.AddScoped<IEmailPreviewContributor, IssuesEmailPreviews>();
 
+        services.AddScoped<IssuesCaller>();
         services.AddScoped<IssuesService>();
         services.AddScoped<IIssuesService>(sp => sp.GetRequiredService<IssuesService>());
         services.AddMcpServer().WithTools<IssuesTool>();
@@ -58,7 +59,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<IssuesService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<IssuesService>());
 
-        services.AddSingleton<IAuthorizationHandler, IssuesAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, IssuesAuthorizationHandler>();
 
         services.AddScoped<CleanupIssuesJob>();
     }

@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.HiEvents.Services;
 using Humans.Tickets.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -19,6 +20,7 @@ namespace Humans.HiEvents.Controllers;
 internal sealed class HiEventsWebhookController(
     IOptions<HiEventsSettings> settings,
     ITicketingPlatformEvents platformEvents,
+    ISystemCallerScope systemCaller,
     ILogger<HiEventsWebhookController> logger) : ControllerBase
 {
     [HttpPost("")]
@@ -49,6 +51,7 @@ internal sealed class HiEventsWebhookController(
             return Ok();
         }
 
+        using var caller = systemCaller.Enter(nameof(HiEventsWebhookController));
         // Applying an order change can write to the platform; a sender that hangs up must not tear it.
         await platformEvents.PlatformOrderChangedAsync(
             HiEventsPlatform.PlatformKey,

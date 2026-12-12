@@ -1,3 +1,5 @@
+using Humans.Rideshare.Contracts;
+using Humans.Base.Authorization;
 using System.Collections;
 using AwesomeAssertions;
 using Humans.Base.Extensions;
@@ -56,15 +58,15 @@ public sealed class RideshareServiceTests : RideshareTestHarness
 
         var result = await (target switch
         {
-            MissingMutationTarget.UpdateOffer => service.UpdateOfferAsync(missing, actor, NewTripSave()),
-            MissingMutationTarget.CancelOffer => service.CancelOfferAsync(missing, actor),
-            MissingMutationTarget.UpdateRequest => service.UpdateRequestAsync(missing, actor, NewRequestSave()),
-            MissingMutationTarget.CancelRequest => service.CancelRequestAsync(missing, actor),
-            MissingMutationTarget.ExpressInterestTrip => service.ExpressInterestAsync(actor, missing, null, 1, null),
-            MissingMutationTarget.ExpressInterestRequest => service.ExpressInterestAsync(actor, trip!.Id, missing, 1, null),
-            MissingMutationTarget.AcceptInterest => service.AcceptInterestAsync(missing, actor),
-            MissingMutationTarget.DeclineInterest => service.DeclineInterestAsync(missing, actor),
-            MissingMutationTarget.WithdrawInterest => service.WithdrawInterestAsync(missing, actor),
+            MissingMutationTarget.UpdateOffer => service.As(Caller, actor).UpdateOfferAsync(missing, NewTripSave()),
+            MissingMutationTarget.CancelOffer => service.As(Caller, actor).CancelOfferAsync(missing),
+            MissingMutationTarget.UpdateRequest => service.As(Caller, actor).UpdateRequestAsync(missing, NewRequestSave()),
+            MissingMutationTarget.CancelRequest => service.As(Caller, actor).CancelRequestAsync(missing),
+            MissingMutationTarget.ExpressInterestTrip => service.As(Caller, actor).ExpressInterestAsync(missing, null, 1, null),
+            MissingMutationTarget.ExpressInterestRequest => service.As(Caller, actor).ExpressInterestAsync(trip!.Id, missing, 1, null),
+            MissingMutationTarget.AcceptInterest => service.As(Caller, actor).AcceptInterestAsync(missing),
+            MissingMutationTarget.DeclineInterest => service.As(Caller, actor).DeclineInterestAsync(missing),
+            MissingMutationTarget.WithdrawInterest => service.As(Caller, actor).WithdrawInterestAsync(missing),
             _ => throw new ArgumentOutOfRangeException(nameof(target))
         });
 
@@ -91,7 +93,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         }
         var save = NewTripSave(departure: inverseLeg ? null : LocalDate.MaxIsoValue, durationDays: 2);
 
-        var result = await NewService().CreateOfferAsync(SeedUser(), EventId, save);
+        var result = await NewService().As(Caller, SeedUser()).CreateOfferAsync(EventId, save);
 
         result.Refusal!.Key.Should().Be("Rideshare_InvalidDate");
         await using var ctx = OpenContext();
@@ -105,7 +107,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     {
         var driver = SeedUser();
         var trip = await SeedTripAsync(driver);
-        var result = await NewService().UpdateOfferAsync(trip.Id, driver,
+        var result = await NewService().As(Caller, driver).UpdateOfferAsync(trip.Id,
             NewTripSave(departure: LocalDate.MaxIsoValue, durationDays: durationDays));
 
         await using var ctx = OpenContext();
@@ -138,8 +140,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         RouteProvider.GeocodeAsync("Bordeaux", Arg.Any<CancellationToken>()).Returns(Bordeaux);
         var departure = new LocalDate(Year, 7, 3);
 
-        await NewService().CreateOfferAsync(
-            driver, EventId, NewTripSave(direction, waypoints: ["Lyon", "Bordeaux"], departure: departure, seats: 2), CancellationToken.None);
+        await NewService().As(Caller, driver).CreateOfferAsync(EventId, NewTripSave(direction, waypoints: ["Lyon", "Bordeaux"], departure: departure, seats: 2), CancellationToken.None);
 
         await using var ctx = OpenContext();
         var trips = await ctx.Trips.ToListAsync();
@@ -196,8 +197,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         RouteProvider.GeocodeAsync("Berlin", Arg.Any<CancellationToken>())
             .Returns(new GeoPoint(52.52, 13.405));
 
-        await NewService().CreateOfferAsync(
-            SeedUser(), EventId, NewTripSave(place: "Berlin", latitude: null, longitude: null), CancellationToken.None);
+        await NewService().As(Caller, SeedUser()).CreateOfferAsync(EventId, NewTripSave(place: "Berlin", latitude: null, longitude: null), CancellationToken.None);
 
         await using var ctx = OpenContext();
         var trip = await ctx.Trips.SingleAsync(t => t.Direction == RideshareDirection.Inbound, CancellationToken.None);
@@ -210,8 +210,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     {
         await SeedSettingsAsync();
 
-        await NewService().CreateOfferAsync(
-            SeedUser(), EventId, NewTripSave(place: "Berlin", latitude: 52.52, longitude: 13.405));
+        await NewService().As(Caller, SeedUser()).CreateOfferAsync(EventId, NewTripSave(place: "Berlin", latitude: 52.52, longitude: 13.405));
 
         await RouteProvider.DidNotReceive().GeocodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
@@ -222,8 +221,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         await SeedSettingsAsync();
         RouteProvider.GeocodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((GeoPoint?)null);
 
-        var act = () => NewService().CreateOfferAsync(
-            SeedUser(), EventId, NewTripSave(place: "Atlantis", latitude: null, longitude: null));
+        var act = () => NewService().As(Caller, SeedUser()).CreateOfferAsync(EventId, NewTripSave(place: "Atlantis", latitude: null, longitude: null));
 
         (await act()).Refusal!.Args.Should().Contain("Atlantis");
         await using var ctx = OpenContext();
@@ -236,8 +234,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         await SeedSettingsAsync();
         RouteProvider.GeocodeAsync("Nowhere Junction", Arg.Any<CancellationToken>()).Returns((GeoPoint?)null);
 
-        var act = () => NewService().CreateOfferAsync(
-            SeedUser(), EventId, NewTripSave(waypoints: ["Nowhere Junction"]));
+        var act = () => NewService().As(Caller, SeedUser()).CreateOfferAsync(EventId, NewTripSave(waypoints: ["Nowhere Junction"]));
 
         (await act()).Refusal!.Args.Should().Contain("Nowhere Junction");
     }
@@ -249,7 +246,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         RouteProvider.GetRouteGeoJsonAsync(Arg.Any<IReadOnlyList<GeoPoint>>(), Arg.Any<CancellationToken>())
             .Returns((string?)null);
 
-        await NewService().CreateOfferAsync(SeedUser(), EventId, NewTripSave(), CancellationToken.None);
+        await NewService().As(Caller, SeedUser()).CreateOfferAsync(EventId, NewTripSave(), CancellationToken.None);
 
         await using var ctx = OpenContext();
         var trips = await ctx.Trips.ToListAsync();
@@ -261,7 +258,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     [HumansFact]
     public async Task CreateOffer_WithoutSettingsForTheEvent_ReturnsARefusal()
     {
-        var act = () => NewService().CreateOfferAsync(SeedUser(), EventId, NewTripSave());
+        var act = () => NewService().As(Caller, SeedUser()).CreateOfferAsync(EventId, NewTripSave());
 
         (await act()).Refusal!.Args.Should().Contain(Burn.EventName);
     }
@@ -273,7 +270,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var driver = SeedUser();
         var trip = await SeedTripAsync(driver, status: TripStatus.Cancelled);
 
-        var act = () => NewService().UpdateOfferAsync(trip.Id, driver, NewTripSave(seats: 4));
+        var act = () => NewService().As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave(seats: 4));
 
         (await act()).Refusal!.Key.Should().Be("Rideshare_Error_CancelledRideEdit");
     }
@@ -287,12 +284,12 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         await SeedInterestAsync(SeedUser(), trip.Id, seats: 2, status: InterestStatus.Accepted);
         var service = NewService();
 
-        var tooFew = () => service.UpdateOfferAsync(trip.Id, driver, NewTripSave(seats: 1));
+        var tooFew = () => service.As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave(seats: 1));
         var refusal = (await tooFew()).Refusal!;
         refusal.Key.Should().Be("Rideshare_Error_SeatsBelowAccepted");
         refusal.Args.Should().Equal(2);
 
-        await service.UpdateOfferAsync(trip.Id, driver, NewTripSave(seats: 2));
+        await service.As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave(seats: 2));
         await using var ctx = OpenContext();
         (await ctx.Trips.SingleAsync(t => t.Id == trip.Id)).SeatsOffered.Should().Be(2);
     }
@@ -307,14 +304,14 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var destination = new GeoPoint(settings.DestinationLatitude, settings.DestinationLongitude);
         var service = NewService();
 
-        await service.UpdateOfferAsync(trip.Id, driver, NewTripSave(seats: 4, departure: new LocalDate(Year, 7, 5)));
+        await service.As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave(seats: 4, departure: new LocalDate(Year, 7, 5)));
         RoutedPointLists().Should().BeEmpty(because: "seats and dates do not move the line");
 
-        await service.UpdateOfferAsync(trip.Id, driver, NewTripSave(waypoints: ["Lyon"]));
+        await service.As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave(waypoints: ["Lyon"]));
         RoutedPointLists().Should().HaveCount(1);
         RoutedPointLists()[0].Should().Equal(DefaultPoint, Lyon, destination);
 
-        await service.UpdateOfferAsync(trip.Id, driver, NewTripSave(direction: RideshareDirection.Outbound, waypoints: ["Lyon"]));
+        await service.As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave(direction: RideshareDirection.Outbound, waypoints: ["Lyon"]));
         RoutedPointLists().Should().HaveCount(2);
         RoutedPointLists()[1].Should().Equal(destination, Lyon, DefaultPoint);
     }
@@ -328,7 +325,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         trip.RouteGeoJson = null;
         await Db.SaveChangesAsync();
 
-        await NewService().UpdateOfferAsync(trip.Id, driver, NewTripSave());
+        await NewService().As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave());
 
         RoutedPointLists().Should().HaveCount(1);
         await using var ctx = OpenContext();
@@ -342,14 +339,14 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var trip = await SeedTripAsync(driver);
         var service = NewService();
 
-        var stranger = () => service.CancelOfferAsync(trip.Id, SeedUser("Bo"));
+        var stranger = () => service.As(Caller, SeedUser("Bo")).CancelOfferAsync(trip.Id);
         (await stranger()).AccessFailure.Should().Be(RideshareAccessFailure.Forbidden);
 
         Clock.AdvanceHours(1);
         var cancelledAt = Clock.GetCurrentInstant();
-        await service.CancelOfferAsync(trip.Id, driver);
+        await service.As(Caller, driver).CancelOfferAsync(trip.Id);
         Clock.AdvanceHours(1);
-        await service.CancelOfferAsync(trip.Id, driver);
+        await service.As(Caller, driver).CancelOfferAsync(trip.Id);
 
         await using var ctx = OpenContext();
         var stored = await ctx.Trips.SingleAsync(t => t.Id == trip.Id);
@@ -364,14 +361,14 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var request = await SeedRequestAsync(rider);
         var service = NewService();
 
-        var stranger = () => service.CancelRequestAsync(request.Id, SeedUser("Bo"));
+        var stranger = () => service.As(Caller, SeedUser("Bo")).CancelRequestAsync(request.Id);
         (await stranger()).AccessFailure.Should().Be(RideshareAccessFailure.Forbidden);
 
         Clock.AdvanceHours(1);
         var cancelledAt = Clock.GetCurrentInstant();
-        await service.CancelRequestAsync(request.Id, rider);
+        await service.As(Caller, rider).CancelRequestAsync(request.Id);
         Clock.AdvanceHours(1);
-        await service.CancelRequestAsync(request.Id, rider);
+        await service.As(Caller, rider).CancelRequestAsync(request.Id);
 
         await using var ctx = OpenContext();
         var stored = await ctx.Requests.SingleAsync(r => r.Id == request.Id);
@@ -385,7 +382,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         await SeedSettingsAsync();
         var trip = await SeedTripAsync(SeedUser("Ada"));
 
-        var act = () => NewService().UpdateOfferAsync(trip.Id, SeedUser("Bo"), NewTripSave(seats: 4));
+        var act = () => NewService().As(Caller, SeedUser("Bo")).UpdateOfferAsync(trip.Id, NewTripSave(seats: 4));
 
         (await act()).AccessFailure.Should().Be(RideshareAccessFailure.Forbidden);
     }
@@ -396,7 +393,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var rider = SeedUser();
         var request = await SeedRequestAsync(rider, status: RequestStatus.Cancelled);
 
-        var act = () => NewService().UpdateRequestAsync(request.Id, rider, NewRequestSave(partySize: 2));
+        var act = () => NewService().As(Caller, rider).UpdateRequestAsync(request.Id, NewRequestSave(partySize: 2));
 
         (await act()).Refusal!.Key.Should().Be("Rideshare_Error_CancelledRequestEdit");
     }
@@ -406,8 +403,8 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     {
         var request = await SeedRequestAsync(SeedUser("Ada"));
 
-        var act = () => NewService().UpdateRequestAsync(
-            request.Id, SeedUser("Bo"), NewRequestSave(partySize: 2));
+        var act = () => NewService().As(Caller, SeedUser("Bo")).UpdateRequestAsync(
+            request.Id, NewRequestSave(partySize: 2));
 
         (await act()).AccessFailure.Should().Be(RideshareAccessFailure.Forbidden);
     }
@@ -464,10 +461,10 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var repository = new RideshareRepository(new TestDbContextFactory<RideshareDbContext>(options));
         var firstService = NewService(repository);
         var first = duplicate
-            ? firstService.ExpressInterestAsync(rider, trip.Id, null, 1, null)
+            ? firstService.As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, null)
             : withdraw
-                ? firstService.WithdrawInterestAsync(interest!.Id, rider)
-                : firstService.AcceptInterestAsync(interest!.Id, driver);
+                ? firstService.As(Caller, rider).WithdrawInterestAsync(interest!.Id)
+                : firstService.As(Caller, driver).AcceptInterestAsync(interest!.Id);
         Task<RideshareMutationResult> second;
         try
         {
@@ -476,10 +473,10 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             pause.Entered.Task.IsCompleted.Should().BeTrue("the first interest save must be paused");
             var secondService = NewService(repository);
             second = duplicate
-                ? secondService.ExpressInterestAsync(rider, trip.Id, null, 1, null)
+                ? secondService.As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, null)
                 : string.Equals(scenario, "decline", StringComparison.Ordinal)
-                    ? secondService.DeclineInterestAsync(interest!.Id, driver)
-                    : secondService.AcceptInterestAsync(other!.Id, driver);
+                    ? secondService.As(Caller, driver).DeclineInterestAsync(interest!.Id)
+                    : secondService.As(Caller, driver).AcceptInterestAsync(other!.Id);
         }
         finally
         {
@@ -529,10 +526,10 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var repository = new RideshareRepository(new TestDbContextFactory<RideshareDbContext>(options));
         var firstService = NewService(repository);
         var first = string.Equals(scenario, "accept-edit", StringComparison.Ordinal)
-            ? firstService.AcceptInterestAsync(interest!.Id, driver)
+            ? firstService.As(Caller, driver).AcceptInterestAsync(interest!.Id)
             : requestRace
-                ? firstService.UpdateRequestAsync(request!.Id, rider, NewRequestSave())
-                : firstService.UpdateOfferAsync(trip.Id, driver, NewTripSave(seats: capacityRace ? 1 : 2));
+                ? firstService.As(Caller, rider).UpdateRequestAsync(request!.Id, NewRequestSave())
+                : firstService.As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave(seats: capacityRace ? 1 : 2));
         Task<RideshareMutationResult> second;
         try
         {
@@ -542,10 +539,10 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             var secondService = NewService(repository);
             second = scenario switch
             {
-                "edit-accept" => secondService.AcceptInterestAsync(interest!.Id, driver),
-                "accept-edit" => secondService.UpdateOfferAsync(trip.Id, driver, NewTripSave(seats: 1)),
-                "offer-cancel" => secondService.CancelOfferAsync(trip.Id, driver),
-                "request-cancel" => secondService.CancelRequestAsync(request!.Id, rider),
+                "edit-accept" => secondService.As(Caller, driver).AcceptInterestAsync(interest!.Id),
+                "accept-edit" => secondService.As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave(seats: 1)),
+                "offer-cancel" => secondService.As(Caller, driver).CancelOfferAsync(trip.Id),
+                "request-cancel" => secondService.As(Caller, rider).CancelRequestAsync(request!.Id),
                 _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
             };
         }
@@ -607,7 +604,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         await SeedInterestAsync(SeedUser(), trip.Id, seats: 1, status: InterestStatus.Accepted);
         var tooBig = await SeedInterestAsync(SeedUser(), trip.Id, seats: 2);
 
-        var act = () => NewService().AcceptInterestAsync(tooBig.Id, driver);
+        var act = () => NewService().As(Caller, driver).AcceptInterestAsync(tooBig.Id);
 
         (await act()).Refusal!.Key.Should().Be("Rideshare_Error_NotEnoughSeats");
         await using var ctx = OpenContext();
@@ -624,13 +621,13 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         await SeedInterestAsync(SeedUser("Cy"), full.Id, seats: 1, status: InterestStatus.Accepted);
         var service = NewService();
 
-        var unavailable = () => service.ExpressInterestAsync(rider, cancelled.Id, null, 1, null);
+        var unavailable = () => service.As(Caller, rider).ExpressInterestAsync(cancelled.Id, null, 1, null);
         (await unavailable()).Refusal!.Key.Should().Be("Rideshare_Error_RideUnavailable");
 
-        var zeroSeats = () => service.ExpressInterestAsync(rider, full.Id, null, 0, null);
+        var zeroSeats = () => service.As(Caller, rider).ExpressInterestAsync(full.Id, null, 0, null);
         (await zeroSeats()).Refusal!.Key.Should().Be("Rideshare_Error_SeatsMinimum");
 
-        var overCapacity = () => service.ExpressInterestAsync(rider, full.Id, null, 1, null);
+        var overCapacity = () => service.As(Caller, rider).ExpressInterestAsync(full.Id, null, 1, null);
         (await overCapacity()).Refusal!.Key.Should().Be("Rideshare_Error_NotEnoughSeats");
     }
 
@@ -644,7 +641,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var service = NewService();
         (await service.GetSnapshotAsync(EventId)).Trips.Single().SeatsRemaining.Should().Be(1);
 
-        await service.WithdrawInterestAsync(accepted.Id, rider);
+        await service.As(Caller, rider).WithdrawInterestAsync(accepted.Id);
 
         (await service.GetSnapshotAsync(EventId)).Trips.Single().SeatsRemaining.Should().Be(3);
         await using var ctx = OpenContext();
@@ -659,8 +656,8 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var interest = await SeedInterestAsync(rider, trip.Id);
         var service = NewService();
 
-        var accept = () => service.AcceptInterestAsync(interest.Id, rider);
-        var decline = () => service.DeclineInterestAsync(interest.Id, SeedUser("Cy"));
+        var accept = () => service.As(Caller, rider).AcceptInterestAsync(interest.Id);
+        var decline = () => service.As(Caller, SeedUser("Cy")).DeclineInterestAsync(interest.Id);
 
         (await accept()).AccessFailure.Should().Be(RideshareAccessFailure.Forbidden);
         (await decline()).AccessFailure.Should().Be(RideshareAccessFailure.Forbidden);
@@ -675,10 +672,10 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var declined = await SeedInterestAsync(SeedUser("Cy"), trip.Id, status: InterestStatus.Declined);
         var service = NewService();
 
-        var acceptAgain = () => service.AcceptInterestAsync(accepted.Id, driver);
+        var acceptAgain = () => service.As(Caller, driver).AcceptInterestAsync(accepted.Id);
         (await acceptAgain()).Refusal!.Key.Should().Be("Rideshare_Error_InterestNotPending");
 
-        var declineAgain = () => service.DeclineInterestAsync(declined.Id, driver);
+        var declineAgain = () => service.As(Caller, driver).DeclineInterestAsync(declined.Id);
         (await declineAgain()).Refusal!.Key.Should().Be("Rideshare_Error_InterestNotPending");
     }
 
@@ -693,10 +690,10 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var interest = await SeedInterestAsync(driver, trip.Id, requestId: request.Id);
         var service = NewService();
 
-        var byDriver = () => service.AcceptInterestAsync(interest.Id, driver);
+        var byDriver = () => service.As(Caller, driver).AcceptInterestAsync(interest.Id);
         (await byDriver()).AccessFailure.Should().Be(RideshareAccessFailure.Forbidden);
 
-        await service.AcceptInterestAsync(interest.Id, rider);
+        await service.As(Caller, rider).AcceptInterestAsync(interest.Id);
         await using var ctx = OpenContext();
         (await ctx.Interests.SingleAsync(i => i.Id == interest.Id)).Status.Should().Be(InterestStatus.Accepted);
     }
@@ -714,9 +711,9 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var onMoved = await SeedInterestAsync(driver, trip.Id, requestId: moved.Id);
         var service = NewService();
 
-        var closed = () => service.AcceptInterestAsync(onCancelled.Id, rider);
+        var closed = () => service.As(Caller, rider).AcceptInterestAsync(onCancelled.Id);
         (await closed()).Refusal!.Key.Should().Be("Rideshare_Error_RequestClosed");
-        var wrongDay = () => service.AcceptInterestAsync(onMoved.Id, rider);
+        var wrongDay = () => service.As(Caller, rider).AcceptInterestAsync(onMoved.Id);
         (await wrongDay()).Refusal!.Key.Should().Be("Rideshare_Error_RideNotOnRequestDate");
 
         await using var ctx = OpenContext();
@@ -734,11 +731,11 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var onPin = await SeedInterestAsync(driver, trip.Id, requestId: request.Id);
         var service = NewService();
 
-        var thirdParty = () => service.WithdrawInterestAsync(onTrip.Id, SeedUser("Cy"));
+        var thirdParty = () => service.As(Caller, SeedUser("Cy")).WithdrawInterestAsync(onTrip.Id);
         (await thirdParty()).AccessFailure.Should().Be(RideshareAccessFailure.Forbidden);
 
-        await service.WithdrawInterestAsync(onTrip.Id, driver);   // the trip's driver owns this posting
-        await service.WithdrawInterestAsync(onPin.Id, rider);     // the pin's rider owns that one
+        await service.As(Caller, driver).WithdrawInterestAsync(onTrip.Id);   // the trip's driver owns this posting
+        await service.As(Caller, rider).WithdrawInterestAsync(onPin.Id);     // the pin's rider owns that one
 
         await using var ctx = OpenContext();
         (await ctx.Interests.Where(i => i.Status == InterestStatus.Withdrawn).CountAsync()).Should().Be(2);
@@ -751,7 +748,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var trip = await SeedTripAsync(SeedUser("Ada"));
         var declined = await SeedInterestAsync(rider, trip.Id, status: InterestStatus.Declined);
 
-        var act = () => NewService().WithdrawInterestAsync(declined.Id, rider);
+        var act = () => NewService().As(Caller, rider).WithdrawInterestAsync(declined.Id);
 
         (await act()).Refusal!.Key.Should().Be("Rideshare_Error_InterestNotWithdrawable");
     }
@@ -762,7 +759,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var driver = SeedUser("Ada");
         var trip = await SeedTripAsync(driver);
 
-        var act = () => NewService().ExpressInterestAsync(driver, trip.Id, null, 1, null);
+        var act = () => NewService().As(Caller, driver).ExpressInterestAsync(trip.Id, null, 1, null);
 
         (await act()).Refusal!.Key.Should().Be("Rideshare_Error_OwnRide");
     }
@@ -773,9 +770,9 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var trip = await SeedTripAsync(SeedUser("Ada"));
         var rider = SeedUser("Bo");
         var service = NewService();
-        await service.ExpressInterestAsync(rider, trip.Id, null, 1, null);
+        await service.As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, null);
 
-        var again = () => service.ExpressInterestAsync(rider, trip.Id, null, 1, null);
+        var again = () => service.As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, null);
 
         (await again()).Refusal!.Key.Should().Be("Rideshare_Error_AlreadyInterested");
     }
@@ -790,8 +787,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var rider = SeedUser("Bo");
         var message = new string('x', length);
 
-        var result = await NewService().ExpressInterestAsync(
-            rider, trip.Id, null, 1, padded ? $"  {message}  " : message);
+        var result = await NewService().As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, padded ? $"  {message}  " : message);
 
         await using var context = OpenContext();
         var interests = await context.Interests.Where(i => i.TripId == trip.Id).ToListAsync();
@@ -820,12 +816,12 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var covering = await SeedTripAsync(driver, departure: new LocalDate(Year, 7, 9), durationDays: 2);
         var service = NewService();
 
-        var wrongDay = () => service.ExpressInterestAsync(driver, otherDay.Id, request.Id, 0, null);
+        var wrongDay = () => service.As(Caller, driver).ExpressInterestAsync(otherDay.Id, request.Id, 0, null);
         (await wrongDay()).Refusal!.Key.Should().Be("Rideshare_Error_RideNotOnRequestDate");
-        var wrongWay = () => service.ExpressInterestAsync(driver, otherWay.Id, request.Id, 0, null);
+        var wrongWay = () => service.As(Caller, driver).ExpressInterestAsync(otherWay.Id, request.Id, 0, null);
         (await wrongWay()).Refusal!.Key.Should().Be("Rideshare_Error_RideNotOnRequestDate");
 
-        await service.ExpressInterestAsync(driver, covering.Id, request.Id, 0, null, CancellationToken.None);
+        await service.As(Caller, driver).ExpressInterestAsync(covering.Id, request.Id, 0, null, CancellationToken.None);
         await using var ctx = OpenContext();
         (await ctx.Interests.SingleAsync(CancellationToken.None)).TripId.Should().Be(covering.Id);
     }
@@ -854,8 +850,8 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var service = NewService();
 
         var result = accepting
-            ? await service.AcceptInterestAsync(interest!.Id, rider)
-            : await service.ExpressInterestAsync(driver, trip.Id, request.Id, 0, null);
+            ? await service.As(Caller, rider).AcceptInterestAsync(interest!.Id)
+            : await service.As(Caller, driver).ExpressInterestAsync(trip.Id, request.Id, 0, null);
 
         result.Refusal!.Key.Should().Be("Rideshare_Error_RideUnavailable");
         await using var ctx = OpenContext();
@@ -881,7 +877,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         await Db.SaveChangesAsync();
         var service = NewService();
 
-        var sent = await service.ExpressInterestAsync(driver, trip.Id, request.Id, 0, null);
+        var sent = await service.As(Caller, driver).ExpressInterestAsync(trip.Id, request.Id, 0, null);
         sent.Refusal!.Key.Should().Be("Rideshare_Error_RideUnavailable");
 
         await using var ctx = OpenContext();
@@ -894,7 +890,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var trip = await SeedTripAsync(SeedUser("Ada"));
         var request = await SeedRequestAsync(SeedUser("Bo"));
 
-        var act = () => NewService().ExpressInterestAsync(SeedUser("Cy"), trip.Id, request.Id, 1, null);
+        var act = () => NewService().As(Caller, SeedUser("Cy")).ExpressInterestAsync(trip.Id, request.Id, 1, null);
 
         (await act()).AccessFailure.Should().Be(RideshareAccessFailure.Forbidden);
     }
@@ -908,9 +904,9 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var own = await SeedRequestAsync(driver);
         var service = NewService();
 
-        var answerClosed = () => service.ExpressInterestAsync(driver, trip.Id, closed.Id, 0, null);
+        var answerClosed = () => service.As(Caller, driver).ExpressInterestAsync(trip.Id, closed.Id, 0, null);
         (await answerClosed()).Refusal!.Key.Should().Be("Rideshare_Error_RequestClosed");
-        var answerOwn = () => service.ExpressInterestAsync(driver, trip.Id, own.Id, 0, null);
+        var answerOwn = () => service.As(Caller, driver).ExpressInterestAsync(trip.Id, own.Id, 0, null);
         (await answerOwn()).Refusal!.Key.Should().Be("Rideshare_Error_OwnRequest");
     }
 
@@ -922,7 +918,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var trip = await SeedTripAsync(driver, seatsOffered: 3);
         var request = await SeedRequestAsync(rider, partySize: 2);
 
-        await NewService().ExpressInterestAsync(driver, trip.Id, request.Id, 0, null, CancellationToken.None);
+        await NewService().As(Caller, driver).ExpressInterestAsync(trip.Id, request.Id, 0, null, CancellationToken.None);
 
         await using var ctx = OpenContext();
         var interest = await ctx.Interests.SingleAsync(CancellationToken.None);
@@ -945,7 +941,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var interest = await SeedInterestAsync(rider, trip.Id);
         Clock.AdvanceHours(1);
 
-        await NewService().DeclineInterestAsync(interest.Id, driver);
+        await NewService().As(Caller, driver).DeclineInterestAsync(interest.Id);
 
         await using var ctx = OpenContext();
         var declined = await ctx.Interests.SingleAsync(i => i.Id == interest.Id);
@@ -968,7 +964,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var request = await SeedRequestAsync(rider);
         var interest = await SeedInterestAsync(driver, trip.Id, requestId: request.Id);
 
-        await NewService().DeclineInterestAsync(interest.Id, rider);
+        await NewService().As(Caller, rider).DeclineInterestAsync(interest.Id);
 
         await Notifications.Received(1).SendAsync(
             RideshareNotificationSources.RideshareInterestDeclined, NotificationClass.Informational, Arg.Any<NotificationPriority>(),
@@ -1034,7 +1030,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var driver = SeedUser("Ada");
         var trip = await SeedTripAsync(driver);
 
-        await NewService().ExpressInterestAsync(SeedUser("Bo"), trip.Id, null, 1, "Room for a tent?");
+        await NewService().As(Caller, SeedUser("Bo")).ExpressInterestAsync(trip.Id, null, 1, "Room for a tent?");
 
         await Notifications.Received(1).SendAsync(
             RideshareNotificationSources.RideshareInterestReceived, NotificationClass.Actionable, Arg.Any<NotificationPriority>(),
@@ -1093,7 +1089,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             .Returns(recipient! with { PreferredLanguage = language });
         using var actorCulture = new CultureScope("en");
 
-        await NewService().ExpressInterestAsync(rider, trip.Id, null, 1, null);
+        await NewService().As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, null);
 
         await Notifications.Received(1).SendAsync(
             RideshareNotificationSources.RideshareInterestReceived, NotificationClass.Actionable, Arg.Any<NotificationPriority>(),
@@ -1121,7 +1117,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             englishDate = trip.DepartureDate.ToWeekdayDayMonth();
         using var actorCulture = new CultureScope("fr");
 
-        await NewService().ExpressInterestAsync(rider, trip.Id, null, 1, null);
+        await NewService().As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, null);
 
         await Notifications.Received(1).SendAsync(
             RideshareNotificationSources.RideshareInterestReceived, NotificationClass.Actionable, Arg.Any<NotificationPriority>(),
@@ -1141,7 +1137,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var interest = await SeedInterestAsync(rider, trip.Id);
         Clock.AdvanceHours(1);
 
-        await NewService().AcceptInterestAsync(interest.Id, driver);
+        await NewService().As(Caller, driver).AcceptInterestAsync(interest.Id);
 
         await using var ctx = OpenContext();
         var accepted = await ctx.Interests.SingleAsync(i => i.Id == interest.Id);
@@ -1163,7 +1159,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var pin = await SeedRequestAsync(rider);
         var answer = await SeedInterestAsync(driver, trip.Id, requestId: pin.Id);
 
-        await NewService().AcceptInterestAsync(answer.Id, rider);
+        await NewService().As(Caller, rider).AcceptInterestAsync(answer.Id);
 
         await Notifications.Received(1).SendAsync(
             RideshareNotificationSources.RideshareInterestAccepted, NotificationClass.Informational, Arg.Any<NotificationPriority>(),
@@ -1183,24 +1179,26 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var trip = await SeedTripAsync(driver);
         var actor = string.Equals(action, "express", StringComparison.Ordinal) ? rider : driver;
         var failure = new IOException("name lookup failed");
+        // The first lookup reads who the caller is; the name lookup after the write is the one that fails.
         Users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
-            .Returns(ValueTask.FromException<Humans.Users.Contracts.UserInfo?>(failure));
+            .Returns(ValueTask.FromResult(await Users.GetUserInfoAsync(actor)),
+                ValueTask.FromException<Humans.Users.Contracts.UserInfo?>(failure));
         var expectedStatus = InterestStatus.Pending;
         if (string.Equals(action, "express", StringComparison.Ordinal))
         {
-            await NewService().ExpressInterestAsync(rider, trip.Id, null, 1, null, CancellationToken.None);
+            await NewService().As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, null, CancellationToken.None);
         }
         else
         {
             var interestId = (await SeedInterestAsync(rider, trip.Id)).Id;
             if (string.Equals(action, "accept", StringComparison.Ordinal))
             {
-                await NewService().AcceptInterestAsync(interestId, driver);
+                await NewService().As(Caller, driver).AcceptInterestAsync(interestId);
                 expectedStatus = InterestStatus.Accepted;
             }
             else
             {
-                await NewService().DeclineInterestAsync(interestId, driver);
+                await NewService().As(Caller, driver).DeclineInterestAsync(interestId);
                 expectedStatus = InterestStatus.Declined;
             }
         }
@@ -1224,7 +1222,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
                 Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("mail is down"));
 
-        await NewService().ExpressInterestAsync(SeedUser("Bo"), trip.Id, null, 1, null, CancellationToken.None);
+        await NewService().As(Caller, SeedUser("Bo")).ExpressInterestAsync(trip.Id, null, 1, null, CancellationToken.None);
 
         await using var ctx = OpenContext();
         (await ctx.Interests.SingleAsync(CancellationToken.None)).TripId.Should().Be(trip.Id);
@@ -1247,8 +1245,12 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var actor = string.Equals(action, "express", StringComparison.Ordinal) ? rider : driver;
         var actorInfo = await Users.GetUserInfoAsync(actor);
         using var cancellation = new CancellationTokenSource();
+        // The first lookup reads who the caller is; the name lookup after the write is the one under test.
+        var lookups = 0;
         Users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
-            .Returns(call => LookupActorAsync(call.Arg<CancellationToken>()));
+            .Returns(call => lookups++ == 0
+                ? ValueTask.FromResult(actorInfo)
+                : LookupActorAsync(call.Arg<CancellationToken>()));
 
         async ValueTask<Humans.Users.Contracts.UserInfo?> LookupActorAsync(CancellationToken token)
         {
@@ -1270,9 +1272,9 @@ public sealed class RideshareServiceTests : RideshareTestHarness
 
         var result = action switch
         {
-            "express" => await service.ExpressInterestAsync(rider, trip.Id, null, 1, null, cancellation.Token),
-            "accept" => await service.AcceptInterestAsync(interestId!.Value, driver, cancellation.Token),
-            _ => await service.DeclineInterestAsync(interestId!.Value, driver, cancellation.Token)
+            "express" => await service.As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, null, cancellation.Token),
+            "accept" => await service.As(Caller, driver).AcceptInterestAsync(interestId!.Value, cancellation.Token),
+            _ => await service.As(Caller, driver).DeclineInterestAsync(interestId!.Value, cancellation.Token)
         };
 
         result.Refusal.Should().BeNull();
@@ -1293,6 +1295,46 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     }
 
     [HumansFact]
+    public async Task CreateOffer_NobodyCaller_IsDenied()
+    {
+        var act = () => NewService().CreateOfferAsync(EventId, NewTripSave());
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        await using var ctx = OpenContext();
+        (await ctx.Trips.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task SaveSettings_PlainMember_IsDenied()
+    {
+        var member = SeedUser("Member");
+        Roles.IsUserAdminAsync(member, Arg.Any<CancellationToken>()).Returns(false);
+
+        var act = () => NewService().As(Caller, member).SaveSettingsAsync(EventId, new SettingsSave(
+            "Elsewhere", 43.2, -2.4,
+            new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
+            new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        AuditLog.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task SaveSettings_RideshareAdmin_IsAllowed()
+    {
+        var admin = SeedUser("Rideshare admin");
+        Roles.IsUserAdminAsync(admin, Arg.Any<CancellationToken>()).Returns(false);
+        Roles.HasActiveRoleAsync(admin, RideshareRoles.RideshareAdmin, Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await NewService().As(Caller, admin).SaveSettingsAsync(EventId, new SettingsSave(
+            "Elsewhere", 43.2, -2.4,
+            new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
+            new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
+
+        result.Refusal.Should().BeNull();
+    }
+
+    [HumansFact]
     public async Task SaveSettings_SameEvent_Upserts()
     {
         var admin = SeedUser("Admin");
@@ -1302,7 +1344,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
             new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20));
 
-        await service.SaveSettingsAsync(EventId, save, admin);
+        await service.As(Caller, admin).SaveSettingsAsync(EventId, save);
 
         await using var first = OpenContext();
         var row = await first.Settings.SingleAsync();
@@ -1313,7 +1355,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             RideshareAuditActions.RideshareSettingsUpdated, RideshareAuditSubjectTypes.RideshareSettings, row.Id,
             Arg.Is<string>(d => d.Contains("Elsewhere")), admin, Arg.Any<Guid?>(), Arg.Any<string?>());
 
-        await service.SaveSettingsAsync(EventId, save with { DestinationLabel = "Somewhere else" }, admin);
+        await service.As(Caller, admin).SaveSettingsAsync(EventId, save with { DestinationLabel = "Somewhere else" });
 
         await using var second = OpenContext();
         var updated = await second.Settings.SingleAsync();
@@ -1331,10 +1373,10 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         legacy.EventSettingsId = null;
         await Db.SaveChangesAsync();
 
-        await NewService().SaveSettingsAsync(EventId, new SettingsSave(
+        await NewService().As(Caller, SeedUser()).SaveSettingsAsync(EventId, new SettingsSave(
             "Somewhere else", 43.2, -2.4,
             new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
-            new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)), SeedUser());
+            new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
 
         await using var ctx = OpenContext();
         (await ctx.Settings.CountAsync()).Should().Be(2);
@@ -1352,13 +1394,12 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         await SeedSettingsAsync();
         var summerTrip = await SeedTripAsync(SeedUser("Ada"));
         var service = NewService();
-        await service.SaveSettingsAsync(autumn.Id, new SettingsSave(
+        await service.As(Caller, SeedUser()).SaveSettingsAsync(autumn.Id, new SettingsSave(
             "Autumn site", 40.0, -3.0,
             new LocalDate(Year, 10, 1), new LocalDate(Year, 10, 3),
-            new LocalDate(Year, 10, 5), new LocalDate(Year, 10, 7)), SeedUser());
+            new LocalDate(Year, 10, 5), new LocalDate(Year, 10, 7)));
 
-        await service.CreateOfferAsync(
-            SeedUser("Bo"), autumn.Id, NewTripSave(departure: new LocalDate(Year, 10, 2)), CancellationToken.None);
+        await service.As(Caller, SeedUser("Bo")).CreateOfferAsync(autumn.Id, NewTripSave(departure: new LocalDate(Year, 10, 2)), CancellationToken.None);
 
         var summer = await service.GetSnapshotAsync(EventId);
         summer.Settings!.DestinationLabel.Should().Be("Elsewhere");
@@ -1380,7 +1421,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var snapshot = await service.GetSnapshotAsync(null);
         snapshot.Settings.Should().BeNull();
         snapshot.Trips.Should().BeEmpty();
-        (await service.CreateRequestAsync(SeedUser(), null, NewRequestSave())).Refusal!.Key
+        (await service.As(Caller, SeedUser()).CreateRequestAsync(null, NewRequestSave())).Refusal!.Key
             .Should().Be("Rideshare_Error_NotSetUp");
     }
 
@@ -1418,12 +1459,11 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     [HumansFact]
     public async Task SaveSettings_RejectsAWindowThatEndsBeforeItStarts()
     {
-        var act = () => NewService().SaveSettingsAsync(
+        var act = () => NewService().As(Caller, SeedUser()).SaveSettingsAsync(
             EventId,
             new SettingsSave("Elsewhere", 43.2, -2.4,
                 new LocalDate(Year, 7, 10), new LocalDate(Year, 7, 1),
-                new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)),
-            SeedUser());
+                new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
 
         (await act()).Refusal!.Key.Should().Be("Rideshare_Error_WindowOrder");
         await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
@@ -1432,12 +1472,11 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     [HumansFact]
     public async Task SaveSettings_RequiresADestinationLabel()
     {
-        var act = () => NewService().SaveSettingsAsync(
+        var act = () => NewService().As(Caller, SeedUser()).SaveSettingsAsync(
             EventId,
             new SettingsSave("  ", 43.2, -2.4,
                 new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
-                new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)),
-            SeedUser());
+                new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
 
         (await act()).Refusal!.Key.Should().Be("Rideshare_Error_DestinationRequired");
         await using var ctx = OpenContext();

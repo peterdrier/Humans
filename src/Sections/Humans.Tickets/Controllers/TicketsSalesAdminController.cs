@@ -70,7 +70,7 @@ internal sealed class TicketsSalesAdminController(
         var (save, parseError) = form.ToSave(id, orgTimeZone.Zone);
         if (parseError is not null)
             logger.LogWarning("Rejected ticketing settings form for {SettingsId} by {UserId}: {Refusal}", id, userId, parseError);
-        var result = save is null ? new CheckoutMutationResult(parseError) : await checkout.SaveTicketingSettingsAsync(save, userId);
+        var result = save is null ? new CheckoutMutationResult(parseError) : await checkout.SaveTicketingSettingsAsync(save);
         if (!result.Succeeded)
             return View("~/Views/Tickets/Admin/Sales/Edit.cshtml", await EditModelAsync(form, result.Refusal));
 
@@ -126,7 +126,7 @@ internal sealed class TicketsSalesAdminController(
             return RedirectToAction(nameof(Order), new { id });
         }
 
-        var result = await checkout.RefundAsync(id, amountMinor, reason ?? string.Empty, userId);
+        var result = await checkout.RefundAsync(id, amountMinor, reason ?? string.Empty);
         if (result.Succeeded)
             SetSuccess("Refund sent.");
         else

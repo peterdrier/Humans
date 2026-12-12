@@ -12,7 +12,7 @@ internal sealed class MailerLiteAudienceSyncJob(
     public async Task ExecuteAsync(CancellationToken ct = default)
     {
         logger.LogInformation("MailerLiteAudienceSyncJob starting");
-        var results = await sync.SyncAllAsync(actorUserId: null, ct);
+        var results = await sync.SyncAllAsync(ct);
         var failedAudiences = audiences.Select(a => a.Key)
             .Except(results.Select(r => r.Key), StringComparer.Ordinal)
             .Count();

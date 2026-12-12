@@ -24,8 +24,8 @@ person to see what that person may do and why.
 
 | Shape | Members | What the caller is asking |
 |---|---|---|
-| **May they, here?** | `IPermissionService.HasAsync`, `PermissionRequirement` + `PermissionHandler` | "Can this person do this on this owner?" — the check every guarded action runs. |
-| **Where may they?** | `IPermissionService.GetOwnersAsync` | "Which owners can this person do this on?" — lists to scope a page, and "anywhere at all" as a non-empty list. |
+| **May they, here?** | `IPermissionService.HasAsync` (the caller), `IPermissionLookup.HoldsAsync` (a given person), `PermissionRequirement` + `PermissionHandler` | "Can this person do this on this owner?" — the check every guarded action runs. |
+| **Where may they?** | `IPermissionService.GetOwnersAsync`, `IPermissionLookup.GetOwnersOfAsync` | "Which owners can this person do this on?" — lists to scope a page, and "anywhere at all" as a non-empty list. |
 | **Tell the section** | `ISectionPermissions`, `IOwnerKind`, `IPermissionSource` | Other sections declare permissions, register an owner tree, report holdings. |
 | **Who holds what?** | `/Permissions/Admin` via internal `IPermissionOverviewService` | The admin overview: catalog, grants, filters. |
 

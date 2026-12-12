@@ -30,9 +30,7 @@ internal sealed class EventsExportController(
     [Authorize(Policy = EventsPolicies.Manage)]
     public async Task<IActionResult> DownloadCsv()
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-
-        var bytes = await guide.GetApprovedEventsForExportAsync(actorId);
+        var bytes = await guide.GetApprovedEventsForExportAsync();
         return File(bytes, "text/csv", "event-guide-export.csv");
     }
 

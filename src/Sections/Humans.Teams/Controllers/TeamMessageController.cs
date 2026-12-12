@@ -27,7 +27,7 @@ internal sealed class TeamMessageController(
     {
         if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
-        var context = await teamOptions.GetContextAsync(currentUserId, id);
+        var context = await teamOptions.GetContextAsync(id);
         if (RefusalResponse(context) is { } response)
             return response;
         var team = context.Teams.FirstOrDefault(t => t.TeamId == teamId);
@@ -45,7 +45,7 @@ internal sealed class TeamMessageController(
     {
         if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
-        var context = await teamOptions.GetContextAsync(currentUserId, id);
+        var context = await teamOptions.GetContextAsync(id);
         if (RefusalResponse(context) is { } response)
             return response;
         var team = context.Teams.FirstOrDefault(t => t.TeamId == teamId);

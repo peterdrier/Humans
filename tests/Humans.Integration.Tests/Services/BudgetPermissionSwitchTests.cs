@@ -27,7 +27,7 @@ public class BudgetPermissionSwitchTests(HumansTestDatabase database) : Integrat
 
         using var scope = Factory.Services.CreateScope();
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
-        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionService>();
+        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionLookup>();
         var activeTeams = (await teams.GetTeamsAsync()).Values.Where(t => t.IsActive).ToList();
         var checkedHolding = false;
 
@@ -38,11 +38,11 @@ public class BudgetPermissionSwitchTests(HumansTestDatabase database) : Integrat
 
             foreach (var team in activeTeams)
             {
-                (await permissions.HasAsync(userId, BudgetPermissions.Edit, new Owner(TeamOwner.Kind, team.Id)))
+                (await permissions.HoldsAsync(userId, BudgetPermissions.Edit, new Owner(TeamOwner.Kind, team.Id)))
                     .Should().Be(before.Contains(team.Id), $"Budget.Edit on {team.Name}");
             }
 
-            (await permissions.GetOwnersAsync(userId, BudgetPermissions.Edit)).Count
+            (await permissions.GetOwnersOfAsync(userId, BudgetPermissions.Edit)).Count
                 .Should().Be(activeTeams.Count(t => before.Contains(t.Id)));
         }
 

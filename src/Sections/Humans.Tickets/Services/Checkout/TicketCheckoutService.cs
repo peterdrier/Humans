@@ -41,6 +41,7 @@ internal sealed partial class TicketCheckoutService(
     IClock clock,
     CachingTicketQueryService holdings,
     TicketHolderParticipation participation,
+    TicketsCaller ticketsCaller,
     ILogger<TicketCheckoutService> logger) : ITicketCheckoutService, IUserDataContributor, IUserMerge
 {
     private const int MaxChildren = 6;
@@ -74,8 +75,9 @@ internal sealed partial class TicketCheckoutService(
         repository.GetTicketingSettingsAsync(id, ct);
 
     public async Task<CheckoutMutationResult> SaveTicketingSettingsAsync(
-        TicketingSettingsSave save, Guid actorUserId, CancellationToken ct = default)
+        TicketingSettingsSave save, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         if (await settings.GetEventSettingsByIdAsync(save.EventSettingsId, ct) is null)
             return new("Pick an existing event.");
         if (PlatformFor(save.PlatformKey) is null)
@@ -163,8 +165,9 @@ internal sealed partial class TicketCheckoutService(
     }
 
     public async Task<CheckoutMutationResult> SetResaleOpenAsync(
-        Guid settingsId, bool open, Guid actorUserId, CancellationToken ct = default)
+        Guid settingsId, bool open, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         var ticketing = await repository.GetTicketingSettingsAsync(settingsId, ct);
         if (ticketing is null)
             return new("Those ticketing settings no longer exist.");
@@ -486,8 +489,10 @@ internal sealed partial class TicketCheckoutService(
         return new OrderDetail(order, refunds, timeline, await repository.GetTicketsForOrderAsync(orderId, ct));
     }
 
-    public async Task<BuyOrder?> GetBuyOrderAsync(Guid orderId, Guid viewerId, CancellationToken ct = default)
+    public async Task<BuyOrder?> GetBuyOrderAsync(Guid orderId, CancellationToken ct = default)
     {
+        if (await ticketsCaller.GetUserIdAsync(ct) is not { } viewerId)
+            return null;
         var order = await repository.GetOrderAsync(orderId, ct);
         if (order is null)
             return null;
@@ -840,8 +845,8 @@ internal sealed partial class TicketCheckoutService(
     }
 
     public async Task<CheckoutMutationResult> RefundAsync(
-        Guid orderId, long amountMinor, string reason, Guid actorUserId, CancellationToken ct = default) =>
-        (await RefundCoreAsync(orderId, amountMinor, reason, actorUserId, ct)).Result;
+        Guid orderId, long amountMinor, string reason, CancellationToken ct = default) =>
+        (await RefundCoreAsync(orderId, amountMinor, reason, await ticketsCaller.RequireTicketsAdminAsync(ct), ct)).Result;
 
     /// <summary>
     /// <paramref name="actorUserId"/> is null for automation: the resale refund owed when a ticket in resale sells, which
@@ -2201,8 +2206,11 @@ internal sealed partial class TicketCheckoutService(
     internal const int MaxReasonLength = 500;
 
     public async Task<CheckoutMutationResult> RenameTicketAsync(
-        Guid ticketId, string holderName, string holderEmail, string reason, bool overrideRules, Guid actorUserId, CancellationToken ct = default)
+        Guid ticketId, string holderName, string holderEmail, string reason, bool overrideRules, CancellationToken ct = default)
     {
+        var actorUserId = overrideRules
+            ? await ticketsCaller.RequireAdminAsync(ct)
+            : await ticketsCaller.RequireTicketsAdminAsync(ct);
         holderName = holderName.Trim();
         holderEmail = holderEmail.Trim();
         if (ReasonRefusal(reason) is { } refusal)
@@ -2281,8 +2289,9 @@ internal sealed partial class TicketCheckoutService(
     }
 
     public async Task<CheckoutMutationResult> VoidTicketAsync(
-        Guid ticketId, string reason, long refundMinor, Guid actorUserId, CancellationToken ct = default)
+        Guid ticketId, string reason, long refundMinor, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         if (ReasonRefusal(reason) is { } refusal)
             return refusal;
         if (refundMinor < 0)
@@ -2353,8 +2362,9 @@ internal sealed partial class TicketCheckoutService(
 
     /// <summary>The override for a ticket voided by mistake: it works again, whatever was refunded for it.</summary>
     public async Task<CheckoutMutationResult> RestoreTicketAsync(
-        Guid ticketId, string reason, Guid actorUserId, CancellationToken ct = default)
+        Guid ticketId, string reason, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireAdminAsync(ct);
         if (ReasonRefusal(reason) is { } refusal)
             return refusal;
         var ticket = await repository.GetTicketAsync(ticketId, ct);
@@ -2387,8 +2397,11 @@ internal sealed partial class TicketCheckoutService(
     }
 
     public async Task<CheckoutMutationResult> IssueCompanionAsync(
-        Guid parentTicketId, string holderName, string? holderEmail, string reason, bool overrideCapacity, Guid actorUserId, CancellationToken ct = default)
+        Guid parentTicketId, string holderName, string? holderEmail, string reason, bool overrideCapacity, CancellationToken ct = default)
     {
+        var actorUserId = overrideCapacity
+            ? await ticketsCaller.RequireAdminAsync(ct)
+            : await ticketsCaller.RequireTicketsAdminAsync(ct);
         holderName = holderName.Trim();
         holderEmail = string.IsNullOrWhiteSpace(holderEmail) ? null : holderEmail.Trim();
         if (ReasonRefusal(reason) is { } refusal)
@@ -2579,8 +2592,9 @@ internal sealed partial class TicketCheckoutService(
     }
 
     public async Task<CheckoutMutationResult> DecideCompanionRequestAsync(
-        Guid requestId, bool approve, string? note, Guid actorUserId, CancellationToken ct = default)
+        Guid requestId, bool approve, string? note, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         var request = await repository.GetCompanionRequestAsync(requestId, ct);
         if (request is null)
             return new("That request does not exist.");
@@ -2645,8 +2659,9 @@ internal sealed partial class TicketCheckoutService(
     private static readonly TimeSpan CancelSweepBudget = TimeSpan.FromMinutes(2);
 
     public async Task<CheckoutMutationResult> WithdrawOfferForHolderAsync(
-        Guid offerId, string reason, Guid actorUserId, CancellationToken ct = default)
+        Guid offerId, string reason, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         if (ReasonRefusal(reason) is { } refusal)
             return refusal;
         var offer = await repository.GetOfferAsync(offerId, ct);
@@ -2678,8 +2693,9 @@ internal sealed partial class TicketCheckoutService(
     }
 
     public async Task<CheckoutMutationResult> CancelEventAsync(
-        Guid settingsId, string reason, Guid actorUserId, CancellationToken ct = default)
+        Guid settingsId, string reason, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireAdminAsync(ct);
         if (ReasonRefusal(reason) is { } refusal)
             return refusal;
         var ticketing = await repository.GetTicketingSettingsAsync(settingsId, ct);

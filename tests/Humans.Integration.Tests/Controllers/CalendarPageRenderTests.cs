@@ -1,9 +1,11 @@
 using System.Net;
+using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Teams.Contracts;
 using Humans.Calendar.Services;
 using Humans.Calendar.Services.Dtos;
 using Humans.Integration.Tests.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using NodaTime.Text;
@@ -29,6 +31,11 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
     private async Task<(Guid EventId, Guid TeamId)> SeedRecurringEventAsync(Guid userId)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
+        // Calendar reads the caller itself; the event is created as the signed-in persona, as the page would.
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+        };
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
         var calendar = scope.ServiceProvider.GetRequiredService<ICalendarService>();
 
@@ -48,7 +55,6 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
                 IsAllDay: false,
                 RecurrenceRule: "FREQ=WEEKLY;COUNT=6",
                 RecurrenceTimezone: "Europe/Madrid"),
-            createdByUserId: userId,
             ct: CancellationToken.None);
 
         created.Succeeded.Should().BeTrue(created.ErrorMessage);

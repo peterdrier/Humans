@@ -1,5 +1,8 @@
 <!-- freshness:triggers
   src/Sections/Humans.Backdoor/**
+  src/Sections/Humans.Teams/Mcp/**
+  src/Sections/Humans.Roles/Mcp/**
+  src/Sections/Humans.Shifts/Mcp/**
 -->
 <!-- freshness:flag-on-change
   MCP connection journeys: API-key setup, Sign in with Humans approval, connection checks and revocation. Functional rules live in Backdoor.md.
@@ -35,6 +38,20 @@ As a connected agent, I want to find the tools my human may use without carrying
 3. `describe_tool` gives the arguments of one or more tools (names separated by spaces) as tables.
 4. `read` runs a read tool and `write` a write tool, with the tool's name and its arguments; my app may ask my human before a write.
 5. Results come back as Markdown: a table for a list, `key: value` lines for one record.
+
+## Prepare a department
+
+Start by asking the connected agent to list the teams, roles and shifts you manage. Each read tool accepts `managed=true` to find where you can work, even before a department has any roles or rotas. Access can differ across the three areas.
+
+| Area | Inspect with `read` | Change with `write` |
+|---|---|---|
+| [Teams](../../../Humans.Teams/Docs/features/department-planning-mcp.md) | `teams` lists the directory. Use `team` for the page and sub-teams. | `team_manage` updates page text and links. Admins can add a team or edit its name and description. |
+| [Roles](../../../Humans.Roles/Docs/features/mcp-planning.md) | `roles` shows vacancies by `owner` and details by `id`. | `role_manage` adds or edits descriptions, slots, priorities, period, annual hours and visibility. |
+| [Shifts](../../../Humans.Shifts/Docs/Shifts.md#mcp-planning) | `shifts` shows the active event, rotas and staffing gaps. Use `team` and `rota` for a schedule. | `shift_manage` adds or edits rotas and shifts, and previews or generates a daily schedule. |
+
+For a first pass, try asking the agent to “Read our Gate department page, roles and rotas. Find missing descriptions, estimates and understaffed shifts. Show me proposed edits before writing anything.”
+
+New roles and rotas start hidden. Use `hidden=false` to publish them. Changes to live pages, roles and shifts take effect immediately. Only shift generation has a built-in preview. The tools do not appoint people, change permissions or delete records.
 
 ## Open the address in a browser
 

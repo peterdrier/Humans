@@ -1,6 +1,4 @@
-using Humans.Base.Extensions;
 using Humans.Preapprovals.Services;
-using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Preapprovals.Authorization;
@@ -22,23 +20,17 @@ internal sealed class ProgramOperationRequirement : IAuthorizationRequirement
     }
 }
 
-internal sealed class ProgramAuthorizationHandler(IUserService users)
+/// <summary>An adapter: the rules are <see cref="PreapprovalsCaller"/>'s.</summary>
+internal sealed class ProgramAuthorizationHandler(PreapprovalsCaller caller)
     : AuthorizationHandler<ProgramOperationRequirement, ProgramInfo>
 {
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context, ProgramOperationRequirement requirement, ProgramInfo resource)
     {
-        if (PreapprovalsPolicyHandler.IsAdministeringRole(context.User)
-            || (requirement == ProgramOperationRequirement.View && PreapprovalsPolicyHandler.IsReadingRole(context.User)))
-        {
+        var allowed = requirement == ProgramOperationRequirement.Administer ? await caller.CanAdministerAsync()
+            : requirement == ProgramOperationRequirement.Manage ? await caller.CanManageAsync(resource.ManagerUserIds)
+            : await caller.CanViewAsync(resource.ManagerUserIds);
+        if (allowed)
             context.Succeed(requirement);
-        }
-        else if (requirement != ProgramOperationRequirement.Administer
-            && context.User.GetUserId() is { } userId
-            && await users.GetUserInfoAsync(userId) is { } viewer
-            && viewer.AllUserIds.Any(resource.IsManager))
-        {
-            context.Succeed(requirement);
-        }
     }
 }

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Enums;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +14,6 @@ public sealed class CampsNotificationMetersTests : IDisposable
     private readonly ICampService _camps = Substitute.For<ICampService>();
     private readonly ServiceProvider _localization = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
     private readonly CampsNotificationMeters _sut;
-    private static readonly ClaimsPrincipal Viewer = new(new ClaimsIdentity());
 
     public CampsNotificationMetersTests()
     {
@@ -36,8 +34,8 @@ public sealed class CampsNotificationMetersTests : IDisposable
         _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>())
             .Returns([CampWithPendingRequest(leadId)], [CampWithPendingRequest(leadId), CampWithPendingRequest(leadId)]);
 
-        var first = await _sut.GetMetersAsync(Viewer, leadId);
-        var second = await _sut.GetMetersAsync(Viewer, leadId);
+        var first = await _sut.GetMetersAsync(leadId);
+        var second = await _sut.GetMetersAsync(leadId);
 
         var meter = first.Should().ContainSingle().Subject;
         meter.Title.Should().Be("1 human wants to join your camp");
@@ -54,7 +52,7 @@ public sealed class CampsNotificationMetersTests : IDisposable
         _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>())
             .Returns([CampWithPendingRequest(Guid.NewGuid())]);
 
-        var meters = await _sut.GetMetersAsync(Viewer, Guid.NewGuid());
+        var meters = await _sut.GetMetersAsync(Guid.NewGuid());
 
         meters.Should().BeEmpty();
     }
@@ -77,7 +75,7 @@ public sealed class CampsNotificationMetersTests : IDisposable
         _camps.GetCampsForEventAsync(otherOpenId, Arg.Any<CancellationToken>())
             .Returns([CampWithPendingRequest(leadId, otherOpenId)]);
 
-        var meters = await _sut.GetMetersAsync(Viewer, leadId);
+        var meters = await _sut.GetMetersAsync(leadId);
 
         meters.Should().ContainSingle().Which.Count.Should().Be(2);
         await _camps.Received(1).GetCampsForEventAsync(CurrentEventId);

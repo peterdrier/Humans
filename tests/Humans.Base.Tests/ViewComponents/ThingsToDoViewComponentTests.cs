@@ -3,7 +3,6 @@ using AwesomeAssertions;
 using Humans.Base.ViewComponents;
 using Humans.Base.Interfaces;
 using Microsoft.Extensions.Logging.Abstractions;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
@@ -20,12 +19,12 @@ public class ThingsToDoViewComponentTests
     {
         var contributor = Substitute.For<ISectionThingsToDo>();
         Exception failure = new IOException("Contributor unavailable");
-        contributor.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<ClaimsPrincipal>(), Arg.Any<CancellationToken>())
+        contributor.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<CancellationToken>())
             .Returns(deferred
                 ? ValueTask.FromResult(PartialEntries(failure))
                 : ValueTask.FromException<IEnumerable<ThingsToDoEntry>>(failure));
         var healthy = Substitute.For<ISectionThingsToDo>();
-        healthy.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<ClaimsPrincipal>(), Arg.Any<CancellationToken>())
+        healthy.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<CancellationToken>())
             .Returns(new[] { new ThingsToDoEntry("pending", "Pending", "icon", RawHref: "/") });
         var component = new ThingsToDoViewComponent([contributor, healthy], Substitute.For<IServiceProvider>(),
             NullLogger<ThingsToDoViewComponent>.Instance)
@@ -40,7 +39,7 @@ public class ThingsToDoViewComponentTests
         var model = (await load()).Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model
             .Should().BeOfType<ThingsToDoViewModel>().Which;
         model.Items.Should().ContainSingle().Which.Title.Should().Be("Pending");
-        await contributor.Received(1).EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<ClaimsPrincipal>());
+        await contributor.Received(1).EntriesAsync(Arg.Any<IServiceProvider>());
     }
 
     private static IEnumerable<ThingsToDoEntry> PartialEntries(Exception failure)
@@ -53,10 +52,10 @@ public class ThingsToDoViewComponentTests
     public async Task ThingsToDo_IsolatesCancellationNotCausedByTheRequest()
     {
         var contributor = Substitute.For<ISectionThingsToDo>();
-        contributor.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<ClaimsPrincipal>(), Arg.Any<CancellationToken>())
+        contributor.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<CancellationToken>())
             .Returns(ValueTask.FromException<IEnumerable<ThingsToDoEntry>>(new TaskCanceledException("Timed out")));
         var healthy = Substitute.For<ISectionThingsToDo>();
-        healthy.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<ClaimsPrincipal>(), Arg.Any<CancellationToken>())
+        healthy.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<CancellationToken>())
             .Returns(new[] { new ThingsToDoEntry("pending", "Pending", "icon", RawHref: "/") });
         var component = new ThingsToDoViewComponent([contributor, healthy], Substitute.For<IServiceProvider>(),
             NullLogger<ThingsToDoViewComponent>.Instance)

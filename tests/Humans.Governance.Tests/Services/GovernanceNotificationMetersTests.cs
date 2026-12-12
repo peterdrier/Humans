@@ -1,5 +1,5 @@
-using System.Security.Claims;
 using AwesomeAssertions;
+using Humans.Auth.Contracts;
 using Humans.Base.Constants;
 using Humans.Governance.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,12 +12,13 @@ namespace Humans.Governance.Tests.Services;
 public sealed class GovernanceNotificationMetersTests : IDisposable
 {
     private readonly IGovernanceManagement _applications = Substitute.For<IGovernanceManagement>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly ServiceProvider _localization = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
     private readonly GovernanceNotificationMeters _sut;
 
     public GovernanceNotificationMetersTests() =>
         _sut = new GovernanceNotificationMeters(
-            _applications, _localization.GetRequiredService<IStringLocalizer<GovernanceResource>>());
+            _applications, _localization.GetRequiredService<IStringLocalizer<GovernanceResource>>(), _roles);
 
     public void Dispose() => _localization.Dispose();
 
@@ -29,9 +30,9 @@ public sealed class GovernanceNotificationMetersTests : IDisposable
     {
         var userId = Guid.NewGuid();
         _applications.GetUnvotedApplicationCountAsync(userId, Arg.Any<CancellationToken>()).Returns(unvoted);
-        var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
+        _roles.IsUserBoardMemberAsync(userId, Arg.Any<CancellationToken>()).Returns(string.Equals(role, RoleNames.Board, StringComparison.Ordinal));
 
-        var meters = await _sut.GetMetersAsync(viewer, userId);
+        var meters = await _sut.GetMetersAsync(userId);
 
         meters.Should().HaveCount(expectedMeters);
         if (expectedMeters == 1)
