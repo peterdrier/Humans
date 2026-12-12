@@ -457,13 +457,17 @@ document.addEventListener('click', function (e) {
 
     function bindReceipts(container) {
         if (!container) return;
-        container.querySelectorAll('[data-mark-read]').forEach(function (markBtn) {
+        var buttons = container.querySelectorAll('[data-mark-read]');
+        function setPending(pending) {
+            buttons.forEach(function (button) { button.disabled = pending; });
+        }
+        buttons.forEach(function (markBtn) {
             markBtn.addEventListener('click', function (e) {
                 e.preventDefault();
                 if (markBtn.disabled) return;
                 var form = markBtn.closest('form');
                 var version = popupRequestVersion;
-                markBtn.disabled = true;
+                setPending(true);
                 fetch(form.action, {
                     method: 'POST',
                     redirect: 'error',
@@ -481,7 +485,7 @@ document.addEventListener('click', function (e) {
                 }).catch(function () {
                     showToast(markBtn.getAttribute('data-error') || '', 'danger');
                 }).finally(function () {
-                    markBtn.disabled = false;
+                    setPending(false);
                 });
             });
         });
