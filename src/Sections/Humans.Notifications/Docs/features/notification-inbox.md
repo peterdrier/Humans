@@ -23,4 +23,4 @@ Humans need one place to find actionable work and recent notices. [Notifications
 
 ## Related
 
-[Notifications machine API](notification-api.md) describes external reads of the same person's unread inbox. [Notification Board](notification-board.md) records the approved future design.
+[Notifications machine API](notification-api.md) describes external reads of the same person's unread inbox. [Notification Board](notification-board.md) proposes personal acknowledgement and a separate live work list.

@@ -1,259 +1,209 @@
 <!-- freshness:triggers
   src/Sections/Humans.Notifications/**
   src/Sections/Humans.Notifications.Contracts/**
+  src/Sections/Humans.*/**/*Notification*.cs
+  src/Sections/Humans.*/**/*Notification*.cshtml
+  src/Humans.Web/wwwroot/js/site.js
 -->
 <!-- freshness:flag-on-change
-  Board contract, entry shape, audience labels, rebuild/reconcile semantics, admin view routes, or the per-source migration table may have shifted. Planned replacement; current behavior remains in Notifications.md until the switch lands.
+  Check personal acknowledgement, work eligibility, source routing, retention,
+  and parity between the bell, inbox, dashboard and machine reads.
 -->
 
 # Notification Board
 
-**Status:** Planned replacement, approved by Peter 2026-09-09. The board and publisher contracts below are not implemented in the current tree. [`Notifications.md`](../Notifications.md) documents the running stored inbox; [`notification-inbox.md`](notification-inbox.md) describes its user journeys. This design's contracts, routes and jobs are proposed until their phases land. The per-source migration tables are the design snapshot, not an inventory of today's emitters; recheck current callers before implementation.
-
-## Business Context
-
-The inbox today is a stored copy of state other sections already own. The "actionable" sources mirror a pending join request, a coverage gap, an open issue, an expiring term, a suspension, a failed sync, a pending re-consent. Few ever auto-resolve; the rest sit open forever. The "informational" sources are echo: news that is already in the audit log, and often already an email. Meters sit beside the rows as a second, computed mechanism, each owning section contributing its own. The result is a bell that is busy and noisy enough not to be useful.
-
-The decisions that reshape it:
-
-- **A notification is something I need to do now.** Nothing else. No news, no "Bob joined Geeks". Whoever wants that reads the audit log on the team page.
-- **Deciding it is the only way to close it.** No dismiss, no snooze, no shared "handled by" state. When the underlying condition is gone, the item is gone.
-- **Nothing durable.** The section owns no tables. State lives in RAM for the lifetime of the process and is rebuilt from the owning sections.
-- **Notifications holds current state for every user at runtime.** A page render is a dictionary read, not a fan-out. Sections push facts to the board as they change them.
-- **Audit is for things a human did.** Board mutations are not audited. The one human action on the admin page (rebuild now) is.
-
-## Concepts
-
-- A **Notification Entry** is one open item of work for one or more humans, published by the section that owns the underlying state and retracted by that same section when the state changes. It has a section-owned idempotent **Key**.
-- An **Audience** is the label of who an entry was published for: `User`, `Role:<name>`, `Team:<teamId>`, `TeamCoordinators:<teamId>`, `CampLeads:<seasonId>`. Entity audiences carry the entity's Guid, so the admin view can name them through `IEntityNameContributor`; role audiences carry the role name, which is already a label. The publishing section resolves the label to user ids itself; the board records both. An entry may be published to several audiences at once. New kinds are a new label, not a change to Notifications.
-- An **Audience owner** is the section that owns an audience's membership: Auth for `Role`, Teams for `Team` and `TeamCoordinators`, Camps for `CampLeads`. It tells the board when that membership changes; it never touches another section's entries.
-- The **Board** is the process-wide in-memory map of entries, indexed by user, by audience, and by source. It is a materialized view of the sections' live predicates: incremental publish/retract is the fast path, the predicate is the truth, reconcile bounds the drift.
-- A **Publisher** is a section's implementation of the fan-out contract that can enumerate every entry it currently owes, for everyone. Used at startup and by reconcile.
-- A **Source** is `<section>/<kind>` in lower-kebab (`teams/join-request`, `issues/assigned`), owned by the publisher. It replaces the `NotificationSource` enum.
-
-## Contract
-
-Lives in `Humans.Notifications.Contracts`. Four inbound calls and one fan-out. Everything else in the section stays internal.
-
-```csharp
-public interface INotificationBoard
-{
-    /// Publishes or replaces the entry with this key for every listed audience.
-    /// A re-publish keeps the original PublishedAt. Rejected and logged unless
-    /// <paramref name="section"/> is a registered publisher's Section and the key starts with "<section>/".
-    void Publish(string section, NotificationEntry entry, IReadOnlyList<NotificationRecipients> recipients);
-
-    /// Removes the entry with this key for every audience. No-op when absent. Same ownership check.
-    void Retract(string section, string key);
-
-    /// Removes every entry of that section whose key starts with the prefix. For "this team is gone" cases.
-    void RetractByPrefix(string section, string keyPrefix);
-
-    /// Told by an audience owner that the audience's membership changed. The board schedules a
-    /// debounced reconcile; user-set changes on entries carrying this audience are counted as
-    /// audience refresh, not drift.
-    void RefreshAudience(NotificationAudience audience);
-}
-
-public interface INotificationPublisher : IFanout
-{
-    /// The section name this publisher owns keys for; "<Section>/" is the key prefix. One publisher per section.
-    string Section { get; }
-
-    /// Publishes every entry this section currently owes, for everyone. Idempotent.
-    /// Called at startup and by reconcile; never by the section itself.
-    Task PublishAllAsync(INotificationBoard board, CancellationToken ct);
-}
-
-public sealed record NotificationEntry(
-    string Key,               // "<section>/<kind>:<entity id>"; section-owned, idempotent
-    string Source,            // "<section>/<kind>"
-    Type ResourceType,        // the section's <Section>Resource marker; rendered in the viewer's culture
-    string TextKey,           // resx key for the one-line text
-    object[] TextArgs,        // culture-neutral values: names, ints, Instant/LocalDate; formatted at render
-    string ActionUrl,         // where deciding it happens; required, always local
-    TileSeverity Severity = TileSeverity.Normal,
-    string? DescriptionKey = null,
-    object[]? DescriptionArgs = null);
-
-public sealed record NotificationRecipients(NotificationAudience Audience, IReadOnlyCollection<Guid> UserIds);
-
-public sealed record NotificationAudience(
-    NotificationAudienceKind Kind,
-    Guid? EntityId = null,     // Team, TeamCoordinators, CampLeads: the entity's id, resolvable by IEntityNameContributor
-    string? RoleName = null);  // Role: the RoleNames constant
-```
-
-Rules:
-
-- Entries carry resource keys, not rendered text. The board holds items for every user and users have different cultures; the bell renders each entry in the viewer's culture through `IStringLocalizerFactory.Create(entry.ResourceType)`. Format args stay culture-neutral (names, counts, NodaTime values) and are formatted at render in the viewer's culture; a section never pre-formats a date or number, because a startup or reconcile publish has no viewer and a write-path publish only has the actor's culture.
-- Audience labels carry no display text. Entity audiences carry a Guid the admin view resolves through `IEntityNameContributor.ResolveNamesAsync(IReadOnlyCollection<Guid>)`, the same call that resolves user ids; Camps contributes season names if it does not already. Role audiences render the role name directly.
-- `Publish`, `Retract`, `RetractByPrefix` and `RefreshAudience` are synchronous, in-memory, and never throw to the caller. A malformed entry, an unknown section, or a key outside the section's prefix is logged and dropped.
-- A section calls `Publish` and `Retract` in the write path that changes the state, in the same place it writes audit. The same rule that puts audit after the business save applies.
-- Ownership is the key prefix. The `section` argument names a registered publisher and must match the key prefix, so a typo or collision cannot remove another section's entries by accident. A caller lying about its section is not a threat model inside one process; reconcile re-adds anything wrongly removed and counts it as drift. If it ever bites, an analyzer on the `section` literal is the fix, not a runtime identity scheme.
-- When an audience's membership changes, its owner calls `RefreshAudience`. Auth after a role assignment starts or ends, Teams after a coordinator joins or leaves, Camps after a lead changes. No section re-publishes another section's entries; the board runs the publishers.
-
-## The board
-
-Singleton in `Humans.Notifications`, internal. `ConcurrentDictionary<string, BoardItem>` keyed by entry key, plus three derived indexes maintained under the same lock: by user id, by audience, by source. `BoardItem` = entry + recipients (audience → user ids) + `PublishedAt` + `LastPublishedAt` + `MutationSeq`. The board keeps a monotonic mutation sequence; every publish and retract stamps its key, and a retract leaves a tombstone with its sequence until the next reconcile completes.
-
-Read surface (internal, consumed by the section's own views and by the admin page):
-
-- `ForUser(userId)` → the user's open items, ordered by severity then age.
-- `CountForUser(userId)` → the badge.
-- `ByAudience()`, `BySource()`, `Health()` → the admin page.
-
-**Startup.** A hosted service registered by the section's `Section.Register` runs after all sections are registered and performs a reconcile against the empty board: the same sequence-aware, per-section diff described below, so a write-path publish or retract that lands while a publisher is still reading wins over that publisher's older snapshot exactly as it does during a scheduled reconcile. Publishers run in parallel and fail soft (a throwing publisher is logged; its entries are absent until the next reconcile). The bell renders empty until the rebuild completes; requests are never blocked on it. `Health()` exposes `RebuiltAt`.
-
-**Reconcile.** A Cron job, `notifications-reconcile`, on a fixed interval (implementer's call; start at 15 minutes), also scheduled a few seconds after any `RefreshAudience` call. It never swaps the board. It records the current mutation sequence, runs every publisher into a scratch board, then applies a per-section diff to the live board under the lock:
-
-- A publisher that threw is skipped: its section's live entries are left untouched and it is counted in `publisher_failures`. Only sections whose publisher succeeded are diffed.
-- A key the live path mutated after the recorded sequence (published, re-published, or retracted with a tombstone) is excluded from the diff: the write path is newer than the publisher's snapshot and wins. Tombstones older than the recorded sequence are cleared when the reconcile completes.
-- For the rest: added, removed, and user-set changes are applied, with `PublishedAt` preserved for keys that survive. Each is counted. An addition, removal, or user-set change on an entry carrying an audience with a pending `RefreshAudience` is counted as `audience_refresh` (a new Board member gains per-member vote entries, a departed one loses them); every other count is drift, and drift is a bug in a section's write path, not something to tune away.
-
-**Rebuild now.** Same code as reconcile, triggered from the admin page. Audited as an admin action.
-
-## Surfaces
-
-All user-facing strings on the bell, popup and `/Notifications` come from `NotificationsResource` in all supported cultures. Entry text comes from the publishing section's resource set.
-
-| Verb | Route | Purpose | Who |
-|------|-------|---------|-----|
-| GET | `/Notifications` | The uncondensed list: every open item for the signed-in human, grouped by source, with age | any authenticated human |
-| GET | `/Notifications/Popup` | Bell dropdown partial: same items, condensed | any authenticated human |
-| GET | `/Notifications/Admin` | The admin view (below) | Admin |
-| POST | `/Notifications/Admin/Rebuild` | Rebuild now; antiforgery; audited | Admin |
-
-The bell is the section's own view component, rendered by Shell by name in the header chrome slot as today. The badge is the count of open items. There is no unread state: without rows there is no "new since you last looked", and that is accepted.
-
-The dashboard things-to-do list (`ThingsToDoViewComponent` and `ISectionThingsToDo`, both in Base) becomes a second renderer over the board: its contributors become publishers with a `User` audience, the component moves into Notifications so there is one aggregator, and `ISectionThingsToDo` is retired. Shell renders it by name as it renders the bell. As in the list today, done is absent.
-
-No POST routes act on entries. Deciding it happens at `ActionUrl`, in the owning section.
-
-### Admin view, `/Notifications/Admin`
-
-Read-only except Rebuild. Admin-side, so no new resx keys. Display names for user ids and audience ids resolve through the existing `IEntityNameContributor` fan-out.
-
-- **By person.** Pick a human; see their open items with source, audience, age.
-- **By audience.** Every role, team, coordinator group and camp-lead group with open items; expand to the items and to who is in the audience.
-- **By source.** Count and oldest age per source. This is where "why is nobody handling join requests" shows up.
-- **Health.** `RebuiltAt`, last reconcile time, last reconcile diff (added, removed, changed), publisher failures, and the Rebuild button.
-
-Reachable from the admin navigation via `ISectionAdminNav`.
-
-## Metrics
-
-Through `IMeters.Declare`, exported under the existing Humans meter. `IMeters` is name plus `Set(int)` only: no tags, no counters. Per-source series are therefore separate gauges named by source, declared on the first publish of that source (`Declare` is idempotent by name), and there are no rate counters; publish and retract volume is not needed for what these gauges are for. Set on every board mutation and after every reconcile; nothing polls.
-
-| Gauge | Meaning |
-|-------|---------|
-| `notifications.open.<source>` | open entries for the source |
-| `notifications.users_open.<source>` | users with at least one open entry for the source |
-| `notifications.oldest_age_seconds.<source>` | age of the oldest open entry for the source |
-| `notifications.open_total` | all open entries |
-| `notifications.reconcile.added` | entries the last reconcile added (incremental path missed a publish) |
-| `notifications.reconcile.removed` | entries the last reconcile removed (incremental path missed a retract) |
-| `notifications.reconcile.changed` | user-set corrections not attributable to an audience refresh |
-| `notifications.reconcile.audience_refresh` | additions, removals and user-set corrections attributable to a `RefreshAudience` call |
-| `notifications.publisher_failures` | publishers that threw on the last rebuild or reconcile |
-
-The three drift gauges (`added`, `removed`, `changed`) are the ones to alert on.
-
-## Per-source migration
-
-Every source today, and what it becomes. Audience is who the entry is published for; the section resolves the ids.
-
-### Becomes a board entry
-
-| Today | Owner | Entry | Audience | Retracted when |
-|-------|-------|-------|----------|----------------|
-| TeamJoinRequestSubmitted, join-requests meter | Teams | one per pending request | `TeamCoordinators:<teamId>`; a second entry per team for `Role:Admin` when the team has no coordinator | request decided or withdrawn |
-| ShiftCoverageGap | Shifts | one per upcoming shift with confirmed < minimum, same predicate `NotifyCoverageGapAsync` uses | `TeamCoordinators:<rota's team>` | shift reaches minimum, is cancelled, or starts |
-| IssueSubmitted | Issues | one per open unassigned issue | one `Role:<name>` recipient set per routed role from `IssueSectionRouting.RolesFor`, plus `Role:Admin`, all on the one entry | assigned or terminal |
-| IssueAssigned | Issues | one per open issue assigned to you | `User` | reassigned or terminal |
-| TermRenewalReminder | Governance | one per term expiring within the job's window, excluding terms with a pending renewal application for the same tier (the predicate `TermRenewalReminderJob` uses) | `User` | renewed, expired, or a renewal application submitted |
-| Board-vote meter | Governance | one per (application, board member) still to vote, since "awaiting *your* vote" is per person | `Role:Board`, with a single-member recipient set on each entry, so a Board membership refresh attributes to the role | voted or decided |
-| AccessSuspended | Users | one while suspended | `User` | unsuspended |
-| ReConsentRequired, LegalDocumentPublished, consents things-to-do | Consent | one per required consent outstanding | `User` | consent signed |
-| Consent-review meter, onboarding-pending meter | Consent | one per profile awaiting review | `Role:ConsentAdmin`, `Role:Board` | reviewed |
-| Pending-deletions meter | Users | one per pending deletion | `Role:Admin` | deletion executed or cancelled |
-| Camp-lead meter | Camps | one per pending requester on a season you lead | `CampLeads:<seasonId>` | request decided or season closed |
-| Shift-info things-to-do | Shifts | one while a signed-up volunteer's shift profile is empty | `User` | profile filled |
-| Profile things-to-do | Users | one while profile completion is below the contributor's 80% threshold | `User` | threshold reached |
-| Dietary things-to-do | Cantina | one while the dietary preference is empty; text varies by whether a qualifying cantina signup exists, as today | `User` | preference set |
-| Medical things-to-do | Users | one while medical conditions are empty and the dietary preference is still open | `User` | medical saved or preference set |
-| RideshareInterestReceived | Rideshare | one per pending interest awaiting your decision on your trip or request | `User` | accepted, declined, or withdrawn |
-| Survey things-to-do | Surveys | one per open survey you were invited to or that is public to you, still unanswered | `User` | answered or survey closed |
-| Workgroup membership-requests things-to-do | Workgroups | one per workgroup you coordinate with pending members | `User` (each coordinator) | no pending members left |
-| Workgroup update-due things-to-do | Workgroups | one per workgroup you coordinate whose update is due | `User` (each coordinator) | update posted |
-| Task-requests things-to-do | Tasks | one per team where you hold the Tasks manage permission and tasks have waiting requests | `User` (each permission holder) | no waiting requests left |
-| AssemblyVoteOpened | Governance | one per open assembly vote you are on the roster for | `User` | the vote closes or is cancelled |
-
-The old missing-resolution note is obsolete: the running inbox supports per-user `sourceKey` resolution, and Governance already resolves a voter's prompt after casting. The board migration must preserve that completed-work behavior through its publishers; see [current auto-resolution rules](../Notifications.md#triggers).
-
-Every-active-user fan-out (`LegalDocumentSyncService.TryFanoutAsync`) is deleted; the consents entry covers it per user.
-
-### Becomes an email, in the owning section, separate PR each
-
-These have no channel once the in-app row goes. The list is a recommendation Peter has not yet ruled on; whichever rows survive land as additive email PRs **before** phase 4, so no deployment leaves an event with no channel at all. A row Peter strikes moves to the deleted list.
-
-| Today | Trigger, recipient | Email category |
-|-------|--------------------|----------------|
-| TeamMemberRemoved | coordinator or admin removes you from a team | TeamUpdates |
-| TeamJoinRequestDecided, reject branch | coordinator rejects your join request (approve already emails) | TeamUpdates |
-| RoleAssignmentChanged | governance role assigned to or ended for you | Governance |
-| CampMembershipApproved, CampMembershipRejected | camp lead decides your request | TeamUpdates |
-| CampMembershipSeasonClosed | season withdrawn while your request pends | TeamUpdates |
-| ShiftAssigned | coordinator puts you on a shift you did not pick | VolunteerUpdates |
-| IssueStatusChanged | your issue reaches a terminal status (reporter only; intermediate moves stay silent) | System |
-| RideshareInterestAccepted, RideshareInterestDeclined | the trip owner or requester decides your interest | VolunteerUpdates |
-
-### Deleted with no replacement
-
-TeamMemberAdded (both branches; the member branch already emails), TeamJoinRequestDecided approve branch (already emails), ApplicationApproved, ApplicationRejected, ProfileRejected, FeedbackResponse, WorkspaceCredentialsReady, CampaignReceived (all already email), IssueComment (assignee sees it on the issue; the admin-comment email to the reporter stays), ShiftSignupChange (a coordinator's news about a signup; the consequence that matters is the coverage-gap entry), CampRoleAssigned, GoogleDriftDetected, SyncError, the failed-sync meter and the ticket-sync meter (Google and Tickets failures are in the logs; a failed reconcile fails its run on `/Cron`), FacilitatedMessageReceived (already emails), and the three dead sources ConsentReviewNeeded, ApplicationSubmitted, VolunteerApproved.
-
-Every `NotificationSourceDefinition` declared at the time of writing appears in exactly one of the three tables above. A source added between now and phase 4 gets a row before the switch lands.
-
-## What is deleted
-
-- Tables `notifications` and `notification_recipients`, `NotificationsDbContext`, its migrations and factory. The drop is its own PR after prod verification, per [`destructive-drops-need-approval`](../../../../../memory/architecture/destructive-drops-need-approval.md).
-- `INotificationEmitter`, `INotificationService`, `INotificationAutoResolve`, `NotificationSourceDefinition`, `NotificationSourceContributor`, `INotificationSourceContributor`, `NotificationSourceRegistry`, `NotificationClass`, `NotificationPriority`, `INotificationMeterContributor`, `NotificationMeter` and every section's meter contributor (the board's entries replace the meters).
-- `NotificationService`, `NotificationEmitter`, `NotificationInboxService`, `NotificationMeterProvider`, `NotificationRepository`, `CleanupNotificationsJob`, the `IUserMerge` and `IUserDataContributor` participation (the board holds nothing to export; a merged or deleted user's entries go with the owning section's state and the next reconcile).
-- Controller routes Resolve, Dismiss, MarkRead, MarkAllRead, BulkResolve, BulkDismiss, ClickThrough, and the inbox views behind them.
-- The emitting call sites across Teams, Shifts, Issues, Camps, Auth, Governance, Feedback, Onboarding, Users, Campaigns, Google, Consent, Rideshare; the auto-resolve call sites.
-- `ISectionThingsToDo` and its implementations, `ThingsToDoViewComponent` in Base.
-- Email's `CommunicationPreference.InboxEnabled`: property override first, column drop in the same drop PR as the tables, per [`no-column-drops-for-decoupling`](../../../../../memory/architecture/no-column-drops-for-decoupling.md).
-
-## Authorization
-
-- A human sees only their own entries. No endpoint takes a user id.
-- `/Notifications/Admin` and `/Notifications/Admin/Rebuild` require Admin; anyone else is `Forbid`.
-- `ActionUrl` is local-URL-checked at render, as `ClickThrough` checks it today.
-
-## GDPR
-
-The board holds user ids and entry args (which may include display names) in RAM only. Nothing is exported: every entry derives from state its owning section already exports. On account deletion the owning sections' state changes retract the entries; the next reconcile clears anything left. On account merge the same applies, and `RetractByPrefix` is not involved.
-
-## Phases
-
-1. **Board core** (Notifications only, no user-visible change). Contracts, board, startup rebuild, reconcile job, gauges, `/Notifications/Admin` with Rebuild, `ISectionAdminNav` entry. Tests under `tests/Humans.Notifications.Tests`: publish/retract idempotence, `PublishedAt` survival, multi-audience publish and by-audience index, ownership rejection, reconcile diff, a live mutation during reconcile winning over the snapshot, a failed publisher leaving its entries alone, audience-refresh classification, per-user isolation, admin deny path.
-2. **Publishers**, one PR per section, additive: implement `INotificationPublisher`, add `Publish`/`Retract` at the write sites, keep the old emits. The admin page is the verification surface: after each section lands, its entries appear there and the reconcile gauges stay at zero.
-3. **Emails**, one additive PR each in the owning section, for whichever rows of the email table Peter keeps. Must be deployed before phase 4 so no event loses its only channel.
-4. **The switch** (one PR, mostly deletion): bell, popup, `/Notifications` and the dashboard list read from the board; everything under "What is deleted" except the tables and the column goes; `Notifications.md` rewritten to this shape; `notification-inbox.md` deleted. Gated on phases 2 and 3 being complete for every section.
-5. **Drop PR**: tables, context, migrations, `InboxEnabled` column. Needs Peter's per-case approval with evidence the tables hold nothing in use.
-
-## Implementer's calls
-
-- Key naming beyond the `<source>:<id>` convention.
-- Reconcile interval.
-- Whether `NotificationAudienceKind` is an enum or the label string; the admin view only groups by it.
-- Ordering and grouping on `/Notifications` and in the popup.
-- The Board-vote entry is one per (application, member) carrying the `Role:Board` audience with a one-member recipient set, because the board never filters at read time and a Board membership change must attribute to the role. Revisit only if it makes Governance's write path noisy.
-
-## Rules this touches
-
-- [`crosscut-purity`](../../../../../memory/architecture/crosscut-purity.md): the board is inbound only. Notifications calls no section; the audience label is recorded, never resolved here. `SendToRoleAsync` calling Auth goes away with it.
-- [`no-admin-url-section`](../../../../../memory/architecture/no-admin-url-section.md): the admin view lives at `/Notifications/Admin`.
-- [`localization-admin-exempt`](../../../../../memory/code/localization-admin-exempt.md): `/Notifications/Admin` is admin-side; the bell, popup and `/Notifications` are not.
-- [`no-new-displayname-fields`](../../../../../memory/code/no-new-displayname-fields.md): no `DisplayName` anywhere on the contract; audiences carry ids and names are resolved at render.
-- [`reuse-first-change-discipline`](../../../../../memory/process/reuse-first-change-discipline.md): `IMeters`, `IEntityNameContributor`, `ISectionAdminNav`, `ISectionChrome`, `IFanout` reused; `ISectionThingsToDo` retired rather than kept beside the board. New public surface is the five contract types above, replacing seven.
+**Proposed revision for Peter's review. Implementation has not started.**
+The [running inbox](../Notifications.md) and its [browser journeys](notification-inbox.md) still apply.
+
+## What zero means
+
+**Zero means I have seen every current alert addressed to me.** I can reach zero while
+someone still needs to approve a request. Opening the work list tomorrow must still show that request.
+
+A coordinator receives a team request. It appears once in **My work** for each eligible
+coordinator. An Admin who also coordinates the team sees it once. Other Admins can inspect
+the team summary. When a coordinator decides the request, it leaves everyone's work list
+and the applicant gets a personal outcome. Acknowledging the outcome affects only the applicant.
+
+| Surface | Question | What clears it |
+| --- | --- | --- |
+| **For me** · bell and Unread | What do I need to see? | My acknowledgement or opening the alert. A prompt also leaves when its work ends. |
+| **My work** | What can I act on now? | The owning section stops offering the action to me. Reading has no effect. |
+| **History** | What personal news have I seen? | Retention. Read outcomes remain available here. |
+| **Oversight** · existing section dashboards | What can I monitor? | The section updates its own figures. Routine totals never light the bell. |
+
+A role grants access. The owning section decides who has a job to do. The bell gives
+no special weight to being an Admin.
+
+## Reading and acting
+
+- The badge counts distinct unread personal alerts of both classes. Hide it at zero.
+  Use the same set for the popup, unfiltered Unread tab and machine reads. A display cap
+  such as `9+` still opens the full set. Sort urgent alerts first, then newest first.
+  A filtered result count is labelled separately.
+- Opening the popup or listing alerts leaves them unread. Every alert has **Mark read**,
+  even without a link. Following its local link also marks it read. Work links go directly
+  to the owning section. Show the next action and why the viewer is included.
+- The popup has an inbox link and a separate **My work** link, without queue totals in
+  the unread list. **See all** opens the full inbox with Unread, My work and History
+  always reachable. When Unread is empty, say “No unread notifications” and keep My work visible.
+- **Mark all read** applies to the personal unread set shown when the control was rendered.
+  Send those alert IDs, validate ownership server-side and leave later arrivals unread.
+  In a filtered view label the action **Mark results read** and restrict it to those results.
+  No read action changes a shared parent, resolves work or affects another recipient.
+  Remove browser Resolve and Dismiss, including bulk writes and direct POSTs.
+- After success refresh the badge, open popup, list, totals and empty states from the
+  same server result. A normal reload preserving tab and query is sufficient. On failure
+  keep the selection and badge, announce the error and offer retry. Search applies to
+  the active view. Distinguish no matches, no unread alerts and unavailable data.
+- Keep Close, Retry on failure and the inbox link usable while the phone overlay is
+  loading or offline. Support keyboard navigation, distinct accessible control names,
+  Escape and focus return. Use section resources in every supported culture.
+- Link to [communication preferences](../../../Humans.Email/Docs/features/communication-preferences.md).
+  Label which optional alerts the toggles change. Preserve email settings, existing
+  mandatory delivery and consent gates. No new email channel or digest in this revision.
+
+## How the data fits
+
+Keep the board as a live view of work. Build it for the current caller from the section
+contributors already used for [work queues](../../Services/NotificationMeterProvider.cs).
+Each owner computes the same eligibility, count, current destination and localized explanation
+as its decision page. Return one actionable row or a grouped queue with a link to those
+pending items. Union overlapping roles before counting. A person losing a role loses the
+work on the next read. A new coordinator inherits the queue without a burst of old alerts.
+
+Keep `Notification`, `NotificationRecipient.ReadAt`, `INotificationEmitter` and the existing
+source registry for personal delivery. Acknowledgement survives restart, devices and
+repeated reminders. Notifications owns that fact. Each source section owns completion.
+There is no second copy of the world's work to rebuild, reconcile or administer.
+
+### Two kinds of personal alert
+
+1. **Outcome** (`Informational`). A fact the recipient may retain, such as a declined
+   request. Send one personal delivery per recipient, subject to `InboxEnabled` in its
+   category. Marking it read moves it to History. Store only copy safe for that person
+   to retain. Omit sensitive details and links that depend on temporary privileges.
+2. **Prompt** (`Actionable`). A direct personal action such as signing a particular
+   document version. Always deliver to the eligible individual. Require the owner's
+   source name and a stable `SourceKey` for that occurrence. Show it only while that same
+   action is in their live work. Acknowledging it leaves the action in My work.
+   Ended prompts disappear from all interactive views. Work remains available even
+   if sending the prompt failed.
+
+**Proposed contract change, subject to Peter's approval.** Add an optional collection
+of `(Source, SourceKey)` pairs to `NotificationMeter` for the prompts represented by
+that work row. Default empty for queues. `INotificationMeterContributor.GetMetersAsync`
+already supplies the viewer, audience, count, priority and destination. Counts alone
+cannot say which ballot was cast. `ISectionThingsToDo` serves Home and has no prompt
+identity. A single optional property allows owner filtering without a new publisher,
+write API, all-user index, scheduled rebuild or admin view of other people's inboxes.
+
+The notification read orchestrator combines the viewer's deliveries and live work.
+Contributors read only their own services and public contracts. Keep repositories in
+their owners. Never send prompt keys to the browser or external clients.
+
+- Apply recipient scope, source policy and retention first. For prompts keep the newest
+  delivery per viewer, source and occurrence **before** filtering on read state.
+  Intersect with that viewer's live keys. Use the live destination. A read prompt
+  cannot uncover an older unread copy. The same key on a grouped row still refers to
+  one underlying action.
+- Repeating the same occurrence preserves its delivery ID and `ReadAt`. The emitter
+  currently appends on every send. Reuse an existing open recipient delivery for a
+  repeated prompt, updating copy and urgency in place. A fresh request, document version,
+  ballot or assignment gets a distinct occurrence. Use an owner-stable identity,
+  never a render time, count or translated title. A new assignment to the same person
+  after a transfer must alert again.
+- Owners use `INotificationAutoResolve` after committed transitions when possible.
+  Use recipient-scoped resolution for one voter's ballot and keyed resolution for
+  closing the vote. The live check also covers clock changes and missed cleanup.
+  A reminder never silently reverses acknowledgement. Keep genuine deadline changes
+  distinct from scheduled reminders.
+- Skip work reads for the badge if there are no candidate unread prompts. Otherwise
+  share one viewer-scoped snapshot within a request. Use the owners' existing caches.
+  Measure the common header path with and without prompts before release.
+- If an owner fails, omit unverifiable prompts and work from that owner, log the
+  failure and indicate a partial result. Keep healthy sections usable. Never acknowledge
+  omitted items or claim everything is clear. A failed read cannot retire a delivery.
+  The next successful read restores still-eligible items with their read state intact.
+
+## Routing by owner
+
+**Work** means a live queue or action. Only rows marked **prompt** also create a
+personal unread alert. A **notice** is a personal outcome. Preserve existing independent
+email and audit paths. Recheck the section's decision rules when wiring these routes.
+
+| Owner and trigger | Who sees what | Ends or changes when |
+| --- | --- | --- |
+| Teams · join request | Work for current coordinators. Admin fallback for teams without an eligible coordinator. All-team totals stay on Summary. | Decided, withdrawn or team closed. The applicant gets a decision notice. |
+| Shifts · staffing | One work item per upcoming shift below minimum for its coordinators. Show the current shortfall. Routine signup and bail activity stays in the section. | Filled, cancelled or started. A further cancellation updates the shortfall. |
+| Issues · unassigned | Work for the routed handlers. Preserve Admin fallback for queues without an owning role. Never copy every routed issue to Admin. | Assignment, transfer or terminal status. Reopening restores the appropriate work. |
+| Issues · assigned | Work and a prompt for the eligible assignee. Reporter replies go to that handler. Without an assignee the owning queue handles them. | Reassignment, transfer, lost eligibility or closure. Re-evaluate the destination queue immediately. |
+| Consent · required document | Work and prompt per outstanding required version for the affected human. Use the same pending predicate as Home. | Signed, superseded or no longer required. |
+| Consent · review | Work for Consent Admins. Board and general Admin visibility stays on the review dashboard. | Reviewed or no longer eligible. Admission remains independent. |
+| Users · access and deletion | Personal recovery action and prompt where self-service is possible. Otherwise show account status. Pending deletion stays on Users Admin during automatic processing. | Restored or no longer applicable. Operational failures stay visible to operators. |
+| Governance · voting | Board application votes are work for each outstanding voter. Open assembly ballots are work and prompts only for eligible voters yet to vote. | Individual vote, decision, cancellation or close. Preserve the frozen electorate and tally embargo. |
+| Governance · terms | Work and prompt for the expiring term in the renewal window. | Renewal submitted, renewed or expired. |
+| Camps · request | Work for current leads of eligible seasons, grouped by season. | Decision, withdrawal, season closure or loss of lead role. |
+| Rideshare · interest | Work and prompt for the person who can decide. Personal acceptance or decline notice to the other party. | Decision, withdrawal or loss of an actionable trip or request. |
+| Preapprovals · grants | Manager work for undecided applications. Beneficiary work and prompt for a fileable grant. Group reminders by grant and deadline. | Decision, claim, revocation or expiry in the organisation's time zone. A release or changed deadline re-evaluates eligibility. |
+| Workgroups · decisions | Board work for pending registrations, referrals and delivered documents awaiting a decision. Coordinator work for membership requests and updates due. | Decided, withdrawn, updated or no longer due. Overdue changes urgency. |
+| Home · other contributions | Keep profile, dietary, medical, shift information and survey suggestions on Home. Task managers retain actionable requests in My work. | Use the owner's existing completion rules. No badge for suggestions. |
+
+Keep direct personal outcomes for team and camp membership or role changes, shift
+assignments and reviews, governance and workgroup decisions, grant changes, profile
+decisions, access or connection changes, Workspace readiness and facilitated messages.
+Keep opted-in campaigns subject to their own delivery policy. Leave routine team
+joins, shift churn, document activity and issue status chatter in the owning section.
+Keep the reporter's existing reply email and give the reporter a terminal decision notice.
+Preserve current retired sources, including sync failures already routed to logs.
+
+### Issue confidentiality comes first
+
+Use [Issues' handler policy](../../../Humans.Issues/Docs/authorization.md) for the picker
+and every assignment write, including machine writes. An active account alone is
+insufficient. A reporter may see their issue without being eligible to handle it.
+Recheck every recipient on assignment, comments and transfers. If an assignee loses
+eligibility, show the work to the current eligible queue and stop further delivery to
+the former handler. Keep descriptions, comments, titles and screenshots inside Issues.
+Use neutral alert copy. Opening the destination always checks current rights.
+
+## Cutover and verification
+
+1. **Protect recipients and fix the controls.** Align Issues eligibility. Use existing
+   read endpoints with antiforgery and recipient checks. Remove shared inbox actions.
+   Verify the last-row refresh and mobile recovery before moving sources.
+2. **Move work to its owners.** Wire the live predicates and prompt keys. Compare
+   against the actual queues with representative humans. Cover every existing source,
+   including Workgroups and Preapprovals, before switching reads together. Keep the
+   dashboard's `ISectionThingsToDo` contributions and reuse owner predicates there.
+3. **Switch every reader together.** Bell, popup, inbox, [Backdoor and MCP](notification-api.md)
+   use the same caller and eligibility rules. Keep machine reads read-only, scoped to
+   the authenticated principal and existing access rules. Preserve unread rows and
+   live counters as separate projections. MCP source filters and result limits apply
+   after authorization. Never expose a second person's inbox, even to an Admin.
+4. **Handle existing deliveries.** Keep eligible personal outcomes and their read state.
+   Hide legacy work broadcasts and unverifiable prompts from counts, lists and direct
+   links. Never infer ownership from message text. Existing work comes from the live
+   queues without replaying alerts. Keep stable stored source names. Use section-owned
+   retirement and the normal reviewed cleanup path. No manual resets or table drops.
+
+Keep the existing seven-day retention for resolved rows. Apply a 30-day delivery
+window to personal news and prompts, including acknowledged ones. Open work stays
+discoverable for as long as it is actionable. Preserve merge, GDPR export and erasure
+for stored personal data. Do not retain withdrawn issue content in a new projection.
+The source audit records business actions. Personal reads have no business side effects.
+
+### Acceptance checks
+
+- An Admin with routine pending deletions and team backlogs can reach zero. A coordinator
+  can still find every pending request after reading all alerts and restarting the app.
+- Two recipients acknowledge independently. A later arrival survives an older bulk
+  submission. A non-recipient cannot read, follow or mutate an alert.
+- The last acknowledgement clears the badge and list without a manual refresh.
+  A failed POST keeps the row. A failed contributor shows incomplete results and recovers.
+- An assignment to an ineligible human is refused. Reassignment removes old work,
+  including from API and MCP. No issue details leak via notices or old links.
+- A signed consent, withdrawn ride request, cast ballot, filled shift and expired grant
+  each leave the work list without inbox maintenance. An unrelated item stays open.
+- Exercise phone and desktop, keyboard access, every supported culture, account merge,
+  deletion, existing preferences, pre-active access and the dashboard's links back to work.

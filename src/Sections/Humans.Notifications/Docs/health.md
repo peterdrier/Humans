@@ -88,10 +88,9 @@ section answers.
 
 Specified or known, not built; reserved, not ranked:
 
-- **The Notification Board redesign** (`Docs/features/notification-board.md`, approved) replaces
-  the stored inbox with an in-memory board of section-published entries (the `NotificationSource`
-  enum it set out to retire is already gone: sections declare `NotificationSourceDefinition`s). Until
-  its phase 4 lands, `notification-inbox.md` describes what runs.
+- **[Notification Board](features/notification-board.md)** proposes keeping per-recipient read
+  state and showing outstanding work from the owning sections. The
+  [inbox](features/notification-inbox.md) describes what runs.
 - **Role fan-out takes no `sourceKey`**, so `ResolveBySourceKeyAsync` can never clear it.
 - **Dispatch is described as fire-and-forget but is not wrapped**; an emit failure reaches the
   caller.
