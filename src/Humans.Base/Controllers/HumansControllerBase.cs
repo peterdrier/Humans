@@ -12,10 +12,7 @@ public abstract class HumansControllerBase(IUserService userService) : Controlle
 {
     protected IUserService UserService => userService;
 
-    /// <summary>
-    /// The signed-in user's id, read from the auth cookie. A merged or deleted account never reaches an ordinary
-    /// action (the membership filter walls it), so this id needs no lookup; null only on an anonymous request.
-    /// </summary>
+    /// <summary>Reads the claim without a lookup. Missing or malformed identifiers return null.</summary>
     protected Guid? GetCurrentUserId() => User.GetUserId();
 
     protected bool IsAuthenticated()

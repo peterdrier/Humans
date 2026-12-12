@@ -1,16 +1,13 @@
 namespace Humans.Users.Contracts;
 
 /// <summary>
-/// Every <see cref="UserInfo"/> accessor resolves a merged-away id forward to the surviving account, so no caller
-/// follows a chain. <see cref="UserInfo.MergedUserIds"/> is the one place archived ids surface, for callers that
-/// union rows by them.
+/// Resolved reads follow merges to the survivor. Raw reads preserve the requested account.
+/// Use <see cref="UserInfo.MergedUserIds"/> to include rows owned by earlier identities.
 /// </summary>
 public interface IUserService
 {
     /// <summary>
-    /// A merged-away id returns the survivor's record. Null when no row exists or the row is erased
-    /// (<see cref="UserInfo.IsTombstone"/>); only <see cref="GetRawUserInfoAsync"/> returns an erased row. A controller
-    /// needing only the signed-in user's id reads <c>GetCurrentUserId()</c> instead of calling this.
+    /// Returns null for a missing or erased account. The batch lookup keeps erased rows for display.
     /// </summary>
     ValueTask<UserInfo?> GetUserInfoAsync(Guid userId, CancellationToken ct = default);
 

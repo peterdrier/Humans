@@ -17,10 +17,7 @@ public abstract class ApiControllerBase(IUserService userService) : ControllerBa
 {
     protected IUserService UserService => userService;
 
-    /// <summary>
-    /// The signed-in user's id, read from the auth cookie. A merged or deleted account never reaches an ordinary
-    /// action (the membership filter walls it), so this id needs no lookup; null only on an anonymous request.
-    /// </summary>
+    /// <summary>Reads the claim without a lookup. Missing or malformed identifiers return null.</summary>
     protected Guid? GetCurrentUserId() => User.GetUserId();
 
     /// <summary>The signed-in user's record, for an action that needs more than <see cref="GetCurrentUserId"/>.</summary>
