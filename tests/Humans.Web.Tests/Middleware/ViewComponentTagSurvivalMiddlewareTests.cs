@@ -106,30 +106,30 @@ public class ViewComponentTagSurvivalMiddlewareTests
         logger.Entries.Should().BeEmpty();
     }
 
-    [HumansFact]
-    public async Task NonGetRequest_ReachesNextWithTheResponseBodyUntouched()
+    [HumansTheory]
+    [Xunit.InlineData("application/json")]
+    [Xunit.InlineData("text/html")]
+    public async Task InvokeAsync_Post_PreservesResponseStream(string accept)
     {
-        // No page renders on a POST, so the response body is never wrapped at all.
         var context = new DefaultHttpContext();
         context.Request.Method = "POST";
-        context.Request.Headers.Accept = "application/json";
-        context.Response.Body = new MemoryStream();
+        context.Request.Headers.Accept = accept;
+        using var originalBody = new MemoryStream();
+        context.Response.Body = originalBody;
 
         var logger = new CapturingLogger<ViewComponentTagSurvivalMiddleware>();
-        var bodyPassedThrough = false;
+        Stream? downstreamBody = null;
         var middleware = new ViewComponentTagSurvivalMiddleware(
             ctx =>
             {
-                // If the middleware wrapped it, Response.Body would be the middleware's own
-                // stream, not the one this test assigned above.
-                bodyPassedThrough = ReferenceEquals(ctx.Response.Body, context.Response.Body);
+                downstreamBody = ctx.Response.Body;
                 return Task.CompletedTask;
             },
             logger);
 
         await middleware.InvokeAsync(context);
 
-        bodyPassedThrough.Should().BeTrue("a non-GET request must reach `next` with the original body untouched");
+        downstreamBody.Should().BeSameAs(originalBody);
         logger.Entries.Should().BeEmpty();
     }
 }
