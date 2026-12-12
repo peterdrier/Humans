@@ -2,9 +2,12 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
+using Humans.Base.Interfaces;
 using Humans.Issues.Contracts;
 using Humans.Web.Middleware;
+using Humans.Web.Services;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -14,6 +17,21 @@ namespace Humans.Web.Tests.Middleware;
 
 public sealed class PrivateUploadMiddlewareTests
 {
+    private readonly ClientStatsTracker _stats = new();
+
+    [HumansTheory]
+    [InlineData("/uploads/feedback/report/screenshot.png")]
+    [InlineData("/uploads/profile-pictures/p.png")]
+    [InlineData("/uploads/issues/125449f7-1898-4176-9aa4-c65b31d84765/screenshot.png")]
+    public async Task InvokeAsync_PrivateUploadDenied_RecordsRedactedError(string path)
+    {
+        await RunAsync(path, "Volunteer");
+
+        var error = _stats.GetErrorsSnapshot(10).Recent.Should().ContainSingle().Which;
+        error.StatusCode.Should().Be(404);
+        error.Url.Should().Be("/uploads/[private]");
+    }
+
     [HumansTheory]
     [InlineData(null)]
     [InlineData("Volunteer")]
@@ -33,6 +51,7 @@ public sealed class PrivateUploadMiddlewareTests
         var (context, served, issues) = await RunAsync($"/uploads/issues/{IssueId}/screenshot.png", "Volunteer", allowed);
         served.Should().Be(allowed);
         context.Response.StatusCode.Should().Be(allowed ? 200 : 404);
+        _stats.GetErrorsSnapshot(10).TotalErrors.Should().Be(allowed ? 0 : 1);
         await issues.Received(1).GetIssueByIdAsync(IssueId, Arg.Any<CancellationToken>());
     }
 
@@ -79,7 +98,7 @@ public sealed class PrivateUploadMiddlewareTests
         await issues.DidNotReceiveWithAnyArgs().GetIssueByIdAsync(default, default!);
     }
 
-    private static async Task<(HttpContext Context, bool Served, IIssueTriage Issues)> RunAsync(
+    private async Task<(HttpContext Context, bool Served, IIssueTriage Issues)> RunAsync(
         string path, string? role, bool issueAllowed = false)
     {
         var principal = role is null ? new ClaimsPrincipal() : new ClaimsPrincipal(new ClaimsIdentity(
@@ -93,13 +112,19 @@ public sealed class PrivateUploadMiddlewareTests
                 new IssueDetail(IssueId, IssueStatus.Open, IssueCategory.Bug, null, "Title", "Description",
                     null, null, null, $"uploads/issues/{IssueId}/screenshot.png", UserId,
                     null, null, null, null, default, default, null, 0));
-        var services = new ServiceCollection().AddLogging().AddSingleton(authentication).AddSingleton(issues);
+        var services = new ServiceCollection().AddLogging().AddSingleton(authentication).AddSingleton(issues)
+            .AddSingleton<IClientStatsTracker>(_stats);
         services.AddAuthorization(options => options.AddPolicy(PolicyNames.AdminOnly, policy => policy.RequireRole(RoleNames.Admin)));
         using var provider = services.BuildServiceProvider();
         var context = new DefaultHttpContext { RequestServices = provider };
         context.Request.Path = path;
         var served = false;
-        await new PrivateUploadMiddleware(_ => { served = true; return Task.CompletedTask; }).InvokeAsync(context);
+        context.Request.QueryString = new QueryString("?file=private");
+        var app = new ApplicationBuilder(provider);
+        app.UseMiddleware<PrivateUploadMiddleware>();
+        app.UseMiddleware<ClientStatsMiddleware>();
+        app.Run(_ => { served = true; return Task.CompletedTask; });
+        await app.Build()(context);
         return (context, served, issues);
     }
 }

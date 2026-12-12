@@ -1,10 +1,11 @@
+using Humans.Base.Interfaces;
 using Humans.Issues.Contracts;
 using Microsoft.AspNetCore.Authentication;
 
 namespace Humans.Web.Middleware;
 
 /// <summary>Applies access gates before the static-file middleware can serve private uploads.</summary>
-internal sealed class PrivateUploadMiddleware(RequestDelegate next)
+internal sealed class PrivateUploadMiddleware(RequestDelegate next, IClientStatsTracker tracker)
 {
     public async Task InvokeAsync(HttpContext context)
     {
@@ -13,7 +14,7 @@ internal sealed class PrivateUploadMiddleware(RequestDelegate next)
         if (path.StartsWithSegments("/uploads/profile-pictures", StringComparison.OrdinalIgnoreCase)
             || path.StartsWithSegments("/uploads/feedback", StringComparison.OrdinalIgnoreCase))
         {
-            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            Reject(context);
             return;
         }
 
@@ -36,12 +37,20 @@ internal sealed class PrivateUploadMiddleware(RequestDelegate next)
 
             if (!allowed)
             {
-                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                Reject(context);
                 return;
             }
         }
 
         await next(context);
+    }
+
+    private void Reject(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        // These requests stop before ClientStatsMiddleware. Keep the private path and query out of the buffer.
+        tracker.RecordError(ClientStatsMiddleware.BuildEntry(context, StatusCodes.Status404NotFound)
+            with { Url = "/uploads/[private]" });
     }
 
     private static PathString NormalizePath(PathString path)
