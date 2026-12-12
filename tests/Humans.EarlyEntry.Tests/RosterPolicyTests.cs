@@ -56,7 +56,10 @@ public sealed class RosterPolicyTests
         services.AddSingleton<IPermissionSource>(new Source(_holdings));
         services.AddSingleton(_roles);
         services.AddSingleton(users);
-        services.AddSingleton(Substitute.For<ICurrentUserContext>());
+        var caller = Substitute.For<ICurrentUserContext>();
+        caller.UserId.Returns(_userId);
+        caller.SystemName.Returns((string?)null);
+        services.AddSingleton(caller);
 
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();

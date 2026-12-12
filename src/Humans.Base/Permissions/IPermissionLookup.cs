@@ -13,8 +13,5 @@ public interface IPermissionLookup : IOrchestrator
 {
     Task<bool> HoldsAsync(Guid userId, string key, Owner owner, CancellationToken ct = default);
 
-    /// <summary>For a system-wide permission (no owner kinds); throws for one that applies to owners.</summary>
-    Task<bool> HoldsAsync(Guid userId, string key, CancellationToken ct = default);
-
     Task<IReadOnlyList<Owner>> GetOwnersOfAsync(Guid userId, string key, CancellationToken ct = default);
 }

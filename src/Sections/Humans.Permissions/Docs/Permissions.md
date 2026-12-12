@@ -84,10 +84,10 @@ The contracts live in `src/Humans.Base/Permissions/` (namespace `Humans.Permissi
 | Public interface | Methods | Notes |
 |---|---:|---|
 | `IPermissionService` | 4 | `HasAsync` on an owner, `HasAsync` system-wide (no owner), `GetOwnersAsync` (empty for a system-wide permission), `RequireAsync` (throws `AccessDeniedException`); all about the caller |
-| `IPermissionLookup` | 3 | `HoldsAsync` on an owner, `HoldsAsync` system-wide, `GetOwnersOfAsync`: what a given person holds. Internal contract |
+| `IPermissionLookup` | 2 | `HoldsAsync` on an owner, `GetOwnersOfAsync`: what a given person holds. Internal contract. It has no system-wide read: a system-wide permission is checked only for the caller (`IPermissionService.HasAsync(key)`) |
 | `PermissionsPolicies` | — | `Read`: the policy name for `/Permissions/Admin` (Admin, Board, RolesAdmin; registered in Shell's `AuthorizationPolicyExtensions` because Permissions doesn't reference Roles, which owns RolesAdmin) |
 | `ISectionPermissions`, `IOwnerKind`, `IPermissionSource` | — | Implemented by other sections (`IPermissionSource.GetHoldingsAsync()` returns every active holding with `UserId` and `Source`, a null `Owner` marking a system-wide holding; `Version` moves when what they serve may have changed) |
-| `PermissionRequirement` | — | The resource is the `Owner`; a system-wide permission's requirement takes none and works as a named policy. Its handler resolves the cookie id to the surviving account first, so a merged-away id still works and a missing account is denied |
+| `PermissionRequirement` | — | The resource is the `Owner`; a system-wide permission's requirement takes none and works as a named policy. On an owner, its handler resolves the cookie id to the surviving account first, so a merged-away id still works and a missing account is denied; with no owner it asks `IPermissionService.HasAsync(key)` for the caller |
 
 - No caching decorator: `PermissionHolders` is the index (owners, plus system-wide holders by key), and "which owners may I ..." still walks every owner in it (cache that per person only if it gets called a lot).
 - Tests: `tests/Humans.Permissions.Tests/PermissionServiceTests.cs` (the rules, table-driven, system-wide included).

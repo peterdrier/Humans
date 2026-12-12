@@ -67,9 +67,6 @@ internal sealed class PermissionService(
         return await HoldsEverywhereAsync(userId, permission, ct) || entry.Holds(userId, key);
     }
 
-    public async Task<bool> HoldsAsync(Guid userId, string key, CancellationToken ct = default) =>
-        await HoldsEverywhereAsync(userId, FindSystemWide(key), ct);
-
     public async Task<IReadOnlyList<Owner>> GetOwnersOfAsync(Guid userId, string key, CancellationToken ct = default)
     {
         var permission = holders.Find(key);
