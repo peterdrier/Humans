@@ -514,7 +514,9 @@ body.page-wide .main-content {
 }
 
 @media (max-width: 599px) {
-    .btn {
+    .btn,
+    .form-control,
+    .form-select {
         min-height: 40px;
     }
 }
@@ -538,11 +540,11 @@ body.page-wide .main-content {
 }
 
 .btn-outline-primary {
-    color: var(--h-gold-dark);
+    color: var(--h-umber);
     border-color: var(--h-gold);
     --bs-btn-disabled-bg: transparent;
     --bs-btn-disabled-border-color: var(--h-gold);
-    --bs-btn-disabled-color: var(--h-gold-dark);
+    --bs-btn-disabled-color: var(--h-umber);
 }
 
 .btn-outline-primary:hover,
@@ -1330,17 +1332,16 @@ body.page-wide .main-content {
 
     .table-cards > tbody > tr > td[data-phone="key"],
     .table-cards > tbody > tr > td[data-phone="detail"] {
-        position: relative;
-        padding-inline-start: 45%;
         text-align: end;
     }
 
     .table-cards > tbody > tr > td[data-label]::before {
         content: attr(data-label);
         content: attr(data-label) / "";
-        position: absolute;
-        inset-inline-start: 1rem;
-        width: calc(45% - 1.5rem);
+        /* Wrapped labels must give the cell height even when the value is empty. */
+        float: inline-start;
+        width: calc(45% - 0.5rem);
+        margin-inline-end: 0.5rem;
         text-align: start;
         white-space: normal;
         font-size: 0.8rem;

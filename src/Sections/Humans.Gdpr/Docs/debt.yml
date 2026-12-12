@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 7
-inbox:
-  - added: 2026-12-11
-    id: GDPR-6
-    what: "GdprExportSerializerTests.Serialize_KeepsDownloadFormat fails on Windows: the serializer writes \\r\\n, the raw-string expectation has \\n. Passes on Linux CI. Found running the full suite locally for peterdrier/Humans#2582."
-    review: light
+inbox: []

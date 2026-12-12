@@ -16,7 +16,7 @@ public sealed class TableModelBuilder<TRow> where TRow : class
     private readonly List<TableColumn<TRow>> _columns = [];
     private readonly Dictionary<string, string?> _hiddenFields = [];
     private TableMode _mode = TableMode.Client;
-    private string _emptyMessage = "No results";
+    private string _emptyMessage = string.Empty;
     private string? _id;
     private string? _extraCssClass;
     private bool _actInPlace;
@@ -183,7 +183,20 @@ public sealed class TableModelBuilder<TRow> where TRow : class
         return this;
     }
 
-    public ITableModel Build() => new BuiltTableModel(this);
+    /// <summary>
+    /// Builds the table. In client mode, <paramref name="sortBy"/> names the already-sorted column's
+    /// <see cref="TableColumnOptions.Sort"/> key; <paramref name="sortDesc"/> declares its direction.
+    /// Rows stay in the caller's order. Server mode keeps the state supplied to <see cref="ServerMode"/>.
+    /// </summary>
+    public ITableModel Build(string? sortBy = null, bool sortDesc = false)
+    {
+        if (_mode == TableMode.Client)
+        {
+            _sortBy = sortBy;
+            _sortDesc = sortDesc;
+        }
+        return new BuiltTableModel(this);
+    }
 
     private sealed class BuiltTableModel(TableModelBuilder<TRow> b) : ITableModel
     {

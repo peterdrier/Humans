@@ -4,7 +4,7 @@ namespace Humans.Base.Interfaces;
 /// Process-local aggregator for coarse client demographics — operating system,
 /// browser family and device class (derived from the User-Agent header) plus
 /// screen resolution (reported by a client-side beacon). Powers the
-/// <c>/Admin/ClientStats</c> debug screen.
+/// <c>/Debug/ClientStats</c> debug screen.
 /// </summary>
 /// <remarks>
 /// In-memory only — counts reset on process restart (i.e. every redeploy). OS,

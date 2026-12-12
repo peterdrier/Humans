@@ -67,6 +67,12 @@ Section-owned seams that are not Shell composition but follow the same discovery
 
 ## Behavioural notes
 
+- Outline-primary buttons use umber text so idle labels meet 4.5:1 contrast on vellum card footers. Gold borders and ink-on-gold focus/hover states retain their existing colours.
+
+- Below 600px, buttons, `.form-control` fields and `.form-select` controls have a minimum height of 40px, including compact variants. Desktop sizing stays with Bootstrap.
+
+- Phone table cards reserve space for wrapped labels even when a value is empty.
+
 - The logo museum reads only its displayed run statistics: minutes, output tokens and cost.
 
 - Shared form validation is a Shell concern: `AddHumansInfrastructure` configures MVC's model-binding and numeric client-validation messages through `SharedResource` in all supported cultures, resolved at bind or render time so cached MVC metadata does not freeze the first request's culture. Section annotations use the same resource through the Shell's data-annotation localizer; section-specific business errors stay section-owned.

@@ -63,6 +63,10 @@ The base builds with `Microsoft.NET.Sdk.Razor` + `AddRazorSupportForMvc` to host
 
 - Shared Markdown renders only disabled checkbox inputs for task lists. Authored hidden, text, submit and image inputs are removed so content cannot introduce active form controls; checked and unchecked task lists remain visible.
 
+- Client tables can declare their existing row order with `.Build(sortBy, sortDesc)` and a matching column `.Sort(key)`. The shared header displays the direction and exposes `aria-sort` before interaction; the first click reverses that order. This does not reorder rows on load. Unspecified, grouped and headerless tables receive no initial client-sort indicator. Server-mode state stays with `.ServerMode(...)`.
+
+- Shared tables use a localized, neutral empty message when the caller supplies no `.Empty(...)` text. Custom messages remain encoded caller-owned text.
+
 - Shared dismiss controls (member alerts, Markdown help, login errors, dynamically created toasts) use `Common_Close` for their accessible label; both Shell layouts supply it to the toast helper.
 - The human-search picker exposes combobox/listbox semantics, keeps focus in the input and supports arrow-key navigation with Enter selection. Native caret-editing keys remain available, and IME composition never selects a result. Escape and Tab dismiss results and cancel pending lookups; selecting a result updates the same submitted identity as mouse selection.
 
