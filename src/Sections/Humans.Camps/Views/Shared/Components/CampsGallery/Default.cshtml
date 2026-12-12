@@ -32,21 +32,22 @@
 <div class="wg-card">
     <div class="wg-card-header">
         <div>
-            <span class="wg-card-name">&lt;vc:my-camps&gt;</span>
+            <span class="wg-card-name">MyCampsViewComponent</span>
             <span class="wg-card-kind kind-vc">ViewComponent</span>
         </div>
         <span class="wg-card-path">src/Sections/Humans.Camps/ViewComponents/MyCampsViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">Camp memberships for the current human, grouped by year. Renders nothing if the human belongs to no camps.</div>
+    <div class="wg-card-note">Your active event camping plans and camp memberships grouped by event. On another profile, shows the affiliation only if it is visible to the viewer.</div>
     @ParamsBlock(
-        ("user-id", "<code>Guid</code> — the viewer"),
-        ("view-mode", "<code>ProfileCardViewMode.Self</code>")
+        ("user-id", "<code>Guid</code> — the profiled human"),
+        ("view-mode", "<code>ProfileCardViewMode</code> — the profile audience")
     )
-    @AuthLine("Authenticated only — uses the viewer’s account.")
+    @AuthLine("Authenticated only. The plan form is available to active event ticket holders on their own profile.")
     <div class="wg-card-example">
         @if (User.GetUserId() is { } userId)
         {
-            <vc:my-camps user-id="@userId" view-mode="@ProfileCardViewMode.Self" />
+            @await Component.InvokeAsync(typeof(Humans.Camps.ViewComponents.MyCampsViewComponent),
+                new { userId, viewMode = ProfileCardViewMode.Self })
         }
     </div>
 </div>

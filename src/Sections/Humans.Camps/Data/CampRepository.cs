@@ -419,6 +419,56 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return true;
     }
 
+    public async Task<bool> SaveFreeCampingAsync(
+        Guid eventSettingsId, string? freeWaterUrl, string? freeCampingMapUrl, string? freeCampingGuide,
+        CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var row = await ctx.CampEventSettings.FindAsync([eventSettingsId], ct);
+        if (row is null)
+        {
+            row = new CampEventSettings { EventSettingsId = eventSettingsId };
+            ctx.CampEventSettings.Add(row);
+        }
+
+        row.FreeWaterUrl = freeWaterUrl;
+        row.FreeCampingMapUrl = freeCampingMapUrl;
+        row.FreeCampingGuide = freeCampingGuide;
+        return await ctx.SaveChangesAsync(ct) > 0;
+    }
+
+    public async Task<IReadOnlyList<CampingPlan>> GetCampingPlansAsync(
+        Guid? eventSettingsId = null, Guid? userId = null, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var query = ctx.CampingPlans.AsNoTracking();
+        if (eventSettingsId is { } eventId)
+            query = query.Where(p => p.EventSettingsId == eventId);
+        if (userId is { } personId)
+            query = query.Where(p => p.UserId == personId);
+
+        return await query.ToListAsync(ct);
+    }
+
+    public async Task<bool> SaveCampingPlanAsync(CampingPlan plan, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var row = await ctx.CampingPlans.SingleOrDefaultAsync(
+            p => p.EventSettingsId == plan.EventSettingsId && p.UserId == plan.UserId, ct);
+        if (row is null)
+        {
+            ctx.CampingPlans.Add(plan);
+        }
+        else
+        {
+            row.Choice = plan.Choice;
+            row.Visibility = plan.Visibility;
+            row.CampMemberId = plan.CampMemberId;
+        }
+
+        return await ctx.SaveChangesAsync(ct) > 0;
+    }
+
     public async Task<CampMemberInsertResult> RequestMembershipAsync(
         Guid campSeasonId, Guid userId, Instant requestedAt, CancellationToken ct = default)
     {
@@ -567,6 +617,12 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             ? await ctx.CampRoleAssignments.Where(a => a.CampMemberId == member.Id).ToListAsync(ct)
             : [];
         ctx.CampRoleAssignments.RemoveRange(assignments);
+        if (member.Status == CampMemberStatus.Removed)
+        {
+            var plans = await ctx.CampingPlans.Where(p => p.CampMemberId == member.Id).ToListAsync(ct);
+            ctx.CampingPlans.RemoveRange(plans);
+        }
+
         await ctx.SaveChangesAsync(ct);
         return assignments.Count;
     }
@@ -768,7 +824,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         var members = await ctx.CampMembers
             .Where(m => m.UserId == userId)
             .ToListAsync(ct);
-        if (members.Count == 0) return 0;
+        var plans = await ctx.CampingPlans.Where(p => p.UserId == userId).ToListAsync(ct);
+        if (members.Count == 0 && plans.Count == 0) return 0;
 
         var memberIds = members.Select(m => m.Id).ToList();
         var assignments = await ctx.CampRoleAssignments
@@ -776,9 +833,10 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .ToListAsync(ct);
 
         ctx.CampRoleAssignments.RemoveRange(assignments);
+        ctx.CampingPlans.RemoveRange(plans);
         ctx.CampMembers.RemoveRange(members);
         await ctx.SaveChangesAsync(ct);
-        return assignments.Count + members.Count;
+        return assignments.Count + members.Count + plans.Count;
     }
 
     public async Task<IReadOnlyList<(Guid CampSeasonId, Guid DefinitionId, int Count)>> GetAssignmentCountsForYearAsync(
@@ -833,12 +891,6 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         var sourceMembers = await ctx.CampMembers
             .Where(m => m.UserId == sourceUserId)
             .ToListAsync(ct);
-        if (sourceMembers.Count == 0)
-        {
-            scope.Complete();
-            return;
-        }
-
         var sourceSeasonIds = sourceMembers.Select(m => m.CampSeasonId).Distinct().ToList();
 
         // Survivor's live (non-Removed) member per affected season — tracked, so a
@@ -882,6 +934,23 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
                 // unchanged CampMemberId. UserId is init-only -> mutate via change-tracker.
                 ctx.Entry(sm).Property(nameof(CampMember.UserId)).CurrentValue = targetUserId;
             }
+        }
+
+        // Never replace a survivor's answer or publish a choice under a new identity.
+        var plans = await ctx.CampingPlans
+            .Where(p => p.UserId == sourceUserId || p.UserId == targetUserId).ToListAsync(ct);
+        var answered = plans.Where(p => p.UserId == targetUserId).Select(p => p.EventSettingsId).ToHashSet();
+        foreach (var plan in plans.Where(p => p.UserId == sourceUserId))
+        {
+            if (answered.Contains(plan.EventSettingsId))
+            {
+                ctx.CampingPlans.Remove(plan);
+                continue;
+            }
+            plan.UserId = targetUserId;
+            plan.Visibility = CampingVisibility.Private;
+            if (plan.CampMemberId is { } member && collidingMemberToTarget.TryGetValue(member, out var survivor))
+                plan.CampMemberId = survivor;
         }
 
         // Fold the colliding source members' role assignments onto the survivor's member,

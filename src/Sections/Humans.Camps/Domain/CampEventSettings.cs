@@ -14,4 +14,8 @@ internal sealed class CampEventSettings
     /// <c>camps.registration-info-from-city-planning</c> retires.
     /// </summary>
     public string? RegistrationInfo { get; set; }
+
+    public string? FreeWaterUrl { get; set; }
+    public string? FreeCampingMapUrl { get; set; }
+    public string? FreeCampingGuide { get; set; }
 }

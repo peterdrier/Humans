@@ -1,0 +1,107 @@
+@model FreeCampingViewModel
+@{
+    var title = Localizer["Camps_Plans_Hub"].Value;
+    ViewData["Title"] = title;
+}
+
+@section Crumbs {
+    <a asp-controller="Camp" asp-action="Index" class="py-3">@SharedLocalizer["Camp_Plural"]</a>
+    <span>@title</span>
+}
+
+<page-header title="@title" subtitle="@(Model.Resources?.EventName)">
+    @if (Model.CanDeclare)
+    {
+        <a asp-controller="Profile" asp-action="Me" asp-fragment="camping-plans"
+           class="@(Model.Resources?.FreeWaterUrl is null ? "btn btn-primary" : "btn btn-outline-primary")">
+            @Localizer["Camps_Plans_Edit"]
+        </a>
+    }
+    else if (Model.Resources is not null && User.Identity?.IsAuthenticated != true)
+    {
+        <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path"
+           class="btn text-wrap @(Model.Resources.FreeWaterUrl is null ? "btn-primary" : "btn-outline-primary")">
+            @Localizer["Camps_Plans_SignIn"]
+        </a>
+    }
+    <a asp-controller="Settings" asp-action="Index" asp-fragment="free-camping"
+       class="btn btn-outline-secondary" authorize-policy="@Section.FreeCampingManage">
+        @SharedLocalizer["LinkPreview_Settings_Title"]
+    </a>
+</page-header>
+
+<div class="col-lg-8">
+    <p class="mb-4">@Localizer["Camps_Plans_Intro"]</p>
+    @if (Model.Resources is null)
+    {
+        <p class="text-muted">@Localizer["Camps_Plans_NoEvent"]</p>
+    }
+    <section class="card mb-4">
+        <div class="card-body">
+            <h2 class="h4">@Localizer["Camps_Plans_Guide"]</h2>
+            <p class="mb-0">@Localizer["Camps_Plans_Tips"]</p>
+            @if (Model.Resources?.FreeCampingGuide is { } guide)
+            {
+                @foreach (var paragraph in guide.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    <p class="mt-3 mb-0">@paragraph</p>
+                }
+            }
+        </div>
+    </section>
+
+    <section class="mb-4">
+        <h2 class="h4">@Localizer["Camps_Plans_Water"]</h2>
+        <p class="mb-2">@Localizer["Camps_Plans_WaterInfo"]</p>
+        @if (Model.Resources?.FreeWaterUrl is { } waterUrl)
+        {
+            <a class="btn btn-primary" href="@waterUrl" target="_blank" rel="noopener noreferrer">
+                @Localizer["Camps_Plans_WaterLink"]
+                <i class="fa-solid fa-arrow-up-right-from-square ms-1" aria-hidden="true"></i>
+            </a>
+        }
+        else
+        {
+            <p class="text-muted mb-0">@Localizer["Camps_Plans_WaterPending"]</p>
+        }
+    </section>
+
+    <section class="mb-4">
+        <h2 class="h4">@Localizer["Camps_Plans_Map"]</h2>
+        @if (Model.Resources?.FreeCampingMapUrl is { } mapUrl)
+        {
+            <a class="btn btn-outline-primary" href="@mapUrl" target="_blank" rel="noopener noreferrer">
+                <i class="fa-solid fa-map-location-dot me-1" aria-hidden="true"></i>
+                @Localizer["Camps_Plans_MapLink"]
+            </a>
+        }
+        else
+        {
+            <p class="text-muted mb-0">@Localizer["Camps_Plans_MapPending"]</p>
+        }
+    </section>
+
+    @if (Model.Campers is { } campers)
+    {
+        <section class="mb-4">
+            <h2 class="h4">@Localizer["Camps_Plans_Directory"]</h2>
+            @if (!Model.CanDeclare)
+            {
+                <p>@Localizer["Camps_Plans_Ticket"]</p>
+            }
+            @if (campers.Count == 0)
+            {
+                <empty-state>@Localizer["Camps_Plans_Empty"]</empty-state>
+            }
+            else
+            {
+                <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 list-unstyled">
+                    @foreach (var camper in campers)
+                    {
+                        <li class="col"><vc:human user-id="@camper" layout="AvatarName" /></li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+</div>

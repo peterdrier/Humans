@@ -8,6 +8,14 @@ namespace Humans.Camps.Services;
 
 internal interface ICampManagement : ICampService, IEarlyEntryProvider
 {
+    /// <summary>The caller's answer and choices, only when ticketed for the active event.</summary>
+    Task<MyCampingPlan?> GetMyPlanAsync(CancellationToken ct = default);
+    Task<string?> DeclareCampingAsync(Guid eventSettingsId, CampingChoice choice, CampingVisibility visibility,
+        Guid? campId, CancellationToken ct = default);
+    Task<IReadOnlyList<FreeCampingResources>> GetFreeCampingAsync(CancellationToken ct = default);
+    Task<bool> SaveFreeCampingAsync(Guid eventSettingsId, string? freeWaterUrl, string? freeCampingMapUrl,
+        string? freeCampingGuide, CancellationToken ct = default);
+
     Task<CampWriteResult<Camp>> CreateCampAsync(
         string name,
         string contactEmail,
@@ -257,3 +265,9 @@ internal sealed record CampPlacementSummary(
     string? ElectricalGrid);
 
 internal sealed record CampWriteResult<T>(T? Value, string? ErrorKey = null) where T : class;
+
+internal sealed record MyCampingPlan(Guid EventSettingsId, string EventName, CampingChoice? Choice,
+    CampingVisibility Visibility, Guid? CampId, bool Pending, IReadOnlyList<CampSeasonInfo> Camps);
+
+internal sealed record FreeCampingResources(Guid EventSettingsId, string EventName, bool Active,
+    string? FreeWaterUrl, string? FreeCampingMapUrl, string? FreeCampingGuide);

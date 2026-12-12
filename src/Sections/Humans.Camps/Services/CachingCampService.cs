@@ -97,6 +97,33 @@ internal sealed class CachingCampService(
         return scope.ServiceProvider.GetRequiredKeyedService<ICampManagement>(InnerServiceKey).GetActiveEvent();
     }
 
+    // Sharing is viewer-specific. Never put filtered declarations in the shared camp snapshot.
+    public Task<IReadOnlyDictionary<Guid, CampingInfo>> GetVisibleCampingAsync(
+        Guid? eventSettingsId = null, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetVisibleCampingAsync(eventSettingsId, ct));
+
+    public Task<MyCampingPlan?> GetMyPlanAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetMyPlanAsync(ct));
+
+    public Task<string?> DeclareCampingAsync(Guid eventSettingsId, CampingChoice choice,
+        CampingVisibility visibility, Guid? campId, CancellationToken ct = default) =>
+        MutateAsync(async () =>
+        {
+            var error = await WithInnerAsync(inner =>
+                inner.DeclareCampingAsync(eventSettingsId, choice, visibility, campId, ct));
+            // Switching camps can withdraw a pending request in a different camp.
+            if (error is null) RefreshAll();
+            return error;
+        });
+
+    public Task<IReadOnlyList<FreeCampingResources>> GetFreeCampingAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetFreeCampingAsync(ct));
+
+    public Task<bool> SaveFreeCampingAsync(Guid eventSettingsId, string? freeWaterUrl, string? freeCampingMapUrl,
+        string? freeCampingGuide, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.SaveFreeCampingAsync(
+            eventSettingsId, freeWaterUrl, freeCampingMapUrl, freeCampingGuide, ct));
+
     public async Task<CampUserInfo> GetCampUserInfoAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         // The active event's year is always warm (warmup seeds it), so both calls below

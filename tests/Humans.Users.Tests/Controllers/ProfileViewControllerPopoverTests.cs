@@ -39,6 +39,8 @@ public class ProfileViewControllerPopoverTests
     public ProfileViewControllerPopoverTests()
     {
         _sharedLocalizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
+        _campService.GetVisibleCampingAsync(null, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, CampingInfo>());
 
         _controller = new ProfileViewController(
             _userService,
@@ -204,13 +206,12 @@ public class ProfileViewControllerPopoverTests
         _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
             .Returns(BuildUserInfo(user, profile, userEmails: null));
 
-        var season = new CampSeasonInfo(
-            Guid.NewGuid(), Guid.NewGuid(), 2026, null,
-            "Camp Funhouse", "", "", [],
-            CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.No,
-            AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null);
-        _campService.GetCampUserInfoAsync(id, Arg.Any<CancellationToken>())
-            .Returns(new CampUserInfo(season, [("Zulu", 2), ("Greeter", 1), ("alpha", 2), ("Camp Lead", 0), ("Greeter", 3)]));
+        _campService.GetVisibleCampingAsync(null, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, CampingInfo>
+            {
+                [id] = new(Guid.NewGuid(), "Camp Funhouse",
+                    [("Zulu", 2), ("Greeter", 1), ("alpha", 2), ("Camp Lead", 0), ("Greeter", 3)]),
+            });
 
         var result = await _controller.Popover(id);
 
@@ -218,6 +219,29 @@ public class ProfileViewControllerPopoverTests
             .Model.Should().BeOfType<ProfileSummaryViewModel>().Subject;
         vm.CampName.Should().Be("Camp Funhouse");
         vm.CampRoles.Should().Equal("Camp Lead", "Greeter", "alpha", "Zulu", "Greeter");
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Popover_FreeCamping_ShowsOnlyVisibleDeclaration(bool isVisible)
+    {
+        var id = Guid.NewGuid();
+        _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
+            .Returns(BuildActiveUserInfo(id, "Free Camper", "camper@example.com"));
+        if (isVisible)
+        {
+            _campService.GetVisibleCampingAsync(null, Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<Guid, CampingInfo> { [id] = new(null, null, []) });
+        }
+
+        var result = await _controller.Popover(id);
+
+        var vm = result.Should().BeOfType<PartialViewResult>().Subject
+            .Model.Should().BeOfType<ProfileSummaryViewModel>().Subject;
+        vm.IsFreeCamping.Should().Be(isVisible);
+        vm.CampName.Should().BeNull();
+        vm.CampRoles.Should().BeEmpty();
     }
 
     [HumansTheory]

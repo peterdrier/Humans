@@ -67,9 +67,8 @@ cache of its own: Teams' singleton decorator answers it from RAM. Implements
 **Shift Summary by Camp.** `BuildSummaryAsync` assembles the
 read-only by-camp shift summary: confirmed signup totals come from
 the cached rota rows (`IShiftRotaRows`), scoped by `EventSettings` id,
-camp labels and the active-camp roster from `ICampService`, and display
-names from `IUserService` — stitched in memory at the service layer with
-**no new cross-section interface** and no foreign-repository read. Returns
+visible camping declarations and the public camp roster from `ICampService`, and display
+names from `IUserService`, joined in memory. Returns
 `null` for an unknown team-slug / out-of-scope rota (controller maps to 404).
 
 ### ShiftSignupService (Scoped, keyed inner of CachingShiftService)
@@ -245,7 +244,7 @@ Cross-section reads via `ITeamService`, lazy-resolved through `IServiceProvider`
 ### ShiftManagementService camp summary
 
 No repository: the read-only shift summary by camp. Confirmed signup totals come from the cached
-rota rows (`IShiftRotaRows`); camp labels and the active-camp roster from `ICampService`, display
+rota rows (`IShiftRotaRows`); visible camping declarations and the public camp roster from `ICampService`, display
 names from `IUserService`, team scoping from `ITeamService`, all lazy-resolved through
 `IServiceProvider` and stitched in memory. These read methods reuse the service’s dependencies and registration and add no cache.
 | Rotas | R |

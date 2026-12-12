@@ -284,6 +284,8 @@ internal sealed class CampSummaryRowViewModel
 internal sealed class MyCampsViewModel
 {
     public List<MyCampsEventGroup> Events { get; set; } = [];
+    public MyCampingPlan? Plan { get; init; }
+    public CampingInfo? Affiliation { get; init; }
 }
 
 internal sealed class MyCampsEventGroup

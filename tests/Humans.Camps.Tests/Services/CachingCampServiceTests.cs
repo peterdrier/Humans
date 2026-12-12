@@ -458,7 +458,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task GetEarlyEntriesAsync_DelegatesToInnerActiveMemberProjection()
+    public async Task GetEarlyEntriesAsync_NoVisiblePlan_KeepsGrantAnonymous()
     {
         var eeStartDate = new LocalDate(2026, 7, 7);
         var burn = BurnFixtures.Burn(year: 2026, gateOpeningDate: new LocalDate(2026, 7, 14), earlyEntryStartOffset: -7);
@@ -475,7 +475,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         var grants = await _service.GetEarlyEntriesAsync(CancellationToken.None);
 
         grants.Should().ContainSingle()
-            .Which.Should().Be(new EarlyEntryGrant(granted.UserId, eeStartDate, "Camp: Test Camp"));
+            .Which.Should().Be(new EarlyEntryGrant(granted.UserId, eeStartDate, "Camp"));
     }
 
     [HumansFact]
