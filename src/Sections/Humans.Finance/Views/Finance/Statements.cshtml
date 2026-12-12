@@ -24,7 +24,7 @@
         }
         <a asp-action="Statements" asp-route-period="@item.Period" asp-route-mode="@item.Mode" asp-route-report="@item.Report"
            asp-route-from="@(custom ? Model.From.ToInvariantDate() : null)" asp-route-to="@(custom ? Model.To.ToInvariantDate() : null)"
-           class="btn btn-sm py-2 px-3 @(current ? "btn-secondary text-decoration-underline" : "btn-outline-secondary")"
+           class="btn btn-sm @(current ? "btn-secondary" : "btn-outline-secondary")"
            aria-current="@(current ? "true" : null)">
             @item.Label
             @if (item.Label is "YTD")
