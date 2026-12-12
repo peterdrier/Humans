@@ -4,8 +4,6 @@ using Humans.Tickets.Contracts;
 using Humans.Finance.Contracts;
 using CsvHelper;
 using Humans.Base.Csv;
-using Humans.Base.Interfaces;
-using Humans.Tickets.Jobs;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Dtos;
 using Humans.Base.Authorization;
@@ -26,7 +24,6 @@ internal sealed class TicketController(
     IUserParticipationBackfillService participationBackfillService,
     TicketDashboardPageBuilder dashboardPageBuilder,
     IUserService userService,
-    ICronRunNow cron,
     ILogger<TicketController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("")]
@@ -171,43 +168,20 @@ internal sealed class TicketController(
     [HttpPost("Sync")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = TicketsPolicies.Manage)]
-    public IActionResult Sync()
-    {
-        StartSync();
-        SetSuccess("Ticket sync triggered. Data will update shortly.");
-        return RedirectToAction(nameof(Index));
-    }
+    public IActionResult Sync() => StatusCode(StatusCodes.Status410Gone);
 
     [HttpPost("FullResync")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.AdminOnly)]
-    public async Task<IActionResult> FullResync()
-    {
-        await ticketSyncService.ResetSyncStateForFullResyncAsync();
-
-        StartSync();
-        SetSuccess("Full re-sync triggered. All orders will be re-fetched.");
-        return RedirectToAction(nameof(Index));
-    }
-
-    private void StartSync() =>
-        cron.Run<TicketSyncJob>("tickets-vendor-sync", (job, ct) => job.RunNowAsync(ct));
+    public Task<IActionResult> FullResync() => Task.FromResult<IActionResult>(StatusCode(StatusCodes.Status410Gone));
 
     [HttpPost("ScheduledSync")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = TicketsPolicies.Manage)]
-    public async Task<IActionResult> ScheduledSync(bool enabled)
+    public Task<IActionResult> ScheduledSync(bool enabled)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-        if (!ModelState.IsValid)
-        {
-            logger.LogWarning("Rejected malformed scheduled ticket sync setting by {ActorUserId}", userId);
-            return BadRequest(ModelState);
-        }
-
-        await ticketSyncService.SetScheduledSyncEnabledAsync(enabled);
-        SetSuccess(enabled ? "Scheduled ticket sync turned on." : "Scheduled ticket sync turned off.");
-        return Redirect("/Settings#tickets");
+        logger.LogDebug("Ignored obsolete Ticket Tailor schedule request with enabled={Enabled}", enabled);
+        return Task.FromResult<IActionResult>(StatusCode(StatusCodes.Status410Gone));
     }
 
     [HttpPost("PostEventHold")]

@@ -36,7 +36,6 @@ public sealed class TicketSyncServiceNullOrderTests : TicketsTestHarness
         var settings = Options.Create(new TicketVendorSettings
         {
             EventId = "ev_test_123",
-            SyncIntervalMinutes = 15,
             ApiKey = "test_key"
         });
 

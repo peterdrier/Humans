@@ -10,7 +10,6 @@ public class TicketVendorSettings
 
     public string Provider { get; set; } = "TicketTailor";
     public string EventId { get; set; } = string.Empty;
-    public int SyncIntervalMinutes { get; set; } = 15;
     public int BreakEvenTarget { get; set; }
 
     /// <summary>From the <c>TICKET_VENDOR_API_KEY</c> environment variable, never appsettings.</summary>

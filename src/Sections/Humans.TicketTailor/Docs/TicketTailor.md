@@ -37,13 +37,13 @@ None — the section owns no tables. Tickets owns every local row mirrored from 
 
 | Actor | Capabilities |
 |-------|--------------|
-| Tickets (`TicketVendorGateway`, `TicketSyncService`, `TicketDashboardPageBuilder`, `TicketVendorHealthCheck`) | The only injectors of the port (`tests/Humans.Web.Tests/Architecture/TicketVendorPortArchitectureTests.cs`) |
+| Tickets (`TicketVendorGateway`, legacy `TicketSyncService`, `TicketVendorHealthCheck`) | The only injectors of the port (`tests/Humans.Web.Tests/Architecture/TicketVendorPortArchitectureTests.cs`) |
 | Any human | None — the section has no controllers, views or routes |
 
 ## Invariants
 
 - The environment name decides the binding, never the presence of a key: only an exactly-`Production` host environment binds `TicketTailorService`; every other value, or none, binds `StubTicketVendorService` (`Section.cs`; `tests/Humans.TicketTailor.Tests/SectionRegistrationTests.cs`).
-- Outside Production `TicketVendorSettings.EventId` and `ApiKey` are filled with placeholders when empty, so `IsConfigured` is true and Tickets' sync runs against the fixture.
+- Outside Production, empty event and key settings receive fixture placeholders. This keeps connector tests deterministic. The retired order and attendance sync remains off in every environment.
 - The Basic auth header is set only when `ApiKey` is non-empty.
 - Each vendor response is disposed after its body is read or its failure is classified, so repeated paginated syncs release response streams promptly.
 - Orders, issued tickets and check-ins share one page walk, which pages until an explicitly present `links.next` is null. Every page, including an empty terminal page, requires a non-null `links` object and a `next` field; missing continuation metadata or unreadable JSON fails the read with `HttpRequestException`. Missing data, null items, missing/blank item identities, empty nonterminal pages and missing/blank/repeated continuation cursors throw `HttpRequestException`; a broken walk never returns a partial list. Every walk is bounded at 500 pages; a nonterminal 500th page fails the read before another request, so an endless sequence of fresh cursors cannot hold a sync indefinitely. Each page is timed alone, never the whole walk: `HttpClient.Timeout` and `LoggerTimingExtensions`' Error threshold are both per request (nobodies-collective/Humans#946). Orders and issued tickets filter on `updated_at.gte`; check-ins filter on `created_at.gte` (upload time, not scan time), so a late-uploaded offline scan is never skipped.
@@ -65,7 +65,7 @@ None — the section owns no tables. Tickets owns every local row mirrored from 
 
 ## Triggers
 
-None — the section is a pure request/response surface. Side effects around sync belong to Tickets.
+None. Tickets retains imported history. The adapter can still serve the connector health check and code operations.
 
 ## Cross-Section Dependencies
 

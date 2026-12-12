@@ -1,8 +1,6 @@
 using Humans.Audit.Contracts;
 using Humans.Base.Helpers;
 using Humans.Users.Contracts;
-using Humans.Settings.Contracts;
-using Humans.Tickets.Contracts;
 using Humans.Tickets.Services.Dtos;
 using NodaTime;
 using Humans.Tickets.Data;
@@ -15,8 +13,6 @@ internal sealed class AttendeeContactImportService(
     IUserEmailService userEmails,
     IAccountProvisioningService provisioning,
     IUserService users,
-    IEventParticipationManagement participations,
-    ISettingsService settingsService,
     IAuditLogService audit,
     IClock clock,
     TicketsCaller ticketsCaller,
@@ -70,7 +66,7 @@ internal sealed class AttendeeContactImportService(
         // Re-query so plan/apply are stateless (a sync between plan and apply is tolerated).
         var freshById = await LoadFreshUnmatchedAttendeesByIdAsync(eventId, ct);
         ct.ThrowIfCancellationRequested();
-        // Provisioning commits in Users before attendee links and participation save here.
+        // Provisioning commits in Users before attendee links save here.
         // Once writes begin, closing the tab must not strand that work or its batch audit.
         ct = CancellationToken.None;
         var importState = new AttendeeImportApplyState();
@@ -103,19 +99,6 @@ internal sealed class AttendeeContactImportService(
         if (importState.ToUpsert.Count > 0)
         {
             await ticketRepository.UpsertAttendeesAsync(importState.ToUpsert, ct);
-        }
-
-        var active = settingsService.GetActiveEventSettings();
-        if (active is not null)
-        {
-            foreach (var group in importState.ToUpsert.GroupBy(a => a.MatchedUserId!.Value))
-            {
-                var earliestScan = group.Min(a => a.CheckedInAt);
-                await participations.RecordParticipationAsync(
-                    group.Key, active.Id,
-                    earliestScan is not null ? ParticipationStatus.Attended : ParticipationStatus.Ticketed,
-                    earliestScan, ct);
-            }
         }
 
         var result = new AttendeeImportResult(

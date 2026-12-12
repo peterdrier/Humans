@@ -12,16 +12,16 @@
   src/Sections/Humans.Tickets/Contracts/ITicketVendorService.cs
 -->
 <!-- freshness:flag-on-change
-  Ticket dashboard, sales/attendees/orders views, sync triggering, codes/redemption, and gate list. Review when ticket views, sync service, or ticket entities change.
+  Ticket dashboard, sales, attendees, orders, code redemption and gate list. Review when ticket views or their data sources change.
 -->
 
 # Tickets
 
 ## What this section is for
 
-The Tickets section sells event tickets and tracks who has one. An event either sells in Humans (`/Tickets/Buy`, paid on the payment platform's own page) or through an external vendor, whose orders, attendees and redeemed codes this section mirrors. Either way it matches tickets to humans so the ticketing team can report on sales and see who has not bought yet.
+The Tickets section sells named tickets through Humans. Go to `/Tickets/Buy` for current sales and pay on the payment platform. Tickets also retains past orders, attendees and redeemed codes imported from Ticket Tailor.
 
-Ticket data syncs automatically. Attendees are auto-matched to humans by email, so if the email on the issued ticket matches a **verified** email on your profile, your ticket shows up on your home dashboard on its own.
+Ticket Tailor imports have ended. A ticket from a previous event cannot confirm a ticket for the current event.
 
 ## Key pages at a glance
 
@@ -75,11 +75,11 @@ If you hold an adult ticket, you can ask on `/Tickets/Buy/Mine` for a free compa
 
 ## As a Board member / Admin (Tickets Admin)
 
-Tickets Admin, Admin, and Board all see the Tickets dashboard, the attendee-contacts preview, and the gate-account page. Board can view everything but cannot trigger sync, export, generate codes, apply the contact import, or set the gate password — those require Tickets Admin or Admin.
+Tickets Admin, Admin and Board can see the Tickets dashboard, the attendee-contacts preview and the gate-account page. Board cannot export, generate codes, apply the contact import or set the gate password.
 
 ### Dashboard, orders, and attendees
 
-`/Tickets` shows five summary cards across the top — Tickets Sold (with a break-even progress bar against capacity), Gross Revenue (with a fees percentage), Net Revenue (with the Stripe / TT split, plus Stripe's VAT on its fees and any withheld tax), Avg. Gross Price, and Tickets Remaining. Below them are a Daily Sales chart with a 7-day rolling average line, a Fees by Payment Method table when fees are present, an Attention list (unmatched orders, sync errors, low-remaining warning, and a link to "Who Hasn't Bought?"), and Recent Orders.
+The dashboard at `/Tickets` combines sales across events, including imported orders. It shows tickets sold, gross and net revenue and average gross price. Use the event selection in Finance to reconcile a particular event.
 
 `/Tickets/Orders` lists every order with search, sort, filter (payment status, ticket type, matched/unmatched), and per-order donation, VAT, discount, payment-method, and Stripe-fee columns. `/Tickets/Attendees` lists every issued ticket with a VIP badge above the VIP threshold (315 EUR) and the split between taxable portion and VIP donation premium; its search box matches attendee name, email, or the ticket's barcode.
 
@@ -91,11 +91,11 @@ The Scanner section's ticket lookup (`/Scanner/Tickets`) uses your device camera
 
 The gate laptop signs in with a shared, admin-free account and lands on the Gate terminal (`/Gate`), not on this lookup. Tickets Admin and Admin set or rotate its password at `/Tickets/Admin/Gate`; the laptop then signs in at `/Account/GateSignIn`. Rotating the password signs out any existing gate sessions within half an hour.
 
-### Trigger a sync
+### Historical Ticket Tailor records
 
-Sync runs on a schedule (every 5 minutes in the shipped configuration) while **Scheduled sync** is switched on under the Tickets tab of `/Settings` (off by default; turn it off once sales have ended). Tickets Admins and Admins can also trigger one manually with the **Sync Now** button at the bottom of the dashboard, whether or not the schedule is on. A sync pulls new and updated orders, attendees, and gate check-ins from the vendor since the last successful sync (using `LastSyncAt` as the cursor), upserts them, re-runs email matching, enriches paid orders with Stripe fee data when a payment-intent id is present, recomputes VAT using the VIP split, marks used vendor codes as redeemed on their campaign grants, and reconciles `EventParticipation` rows for matched users.
+The dashboard and reports retain past orders. The scheduled job and manual sync controls have been retired. The current-event scanner and holder list use Humans-issued tickets.
 
-A separate **Full Re-sync** button (Admin-only, with a confirmation prompt) clears the cursor and re-fetches every order from the vendor. Use this only when you suspect the incremental sync has missed historical data.
+Selecting a new event does not copy attendance from a previous one. Ask the ticket team to investigate any existing discrepancy before changing a historical record.
 
 ### Codes and sales reports
 
@@ -113,11 +113,11 @@ When you import historical attendance from outside the vendor (e.g. from a previ
 
 ### Import attendee contacts
 
-`/Tickets/Admin/Contacts` lets you provision Humans accounts for ticket attendees who aren't matched to a human yet — useful for getting buyers into the system. Preview the import first, then apply it (Tickets Admin and Admin; Board sees the preview only).
+At `/Tickets/Admin/Contacts`, preview the historical attendees who do not yet match an account. Tickets Admin and Admin can apply the import to create contacts and link the old records. This does not grant attendance at the active event.
 
-### Sync configuration
+### Ticket settings
 
-Vendor `EventId`, sync interval, and break-even target live in `appsettings`'s `TicketVendor` section; the API key comes from the `TICKET_VENDOR_API_KEY` environment variable. None of these are editable from inside the app — they're set at deploy time. The Tickets tab of `/Settings` (Tickets Admin and Admin) holds the in-app settings: the scheduled-sync switch, and the post-event hold, how many days after an event a ticket holder's account deletion waits before the event's personal data is erased at its ticketing platform. Stripe enrichment requires `STRIPE_TICKETS_KEY` to be set; if it's missing, fee columns stay empty but everything else still syncs.
+The Tickets tab under `/Settings` lets Tickets Admin and Admin set the post-event hold in days. The hold applies after strike for account deletion and platform erasure. There is no Ticket Tailor schedule to enable.
 
 ## Related sections
 

@@ -145,18 +145,18 @@ internal sealed class CachingTicketQueryService
     public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
         MutateAsync<ITicketManagement>(inner => inner.EraseForUserAsync(userId, ct), ClearAll);
 
-    // A later sync stage can fail after orders/attendees have committed.
+    // Retained for old callers; the retired vendor importer must never run through production DI.
     public Task<TicketSyncResult> SyncAsync(CancellationToken ct = default) =>
-        MutateAsync<ITicketSyncService, TicketSyncResult>(inner => inner.SyncAsync(ct), ClearAll);
+        Task.FromResult(new TicketSyncResult(0, 0, 0, 0, 0));
 
     public Task ResetSyncStateForFullResyncAsync() =>
-        WithInnerAsync<ITicketSyncService>(inner => inner.ResetSyncStateForFullResyncAsync());
+        Task.CompletedTask;
 
     public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) =>
-        WithInnerAsync<ITicketSyncService, bool>(inner => inner.IsScheduledSyncEnabledAsync(ct));
+        Task.FromResult(false);
 
     public Task SetScheduledSyncEnabledAsync(bool enabled, CancellationToken ct = default) =>
-        WithInnerAsync<ITicketSyncService>(inner => inner.SetScheduledSyncEnabledAsync(enabled, ct));
+        Task.CompletedTask;
 
     public Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default) =>
         WithInnerAsync<ITicketSyncService, int>(inner => inner.GetPostEventHoldDaysAsync(ct));

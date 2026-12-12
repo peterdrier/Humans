@@ -271,7 +271,6 @@ public sealed class Section :
     {
         configuration.GetOptionalSetting(registry, "TicketVendor:EventId", "Ticket Vendor");
         configuration.GetOptionalSetting(registry, "TicketVendor:Provider", "Ticket Vendor");
-        configuration.GetOptionalSetting(registry, "TicketVendor:SyncIntervalMinutes", "Ticket Vendor");
 
         registry.RegisterEnvironmentVariable("TICKET_VENDOR_API_KEY", "Ticket Vendor", isSensitive: true,
             importance: ConfigurationImportance.Recommended);
@@ -291,15 +290,6 @@ public sealed class Section :
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        var configuration = services.GetRequiredService<IConfiguration>();
-        var registry = services.GetRequiredService<ConfigurationRegistry>();
-        var syncIntervalMinutes = configuration.GetSettingValue(
-            registry, "TicketVendor:SyncIntervalMinutes", "Ticket Vendor", defaultValue: 15);
-
-        yield return new RecurringJobDescriptor(
-            "tickets-vendor-sync", typeof(TicketSyncJob), $"*/{syncIntervalMinutes} * * * *",
-            "Pulls ticket orders from the ticket vendor. Skipped while the scheduled sync is off on `/Settings#tickets`.");
-
         // Catches webhooks that never arrived; the webhook is only a nudge.
         yield return new RecurringJobDescriptor(
             "tickets-checkout-reconcile", typeof(TicketCheckoutReconcileJob), "*/5 * * * *",

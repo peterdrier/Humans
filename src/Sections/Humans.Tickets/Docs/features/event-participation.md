@@ -20,7 +20,7 @@ Tickets records each human's yearly participation so members can declare non-att
 Use the dashboard ticket card's declaration action when offered, or undo a previous declaration. An already recorded attendance receives refusal feedback rather than being overwritten.
 
 ### Follow ticket and attendance state
-Ticket matching, and holding a 2027 ticket bought through Humans, establish Ticketed participation; check-ins establish Attended and the arrival time. A purchase can supersede an earlier non-attendance declaration, while losing the last valid ticket can clear the sync-derived Ticketed record. A mistaken gate admission has its explicit undo path.
+Holding a ticket bought through Humans establishes Ticketed participation; gate admissions establish Attended and the arrival time. Retired Ticket Tailor synchronization and historical contact import do not derive current participation. A purchase can supersede an earlier non-attendance declaration, while losing the last valid ticket can clear the sync-derived Ticketed record. A mistaken gate admission has its explicit undo path.
 
 ### Review outstanding tickets and arrivals
 Operators inspect Who Hasn't Bought without including declared non-attendees. Members see their own Onsite since chip inside ticket holdings; authorized ticket readers can inspect it on another human's profile.

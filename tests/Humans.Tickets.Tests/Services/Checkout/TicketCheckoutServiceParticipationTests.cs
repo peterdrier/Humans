@@ -209,7 +209,7 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     }
 
     [HumansFact]
-    public async Task Void_VendorTicketStillValid_KeepsTicketed()
+    public async Task Void_HistoricalVendorTicket_ClearsCheckoutParticipation()
     {
         _vendorSettings.EventId = "ev_2027";
         _vendorSettings.ApiKey = "key";
@@ -220,6 +220,6 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
         await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Bought twice", 0);
         await _service.ReconcileOpenOrdersAsync();
 
-        (await ParticipationOfAsync(_buyerId))!.Status.Should().Be(ParticipationStatus.Ticketed);
+        (await ParticipationOfAsync(_buyerId)).Should().BeNull();
     }
 }

@@ -139,7 +139,7 @@ public class TicketsSupportAdminControllerTests
         var sync = Substitute.For<ITicketSyncService>();
         var scheduledSync = string.Equals(action, "ScheduledSync", StringComparison.Ordinal);
         Controller controller = scheduledSync
-            ? new TicketController(null!, sync, null!, null!, users, null!, NullLogger<TicketController>.Instance)
+            ? new TicketController(null!, sync, null!, null!, users, NullLogger<TicketController>.Instance)
             : new TicketsSupportAdminController(_checkout, Substitute.For<ISettingsService>(), SystemClock.Instance,
                 users, NullLogger<TicketsSupportAdminController>.Instance);
         var registrations = new ServiceCollection().AddLogging();
@@ -168,16 +168,16 @@ public class TicketsSupportAdminControllerTests
 
         var result = await (Task<IActionResult>)method.Invoke(controller, [.. args])!;
 
-        if (expected is not { } value)
+        if (scheduledSync)
+        {
+            result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status410Gone);
+            sync.ReceivedCalls().Should().BeEmpty();
+        }
+        else if (expected is not { } value)
         {
             result.Should().BeOfType<BadRequestObjectResult>();
             _checkout.ReceivedCalls().Should().BeEmpty();
             sync.ReceivedCalls().Should().BeEmpty();
-        }
-        else if (scheduledSync)
-        {
-            result.Should().BeOfType<RedirectResult>();
-            await sync.Received(1).SetScheduledSyncEnabledAsync(value, Arg.Any<CancellationToken>());
         }
         else
         {

@@ -61,9 +61,7 @@ public class AttendeeContactImportServiceApplyTests
             .UpsertAttendeesAsync(Arg.Is<IReadOnlyList<TicketAttendee>>(
                 l => l.Count == 1 && l[0].Id == attendeeId), Arg.Any<CancellationToken>());
 
-        await harness.UsersWrite.Received(1).RecordParticipationAsync(
-            targetUserId, ApplyHarness.ActiveEventId, scanned ? ParticipationStatus.Attended : ParticipationStatus.Ticketed,
-            scanned ? scan : null, Arg.Any<CancellationToken>());
+        harness.UsersWrite.ReceivedCalls().Should().BeEmpty();
 
         await harness.Audit.Received(1).LogAsync(
             TicketsAuditActions.TicketContactsImported,
@@ -139,9 +137,7 @@ public class AttendeeContactImportServiceApplyTests
         await harness.Provisioning.Received(1).FindOrCreateUserByEmailAsync(
             "fresh@x.com", "Fresh Face", ContactSource.TicketTailor, CancellationToken.None);
 
-        await harness.UsersWrite.Received(1).RecordParticipationAsync(
-            newUserId, ApplyHarness.ActiveEventId, ParticipationStatus.Ticketed,
-            null, CancellationToken.None);
+        harness.UsersWrite.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -346,10 +342,8 @@ public class AttendeeContactImportServiceApplyTests
         lead.MatchedUserId.Should().Be(targetUserId);
         extra.MatchedUserId.Should().Be(targetUserId);
 
-        // Participation flips once for the single user, not twice.
-        await harness.UsersWrite.Received(1).RecordParticipationAsync(
-            targetUserId, ApplyHarness.ActiveEventId, scanned ? ParticipationStatus.Attended : ParticipationStatus.Ticketed,
-            scanned ? scan - Duration.FromHours(1) : null, Arg.Any<CancellationToken>());
+        // Historical scans are retained, never attributed to the active event.
+        harness.UsersWrite.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -501,7 +495,7 @@ internal sealed class ApplyHarness
     }
 
     public AttendeeContactImportService Service => new(
-        TicketRepo, UserEmails, Provisioning, Users, UsersWrite, Shifts, Audit, Clock,
+        TicketRepo, UserEmails, Provisioning, Users, Audit, Clock,
         TestTicketsCaller.Create(Caller), NullLogger<AttendeeContactImportService>.Instance);
 
     public FakeCurrentUserContext Caller { get; } = new();

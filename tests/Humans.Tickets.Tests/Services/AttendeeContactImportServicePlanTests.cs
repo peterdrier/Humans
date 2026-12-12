@@ -304,7 +304,7 @@ internal sealed class PlanHarness
     public void AddUnmatched(TicketAttendee a) => _unmatched.Add(a);
 
     public AttendeeContactImportService Service => new(
-        TicketRepo, UserEmails, Provisioning, Users, Substitute.For<IEventParticipationManagement>(), Shifts, Audit, Clock,
+        TicketRepo, UserEmails, Provisioning, Users, Audit, Clock,
         TestTicketsCaller.Create(Caller), NullLogger<AttendeeContactImportService>.Instance);
 
     public FakeCurrentUserContext Caller { get; } = new();
