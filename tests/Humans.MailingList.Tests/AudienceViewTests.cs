@@ -43,8 +43,10 @@ public class AudienceViewTests
             ApplicationName = typeof(AudienceViewTests).Assembly.GetName().Name,
             EnvironmentName = "Testing",
         });
+        builder.Services.AddLocalization();
         builder.Services.AddControllersWithViews()
-            .AddApplicationPart(typeof(AudienceSegmentationViewModel).Assembly);
+            .AddApplicationPart(typeof(AudienceSegmentationViewModel).Assembly)
+            .AddApplicationPart(typeof(Humans.Base.Models.StatTileViewModel).Assembly);
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns("/");
         var urls = Substitute.For<IUrlHelperFactory>();
