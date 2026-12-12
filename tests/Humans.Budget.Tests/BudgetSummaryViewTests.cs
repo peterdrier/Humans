@@ -8,6 +8,7 @@ using System.Text.Encodings.Web;
 using AwesomeAssertions;
 using Humans.Base.ViewComponents;
 using Humans.Base.Extensions;
+using Humans.Budget.Controllers;
 using Humans.Budget.Models;
 using Humans.Budget.Contracts;
 using System.Globalization;
@@ -155,17 +156,17 @@ public class BudgetSummaryViewTests
         var member = await RenderAsync("CategoryDetail", new CategoryDetailViewModel { Category = category, Teams = [] });
         var admin = await RenderAsync("CategoryDetail", category, "BudgetAdmin");
 
-        var vat = HtmlEncoder.Default.Encode("+" + 2.14m.ToEuro());
-        member.Should().Contain(HtmlEncoder.Default.Encode(
-            new System.Resources.ResourceManager(typeof(BudgetResource)).GetString("Budget_VatProjections", CultureInfo.CurrentUICulture)!));
-        member.Should().Contain(vat);
-        admin.Should().Contain(HtmlEncoder.Default.Encode("VAT Projections"));
-        admin.Should().Contain(vat);
-        var document = await new HtmlParser().ParseDocumentAsync(member);
-        var vatTable = document.QuerySelector("table.table-cards")!;
-        vatTable.Should().NotBeNull();
-        vatTable.QuerySelector("td[data-phone=primary]")!.TextContent.Should().Contain("Line");
-        vatTable.QuerySelector("td[data-phone=key] .badge")!.TextContent.Should().Contain("21%");
+        foreach (var html in new[] { member, admin })
+        {
+            var document = await new HtmlParser().ParseDocumentAsync(html);
+            var vatHeader = document.QuerySelectorAll(".card-header")
+                .Single(header => string.Equals(header.TextContent.Trim(), "VAT Projections", StringComparison.Ordinal));
+            var vatTable = vatHeader.ParentElement!.QuerySelector("table.table-cards")!;
+            vatTable.Should().NotBeNull();
+            vatTable.QuerySelector("td[data-phone=primary]")!.TextContent.Trim().Should().Be("VAT on Line");
+            vatTable.QuerySelectorAll("td[data-phone=key]").Select(cell => cell.TextContent.Trim())
+                .Should().Contain(new[] { "+" + 2.14m.ToEuro(), "21%", "VAT Credit" });
+        }
     }
 
     [HumansFact]
@@ -200,18 +201,21 @@ public class BudgetSummaryViewTests
         var category = new BudgetCategoryDetail(Guid.NewGuid(), "Infrastructure", 100m,
             ExpenditureType.CapEx, null, 0, []);
         var group = new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, restricted, false, false, null, [category]);
+        var routes = new Dictionary<string, UrlActionContext>(StringComparer.Ordinal);
         var html = await RenderAsync("Index", new DepartmentBudgetViewModel
         {
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
-            EditableTeamIds = [], IsFinanceAdmin = financeAdmin,
-        });
+            EditableTeamIds = [],
+            IsFinanceAdmin = financeAdmin,
+        }, routes: routes);
         var document = await new HtmlParser().ParseDocumentAsync(html);
         var nameLink = document.QuerySelector("td[data-phone=primary] a")!;
 
         nameLink.Should().NotBeNull();
         nameLink.TextContent.Should().Be(category.Name);
-        nameLink.GetAttribute("href").Should().Be($"/Budget/CategoryDetail/{category.Id}");
-        nameLink.GetAttribute("href").Should().Be(document.QuerySelector("td[data-phone=action] a")!.GetAttribute("href"));
+        AssertBudgetRoute(routes, nameLink.GetAttribute("href"), nameof(BudgetController.CategoryDetail), category.Id);
+        AssertBudgetRoute(routes, document.QuerySelector("td[data-phone=action] a")!.GetAttribute("href"),
+            nameof(BudgetController.CategoryDetail), category.Id);
     }
 
     [HumansFact]
@@ -238,25 +242,27 @@ public class BudgetSummaryViewTests
     {
         var item = new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Power", -12.34m,
             null, null, "Keep this note", new NodaTime.LocalDate(2027, 3, 1), 21, false, false, 0);
+        var routes = new Dictionary<string, UrlActionContext>(StringComparer.Ordinal);
         var html = await RenderAsync("CategoryDetail", new CategoryDetailViewModel
         {
             Category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 100m,
                 ExpenditureType.OpEx, null, 0, null, [item]),
-            CanEdit = true, Teams = [],
-        });
+            CanEdit = true,
+            Teams = [],
+        }, routes: routes);
         var document = await new HtmlParser().ParseDocumentAsync(html);
         var table = document.QuerySelector("table")!;
         table.Should().NotBeNull();
         table.ClassList.Contains("table-cards").Should().BeTrue();
         var update = table.QuerySelector("tr[data-table-detail] form")!;
-        update.GetAttribute("action").Should().EndWith($"/UpdateLineItem/{item.Id}");
+        AssertBudgetRoute(routes, update.GetAttribute("action"), nameof(BudgetController.UpdateLineItem), item.Id);
         update.QuerySelector("input[name=description]")!.GetAttribute("value").Should().Be(item.Description);
         update.QuerySelector("input[name=amount]")!.GetAttribute("value").Should().Be("-12.34");
         update.QuerySelector("input[name=notes]")!.GetAttribute("value").Should().Be(item.Notes);
         update.QuerySelector("input[name=expectedDate]")!.GetAttribute("value").Should().Be("2027-03-01");
         update.QuerySelector("select[name=vatRate] option[selected]")!.GetAttribute("value").Should().Be("21");
         var delete = table.QuerySelector("td[data-phone=action] form")!;
-        delete.GetAttribute("action").Should().EndWith($"/DeleteLineItem/{item.Id}");
+        AssertBudgetRoute(routes, delete.GetAttribute("action"), nameof(BudgetController.DeleteLineItem), item.Id);
         foreach (var form in new[] { update, delete })
             form.QuerySelector("input[name=__RequestVerificationToken]").Should().NotBeNull();
     }
@@ -312,7 +318,9 @@ public class BudgetSummaryViewTests
         var html = await RenderAsync("YearDetail", new FinanceOverviewViewModel
         {
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Draft, false, [group]),
-            AllYears = [], IncomeSlices = [new BudgetSliceResult { Name = "Income", Amount = 100 }], ExpenseSlices = [],
+            AllYears = [],
+            IncomeSlices = [new BudgetSliceResult { Name = "Income", Amount = 100 }],
+            ExpenseSlices = [],
         }, "BudgetAdmin");
 
         AssertToggle(html, "summaryCharts", false);
@@ -329,7 +337,17 @@ public class BudgetSummaryViewTests
         toggle.GetAttribute("aria-expanded").Should().Be(expanded ? "true" : "false");
     }
 
-    private static async Task<string> RenderAsync(string page, object model, string controller = "Budget")
+    private static void AssertBudgetRoute(Dictionary<string, UrlActionContext> routes, string? url, string action, Guid id)
+    {
+        var route = routes.Should().ContainKey(url!).WhoseValue;
+        route.Action.Should().Be(action);
+        (route.Controller ?? "Budget").Should().Be("Budget");
+        var routeId = new RouteValueDictionary(route.Values).GetValueOrDefault("id")?.ToString();
+        routeId.Should().Be(id.ToString());
+    }
+
+    private static async Task<string> RenderAsync(string page, object model, string controller = "Budget",
+        Dictionary<string, UrlActionContext>? routes = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -348,9 +366,12 @@ public class BudgetSummaryViewTests
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns(call =>
         {
-            var target = call.Arg<UrlActionContext>();
-            var values = new RouteValueDictionary(target.Values);
-            return $"/{target.Controller ?? controller}/{target.Action}/{values.GetValueOrDefault("id")}";
+            if (routes is null)
+                return "/";
+
+            var fragment = "#" + routes.Count.ToString(CultureInfo.InvariantCulture);
+            routes.Add(fragment, call.Arg<UrlActionContext>());
+            return fragment;
         });
         var urls = Substitute.For<IUrlHelperFactory>();
         urls.GetUrlHelper(Arg.Any<ActionContext>()).Returns(url);
