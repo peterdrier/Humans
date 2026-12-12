@@ -421,11 +421,12 @@
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Antworten</value></data>
   <data name="Surveys_Check_Title" xml:space="preserve"><value>Formulierungsprüfung</value></data>
   <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Umfrage ohne Titel</value></data>
-  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Diese Prüfung nutzt ein KI-Modell (Anthropic), um Verzerrungen und Formulierungen zu finden, die Menschen unterschiedlich verstehen können. Sie ist nur ein Rat. Fragen sollten keine personenbezogenen Daten erfragen.</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Diese Prüfung nutzt ein KI-Modell (Anthropic), um Verzerrungen und Formulierungen zu finden, die Menschen unterschiedlich verstehen können. Sie ist nur ein Rat. Fragen sollten keine personenbezogenen Daten erfragen. Das Modell erhält Zahlen und Kategorien zur Zielgruppe sowie deinen Entwurf mit allen Eingaben in Einladung und Fragen.</value></data>
   <data name="Surveys_Check_Loading" xml:space="preserve"><value>Formulierung wird geprüft…</value></data>
   <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>Die Formulierungsprüfung konnte nicht geladen werden. Du kannst trotzdem fortfahren.</value></data>
   <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Zurück zum Bearbeiten</value></data>
   <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>Keine Probleme in der Formulierung gefunden.</value></data>
+  <data name="Surveys_Check_Partial" xml:space="preserve"><value>Für {0} von {1} Fragen liegen Hinweise vor. Prüfe die übrigen Fragen selbst. Du kannst fortfahren.</value></data>
   <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>Die Prüfung hat zu dieser Frage nichts gesagt.</value></data>
   <data name="Surveys_Check_Hears" xml:space="preserve"><value>Was Antwortende verstehen werden</value></data>
   <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Außerhalb des Umfragezwecks</value></data>

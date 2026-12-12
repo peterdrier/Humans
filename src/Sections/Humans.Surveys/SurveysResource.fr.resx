@@ -421,11 +421,12 @@
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Répondre</value></data>
   <data name="Surveys_Check_Title" xml:space="preserve"><value>Vérification de la formulation</value></data>
   <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Sondage sans titre</value></data>
-  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Cette vérification utilise un modèle d’IA (Anthropic) pour repérer les biais et les formulations que les gens peuvent lire différemment. Ce n’est qu’un conseil. Les questions ne doivent pas demander de données personnelles.</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Cette vérification utilise un modèle d’IA (Anthropic) pour repérer les biais et les formulations que les gens peuvent lire différemment. Ce n’est qu’un conseil. Les questions ne doivent pas demander de données personnelles. Le modèle reçoit les effectifs et les catégories du public ainsi que ton brouillon, y compris tout ce que tu écris dans l’invitation et les questions.</value></data>
   <data name="Surveys_Check_Loading" xml:space="preserve"><value>Vérification de la formulation…</value></data>
   <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>La vérification de la formulation n’a pas pu être chargée. Vous pouvez quand même continuer.</value></data>
   <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Retour à la modification</value></data>
   <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>Aucun problème trouvé dans la formulation.</value></data>
+  <data name="Surveys_Check_Partial" xml:space="preserve"><value>Le contrôle a fourni un avis pour {0} questions sur {1}. Vérifie les autres questions. Tu peux continuer.</value></data>
   <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>La vérification n’a rien dit sur cette question.</value></data>
   <data name="Surveys_Check_Hears" xml:space="preserve"><value>Ce que comprendra la personne qui répond</value></data>
   <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Hors de l’objectif du sondage</value></data>
