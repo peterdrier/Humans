@@ -46,3 +46,4 @@ HUM0053 | Humans.Architecture   | Error    | CallerBaseline.txt lists debt that 
 HUM0054 | Humans.Architecture   | Error    | IPermissionLookup taken by a type outside its allow-list; CallerBaseline.txt lists the debt
 HUM0055 | Humans.Architecture   | Error    | A view uses a Bootstrap Icons class (bi bi-*); only Font Awesome 6 is loaded, so it renders nothing; reads the .cshtml text
 HUM0056 | Humans.Architecture   | Error    | A view calls Markdig.Markdown.ToHtml or constructs HtmlSanitizer instead of @Html.SanitizedMarkdown(...); analyzes Razor-generated code mapped to a .cshtml line
+HUM0057 | Humans.Architecture   | Error    | <, >, <= or >= on an enum inside a lambda converted to an expression tree; enums are stored as strings, so SQL compares names, not order
