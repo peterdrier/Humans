@@ -1739,6 +1739,7 @@ a:hover {
 .pre-wrap { white-space: pre-wrap; }
 .pre-line { white-space: pre-line; }
 .mw-240 { max-width: 240px; }
+.mw-280 { max-width: 280px; }
 .mw-540 { max-width: 540px; }
 .mw-600 { max-width: 600px; }
 .mw-720 { max-width: 720px; }

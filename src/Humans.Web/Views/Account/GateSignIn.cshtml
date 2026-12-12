@@ -14,10 +14,10 @@
 
                 <form asp-controller="Account" asp-action="GateSignIn" method="post"
                       class="d-flex flex-column gap-3 align-items-center">
-                    <input type="text" name="username" class="form-control" style="max-width: 280px;"
+                    <input type="text" name="username" class="form-control mw-280"
                            placeholder="@Localizer["GateSignIn_Username"]" autocomplete="username"
                            autocapitalize="none" required />
-                    <input type="password" name="password" class="form-control" style="max-width: 280px;"
+                    <input type="password" name="password" class="form-control mw-280"
                            placeholder="@Localizer["GateSignIn_Password"]" autocomplete="current-password" required />
                     <button type="submit" class="btn btn-primary px-4">
                         <i class="fa-solid fa-right-to-bracket me-1"></i>
