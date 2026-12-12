@@ -24,33 +24,10 @@
 
 <p class="text-muted mb-4">@Localizer["Budget_OverviewSubtitle", Model.YearName]</p>
 
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">@Localizer["Budget_TotalIncome"]</h6>
-                <h3 class="card-title mb-0 text-success">@Model.TotalIncome.ToEuro()</h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">@Localizer["Budget_TotalExpenses"]</h6>
-                <h3 class="card-title mb-0 text-danger">@Math.Abs(Model.TotalExpenses).ToEuro()</h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">@Localizer["Budget_NetBalance"]</h6>
-                <h3 class="card-title mb-0 @(Model.NetBalance >= 0 ? "text-success" : "text-danger")">
-                    @Model.NetBalance.ToEuro()
-                </h3>
-            </div>
-        </div>
-    </div>
+<div class="stats" style="--stats-cols: 3">
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalIncome"].Value, Model.TotalIncome.ToEuro()))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalExpenses"].Value, Math.Abs(Model.TotalExpenses).ToEuro(), Severity: Humans.Base.Interfaces.TileSeverity.Critical))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_NetBalance"].Value, Model.NetBalance.ToEuro(), Severity: Model.NetBalance < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
 </div>
 
 @if (Model.IncomeSlices.Any() || Model.ExpenseSlices.Any())

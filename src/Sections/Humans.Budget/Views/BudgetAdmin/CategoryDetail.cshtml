@@ -28,33 +28,10 @@
     </div>
 </div>
 
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">Allocated <span class="text-muted">(incl. VAT/IVA)</span></h6>
-                <h3 class="card-title mb-0">@Model.AllocatedAmount.ToEuro()</h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">Planned</h6>
-                <h3 class="card-title mb-0">@lineItemTotal.ToEuro()</h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">Available</h6>
-                <h3 class="card-title mb-0 @(available < 0 ? "text-danger" : "")">
-                    @available.ToEuro()
-                </h3>
-            </div>
-        </div>
-    </div>
+<div class="stats" style="--stats-cols: 3">
+    <partial name="_StatTile" model="@(new StatTileViewModel("Allocated (incl. VAT/IVA)", Model.AllocatedAmount.ToEuro()))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Planned", lineItemTotal.ToEuro()))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Available", available.ToEuro(), Severity: available < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
 </div>
 
 <div class="card mb-4">
