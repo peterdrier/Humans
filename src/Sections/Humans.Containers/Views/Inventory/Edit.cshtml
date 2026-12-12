@@ -1,0 +1,63 @@
+@model Humans.Containers.Controllers.InventoryEditor
+@{
+    var c = Model.Container;
+    var id = c is not null && c.Id != Guid.Empty ? c.Id : (Guid?)null;
+    var title = id.HasValue ? "Edit container" : "Add container";
+    ViewData["Title"] = title;
+    var owner = Model.Owner ?? (c?.DepartmentId is { } department ? $"department:{department}" : $"camp:{c?.CampId}");
+}
+@section Crumbs {
+    <a asp-action="Index">Container inventory</a>
+    <span>@title</span>
+}
+
+<page-header title="@title" />
+
+<form id="inventory-form" asp-action="Edit" asp-route-id="@id" method="post" enctype="multipart/form-data" class="col-lg-7">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label for="number" class="form-label">Registration number (optional)</label>
+        <input id="number" name="registrationNumber" value="@c?.RegistrationNumber" maxlength="32"
+               class="form-control" aria-describedby="number-help number-error" autofocus />
+        <div id="number-error" class="text-danger">@Html.ValidationMessage("RegistrationNumber")</div>
+        <div class="form-text" id="number-help">Use the code on the container, for example BB73. Leave blank if unknown.</div>
+    </div>
+    <div class="mb-4">
+        <label for="owner" class="form-label">Owner</label>
+        <select id="owner" name="owner" class="form-select" aria-describedby="owner-error" required>
+            <option value="">Choose a camp or department</option>
+            @foreach (var group in Model.Options.GroupBy(o => o.IsDepartment))
+            {
+                <optgroup label="@(group.Key ? "Departments" : "Camps")">
+                    @foreach (var option in group)
+                    {
+                        var key = group.Key ? $"department:{option.Id}" : $"camp:{option.Id}";
+                        <option value="@key" selected="@(string.Equals(owner, key, StringComparison.Ordinal))">@option.Name (@option.Slug)</option>
+                    }
+                </optgroup>
+            }
+        </select>
+        <div id="owner-error" class="text-danger">@Html.ValidationMessage("Owner")</div>
+    </div>
+    <partial name="_ContainerFormFields" model="c" />
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save container</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script nonce="@Context.Items["CspNonce"]">
+        (() => {
+            const form = document.getElementById('inventory-form');
+            let dirty = @(ViewData.ModelState.IsValid ? "false" : "true");
+            form.addEventListener('input', () => { dirty = true; });
+            form.addEventListener('submit', () => { dirty = false; });
+            window.addEventListener('beforeunload', event => {
+                if (!dirty) return;
+                event.preventDefault();
+                event.returnValue = '';
+            });
+        })();
+    </script>
+}

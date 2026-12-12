@@ -9,6 +9,7 @@ using Humans.Containers.Contracts;
 using Humans.Containers.Data;
 using Humans.Containers.Domain;
 using Humans.Containers.Services;
+using Humans.Teams.Contracts;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Testing;
@@ -40,6 +41,7 @@ public sealed class ServicePlacementTests
             repo,
             _fileStorage,
             Substitute.For<ICampService>(),
+            Substitute.For<ITeamService>(),
             TestEvents.Settings(),
             _auditLog,
             _clock, TestContainersCaller.Create(_caller), Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
@@ -326,7 +328,7 @@ public sealed class ServicePlacementTests
         var options = new DbContextOptionsBuilder<ContainersDbContext>(_containersOptions)
             .AddInterceptors(new ServiceImageTests.FailImageMetadataSave(afterCommit, failure)).Options;
         var service = new Service(new Repository(new TestDbContextFactory<ContainersDbContext>(options)),
-            _fileStorage, Substitute.For<ICampService>(), TestEvents.Settings(), _auditLog, _clock, TestContainersCaller.Create(_caller),
+            _fileStorage, Substitute.For<ICampService>(), Substitute.For<ITeamService>(), TestEvents.Settings(), _auditLog, _clock, TestContainersCaller.Create(_caller),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
         var save = () => service.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "new notes", Sketch("new.jpg"), false);
@@ -366,7 +368,7 @@ public sealed class ServicePlacementTests
         repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new Container { Id = id, CampId = CampId, Name = "Container" });
         repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new IOException("Database write failed"));
-        var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), TestEvents.Settings(), _auditLog,
+        var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), Substitute.For<ITeamService>(), TestEvents.Settings(), _auditLog,
             _clock, TestContainersCaller.Create(_caller), Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
         var act = () => service.UpdatePlacementNotesAsync(id, TestEvents.Event.Id, "notes",
@@ -550,7 +552,7 @@ public sealed class ServicePlacementTests
         var roles = Substitute.For<ISystemRoleService>();
         roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(isAdmin);
         var service = new Service(new Repository(new TestDbContextFactory<ContainersDbContext>(_containersOptions)),
-            _fileStorage, camps, TestEvents.Settings(), _auditLog, _clock,
+            _fileStorage, camps, Substitute.For<ITeamService>(), TestEvents.Settings(), _auditLog, _clock,
             TestContainersCaller.Create(_caller, roles, camps),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
@@ -565,6 +567,25 @@ public sealed class ServicePlacementTests
         json.RootElement.GetProperty("features").EnumerateArray()
             .Select(feature => feature.GetProperty("properties").GetProperty("containerId").GetGuid())
             .Should().BeEquivalentTo(isAdmin ? new[] { mine.Id, theirs.Id } : new[] { mine.Id });
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_CampLead_CannotChangeRegistration()
+    {
+        var container = await SeedPlacedContainerAsync();
+        var camps = Substitute.For<ICampService>();
+        camps.GetCampsForEventAsync(TestEvents.Event.Id, Arg.Any<CancellationToken>()).Returns([Camp(CampId, true)]);
+        var lead = new Service(new Repository(new TestDbContextFactory<ContainersDbContext>(_containersOptions)),
+            _fileStorage, camps, Substitute.For<ITeamService>(), TestEvents.Settings(), _auditLog, _clock,
+            TestContainersCaller.Create(_caller, Substitute.For<ISystemRoleService>(), camps),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
+        var data = new ContainerData(CampId, "Kitchen", null);
+        (await lead.UpdateAsync(container.Id, data)).ErrorKey.Should().BeNull();
+        var act = () => lead.UpdateAsync(container.Id, data with { Inventory = new(null, "BB73") });
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        (await _sut.GetByIdAsync(container.Id))!.RegistrationNumber.Should().BeNull();
+        (await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id)).Single().IsPlaced.Should().BeTrue();
     }
 
     private static CampInfo Camp(Guid campId, bool lead) =>

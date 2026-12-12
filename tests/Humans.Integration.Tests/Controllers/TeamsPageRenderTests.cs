@@ -22,8 +22,8 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
 
     private static (string Url, string Copy)[] Pages =>
     [
-        ("/Teams", "My Teams"),                    // MyTeams_Title, on the directory's nav strip
-        ("/Teams/My", "My Teams"),                 // MyTeams_Title
+        ("/Teams", "My teams"),                    // MyTeams_Title, on the directory's nav strip
+        ("/Teams/My", "My teams"),                 // MyTeams_Title
         ("/Teams/Summary", "Teams Summary"),       // Shell-era literal, not a carved key
         ("/Teams/Create", "Create Team"),          // AdminCreateTeam_Title
     ];
@@ -116,7 +116,7 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("Mis equipos");   // MyTeams_Title
-        html.Should().NotContain(">My Teams<");
+        html.Should().NotContain(">My teams<");
     }
 
     private static string? ExtractAntiForgeryToken(string html)

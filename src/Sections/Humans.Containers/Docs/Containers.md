@@ -13,12 +13,12 @@
 
 Membership-based authorization resolves the session's account through Users before checking the City Planning team or camp leadership. Merged sessions use the surviving account's memberships; a missing account is denied. Existing admin-role bypasses remain in effect.
 
-Physical shipping containers managed per-barrio or at org level, placed on the City Planning map.
+Physical shipping containers owned by camps or departments, placed on the City Planning map.
 
 ## Concepts
 
-- A **Container** is a physical asset owned by a `Camp` (`CampId` non-null). Containers persist year-over-year — they are NOT scoped to a season. Creation verifies camp existence through `ICampService` before saving files or rows; a missing or empty camp id returns the localized refusal to every caller. Every container belongs to a real camp; there is no system-managed or virtual camp.
-- **Org-level containers** (not tied to any barrio) are owned by an ordinary, production-created camp like any other; admin-only access falls out naturally because that camp has no assigned leads.
+- A **Container** keeps its ID, photos and placement history across events and transfers. Exactly one camp or department owns it. A camp can skip an event without losing its inventory. A department is a top-level, non-system team. Only active departments can take new assignments.
+- **Inventory** at `/Containers/Admin` lists every record independently of event registration. Map admins can add missing containers or edit the existing records, including the owner and the number painted on each box. The registration number can be blank. The service trims and uppercases it, accepts up to 32 ASCII letters and digits, and refuses a number used by another container. An owner or number change records both values in the audit trail.
 - A **ContainerImage** is one photo in a container's gallery. A container holds **at most 5** images; they are year-agnostic like the container itself.
 - A **ContainerPlacement** is a per-event placement of a container on the city map, keyed by `EventSettingsId`. The primary key is still `(ContainerId, Year)` until the `containers.event-ids` data migration has run in production; its retirement PR moves the key to `(ContainerId, EventSettingsId)` and drops the year fallback. Until then a second event in the same year cannot place a container the first one already placed (the key collides). Rows written before event ids carry only a year: the earliest non-deleted event of that year (by gate opening) reads and adopts them. Placement-only metadata (notes, placement image) lives here, since it varies from event to event.
 - **Container placement** is the act of positioning a container on the City Planning map for a specific event by upserting a `ContainerPlacement` row with a GeoJSON Feature in `LocationGeoJson`. Placement is gated by `CityPlanningSettings.IsContainerPlacementOpen` for non-admins.
@@ -33,7 +33,9 @@ Physical shipping containers managed per-barrio or at org level, placed on the C
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| CampId | Guid | **Non-null**. Bare FK (no nav) — Camp lives in a different section (no-cross-section-ef-joins). |
+| CampId | Guid? | Camp owner, empty for department containers |
+| DepartmentId | Guid? | Teams department owner, empty for camp containers |
+| RegistrationNumber | string? | Physical code such as BB73, optional during backfill |
 | Name | string | max 256; required; must not contain `<`, `>` or `$` (names travel into JS/HTML on the map pages — enforced in `Service.ValidateName` + form model) |
 | Description | string? | max 2000 |
 | ImageStoragePath | string? | **Legacy**, max 512; relative path from `wwwroot/`. The single image from before galleries; read-only — only ever nulled when the image is removed (see Triggers). |
@@ -92,12 +94,12 @@ Physical shipping containers managed per-barrio or at org level, placed on the C
 
 ## Invariants
 
-- A container belongs to its `CampId`; the owning camp's leads and Map Admins (CampsAdmin or city-planning team) may manage it.
+- Admin, Camps Admin and the City Planning team manage the inventory and place department containers. A camp's leads may manage their own containers and photos. The camp and event forms preserve the stored owner and number.
 - Placement writes (place / clear / annotate) for barrio leads are gated by `CityPlanningSettings.IsContainerPlacementOpen`; container CRUD is not phase-gated (`ContainerOperation.Manage` vs `.Place`). Map Admins are never gated.
 - `Container` is year-agnostic; `ContainerPlacement` carries the event. There is no `Year` column on `containers`.
 - `ContainerPlacement.LocationGeoJson` stores a GeoJSON Feature whose Polygon is the container footprint (20 ft container: 6 m × 2.4 m body plus a door triangle whose tip marks the door bearing — a 7-vertex ring built client-side with Turf.js, tip at vertex index 4) and whose `properties` must carry `center_lng`, `center_lat`, `rotation_degrees` (presence enforced by `Service.SavePlacementAsync`; `CityPlanningApiController` only maps the refusal to 422). Rotation deliberately lives inside the Feature — there is no separate rotation column — so the client rebuilds the drag/rotate handle state without re-deriving orientation from vertex geometry.
 - A container holds **at most 5 images**, counting the legacy column-backed one. `Service.ValidateImageCount` rejects anything over that on create and on update (removals in the same request free room first).
-- Every container create/edit POST carries `[RequestSizeLimit(55 MB)]` — 5 × 10 MB plus multipart overhead. Without it Kestrel's 30,000,000-byte default 413s a legitimate three-image upload before model binding, so the friendly per-image validation never runs. All four actions need it: both in `ContainerController` and both container actions in `CityPlanningController`.
+- Every container create/edit POST carries `[RequestSizeLimit(55 MB)]` for five 10 MB images plus multipart overhead, including the inventory form.
 - Image storage uses the shared `IFileStorage`; gallery and placement images are saved by the same `SaveImageAsync` helper under `wwwroot/uploads/containers/{containerId}/{guid}.{ext}` — the kinds are distinguished by which row holds the key (`container_images.StoragePath`, the legacy `containers.ImageStoragePath`, or `ContainerPlacement.PlacementImageStoragePath`), not by a filename prefix.
 - Nonblank placement notes are limited to 5,000 characters by the service before any image upload/removal or metadata change. Oversized text returns the existing typed refusal shape with a localized message; exactly 5,000 characters are accepted, and whitespace-only text still clears the notes.
 - Uploaded image display names are reduced to their basename and limited to 256 characters before persistence; the original client path is never stored, and an overlong name is rejected before a database write.
@@ -107,6 +109,8 @@ Physical shipping containers managed per-barrio or at org level, placed on the C
 - Deleting a container deletes all its `ContainerPlacement` rows in the same transaction.
 
 ## Negative Access Rules
+
+- Camp leads cannot access inventory administration, change registration numbers, transfer ownership or manage department containers. Department membership grants no container access.
 
 - Camp leads **cannot** manage another camp's containers — `ContainersCaller` verifies the user leads a season of the container's `CampId` (via `ICampService.GetCampsForEventAsync` + `Season.IsLead`).
 - Barrio leads **cannot** place, clear, or annotate placements when the placement phase is closed for the requested placement event (`IsContainerPlacementOpen == false`), or unless they lead that camp in that event. All three placement mutation endpoints pass their route event to authorization. Container CRUD stays available to them year-round.
@@ -125,6 +129,8 @@ Physical shipping containers managed per-barrio or at org level, placed on the C
 - Placement clear (`ClearPlacementAsync(containerId, eventSettingsId)`): if notes/image are absent, the row is deleted; otherwise `LocationGeoJson` is set to null and the row is preserved.
 
 ## Cross-Section Dependencies
+
+- **Teams:** `ITeamService` resolves department owners and validates assignments. Both owner IDs are bare references. The inventory picker includes camps from all known event years and the existing owner even outside those years.
 
 - **Audit actions:** declared on `ContainersAuditActions` (`src/Sections/Humans.Containers/ContainersAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `ContainerCreated`, `ContainerUpdated`, `ContainerDeleted`, `ContainerPlacementSaved`, `ContainerPlacementCleared`, `ContainerPlacementNotesUpdated`.
 - **Camps:** `ICampService` — `GetCampBySlugAsync`, `GetCampsForEventAsync` — camp lookups and lead verification for authorization (lead status derived via LINQ over `GetCampsForEventAsync` + `Season.IsLead`). `Container.CampId` is a bare Guid pointing at `camps.Id`.

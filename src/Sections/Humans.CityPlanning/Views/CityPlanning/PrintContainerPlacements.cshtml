@@ -1,0 +1,93 @@
+@using System.Text.Json
+@* screen-rules: exempt (a standalone print document, outside the app layout) *@
+@model ContainerPlacementSheetsViewModel
+@{
+    Layout = null;
+    var camps = JsonSerializer.Serialize(Model.Camps.Select(camp => new { name = camp.CampName, geoJson = camp.GeoJson }));
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Model.EventName | Container placement sheets</title>
+    <style>
+        @@page { size: A4 portrait; margin: 14mm; }
+        body { margin: 1.5rem auto; padding: 0 1rem; max-width: 182mm; color: #24221d; font: 1rem/1.35 'Segoe UI', sans-serif; }
+        .screen-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+        .sheet { break-inside: avoid; overflow-wrap: anywhere; }
+        .sheet + .sheet { border-top: 1px solid #736d61; margin-top: 2rem; padding-top: 2rem; }
+        header { border-bottom: 2px solid #736d61; margin-bottom: 0.75rem; }
+        h1 { font: bold 2rem/1.1 Georgia, serif; margin: 0.15rem 0 0.6rem; }
+        h2 { font-size: 1rem; margin: 1rem 0 0.25rem; }
+        p, figure { margin: 0; }
+        .event, .number-label { font-size: 0.9rem; }
+        .asset-name { margin-bottom: 0.5rem; }
+        .coordinates { display: block; font-size: 1.4em; font-weight: bold; font-variant-numeric: tabular-nums; }
+        .photo { display: block; max-width: 100%; max-height: 76mm; object-fit: contain; }
+        .map svg { display: block; width: 100%; height: auto; border: 1px solid #736d61; box-sizing: border-box; }
+        figcaption { margin-top: 0.25rem; font-size: 0.85rem; }
+        @@media print {
+            body { margin: 0; padding: 0; max-width: none; font-size: 10pt; line-height: 1.15; }
+            .screen-actions { display: none; }
+            .sheet + .sheet { break-before: page; border: 0; margin: 0; padding: 0; }
+            header { margin-bottom: 2mm; }
+            h1 { font-size: 24pt; line-height: 1.05; margin: 0 0 1mm; }
+            h2 { font-size: 10pt; margin: 2mm 0 1mm; }
+            .event, .number-label, figcaption { font-size: 9pt; }
+            .asset-name { font-size: 11pt; margin: 0 0 1mm; }
+            .photo { max-height: 62mm; }
+            .map svg { width: auto; height: 108mm; max-width: 100%; }
+            figcaption { margin-top: 1mm; }
+        }
+    </style>
+</head>
+<body data-camps="@camps" data-limit-zone="@Model.LimitZoneGeoJson" data-official-zones="@Model.OfficialZonesGeoJson">
+    <nav class="screen-actions" aria-label="Placement sheets">
+        <a asp-action="Containers" asp-route-eventId="@Model.EventId">Back to event containers</a>
+        @if (Model.Containers.Count > 0)
+        {
+            <button type="button" id="print-sheets" disabled>Print / Save as PDF</button>
+        }
+    </nav>
+    <main>
+        @if (Model.Containers.Count == 0)
+        {
+            <h1>@Model.EventName</h1>
+            <p>No containers are placed for this event.</p>
+        }
+        @foreach (var entry in Model.Containers)
+        {
+            var container = entry.Container;
+            var photo = container.Images.MinBy(image => image.SortOrder);
+            <article class="sheet" data-placement="@(entry.Placement?.LocationGeoJson)">
+                <header>
+                    <p class="event">@Model.EventName</p>
+                    <p class="number-label">Container number</p>
+                    <h1>@(container.RegistrationNumber ?? "Unassigned")</h1>
+                    <p class="asset-name">@container.Name</p>
+                </header>
+                <p><strong>Owner</strong> @(container.OwnerName ?? "Unknown")</p>
+                <p><strong>Planned delivery coordinates (latitude, longitude)</strong> <span class="coordinates">Unavailable</span></p>
+
+                <h2>Container photo</h2>
+                @if (photo is not null)
+                {
+                    <img class="photo" src="@photo.Url" alt="Photo of @container.Name" />
+                }
+                else
+                {
+                    <p>No container photo is on file.</p>
+                }
+
+                <h2>Delivery map</h2>
+                <figure>
+                    <div class="map"><p>Map unavailable.</p></div>
+                    <figcaption hidden>Bold outline marks the container. Dot marks its door end when available.</figcaption>
+                </figure>
+            </article>
+        }
+    </main>
+    <script type="module" src="~/_content/Humans.CityPlanning/js/city-planning/container-map/print-sheets.js" asp-append-version="true"></script>
+</body>
+</html>

@@ -50,8 +50,12 @@
   <data name="Teams_CreateTeam" xml:space="preserve">
     <value>Crea equip</value>
   </data>
+  <data name="Teams_MemberCountOne" xml:space="preserve">
+    <value>{0} human</value>
+    <comment>{0} = member count</comment>
+  </data>
   <data name="Teams_MemberCount" xml:space="preserve">
-    <value>{0} human(s)</value>
+    <value>{0} humans</value>
     <comment>{0} = member count</comment>
   </data>
   <data name="Teams_RequiresApproval" xml:space="preserve">
@@ -87,7 +91,7 @@
     <comment>{0} = count</comment>
   </data>
   <data name="Teams_TeamDetail_ManageMembers" xml:space="preserve">
-    <value>Gestiona membres</value>
+    <value>Gestiona humans</value>
   </data>
   <data name="Teams_TeamDetail_NoMembers" xml:space="preserve">
     <value>Encara no hi ha humans.</value>
@@ -385,7 +389,7 @@
     <comment>{0} = count</comment>
   </data>
   <data name="Teams_TeamDetail_ManageRoles" xml:space="preserve">
-    <value>Gestionar Rols</value>
+    <value>Gestionar rols</value>
   </data>
   <data name="Teams_TeamDetail_SubTeams" xml:space="preserve">
     <value>Subequips</value>

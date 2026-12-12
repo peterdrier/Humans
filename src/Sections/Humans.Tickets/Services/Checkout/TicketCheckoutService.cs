@@ -238,7 +238,7 @@ internal sealed partial class TicketCheckoutService(
         var rules = await RulesForAsync(context.Ticketing, ct);
         if (InviteRefusal(offer, tokenHash, context) is { } refusal)
             return ToBuyPage(context, rules, refusal, directed: true);
-        if (DirectedOfferFor(offer, tokenHash, context) is not null)
+        if (offer.State == TicketResaleOfferState.Open)
             return ToBuyPage(context, rules, null, directed: true);
         var stock = await LoadStockAsync(context.Ticketing, context.Now, ct);
         var queued = stock.ResaleOpen && stock.Offers.Any(o => o.State == TicketResaleOfferState.Open && o.HolderUserId != userId);
@@ -311,20 +311,10 @@ internal sealed partial class TicketCheckoutService(
         if (command.VipTotalMinor is { } requested
             && (!command.ForSelf || !ticketing.VipTotalsMinor.Contains(requested)))
             return StartCheckoutResult.Refused("Tickets_Buy_Invalid");
-        TicketRules? terms = null;
-        if (ticketing.TermsFolder is { } termsFolder)
-        {
-            if (!command.AcceptTerms)
-                return StartCheckoutResult.Refused("Tickets_Buy_TermsRequired");
-            terms = (await rulesSource.GetAsync(termsFolder, ct: ct)).Rules;
-            if (terms is null)
-                return StartCheckoutResult.Refused("Tickets_Buy_TermsUnavailable");
-            // The buyer accepts the text they were shown; rules changed since then are shown again first. The folder
-            // counts too: two folders changed in one commit share a version.
-            if (!string.Equals(terms.Folder, command.TermsFolder, StringComparison.Ordinal)
-                || !string.Equals(terms.Version, command.TermsVersion, StringComparison.Ordinal))
-                return StartCheckoutResult.Refused("Tickets_Buy_TermsChanged");
-        }
+
+        var (terms, termsRefusal) = await AcceptedTermsAsync(ticketing, command, ct);
+        if (termsRefusal is not null)
+            return StartCheckoutResult.Refused(termsRefusal);
 
         var others = new List<UserInfo>();
         foreach (var otherEmail in otherEmails)
@@ -336,22 +326,9 @@ internal sealed partial class TicketCheckoutService(
                 others.Add(other!);
         }
 
-        TicketResaleOffer? directed = null;
-        if (command.DirectedToken is { } token)
-        {
-            var tokenHash = HashToken(token);
-            var invited = switches.Resale == ResaleScheme.QueueAndDirected
-                ? await repository.GetOfferByTokenHashAsync(tokenHash, ct)
-                : null;
-            if (InviteRefusal(invited, tokenHash, context) is { } refusal)
-                return StartCheckoutResult.Refused(refusal);
-            if (!command.ForSelf || others.Count > 0)
-                return StartCheckoutResult.Refused("Tickets_Resale_InviteSelfOnly");
-            // Gone to someone else first: the link buys the next ticket in the queue, at the resale price like the invitation.
-            directed = DirectedOfferFor(invited, tokenHash, context);
-            if (directed is not null && await IsAdmittedAsync(directed.TicketId, ct))
-                directed = null;
-        }
+        var (directed, inviteRefusal) = await ResolveInvitationAsync(context, command, others.Count, ct);
+        if (inviteRefusal is not null)
+            return StartCheckoutResult.Refused(inviteRefusal);
 
         var stock = await LoadStockAsync(ticketing, now, ct);
         var queue = stock.ResaleOpen
@@ -440,19 +417,43 @@ internal sealed partial class TicketCheckoutService(
             return new StartCheckoutResult(order.Id, null, null);
         }
 
+        return await OpenPlatformCheckoutAsync(order, ticketing.PlatformEventRef, command.ReturnUrlBase, ct);
+    }
+
+    private async Task<(TicketRules? Terms, string? Refusal)> AcceptedTermsAsync(
+        TicketingSettings ticketing, StartCheckout command, CancellationToken ct)
+    {
+        if (ticketing.TermsFolder is null)
+            return (null, null);
+        if (!command.AcceptTerms)
+            return (null, "Tickets_Buy_TermsRequired");
+
+        var terms = await RulesForAsync(ticketing, ct);
+        if (terms is null)
+            return (null, "Tickets_Buy_TermsUnavailable");
+        // Two folders changed in one commit share a version. The buyer must have seen this exact text.
+        if (!string.Equals(terms.Folder, command.TermsFolder, StringComparison.Ordinal)
+            || !string.Equals(terms.Version, command.TermsVersion, StringComparison.Ordinal))
+            return (null, "Tickets_Buy_TermsChanged");
+        return (terms, null);
+    }
+
+    private async Task<StartCheckoutResult> OpenPlatformCheckoutAsync(
+        TicketCheckoutOrder order, string? platformEventRef, Uri returnUrlBase, CancellationToken ct)
+    {
         var platform = PlatformFor(order.PlatformKey)!;
         try
         {
             var session = await platform.CreateOrderAsync(new PlatformOrderRequest(
                 order.Id,
-                ticketing.PlatformEventRef,
+                platformEventRef,
                 order.BuyerName,
                 order.BuyerEmail,
                 order.Currency,
-                command.Culture,
+                order.Culture,
                 order.Lines.Select(l => new PlatformOrderLine(l.Kind, PaymentPageLabel(l), l.AmountMinor, l.VatRate, l.HolderName)).ToList(),
                 order.ExpiresAt,
-                new Uri(command.ReturnUrlBase, order.Id.ToString())), ct);
+                new Uri(returnUrlBase, order.Id.ToString())), ct);
 
             order.PlatformOrderId = session.PlatformOrderId;
             order.PaymentUrl = session.PaymentUrl.ToString();
@@ -1732,11 +1733,26 @@ internal sealed partial class TicketCheckoutService(
                 ? "Tickets_Resale_InviteOtherEmail"
                 : !context.Ticketing.IsResaleSelling(context.Now) ? "Tickets_Resale_NotSelling" : null;
 
-    /// <summary>The linked offer while it can still sell to this buyer: the link is theirs and the queue is open.</summary>
-    private static TicketResaleOffer? DirectedOfferFor(TicketResaleOffer? offer, string tokenHash, BuyContext context) =>
-        offer?.State == TicketResaleOfferState.Open && InviteRefusal(offer, tokenHash, context) is null
-            ? offer
+    private async Task<(TicketResaleOffer? Offer, string? Refusal)> ResolveInvitationAsync(
+        BuyContext context, StartCheckout command, int otherCount, CancellationToken ct)
+    {
+        if (command.DirectedToken is not { } token)
+            return (null, null);
+
+        var tokenHash = HashToken(token);
+        var invited = context.Ticketing.EffectiveSwitches.Resale == ResaleScheme.QueueAndDirected
+            ? await repository.GetOfferByTokenHashAsync(tokenHash, ct)
             : null;
+        if (InviteRefusal(invited, tokenHash, context) is { } refusal)
+            return (null, refusal);
+        if (!command.ForSelf || otherCount > 0)
+            return (null, "Tickets_Resale_InviteSelfOnly");
+        if (invited is { State: TicketResaleOfferState.Open } && !await IsAdmittedAsync(invited.TicketId, ct))
+            return (invited, null);
+
+        // A taken invitation still buys the next ticket in the queue at the resale price.
+        return (null, null);
+    }
 
     internal static string HashToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

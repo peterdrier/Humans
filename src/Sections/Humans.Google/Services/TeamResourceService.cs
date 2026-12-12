@@ -32,15 +32,13 @@ internal sealed partial class TeamResourceService(
         CancellationToken ct = default)
     {
         var actorUserId = await caller.RequireTeamResourcesManagerAsync(teamId, ct);
-        var folderId = ParseDriveFolderId(url);
-        var googleId = folderId ?? ParseDriveFileId(url);
+        var (googleId, isFolder) = ParseDriveLink(url);
         if (googleId is null)
         {
             return new LinkResourceResult(false,
                 ErrorMessage: "Invalid Google Drive URL. Please use a folder URL (https://drive.google.com/drive/folders/...) or a file URL (https://docs.google.com/spreadsheets/d/...).");
         }
 
-        var isFolder = folderId is not null;
         var resourceType = isFolder ? GoogleResourceType.DriveFolder : GoogleResourceType.DriveFile;
         var duplicate = await repository.FindActiveByGoogleIdAsync(teamId, googleId, resourceType, ct);
         if (duplicate is not null)
@@ -339,15 +337,13 @@ internal sealed partial class TeamResourceService(
 
     public async Task<DriveLinkLookup> LookUpDriveLinkAsync(string url, CancellationToken ct = default)
     {
-        var folderId = ParseDriveFolderId(url);
-        var googleId = folderId ?? ParseDriveFileId(url);
+        var (googleId, isFolder) = ParseDriveLink(url);
         if (googleId is null)
         {
             return new DriveLinkLookup(null,
                 "Invalid Google Drive URL. Please use a folder URL (https://drive.google.com/drive/folders/...) or a file URL (https://docs.google.com/spreadsheets/d/...).");
         }
 
-        var isFolder = folderId is not null;
         var lookup = await googleClient.GetDriveItemAsync(googleId, expectFolder: isFolder, ct);
         if (lookup.Item is null)
         {
@@ -383,78 +379,21 @@ internal sealed partial class TeamResourceService(
             ServiceAccountEmail: serviceAccountEmail);
     }
 
-    internal static string? ParseDriveFolderId(string input)
+    private static (string? Id, bool IsFolder) ParseDriveLink(string input)
     {
-        if (string.IsNullOrWhiteSpace(input))
-        {
-            return null;
-        }
-
+        if (string.IsNullOrWhiteSpace(input)) return default;
         input = input.Trim();
 
-        // Direct folder ID (no URL, just the ID itself)
-        if (DriveItemIdPattern().IsMatch(input))
-        {
-            return input;
-        }
+        // Bare IDs and open?id links have no type, so both callers try them as folders.
+        if (DriveItemIdPattern().IsMatch(input)) return (input, true);
 
-        // https://drive.google.com/drive/folders/{id}
-        // https://drive.google.com/drive/u/0/folders/{id}
-        // https://drive.google.com/drive/folders/{id}?usp=sharing
-        var match = DriveFolderUrlPattern().Match(input);
-        if (match.Success)
-        {
-            return match.Groups["id"].Value;
-        }
+        var folder = DriveFolderUrlPattern().Match(input);
+        if (!folder.Success) folder = DriveOpenUrlPattern().Match(input);
+        if (folder.Success) return (folder.Groups["id"].Value, true);
 
-        // https://drive.google.com/open?id={id}
-        match = DriveOpenUrlPattern().Match(input);
-        if (match.Success)
-        {
-            return match.Groups["id"].Value;
-        }
-
-        return null;
-    }
-
-    /// <summary>Docs, Sheets, Slides and generic Drive file URLs.</summary>
-    internal static string? ParseDriveFileId(string input)
-    {
-        if (string.IsNullOrWhiteSpace(input))
-        {
-            return null;
-        }
-
-        input = input.Trim();
-
-        // Direct file ID (no URL, just the ID itself)
-        if (DriveItemIdPattern().IsMatch(input))
-        {
-            return input;
-        }
-
-        // https://drive.google.com/file/d/{id}/...
-        var match = DriveFileUrlPattern().Match(input);
-        if (match.Success)
-        {
-            return match.Groups["id"].Value;
-        }
-
-        // https://docs.google.com/spreadsheets/d/{id}/...
-        match = GoogleDocsUrlPattern().Match(input);
-        if (match.Success)
-        {
-            return match.Groups["id"].Value;
-        }
-
-        // https://drive.google.com/open?id={id}
-        match = DriveOpenUrlPattern().Match(input);
-        if (match.Success)
-        {
-            return match.Groups["id"].Value;
-        }
-
-        return null;
+        var file = DriveFileUrlPattern().Match(input);
+        if (!file.Success) file = GoogleDocsUrlPattern().Match(input);
+        return file.Success ? (file.Groups["id"].Value, false) : default;
     }
 
     internal static string? NormalizeGroupEmail(string? groupEmail)

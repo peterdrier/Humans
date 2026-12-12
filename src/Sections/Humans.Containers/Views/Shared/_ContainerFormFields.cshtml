@@ -3,17 +3,18 @@
     var c = Model;
     var idSuffix = c?.Id.ToString() ?? "new";
 }
-<h6 class="text-muted text-uppercase small mb-3">@SharedLocalizer["Common_General"]</h6>
 <div class="mb-3">
-    <label for="containerName-@idSuffix" class="form-label">@Localizer["Containers_FieldName"] <span class="text-danger">*</span></label>
+    <label for="containerName-@idSuffix" class="form-label">@Localizer["Containers_FieldName"]</label>
     <input id="containerName-@idSuffix" name="Name" class="form-control" value="@c?.Name" maxlength="256" required placeholder="@Localizer["Containers_NamePlaceholder"]" />
+    @Html.ValidationMessage("Name", null, new { @class = "text-danger" })
 </div>
 <div class="mb-3">
-    <label for="containerDescription-@idSuffix" class="form-label">@Localizer["Containers_FieldDescription"]</label>
+    <label for="containerDescription-@idSuffix" class="form-label">@Localizer["Containers_FieldDescription"] (@SharedLocalizer["Common_Optional"])</label>
     <textarea id="containerDescription-@idSuffix" name="Description" class="form-control" rows="3" maxlength="2000" placeholder="@Localizer["Containers_DescPlaceholder"]">@c?.Description</textarea>
+    @Html.ValidationMessage("Description", null, new { @class = "text-danger" })
 </div>
 <div class="mb-4">
-    <div class="form-label" id="container-images-label-@idSuffix">@Localizer["Containers_FieldImages"]</div>
+    <label class="form-label" id="container-images-label-@idSuffix" for="container-images-@idSuffix">@Localizer["Containers_FieldImages"] (@SharedLocalizer["Common_Optional"])</label>
     @if (c is not null && c.Images.Count > 0)
     {
         <div role="group" aria-labelledby="container-images-label-@idSuffix" class="d-flex flex-wrap gap-3 mb-2">
@@ -29,5 +30,6 @@
             }
         </div>
     }
-    <input type="file" name="Images" class="form-control" accept="image/jpeg,image/png,image/webp" multiple />
+    <input id="container-images-@idSuffix" type="file" name="Images" class="form-control" accept="image/jpeg,image/png,image/webp" multiple />
+    @Html.ValidationMessage("Images", null, new { @class = "text-danger" })
 </div>

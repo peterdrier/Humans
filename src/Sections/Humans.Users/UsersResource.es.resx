@@ -272,6 +272,7 @@
   <data name="Users_ProfileEdit_ContactValue" xml:space="preserve"><value>Valor</value></data>
   <data name="Users_ProfileEdit_ContactValuePlaceholder" xml:space="preserve"><value>Introduce la información de contacto</value></data>
   <data name="Users_ProfileEdit_ContactVisibility" xml:space="preserve"><value>Visibilidad</value></data>
+  <data name="Users_ProfileEdit_CustomLabel" xml:space="preserve"><value>Etiqueta personalizada</value></data>
   <data name="Users_ProfileEdit_CustomLabelPlaceholder" xml:space="preserve"><value>p. ej., Discord</value></data>
   <data name="Users_ProfileEdit_Description" xml:space="preserve"><value>Descripción</value></data>
   <data name="Users_ProfileEdit_DescriptionPlaceholder" xml:space="preserve"><value>p. ej., Líder de puerta</value></data>

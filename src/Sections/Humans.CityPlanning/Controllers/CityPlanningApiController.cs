@@ -167,12 +167,16 @@ internal sealed class CityPlanningApiController(
                 c.Name,
                 c.Description,
                 c.CampId,
-                campNameById.GetValueOrDefault(c.CampId) ?? string.Empty,
+                (c.CampId is { } campId ? campNameById.GetValueOrDefault(campId) : null)
+                    ?? (canEdit ? c.OwnerName : null) ?? string.Empty,
                 placement?.LocationGeoJson,
                 placement?.PlacementNotes,
                 placement?.PlacementImageUrl,
                 placement?.PlacementImageFileName,
-                canEdit));
+                canEdit,
+                canEdit ? c.DepartmentId : null,
+                canEdit ? c.RegistrationNumber : null,
+                canEdit ? c.Images.MinBy(image => image.SortOrder)?.Url : null));
         }
 
         return Ok(result);
@@ -264,13 +268,16 @@ internal sealed record ContainerWithPlacementApiDto(
     Guid Id,
     string Name,
     string? Description,
-    Guid CampId,
+    Guid? CampId,
     string CampName,
     string? LocationGeoJson,
     string? PlacementNotes,
     string? PlacementImageUrl,
     string? PlacementImageFileName,
-    bool CanEdit);
+    bool CanEdit,
+    Guid? DepartmentId,
+    string? RegistrationNumber,
+    string? PhotoUrl);
 
 [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class UpdateContainerPlacementNotesRequest

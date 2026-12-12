@@ -105,9 +105,10 @@
                     <i class="fa-solid fa-box me-1"></i> @Localizer["CityPlanning_Admin_ContainersCard", settings.EventName]
                 </div>
                 <div class="card-body">
-                    <p class="mb-2">@Localizer["CityPlanning_Admin_ContainersDesc"]</p>
+                    <p class="mb-2">Edit numbers, owners and photos in the inventory. Use event placement to manage the map and print delivery sheets.</p>
+                    <a href="/Containers/Admin" class="btn btn-outline-secondary btn-sm">All containers</a>
                     <a asp-action="Containers" asp-route-eventId="@settings.EventSettingsId" class="btn btn-outline-secondary btn-sm">
-                        <i class="fa-solid fa-box me-1"></i> @Localizer["CityPlanning_Admin_ManageContainers"]
+                        <i class="fa-solid fa-map-location-dot me-1"></i> Event placement
                     </a>
                 </div>
             </div>

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Camps.Contracts;
 using Humans.CityPlanning.Controllers;
@@ -181,6 +182,46 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
         var result = await controller.ContainerMap(RouteEvent);
 
         result.Should().BeOfType<NotFoundResult>();
+    }
+
+    [HumansFact]
+    public async Task PrintContainerPlacements_RouteEvent_ListsOnlyPlacedAssets()
+    {
+        var placed = ContainerDtoFor(Guid.NewGuid()) with
+        {
+            CampId = null,
+            DepartmentId = Guid.NewGuid(),
+            RegistrationNumber = "NC01",
+            OwnerName = "Logistics",
+        };
+        var cleared = ContainerDtoFor(Guid.NewGuid());
+        var unplaced = ContainerDtoFor(Guid.NewGuid());
+        var placement = new ContainerPlacementDto(placed.Id, RouteEvent, "{}", null, null, null, Clock.GetCurrentInstant());
+        _containerService.GetAllAsync(Arg.Any<CancellationToken>()).Returns([cleared, unplaced, placed]);
+        _containerService.GetPlacementsForEventAsync(RouteEvent, Arg.Any<CancellationToken>())
+            .Returns([placement, placement with { ContainerId = cleared.Id, LocationGeoJson = null }]);
+        var controller = CreateController(CampsRoles.CampsAdmin);
+
+        var result = await controller.PrintContainerPlacements(RouteEvent);
+
+        var model = result.Should().BeOfType<ViewResult>().Which.Model.Should()
+            .BeOfType<ContainerPlacementSheetsViewModel>().Which;
+        model.EventId.Should().Be(RouteEvent);
+        model.Containers.Should().ContainSingle().Which.Should().Be(new ContainerWithPlacement(placed, placement));
+    }
+
+    [HumansFact]
+    public async Task PrintContainerPlacements_NonAdmin_IsForbidden()
+    {
+        var authorization = Substitute.For<IAuthorizationService>();
+        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), PolicyNames.CityPlanningMapAdmin)
+            .Returns(AuthorizationResult.Failed());
+        var controller = CreateController(authorization);
+
+        var result = await controller.PrintContainerPlacements(RouteEvent);
+
+        result.Should().BeOfType<ForbidResult>();
+        await _containerService.DidNotReceive().GetAllAsync(Arg.Any<CancellationToken>());
     }
 
     private static void AssertRedirectsToContainers(IActionResult result, Guid eventId)

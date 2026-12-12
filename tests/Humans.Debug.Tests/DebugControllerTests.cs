@@ -22,6 +22,7 @@ namespace Humans.Debug.Tests;
 /// </summary>
 public class DebugControllerTests
 {
+    private readonly ICacheStatsProvider _cache = Substitute.For<ICacheStatsProvider>();
     private readonly IClientStatsTracker _clientStats = Substitute.For<IClientStatsTracker>();
     private readonly IAdminDatabaseDiagnosticsService _diagnostics = Substitute.For<IAdminDatabaseDiagnosticsService>();
     private readonly CapturingLogger<DebugController> _logger = new();
@@ -85,6 +86,23 @@ public class DebugControllerTests
         ceiling.Should().HaveCount(3);
     }
 
+    [HumansFact]
+    public void CacheStats_AfterReset_ShowsLiveEntries()
+    {
+        _cache.GetSnapshot().Returns(Array.Empty<CacheStatEntry>());
+        _cache.GetActiveEntryCounts().Returns(new Dictionary<string, int>(StringComparer.Ordinal) { ["Guide"] = 2 });
+        _cache.TotalActiveEntries.Returns(2);
+
+        var model = BuildSut().CacheStats().Should().BeOfType<ViewResult>()
+            .Which.Model.Should().BeOfType<CacheStatsViewModel>().Subject;
+
+        var row = model.Entries.Should().ContainSingle().Which;
+        row.KeyType.Should().Be("Guide");
+        row.ActiveEntries.Should().Be(2);
+        row.Hits.Should().Be(0);
+        row.Misses.Should().Be(0);
+    }
+
     private DebugController BuildSut()
     {
         var controller = new DebugController(
@@ -94,7 +112,7 @@ public class DebugControllerTests
             _logger,
             _configuration,
             new QueryStatistics(),
-            Substitute.For<ICacheStatsProvider>(),
+            _cache,
             [],
             _diagnostics,
             _sectionCatalog,

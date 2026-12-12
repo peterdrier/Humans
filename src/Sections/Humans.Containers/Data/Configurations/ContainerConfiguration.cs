@@ -10,6 +10,7 @@ internal sealed class ContainerConfiguration : IEntityTypeConfiguration<Containe
     {
         builder.ToTable("containers");
 
+        builder.Property(c => c.RegistrationNumber).HasMaxLength(32);
         builder.Property(c => c.Name).HasMaxLength(256).IsRequired();
         builder.Property(c => c.Description).HasMaxLength(2000);
         builder.Property(c => c.ImageStoragePath).HasMaxLength(512);

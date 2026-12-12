@@ -272,6 +272,7 @@
   <data name="Users_ProfileEdit_ContactValue" xml:space="preserve"><value>Waarde</value></data>
   <data name="Users_ProfileEdit_ContactValuePlaceholder" xml:space="preserve"><value>Vul contactgegevens in</value></data>
   <data name="Users_ProfileEdit_ContactVisibility" xml:space="preserve"><value>Zichtbaarheid</value></data>
+  <data name="Users_ProfileEdit_CustomLabel" xml:space="preserve"><value>Eigen label</value></data>
   <data name="Users_ProfileEdit_CustomLabelPlaceholder" xml:space="preserve"><value>bijv. Discord</value></data>
   <data name="Users_ProfileEdit_Description" xml:space="preserve"><value>Beschrijving</value></data>
   <data name="Users_ProfileEdit_DescriptionPlaceholder" xml:space="preserve"><value>bijv. Gate Lead</value></data>

@@ -1,0 +1,11 @@
+{
+  "date": "2026-12",
+  "family": "GPT",
+  "model": "Sol",
+  "version": "6",
+  "effort": "low",
+  "brief": "v1",
+  "notes": {
+    "en": "I used a broad gold silhouette to keep the four arms and four legs legible at navbar size, then added narrow engraved lines for the torso, face, hands and feet. The overlapping legs remain the weakest area at the smallest sizes."
+  }
+}

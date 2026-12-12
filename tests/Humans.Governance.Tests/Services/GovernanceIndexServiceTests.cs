@@ -165,8 +165,8 @@ public sealed class GovernanceIndexServiceTests
     }
 
     private static AssemblyVoteListItem Vote(AssemblyVoteStatus status, int closesOnDay) =>
-        new(Guid.NewGuid(), $"{status} {closesOnDay}", status, AssemblyVoteKind.YesNo,
-            Instant.FromUtc(2026, 11, closesOnDay, 12, 0), null, IsOnRoster: true, HasBallot: false,
+        new(Guid.NewGuid(), $"{status} {closesOnDay}", status,
+            Instant.FromUtc(2026, 11, closesOnDay, 12, 0), IsOnRoster: true, HasBallot: false,
             new AssemblyVoteParticipation(0, 0, 0, 0, 0, 0, null));
 
     [HumansFact]

@@ -86,32 +86,28 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
             .OrderByDescending(c => c.LastMessageAt)
             .ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<AgentConversation>> ListAllConversationsAsync(
-        bool unansweredOnly, Guid? userId, int take, int skip,
-        CancellationToken cancellationToken)
+    private IOrderedQueryable<AgentConversation> QueryAdminConversations(bool unansweredOnly, Guid? userId)
     {
-        IQueryable<AgentConversation> q = db.AgentConversations.AsNoTracking();
-
-        if (userId is { } u) q = q.Where(c => c.UserId == u);
-        if (unansweredOnly) q = q.Where(c => c.Messages.Any(m => m.Outcome != null));
+        var conversations = db.AgentConversations.AsNoTracking();
+        if (userId is { } id) conversations = conversations.Where(c => c.UserId == id);
+        if (unansweredOnly) conversations = conversations.Where(c => c.Messages.Any(m => m.Outcome != null));
 
         // arch:db-sort-ok admin page window over conversation history
-        return await q.OrderByDescending(c => c.LastMessageAt)
+        return conversations.OrderByDescending(c => c.LastMessageAt);
+    }
+
+    public async Task<IReadOnlyList<AgentConversation>> ListAllConversationsAsync(
+        bool unansweredOnly, Guid? userId, int take, int skip,
+        CancellationToken cancellationToken) =>
+        await QueryAdminConversations(unansweredOnly, userId)
             .Skip(skip).Take(take)
             .ToListAsync(cancellationToken);
-    }
 
     public async Task<IReadOnlyList<AgentConversation>> ListAllConversationsWithMessagesAsync(
         bool unansweredOnly, bool handoffsOnly, Guid? userId, int take, int skip,
         CancellationToken cancellationToken)
     {
-        IQueryable<AgentConversation> q = db.AgentConversations.AsNoTracking();
-
-        if (userId is { } u) q = q.Where(c => c.UserId == u);
-        if (unansweredOnly) q = q.Where(c => c.Messages.Any(m => m.Outcome != null));
-
-        // arch:db-sort-ok pagination top-N by LastMessageAt
-        var ordered = q.OrderByDescending(c => c.LastMessageAt)
+        var ordered = QueryAdminConversations(unansweredOnly, userId)
             // arch:db-sort-ok identity-ordered chronological message stream
             .Include(c => c.Messages.OrderBy(m => m.CreatedAt));
 

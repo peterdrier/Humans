@@ -9,4 +9,5 @@ internal static class ContainersAuditSubjectTypes
     public const string Container = "Container";
     public const string ContainerPlacement = "ContainerPlacement";
     public const string Camp = "Camp";
+    public const string Team = "Team";
 }

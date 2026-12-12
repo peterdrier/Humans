@@ -19,6 +19,6 @@ Repository: `IContainerRepository`.
 | ContainerImages | R/W |
 | ContainerPlacements | R/W |
 
-Cross-section calls via `ICampService`, `IAuditLogService`,
+Cross-section calls via `ICampService`, `ITeamService`, `ISettingsService`, `IAuditLogService`,
 `IFileStorage`. No cache.
 
