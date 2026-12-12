@@ -932,6 +932,7 @@
   <data name="Settings_TabStore" xml:space="preserve"><value>Store</value></data>
   <data name="Settings_TabFinance" xml:space="preserve"><value>Finance</value></data>
   <data name="Settings_TabBarrios" xml:space="preserve"><value>Barrios</value></data>
+  <data name="Settings_TabFreeCamping" xml:space="preserve"><value>Free Camping</value></data>
   <data name="Settings_TabEventGuide" xml:space="preserve"><value>Event Guide</value></data>
   <data name="Settings_TabShifts" xml:space="preserve"><value>Shifts</value></data>
   <data name="EmailComposer_To" xml:space="preserve"><value>To</value></data>

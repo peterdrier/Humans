@@ -1496,6 +1496,9 @@
   <data name="Settings_TabBarrios" xml:space="preserve">
     <value>Barrio's</value>
   </data>
+  <data name="Settings_TabFreeCamping" xml:space="preserve">
+    <value>Vrij kamperen</value>
+  </data>
   <data name="Settings_TabEventGuide" xml:space="preserve">
     <value>Evenementengids</value>
   </data>

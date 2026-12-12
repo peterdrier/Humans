@@ -10,6 +10,7 @@ using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Google.Contracts;
 using Humans.Issues.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -41,11 +42,18 @@ public sealed class Section :
     ISectionDataMigrations,
     ISectionHelp,
     ISectionNav,
+    ISectionPermissions,
     ISectionPolicies,
     ISectionSettings,
     ISearchContributor,
     IUserPart
 {
+    internal const string FreeCampingManage = "FreeCamping.Manage";
+
+    internal static readonly Permission FreeCampingPermission = new(FreeCampingManage,
+        "Camps_FreeCampingPermission_Title", "Camps_FreeCampingPermission_Blurb",
+        OwnerKinds: [], TopLevelOnly: false, AdminRoles: [], typeof(CampsResource));
+
     public override string DisplayName => "Barrios";
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -215,6 +223,8 @@ public sealed class Section :
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
         [new("Camp_Plural", Controller: "Camp", Action: "Index", Weight: 10)];
 
+    IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } = [FreeCampingPermission];
+
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
         options.AddPolicy(CampsPolicies.Read, policy =>
@@ -222,6 +232,9 @@ public sealed class Section :
 
         options.AddPolicy(CampsPolicies.Manage, policy =>
             policy.RequireRole(CampsRoles.CampsAdmin, RoleNames.Admin));
+
+        options.AddPolicy(FreeCampingManage, policy =>
+            policy.AddRequirements(new PermissionRequirement(FreeCampingPermission)));
 
         // CampsAdmin, Board, Admin OR any team coordinator — the OR lives in
         // CampComplianceAccessHandler so the policy is a single requirement

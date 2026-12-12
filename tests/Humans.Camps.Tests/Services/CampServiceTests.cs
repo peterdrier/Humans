@@ -6,6 +6,7 @@ using Humans.Notifications.Contracts;
 using AwesomeAssertions;
 using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
+using Humans.Tickets.Contracts;
 using Humans.Base.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -3324,6 +3325,127 @@ public sealed class CampServiceTests : CampsTestHarness
         {
             EventSettingsId = EventId(year),
         };
+
+    [HumansFact]
+    public void FilterPlans_Anonymous_SeesNothing()
+    {
+        var camper = Guid.NewGuid();
+        var plan = new CampingPlan
+        {
+            EventSettingsId = EventId(2026), UserId = camper,
+            Choice = CampingChoice.Free, Visibility = CampingVisibility.Everyone
+        };
+        CampService.FilterPlans(EventId(2026), null, false, false, [plan], [], [MakeTicket(camper)])
+            .Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public void FilterPlans_FreeCamping_RespectsAudience()
+    {
+        var viewer = Guid.NewGuid();
+        var peer = Guid.NewGuid();
+        var hidden = Guid.NewGuid();
+        var open = Guid.NewGuid();
+        var declined = Guid.NewGuid();
+        var eventId = EventId(2026);
+        CampingPlan MakeFreePlan(Guid user, CampingVisibility visibility) => new()
+        {
+            EventSettingsId = eventId, UserId = user, Choice = CampingChoice.Free, Visibility = visibility
+        };
+        var shared = MakeFreePlan(peer, CampingVisibility.Group);
+        var unrestricted = MakeFreePlan(open, CampingVisibility.Everyone);
+        var personal = MakeFreePlan(hidden, CampingVisibility.Private);
+        var mine = MakeFreePlan(viewer, CampingVisibility.Private);
+        var skip = new CampingPlan { EventSettingsId = eventId, UserId = declined, Choice = CampingChoice.Decline };
+        CampingPlan[] plans = [mine, shared, personal, unrestricted, skip];
+        EventParticipationInfo[] tickets = [MakeTicket(viewer), MakeTicket(peer), MakeTicket(hidden), MakeTicket(open), MakeTicket(declined)];
+
+        CampService.FilterPlans(eventId, viewer, false, false, plans, [], tickets)
+            .Should().BeEquivalentTo([mine, shared, unrestricted]);
+        CampService.FilterPlans(eventId, declined, true, false, plans, [], tickets)
+            .Should().BeEquivalentTo([unrestricted]);
+        CampService.FilterPlans(eventId, declined, false, true, plans, [], tickets)
+            .Should().BeEquivalentTo([mine, shared, personal, unrestricted]);
+    }
+
+    [HumansFact]
+    public void FilterPlans_OtherEventTicket_DoesNotQualify()
+    {
+        var viewer = Guid.NewGuid();
+        var camper = Guid.NewGuid();
+        var mine = new CampingPlan { EventSettingsId = EventId(2026), UserId = viewer, Choice = CampingChoice.Free };
+        var shared = new CampingPlan
+        {
+            EventSettingsId = EventId(2026), UserId = camper, Choice = CampingChoice.Free,
+            Visibility = CampingVisibility.Group
+        };
+
+        CampService.FilterPlans(EventId(2026), viewer, false, false, [mine, shared], [],
+            [MakeTicket(viewer) with { EventSettingsId = Guid.NewGuid() }, MakeTicket(camper)]).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public void FilterPlans_Group_RequiresConfirmationInSameSeason()
+    {
+        var viewer = Guid.NewGuid();
+        var camper = Guid.NewGuid();
+        var season = MakeCampWithMember(2026, camper, CampMemberStatus.Active, []).Seasons.Single();
+        var member = season.Members.Single();
+        var plan = new CampingPlan
+        {
+            EventSettingsId = EventId(2026), UserId = camper, Choice = CampingChoice.Named,
+            CampMemberId = member.Id, Visibility = CampingVisibility.Group
+        };
+        var pending = new CampSeasonMemberInfo(Guid.NewGuid(), viewer, CampMemberStatus.Pending, default, false);
+        var active = pending with { Status = CampMemberStatus.Active };
+        var other = MakeCampWithMember(2026, viewer, CampMemberStatus.Active, []).Seasons.Single();
+
+        CampService.FilterPlans(EventId(2026), viewer, false, false, [plan],
+            [season with { Members = [member, pending] }, other], [MakeTicket(camper)]).Should().BeEmpty();
+        CampService.FilterPlans(EventId(2026), viewer, false, false, [plan],
+            [season with { Members = [member, active] }], [MakeTicket(camper)]).Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public void FilterPlans_Private_OnlyRelevantManagersSeeOthers()
+    {
+        var lead = Guid.NewGuid();
+        var camper = Guid.NewGuid();
+        var season = MakeCampWithMember(2026, camper, CampMemberStatus.Active, []).Seasons.Single()
+            with { LeadUserIds = [lead] };
+        var plan = new CampingPlan
+        {
+            EventSettingsId = EventId(2026), UserId = camper, Choice = CampingChoice.Named,
+            CampMemberId = season.Members.Single().Id
+        };
+        CampService.FilterPlans(EventId(2026), lead, false, false, [plan], [season], [MakeTicket(camper)])
+            .Should().ContainSingle();
+        CampService.FilterPlans(EventId(2026), Guid.NewGuid(), false, true, [plan], [season], [MakeTicket(camper)])
+            .Should().BeEmpty();
+        CampService.FilterPlans(EventId(2026), Guid.NewGuid(), true, false, [plan], [season], [MakeTicket(camper)])
+            .Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public void FilterPlans_PendingOrReplacedConfirmation_StaysHidden()
+    {
+        var viewer = Guid.NewGuid();
+        var camper = Guid.NewGuid();
+        var season = MakeCampWithMember(2026, camper, CampMemberStatus.Pending, []).Seasons.Single();
+        var plan = new CampingPlan
+        {
+            EventSettingsId = EventId(2026), UserId = camper, Choice = CampingChoice.Named,
+            CampMemberId = season.Members.Single().Id, Visibility = CampingVisibility.Everyone
+        };
+        CampService.FilterPlans(EventId(2026), viewer, false, false, [plan], [season], [MakeTicket(camper)])
+            .Should().BeEmpty();
+        var rejoined = season.Members.Single() with { Id = Guid.NewGuid(), Status = CampMemberStatus.Active };
+        CampService.FilterPlans(EventId(2026), viewer, false, false, [plan],
+            [season with { Members = [rejoined] }], [MakeTicket(camper)]).Should().BeEmpty();
+    }
+
+    private static EventParticipationInfo MakeTicket(Guid userId) =>
+        new(userId, EventId(2026), 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null);
 
     private static CampInfo MakeCampWithMember(
         int year, Guid userId, CampMemberStatus status, IReadOnlyList<string> roles)

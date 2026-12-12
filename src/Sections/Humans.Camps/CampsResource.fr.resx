@@ -341,5 +341,43 @@
   <data name="Camps_Meter_JoinRequest" xml:space="preserve"><value>1 personne souhaite rejoindre ton camp</value></data>
   <data name="Camps_Meter_JoinRequests" xml:space="preserve"><value>{0} personnes souhaitent rejoindre ton camp</value></data>
   <data name="Camps_Meter_AudienceCampLeads" xml:space="preserve"><value>responsables de barrio</value></data>
+  <data name="Camps_FreeCampingPermission_Title" xml:space="preserve"><value>Gérer le camping libre</value></data>
+  <data name="Camps_FreeCampingPermission_Blurb" xml:space="preserve"><value>Modifie les ressources de l’événement et consulte les déclarations privées de camping libre.</value></data>
+  <data name="Camps_Plans_Title" xml:space="preserve"><value>Où vas-tu camper ?</value></data>
+  <data name="Camps_Plans_Named" xml:space="preserve"><value>Avec un camp</value></data>
+  <data name="Camps_Plans_Free" xml:space="preserve"><value>Camping libre</value></data>
+  <data name="Camps_Plans_Decline" xml:space="preserve"><value>Je préfère ne pas répondre</value></data>
+  <data name="Camps_Plans_Choose" xml:space="preserve"><value>Choisis ton camp</value></data>
+  <data name="Camps_Plans_Confirm" xml:space="preserve"><value>La personne responsable de ton camp confirmera ta déclaration.</value></data>
+  <data name="Camps_Plans_Visibility" xml:space="preserve"><value>Qui peut voir ton choix ?</value></data>
+  <data name="Camps_Plans_Private" xml:space="preserve"><value>Privé</value></data>
+  <data name="Camps_Plans_Group" xml:space="preserve"><value>Mon camp</value></data>
+  <data name="Camps_Plans_Everyone" xml:space="preserve"><value>Toutes les personnes connectées</value></data>
+  <data name="Camps_Plans_PrivateHelp" xml:space="preserve"><value>Si tu choisis « Privé », seules les personnes responsables ou administratrices de ton camp ou du camping libre, ainsi que toi-même, peuvent voir ton choix.</value></data>
+  <data name="Camps_Plans_GroupHelp" xml:space="preserve"><value>« Mon camp » inclut aussi les personnes dont la déclaration est confirmée dans ton camp ou, si tu choisis le camping libre, les autres personnes qui campent en autonomie.</value></data>
+  <data name="Camps_Plans_Save" xml:space="preserve"><value>Enregistrer mes plans de camping</value></data>
+  <data name="Camps_Plans_Saved" xml:space="preserve"><value>Tes plans de camping ont été enregistrés.</value></data>
+  <data name="Camps_Plans_Pending" xml:space="preserve"><value>En attente de confirmation par la personne responsable de ton camp.</value></data>
+  <data name="Camps_Plans_Invalid" xml:space="preserve"><value>Vérifie ton choix de camping et réessaie.</value></data>
+  <data name="Camps_Plans_Ticket" xml:space="preserve"><value>Tu dois avoir un billet pour cet événement pour déclarer tes plans de camping.</value></data>
+  <data name="Camps_Plans_Explore" xml:space="preserve"><value>Découvrir le camping libre</value></data>
+  <data name="Camps_Plans_Edit" xml:space="preserve"><value>Modifier mes plans de camping</value></data>
+  <data name="Camps_Plans_Hub" xml:space="preserve"><value>Camping libre</value></data>
+  <data name="Camps_Plans_Intro" xml:space="preserve"><value>Tu campes en solo ou avec quelques amis ? Prépare ton séjour et rencontre les personnes qui camperont près de toi.</value></data>
+  <data name="Camps_Plans_Water" xml:space="preserve"><value>Free Water Project</value></data>
+  <data name="Camps_Plans_WaterInfo" xml:space="preserve"><value>Une équipe indépendante organise le Free Water Project. Consulte les modalités d’inscription pour cet événement.</value></data>
+  <data name="Camps_Plans_WaterLink" xml:space="preserve"><value>Consulter le Free Water Project</value></data>
+  <data name="Camps_Plans_WaterPending" xml:space="preserve"><value>Le lien d’inscription pour cet événement apparaîtra ici dès qu’il sera disponible.</value></data>
+  <data name="Camps_Plans_Guide" xml:space="preserve"><value>C’est la première fois que tu campes en autonomie ?</value></data>
+  <data name="Camps_Plans_Tips" xml:space="preserve"><value>Avant de partir, prévois de quoi te mettre à l’ombre, de l’eau et tes repas. Apporte de quoi remporter tes déchets. À ton arrivée, dis bonjour aux personnes qui campent près de toi.</value></data>
+  <data name="Camps_Plans_Map" xml:space="preserve"><value>Où planter ta tente</value></data>
+  <data name="Camps_Plans_MapLink" xml:space="preserve"><value>Voir les zones de camping libre</value></data>
+  <data name="Camps_Plans_MapPending" xml:space="preserve"><value>La carte apparaîtra ici dès que les zones de camping libre seront publiées.</value></data>
+  <data name="Camps_Plans_Directory" xml:space="preserve"><value>Rencontrer d’autres personnes qui campent en autonomie</value></data>
+  <data name="Camps_Plans_Empty" xml:space="preserve"><value>Personne dans le camping libre ne partage encore ses plans avec toi.</value></data>
+  <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>Aucun événement n’est actif pour le moment.</value></data>
+  <data name="Camps_Plans_Change" xml:space="preserve"><value>Changer ma réponse</value></data>
+  <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Tu as choisi de ne pas répondre.</value></data>
+  <data name="Camps_Plans_People" xml:space="preserve"><value>Personnes qui campent</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Camps</value></data>
 </root>

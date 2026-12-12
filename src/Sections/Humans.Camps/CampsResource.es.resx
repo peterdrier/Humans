@@ -341,5 +341,43 @@
   <data name="Camps_Meter_JoinRequest" xml:space="preserve"><value>1 persona quiere unirse a tu barrio</value></data>
   <data name="Camps_Meter_JoinRequests" xml:space="preserve"><value>{0} personas quieren unirse a tu barrio</value></data>
   <data name="Camps_Meter_AudienceCampLeads" xml:space="preserve"><value>responsables de barrio</value></data>
+  <data name="Camps_FreeCampingPermission_Title" xml:space="preserve"><value>Gestionar la acampada libre</value></data>
+  <data name="Camps_FreeCampingPermission_Blurb" xml:space="preserve"><value>Edita los recursos del evento y consulta las declaraciones privadas de acampada libre.</value></data>
+  <data name="Camps_Plans_Title" xml:space="preserve"><value>¿Dónde vas a acampar?</value></data>
+  <data name="Camps_Plans_Named" xml:space="preserve"><value>Con un barrio</value></data>
+  <data name="Camps_Plans_Free" xml:space="preserve"><value>Acampada libre</value></data>
+  <data name="Camps_Plans_Decline" xml:space="preserve"><value>Prefiero no responder</value></data>
+  <data name="Camps_Plans_Choose" xml:space="preserve"><value>Elige tu barrio</value></data>
+  <data name="Camps_Plans_Confirm" xml:space="preserve"><value>La persona responsable de tu barrio confirmará tu declaración.</value></data>
+  <data name="Camps_Plans_Visibility" xml:space="preserve"><value>¿Quién puede ver tu elección?</value></data>
+  <data name="Camps_Plans_Private" xml:space="preserve"><value>Privada</value></data>
+  <data name="Camps_Plans_Group" xml:space="preserve"><value>Mi barrio</value></data>
+  <data name="Camps_Plans_Everyone" xml:space="preserve"><value>Todas las personas con sesión iniciada</value></data>
+  <data name="Camps_Plans_PrivateHelp" xml:space="preserve"><value>Solo tú y las personas responsables y administradoras de tu barrio o de la acampada libre podéis ver una elección privada.</value></data>
+  <data name="Camps_Plans_GroupHelp" xml:space="preserve"><value>«Mi barrio» incluye también a las personas cuya declaración se ha confirmado en tu barrio o, si eliges la acampada libre, a las demás personas que acampan por libre.</value></data>
+  <data name="Camps_Plans_Save" xml:space="preserve"><value>Guardar mis planes de acampada</value></data>
+  <data name="Camps_Plans_Saved" xml:space="preserve"><value>Se han guardado tus planes de acampada.</value></data>
+  <data name="Camps_Plans_Pending" xml:space="preserve"><value>Pendiente de confirmación por parte de la persona responsable de tu barrio.</value></data>
+  <data name="Camps_Plans_Invalid" xml:space="preserve"><value>Revisa tu elección de acampada y vuelve a intentarlo.</value></data>
+  <data name="Camps_Plans_Ticket" xml:space="preserve"><value>Necesitas una entrada para este evento para indicar tus planes de acampada.</value></data>
+  <data name="Camps_Plans_Explore" xml:space="preserve"><value>Descubre la acampada libre</value></data>
+  <data name="Camps_Plans_Edit" xml:space="preserve"><value>Editar mis planes de acampada</value></data>
+  <data name="Camps_Plans_Hub" xml:space="preserve"><value>Acampada libre</value></data>
+  <data name="Camps_Plans_Intro" xml:space="preserve"><value>¿Vas a acampar por tu cuenta o con algunas amistades? Aquí puedes planificar tu estancia y conocer a tus vecinos y vecinas.</value></data>
+  <data name="Camps_Plans_Water" xml:space="preserve"><value>Free Water Project</value></data>
+  <data name="Camps_Plans_WaterInfo" xml:space="preserve"><value>Un equipo independiente organiza el Free Water Project. Consulta cómo inscribirte para este evento.</value></data>
+  <data name="Camps_Plans_WaterLink" xml:space="preserve"><value>Visita el Free Water Project</value></data>
+  <data name="Camps_Plans_WaterPending" xml:space="preserve"><value>El enlace de inscripción para este evento aparecerá aquí cuando esté disponible.</value></data>
+  <data name="Camps_Plans_Guide" xml:space="preserve"><value>¿Es tu primera vez en la acampada libre?</value></data>
+  <data name="Camps_Plans_Tips" xml:space="preserve"><value>Antes de viajar, piensa cómo conseguirás sombra y agua y qué vas a comer. Lleva lo necesario para llevarte tus residuos. Al llegar, saluda a tus vecinos y vecinas.</value></data>
+  <data name="Camps_Plans_Map" xml:space="preserve"><value>Dónde montar tu tienda</value></data>
+  <data name="Camps_Plans_MapLink" xml:space="preserve"><value>Ver las zonas de acampada libre</value></data>
+  <data name="Camps_Plans_MapPending" xml:space="preserve"><value>El mapa aparecerá aquí cuando se publiquen las zonas de acampada libre.</value></data>
+  <data name="Camps_Plans_Directory" xml:space="preserve"><value>Conoce a otras personas que acampan por libre</value></data>
+  <data name="Camps_Plans_Empty" xml:space="preserve"><value>Todavía no hay nadie de la acampada libre que comparta sus planes contigo.</value></data>
+  <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>No hay ningún evento activo en este momento.</value></data>
+  <data name="Camps_Plans_Change" xml:space="preserve"><value>Cambiar mi respuesta</value></data>
+  <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Has elegido no responder.</value></data>
+  <data name="Camps_Plans_People" xml:space="preserve"><value>Personas que acampan</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Barrios</value></data>
 </root>

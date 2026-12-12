@@ -18,7 +18,7 @@ namespace Humans.Camps.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -81,6 +81,15 @@ namespace Humans.Camps.Data.Migrations
                 {
                     b.Property<Guid>("EventSettingsId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("FreeCampingGuide")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FreeCampingMapUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FreeWaterUrl")
+                        .HasColumnType("text");
 
                     b.Property<string>("RegistrationInfo")
                         .HasColumnType("text");
@@ -443,6 +452,41 @@ namespace Humans.Camps.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Humans.Camps.Domain.CampingPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CampMemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Choice")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("EventSettingsId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampMemberId");
+
+                    b.HasIndex("EventSettingsId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("camping_plans", (string)null);
+                });
+
             modelBuilder.Entity("Humans.Camps.Domain.CampHistoricalName", b =>
                 {
                     b.HasOne("Humans.Camps.Domain.Camp", "Camp")
@@ -512,6 +556,14 @@ namespace Humans.Camps.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Camp");
+                });
+
+            modelBuilder.Entity("Humans.Camps.Domain.CampingPlan", b =>
+                {
+                    b.HasOne("Humans.Camps.Domain.CampMember", null)
+                        .WithMany()
+                        .HasForeignKey("CampMemberId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("Humans.Camps.Domain.Camp", b =>

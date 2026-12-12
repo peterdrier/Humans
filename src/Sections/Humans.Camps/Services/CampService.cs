@@ -561,6 +561,53 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
             targetId: member.CampSeason.CampId, targetType: nameof(Camp));
     }
 
+    /// <summary>
+    /// Community and profile displays only. The lead's confirmation queue handles pending requests separately.
+    /// Resolve the attendance and membership again on each read so a transfer or withdrawal ends sharing.
+    /// </summary>
+    internal static IReadOnlyList<CampingPlan> FilterPlans(
+        Guid eventId, Guid? viewerId, bool managesCamps, bool managesFreeCamping,
+        IReadOnlyList<CampingPlan> plans, IReadOnlyList<CampSeasonInfo> seasons,
+        IReadOnlyList<EventParticipationInfo> participation)
+    {
+        if (viewerId is not { } viewer) return [];
+
+        var ticketHolders = participation.Where(p => p.EventSettingsId == eventId && p.HasTicket)
+            .Select(p => p.UserId).ToHashSet();
+        var current = plans.Where(p => p.EventSettingsId == eventId && ticketHolders.Contains(p.UserId)).ToList();
+        var freeCamper = current.Any(p => p.UserId == viewer && p.Choice == CampingChoice.Free);
+        var confirmed = seasons.Where(s => s.EventSettingsId == eventId && s.IsPublic)
+            .SelectMany(s => s.ActiveMembers.Select(m => (Member: m, Season: s)))
+            .ToDictionary(row => row.Member.Id);
+
+        var visible = new List<CampingPlan>();
+        foreach (var plan in current)
+        {
+            bool sameGroup;
+            bool manages;
+            if (plan.Choice == CampingChoice.Free)
+            {
+                sameGroup = freeCamper;
+                manages = managesFreeCamping;
+            }
+            else if (plan.Choice == CampingChoice.Named && plan.CampMemberId is { } memberId
+                && confirmed.TryGetValue(memberId, out var row) && row.Member.UserId == plan.UserId)
+            {
+                sameGroup = row.Season.Members.Any(m => m.UserId == viewer && m.Status == CampMemberStatus.Active);
+                manages = managesCamps || row.Season.IsLead(viewer);
+            }
+            else
+            {
+                continue;
+            }
+
+            if (viewer == plan.UserId || manages || plan.Visibility == CampingVisibility.Everyone
+                || (plan.Visibility == CampingVisibility.Group && sameGroup))
+                visible.Add(plan);
+        }
+        return visible;
+    }
+
     public async Task<CampMemberRequestResult> RequestCampMembershipAsync(
         Guid campId, CancellationToken cancellationToken = default)
     {

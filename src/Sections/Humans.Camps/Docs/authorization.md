@@ -12,6 +12,10 @@
 | `CampComplianceController` | Class | `CampsAdmin, Board, Admin` OR any team/sub-team coordinator (custom handler) | `CampsPolicies.Compliance` (read-only Barrios compliance matrix at `/Barrios/Admin/Compliance`, split from `CampAdminController` so coordinators can view role staffing) |
 | `CampApiController` | Class | `AllowAnonymous` (with `BarriosPublic` CORS) | — |
 
+## Free Camping
+
+The system-wide `FreeCamping.Manage` permission covers Free Camping resources and private free camper declarations. The permission has no default role assignments. System Admin inherits it from the permission engine. Named camp management remains separate.
+
 ## Resource-Based Authorization Handler
 
 | Handler | Requirement | Resource | Path |

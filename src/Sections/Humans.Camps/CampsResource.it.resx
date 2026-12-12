@@ -341,5 +341,43 @@
   <data name="Camps_Meter_JoinRequest" xml:space="preserve"><value>1 persona vuole unirsi al tuo camp</value></data>
   <data name="Camps_Meter_JoinRequests" xml:space="preserve"><value>{0} persone vogliono unirsi al tuo camp</value></data>
   <data name="Camps_Meter_AudienceCampLeads" xml:space="preserve"><value>responsabili di barrio</value></data>
+  <data name="Camps_FreeCampingPermission_Title" xml:space="preserve"><value>Gestisci il campeggio libero</value></data>
+  <data name="Camps_FreeCampingPermission_Blurb" xml:space="preserve"><value>Modifica le risorse dell’evento e visualizza le dichiarazioni private di campeggio libero.</value></data>
+  <data name="Camps_Plans_Title" xml:space="preserve"><value>Dove campeggerai?</value></data>
+  <data name="Camps_Plans_Named" xml:space="preserve"><value>Con un camp</value></data>
+  <data name="Camps_Plans_Free" xml:space="preserve"><value>Campeggio libero</value></data>
+  <data name="Camps_Plans_Decline" xml:space="preserve"><value>Preferisco non rispondere</value></data>
+  <data name="Camps_Plans_Choose" xml:space="preserve"><value>Scegli il tuo camp</value></data>
+  <data name="Camps_Plans_Confirm" xml:space="preserve"><value>Chi coordina il tuo camp confermerà la tua dichiarazione.</value></data>
+  <data name="Camps_Plans_Visibility" xml:space="preserve"><value>Chi può vedere la tua scelta?</value></data>
+  <data name="Camps_Plans_Private" xml:space="preserve"><value>Privata</value></data>
+  <data name="Camps_Plans_Group" xml:space="preserve"><value>Il mio camp</value></data>
+  <data name="Camps_Plans_Everyone" xml:space="preserve"><value>Chiunque abbia effettuato l’accesso</value></data>
+  <data name="Camps_Plans_PrivateHelp" xml:space="preserve"><value>Se scegli «Privata», solo tu e chi coordina o amministra il tuo camp o il campeggio libero potrete vedere la tua scelta.</value></data>
+  <data name="Camps_Plans_GroupHelp" xml:space="preserve"><value>«Il mio camp» include anche chi ha una dichiarazione confermata nel tuo camp o, se scegli il campeggio libero, le altre persone che campeggiano in autonomia.</value></data>
+  <data name="Camps_Plans_Save" xml:space="preserve"><value>Salva i miei piani di campeggio</value></data>
+  <data name="Camps_Plans_Saved" xml:space="preserve"><value>I tuoi piani di campeggio sono stati salvati.</value></data>
+  <data name="Camps_Plans_Pending" xml:space="preserve"><value>In attesa di conferma da parte di chi coordina il tuo camp.</value></data>
+  <data name="Camps_Plans_Invalid" xml:space="preserve"><value>Controlla la tua scelta e riprova.</value></data>
+  <data name="Camps_Plans_Ticket" xml:space="preserve"><value>Per dichiarare i tuoi piani di campeggio ti serve un biglietto per questo evento.</value></data>
+  <data name="Camps_Plans_Explore" xml:space="preserve"><value>Scopri il campeggio libero</value></data>
+  <data name="Camps_Plans_Edit" xml:space="preserve"><value>Modifica i miei piani di campeggio</value></data>
+  <data name="Camps_Plans_Hub" xml:space="preserve"><value>Campeggio libero</value></data>
+  <data name="Camps_Plans_Intro" xml:space="preserve"><value>Campeggi per conto tuo o con qualche amico? Qui puoi organizzare il tuo soggiorno e conoscere chi campeggerà accanto a te.</value></data>
+  <data name="Camps_Plans_Water" xml:space="preserve"><value>Free Water Project</value></data>
+  <data name="Camps_Plans_WaterInfo" xml:space="preserve"><value>Un gruppo indipendente organizza il Free Water Project. Consulta le istruzioni per iscriverti a questo evento.</value></data>
+  <data name="Camps_Plans_WaterLink" xml:space="preserve"><value>Visita il Free Water Project</value></data>
+  <data name="Camps_Plans_WaterPending" xml:space="preserve"><value>Il link per iscriversi a questo evento apparirà qui quando sarà disponibile.</value></data>
+  <data name="Camps_Plans_Guide" xml:space="preserve"><value>È la tua prima volta in campeggio libero?</value></data>
+  <data name="Camps_Plans_Tips" xml:space="preserve"><value>Prima di partire, organizza ombra, acqua e pasti. Porta il necessario per portare via i tuoi rifiuti. Quando arrivi, saluta chi campeggia accanto a te.</value></data>
+  <data name="Camps_Plans_Map" xml:space="preserve"><value>Dove montare la tenda</value></data>
+  <data name="Camps_Plans_MapLink" xml:space="preserve"><value>Vedi le aree di campeggio libero</value></data>
+  <data name="Camps_Plans_MapPending" xml:space="preserve"><value>La mappa apparirà qui quando saranno pubblicate le aree di campeggio libero.</value></data>
+  <data name="Camps_Plans_Directory" xml:space="preserve"><value>Incontra altre persone che fanno campeggio libero</value></data>
+  <data name="Camps_Plans_Empty" xml:space="preserve"><value>Nessuna persona che fa campeggio libero ha ancora condiviso i propri piani con te.</value></data>
+  <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>Al momento non ci sono eventi attivi.</value></data>
+  <data name="Camps_Plans_Change" xml:space="preserve"><value>Modifica la mia risposta</value></data>
+  <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Hai scelto di non rispondere.</value></data>
+  <data name="Camps_Plans_People" xml:space="preserve"><value>Persone che campeggiano</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Camp</value></data>
 </root>

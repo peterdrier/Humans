@@ -341,5 +341,43 @@
   <data name="Camps_Meter_JoinRequest" xml:space="preserve"><value>1 persona vol unir-se al teu barri</value></data>
   <data name="Camps_Meter_JoinRequests" xml:space="preserve"><value>{0} persones volen unir-se al teu barri</value></data>
   <data name="Camps_Meter_AudienceCampLeads" xml:space="preserve"><value>responsables de barri</value></data>
+  <data name="Camps_FreeCampingPermission_Title" xml:space="preserve"><value>Gestiona l’acampada lliure</value></data>
+  <data name="Camps_FreeCampingPermission_Blurb" xml:space="preserve"><value>Edita els recursos de l’esdeveniment i consulta les declaracions privades d’acampada lliure.</value></data>
+  <data name="Camps_Plans_Title" xml:space="preserve"><value>On acamparàs?</value></data>
+  <data name="Camps_Plans_Named" xml:space="preserve"><value>Amb un barri</value></data>
+  <data name="Camps_Plans_Free" xml:space="preserve"><value>Acampada lliure</value></data>
+  <data name="Camps_Plans_Decline" xml:space="preserve"><value>Prefereixo no respondre</value></data>
+  <data name="Camps_Plans_Choose" xml:space="preserve"><value>Tria el teu barri</value></data>
+  <data name="Camps_Plans_Confirm" xml:space="preserve"><value>La persona responsable del teu barri confirmarà la teva declaració.</value></data>
+  <data name="Camps_Plans_Visibility" xml:space="preserve"><value>Qui pot veure la teva tria?</value></data>
+  <data name="Camps_Plans_Private" xml:space="preserve"><value>Privada</value></data>
+  <data name="Camps_Plans_Group" xml:space="preserve"><value>El meu barri</value></data>
+  <data name="Camps_Plans_Everyone" xml:space="preserve"><value>Tothom qui hagi iniciat sessió</value></data>
+  <data name="Camps_Plans_PrivateHelp" xml:space="preserve"><value>Només tu i les persones responsables i administradores del teu barri o de l’acampada lliure podeu veure una tria privada.</value></data>
+  <data name="Camps_Plans_GroupHelp" xml:space="preserve"><value>«El meu barri» també inclou les persones amb una declaració confirmada al teu barri o, si tries l’acampada lliure, les altres persones que acampen per lliure.</value></data>
+  <data name="Camps_Plans_Save" xml:space="preserve"><value>Desa els meus plans d’acampada</value></data>
+  <data name="Camps_Plans_Saved" xml:space="preserve"><value>S’han desat els teus plans d’acampada.</value></data>
+  <data name="Camps_Plans_Pending" xml:space="preserve"><value>Pendent de confirmació per part de la persona responsable del teu barri.</value></data>
+  <data name="Camps_Plans_Invalid" xml:space="preserve"><value>Revisa la teva tria d’acampada i torna-ho a provar.</value></data>
+  <data name="Camps_Plans_Ticket" xml:space="preserve"><value>Necessites una entrada per a aquest esdeveniment per indicar els teus plans d’acampada.</value></data>
+  <data name="Camps_Plans_Explore" xml:space="preserve"><value>Descobreix l’acampada lliure</value></data>
+  <data name="Camps_Plans_Edit" xml:space="preserve"><value>Edita els meus plans d’acampada</value></data>
+  <data name="Camps_Plans_Hub" xml:space="preserve"><value>Acampada lliure</value></data>
+  <data name="Camps_Plans_Intro" xml:space="preserve"><value>Acampes pel teu compte o amb algunes amistats? Aquí pots planificar l’estada i conèixer el teu veïnat.</value></data>
+  <data name="Camps_Plans_Water" xml:space="preserve"><value>Free Water Project</value></data>
+  <data name="Camps_Plans_WaterInfo" xml:space="preserve"><value>Un equip independent organitza el Free Water Project. Consulta com inscriure’t per a aquest esdeveniment.</value></data>
+  <data name="Camps_Plans_WaterLink" xml:space="preserve"><value>Visita el Free Water Project</value></data>
+  <data name="Camps_Plans_WaterPending" xml:space="preserve"><value>L’enllaç d’inscripció per a aquest esdeveniment apareixerà aquí quan estigui disponible.</value></data>
+  <data name="Camps_Plans_Guide" xml:space="preserve"><value>És la primera vegada que fas acampada lliure?</value></data>
+  <data name="Camps_Plans_Tips" xml:space="preserve"><value>Abans de marxar, preveu com t’ho faràs per tenir ombra i aigua i què menjaràs. Porta el que et calgui per endur-te els residus. Quan arribis, saluda el veïnat.</value></data>
+  <data name="Camps_Plans_Map" xml:space="preserve"><value>On plantar la tenda</value></data>
+  <data name="Camps_Plans_MapLink" xml:space="preserve"><value>Mostra les zones d’acampada lliure</value></data>
+  <data name="Camps_Plans_MapPending" xml:space="preserve"><value>El mapa apareixerà aquí quan es publiquin les zones d’acampada lliure.</value></data>
+  <data name="Camps_Plans_Directory" xml:space="preserve"><value>Coneix altres persones que acampen per lliure</value></data>
+  <data name="Camps_Plans_Empty" xml:space="preserve"><value>Encara no hi ha ningú de l’acampada lliure que comparteixi els seus plans amb tu.</value></data>
+  <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>Ara mateix no hi ha cap esdeveniment actiu.</value></data>
+  <data name="Camps_Plans_Change" xml:space="preserve"><value>Canvia la meva resposta</value></data>
+  <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Has triat no respondre.</value></data>
+  <data name="Camps_Plans_People" xml:space="preserve"><value>Persones que acampen</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Barris</value></data>
 </root>

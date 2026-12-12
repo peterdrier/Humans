@@ -6,7 +6,7 @@ Folder: `src/Sections/Humans.Camps/Services/`, repository under `Data/`.
 **DbContext:** `CampsDbContext`. `CampRepository` injects
 `IDbContextFactory<CampsDbContext>` directly. Owns `Camps`, `CampSeasons`,
 `CampHistoricalNames`, `CampImages`, `CampSettings`, `CampEventSettings`, `CampMembers`,
-`CampRoleDefinitions`, `CampRoleAssignments`.
+`CampRoleDefinitions`, `CampRoleAssignments`, `CampingPlans`.
 
 Lead authority is `CampRoleAssignment` (against the `SpecialRole=Lead`
 definition) — there is no separate `camp_leads` table. `SeedSystemRolesAsync`

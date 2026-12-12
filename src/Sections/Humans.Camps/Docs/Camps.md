@@ -55,6 +55,14 @@ Camps' own row per Settings event, keyed by that event's id: `RegistrationOpen`,
 
 **Table:** `camp_event_settings`
 
+Free Camping has optional per-event guide text, a map URL and a Free Water Project URL. An unset link stays unset even when a previous event had one.
+
+### CampingPlan
+
+One optional answer per human and event in `camping_plans`. Free camping and declining to answer need no camp. A named declaration links to the exact `CampMember` row so a later request cannot inherit permission to share.
+
+The [camping plans specification](features/free-camping.md) defines who may see the answer. Account merges keep the survivor's answer on a conflict. An answer transferred to the survivor becomes private. Erasure removes every answer, even for someone who has never declared a named camp.
+
 ### CampImage
 
 Image metadata; files are stored on disk via the shared `IFileStorage` abstraction (key `uploads/camps/{campId}/{guid}{.ext}`, served as static files at `/uploads/camps/...`). Display order is tracked per camp.
