@@ -1,3 +1,4 @@
+@inject Humans.Base.Interfaces.ISectionCatalog Sections
 @{
     ViewData["Title"] = Localizer["Onboarding_WelcomeTitle"].Value;
     var widgetUrl = Url.Action("Index", "OnboardingWidget");
@@ -8,16 +9,11 @@
     <div class="col-md-8 col-lg-6">
 
         <section class="welcome-hero text-center">
-            <div class="welcome-checkmark">
-                <i class="fa-solid fa-circle-check"></i>
-            </div>
-            <h1 class="welcome-heading">@Localizer["Onboarding_WelcomeHeading"]</h1>
-            <p class="welcome-subtitle">@Localizer["Onboarding_WelcomeSubtitle"]</p>
+            <h1 class="welcome-heading">@Localizer["Onboarding_WelcomeTitle"]</h1>
         </section>
 
         <div class="welcome-shifts-card">
             <h2 class="welcome-shifts-title">@Localizer["Onboarding_WelcomeShiftsTitle"]</h2>
-            <p class="welcome-shifts-body">@Localizer["Onboarding_WelcomeShiftsBody"]</p>
             <p class="welcome-shifts-body">@Localizer["Onboarding_WelcomeShiftsBody2"]</p>
         </div>
 
@@ -27,9 +23,12 @@
             </a>
         </div>
 
-        <p class="text-center mb-3">
-            <a href="/Tour">@Localizer["Onboarding_WelcomeTour"] &rarr;</a>
-        </p>
+        @if (Sections.TryResolve("Tour", out _))
+        {
+            <p class="text-center mb-3">
+                <a href="/Tour">@Localizer["Onboarding_WelcomeTour"] &rarr;</a>
+            </p>
+        }
 
         <p class="welcome-footer text-center">@Localizer["Onboarding_WelcomeFooter"]</p>
 
