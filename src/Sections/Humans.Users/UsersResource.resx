@@ -348,16 +348,16 @@
   <data name="Users_Email_DeletionRequested_Subject" xml:space="preserve"><value>Account Deletion Requested</value></data>
   <data name="Users_Email_AccountDeletionRequested_Body" xml:space="preserve"><value>&lt;h2&gt;Account Deletion Request Received&lt;/h2&gt;
 &lt;p&gt;Dear {0},&lt;/p&gt;
-&lt;p&gt;We have received your request to delete your account. Your account and all associated data will be permanently deleted on &lt;strong&gt;{1}&lt;/strong&gt;.&lt;/p&gt;
-&lt;p&gt;If you change your mind, you can cancel this request before the deletion date by visiting:&lt;/p&gt;
+&lt;p&gt;Deletion is scheduled for &lt;strong&gt;{1}&lt;/strong&gt;. Cancel before that date if you change your mind. A ticket can delay this date, even one you get later.&lt;/p&gt;
+&lt;p&gt;Your roles and team memberships ended when you made this request. Cancelling does not automatically restore your roles or team memberships.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}/Gdpr/Deletion"&gt;Cancel Deletion Request&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;After deletion, this action cannot be undone and all your data will be permanently removed.&lt;/p&gt;
+&lt;p&gt;Once erased, your account cannot be restored.&lt;/p&gt;
 &lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = formatted deletion date, {2} = base URL</comment></data>
   <data name="Users_Email_AccountDeleted_Subject" xml:space="preserve"><value>Your Account Has Been Deleted</value></data>
   <data name="Users_Email_AccountDeleted_Body" xml:space="preserve"><value>&lt;h2&gt;Account Deleted&lt;/h2&gt;
 &lt;p&gt;Dear {0},&lt;/p&gt;
-&lt;p&gt;As requested, your Humans account has been permanently deleted. All your personal data has been removed from our systems.&lt;/p&gt;
-&lt;p&gt;Thank you for being part of our community. If you ever wish to rejoin, you're welcome to create a new account.&lt;/p&gt;
+&lt;p&gt;We have deleted your Humans account as requested. Some records are retained, including accounting and audit records.&lt;/p&gt;
+&lt;p&gt;Thank you for being part of our community.&lt;/p&gt;
 &lt;p&gt;Best wishes,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name</comment></data>
   <data name="Users_ProfilePopover_ImportedNoProfile" xml:space="preserve"><value>Imported · no profile yet</value></data>
   <data name="Users_ProfilePopover_ImportedNoProfileHelp" xml:space="preserve"><value>This human exists in the system but has not completed a profile (for example, they were imported from a mailing list or ticketing).</value></data>

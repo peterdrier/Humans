@@ -30,6 +30,18 @@ public class AgentPreloadCorpusBuilderTests
     }
 
     [HumansFact]
+    public async Task Build_SectionMarkup_UsesCuratedSummaries()
+    {
+        var source = new StubSource { SectionText = "# Topic\n\n<!-- note -->\n## Concepts\n[Vocabulary](glossary.md)" };
+        var text = await MakeBuilder(source: source).BuildAsync();
+
+        var rows = text.Split('\n').Where(line => line.StartsWith("- **", StringComparison.Ordinal));
+        rows.Should().NotBeEmpty();
+        foreach (var row in rows)
+            row.TrimEnd('\r').Should().MatchRegex(@"^-\s\*\*[^*]+\*\* — \p{L}[^#<>\[\]\r\n]+\.$");
+    }
+
+    [HumansFact]
     public async Task Index_Sections_OmitBodies()
     {
         var builder = MakeBuilder();
@@ -186,6 +198,7 @@ public class AgentPreloadCorpusBuilderTests
     {
         public IReadOnlyList<string> CommunityFiles { get; init; } = [];
         public string? FailingRead { get; set; }
+        public string? SectionText { get; init; }
 
         public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) =>
             Task.FromResult($"# {fileStem}\n\nTagline for {fileStem}.");
@@ -194,7 +207,7 @@ public class AgentPreloadCorpusBuilderTests
             string.Equals(FailingRead, fileStem, StringComparison.Ordinal) ? Task.FromException<string>(new IOException("temporary outage")) : Task.FromResult(
                 string.Equals(folderPath, CommunityFaqReader.FolderPath, StringComparison.Ordinal)
                     ? $"# {fileStem} title\nLast updated: 2026-02-01\n\n## Overview\nCommunity summary for {fileStem}.\n\n## Keywords\nkw-{fileStem}, alpha, beta"
-                    : $"# {fileStem}\n\nTagline for {fileStem}.");
+                    : SectionText ?? $"# {fileStem}\n\nTagline for {fileStem}.");
 
         public Task<IReadOnlyList<string>> ListMarkdownStemsAsync(string folderPath, CancellationToken cancellationToken = default) =>
             string.Equals(FailingRead, "listing", StringComparison.Ordinal) ? Task.FromException<IReadOnlyList<string>>(new IOException("temporary outage")) :

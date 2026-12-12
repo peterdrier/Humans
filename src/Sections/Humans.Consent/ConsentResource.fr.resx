@@ -184,7 +184,7 @@
     <value>Exporter vos données</value>
   </data>
   <data name="Consent_MyData_ExportDescription" xml:space="preserve">
-    <value>Téléchargez une copie de toutes vos données personnelles au format JSON. Cela comprend :</value>
+    <value>Télécharge les données de ton compte. Certains champs sont partiellement masqués. Le fichier JSON contient notamment les éléments suivants.</value>
   </data>
   <data name="Consent_MyData_ExportAccountInfo" xml:space="preserve">
     <value>Informations du compte</value>
@@ -217,16 +217,16 @@
     <value>Demandez la suppression de votre compte et de vos données personnelles.</value>
   </data>
   <data name="Consent_MyData_DeleteImmediateRevocation" xml:space="preserve">
-    <value>Vos appartenances aux équipes, attributions de rôles et accès aux ressources partagées (Google Drive, Groupes) seront révoqués immédiatement</value>
+    <value>Dès ta demande de suppression, tu perds tes rôles et tu quittes tes équipes. L’annulation ne rétablit pas automatiquement tes rôles ni ta participation aux équipes.</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Un délai de grâce de {0} jours vous permet d'annuler la demande</value>
+    <value>La suppression du compte peut commencer au plus tôt {0} jours après ta demande. Vérifie la date prévue après ta demande. Annule avant cette date.</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Après {0} jours, vos informations personnelles seront anonymisées et l'accès définitivement bloqué</value>
+    <value>Un billet peut retarder l’anonymisation au-delà de {0} jours, même si tu le reçois plus tard.</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
-    <value>Les enregistrements anonymisés sont conservés à des fins de conformité légale et d'audit, mais ne peuvent pas être associés à votre identité</value>
+    <value>Certains documents sont conservés, notamment les pièces comptables et les journaux d’audit.</value>
   </data>
   <data name="Consent_MyData_RequestDeletion" xml:space="preserve">
     <value>Demander la suppression du compte</value>
@@ -239,7 +239,7 @@
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Consent_MyData_DeletionCancelInfo" xml:space="preserve">
-    <value>Vous pouvez annuler cette demande avant la date de suppression si vous changez d'avis.</value>
+    <value>Un billet peut repousser cette date, même si tu le reçois plus tard. Annule avant la date indiquée.</value>
   </data>
   <data name="Consent_MyData_CancelDeletion" xml:space="preserve">
     <value>Annuler la demande de suppression</value>
@@ -266,7 +266,7 @@
     <value>Vos appartenances aux équipes et attributions de rôles ont été révoquées.</value>
   </data>
   <data name="Consent_MyData_CancelNoRestore" xml:space="preserve">
-    <value>L'annulation ne restaurera pas vos anciennes appartenances aux équipes. Vous devrez rejoindre les équipes à nouveau.</value>
+    <value>L’annulation ne rétablit pas automatiquement tes rôles ni ta participation aux équipes.</value>
   </data>
   <data name="Consent_AccountStatus_ReasonLabel" xml:space="preserve"><value>Motif :</value></data>
   <data name="Consent_Queue_Title" xml:space="preserve">

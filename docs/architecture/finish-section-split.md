@@ -1,5 +1,7 @@
 # Finish section split
 
+> **Historical proposal · checked 2026-12-12.** The configuration example and measurements below describe the proposal. [Section activation](../features/global/section-activation.md) now uses `ISection.IsActive`. Treat unresolved packages as candidates for owner review.
+
 Status: proposed implementation plan. Each work package below becomes one or more focused tasks and PRs; this is not an unattended debt-sweep queue. Implementation PR links and completion evidence belong beside the corresponding checkbox.
 
 ## Outcome

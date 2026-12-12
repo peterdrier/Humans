@@ -41,13 +41,13 @@ Ticket data syncs automatically. Attendees are auto-matched to humans by email, 
 
 Your home dashboard (`/`) shows a Ticket Status card. If at least one valid attendee record is matched to you, it confirms you have a ticket and shows the count when you have more than one. If nothing is matched, it shows a buy button: to the Humans buy page (`/Tickets/Buy`) while an event is on sale in Humans, otherwise out to the vendor's purchase page (and a "Different email?" link to your profile emails). Tickets bought in Humans are listed with their QR codes at `/Tickets/Buy/Mine`, linked from the card. If ticketing is not configured at all, you see a warning instead, and if your ticket status can't be loaded the card says so rather than claiming you have no ticket. Between events, while the event is marked off season, the card is hidden.
 
-Matching is by **attendee email**, not buyer email. The sync compares each attendee email against every **verified** email on every user, normalized so gmail/googlemail aliases collide. If you bought tickets for other people but not one for yourself, you do not count as having a ticket — buyer-only matches don't earn coverage.
+For imported tickets, matching is by **attendee email**, not buyer email. The sync compares each attendee email against every **verified** email on every user, normalized so gmail/googlemail aliases collide. If you bought tickets for other people but not one for yourself, you do not count as having a ticket — buyer-only matches don't earn coverage.
 
 ![TODO: screenshot — Dashboard Ticket Status card in the "has ticket" state]
 
 ### Get your ticket matched
 
-If you have paid but your card still says you do not have a ticket, the attendee email on the order probably is not on your profile. Go to `/Profile/Me/Emails`, add the email you used at checkout, verify it, and the next sync picks it up. The Dashboard ticket card links to where you can buy when you do not already have one matched.
+For a ticket bought in Humans, check the named holder and the payment status on your order. For a past imported ticket, check the event and the attendee email on the order. You can verify that address at `/Profile/Me/Emails`. If the order is still missing, contact the ticket team. The Dashboard ticket card links to where you can buy when you do not already have one matched.
 
 ### Buy a ticket
 
@@ -65,13 +65,15 @@ On the buy page you can add other people by the email address they have verified
 
 There is no refund on request: if you can't go, resell your ticket. On `/Tickets/Buy/Mine`, put your adult ticket up for resale. It joins the resale queue, oldest first, and the page shows your place. Child and companion tickets go with their adult ticket and are never resold alone. You can withdraw your offer at any time, except while a buyer is paying for it. While your offer is open your ticket does not admit you at the gate.
 
-The ticketing team opens resale when it decides to. From then on, buyers get queue tickets before new ones. When yours sells, you get an email, your ticket (and its child tickets) stops being valid, and the evening after the buyer's payment has held for 12 hours you are refunded what you paid, to the way you paid. If sales close and your ticket has not sold, you get an email saying so: there is no refund, and your ticket admits you again.
+When resale opens, eligible purchases draw from the queue first. Some special prices use new stock while regular sales are open. If yours sells, you get an email and your ticket and linked tickets stop admitting you. If sales close without a sale and the event goes ahead, you get an email, your ticket admits you again and there’s no refund.
+
+The evening run checks the payments once **at least 12 hours** have passed since the sale. If the checks pass, we request a refund of the ticket price to the original payment method. Donations are excluded. Payment problems can delay the request or require the ticketing team to review it. Your bank may take longer to credit the payment.
 
 You can also email a resale link to a friend from the same page. Only that person, signed in with that address, can use the link, and only for themselves. Your offer stays in the public queue meanwhile, so whoever buys first gets your ticket; your friend then gets the next ticket in the queue at the same resale price.
 
 ### Ask for a companion ticket
 
-If you hold an adult ticket, you can ask on `/Tickets/Buy/Mine` for a free companion ticket for someone already in Humans: give their email and a short note on why. You can have one request waiting at a time and can withdraw it. The ticketing team approves or declines it. If approved, the companion gets their ticket by email and you get a zero receipt; if declined, you see the team's note on your ticket.
+If the event offers companion tickets and you hold a valid adult ticket, you can ask on `/Tickets/Buy/Mine` for a free companion ticket for someone already in Humans: give their verified Humans email and a short note on why. You can have one request waiting at a time and can withdraw it. The ticketing team approves or declines it. If approved, the companion gets their ticket by email and you get a zero receipt; if declined, you see the team's note on your ticket.
 
 ## As a Board member / Admin (Tickets Admin)
 

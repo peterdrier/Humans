@@ -1,4 +1,5 @@
 using System.Text;
+using Humans.Agent.Contracts;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace Humans.Agent.Services.Preload;
@@ -72,7 +73,7 @@ internal sealed class AgentPreloadCorpusBuilder(
                 isComplete = false;
                 continue;
             }
-            var tagline = ExtractTagline(body);
+            var tagline = AgentSectionKeys.Summary(key);
             sb.Append("- **").Append(key).Append("** — ").AppendLine(tagline);
         }
         sb.AppendLine();
@@ -105,22 +106,5 @@ internal sealed class AgentPreloadCorpusBuilder(
         }
 
         return (sb.ToString(), isComplete && communityComplete);
-    }
-
-    private static string ExtractTagline(string body)
-    {
-        bool foundH1 = false;
-        foreach (var raw in body.Split('\n'))
-        {
-            var line = raw.TrimEnd('\r');
-            if (!foundH1)
-            {
-                if (line.StartsWith("# ", StringComparison.Ordinal)) foundH1 = true;
-                continue;
-            }
-            if (line.Length == 0) continue;
-            return line;
-        }
-        return "";
     }
 }

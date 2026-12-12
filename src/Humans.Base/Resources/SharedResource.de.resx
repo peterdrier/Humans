@@ -1163,7 +1163,7 @@
     <value>Unbegrenzt gespeichert gemäß DSGVO-Anforderungen</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Nach {0}-tägiger Frist anonymisiert</value>
+    <value>Die Kontolöschung beginnt frühestens {0} Tage nach deinem Antrag. Ein Ticket kann den Termin verschieben, auch wenn du es erst später bekommst.</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Deine Rechte</value>

@@ -53,6 +53,10 @@ For a first pass, try asking the agent to “Read our Gate department page, role
 
 New roles and rotas start hidden. Use `hidden=false` to publish them. Changes to live pages, roles and shifts take effect immediately. Only shift generation has a built-in preview. The tools do not appoint people, change permissions or delete records.
 
+For example, use `find_tools`, then `describe_tool` and `read` to check the selected team's current page. If the manager has lost access since discovery, the target check must refuse their `write`. Read again before proposing an edit to another team. A proposed edit shown in chat has no effect until a write succeeds.
+
+For `shift_manage`, preview a two-day schedule. The response describes what would be created without recording a write audit. If a proposed slot already exists when generating the range, the entire range is rejected. Read the rota again and adjust the dates before trying again.
+
 ## Open the address in a browser
 
 As a person who pastes the MCP address into a browser, I want to be told it is for AI apps and how to add it to Claude, Claude Code or Codex, without signing in. Only a request asking for HTML gets this page; MCP clients are unaffected.

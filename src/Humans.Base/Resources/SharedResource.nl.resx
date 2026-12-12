@@ -1163,7 +1163,7 @@
     <value>Voor onbepaalde tijd bewaard zoals vereist voor naleving van de AVG</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Geanonimiseerd na een bedenktijd van {0} dagen</value>
+    <value>Je account kan op zijn vroegst {0} dagen na je verzoek worden verwijderd. Een ticket kan die datum uitstellen, ook als je het pas later krijgt.</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Je rechten</value>

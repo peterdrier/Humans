@@ -59,24 +59,15 @@ mechanical:
       - "src/Sections/*/Docs/features/*.md"
     update: prompt
     prompt: |
-      Walk docs/features/global/, docs/sections/, docs/guide/, AND src/Sections/*/Docs/
-      recursively — a section keeps its invariants doc directly in Docs/ and its feature
-      specs in Docs/features/, and README indexes both, so a walk restricted to docs/ or
-      one that does not descend into Docs/features/ would drop exactly the in-project doc
-      whose change fired this entry.
-      docs/features/ now holds only global/, the cross-section specs.
-      Exclude SECTION-TEMPLATE.md, G5-SECTION-TEMPLATE.md, README.md,
-      GettingStarted.md, Glossary.md, and the dated design records matching
-      src/Sections/*/Docs/20*.md. Every section's doc lives at the derivable path
-      src/Sections/Humans.<Section>/Docs/<Section>.md — there is no index doc.
-
-      For each .md file, derive a one-line description from the first paragraph
-      of the file (or the H1 + first sentence if the first paragraph is too long).
-
-      Update docs/README.md to list every doc found, grouped by directory,
-      using the existing table layout (file name → relative link → description).
-      Preserve any hand-written prose at the top of docs/README.md (intro,
-      pointers to architecture/, etc.). Only regenerate the indexed tables.
+      Use bash docs/scripts/freshness-checks/docs-readme-index.sh --list for the source set.
+      Stop on errors. Include section invariants and direct feature specs, global specs,
+      section guides and guide pages. The script excludes templates and guide landing
+      pages. Keep companion references, maps, glossaries, help, health, historical
+      records and the introduction outside the generated rows.
+      Preserve existing descriptions unless the source changed. Insert missing rows
+      next to related entries using the H1 and opening paragraph. Compare old and
+      new destinations on a rename. Remove a stale row only after checking its owner.
+      Check each exact link with the same script without --list. A repeat is a no-op.
 
   - id: authorization-inventory
     # Split per-section 2026-08-18 (Peter): each section's authorization map
@@ -131,7 +122,10 @@ mechanical:
         controllers and actions
       - RoleChecks.* / ShiftRoleChecks.* invocation
       - IAuthorizationService.AuthorizeAsync call site
-      - Resource-based authorization handler (subclass of AuthorizationHandler<T, R>)
+      - Every declared AuthorizationHandler<T> or AuthorizationHandler<T, R>
+        subclass. Use the actual handler class even when a policy shares its
+        file. Give the requirement, source path and any per-target checks.
+        Discovery permission does not imply write permission on every target.
 
       Match the existing column layout: Controller | Scope | Roles | Source.
       "Scope" is "Class" for class-level [Authorize], "Action" for
@@ -218,6 +212,11 @@ mechanical:
          HumansDbContext because a previous revision of this doc said so —
          re-resolve it from the context sources.
       3. Which IMemoryCache keys the service reads/writes.
+
+      Use lib-service-classes.sh keys and a level-three heading per service.
+      A shared interface heading can cover multiple adapters. Name each one.
+      Tableless services document the delegate, local state and lack of local
+      tables. Preserve the checker exclusions, including Stub implementations.
 
       Match each per-section file's existing header and table layout. In the
       global rollup, preserve the intro/methodology block and the
@@ -319,8 +318,7 @@ mechanical:
       Touch no other section's help files.
 
   - id: assistant-prompt-lists
-    # Hand-written lists the AI assistant trusts. A user-facing section missing from
-    # AgentSectionKeys.Canonical is invisible to the assistant.
+    # Section lookup is curated. Feature lookup, embedded help and FAQ have separate inputs.
     target: src/Sections/Humans.Agent/Services/AgentPromptAssembler.cs
     triggers:
       - "src/Sections/*/Docs/*.md"
@@ -334,10 +332,11 @@ mechanical:
       every tool name and scope sentence in the prompt matches the tools that
       actually exist. (2) AgentToolNames.cs: every constant names a live tool and no
       live tool is missing. (3) src/Sections/Humans.Agent/Contracts/AgentSectionKeys.cs
-      `Canonical`: every section with a src/Sections/Humans.<X>/Docs/<X>.md that
-      members or admins can reach has a key, and no key names a removed section.
-      Fix the lists in place. A section you can't classify as user-facing goes under
-      Needs Peter.
+      owns the curated audience and summaries. Verify every canonical key and alias
+      against its owner and render the actual preload. Keep operator-only exclusions.
+      Report possible additions with user need, triage evidence and owner for review.
+      Do not add a key, broaden an alias or change tool scope during refresh. Check
+      the independent feature lookup before concluding that a topic is unreachable.
 
   - id: section-help-content
     target: src/Humans.Base/Models/SectionHelpContent.cs
@@ -345,13 +344,17 @@ mechanical:
       - "src/Sections/*/Views/**/*.cshtml"
       - "src/Sections/*/Controllers/**/*.cs"
       - "src/Sections/*/Docs/*.md"
+      - "src/Sections/*/Services/**/*.cs"
+      - "src/Sections/*/Domain/*Settings*.cs"
+      - "src/Humans.Base/Gdpr/DeletionGracePeriod.cs"
+      - "src/Humans.Web/Controllers/**/*.cs"
     update: prompt
     prompt: |
-      SectionHelpContent.cs holds the assistant's FAQ facts per section. For each
-      section whose pages, controllers or invariants doc changed in the diff window,
-      check its entries against the current behavior and its Docs/<Section>.md.
-      Fix wrong or removed facts in place; drop a dated claim that is now past.
-      Never add a fact the code does not show.
+      SectionHelpContent.cs is the shared FAQ. Review affected answers against
+      service rules, settings, routes and the relevant event. Check the user’s
+      next action and any denial or delay. Keep event-specific facts dated.
+      Review embedded section help independently through section-help-guides.
+      Community FAQ material is a separate source.
 
   - id: mcp-tool-descriptions
     # [Description(...)] text on MCP tools is what an LLM client reads to choose and
@@ -416,6 +419,9 @@ ignore:
   - docs/guide/README.md
   - docs/guide/GettingStarted.md
   - docs/guide/Glossary.md
+  # Section vocabulary is reviewed with CONTEXT.md under REVIEW.md when terms
+  # change. Glossaries stay free of inline freshness markers and out of the index.
+  - src/Sections/*/Docs/CONTEXT.md
   # In-project docs: sweep the living invariants/feature docs, not the dated
   # design records (historical, same genre as docs/superpowers/specs/).
   - src/Sections/*/Docs/20*.md

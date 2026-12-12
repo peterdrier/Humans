@@ -1163,7 +1163,7 @@
     <value>Conservati indefinitamente come richiesto dal GDPR</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Anonimizzati dopo un periodo di grazia di {0} giorni</value>
+    <value>L’eliminazione dell’account può iniziare dopo almeno {0} giorni dalla richiesta. Un biglietto può posticipare la data, anche se lo ricevi in seguito.</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>I tuoi diritti</value>

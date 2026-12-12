@@ -26,7 +26,7 @@ public class SectionHelpTests
         var entry = Entry("ConsentReview");
 
         entry.Guide.Should().StartWith("## Consent Review");
-        entry.Guide.Should().EndWith("- The review queue badge in the nav updates in real-time", "the file's trailing newline is framing, not content");
+        entry.Guide.Should().EndWith("Clearing a review does not grant team membership or Google access.", "the file's trailing newline is framing, not content");
         entry.Glossary.Should().StartWith("## Consent Review Glossary");
         entry.Glossary.Should().Contain("| **Human** | A member of Nobodies Collective. We say \"humans\", not \"members\" or \"volunteers\". |");
     }

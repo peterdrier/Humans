@@ -19,10 +19,13 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Feature 30: Sign-in Link Authentication](../src/Sections/Humans.Auth/Docs/features/sign-in-link-auth.md) | Email-based login, signup and imported-account claim |
 | [Backdoor Finance Read API](../src/Sections/Humans.Backdoor/Docs/features/finance-read-api.md) | Read-only, key-authed `GET` routes over expense reports, creditor accounts and ledgers, the category map, SEPA transfers and purchase-doc sync state, for reconciling Holded against Humans |
 | [Backdoor MCP Server](../src/Sections/Humans.Backdoor/Docs/features/mcp.md) | MCP endpoint at `/mcp` letting agents connect by API key or "Sign in with Humans" and call named tools, never with more than the person has in the app |
+| [Department planning through MCP](../src/Sections/Humans.Teams/Docs/features/department-planning-mcp.md) | Read visible departments and edit a specific team within the caller’s permissions |
+| [Role planning through MCP](../src/Sections/Humans.Roles/Docs/features/mcp-planning.md) | Inspect roles and manage planning details for authorized owners |
 | [Budget](../src/Sections/Humans.Budget/Docs/features/Budget-feature.md) | Seasonal budget planning, tracking, and transparency replacing the spreadsheet as the financial source of truth |
 | [Community Calendar](../src/Sections/Humans.Calendar/Docs/features/community-calendar.md) | Centralized calendar of team-organized events with month/agenda views and recurrence support |
 | [Feature 22: Campaigns](../src/Sections/Humans.Campaigns/Docs/features/Campaigns-feature.md) | Bulk individualized code distribution (e.g., presale ticket codes) sent in team-filtered email waves |
 | [Camps](../src/Sections/Humans.Camps/Docs/features/Camps-feature.md) | Annual camping area ("barrio") registration, admin approval, public listing, and seasonal opt-ins |
+| [Camping plans and Free Camping](../src/Sections/Humans.Camps/Docs/features/free-camping.md) | Declare an event camping plan, control who can see it, confirm named camp plans and find other free campers |
 | [Cantina Weekly Roster](../src/Sections/Humans.Cantina/Docs/features/daily-roster.md) | Printable per-week roster (and CSV) of who is on site, with dietary preferences, allergies, and intolerances for cantina meal planning |
 | [City Planning](../src/Sections/Humans.CityPlanning/Docs/features/city-planning.md) | Real-time collaborative aerial-map polygon tool for camp leads to stake out their barrio before the event |
 | [Client Stats (Debug)](../src/Sections/Humans.Debug/Docs/features/client-stats.md) | `/Debug/ClientStats` screen showing, since process start, the OS / browser / device-type mix of visitors, their screen-resolution distribution, and HTTP response status-code tallies — all in-memory, no DB |
@@ -96,7 +99,6 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Event Participation Tracking](../src/Sections/Humans.Tickets/Docs/features/event-participation.md) | Yearly event participation status per human, including self-service opt-out and ticket-driven auto-tracking |
 | [Ticket Vendor Integration](../src/Sections/Humans.Tickets/Docs/features/ticket-vendor-integration.md) | Dedicated Tickets section with TicketTailor sync, sales dashboard, revenue metrics, and attendee tracking |
 | [Ticket Checkout (2027)](../src/Sections/Humans.Tickets/Docs/features/checkout.md) | Humans owns the order, price and named ticket behind the `ITicketingPlatform` port; pretix, Hi.Events or Box Office only take the payment and refund it |
-| [Ticket Checkout Design Record](../src/Sections/Humans.Tickets/Docs/features/checkout-design.md) | Dated record of the 2027 checkout design decisions and why: account-first purchase, no discount codes, the platforms run side by side |
 | [Ticket Delivery (2027)](../src/Sections/Humans.Tickets/Docs/features/ticket-delivery.md) | Every named person gets their own barcoded ticket by email and can open it in Humans at any time |
 | [Young Adult Price](../src/Sections/Humans.YoungAdult/Docs/features/young-adult-price.md) | Age check through Didit that unlocks the young-adult ticket price via a grant; nothing about the ID is kept |
 | [User Search Overhaul](../src/Sections/Humans.Users/Docs/features/user-search-overhaul.md) | Rework of human-name matching so search hits resolved burner names and legal names with accent folding and token splitting, while excluding board/private profiles |
@@ -138,9 +140,12 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Holded](../src/Sections/Humans.Holded/Docs/Holded.md) | The ledger mirror: a local, re-derivable copy of Holded's daybook and chart of accounts, plus the sync that maintains it and the `/Holded` admin screen |
 | [Issues](../src/Sections/Humans.Issues/Docs/Issues.md) | In-app issue tracker (bugs, features, questions) with screenshots, role-routed triage, and a reporter↔handler conversation thread |
 | [Consent](../src/Sections/Humans.Consent/Docs/Consent.md) | GitHub-synced legal documents, per-version append-only consent records, and the Consent Admin audit/review queue |
+| [Cron](../src/Sections/Humans.Cron/Docs/Cron.md) | Schedules recurring jobs and runs on-demand jobs contributed by sections |
 | [Didit](../src/Sections/Humans.Didit/Docs/Didit.md) | Vendor connector to Didit's hosted ID check (document and selfie): starts a session and reads its decision; a fake stands in on test hosts; stores nothing |
+| [LLMs](../src/Sections/Humans.LLMs/Docs/LLMs.md) | Shared language model client, call log and credit tracking |
 | [Low Income](../src/Sections/Humans.LowIncome/Docs/LowIncome.md) | Stub for the future Low Income process: one Admin-only page that gives or removes a person's Low Income grant, which lives in Grants |
 | [MailerLite](../src/Sections/Humans.MailerLite/Docs/MailerLite.md) | Humans ↔ MailerLite synchronisation: inbound import and outbound audience management |
+| [Mailing List](../src/Sections/Humans.MailingList/Docs/MailingList.md) | Mailing audiences independent of the provider adapter |
 | [Monitor](../src/Sections/Humans.Monitor/Docs/Monitor.md) | Operator-facing monitoring of the Google Workspace estate: detect unrequested permission changes, and show the Google-sync audit trail for one resource or one human |
 | [Notifications](../src/Sections/Humans.Notifications/Docs/Notifications.md) | In-app notification fan-out (stored events plus per-user inbox) and live meter counts (computed) |
 | [Onboarding](../src/Sections/Humans.Onboarding/Docs/Onboarding.md) | Pure orchestrator over Profiles, Consent, Teams, and Governance — owns no tables |
@@ -149,6 +154,7 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Tasks](../src/Sections/Humans.Tasks/Docs/Tasks.md) | Pieces of work with an end, hanging on a team: slots, people, dependencies, an optional event |
 | [Pleo](../src/Sections/Humans.Pleo/Docs/Pleo.md) | Read-only mirror of the Pleo card wallet (entries, chart, cardholders, balance), the category → Holded account mapping, and the `/Pleo` admin pages with the wallet reconciliation |
 | [Pretix](../src/Sections/Humans.Pretix/Docs/Pretix.md) | The pretix ticketing platform behind Tickets' `ITicketingPlatform` port: Humans sets the price, pretix takes the payment |
+| [Problems](../src/Sections/Humans.Problems/Docs/Problems.md) | Live exceptions for investigation from the Admin dashboard |
 | [Rideshare](../src/Sections/Humans.Rideshare/Docs/Rideshare.md) | Members-only map board for organizing rides to and from the burn — offers, requests, and a lightweight interest lifecycle, no booking or payment |
 | [Scanner](../src/Sections/Humans.Scanner/Docs/Scanner.md) | In-browser camera tools for barcode decode (`/Scanner/Barcode`) and read-only ticket lookup (`/Scanner/Tickets`); no owned tables |
 | [Search](../src/Sections/Humans.Search/Docs/Search.md) | Orchestrator behind the global `/Search` page — fans out to five sections' read surfaces, scores each independently, owns no tables |
@@ -190,7 +196,7 @@ The end-user guide for the Humans app, organized by role within each section.
 | [Shifts](guide/Shifts.md) | Browse and sign up for event shifts across Set-up, Event, and Strike; coordinators manage team-owned rotas |
 | [Store](guide/Store.md) | Camp leads order barrio services; StoreAdmin manages the catalog and orders |
 | [Teams](guide/Teams.md) | Departments and sub-teams, system teams, and hidden teams |
-| [Tickets](guide/Tickets.md) | Mirror of external vendor ticket data with auto-matching to humans by email |
+| [Tickets](guide/Tickets.md) | Imported tickets, named purchases, companion requests and resale |
 
 ### Common questions
 
@@ -226,6 +232,7 @@ Design specs and implementation plans preserved for historical context. These do
 
 | Directory | Contents |
 |-----------|----------|
+| [Ticket checkout design](../src/Sections/Humans.Tickets/Docs/2026-11-20-checkout-design.md) | November 2026 rationale. See [checkout](../src/Sections/Humans.Tickets/Docs/features/checkout.md) for current behaviour. |
 | [plans/](plans/) | The cross-section FK-cut inventory |
 | [superpowers/specs/](superpowers/specs/) | Feature design specifications |
 

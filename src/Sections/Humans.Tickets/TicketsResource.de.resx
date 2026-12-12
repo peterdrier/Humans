@@ -293,10 +293,10 @@
     <value>Einladung zurückgezogen. Dein Ticket behält seinen Platz in der Schlange.</value>
   </data>
   <data name="Tickets_Resale_InQueue" xml:space="preserve">
-    <value>In der Weiterverkaufsschlange auf Platz {0}. Wenn es verkauft ist, bekommst du {1} erstattet.</value>
+    <value>Platz {0} in der Warteschlange für den Weiterverkauf. Mögliche Erstattung nach dem Verkauf von {1}. Eine Erstattung hängt von der Zahlungsprüfung ab.</value>
   </data>
   <data name="Tickets_Resale_QueueNote" xml:space="preserve">
-    <value>Dein Ticket bleibt gültig, bis es verkauft ist. Wird es bis zum Event nicht verkauft, gibt es keine Erstattung, und du kannst es zurücknehmen und kommen.</value>
+    <value>Solange dein Ticket zum Verkauf steht, kommst du damit nicht rein. Bleibt es bis zum Verkaufsschluss unverkauft, gilt es wieder und es gibt keine Erstattung.</value>
   </data>
   <data name="Tickets_Resale_Withdraw" xml:space="preserve">
     <value>Zurücknehmen</value>
@@ -314,13 +314,13 @@
     <value>Käufer einladen</value>
   </data>
   <data name="Tickets_Resale_InviteHelp" xml:space="preserve">
-    <value>Kennst du jemanden, der dein Ticket möchte? Lade die Person ein, oder mehrere: Alle bekommen einen Link, um es vor der Warteschlange zu kaufen, zum aktuellen Preis und auf den eigenen Namen. Wer zuerst kauft, bekommt es; alle Späteren bekommen das nächste Ticket aus dem Weiterverkauf angeboten. Du bekommst erstattet, was du bezahlt hast. Zwischen euch fließt kein Geld. Bis jemand kauft, bleibt dein Ticket in der Warteschlange und kann vorher an jemand anderen gehen.</value>
+    <value>Kennst du jemanden, der dein Ticket möchte? Lade die Person ein, oder mehrere: Alle bekommen einen Link, um es vor der Warteschlange zu kaufen, zum aktuellen Preis und auf den eigenen Namen. Wer zuerst kauft, bekommt es; alle Späteren bekommen das nächste Ticket aus dem Weiterverkauf angeboten. Eine Erstattung hängt von der Zahlungsprüfung ab. Zwischen euch fließt kein Geld. Bis jemand kauft, bleibt dein Ticket in der Warteschlange und kann vorher an jemand anderen gehen.</value>
   </data>
   <data name="Tickets_Resale_OfferHelp" xml:space="preserve">
-    <value>Du kannst nicht kommen? Gib dein Ticket in den Weiterverkauf. Wenn es jemand kauft, bekommst du den Ticketpreis zurück (keine Spenden).</value>
+    <value>Du kannst nicht kommen? Biete dein Ticket zum Weiterverkauf an. Nach dem Verkauf kommt nur der Ticketpreis für eine Erstattung infrage. Spenden sind ausgeschlossen. Eine Erstattung hängt von der Zahlungsprüfung ab.</value>
   </data>
   <data name="Tickets_Resale_OfferWithChildren" xml:space="preserve">
-    <value>Die zugehörigen Kindertickets gehen mit und werden ebenfalls erstattet.</value>
+    <value>Zugehörige Kindertickets werden mitverkauft und bei einer möglichen Erstattung berücksichtigt.</value>
   </data>
   <data name="Tickets_Resale_Offer" xml:space="preserve">
     <value>Mein Ticket in den Weiterverkauf geben</value>
@@ -410,7 +410,7 @@
     <value>Tickets können nicht weitergegeben, verschenkt oder an andere verkauft werden. Ein Ticket, das von einer anderen Person oder auf einer Wiederverkaufsseite gekauft wurde, ist nicht gültig.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Resale" xml:space="preserve">
-    <value>Wenn du nicht kommen kannst, gib dein Ticket über Humans in den Weiterverkauf. Sobald jemand anderes es kauft, wird der Ticketpreis an die Person erstattet, die es bezahlt hat; Spenden werden nicht erstattet.</value>
+    <value>Wenn du nicht kommen kannst, biete dein Ticket in Humans zum Weiterverkauf an. Nach Verkauf und erfolgreicher Zahlungsprüfung beantragen wir die Erstattung des Ticketpreises auf das ursprüngliche Zahlungsmittel. Spenden sind ausgeschlossen.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Private" xml:space="preserve">
     <value>Die Veranstaltung ist eine private Veranstaltung des Vereins Nobodies Collective. Mit der Nutzung dieses Tickets akzeptierst du die Ticketbedingungen.</value>
@@ -587,7 +587,7 @@
     <value>Hallo {0}, jemand anderes hat dein Ticket für {1} im Weiterverkauf gekauft. Es gewährt dir keinen Einlass mehr.</value>
   </data>
   <data name="Tickets_Email_ResaleSold_Refund" xml:space="preserve">
-    <value>Wir erstatten dir {0} in unserem abendlichen Erstattungslauf, sobald die Zahlung der neuen Käuferin oder des neuen Käufers sicher ist. Deine Bank braucht danach meist ein paar Werktage.</value>
+    <value>Frühestens 12 Stunden nach dem Verkauf prüfen wir abends die Zahlungen. Ist alles in Ordnung, beantragen wir die Erstattung von {0} auf das ursprüngliche Zahlungsmittel. Zahlungsprobleme können die Erstattung verzögern oder eine Prüfung durch das Ticketteam erfordern. Die Bank kann noch einige Tage brauchen.</value>
   </data>
   <data name="Tickets_Email_ResaleUnsold_Subject" xml:space="preserve">
     <value>Dein Ticket für {0} wurde im Weiterverkauf nicht verkauft</value>

@@ -53,11 +53,11 @@
   <data name="Gdpr_AccountStatus_ReferenceId" xml:space="preserve"><value>Referentie-ID:</value></data>
   <data name="Gdpr_AccountDeletion_Title" xml:space="preserve"><value>Accountverwijdering in afwachting</value></data>
   <data name="Gdpr_AccountDeletion_Heading" xml:space="preserve"><value>Je account staat gepland voor verwijdering</value></data>
-  <data name="Gdpr_AccountDeletion_ScheduledFor" xml:space="preserve"><value>Het wordt op {0} definitief verwijderd, tenzij je annuleert.</value></data>
-  <data name="Gdpr_AccountDeletion_Unscheduled" xml:space="preserve"><value>Het wordt definitief verwijderd, tenzij je annuleert.</value></data>
+  <data name="Gdpr_AccountDeletion_ScheduledFor" xml:space="preserve"><value>De verwijdering staat gepland voor {0}. Als je van gedachten verandert, annuleer dan vóór die datum. Een ticket kan die datum uitstellen, ook als je het pas later krijgt. Als je annuleert, krijg je je rollen en je plek in je teams niet automatisch terug.</value></data>
+  <data name="Gdpr_AccountDeletion_Unscheduled" xml:space="preserve"><value>Annuleer nu als je je account wilt behouden. Als je annuleert, krijg je je rollen en je plek in je teams niet automatisch terug.</value></data>
   <data name="Gdpr_AccountDeletion_CancelButton" xml:space="preserve"><value>Verwijderingsverzoek annuleren</value></data>
   <data name="Gdpr_Deletion_Requested" xml:space="preserve">
-    <value>Accountverwijdering aangevraagd. Je account wordt op {0} verwijderd, tenzij je annuleert.</value>
+    <value>De verwijdering staat gepland voor {0}. Als je van gedachten verandert, annuleer dan vóór die datum. Een ticket kan die datum uitstellen, ook als je het pas later krijgt.</value>
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Gdpr_Deletion_AlreadyPending" xml:space="preserve">
@@ -67,9 +67,9 @@
     <value>Er is geen verwijderingsverzoek in afwachting.</value>
   </data>
   <data name="Gdpr_Deletion_Cancelled" xml:space="preserve">
-    <value>Accountverwijdering is geannuleerd.</value>
+    <value>Accountverwijdering geannuleerd. Als je annuleert, krijg je je rollen en je plek in je teams niet automatisch terug.</value>
   </data>
   <data name="Gdpr_Deletion_RequestFailed" xml:space="preserve"><value>Verwerken van het verwijderingsverzoek mislukt. Probeer het opnieuw.</value></data>
-  <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>Verwijderingsverzoek vastgelegd. Omdat je tickets hebt voor een aankomend evenement, wordt je account na {0} verwijderd.</value><comment>{0} = deletion date</comment></data>
+  <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>De verwijdering staat gepland voor {0}. Als je van gedachten verandert, annuleer dan vóór die datum. Bij deze datum is rekening gehouden met je ticket.</value><comment>{0} = deletion date</comment></data>
   <data name="Gdpr_Guest_CancelDeletionFailed" xml:space="preserve"><value>Annuleren van het verwijderingsverzoek mislukt. Probeer het opnieuw.</value></data>
 </root>

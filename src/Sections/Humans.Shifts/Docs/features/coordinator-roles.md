@@ -26,6 +26,8 @@ A Consent Admin opens pending or flagged consent reviews, inspects the review de
 ### US-17.3: Shifts Admin Assists Onboarding
 A Shifts Admin helps humans find and manage volunteer work as a facilitation contact. Holding this role alone grants neither consent-review actions nor access to the Onboarding issue queue.
 
+A signed-in Shifts Admin with no additional role is denied at `/Consent/ReviewQueue`. Compare a Consent Admin who sees pending or flagged reviews, or the queue's explicit empty state. A page heading alone does not demonstrate access. Open the corresponding review detail to check an action. A team coordinator is a separate actor, and the Onboarding issue queue is a different destination.
+
 ## Functional Contracts
 
 - [Auth — role catalog and assignment](../../../Humans.Auth/Docs/Auth.md#roles-the-catalog) owns role declarations, temporal assignments, management authorization and audit behavior.

@@ -9,11 +9,8 @@ namespace Humans.Base.Models;
 public static class SectionHelpContent
 {
     /// <summary>
-    /// Frequently-asked questions distilled from real production agent conversations
-    /// (audit 2026-05-23). Preloaded every turn via the Agent section’s internal preload augmentor
-    /// so the agent answers these directly instead of routing to support. Routes, button
-    /// labels, and procedures were verified against the live controllers and views; the
-    /// ticket-policy answers were confirmed with the organisers.
+    /// Curated answers, distinct from the community FAQ. Check event-specific answers
+    /// against the sale in question and general advice against the owning section.
     /// </summary>
     public const string Faq = """
         ## Tickets
@@ -24,9 +21,13 @@ public static class SectionHelpContent
         their own name. Otherwise email tickets@nobodies.team.
 
         **Q: I bought a ticket under a different email address.**
-        Add that email at /Profile/Me/Emails. The order relinks to your account automatically on the
-        next sync (within ~15 minutes). If it was your login email and you cannot re-add it, that needs
-        an admin.
+        Check the event and where you bought it. For imported tickets, verify the attendee email at
+        /Profile/Me/Emails and contact the ticket team if the order is missing. For a Humans purchase, check the named
+        holder at /Tickets/Buy/Mine. Buying for someone else does not give you their ticket.
+
+        **Q: My ticket sold in resale. When will I get my money?**
+        The evening run can request a refund to the original payment method once at least 12 hours
+        have passed and payment checks succeed. A payment issue can delay it or require team review.
 
         **Q: I'm working shifts — when do I get my early-entry ticket?**
         Early entry is automatic for people working shifts — generally from the day before your first
@@ -37,10 +38,13 @@ public static class SectionHelpContent
         access and cantina food. You still need your own event ticket.
 
         **Q: How do I get a low-income / discount ticket?**
-        The low-income ticket process ran in March 2026 and has since closed.
+        The March 2026 low-income application period closed. For another event, check the current
+        sale and available prices at /Tickets/Buy.
 
-        **Q: I have an acompañante / reduced-mobility companion ticket.**
-        Email tickets@nobodies.team — they handle companion and accessibility ticket requests.
+        **Q: Can I request an acompañante / companion ticket?**
+        If the event offers this option, open your valid adult ticket at /Tickets/Buy/Mine. Enter your
+        companion’s verified Humans email and a short explanation. The ticketing team reviews it.
+        For other accessibility needs, email tickets@nobodies.team.
 
         ## Shifts
 
@@ -54,8 +58,8 @@ public static class SectionHelpContent
         can also "voluntell" (directly assign) you.
 
         **Q: How do I cancel / decline / withdraw from a shift? (I signed up by mistake)**
-        Go to /Shifts/Mine. Each shift has a Bail / Withdraw button — it asks for confirmation, then
-        removes you. For a multi-day block, Bail drops all days at once.
+        Open /Shifts/Mine and confirm Bail or Withdraw. A multi-day block goes together.
+        Once early entry closes, ask a shift administrator about changing an early-entry shift.
 
         **Q: My shifts aren't showing up.**
         Check /Shifts/Mine directly. If a confirmed shift is genuinely missing there, report it via
@@ -68,12 +72,9 @@ public static class SectionHelpContent
         ## Profile
 
         **Q: What's missing to complete my profile?**
-        Two separate things. To be an active member, all you need is your name and to have signed the
-        required consent documents — check /Legal; access does not depend on a "100% profile". The
-        completion bar on your Home dashboard tracks profile enrichment: profile picture (the biggest
-        single chunk), bio, pronouns, city/country, date of birth, what you'd like to contribute,
-        emergency contact, languages, your burner history (or ticking "no prior burn experience"), and
-        shift-type preferences. Fill any of these at /Profile/Me.
+        Complete your profile’s burner name and legal first and last names to open the main app.
+        Check /Consent for required signatures. Eligible humans join the Volunteers team on sync.
+        The profile completion bar tracks optional details like your picture, bio and birthday.
 
         **Q: How do I change my email / add a new one?**
         Go to /Profile/Me/Emails, add the new address (you will get a verification link sent to it),
@@ -81,11 +82,9 @@ public static class SectionHelpContent
         separate from the addresses listed here.
 
         **Q: How do I read messages sent to me / where is my inbox?**
-        There is no in-app inbox. When someone uses the "Send <name> a message" button on your
-        profile, the message is relayed to your registered email address — check the inbox for the
-        address listed at /Profile/Me/Emails. Whether you can reply is the sender's choice: they
-        tick "include my contact info" when writing, and only then does the email carry their
-        address as the reply-to. Without it the message arrives with no way to write back.
+        Profile messages go to your email. Check /Profile/Me/Emails for the address. You can
+        reply by email only when the sender includes contact info. In-app notifications are
+        separate and appear at /Notifications.
 
         **Q: Why does the "Send <name> a message" button appear on some profiles but not others?**
         It shows only when all three are true: it is not your own profile; the person has no email
@@ -107,7 +106,15 @@ public static class SectionHelpContent
         ## Account & privacy
 
         **Q: How do I delete my account / download my data?**
-        Go to /Consent/MyData — export your data or delete your account there.
+        At /Consent/MyData download your account data (some fields are masked) or request deletion.
+        Your roles and team memberships end immediately and cancelling won’t restore them automatically.
+        Erasure can start after 21 days. A ticket, even one you get later, can delay it.
+        Cancel before the scheduled date on My Data or the pending deletion page.
+
+        ## Travel
+
+        **Q: Where can I offer a lift or ask for a ride?**
+        If Rideshare is enabled and you have app access, use /Rideshare to offer a trip or request a seat.
 
         ## About the assistant / out of scope
 
@@ -116,7 +123,7 @@ public static class SectionHelpContent
         (shifts, teams, camps, profiles, governance, tickets) and can look up your own teams, roles, and
         history. I can't act for you (sign you up, edit your profile) or see other people's data.
 
-        **Q: Car sharing / forum / external community / other comms channels?**
+        **Q: Forum / external community / other comms channels?**
         That's outside the Humans app. The main site is https://nobodies.team/ — links for the community
         channels (Discord, Telegram, WhatsApp) are in the footer there.
         """;

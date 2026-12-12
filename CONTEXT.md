@@ -13,7 +13,7 @@ One section's domain — its tables plus the logic over them. A service's reach 
 How many lanes a service touches. Lower is better; more is worse. A **Section** is width-1; a **Crosscut** is full-width but logic-free; an **Orchestrator** is width-few.
 
 **Section**:
-A vertical slice that owns its domain model and database tables and is the sole gateway to them. Touches exactly one lane — its own.
+An independently workable part of Humans. Where it owns data, its contracts are the gateway to that data. Some sections, such as [YoungAdult](src/Sections/Humans.YoungAdult/Docs/YoungAdult.md), own no tables.
 _Avoid_: vertical, vertical slice, module
 
 **Foundational** (descriptor, not a role):
@@ -235,7 +235,7 @@ Anyone who holds `Tasks.Manage` for the task's team. Not Teams' sub-team manager
   - **Crosscut** ← "horizontal" (hard-rules), "cross-cutting service" (design-rules), "leaf" (memory atoms).
   - **Section** ← "vertical" / "vertical slice" (hard-rules), "section" (design-rules / atoms).
   - **Orchestrator** ← "director" (memory atoms).
-- **EventParticipation** reads as an Events concept but its EF config lives in `Configurations/Shifts/` → the `event_participations` table is owned by the **Shifts** Lane. Name is a smell; ownership follows the config. (Surfaced 2026-05-25 grill — confirm the true owner with Peter.)
+- **EventParticipation** belongs to [Tickets](src/Sections/Humans.Tickets/Docs/Tickets.md). See that section for the owning table and participation lifecycle.
 - Headwords above are the grill's opinionated picks; final naming is Peter's (hand-edit).
 - **Orphan** is *not* a role. It named the instinct "this could stand alone instead of being bolted onto User" (the merge-id mistake). Resolved: cross-lane needs go to an **Orchestrator** (e.g. an Audit orchestrator that gathers merged ids and calls Audit *with* the list), keeping the Crosscut pure. Don't re-introduce "orphan" as a role.
 

@@ -284,10 +284,10 @@
     <value>Invitation cancelled. Your ticket keeps its place in the queue.</value>
   </data>
   <data name="Tickets_Resale_InQueue" xml:space="preserve">
-    <value>In the resale queue at position {0}. When it sells you are refunded {1}.</value>
+    <value>Resale queue position {0}. Potential refund of {1} after a sale. Refunds depend on payment checks.</value>
   </data>
   <data name="Tickets_Resale_QueueNote" xml:space="preserve">
-    <value>Your ticket stays valid until it sells. If it has not sold by the event, there is no refund, and you can still take it back and come.</value>
+    <value>You cannot enter while your ticket is on offer. If sales close without a sale, you can use it again and there is no refund.</value>
   </data>
   <data name="Tickets_Resale_Withdraw" xml:space="preserve">
     <value>Take it back</value>
@@ -305,13 +305,13 @@
     <value>Invite a buyer</value>
   </data>
   <data name="Tickets_Resale_InviteHelp" xml:space="preserve">
-    <value>Know someone who wants your ticket? Invite them, or several people: each gets a link to buy it ahead of the queue, at the current price and in their own name. The first to buy gets it, and anyone later is offered the next ticket in resale. You are refunded what you paid. No money changes hands between you. Until someone buys it, your ticket stays in the queue and may sell to someone else first.</value>
+    <value>Know someone who wants your ticket? Invite them, or several people: each gets a link to buy it ahead of the queue, at the current price and in their own name. The first to buy gets it, and anyone later is offered the next ticket in resale. Refunds depend on payment checks. No money changes hands between you. Until someone buys it, your ticket stays in the queue and may sell to someone else first.</value>
   </data>
   <data name="Tickets_Resale_OfferHelp" xml:space="preserve">
-    <value>Can't come? Put your ticket up for resale. When someone buys it you are refunded what you paid for the ticket (not donations).</value>
+    <value>Can’t come? Offer your ticket for resale. Only the ticket price is eligible for a refund after a sale. Donations are excluded. Refunds depend on payment checks.</value>
   </data>
   <data name="Tickets_Resale_OfferWithChildren" xml:space="preserve">
-    <value>The child tickets on it go with it and are refunded too.</value>
+    <value>Linked child tickets go with it and count towards the possible refund.</value>
   </data>
   <data name="Tickets_Resale_Offer" xml:space="preserve">
     <value>Put my ticket up for resale</value>
@@ -401,7 +401,7 @@
     <value>Tickets cannot be passed on, given or sold to anyone else. A ticket bought from another person or on a resale site is not valid.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Resale" xml:space="preserve">
-    <value>If you cannot come, put your ticket up for resale in Humans. When someone else buys it, the ticket price is refunded to the buyer who paid for it; donations are not refunded.</value>
+    <value>If you cannot come, offer your ticket for resale in Humans. After a sale and successful payment checks, we request a refund of the ticket price to the original payment method. Donations are excluded.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Private" xml:space="preserve">
     <value>The event is a private event of the association Nobodies Collective. By using this ticket you accept the ticket terms.</value>
@@ -578,7 +578,7 @@
     <value>Hi {0}, someone else has bought your ticket for {1} in resale, so it no longer admits you.</value>
   </data>
   <data name="Tickets_Email_ResaleSold_Refund" xml:space="preserve">
-    <value>We refund you {0} in our evening refund batch, once the new buyer's payment has settled. Your bank then usually takes a few working days.</value>
+    <value>Once at least 12 hours have passed since the sale, we check the payments during our evening run. If the checks pass, we request a refund of {0} to the original payment method. Payment issues can delay this or require review by the ticketing team. Your bank may take a few more days.</value>
   </data>
   <data name="Tickets_Email_ResaleUnsold_Subject" xml:space="preserve">
     <value>Your ticket for {0} did not sell in resale</value>

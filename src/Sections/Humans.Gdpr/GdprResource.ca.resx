@@ -53,11 +53,11 @@
   <data name="Gdpr_AccountStatus_ReferenceId" xml:space="preserve"><value>ID de referència:</value></data>
   <data name="Gdpr_AccountDeletion_Title" xml:space="preserve"><value>Eliminació de compte pendent</value></data>
   <data name="Gdpr_AccountDeletion_Heading" xml:space="preserve"><value>El teu compte està programat per a l'eliminació</value></data>
-  <data name="Gdpr_AccountDeletion_ScheduledFor" xml:space="preserve"><value>S'eliminarà permanentment el {0} tret que el cancel·lis.</value></data>
-  <data name="Gdpr_AccountDeletion_Unscheduled" xml:space="preserve"><value>S'eliminarà permanentment tret que el cancel·lis.</value></data>
+  <data name="Gdpr_AccountDeletion_ScheduledFor" xml:space="preserve"><value>L’eliminació està prevista per al {0}. Si canvies d’opinió, cancel·la abans d’aquesta data. Una entrada pot endarrerir la data, encara que la rebis més tard. Cancel·lar la sol·licitud no et torna automàticament els rols ni et reincorpora als equips.</value></data>
+  <data name="Gdpr_AccountDeletion_Unscheduled" xml:space="preserve"><value>Cancel·la ara si vols conservar el compte. Cancel·lar la sol·licitud no et torna automàticament els rols ni et reincorpora als equips.</value></data>
   <data name="Gdpr_AccountDeletion_CancelButton" xml:space="preserve"><value>Cancel·la la sol·licitud d'eliminació</value></data>
   <data name="Gdpr_Deletion_Requested" xml:space="preserve">
-    <value>S'ha sol·licitat l'eliminació del compte. El teu compte serà eliminat el {0} tret que cancel·lis la sol·licitud.</value>
+    <value>L’eliminació està prevista per al {0}. Si canvies d’opinió, cancel·la abans d’aquesta data. Una entrada pot endarrerir la data, encara que la rebis més tard.</value>
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Gdpr_Deletion_AlreadyPending" xml:space="preserve">
@@ -67,9 +67,9 @@
     <value>No hi ha cap sol·licitud d'eliminació pendent.</value>
   </data>
   <data name="Gdpr_Deletion_Cancelled" xml:space="preserve">
-    <value>L'eliminació del compte s'ha cancel·lat.</value>
+    <value>Eliminació del compte cancel·lada. Cancel·lar la sol·licitud no et torna automàticament els rols ni et reincorpora als equips.</value>
   </data>
   <data name="Gdpr_Deletion_RequestFailed" xml:space="preserve"><value>No s'ha pogut processar la sol·licitud d'eliminació. Torna-ho a provar.</value></data>
-  <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>Sol·licitud d'eliminació registrada. Com que tens entrades per a un esdeveniment proper, el teu compte s'eliminarà després del {0}.</value><comment>{0} = deletion date</comment></data>
+  <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>L’eliminació està prevista per al {0}. Si canvies d’opinió, cancel·la abans d’aquesta data. Aquesta data té en compte la teva entrada.</value><comment>{0} = deletion date</comment></data>
   <data name="Gdpr_Guest_CancelDeletionFailed" xml:space="preserve"><value>No s'ha pogut cancel·lar la sol·licitud d'eliminació. Torna-ho a provar.</value></data>
 </root>
