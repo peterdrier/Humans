@@ -104,7 +104,11 @@ public class ContactScrubberTests
         UserInfo.Create(
             new User
             {
-                Id = Guid.NewGuid(), State = state, BurnerName = "Sparkle", FirstName = "Ana", LastName = "Real",
+                Id = Guid.NewGuid(),
+                State = state,
+                BurnerName = "Sparkle",
+                FirstName = "Ana",
+                LastName = "Real",
                 MarkedFakeAt = fake ? Instant.FromUtc(2026, 12, 1, 0, 0) : null,
             },
             [], [], profile);
