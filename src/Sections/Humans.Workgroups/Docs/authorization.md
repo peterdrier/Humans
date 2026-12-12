@@ -14,8 +14,8 @@ coordinator overrides, dispositions, bootstrapping, settings and the budget.
 
 `WorkgroupAuthorizationHandler` is called by the member controller before member-only
 operations and when building page permissions. Its Member requirement allows current
-members and Board/Admin on Active groups. Other statuses reject member work. Services
-independently enforce lifecycle and document rules; they do not authorize the caller's role.
+members and Board/Admin on Active groups. Other statuses reject member work. The service checks the
+group status and the current caller again before each member or document change.
 
 - Non-members cannot edit a group, its meetings, log, documents or comment responses.
 - Draft documents require membership or Board/Admin; other documents require AppAccess.
@@ -30,11 +30,11 @@ independently enforce lifecycle and document rules; they do not authorize the ca
   the page hides the form. It is rate-limited by nothing.
 - Join is a request. Approve, Decline and Add (`ManageMembersAsync`) use the handler's
   ManageMembership requirement: a current coordinator of an Active group or Board/Admin.
-  A plain member gets 403. Services retain Active-group and request/target validation,
-  without receiving privilege flags or re-checking the caller's role.
+  A plain member gets 403. The service requires an Active group even for Board/Admin and
+  checks the caller before validating the request or the person being added.
 - Member coordinator handover (`SetCoordinatorsAsync`) requires an Active group. The existing
   Board/Admin route calls `AppointCoordinatorsAsync` and may appoint on frozen groups.
-  Both commands share membership/count validation and persistence; authorization stays at the routes.
+  Both commands check their own caller and share membership, count and persistence rules.
 - A sensitive group's roster, documents, meetings and history require membership or
   Board/Admin; the Document route returns 404 to everyone else, and `AddCommentAsync`
   refuses non-members.

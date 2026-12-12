@@ -53,6 +53,19 @@ public sealed class WorkgroupServiceCallerTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
+    public async Task PublishDocument_PendingMember_Throws()
+    {
+        var group = await SeedWorkgroupAsync();
+        var requester = SeedUser("Requester");
+        await AddMemberAsync(group.Id, requester, isPending: true);
+        var document = await AddDocumentAsync(group.Id, body: "Ready to publish");
+
+        var act = () => NewService().As(Caller, requester).PublishDocumentAsync(document.Id);
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+    }
+
+    [HumansFact]
     public async Task ApproveMemberAsync_PlainMember_Throws()
     {
         var group = await SeedWorkgroupAsync();
