@@ -17,8 +17,8 @@ public interface IOnboardingIntake
 
     /// <summary>
     /// Records the rejection, de-provisions the approval-gated system teams, and sends the rejection email
-    /// and notification.
+    /// and notification. The signed-in caller is the reviewer and must be a Consent Admin, Users Admin, the
+    /// Board or an Admin.
     /// </summary>
-    Task<OnboardingResult> RejectSignupAsync(
-        Guid userId, Guid reviewerId, string? reason, CancellationToken ct = default);
+    Task<OnboardingResult> RejectSignupAsync(Guid userId, string? reason, CancellationToken ct = default);
 }

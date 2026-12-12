@@ -46,8 +46,8 @@ public sealed class ExpensesControllerPreapprovalTests
         _users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = _actorId }, [], [], null));
         _reports.GetForSubmitterAsync(_actorId, Arg.Any<CancellationToken>()).Returns([]);
-        _review.GetCoordinatorQueueAsync(_actorId, Arg.Any<CancellationToken>()).Returns([]);
-        _permissions.GetOwnersAsync(_actorId, ExpensesPermissions.Endorse, Arg.Any<CancellationToken>()).Returns([]);
+        _review.GetCoordinatorQueueAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _permissions.GetOwnersAsync(ExpensesPermissions.Endorse, Arg.Any<CancellationToken>()).Returns([]);
         _finance.ListExpenseAccountsAsync(activeOnly: true, Arg.Any<CancellationToken>())
             .Returns([new ExpenseAccountOption(62900001, "acc-1", "Materials", true, true)]);
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>())
@@ -60,29 +60,15 @@ public sealed class ExpensesControllerPreapprovalTests
     }
 
     [HumansFact]
-    public async Task Review_Candidates_AreAuthorizedInActiveYear()
+    public async Task Review_Always_ListsTheCallersQueue()
     {
-        var categoryId = Guid.NewGuid();
-        var yearId = Guid.NewGuid();
-        var groupId = Guid.NewGuid();
-        _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(yearId, "2026", "Year", BudgetYearStatus.Active, false,
-            [new BudgetGroupDetail(groupId, yearId, "Group", 0, false, false, false, null,
-                [new BudgetCategoryDetail(categoryId, "Category", 0, ExpenditureType.OpEx, Guid.NewGuid(), 0, [])])]));
-        var own = ReviewRow(null) with { SubmitterUserId = _actorId };
-        var current = ReviewRow(null) with { SubmitterUserId = Guid.NewGuid(), BudgetCategoryId = categoryId };
-        var old = ReviewRow(null) with { SubmitterUserId = Guid.NewGuid(), BudgetCategoryId = Guid.NewGuid() };
-        var grant = Grant("Program", Today.PlusDays(10), GrantStatus.Claimed);
-        var managed = ReviewRow(grant.Id) with { SubmitterUserId = Guid.NewGuid() };
-        var denied = ReviewRow(grant.Id) with { SubmitterUserId = Guid.NewGuid() };
-        _reports.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([own, current, old, managed, denied]);
-        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(call => ReferenceEquals(call.ArgAt<object>(1), denied) ? AuthorizationResult.Failed() : AuthorizationResult.Success());
-        var controller = Build();
+        var mine = ReviewRow(null);
+        _reports.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([mine]);
 
-        var model = (await controller.Review()).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ExpenseReviewViewModel>().Which;
+        var model = (await Build().Review()).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ExpenseReviewViewModel>().Which;
 
-        model.Reports.Select(r => r.Id).Should().BeEquivalentTo([own.Id, current.Id, managed.Id]);
-        await _reports.Received(1).GetReviewQueueAsync(Arg.Any<CancellationToken>());
+        model.Reports.Select(r => r.Id).Should().Equal(mine.Id);
+        await _reports.DidNotReceive().GetReviewQueueAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -95,7 +81,7 @@ public sealed class ExpensesControllerPreapprovalTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
             Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(permitted ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        _reports.SubmitAsync(report.Id, _actorId, Arg.Any<CancellationToken>())
+        _reports.SubmitAsync(report.Id, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
 
         var result = await Build().Submit(report.Id);
@@ -103,12 +89,12 @@ public sealed class ExpensesControllerPreapprovalTests
         if (permitted)
         {
             result.Should().BeOfType<RedirectToActionResult>();
-            await _reports.Received(1).SubmitAsync(report.Id, _actorId, CancellationToken.None);
+            await _reports.Received(1).SubmitAsync(report.Id, CancellationToken.None);
         }
         else
         {
             result.Should().BeOfType<ForbidResult>();
-            await _reports.DidNotReceiveWithAnyArgs().SubmitAsync(default, default);
+            await _reports.DidNotReceiveWithAnyArgs().SubmitAsync(default);
         }
     }
 
@@ -133,17 +119,17 @@ public sealed class ExpensesControllerPreapprovalTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
             Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(permitted ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        _reports.UpdateHeaderAsync(report.Id, _actorId, 62900001, "Updated", null, Arg.Any<CancellationToken>())
+        _reports.UpdateHeaderAsync(report.Id, 62900001, "Updated", null, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
-        _reports.AddLineAsync(report.Id, _actorId, "Item", 10m, ExpenseLineType.Receipt, null, null, Arg.Any<CancellationToken>())
+        _reports.AddLineAsync(report.Id, "Item", 10m, ExpenseLineType.Receipt, null, null, Arg.Any<CancellationToken>())
             .Returns(new ExpenseAddLineResult(true, null, lineId));
-        _reports.UpdateLineAsync(report.Id, _actorId, lineId, "Updated", 20m, Arg.Any<CancellationToken>())
+        _reports.UpdateLineAsync(report.Id, lineId, "Updated", 20m, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
-        _reports.RemoveLineAsync(report.Id, _actorId, lineId, Arg.Any<CancellationToken>())
+        _reports.RemoveLineAsync(report.Id, lineId, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
-        _reports.AttachFileToLineAsync(report.Id, _actorId, lineId, "receipt.pdf", "application/pdf", Arg.Any<Stream>(), Arg.Any<CancellationToken>())
+        _reports.AttachFileToLineAsync(report.Id, lineId, "receipt.pdf", "application/pdf", Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
-        _reports.RemoveAttachmentFromLineAsync(report.Id, _actorId, lineId, Arg.Any<CancellationToken>())
+        _reports.RemoveAttachmentFromLineAsync(report.Id, lineId, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
         using var content = new MemoryStream([1, 2, 3]);
         var upload = new FormFile(content, 0, content.Length, "file", "receipt.pdf")
@@ -192,7 +178,6 @@ public sealed class ExpensesControllerPreapprovalTests
         var dispatched = mutations.Single();
         dispatched.GetMethodInfo().Name.Should().Be(expectedCommand);
         dispatched.GetArguments()[0].Should().Be(report.Id);
-        dispatched.GetArguments()[1].Should().Be(_actorId);
         dispatched.GetArguments()[^1].Should().Be(CancellationToken.None);
     }
 
@@ -219,7 +204,7 @@ public sealed class ExpensesControllerPreapprovalTests
         var grantId = Guid.NewGuid();
         var failure = new IOException("Draft write unavailable");
         var logger = new CapturingLogger<ExpensesController>();
-        _reports.CreateDraftAsync(_actorId, _actorId, 0, null, grantId, Arg.Any<CancellationToken>())
+        _reports.CreateDraftAsync(_actorId, 0, null, grantId, Arg.Any<CancellationToken>())
             .Returns(writeFails ? Task.FromException<ExpenseCreateDraftResult>(failure)
                 : Task.FromResult(new ExpenseCreateDraftResult(false, null, null)));
         var controller = Build(logger);
@@ -227,7 +212,7 @@ public sealed class ExpensesControllerPreapprovalTests
 
         (await controller.New(model)).Should().BeOfType<ViewResult>();
 
-        await _reports.Received(1).CreateDraftAsync(_actorId, _actorId, 0, null, grantId, CancellationToken.None);
+        await _reports.Received(1).CreateDraftAsync(_actorId, 0, null, grantId, CancellationToken.None);
         if (writeFails)
             logger.Entries.Should().ContainSingle(entry =>
                 entry.Level == Microsoft.Extensions.Logging.LogLevel.Error && ReferenceEquals(entry.Exception, failure));
@@ -315,7 +300,7 @@ public sealed class ExpensesControllerPreapprovalTests
     {
         var grant = Grant("Own", Today.PlusDays(10));
         var reportId = Guid.NewGuid();
-        _reports.CreateDraftAsync(_actorId, _actorId, 0, null, grant.Id, Arg.Any<CancellationToken>())
+        _reports.CreateDraftAsync(_actorId, 0, null, grant.Id, Arg.Any<CancellationToken>())
             .Returns(new ExpenseCreateDraftResult(true, null, reportId));
         var controller = Build();
         // What the form posts with the account select disabled by the picker: no account at all.
@@ -324,7 +309,7 @@ public sealed class ExpensesControllerPreapprovalTests
         var result = await controller.New(new ExpenseNewViewModel { PreapprovalGrantId = grant.Id });
 
         result.Should().BeOfType<RedirectToActionResult>().Which.RouteValues!["id"].Should().Be(reportId);
-        await _reports.Received(1).CreateDraftAsync(_actorId, _actorId, 0, null, grant.Id, Arg.Any<CancellationToken>());
+        await _reports.Received(1).CreateDraftAsync(_actorId, 0, null, grant.Id, Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -333,7 +318,7 @@ public sealed class ExpensesControllerPreapprovalTests
     public async Task NewPost_AfterUncertainCreation_DoesNotOfferAnotherCreate(bool unverifiable)
     {
         var reportId = Guid.NewGuid();
-        _reports.CreateDraftAsync(_actorId, _actorId, 0, null, null, Arg.Any<CancellationToken>())
+        _reports.CreateDraftAsync(_actorId, 0, null, null, Arg.Any<CancellationToken>())
             .Returns(new ExpenseCreateDraftResult(false, null, unverifiable ? null : reportId)
             { OutcomeUncertain = unverifiable });
         var controller = Build();
@@ -344,7 +329,7 @@ public sealed class ExpensesControllerPreapprovalTests
         if (!unverifiable) result.RouteValues!["id"].Should().Be(reportId);
         controller.TempData[TempDataKeys.ErrorMessage].Should().Be(unverifiable
             ? "Expenses_Flash_DraftOutcomeUnknown" : "Expenses_Flash_DraftSavedFollowupFailed");
-        await _reports.Received(1).CreateDraftAsync(_actorId, _actorId, 0, null, null, Arg.Any<CancellationToken>());
+        await _reports.Received(1).CreateDraftAsync(_actorId, 0, null, null, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -356,14 +341,14 @@ public sealed class ExpensesControllerPreapprovalTests
         var result = await controller.New(new ExpenseNewViewModel());
 
         result.Should().BeOfType<ViewResult>();
-        await _reports.DidNotReceiveWithAnyArgs().CreateDraftAsync(default, default, default, default);
+        await _reports.DidNotReceiveWithAnyArgs().CreateDraftAsync(default, default, default);
     }
 
     [HumansFact]
     public async Task NewPost_ServiceRefuses_ShowsRefusalKeepsGrant()
     {
         var grant = Grant("Own", Today.PlusDays(10));
-        _reports.CreateDraftAsync(_actorId, _actorId, 0, null, grant.Id, Arg.Any<CancellationToken>())
+        _reports.CreateDraftAsync(_actorId, 0, null, grant.Id, Arg.Any<CancellationToken>())
             .Returns(new ExpenseCreateDraftResult(false,
                 new ExpenseError("Expenses_Validation_PreapprovalNotTheirs", []), null));
         PutGrant(grant);
@@ -390,9 +375,9 @@ public sealed class ExpensesControllerPreapprovalTests
         _reports.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(permitted ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        _review.DeclineLineAsync(report.Id, _actorId, lineId, "Missing invoice", Arg.Any<CancellationToken>())
+        _review.DeclineLineAsync(report.Id, lineId, "Missing invoice", Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
-        _review.UndoDeclineLineAsync(report.Id, _actorId, lineId, Arg.Any<CancellationToken>())
+        _review.UndoDeclineLineAsync(report.Id, lineId, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
         var controller = Build();
 
@@ -411,9 +396,9 @@ public sealed class ExpensesControllerPreapprovalTests
         result.Should().BeOfType<RedirectToActionResult>();
         decisions.Should().ContainSingle();
         if (undo)
-            await _review.Received(1).UndoDeclineLineAsync(report.Id, _actorId, lineId, CancellationToken.None);
+            await _review.Received(1).UndoDeclineLineAsync(report.Id, lineId, CancellationToken.None);
         else
-            await _review.Received(1).DeclineLineAsync(report.Id, _actorId, lineId, "Missing invoice", CancellationToken.None);
+            await _review.Received(1).DeclineLineAsync(report.Id, lineId, "Missing invoice", CancellationToken.None);
     }
 
     [HumansTheory]
@@ -432,9 +417,9 @@ public sealed class ExpensesControllerPreapprovalTests
             .Returns(permitted ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), FinancePolicies.Manage)
             .Returns(financeAccess ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        _review.CoordinatorEndorseAsync(report.Id, _actorId, null, Arg.Any<CancellationToken>(), Arg.Any<string?>())
+        _review.CoordinatorEndorseAsync(report.Id, null, Arg.Any<CancellationToken>(), Arg.Any<string?>())
             .Returns(ExpenseMutationResult.Success);
-        _review.CoordinatorRejectAsync(report.Id, _actorId, "Missing invoice", Arg.Any<CancellationToken>(), Arg.Any<string?>())
+        _review.CoordinatorRejectAsync(report.Id, "Missing invoice", Arg.Any<CancellationToken>(), Arg.Any<string?>())
             .Returns(ExpenseMutationResult.Success);
         var controller = Build();
 
@@ -445,16 +430,16 @@ public sealed class ExpensesControllerPreapprovalTests
         if (!permitted)
         {
             result.Should().BeOfType<ForbidResult>();
-            await _review.DidNotReceiveWithAnyArgs().CoordinatorEndorseAsync(default, default, null);
-            await _review.DidNotReceiveWithAnyArgs().CoordinatorRejectAsync(default, default, "");
+            await _review.DidNotReceiveWithAnyArgs().CoordinatorEndorseAsync(default, null);
+            await _review.DidNotReceiveWithAnyArgs().CoordinatorRejectAsync(default, "");
             return;
         }
         result.Should().BeOfType<RedirectToActionResult>();
         var label = financeAccess ? "Finance admin" : null;
         if (string.Equals(action, "Endorse", StringComparison.Ordinal))
-            await _review.Received(1).CoordinatorEndorseAsync(report.Id, _actorId, null, CancellationToken.None, label);
+            await _review.Received(1).CoordinatorEndorseAsync(report.Id, null, CancellationToken.None, label);
         else
-            await _review.Received(1).CoordinatorRejectAsync(report.Id, _actorId, "Missing invoice", CancellationToken.None, label);
+            await _review.Received(1).CoordinatorRejectAsync(report.Id, "Missing invoice", CancellationToken.None, label);
     }
 
     [HumansTheory]
@@ -465,7 +450,7 @@ public sealed class ExpensesControllerPreapprovalTests
         var failedId = Guid.NewGuid();
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), FinancePolicies.Manage)
             .Returns(financeAccess ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        _reports.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _reports.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([]);
         _review.GetFailedHoldedPushReportIdsAsync(Arg.Any<CancellationToken>()).Returns([failedId]);
         var controller = Build();
 
@@ -494,7 +479,7 @@ public sealed class ExpensesControllerPreapprovalTests
         var onRevoked = ReviewRow(revoked.Id) with { SubmittedAt = now.Minus(Duration.FromDays(2)) };
         var onHeld = ReviewRow(held.Id) with { CreatedAt = now.Minus(Duration.FromDays(1)) };
         var plain = ReviewRow(null) with { SubmittedAt = now };
-        _reports.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([onRevoked, onHeld, plain]);
+        _reports.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([onRevoked, onHeld, plain]);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>());
         _finance.ListExpenseAccountsAsync(activeOnly: false, Arg.Any<CancellationToken>()).Returns([]);

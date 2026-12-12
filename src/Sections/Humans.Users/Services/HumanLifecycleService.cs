@@ -14,13 +14,15 @@ internal sealed class HumanLifecycleService(
     INotificationEmitter notificationService,
     INotificationAutoResolve notificationAutoResolve,
     IAuditLogService auditLogService,
+    UsersCaller usersCaller,
     ILogger<HumanLifecycleService> logger) : IHumanLifecycleService, IOrchestrator
 {
     private static readonly ResourceManager NoticeResources = new(typeof(UsersResource));
 
     public async Task<OnboardingResult> SuspendAsync(
-        Guid userId, Guid adminId, string? notes, CancellationToken ct = default)
+        Guid userId, string? notes, CancellationToken ct = default)
     {
+        var adminId = await usersCaller.RequireUsersAdminAsync(ct);
         var result = await userService.SetSuspensionAsync(userId, suspended: true, adminSuspension: true, ct);
         if (!result.Success)
             return result;
@@ -63,8 +65,9 @@ internal sealed class HumanLifecycleService(
     }
 
     public async Task<OnboardingResult> UnsuspendAsync(
-        Guid userId, Guid adminId, CancellationToken ct = default)
+        Guid userId, CancellationToken ct = default)
     {
+        var adminId = await usersCaller.RequireUsersAdminAsync(ct);
         var result = await userService.SetSuspensionAsync(userId, suspended: false, ct: ct);
         if (!result.Success)
             return result;

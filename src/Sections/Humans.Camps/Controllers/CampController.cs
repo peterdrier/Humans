@@ -290,7 +290,6 @@ internal sealed class CampController(
             var campLinks = ParseCampLinks(model.Links);
 
             var camp = await _campService.CreateCampAsync(
-                userId,
                 model.Name,
                 model.ContactEmail,
                 model.ContactPhone,
@@ -473,7 +472,7 @@ internal sealed class CampController(
             model.HideHistoricalNames,
             model.SeasonId,
             model.Name,
-            MapToSeasonData(model)), actorUserId: userId);
+            MapToSeasonData(model)));
 
         if (!result.Succeeded)
         {
@@ -505,7 +504,7 @@ internal sealed class CampController(
 
         var eventName = (await _campService.GetSettingsAsync()).Events
             .FirstOrDefault(e => e.EventSettingsId == eventSettingsId)?.EventName ?? string.Empty;
-        var result = await _campService.OptInToSeasonAsync(camp.Id, eventSettingsId, actorUserId: userId);
+        var result = await _campService.OptInToSeasonAsync(camp.Id, eventSettingsId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Camp opt-in failed for camp {CampId}, slug {Slug}, and event {EventSettingsId}: {ErrorKey}",
@@ -531,7 +530,7 @@ internal sealed class CampController(
             return errorResult;
         }
 
-        var result = await _campService.WithdrawSeasonAsync(camp.Id, seasonId, actorUserId: userId);
+        var result = await _campService.WithdrawSeasonAsync(camp.Id, seasonId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Camp season withdrawal failed for camp {CampId}, slug {Slug}, and season {SeasonId}: {ErrorKey}", camp.Id, slug, seasonId, key);
@@ -556,7 +555,7 @@ internal sealed class CampController(
             return errorResult;
         }
 
-        var result = await _campService.MarkSeasonFullAsync(camp.Id, seasonId, actorUserId: userId);
+        var result = await _campService.MarkSeasonFullAsync(camp.Id, seasonId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Marking camp season full failed for camp {CampId}, slug {Slug}, and season {SeasonId}: {ErrorKey}", camp.Id, slug, seasonId, key);
@@ -579,7 +578,7 @@ internal sealed class CampController(
         if (errorResult is not null)
             return errorResult;
 
-        var result = await _campService.AddHistoricalNameAsync(camp.Id, name, actorUserId: userId);
+        var result = await _campService.AddHistoricalNameAsync(camp.Id, name);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Adding a historical name failed for camp {CampId}: {Reason}", camp.Id, key);
@@ -602,7 +601,7 @@ internal sealed class CampController(
         if (errorResult is not null)
             return errorResult;
 
-        var result = await _campService.RemoveHistoricalNameAsync(camp.Id, nameId, actorUserId: userId);
+        var result = await _campService.RemoveHistoricalNameAsync(camp.Id, nameId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Removing historical name {NameId} failed for camp {CampId}: {Reason}", nameId, camp.Id, key);
@@ -639,7 +638,7 @@ internal sealed class CampController(
             file.OpenReadStream(),
             file.FileName,
             file.ContentType,
-            file.Length, actorUserId: userId);
+            file.Length);
 
         if (result.Succeeded)
         {
@@ -664,7 +663,7 @@ internal sealed class CampController(
             return errorResult;
         }
 
-        var result = await _campService.DeleteImageAsync(camp.Id, imageId, actorUserId: userId);
+        var result = await _campService.DeleteImageAsync(camp.Id, imageId);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Deleting image {ImageId} failed for camp {CampId} and slug {Slug}: {Reason}", imageId, camp.Id, slug, key);
@@ -689,7 +688,7 @@ internal sealed class CampController(
             return errorResult;
         }
 
-        await _campService.ReorderImagesAsync(camp.Id, imageIds, actorUserId: userId);
+        await _campService.ReorderImagesAsync(camp.Id, imageIds);
         SetSuccess(campsLocalizer["Camps_Flash_ImageOrderUpdated"].Value);
 
         return RedirectToAction(nameof(Edit), new { slug });
@@ -705,7 +704,7 @@ internal sealed class CampController(
 
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await _campService.RequestCampMembershipAsync(camp.Id, userId);
+        var result = await _campService.RequestCampMembershipAsync(camp.Id);
         if (result.NoticeLevel == CampMemberRequestNoticeLevel.Success)
         {
             SetSuccess(campsLocalizer[result.MessageKey].Value);
@@ -732,7 +731,7 @@ internal sealed class CampController(
 
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await _campService.WithdrawCampMembershipRequestAsync(campMemberId, userId);
+        var result = await _campService.WithdrawCampMembershipRequestAsync(campMemberId);
         if (result.ErrorMessage is { } key)
         {
             logger.LogWarning("Withdraw camp membership request failed for member {MemberId} and user {UserId}: {Reason}", campMemberId, userId, key);
@@ -756,7 +755,7 @@ internal sealed class CampController(
 
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await _campService.LeaveCampAsync(campMemberId, userId);
+        var result = await _campService.LeaveCampAsync(campMemberId);
         if (result.Succeeded)
         {
             SetSuccess(campsLocalizer["Camps_Flash_MembershipLeft"].Value);
@@ -778,7 +777,7 @@ internal sealed class CampController(
         if (errorResult is not null) return errorResult;
 
         // Cross-camp guard: ApproveCampMemberAsync rejects member ids outside camp.Id.
-        var result = await _campService.ApproveCampMemberAsync(camp.Id, campMemberId, userId);
+        var result = await _campService.ApproveCampMemberAsync(camp.Id, campMemberId);
         if (result.ErrorMessage is { } key)
         {
             logger.LogWarning("Approve camp membership failed for member {MemberId} and camp {CampId}: {Reason}", campMemberId, camp.Id, key);
@@ -800,7 +799,7 @@ internal sealed class CampController(
         var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
-        var result = await _campService.RejectCampMemberAsync(camp.Id, campMemberId, userId);
+        var result = await _campService.RejectCampMemberAsync(camp.Id, campMemberId);
         if (result.ErrorMessage is { } key)
         {
             logger.LogWarning("Reject camp membership failed for member {MemberId} and camp {CampId}: {Reason}", campMemberId, camp.Id, key);
@@ -822,7 +821,7 @@ internal sealed class CampController(
         var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
-        var result = await _campService.RemoveCampMemberAsync(camp.Id, campMemberId, userId);
+        var result = await _campService.RemoveCampMemberAsync(camp.Id, campMemberId);
         if (result.ErrorMessage is { } key)
         {
             logger.LogWarning("Remove camp member failed for member {MemberId} and camp {CampId}: {Reason}", campMemberId, camp.Id, key);
@@ -852,7 +851,7 @@ internal sealed class CampController(
         }
 
         var outcome = await _campService.SetEarlyEntryAsync(
-            camp.Id, campMemberId, requestedGrant, userId);
+            camp.Id, campMemberId, requestedGrant);
 
         if (outcome == SetEarlyEntryOutcome.MemberNotFound) return NotFound();
         if (outcome == SetEarlyEntryOutcome.Success)
@@ -894,7 +893,7 @@ internal sealed class CampController(
 
         try
         {
-            var outcome = await _campService.AddCampMemberToActiveSeasonAsync(camp.Id, userId, actorId, eventSettingsId: eventSettingsId);
+            var outcome = await _campService.AddCampMemberToActiveSeasonAsync(camp.Id, userId, eventSettingsId: eventSettingsId);
             if (outcome == AddCampMemberOutcome.InvalidUser)
                 SetError(campsLocalizer["Camps_Flash_HumanRequired"].Value);
             else if (outcome == AddCampMemberOutcome.NoActiveSeason)
@@ -923,7 +922,7 @@ internal sealed class CampController(
             && s.IsPublic);
         var outcome = openSeason is null
             ? AssignCampRoleOutcome.SeasonNotFound
-            : await campRoleService.AssignAsync(openSeason.Id, roleDefinitionId, campMemberId, userId);
+            : await campRoleService.AssignAsync(openSeason.Id, roleDefinitionId, campMemberId);
 
         ApplyAssignRoleOutcomeFlash(outcome);
 
@@ -955,7 +954,7 @@ internal sealed class CampController(
         try
         {
             outcome = await _campService.AddMemberWithRoleAsync(
-                camp.Id, roleDefinitionId, userId, actorId, eventSettingsId: eventSettingsId);
+                camp.Id, roleDefinitionId, userId, eventSettingsId: eventSettingsId);
         }
         catch (Exception ex)
         {
@@ -1010,7 +1009,7 @@ internal sealed class CampController(
             return Forbid();
         }
 
-        var ok = await campRoleService.UnassignAsync(assignmentId, userId);
+        var ok = await campRoleService.UnassignAsync(assignmentId);
         if (ok)
         {
             SetSuccess(campsLocalizer["Camps_Flash_RoleUnassigned"].Value);

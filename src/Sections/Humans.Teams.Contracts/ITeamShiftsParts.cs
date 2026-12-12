@@ -6,7 +6,7 @@ namespace Humans.Teams.Contracts;
 
 /// <summary>The viewer is a signed-in member with a profile; the team is not a system team.</summary>
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-public sealed record TeamShiftsBoxArgs(Guid TeamId, string Slug, IReadOnlyList<Guid> ChildTeamIds, Guid ViewerUserId);
+public sealed record TeamShiftsBoxArgs(Guid TeamId, string Slug, IReadOnlyList<Guid> ChildTeamIds);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 public sealed record TeamAdminRowShiftsArgs(Guid TeamId, string Slug);

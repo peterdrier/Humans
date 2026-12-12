@@ -315,4 +315,22 @@
   <data name="Expenses_Permission_Endorse_Title" xml:space="preserve"><value>Avalar gastos</value></data>
   <data name="Expenses_Permission_Endorse_Blurb" xml:space="preserve"><value>Avalar, rechazar y denegar líneas de las solicitudes de gastos con cargo al presupuesto del equipo.</value></data>
   <data name="Expenses_Validation_SubmitterUnavailable" xml:space="preserve"><value>La persona solicitante ya no está disponible.</value></data>
+  <data name="Expenses_HoldedSync_Title" xml:space="preserve"><value>Sincronización con Holded</value></data>
+  <data name="Expenses_HoldedSync_NotQueued" xml:space="preserve"><value>Sin encolar</value></data>
+  <data name="Expenses_HoldedSync_NotQueuedHint" xml:space="preserve"><value>Se encola cuando se aprueba la solicitud.</value></data>
+  <data name="Expenses_HoldedSync_Queued" xml:space="preserve"><value>En cola</value></data>
+  <data name="Expenses_HoldedSync_QueuedHint" xml:space="preserve"><value>Esperando el próximo envío.</value></data>
+  <data name="Expenses_HoldedSync_Retrying" xml:space="preserve"><value>Reintentando</value></data>
+  <data name="Expenses_HoldedSync_RetryingHint" xml:space="preserve"><value>Falló el intento {0} de {1}.</value></data>
+  <data name="Expenses_HoldedSync_NextTry" xml:space="preserve"><value>Próximo intento: {0}.</value></data>
+  <data name="Expenses_HoldedSync_Failed" xml:space="preserve"><value>Fallido</value></data>
+  <data name="Expenses_HoldedSync_FailedHint" xml:space="preserve"><value>Abandonado tras {0} intentos.</value></data>
+  <data name="Expenses_HoldedSync_NotInHolded" xml:space="preserve"><value>Esta solicitud no está en Holded.</value></data>
+  <data name="Expenses_HoldedSync_PartlyInHolded" xml:space="preserve"><value>Holded ya tiene {0}, pero el envío no terminó: pueden faltar justificantes u otros documentos.</value></data>
+  <data name="Expenses_HoldedSync_Pushed" xml:space="preserve"><value>Enviado</value></data>
+  <data name="Expenses_HoldedSync_Documents" xml:space="preserve"><value>Documentos: {0}</value></data>
+  <data name="Expenses_HoldedSync_NotConfigured" xml:space="preserve"><value>Sin configurar</value></data>
+  <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>En cola, pero este entorno no tiene clave de API de Holded, así que no se envía nada.</value></data>
+  <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Encolado el {0}.</value></data>
+  <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Último error:</value></data>
 </root>

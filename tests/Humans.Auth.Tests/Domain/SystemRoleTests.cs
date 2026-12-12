@@ -1,4 +1,3 @@
-using Humans.Auth.Services;
 using AwesomeAssertions;
 using NodaTime;
 using Xunit;
@@ -123,7 +122,7 @@ public sealed class SystemRoleTests
     [InlineData(10, true)]
     [InlineData(20, false)]
     [InlineData(21, false)]
-    public void IsActiveAt_AtBoundaries_MatchesIsActive(int daysFromValidFrom, bool expected)
+    public void IsActive_AtBoundaries_Matches(int daysFromValidFrom, bool expected)
     {
         var validFrom = Instant.FromUtc(2024, 1, 1, 0, 0);
         var validTo = validFrom + Duration.FromDays(20);
@@ -138,9 +137,6 @@ public sealed class SystemRoleTests
             CreatedAt = validFrom,
             CreatedByUserId = Guid.NewGuid()
         };
-        var row = new SystemRoleRow(assignment.Id, assignment.UserId, assignment.RoleName, validFrom, validTo);
-
-        row.IsActiveAt(now).Should().Be(expected);
         assignment.IsActive(now).Should().Be(expected);
     }
 }

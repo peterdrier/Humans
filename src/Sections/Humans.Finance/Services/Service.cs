@@ -39,6 +39,7 @@ internal sealed class Service(
     IOptions<SepaOptions> sepa,
     TrackedCache<string, Dictionary<string, int>> bookingState,
     IPaymentDetailsManagement paymentDetails,
+    FinanceCaller financeCaller,
     ILogger<Service> logger) : IFinanceService, IFinanceWrite, IFinanceAdminService, IUserDataContributor, IUserMerge
 {
     public string? BankTreasuryAccountId =>
@@ -313,9 +314,9 @@ internal sealed class Service(
         return new HoldedProvisioningPlan(rows, nextFree);
     }
 
-    public async Task<int> ProvisionAsync(
-        int blockStart, bool addAll, Guid actorUserId, CancellationToken ct = default)
+    public async Task<int> ProvisionAsync(int blockStart, bool addAll, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         // The plan proposes numbers the mirror lacks; a stale mirror would propose one made in Holded's UI since.
         await holded.SyncChartAsync(ct);
         var plan = await GetProvisioningPlanAsync(blockStart, ct);
@@ -627,8 +628,9 @@ internal sealed class Service(
     }
 
     public async Task<CreditorBindResult> SetCreditorContactAsync(
-        Guid userId, int supplierAccountNum, Guid actorUserId, CancellationToken ct = default)
+        Guid userId, int supplierAccountNum, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         // The dropdown is filtered, but the number arrives on a POST. Holded numbers every supplier contact, so without
         // this an org vendor's account is bindable.
         if (!IsMemberCreditorAccount(supplierAccountNum))
@@ -1029,8 +1031,9 @@ internal sealed class Service(
             description, jobName, binding.UserId, AuditSubjectTypes.User);
     }
 
-    public async Task<bool> ClearCreditorContactAsync(Guid userId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<bool> ClearCreditorContactAsync(Guid userId, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         // The audit names the row the delete removed, not an earlier read a push could have overtaken.
         if (await DeleteCreditorBindingAsync(userId, ct) is not { } binding) return false;
 
@@ -1603,10 +1606,11 @@ internal sealed class Service(
             : $"has a payment on it ({Euros(d.Total - d.PaymentsPending.GetValueOrDefault())} of {Euros(d.Total)} paid) — settle it in Holded by hand";
     }
 
-    public async Task<HoldedDuplicateApplyResult> RemoveHoldedDuplicatesAsync(Guid actorUserId)
+    public async Task<HoldedDuplicateApplyResult> RemoveHoldedDuplicatesAsync()
     {
         // A deletion that has started finishes.
         var ct = CancellationToken.None;
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
 
         HoldedDuplicatesVm plan;
         try
@@ -2213,9 +2217,11 @@ internal sealed class Service(
 
     /// <summary>The row is kept and flagged; nothing pairs, books or counts it again. Only an unbooked row with no
     /// Holded posting can be withdrawn.</summary>
-    public Task<SepaBookingResult> WithdrawSepaTransferAsync(
-        Guid transferId, Guid actorUserId, CancellationToken ct = default) =>
-        UnderBookingGateAsync(() => WithdrawSepaTransferGatedAsync(transferId, actorUserId, ct));
+    public async Task<SepaBookingResult> WithdrawSepaTransferAsync(Guid transferId, CancellationToken ct = default)
+    {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        return await UnderBookingGateAsync(() => WithdrawSepaTransferGatedAsync(transferId, actorUserId, ct));
+    }
 
     private async Task<SepaBookingResult> WithdrawSepaTransferGatedAsync(
         Guid transferId, Guid actorUserId, CancellationToken ct)
@@ -2246,8 +2252,11 @@ internal sealed class Service(
     /// <summary>For a file the bank rejected whole: withdraws every transfer still live in it, in one save, so it is
     /// cancelled. All or nothing: refused if any live transfer could not be withdrawn on its own. No member email,
     /// unlike a single withdrawal: the file is usually reissued at once, and that sends the payout email again.</summary>
-    public Task<SepaBookingResult> CancelSepaFileAsync(Guid fileId, Guid actorUserId, CancellationToken ct = default) =>
-        UnderBookingGateAsync(() => CancelSepaFileGatedAsync(fileId, actorUserId, ct));
+    public async Task<SepaBookingResult> CancelSepaFileAsync(Guid fileId, CancellationToken ct = default)
+    {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        return await UnderBookingGateAsync(() => CancelSepaFileGatedAsync(fileId, actorUserId, ct));
+    }
 
     private async Task<SepaBookingResult> CancelSepaFileGatedAsync(Guid fileId, Guid actorUserId, CancellationToken ct)
     {
@@ -3314,9 +3323,9 @@ internal sealed class Service(
     }
 
     public async Task<SepaPayoutResult> GenerateSepaPayoutAsync(
-        IReadOnlyList<SepaPayoutSelection> selections, decimal maxPerTransfer, Guid actorUserId,
-        CancellationToken ct = default)
+        IReadOnlyList<SepaPayoutSelection> selections, decimal maxPerTransfer, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         var (plan, error) = await PlanSepaPayoutAsync(selections, maxPerTransfer, ct);
         if (plan is null) return SepaPayoutResult.Failure(error!);
         var (fileId, now, transfers, _, xml) = plan;

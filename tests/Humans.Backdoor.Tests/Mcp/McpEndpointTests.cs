@@ -15,6 +15,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Backdoor.Authentication;
 using Humans.Backdoor.Controllers;
 using Humans.Backdoor.Data;
@@ -386,11 +387,16 @@ public sealed class McpEndpointTests : IAsyncDisposable
         var baseUri = await StartAsync();
         var tokens = await SignInAsync(baseUri);
 
+        _users.GetUserInfoAsync(BrowserSession.UserId, Arg.Any<CancellationToken>())
+            .Returns(UserFixtures.MakeUserInfo(BrowserSession.UserId));
         var connections = _app!.Services.CreateScope().ServiceProvider.GetRequiredService<IBackdoorConnectionService>();
         var viewer = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, BrowserSession.UserId.ToString())], BrowserSession.SchemeName));
-        var connection = (await connections.ListAsync(viewer)).Single();
-        (await connections.RevokeAsync(connection.Id, viewer)).Should().BeTrue();
+        var request = _app.Services.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
+        request.HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext { User = viewer };
+        var connection = (await connections.ListAsync()).Single();
+        (await connections.RevokeAsync(connection.Id)).Should().BeTrue();
+        request.HttpContext = null;
 
         using var http = new HttpClient();
         http.DefaultRequestHeaders.Authorization = new("Bearer", tokens.AccessToken);
@@ -551,6 +557,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         builder.Services.AddSingleton<ICurrentUserContext, CurrentUserContext>();
         builder.Services.AddSingleton(Substitute.For<INotificationEmitter>());
         builder.Services.AddSingleton(Substitute.For<IAuditLogService>());
+        builder.Services.AddSingleton(Substitute.For<ISystemRoleService>());
         builder.Services.AddLocalization();
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(Section).Assembly)

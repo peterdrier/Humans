@@ -1828,6 +1828,10 @@ a:hover {
     margin-bottom: 0.75rem;
 }
 
+.logo-entry .about-mark img {
+    width: 90%;
+}
+
 .logo-entry-small {
     display: inline-block;
     padding: 4px;

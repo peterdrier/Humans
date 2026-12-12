@@ -20,9 +20,7 @@ internal sealed class PaymentDetailsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevealIban(Guid id)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Forbid();
-
-        var iban = await paymentDetails.RevealIbanAsync(id, actorUserId);
+        var iban = await paymentDetails.RevealIbanAsync(id);
         if (iban is null)
             SetError("No IBAN on record for this user.");
         else

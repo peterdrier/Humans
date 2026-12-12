@@ -19,6 +19,8 @@ namespace Humans.Tickets.Tests.Services;
 
 public sealed class TicketQueryServiceHoldingsTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private static readonly Guid UserA = Guid.NewGuid();
     private static readonly Guid UserB = Guid.NewGuid();
 
@@ -45,7 +47,7 @@ public sealed class TicketQueryServiceHoldingsTests
             Substitute.For<IAuditLogService>(),
             SystemClock.Instance,
             Substitute.For<IEventParticipationRepository>(),
-            Substitute.For<ITicketCheckoutService>());
+            Substitute.For<ITicketCheckoutService>(), TestTicketsCaller.Create(Caller));
 
         // Default: no orders, no visible attendees
         _ticketRepo.GetOrdersMatchedToUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())

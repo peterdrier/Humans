@@ -1,11 +1,14 @@
+using Humans.Base.Attributes;
 using Humans.Base.Interfaces;
 
 namespace Humans.Grants.Contracts;
 
 /// <summary>
 /// A source section filling the one open program with its source key. Expected refusals are returned; dependency
-/// failures propagate. Mutations are audited with the actor and the source's reference.
+/// failures propagate. The source decides who qualifies and checks its own caller first; Grants trusts it and audits
+/// the mutation with the actor and the source's reference.
 /// </summary>
+[InternalContract]
 public interface IGrantWrite : IApplicationService
 {
     /// <summary>

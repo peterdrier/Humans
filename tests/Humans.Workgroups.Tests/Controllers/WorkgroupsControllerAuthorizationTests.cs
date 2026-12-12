@@ -61,13 +61,13 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var draft = await AddDocumentAsync(group.Id);
         var service = Substitute.For<IWorkgroupService>();
         service.GetBySlugAsync(group.Slug).Returns(await NewService().GetBySlugAsync(group.Slug));
-        service.AddLogEntryAsync(group.Id, actor, Arg.Any<WorkgroupLogEntrySave>())
+        service.AddLogEntryAsync(group.Id, Arg.Any<WorkgroupLogEntrySave>())
             .Returns(new WorkgroupMutationResult<Guid>(Guid.NewGuid()));
-        service.UpdateLogEntryAsync(entry.Id, actor, Arg.Any<WorkgroupLogEntrySave>())
+        service.UpdateLogEntryAsync(entry.Id, Arg.Any<WorkgroupLogEntrySave>())
             .Returns(new WorkgroupMutationResult());
-        service.CreateDocumentAsync(group.Id, actor, Arg.Any<WorkgroupDocumentSave>())
+        service.CreateDocumentAsync(group.Id, Arg.Any<WorkgroupDocumentSave>())
             .Returns(new WorkgroupMutationResult<Guid>(Guid.NewGuid()));
-        service.UpdateDocumentAsync(draft.Id, actor, Arg.Any<WorkgroupDocumentSave>())
+        service.UpdateDocumentAsync(draft.Id, Arg.Any<WorkgroupDocumentSave>())
             .Returns(new WorkgroupMutationResult());
         var controller = BuildController(actor, isBoard: false, service);
         using var services = new ServiceCollection().AddLogging().AddControllers().Services.BuildServiceProvider();
@@ -100,10 +100,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         {
             controller.ModelState[missingField]!.Errors.Should().NotBeEmpty();
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
-            await service.DidNotReceiveWithAnyArgs().AddLogEntryAsync(default, default, default!);
-            await service.DidNotReceiveWithAnyArgs().UpdateLogEntryAsync(default, default, default!);
-            await service.DidNotReceiveWithAnyArgs().CreateDocumentAsync(default, default, default!);
-            await service.DidNotReceiveWithAnyArgs().UpdateDocumentAsync(default, default, default!);
+            await service.DidNotReceiveWithAnyArgs().AddLogEntryAsync(default, default!);
+            await service.DidNotReceiveWithAnyArgs().UpdateLogEntryAsync(default, default!);
+            await service.DidNotReceiveWithAnyArgs().CreateDocumentAsync(default, default!);
+            await service.DidNotReceiveWithAnyArgs().UpdateDocumentAsync(default, default!);
         }
         else
         {
@@ -113,10 +113,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             {
                 ((DocumentFormViewModel)model).Kind.Should().Be(WorkgroupDocumentKind.Deliverable);
                 if (editing)
-                    await service.Received(1).UpdateDocumentAsync(draft.Id, actor,
+                    await service.Received(1).UpdateDocumentAsync(draft.Id,
                         Arg.Is<WorkgroupDocumentSave>(save => save.Body == string.Empty));
                 else
-                    await service.Received(1).CreateDocumentAsync(group.Id, actor,
+                    await service.Received(1).CreateDocumentAsync(group.Id,
                         Arg.Is<WorkgroupDocumentSave>(save => save.Body == string.Empty));
             }
             else
@@ -137,7 +137,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var actor = group.Members.Single().UserId;
         var service = Substitute.For<IWorkgroupService>();
         service.GetBySlugAsync(group.Slug).Returns(await NewService().GetBySlugAsync(group.Slug));
-        service.CreateMeetingAsync(group.Id, actor, Arg.Any<WorkgroupMeetingSave>())
+        service.CreateMeetingAsync(group.Id, Arg.Any<WorkgroupMeetingSave>())
             .Returns(new WorkgroupMutationResult<Guid>(Guid.NewGuid()));
         var controller = BuildController(actor, isBoard: false, service);
         using var services = new ServiceCollection().AddLogging().AddControllers().Services.BuildServiceProvider();
@@ -171,14 +171,14 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         {
             controller.ModelState[missingField]!.Errors.Should().NotBeEmpty();
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
-            await service.DidNotReceiveWithAnyArgs().CreateMeetingAsync(default, default, default!);
-            await service.DidNotReceiveWithAnyArgs().UpdateMeetingAsync(default, default, default!);
+            await service.DidNotReceiveWithAnyArgs().CreateMeetingAsync(default, default!);
+            await service.DidNotReceiveWithAnyArgs().UpdateMeetingAsync(default, default!);
         }
         else
         {
             controller.ModelState.IsValid.Should().BeTrue();
             result.Should().BeOfType<RedirectToActionResult>();
-            await service.Received(1).CreateMeetingAsync(group.Id, actor,
+            await service.Received(1).CreateMeetingAsync(group.Id,
                 Arg.Is<WorkgroupMeetingSave>(save => !save.IsPublic && save.RecurrenceRule == null));
         }
     }
@@ -198,9 +198,9 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var actor = group.Members.Single().UserId;
         var service = Substitute.For<IWorkgroupService>();
         service.GetBySlugAsync(group.Slug).Returns(await NewService().GetBySlugAsync(group.Slug));
-        service.ApplyAsync(actor, Arg.Any<WorkgroupApplication>())
+        service.ApplyAsync(Arg.Any<WorkgroupApplication>())
             .Returns(new WorkgroupMutationResult<Guid>(Guid.NewGuid()));
-        service.EditRegisterAsync(group.Id, actor, Arg.Any<WorkgroupRegisterEdit>())
+        service.EditRegisterAsync(group.Id, Arg.Any<WorkgroupRegisterEdit>())
             .Returns(new WorkgroupMutationResult());
         var controller = BuildController(actor, isBoard: false, service);
         using var services = new ServiceCollection().AddLogging().AddControllers().Services.BuildServiceProvider();
@@ -231,18 +231,18 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             controller.ModelState.Should().ContainKey(missingField);
             controller.ModelState[missingField]!.Errors.Should().NotBeEmpty();
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
-            await service.DidNotReceiveWithAnyArgs().ApplyAsync(default, default!);
-            await service.DidNotReceiveWithAnyArgs().EditRegisterAsync(default, default, default!);
+            await service.DidNotReceiveWithAnyArgs().ApplyAsync(default!);
+            await service.DidNotReceiveWithAnyArgs().EditRegisterAsync(default, default!);
         }
         else
         {
             controller.ModelState.IsValid.Should().BeTrue();
             result.Should().BeOfType<RedirectToActionResult>();
             if (editing)
-                await service.Received(1).EditRegisterAsync(group.Id, actor,
+                await service.Received(1).EditRegisterAsync(group.Id,
                     Arg.Is<WorkgroupRegisterEdit>(save => !save.IsSensitive && save.DeliverableKind == WorkgroupDeliverableKind.Recommendation && save.Audience == WorkgroupAudience.Board));
             else
-                await service.Received(1).ApplyAsync(actor,
+                await service.Received(1).ApplyAsync(
                     Arg.Is<WorkgroupApplication>(save => !save.IsSensitive && save.DeliverableKind == WorkgroupDeliverableKind.Recommendation && save.Audience == WorkgroupAudience.Board));
         }
     }
@@ -260,9 +260,9 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         service.GetBySlugAsync(workgroup.Slug).Returns(await NewService().GetBySlugAsync(workgroup.Slug));
         Exception failure = unauthorized ? new UnauthorizedAccessException("Dependency denied access")
             : new KeyNotFoundException("Dependency lookup failed");
-        service.MarkDoneAsync(workgroup.Id, actor, WorkgroupDormantReason.Delivered)
+        service.MarkDoneAsync(workgroup.Id, WorkgroupDormantReason.Delivered)
             .Returns(Task.FromException<WorkgroupMutationResult>(failure));
-        service.CreateMeetingAsync(workgroup.Id, actor, Arg.Any<WorkgroupMeetingSave>())
+        service.CreateMeetingAsync(workgroup.Id, Arg.Any<WorkgroupMeetingSave>())
             .Returns(Task.FromException<WorkgroupMutationResult<Guid>>(failure));
         var controller = BuildController(actor, isBoard: false, service);
         var now = Clock.GetCurrentInstant();
@@ -719,6 +719,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         services.AddHttpContextAccessor();
         services.AddScoped<IAuthorizationHandler, WorkgroupAuthorizationHandler>();
         var provider = services.BuildServiceProvider();
+        Caller.AsUser(actorId);
         _localizer[Arg.Any<string>(), Arg.Any<object[]>()]
             .Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
         var controller = new WorkgroupsController(

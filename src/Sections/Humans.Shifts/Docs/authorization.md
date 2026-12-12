@@ -20,8 +20,13 @@
 
 `EarlyEntryRosterController` lives in `Humans.EarlyEntry` — see that section's authorization doc.
 
+## MCP
+
+- `shifts` uses the browse name and opening gates, including the existing-signup exception. Browsers with any shift manage or approve permission see the same restricted rows as in the browser. Practical instructions and empty rotas require the department planning view, available with that team's manage or approve permission or `ShiftsPolicies.Read`.
+- `shift_manage` is discoverable with `Shifts.Manage` on a non-system team. Every call checks that permission against the selected non-system team, then resolves the rota inside that team and active event and any shift inside the rota. Board or approval rights alone never authorize writes.
+
 ## Resource-Based Authorization Handler
 
 | Handler | Requirement | Resource | Path |
 |---|---|---|---|
-| `IsAnyTeamManagerOrCoordinatorHandler` | `IsAnyTeamManagerOrCoordinatorRequirement` | none (role + coordinator-team-ids claims check) | `Authorization/IsAnyTeamManagerOrCoordinatorHandler.cs` (registered in the section's own `Section.cs` DI; backs `ShiftsPolicies.DepartmentRead`) |
+| `IsAnyTeamManagerOrCoordinatorHandler` | `IsAnyTeamManagerOrCoordinatorRequirement` | none (role claims, then `IShiftService.CanManageOrApproveAnyShiftsAsync` for the caller) | `Authorization/IsAnyTeamManagerOrCoordinatorHandler.cs` (registered in the section's own `Section.cs` DI; backs `ShiftsPolicies.DepartmentRead`) |

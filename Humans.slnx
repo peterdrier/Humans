@@ -26,6 +26,7 @@
     <Project Path="src/Sections/Humans.Onboarding.Contracts/Humans.Onboarding.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Debug/Humans.Debug.csproj" />
     <Project Path="src/Sections/Humans.Development/Humans.Development.csproj" />
+    <Project Path="src/Sections/Humans.Didit/Humans.Didit.csproj" />
     <Project Path="src/Sections/Humans.Email/Humans.Email.csproj" />
     <Project Path="src/Sections/Humans.Google/Humans.Google.csproj" />
     <Project Path="src/Sections/Humans.Events/Humans.Events.csproj" />
@@ -67,6 +68,7 @@
     <Project Path="src/Sections/Humans.Teams/Humans.Teams.csproj" />
     <Project Path="src/Sections/Humans.Teams.Contracts/Humans.Teams.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Tour/Humans.Tour.csproj" />
+    <Project Path="src/Sections/Humans.YoungAdult/Humans.YoungAdult.csproj" />
     <Project Path="src/Sections/Humans.Users/Humans.Users.csproj" />
     <Project Path="src/Sections/Humans.Users.Contracts/Humans.Users.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Preapprovals/Humans.Preapprovals.csproj" />
@@ -96,6 +98,7 @@
     <Project Path="tests/Humans.Onboarding.Tests/Humans.Onboarding.Tests.csproj" />
     <Project Path="tests/Humans.Debug.Tests/Humans.Debug.Tests.csproj" />
     <Project Path="tests/Humans.Development.Tests/Humans.Development.Tests.csproj" />
+    <Project Path="tests/Humans.Didit.Tests/Humans.Didit.Tests.csproj" />
     <Project Path="tests/Humans.Email.Tests/Humans.Email.Tests.csproj" />
     <Project Path="tests/Humans.Events.Tests/Humans.Events.Tests.csproj" />
     <Project Path="tests/Humans.Expenses.Tests/Humans.Expenses.Tests.csproj" />
@@ -132,6 +135,7 @@
     <Project Path="tests/Humans.TicketTailor.Tests/Humans.TicketTailor.Tests.csproj" />
     <Project Path="tests/Humans.Tickets.Tests/Humans.Tickets.Tests.csproj" />
     <Project Path="tests/Humans.Tour.Tests/Humans.Tour.Tests.csproj" />
+    <Project Path="tests/Humans.YoungAdult.Tests/Humans.YoungAdult.Tests.csproj" />
     <Project Path="tests/Humans.Settings.Tests/Humans.Settings.Tests.csproj" />
     <Project Path="tests/Humans.Users.Tests/Humans.Users.Tests.csproj" />
     <Project Path="tests/Humans.Preapprovals.Tests/Humans.Preapprovals.Tests.csproj" />

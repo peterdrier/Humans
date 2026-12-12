@@ -146,7 +146,7 @@ public class ProfileApiControllerTests
             Arg.Any<string>(), Arg.Any<PersonSearchFields>(),
             Arg.Any<int>(), Arg.Any<CancellationToken>());
         await _contactFieldService.DidNotReceive().GetViewerAccessLevelAsync(
-            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -159,7 +159,7 @@ public class ProfileApiControllerTests
                 Arg.Any<PersonSearchFields>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns([MakeSearchResult(targetUserId, "David")]);
 
-        _contactFieldService.GetViewerAccessLevelAsync(targetUserId, viewer.Id, Arg.Any<CancellationToken>())
+        _contactFieldService.GetViewerAccessLevelAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.AllActiveProfiles);
 
         _userEmailService.GetVisibleEmailsAsync(targetUserId,
@@ -191,13 +191,13 @@ public class ProfileApiControllerTests
                 Arg.Any<PersonSearchFields>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns([MakeSearchResult(targetUserId, "David")]);
 
-        _contactFieldService.GetViewerAccessLevelAsync(targetUserId, viewer.Id, Arg.Any<CancellationToken>())
+        _contactFieldService.GetViewerAccessLevelAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.AllActiveProfiles);
         _userEmailService.GetVisibleEmailsAsync(targetUserId, Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
         // Mix of types — Phone must win over Signal regardless of insert order.
-        _contactFieldService.GetVisibleContactFieldsAsync(targetUserId, viewer.Id, Arg.Any<CancellationToken>())
+        _contactFieldService.GetVisibleContactFieldsAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns([
                 new ContactFieldDto(Guid.NewGuid(), ContactFieldType.Signal, "Signal", "signal-handle",
                     ContactFieldVisibility.AllActiveProfiles),
@@ -224,11 +224,11 @@ public class ProfileApiControllerTests
                 Arg.Any<PersonSearchFields>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns([MakeSearchResult(targetUserId, "David")]);
 
-        _contactFieldService.GetViewerAccessLevelAsync(targetUserId, viewer.Id, Arg.Any<CancellationToken>())
+        _contactFieldService.GetViewerAccessLevelAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.AllActiveProfiles);
         _userEmailService.GetVisibleEmailsAsync(targetUserId, Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())
             .Returns([]);
-        _contactFieldService.GetVisibleContactFieldsAsync(targetUserId, viewer.Id, Arg.Any<CancellationToken>())
+        _contactFieldService.GetVisibleContactFieldsAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns([]);
 
         var sut = BuildSut(viewer);
@@ -250,13 +250,13 @@ public class ProfileApiControllerTests
                 Arg.Any<PersonSearchFields>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns([MakeSearchResult(targetUserId, "David")]);
 
-        _contactFieldService.GetViewerAccessLevelAsync(targetUserId, viewer.Id, Arg.Any<CancellationToken>())
+        _contactFieldService.GetViewerAccessLevelAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.AllActiveProfiles);
         _userEmailService.GetVisibleEmailsAsync(targetUserId, Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
 #pragma warning disable CS0618 // Verifying the controller skips the obsolete Email enum value.
-        _contactFieldService.GetVisibleContactFieldsAsync(targetUserId, viewer.Id, Arg.Any<CancellationToken>())
+        _contactFieldService.GetVisibleContactFieldsAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns([
                 new ContactFieldDto(Guid.NewGuid(), ContactFieldType.Email, "Email", "obsolete@example.com",
                     ContactFieldVisibility.AllActiveProfiles),
@@ -293,11 +293,11 @@ public class ProfileApiControllerTests
                 MakeSearchResult(adrian, "Adrian", score: 60),
             ]);
 
-        _contactFieldService.GetViewerAccessLevelAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _contactFieldService.GetViewerAccessLevelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.AllActiveProfiles);
         _userEmailService.GetVisibleEmailsAsync(Arg.Any<Guid>(), Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())
             .Returns([]);
-        _contactFieldService.GetVisibleContactFieldsAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _contactFieldService.GetVisibleContactFieldsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
         var sut = BuildSut(viewer);
@@ -324,11 +324,11 @@ public class ProfileApiControllerTests
             .Returns([UserEmailFixtures.Row(targetUserId, "friend@example.com")]);
         _userService.GetUserInfoAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(resolvedUserId, targetProfileId, burnerName: "Friend")));
-        _contactFieldService.GetViewerAccessLevelAsync(resolvedUserId, viewer.Id, Arg.Any<CancellationToken>())
+        _contactFieldService.GetViewerAccessLevelAsync(resolvedUserId, Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.AllActiveProfiles);
         _userEmailService.GetVisibleEmailsAsync(resolvedUserId, Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())
             .Returns([]);
-        _contactFieldService.GetVisibleContactFieldsAsync(resolvedUserId, viewer.Id, Arg.Any<CancellationToken>())
+        _contactFieldService.GetVisibleContactFieldsAsync(resolvedUserId, Arg.Any<CancellationToken>())
             .Returns([new ContactFieldDto(Guid.NewGuid(), ContactFieldType.Signal, "Signal", "@friend",
                 ContactFieldVisibility.AllActiveProfiles)]);
 
@@ -341,7 +341,7 @@ public class ProfileApiControllerTests
         row.UserId.Should().Be(resolvedUserId);
         row.Detail.Should().Be("Signal @friend");
         await _contactFieldService.Received(1).GetViewerAccessLevelAsync(
-            resolvedUserId, viewer.Id);
+            resolvedUserId);
         // Exact-email path must NOT fan out to the name search.
         await _userService.DidNotReceive().SearchUsersAsync(
             Arg.Any<string>(), Arg.Any<PersonSearchFields>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
@@ -418,7 +418,7 @@ public class ProfileApiControllerTests
 
         _userService.GetUserInfoAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(targetUserId, targetProfileId, burnerName: "Davey")));
-        _contactFieldService.GetViewerAccessLevelAsync(targetUserId, viewer.Id, Arg.Any<CancellationToken>())
+        _contactFieldService.GetViewerAccessLevelAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.AllActiveProfiles);
         _userEmailService.GetVisibleEmailsAsync(targetUserId, Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())
             .Returns([

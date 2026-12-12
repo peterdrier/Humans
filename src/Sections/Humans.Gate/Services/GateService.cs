@@ -29,7 +29,8 @@ internal sealed class GateService(
     IConfiguration configuration,
     ILogger<GateService> logger,
     IClock clock,
-    IUserService users) : IGateService, IUserMerge, IUserDataContributor, IRetentionPeriodContributor
+    IUserService users,
+    GateCaller caller) : IGateService, IUserMerge, IUserDataContributor, IRetentionPeriodContributor
 {
     internal const string GateScans = "GateScans";
 
@@ -124,8 +125,9 @@ internal sealed class GateService(
         bool InResaleQueue);
 
     public async Task<GateDecisionResult> RecordDecisionAsync(
-        GateDecisionInput input, Guid scannedByUserId, CancellationToken ct = default)
+        GateDecisionInput input, CancellationToken ct = default)
     {
+        var scannedByUserId = await caller.RequireAdmitterAsync(ct);
         if (!FitsStorage(GateBarcode.Normalize(input.Barcode), GateScanEvent.BarcodeMaxLength)
             || !FitsStorage(input.LaneId, GateScanEvent.LaneIdMaxLength)
             || !FitsStorage(input.Note, GateScanEvent.NoteMaxLength))
@@ -255,8 +257,9 @@ internal sealed class GateService(
         && CultureInfo.InvariantCulture.CompareInfo.IndexOf(name, query, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
 
     public async Task<GateUndoResult> UndoAdmitAtGateAsync(
-        string barcode, string? supervisorPin, Guid actorUserId, CancellationToken ct = default)
+        string barcode, string? supervisorPin, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdmitterAsync(ct);
         if (VerifySharedOverridePin(supervisorPin) is { OverrideFailure: { } failure } refused)
             return new GateUndoResult(GateUndoOutcome.PinRefused, PinFailure: failure, RetryAfterSeconds: refused.RetryAfterSeconds);
 
@@ -267,8 +270,9 @@ internal sealed class GateService(
         return await UndoAsync(admit, UndoneAtGateReason, actorUserId, ct);
     }
 
-    public async Task<GateUndoResult> UndoAdmitAsync(Guid scanId, string? reason, Guid actorUserId, CancellationToken ct = default)
+    public async Task<GateUndoResult> UndoAdmitAsync(Guid scanId, string? reason, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireTicketsAdminAsync(ct);
         var why = reason?.Trim() ?? string.Empty;
         if (why.Length == 0 || !FitsStorage(why, GateScanEvent.NoteMaxLength))
             return new GateUndoResult(GateUndoOutcome.ReasonRequired);

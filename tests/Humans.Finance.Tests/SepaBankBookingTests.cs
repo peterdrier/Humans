@@ -62,7 +62,7 @@ public class SepaBankBookingTests
         FixedOrgTimeZone.Madrid, _repo, _budget, _holded, _write, Substitute.For<IExpenseHoldedBookingService>(), _clock, _audit, Substitute.For<IAuditViewerService>(),
         Substitute.For<IUserService>(), Substitute.For<IEmailService>(),
         TestFinanceEmails.Create(), Options.Create(_sepa), _bookingState,
-        Substitute.For<IPaymentDetailsManagement>(), logger);
+        Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(new()), logger);
 
     public SepaBankBookingTests()
     {

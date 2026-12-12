@@ -113,6 +113,7 @@ Defaults live in `src/Humans.Web/appsettings.json`; override them with user secr
 | `TICKET_VENDOR_API_KEY` | Ticket vendor API key (`TicketVendor__*` sets provider and event) |
 | `STRIPE_TICKETS_KEY`, `STRIPE_STORE_KEY`, `STRIPE_STORE_WEBHOOK_SECRET` | Stripe keys for tickets and the store |
 | `HOLDED_API_KEY_V2` | Holded accounting API |
+| `Didit__ApiKey` / `Didit__WorkflowId` | Didit ID check for the young-adult price (ID document and selfie workflow). Without both, non-production hosts use a fake |
 | `MAILERLITE_API_KEY` or `MailerLite__ApiKey` | MailerLite audiences |
 | `ORS_API_KEY` | OpenRouteService geocoding and routes for Rideshare |
 | `Sepa__*`, `SEPA_CREDITOR_IBAN` | Creditor details for SEPA payout files |

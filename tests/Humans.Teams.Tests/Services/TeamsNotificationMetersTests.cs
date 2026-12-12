@@ -1,5 +1,5 @@
-using System.Security.Claims;
 using AwesomeAssertions;
+using Humans.Auth.Contracts;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Teams.Contracts;
@@ -14,11 +14,12 @@ namespace Humans.Teams.Tests.Services;
 public sealed class TeamsNotificationMetersTests : IDisposable
 {
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly ServiceProvider _localization = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
     private readonly TeamsNotificationMeters _sut;
 
     public TeamsNotificationMetersTests() =>
-        _sut = new TeamsNotificationMeters(_teams, _localization.GetRequiredService<IStringLocalizer<TeamsResource>>());
+        _sut = new TeamsNotificationMeters(_teams, _localization.GetRequiredService<IStringLocalizer<TeamsResource>>(), _roles);
 
     public void Dispose() => _localization.Dispose();
 
@@ -28,8 +29,8 @@ public sealed class TeamsNotificationMetersTests : IDisposable
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(Teams(3, 4), Teams(1));
         var admin = Viewer(RoleNames.Admin);
 
-        var first = await _sut.GetMetersAsync(admin, Guid.NewGuid());
-        var second = await _sut.GetMetersAsync(admin, Guid.NewGuid());
+        var first = await _sut.GetMetersAsync(admin);
+        var second = await _sut.GetMetersAsync(admin);
 
         var meter = first.Should().ContainSingle().Subject;
         meter.Title.Should().Be("Team join requests pending");
@@ -43,14 +44,18 @@ public sealed class TeamsNotificationMetersTests : IDisposable
     [HumansFact]
     public async Task NonAdmin_GetsNoMeter()
     {
-        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board), Guid.NewGuid());
+        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board));
 
         meters.Should().BeEmpty();
         await _teams.DidNotReceiveWithAnyArgs().GetTeamsAsync();
     }
 
-    private static ClaimsPrincipal Viewer(string role) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
+    private Guid Viewer(string role)
+    {
+        var id = Guid.NewGuid();
+        _roles.IsUserAdminAsync(id, Arg.Any<CancellationToken>()).Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
+        return id;
+    }
 
     private static IReadOnlyDictionary<Guid, TeamInfo> Teams(params int[] pending) =>
         pending.Select(count => new TeamInfo(

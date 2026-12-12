@@ -98,6 +98,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Ticket Checkout (2027)](../src/Sections/Humans.Tickets/Docs/features/checkout.md) | Humans owns the order, price and named ticket behind the `ITicketingPlatform` port; pretix, Hi.Events or Box Office only take the payment and refund it |
 | [Ticket Checkout Design Record](../src/Sections/Humans.Tickets/Docs/features/checkout-design.md) | Dated record of the 2027 checkout design decisions and why: account-first purchase, no discount codes, the platforms run side by side |
 | [Ticket Delivery (2027)](../src/Sections/Humans.Tickets/Docs/features/ticket-delivery.md) | Every named person gets their own barcoded ticket by email and can open it in Humans at any time |
+| [Young Adult Price](../src/Sections/Humans.YoungAdult/Docs/features/young-adult-price.md) | Age check through Didit that unlocks the young-adult ticket price via a grant; nothing about the ID is kept |
 | [User Search Overhaul](../src/Sections/Humans.Users/Docs/features/user-search-overhaul.md) | Rework of human-name matching so search hits resolved burner names and legal names with accent folding and token splitting, while excluding board/private profiles |
 
 ## Section Invariants
@@ -137,6 +138,7 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Holded](../src/Sections/Humans.Holded/Docs/Holded.md) | The ledger mirror: a local, re-derivable copy of Holded's daybook and chart of accounts, plus the sync that maintains it and the `/Holded` admin screen |
 | [Issues](../src/Sections/Humans.Issues/Docs/Issues.md) | In-app issue tracker (bugs, features, questions) with screenshots, role-routed triage, and a reporter↔handler conversation thread |
 | [Consent](../src/Sections/Humans.Consent/Docs/Consent.md) | GitHub-synced legal documents, per-version append-only consent records, and the Consent Admin audit/review queue |
+| [Didit](../src/Sections/Humans.Didit/Docs/Didit.md) | Vendor connector to Didit's hosted ID check (document and selfie): starts a session and reads its decision; a fake stands in on test hosts; stores nothing |
 | [Low Income](../src/Sections/Humans.LowIncome/Docs/LowIncome.md) | Stub for the future Low Income process: one Admin-only page that gives or removes a person's Low Income grant, which lives in Grants |
 | [MailerLite](../src/Sections/Humans.MailerLite/Docs/MailerLite.md) | Humans ↔ MailerLite synchronisation: inbound import and outbound audience management |
 | [Monitor](../src/Sections/Humans.Monitor/Docs/Monitor.md) | Operator-facing monitoring of the Google Workspace estate: detect unrequested permission changes, and show the Google-sync audit trail for one resource or one human |
@@ -159,6 +161,7 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Tickets](../src/Sections/Humans.Tickets/Docs/Tickets.md) | External ticket vendor sync (orders + attendees), Stripe-fee enrichment, auto-matching by email, event-participation derivation, and 2027 ticketing where Humans sells tickets itself |
 | [Ticket Tailor](../src/Sections/Humans.TicketTailor/Docs/TicketTailor.md) | The Ticket Tailor adapter behind Tickets' vendor port: live client in Production, deterministic stub everywhere else; owns no tables and no UI |
 | [Tour](../src/Sections/Humans.Tour/Docs/Tour.md) | Public marketing page — what Humans is, in plain language, for visitors evaluating the platform |
+| [Young Adult](../src/Sections/Humans.YoungAdult/Docs/YoungAdult.md) | The young-adult ticket price: an ID check through Didit from `/Tickets/Buy` that, on a pass, issues the young-adult grant through Grants; stores nothing |
 | [Users](../src/Sections/Humans.Users/Docs/Users.md) | Merges the old Users and Profiles docs: the User/Identity aggregate (provisioning, unsubscribe, event participation) plus per-human personal data (profile, contact fields, emails, communication preferences) |
 | [Workgroups](../src/Sections/Humans.Workgroups/Docs/Workgroups.md) | Register of association-level working groups the Board resolution obliges the Secretary to keep — administrative recognition, not a workflow engine |
 | [Preapprovals](../src/Sections/Humans.Preapprovals/Docs/Preapprovals.md) | Programs of pre-authorized reimbursements (creativity grants, travel): grants per person, applications, the claim deadline, and the transitions Expenses drives |
