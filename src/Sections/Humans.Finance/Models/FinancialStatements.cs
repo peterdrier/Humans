@@ -24,7 +24,8 @@ internal sealed record StatementPeriod(
 internal sealed record FinancialStatementsVm(
     LocalDate From, LocalDate To, LocalDate Today, Instant? SyncedAt,
     StatementMode Mode, StatementReport Report, StatementPeriod? Current, StatementPeriod? Prior,
-    string? Unavailable, string? ComparisonUnavailable, IReadOnlyList<StatementIssue> MirrorIssues)
+    string? Unavailable, string? ComparisonUnavailable, IReadOnlyList<StatementIssue> MirrorIssues,
+    IReadOnlyList<int> PastYears, string Period)
 {
     public bool Annual => From.DayOfYear == 1 && To.Month == 12 && To.Day == 31 && From.Year == To.Year;
 

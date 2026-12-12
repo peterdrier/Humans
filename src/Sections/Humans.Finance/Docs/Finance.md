@@ -216,7 +216,7 @@ Budget's admin pages are at `/Budget/Admin/*` (`Humans.Budget`'s `BudgetAdminCon
 
 | Route | Purpose |
 |-------|---------|
-| `GET /Finance/Statements?from=&to=&mode=&report=` | Inclusive ISO dates. Standard shows Balance, Income, Cash and NetAssets. Spain uses Balance, Income (including net assets) and Cash (Memoria). Defaults to the balance sheet through the latest ledger sweep. Independent of the budget and the UI language. |
+| `GET /Finance/Statements?period=&from=&to=&mode=&report=` | YTD through the latest sweep this year, a prior calendar year with postings, or custom inclusive ISO dates. Existing date links open Custom dates. Standard shows Balance, Income, Cash and NetAssets. Spain uses Balance, Income (including net assets) and Cash (Memoria). Defaults to the balance sheet. Independent of the budget and the UI language. |
 | `GET /Finance/CashFlow?period=weekly\|monthly` | The active year's budget cash forecast (see Concepts). Any other `period` renders monthly. No active year → flash and redirect to `/Budget/Admin`. Linked from Budget, the Finance overview and actual cash flows. |
 
 ### Holded integration

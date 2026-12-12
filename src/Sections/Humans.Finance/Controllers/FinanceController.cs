@@ -116,13 +116,31 @@ internal sealed class FinanceController(
 
     [HttpGet("Statements")]
     public async Task<IActionResult> Statements(LocalDate? from, LocalDate? to,
-        StatementMode mode = StatementMode.Standard, StatementReport report = StatementReport.Balance)
+        StatementMode mode = StatementMode.Standard, StatementReport report = StatementReport.Balance, string? period = null)
     {
         if (!ModelState.IsValid || !Enum.IsDefined(mode) || !Enum.IsDefined(report))
-            return BadRequest("Use ISO dates such as 2026-01-31 and choose a report from Financial statements.");
-        if (mode == StatementMode.Spain && report == StatementReport.NetAssets)
-            report = StatementReport.Income;
-        return View(await overview.GetStatementsAsync(from, to, mode, report));
+        {
+            SetError("Choose a statement and valid dates. Shared links use dates such as 2026-01-31.");
+            return RedirectToAction(nameof(Statements), new
+            {
+                mode = Enum.IsDefined(mode) ? mode : StatementMode.Standard,
+                report = Enum.IsDefined(report) ? report : StatementReport.Balance,
+                period
+            });
+        }
+        int? year = null;
+        if (period is "ytd")
+            from = to = null;
+        else if (period is not (null or "custom"))
+        {
+            if (period.Length != 4 || !int.TryParse(period, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) || parsed < 1)
+            {
+                SetError("Choose a ledger year, year to date or custom dates.");
+                return RedirectToAction(nameof(Statements), new { mode, report });
+            }
+            year = parsed;
+        }
+        return View(await overview.GetStatementsAsync(from, to, mode, report, year, period is "custom"));
     }
 
     [HttpGet("CashFlow")]

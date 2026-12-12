@@ -16,6 +16,24 @@
     var priorIssues = Model.Prior?.Issues ?? [];
     string Amount(decimal? amount) => amount?.ToEuro() ?? "—";
 
+    Func<(string Period, StatementMode Mode, StatementReport Report, string Label), IHtmlContent> choice = @<text>
+        @{
+            var current = string.Equals(item.Period, Model.Period, StringComparison.Ordinal)
+                && item.Mode == Model.Mode && item.Report == Model.Report;
+            var custom = item.Period is "custom";
+        }
+        <a asp-action="Statements" asp-route-period="@item.Period" asp-route-mode="@item.Mode" asp-route-report="@item.Report"
+           asp-route-from="@(custom ? Model.From.ToInvariantDate() : null)" asp-route-to="@(custom ? Model.To.ToInvariantDate() : null)"
+           class="btn btn-sm py-2 px-3 @(current ? "btn-secondary text-decoration-underline" : "btn-outline-secondary")"
+           aria-current="@(current ? "true" : null)">
+            @item.Label
+            @if (item.Label is "YTD")
+            {
+                <span class="visually-hidden"> (year to date)</span>
+            }
+        </a>
+    </text>;
+
     Func<StatementIssue, IHtmlContent> issueText = @<text>
         @item.Message
         @if (item.Account is { } account)
@@ -64,53 +82,136 @@
     </div>;
 }
 
-<page-header title="Financial statements" subtitle="Holded ledger · @sync" />
+<div id="statement-header">
+    <page-header title="Financial statements" subtitle="Holded ledger · @sync" />
+</div>
 
-<form method="get" asp-action="Statements" class="row gx-3 gy-2 align-items-start mb-3">
-    <fieldset class="col-12 col-md-auto">
-        <legend class="form-label">Presentation</legend>
-        <div class="d-flex gap-3 pt-2">
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="mode" value="@StatementMode.Standard" checked="@(!es)" /> Standard
-            </label>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="mode" value="@StatementMode.Spain" checked="@es" /> España
-            </label>
+<div id="statement-choices" class="d-flex flex-wrap gap-3 mb-3">
+    <div>
+        <div class="small fw-semibold mb-1" id="period-label">Period</div>
+        <div class="d-flex flex-wrap gap-1" role="group" aria-labelledby="period-label">
+            @choice(("ytd", Model.Mode, Model.Report, "YTD"))
+            @foreach (var year in Model.PastYears)
+            {
+                var value = year.ToString(invariant);
+                @choice((value, Model.Mode, Model.Report, value))
+            }
+            @choice(("custom", Model.Mode, Model.Report, "Custom dates"))
         </div>
-    </fieldset>
-    <div class="col-6 col-md-auto">
-        <label for="from" class="form-label">From</label>
-        <input type="date" class="form-control" id="from" name="from" required value="@Model.From.ToInvariantDate()" max="@Model.Today.ToInvariantDate()" />
     </div>
-    <div class="col-6 col-md-auto">
-        <label for="to" class="form-label">Through</label>
-        <input type="date" class="form-control" id="to" name="to" required value="@Model.To.ToInvariantDate()" max="@Model.Today.ToInvariantDate()" />
+    <div>
+        <div class="small fw-semibold mb-1" id="mode-label">Presentation</div>
+        <div class="d-flex flex-wrap gap-1" role="group" aria-labelledby="mode-label">
+            @choice((Model.Period, StatementMode.Standard, Model.Report, "Standard"))
+            @choice((Model.Period, StatementMode.Spain, Model.Report, "España"))
+        </div>
     </div>
-    <fieldset class="col-12 col-xl-auto">
-        <legend class="form-label">Statement</legend>
-        <div class="d-flex flex-wrap column-gap-3 pt-2">
+    <div>
+        <div class="small fw-semibold mb-1" id="report-label">Statement</div>
+        <div class="d-flex flex-wrap gap-1" role="group" aria-labelledby="report-label">
             @foreach (var tab in tabs)
             {
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="report" value="@tab.Report" checked="@(tab.Report == Model.Report)" />
-                    @tab.Label
-                </label>
+                @choice((Model.Period, Model.Mode, tab.Report, tab.Label))
             }
         </div>
-    </fieldset>
-    <div class="col-auto align-self-end">
-        <button type="submit" class="btn btn-primary">Show report</button>
     </div>
-</form>
+</div>
+
+@if (Model.Period is "custom")
+{
+    <form method="get" asp-action="Statements" id="statement-dates" class="row gx-3 gy-2 align-items-end mb-3">
+        <input type="hidden" name="period" value="custom" />
+        <input type="hidden" name="mode" value="@Model.Mode" />
+        <input type="hidden" name="report" value="@Model.Report" />
+        <div class="col-6 col-md-auto">
+            <label for="from" class="d-block small fw-semibold mb-1">From</label>
+            <input type="date" class="form-control" id="from" name="from" required value="@Model.From.ToInvariantDate()" max="@Model.Today.ToInvariantDate()" aria-describedby="range-error" />
+        </div>
+        <div class="col-6 col-md-auto">
+            <label for="to" class="d-block small fw-semibold mb-1">Through</label>
+            <input type="date" class="form-control" id="to" name="to" required value="@Model.To.ToInvariantDate()" max="@Model.Today.ToInvariantDate()" aria-describedby="range-error" />
+        </div>
+        <noscript><button type="submit" class="btn btn-primary">Apply dates</button></noscript>
+        <div id="range-error" class="col-12 text-danger" role="alert" hidden></div>
+    </form>
+    <script>
+        (() => {
+            const form = document.getElementById('statement-dates');
+            const { from, to } = form.elements;
+            const error = document.getElementById('range-error');
+            const choices = document.querySelectorAll('#statement-choices a[href*="period=custom"]');
+            let pending;
+            let request;
+            const partialYear = () => from.value.startsWith('0') || to.value.startsWith('0');
+            function validate() {
+                if (!from.validity.valid || !to.validity.valid) return 'Choose both dates, up to today.';
+                // Chromium reports 0002, 0020 and 0202 as valid years while typing 2026.
+                if (partialYear()) return 'Complete both four-digit years.';
+                return from.value > to.value ? 'Choose a start date on or before the end date.' : '';
+            }
+            function showError(message) {
+                error.hidden = !message;
+                error.textContent = message;
+            }
+            async function refresh() {
+                const url = new URL(form.action);
+                url.search = new URLSearchParams(new FormData(form));
+                request = new AbortController();
+                const { signal } = request;
+                const result = document.getElementById('statement-result');
+                result.setAttribute('aria-busy', 'true');
+                try {
+                    // Keep the native date editor and its focused segment in place.
+                    const response = await fetch(url, { signal });
+                    if (!response.ok || response.redirected) throw new Error();
+                    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                    if (signal.aborted) return;
+                    for (const id of ['statement-header', 'statement-range', 'statement-result'])
+                        document.getElementById(id).replaceChildren(...page.getElementById(id).childNodes);
+                    history.replaceState(history.state, '', url);
+                    from.defaultValue = from.value;
+                    to.defaultValue = to.value;
+                } catch {
+                    if (!signal.aborted) location.assign(url);
+                } finally {
+                    if (request.signal === signal) result.removeAttribute('aria-busy');
+                }
+            }
+            function edit() {
+                clearTimeout(pending);
+                request?.abort();
+                const message = validate();
+                showError('');
+                for (const link of choices) {
+                    const url = new URL(link.href);
+                    for (const field of [from, to])
+                        url.searchParams.set(field.name, message ? field.defaultValue : field.value);
+                    link.href = url;
+                }
+                if (!message) pending = setTimeout(refresh, 350);
+                else if (!partialYear())
+                    pending = setTimeout(() => showError(message), 350);
+            }
+            form.addEventListener('input', edit);
+            form.addEventListener('change', edit);
+            form.addEventListener('focusout', () => showError(validate()));
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                edit();
+            });
+        })();
+    </script>
+}
 
 <h2 class="h4 mb-1">@title</h2>
-<p class="text-muted">
+<p id="statement-range" class="text-muted" aria-live="polite" aria-atomic="true">
     @if (Model.Report != StatementReport.Balance)
     {
         <span class="text-nowrap">@Model.From.ToDate() –</span>
     }
     <span class="text-nowrap">@Model.To.ToDate()</span>
 </p>
+<div id="statement-result">
 @if (Model.Report == StatementReport.Cash)
 {
     <p class="small">For planned receipts and payments, see the <a asp-action="CashFlow" class="text-body">cash forecast</a>.</p>
@@ -121,9 +222,9 @@
 }
 @if (Model.Unavailable is { } reason)
 {
-    <div class="col-lg-8 pe-5" role="status">
-        <strong>@reason</strong>
-        <p class="mt-2"><a class="text-body" href="/Holded">Check Holded</a></p>
+    <div class="alert alert-warning pe-5" role="status">
+        @reason
+        <a class="text-body text-nowrap" href="/Holded">Check Holded sync</a>
     </div>
 }
 @if (es)
@@ -153,7 +254,7 @@
     }
     else
     {
-        <p class="small text-muted">@Model.ComparisonUnavailable</p>
+        <p class="small text-muted pe-5 pe-md-0">@Model.ComparisonUnavailable</p>
     }
     @if (issues.Count > 0 || priorIssues.Count > 0)
     {
@@ -175,7 +276,9 @@
             </details>
         </div>
     }
-    <partial name="_Table" model="table.Build()" />
+    <div class="pe-5 pe-md-0">
+        <partial name="_Table" model="table.Build()" />
+    </div>
     <p class="small text-muted mt-2">Expand a line to trace signed amounts in Holded. A dash means unavailable.
         Same-day figures cover the last sweep only. Check opening balances and late postings against the journal.</p>
 
@@ -193,7 +296,9 @@
         <p class="col-lg-8">Contribution is income plus team recharges less matched costs. Recharges offset department spending within expenses.
             Shared costs cover the full account. Cost is shown as spending here and as a signed posting in the detail.
             A missing match or an unposted cost leaves contribution unknown. These figures are already in the statement.</p>
-        <partial name="_Table" model="products" />
+        <div class="pe-5 pe-md-0">
+            <partial name="_Table" model="products" />
+        </div>
     }
 }
 
@@ -227,3 +332,4 @@
         <span> · </span><a href="https://www.icac.gob.es/node/416">ICAC · Ámbito de aplicación</a>
     }
 </details>
+</div>

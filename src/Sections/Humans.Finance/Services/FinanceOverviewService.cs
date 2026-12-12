@@ -37,22 +37,30 @@ internal sealed class FinanceOverviewService(
     private DateTimeZone OrgZone => orgTimeZone.Zone;
 
     public async Task<FinancialStatementsVm> GetStatementsAsync(
-        LocalDate? from, LocalDate? to, StatementMode mode, StatementReport report, CancellationToken ct = default)
+        LocalDate? from, LocalDate? to, StatementMode mode, StatementReport report,
+        int? year = null, bool custom = false, CancellationToken ct = default)
     {
+        if (mode == StatementMode.Spain && report == StatementReport.NetAssets)
+            report = StatementReport.Income;
+        if (year is { } selected)
+        {
+            from = new LocalDate(selected, 1, 1);
+            to = new LocalDate(selected, 12, 31);
+        }
+        var fallback = custom || from.HasValue || to.HasValue ? "custom" : "ytd";
         var now = clock.GetCurrentInstant();
         var today = now.InZone(OrgZone).Date;
         var sync = await holded.GetLedgerSyncedAtAsync(ct);
         var through = sync?.InZone(OrgZone).Date ?? today;
-        var end = to ?? through;
+        var noCurrentSweep = from is null && to is null && through.Year < today.Year;
+        var end = to ?? (noCurrentSweep ? today : through);
         var start = from ?? new LocalDate(end.Year, 1, 1);
         var issues = new List<StatementIssue>();
+        IReadOnlyList<int> pastYears = [];
         FinancialStatementsVm Unavailable(string reason) =>
-            new(start, end, today, sync, mode, report, null, null, reason, null, issues);
+            new(start, end, today, sync, mode, report, null, null, reason, null, issues, pastYears, fallback);
 
-        if (start > end) return Unavailable("Choose a start date on or before the end date.");
-        if (end > today) return Unavailable("Choose an end date no later than today. For planned spending, open the cash forecast.");
         if (sync is null) return Unavailable("No ledger sweep has finished. Ask a Finance admin to sync Holded.");
-        if (end > through) return Unavailable("The last ledger sweep predates the end date. Choose an earlier date or ask a Finance admin to sync Holded.");
         if (now - sync.Value > Duration.FromHours(36))
             issues.Add(new("The nightly ledger sweep is overdue. These are last known amounts. Check the Holded sync before using them."));
 
@@ -81,6 +89,13 @@ internal sealed class FinanceOverviewService(
 
         var firstByYear = lines.Select(l => l.Date.InZone(OrgZone).Date)
             .GroupBy(day => day.Year).ToDictionary(g => g.Key, g => g.Min());
+        // A posting proves the year exists. Offer its full range only once a sweep has covered December.
+        pastYears = firstByYear.Keys.Where(y => y < today.Year && new LocalDate(y, 12, 31) <= through)
+            .OrderDescending().ToList();
+        if (start > end) return Unavailable("Choose a start date on or before the end date.");
+        if (end > today) return Unavailable("Choose an end date no later than today. For planned spending, open the cash forecast.");
+        if (noCurrentSweep) return Unavailable($"No ledger sweep has finished in {today.Year}. Choose an earlier period or check Holded sync.");
+        if (end > through) return Unavailable("The last ledger sweep predates the end date. Choose an earlier date or ask a Finance admin to sync Holded.");
         var firstDay = firstByYear.Values.Min();
         var firstYear = firstDay.Year;
         if (end < firstDay) return Unavailable("There are no mirrored postings through this date. Choose a later end date.");
@@ -103,7 +118,8 @@ internal sealed class FinanceOverviewService(
         return new(start, end, today, sync, mode, report, current, prior, null,
             prior is not null ? null : missing < firstYear
                 ? $"No prior-year comparison. Mirrored entries start in {firstYear}."
-                : $"No prior-year comparison. No entries in {missing} through the comparison date.", issues);
+                : $"No prior-year comparison. No entries in {missing} through the comparison date.", issues, pastYears,
+            year is { } y && pastYears.Contains(y) ? y.ToString(CultureInfo.InvariantCulture) : fallback);
     }
 
     public async Task<FinanceOverviewVm> GetAsync(CancellationToken ct = default)

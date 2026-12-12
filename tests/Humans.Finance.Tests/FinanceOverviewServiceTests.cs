@@ -441,7 +441,10 @@ public class FinanceOverviewServiceTests
     [HumansFact]
     public async Task GetStatementsAsync_AfterSweep_RefusesIncompletePeriod()
     {
-        var model = await Statements(Instant.FromUtc(2027, 6, 28, 3, 0))
+        var day = Instant.FromUtc(2027, 6, 28, 3, 0);
+        var model = await Statements(day,
+                new(1, 1, 57200001, day, "sale", null, 30m, 0m),
+                new(1, 2, 70500000, day, "sale", null, 0m, 30m))
             .GetStatementsAsync(null, new LocalDate(2027, 6, 30), StatementMode.Standard, StatementReport.Income);
         model.Unavailable.Should().Contain("predates");
         model.Current.Should().BeNull();
@@ -450,17 +453,58 @@ public class FinanceOverviewServiceTests
     [HumansFact]
     public async Task GetStatementsAsync_StaleLedger_LabelsLastKnownFigures()
     {
-        var day = Instant.FromUtc(2026, 5, 1, 0, 0);
+        var day = Instant.FromUtc(2027, 5, 1, 0, 0);
         var model = await Statements(day + Duration.FromDays(2),
                 new(1, 1, 57200001, day, "entry", null, 30m, 0m),
                 new(1, 2, 70500000, day, "entry", null, 0m, 30m))
             .GetStatementsAsync(null, null, StatementMode.Standard, StatementReport.Cash);
-        model.To.Should().Be(new LocalDate(2026, 5, 3));
+        model.To.Should().Be(new LocalDate(2027, 5, 3));
         model.MirrorIssues.Should().ContainSingle().Which.Message.Should().Contain("last known");
         model.Prior.Should().BeNull();
-        model.ComparisonUnavailable.Should().Contain("2026");
+        model.ComparisonUnavailable.Should().Contain("2027");
         model.Current!.Rows.Single(r => string.Equals(r.Label, "Opening cash", StringComparison.Ordinal)).Amount.Should().BeNull();
         model.Current.Issues.Should().Contain(i => i.Message.Contains("No opening", StringComparison.Ordinal));
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_YearToDate_OffersOnlyPostedPastYears()
+    {
+        var older = Instant.FromUtc(2024, 2, 29, 0, 0);
+        var prior = Instant.FromUtc(2026, 1, 1, 0, 0);
+        var current = Instant.FromUtc(2027, 1, 1, 0, 0);
+        var model = await Statements(Instant.FromUtc(2027, 6, 29, 22, 30),
+                new(1, 1, 57200001, older, "sale", null, 30m, 0m),
+                new(1, 2, 70500000, older, "sale", null, 0m, 30m),
+                new(2, 1, 57200001, prior, "sale", null, 50m, 0m),
+                new(2, 2, 70500000, prior, "sale", null, 0m, 50m),
+                new(3, 1, 57200001, current, "sale", null, 70m, 0m),
+                new(3, 2, 70500000, current, "sale", null, 0m, 70m))
+            .GetStatementsAsync(null, null, StatementMode.Standard, StatementReport.Income);
+
+        model.PastYears.Should().Equal(2026, 2024);
+        model.From.Should().Be(new LocalDate(2027, 1, 1));
+        model.To.Should().Be(new LocalDate(2027, 6, 30));
+        model.Current!.Rows[0].Amount.Should().Be(70m);
+        model.Prior!.Rows[0].Amount.Should().Be(50m);
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_OldSweep_DoesNotMislabelLastYear()
+    {
+        var prior = Instant.FromUtc(2025, 4, 1, 0, 0);
+        var latest = Instant.FromUtc(2026, 12, 30, 0, 0);
+        var service = Statements(latest,
+            new(1, 1, 57200001, prior, "sale", null, 50m, 0m),
+            new(1, 2, 70500000, prior, "sale", null, 0m, 50m),
+            new(2, 1, 57200001, latest, "sale", null, 70m, 0m),
+            new(2, 2, 70500000, latest, "sale", null, 0m, 70m));
+
+        var model = await service.GetStatementsAsync(null, null, StatementMode.Standard, StatementReport.Income);
+        model.Current.Should().BeNull();
+        model.Unavailable.Should().Contain("No ledger sweep has finished in 2027");
+        model.PastYears.Should().Equal(2025);
+        var custom = await service.GetStatementsAsync(null, new LocalDate(2026, 12, 30), StatementMode.Standard, StatementReport.Income);
+        custom.Current!.Rows[0].Amount.Should().Be(70m);
     }
 
     [HumansFact]
@@ -518,12 +562,17 @@ public class FinanceOverviewServiceTests
         var absent = await service.GetStatementsAsync(null, new LocalDate(2026, 12, 31), StatementMode.Standard, StatementReport.Balance);
         absent.Unavailable.Should().Contain("2026");
         absent.Current.Should().BeNull();
+        absent.PastYears.Should().Equal(2025);
+        var invalid = await service.GetStatementsAsync(new LocalDate(2027, 6, 2), new LocalDate(2027, 6, 1),
+            StatementMode.Standard, StatementReport.Income);
+        invalid.Unavailable.Should().Contain("start date");
+        invalid.PastYears.Should().Equal(2025);
     }
 
     [HumansFact]
     public async Task GetStatementsAsync_ChartGaps_ExposesDifferences()
     {
-        var day = Instant.FromUtc(2026, 5, 1, 0, 0);
+        var day = Instant.FromUtc(2027, 5, 1, 0, 0);
         var service = Statements(day,
             new(1, 1, 57200001, day, "entry", null, 30m, 0m),
             new(1, 2, 42000000, day, "entry", null, 0m, 30m));
@@ -534,6 +583,26 @@ public class FinanceOverviewServiceTests
         model.MirrorIssues.Should().Contain(i => i.Account == 57200001 && i.Difference == 5m);
         model.Current!.Issues.Should().Contain(i => i.Account == 42000000 && i.Difference == 30m);
         model.Current.Rows[^1].Amount.Should().Be(30m);
+    }
+
+    [HumansFact]
+    public async Task GetStatementsAsync_YearShortcut_OverridesPreviousDates()
+    {
+        var end = Instant.FromUtc(2024, 12, 31, 22, 59);
+        var next = end + Duration.FromMinutes(1);
+        var service = Statements(Instant.FromUtc(2027, 6, 30, 3, 0),
+            new(1, 1, 57200001, end, "sale", null, 50m, 0m),
+            new(1, 2, 70500000, end, "sale", null, 0m, 50m),
+            new(2, 1, 57200001, next, "sale", null, 70m, 0m),
+            new(2, 2, 70500000, next, "sale", null, 0m, 70m));
+        var model = await service.GetStatementsAsync(new LocalDate(2025, 1, 1), new LocalDate(2025, 2, 1),
+            StatementMode.Spain, StatementReport.Income, year: 2024);
+        model.Period.Should().Be("2024");
+        model.From.Should().Be(new LocalDate(2024, 1, 1));
+        model.To.Should().Be(new LocalDate(2024, 12, 31));
+        model.Annual.Should().BeTrue();
+        model.Current!.Rows.Single(r => string.Equals(r.Label, "A.5 · Excedente del ejercicio", StringComparison.Ordinal))
+            .Amount.Should().Be(50m);
     }
 
     private FinanceOverviewService TaxService() =>
