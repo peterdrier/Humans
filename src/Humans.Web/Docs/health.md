@@ -52,4 +52,4 @@ No host registry of section routes or job schedules. No copy of a member record 
 
 | Run | Date | Result | PR |
 |---|---|---|---|
-| [Web](../../../docs/health/runs/2026-12-12-Web.md) | 2026-12-12 | Shared upload checks and section discovery, simplified diagnostics and Staff | pending |
+| [Web](../../../docs/health/runs/2026-12-12-Web.md) | 2026-12-12 | Shared upload checks and section discovery, simplified diagnostics and Staff | [peterdrier/Humans#3167](https://github.com/peterdrier/Humans/pull/3167) |
