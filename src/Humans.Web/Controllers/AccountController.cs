@@ -119,7 +119,7 @@ public class AccountController(
 
             case ExternalLoginOutcome.SetupFailed:
             default:
-                return LoginViewWithModelError(returnUrl);
+                return LoginViewWithErrors(returnUrl, [localizer["Login_SetupFailed"].Value]);
         }
     }
 
@@ -154,14 +154,6 @@ public class AccountController(
         foreach (var error in errors)
             ModelState.AddModelError(string.Empty, error);
 
-        ViewData["ReturnUrl"] = returnUrl;
-        return View(nameof(Login));
-    }
-
-    private IActionResult LoginViewWithModelError(string returnUrl)
-    {
-        ModelState.AddModelError(string.Empty,
-            localizer["Login_SetupFailed"].Value);
         ViewData["ReturnUrl"] = returnUrl;
         return View(nameof(Login));
     }
