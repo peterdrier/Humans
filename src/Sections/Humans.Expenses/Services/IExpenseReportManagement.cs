@@ -84,12 +84,12 @@ internal interface IExpenseReportManagement : IExpenseReportService
         Guid reportId, string? iban, CancellationToken ct = default);
 
     Task<ExpenseMutationResult> AddMileageLineAsync(
-        Guid reportId, Guid submitterUserId,
+        Guid reportId,
         string origin, string destination, decimal km,
         CancellationToken ct = default);
 
     Task<ExpenseMutationResult> AddPerDiemLineAsync(
-        Guid reportId, Guid submitterUserId,
+        Guid reportId,
         PerDiemKind kind, int days, string? note,
         CancellationToken ct = default);
 

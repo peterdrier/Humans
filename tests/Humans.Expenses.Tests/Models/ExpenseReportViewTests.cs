@@ -93,7 +93,35 @@ public class ExpenseReportViewTests
 
         html.Should().Contain("Payment status").And.Contain("Registered in Holded");
         html.Should().Contain("Includes").And.Contain("913").And.Contain("2026-03-09");
-        html.Contains("Holded sync", StringComparison.Ordinal).Should().Be(isFinanceAdmin);
+        html.Should().Contain("Holded sync");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Detail_FailedPush_RequeueOnlyForFinance(bool canRequeue)
+    {
+        var html = await RenderAsync("Detail", new ExpenseDetailViewModel
+        {
+            Report = Report(ExpenseReportStatus.Approved),
+            BookingLabel = "2026",
+            CanRequeueHoldedPush = canRequeue,
+            HoldedTimeline = new ExpenseHoldedTimeline
+            {
+                RegisteredInHolded = false,
+                OwedToMember = 0m,
+                MemberRegisteredTotal = 0m,
+                OtherAmount = 0m,
+                Paid = false,
+                TotalPaid = 0m,
+                SyncState = ExpenseHoldedSyncState.Failed,
+                RetryCount = 3,
+                LastError = "400 Bad Request",
+            },
+        });
+
+        html.Should().Contain("Given up after 3 attempts.").And.Contain("400 Bad Request");
+        html.Contains("Re-queue push", StringComparison.Ordinal).Should().Be(canRequeue);
     }
 
     [HumansTheory]

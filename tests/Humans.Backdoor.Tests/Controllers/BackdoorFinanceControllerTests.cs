@@ -26,15 +26,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace Humans.Backdoor.Tests.Controllers;
 
 /// <summary>
-/// The authorization and formatting the machine finance API does on top of
-/// <see cref="IExpenseReportService"/> and <see cref="IFinanceService"/>
-/// — everything below is controller work: the services are substitutes
-/// throughout, and <see cref="IAuthorizationService"/> is a substitute too — the actor matrix
-/// itself is <c>ExpenseReportAuthorizationHandlerTests</c>' job.
+/// The formatting the machine finance API does on top of <see cref="IExpenseReportService"/> and
+/// <see cref="IFinanceService"/>, and its finance-admin check on the finance-wide routes. The services are substitutes
+/// throughout: which reports and fields a caller sees is Expenses' rule, tested in <c>ExpenseReportServiceTests</c>.
 /// </summary>
 public class BackdoorFinanceControllerTests
 {
@@ -52,36 +51,23 @@ public class BackdoorFinanceControllerTests
         // tests override when the resolved name itself matters.
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
-        _auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), PolicyNames.ExpenseReportView)
-            .Returns(AuthorizationResult.Failed());
         _sut = new BackdoorFinanceController(_expenses, _finance, _holded, _budget, _auth, _users);
     }
 
     [HumansFact]
-    public async Task ExpenseReports_Candidates_AreAuthorizedFirst()
+    public async Task ExpenseReports_Always_ListsTheCallersQueue()
     {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(false);
-        var allowed = Report(submitterUserId: userId);
-        var current = Report();
-        var historical = Report();
-        var managed = Report() with { BudgetCategoryId = null, BudgetYearId = null, PreapprovalGrantId = Guid.NewGuid() };
-        var denied = Report() with { BudgetCategoryId = null, BudgetYearId = null, PreapprovalGrantId = Guid.NewGuid() };
-        SetActiveCategory(current);
-        foreach (var report in new[] { allowed, current, historical, managed }) SetCanView(true, report);
-        SetCanView(false, denied);
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([allowed, current, historical, managed, denied]);
+        SetPrincipal(Guid.NewGuid());
+        var mine = Report();
+        var theirs = Report();
+        _expenses.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([mine, theirs]);
 
         var json = Emitted(await _sut.ExpenseReports(null, null));
 
-        json.Should().Contain(allowed.Id.ToString()).And.Contain(current.Id.ToString()).And.Contain(managed.Id.ToString())
-            .And.NotContain(denied.Id.ToString()).And.NotContain(historical.Id.ToString());
-        await _users.DidNotReceive().GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Intersect(new[] { denied.SubmitterUserId, historical.SubmitterUserId }).Any()),
-            Arg.Any<CancellationToken>());
-        await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
+        json.Should().Contain(mine.Id.ToString()).And.Contain(theirs.Id.ToString());
+        await _expenses.DidNotReceive().GetReviewQueueAsync(Arg.Any<CancellationToken>());
     }
+
     private void SetPrincipal(Guid? userId)
     {
         var httpContext = new DefaultHttpContext
@@ -107,33 +93,12 @@ public class BackdoorFinanceControllerTests
         _sut.OnResultExecuting(new ResultExecutingContext(
             new ActionContext(_sut.HttpContext, new RouteData(), new ActionDescriptor()), [], result, _sut));
 
-    private void SetReportViewer(Guid userId, params ExpenseReportDto[] reports)
-    {
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(new User { Id = userId }, [], [], null));
-        foreach (var report in reports) SetCanView(true, report);
-    }
-
-    private void SetActiveCategory(ExpenseReportDto report)
-    {
-        var yearId = report.BudgetYearId ?? Guid.NewGuid();
-        var groupId = Guid.NewGuid();
-        _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(yearId, "2026", "Year", BudgetYearStatus.Active, false,
-            [new BudgetGroupDetail(groupId, yearId, "Group", 0, false, false, false, null,
-                [new BudgetCategoryDetail(report.BudgetCategoryId!.Value, "Category", 0, ExpenditureType.OpEx, Guid.NewGuid(), 0, [])])]));
-    }
-
     private void SetFinanceAdmin(bool isFinanceAdmin) =>
         _auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), FinancePolicies.Manage)
             .Returns(isFinanceAdmin ? AuthorizationResult.Success() : AuthorizationResult.Failed());
 
-    /// <summary>Stubs the exact call <c>CanViewAsync</c> makes — the named policy, against this
-    /// report — rather than any requirement against any resource, so a test asserting 403 actually
-    /// proves the controller asked the right question.</summary>
-    private void SetCanView(bool canView, ExpenseReportDto report) =>
-        _auth.AuthorizeAsync(
-                Arg.Any<ClaimsPrincipal>(), Arg.Is<object?>(o => ReferenceEquals(o, report)),
-                PolicyNames.ExpenseReportView)
-            .Returns(canView ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+    private void SetTimeline(ExpenseReportDto report, ExpenseHoldedTimeline? timeline = null) =>
+        _expenses.GetHoldedTimelineAsync(report.Id, Arg.Any<CancellationToken>()).Returns(timeline ?? Timeline());
 
     private static ExpenseReportDto Report(
         Guid? id = null, Guid? submitterUserId = null, string iban = "ES7921000813610123456789",
@@ -166,55 +131,14 @@ public class BackdoorFinanceControllerTests
     };
 
     [HumansFact]
-    public async Task ExpenseReports_NonFinanceAdmin_SeesOwnReviewQueue()
-    {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(false);
-        var report = Report(submitterUserId: userId);
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-        SetReportViewer(userId, report);
-
-        var result = await _sut.ExpenseReports(null, null);
-
-        result.Should().BeOfType<OkObjectResult>();
-        await _expenses.Received(1).GetReviewQueueAsync(Arg.Any<CancellationToken>());
-    }
-
-    /// <summary>The list only ever carries push state, which the browser shows finance admins
-    /// only — a non-finance-admin submitter's own report shows the masked IBAN (submitter) but no
-    /// push fields, and the timeline is never even fetched.</summary>
-    [HumansFact]
-    public async Task ExpenseReports_Submitter_SeesNoPushState()
-    {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(false);
-        var report = Report(submitterUserId: userId);
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-        SetReportViewer(userId, report);
-
-        var result = await _sut.ExpenseReports(null, null);
-
-        var json = Emitted(result);
-        json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
-        json.Should().Contain(@"""syncState"":null");
-        await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
-    }
-
-    [HumansFact]
     public async Task ExpenseReports_Draft_CarriesCreatedAt()
     {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(false);
-        var report = Report(submitterUserId: userId, status: ExpenseReportStatus.Draft) with { SubmittedAt = null };
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-        SetReportViewer(userId, report);
+        SetPrincipal(Guid.NewGuid());
+        var report = Report(status: ExpenseReportStatus.Draft) with { SubmittedAt = null };
+        _expenses.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
 
-        var result = await _sut.ExpenseReports(null, null);
+        var json = Emitted(await _sut.ExpenseReports(null, null));
 
-        var json = Emitted(result);
         json.Should().Contain(@"""createdAt"":""2026-04-30T09:00:00Z""");
         json.Should().Contain(@"""submittedAt"":null");
     }
@@ -222,13 +146,10 @@ public class BackdoorFinanceControllerTests
     [HumansFact]
     public async Task ExpenseReport_Draft_CarriesCreatedAt()
     {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(false);
-        var report = Report(submitterUserId: userId, status: ExpenseReportStatus.Draft) with { SubmittedAt = null };
+        SetPrincipal(Guid.NewGuid());
+        var report = Report(status: ExpenseReportStatus.Draft) with { SubmittedAt = null };
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetReportViewer(userId, report);
-        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
+        SetTimeline(report);
 
         var result = await _sut.ExpenseReport(report.Id);
 
@@ -236,18 +157,15 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task ExpenseReports_FinanceAdmin_MasksIban()
+    public async Task ExpenseReports_Always_MasksIban()
     {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(true);
-        var report = Report(submitterUserId: userId) with { Note = "Van hire, refund to ES79 2100 0813 6101 2345 6789" };
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
+        SetPrincipal(Guid.NewGuid());
+        var report = Report() with { Note = "Van hire, refund to ES79 2100 0813 6101 2345 6789" };
+        _expenses.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
+        SetTimeline(report);
 
-        var result = await _sut.ExpenseReports(null, null);
+        var json = Emitted(await _sut.ExpenseReports(null, null));
 
-        var json = Emitted(result);
         json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
         json.Should().NotContain("ES7921000813610123456789");
         json.Should().NotContain("2345 6789");
@@ -259,59 +177,31 @@ public class BackdoorFinanceControllerTests
     [HumansFact]
     public async Task ExpenseReports_StatusFilter_ExcludesOtherStatuses()
     {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(true);
+        SetPrincipal(Guid.NewGuid());
         var submitted = Report(status: ExpenseReportStatus.Submitted);
         var approved = Report(status: ExpenseReportStatus.Approved);
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([submitted, approved]);
+        _expenses.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([submitted, approved]);
 
-        var result = await _sut.ExpenseReports("", "Approved");
+        var json = Emitted(await _sut.ExpenseReports("", "Approved"));
 
-        var json = Emitted(result);
         json.Should().Contain($@"""id"":""{approved.Id}""");
         json.Should().NotContain($@"""id"":""{submitted.Id}""");
-    }
-
-    /// <summary>A coordinator sees another member's row whole, payee included, but not the push state only a
-    /// finance admin can act on.</summary>
-    [HumansFact]
-    public async Task ExpenseReports_OtherPersonsRow_ShowsMaskedPayee()
-    {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(false);
-        var report = Report();
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-        SetReportViewer(userId, report);
-        SetActiveCategory(report);
-
-        var result = await _sut.ExpenseReports(null, null);
-
-        var json = Emitted(result);
-        json.Should().Contain(@"""payeeName"":""Ana Torres""");
-        json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
-        json.Should().Contain(@"""syncState"":null");
-        await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
     }
 
     [HumansFact]
     public async Task ExpenseReports_YearFilter_ExcludesOtherYears()
     {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(true);
+        SetPrincipal(Guid.NewGuid());
         var report2026 = Report();
         var report2025 = Report();
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report2026, report2025]);
+        _expenses.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report2026, report2025]);
         _budget.GetYearByIdAsync(report2026.BudgetYearId!.Value, Arg.Any<CancellationToken>()).Returns(
             new BudgetYearDetail(report2026.BudgetYearId!.Value, "2026", "2026", BudgetYearStatus.Active, false, []));
         _budget.GetYearByIdAsync(report2025.BudgetYearId!.Value, Arg.Any<CancellationToken>()).Returns(
             new BudgetYearDetail(report2025.BudgetYearId!.Value, "2025", "2025", BudgetYearStatus.Closed, false, []));
 
-        var result = await _sut.ExpenseReports("2026", null);
+        var json = Emitted(await _sut.ExpenseReports("2026", null));
 
-        var json = Emitted(result);
         json.Should().Contain($@"""id"":""{report2026.Id}""");
         json.Should().NotContain($@"""id"":""{report2025.Id}""");
     }
@@ -327,26 +217,23 @@ public class BackdoorFinanceControllerTests
         result.Should().BeOfType<NotFoundResult>();
     }
 
+    /// <summary>Expenses refuses; the Shell's exception filter answers the API with a JSON 403.</summary>
     [HumansFact]
-    public async Task ExpenseReport_OutsideTheKeyOwnersView_IsForbidden()
+    public async Task ExpenseReport_OutsideTheKeyOwnersView_IsDenied()
     {
         SetPrincipal(Guid.NewGuid());
-        var report = Report();
-        _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetCanView(false, report);
+        _expenses.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).ThrowsAsync(new AccessDeniedException("no"));
 
-        var result = await _sut.ExpenseReport(report.Id);
+        var act = () => _sut.ExpenseReport(Guid.NewGuid());
 
-        result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        await act.Should().ThrowAsync<AccessDeniedException>();
     }
 
     [HumansFact]
-    public async Task ExpenseReport_Submitter_SeesPaymentHalf()
+    public async Task ExpenseReport_Always_EmitsWholeReport()
     {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(false);
-        var report = Report(submitterUserId: userId) with
+        SetPrincipal(Guid.NewGuid());
+        var report = Report() with
         {
             Note = "Taxi to the site",
             Lines =
@@ -359,84 +246,19 @@ public class BackdoorFinanceControllerTests
             ],
         };
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetReportViewer(userId, report);
-        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
+        SetTimeline(report);
 
-        var result = await _sut.ExpenseReport(report.Id);
+        var json = Emitted(await _sut.ExpenseReport(report.Id));
 
-        var json = Emitted(result);
-        json.Should().Contain(@"""registeredInHolded"":true");
-        json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
-        json.Should().Contain(@"""description"":""Taxi""");
-        json.Should().Contain(@"""lineType"":""Receipt""");
-        json.Should().Contain(@"""syncState"":null");
-        json.Should().Contain(@"""note"":""Taxi to the site""");
-    }
-
-    [HumansFact]
-    public async Task ExpenseReport_FinanceAdminNotSubmitter_SeesPushHalf()
-    {
-        SetPrincipal(Guid.NewGuid());
-        SetFinanceAdmin(true);
-        var report = Report();
-        _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetCanView(true, report);
-        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
-
-        var result = await _sut.ExpenseReport(report.Id);
-
-        var json = Emitted(result);
-        json.Should().Contain(@"""syncState"":""Pushed""");
-        json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
-        json.Should().Contain(@"""registeredInHolded"":true").And.Contain(@"""paid"":false");
-        json.Should().Contain(@"""owedToMember"":100");
-    }
-
-    /// <summary>A category coordinator who may view the report sees all of it, as on <c>/Expenses/{id}</c>:
-    /// payee, masked IBAN and payment state. Only the raw IBAN and the finance-admin push tooling stay out.</summary>
-    [HumansFact]
-    public async Task ExpenseReport_Coordinator_SeesWholeReport()
-    {
-        SetPrincipal(Guid.NewGuid());
-        SetFinanceAdmin(false);
-        var report = Report();
-        _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetCanView(true, report);
-        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
-
-        var result = await _sut.ExpenseReport(report.Id);
-
-        var json = Emitted(result);
         json.Should().Contain(@"""payeeName"":""Ana Torres""");
         json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
         json.Should().NotContain("ES7921000813610123456789");
-        json.Should().Contain(@"""holdedContactId"":null");
-        json.Should().Contain(@"""syncState"":null");
         json.Should().Contain(@"""registeredInHolded"":true");
         json.Should().Contain(@"""owedToMember"":100").And.Contain(@"""paid"":false");
-    }
-
-    /// <summary>The submitter half: they see the payee name (it is their own reimbursement)
-    /// but not the finance-admin-only Holded ids.</summary>
-    [HumansFact]
-    public async Task ExpenseReport_Submitter_SeesNoHoldedIds()
-    {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(false);
-        var report = Report(submitterUserId: userId) with { Lines = [LineWithHoldedDoc("d1")] };
-        _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetReportViewer(userId, report);
-        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
-
-        var result = await _sut.ExpenseReport(report.Id);
-
-        var json = Emitted(result);
-        json.Should().Contain(@"""payeeName"":""Ana Torres""");
-        json.Should().Contain(@"""holdedContactId"":null");
-        json.Should().Contain(@"""holdedSupplierAccountNum"":null");
-        json.Should().Contain(@"""holdedDocIds"":null");
-        json.Should().Contain(@"""holdedDocId"":null");
+        json.Should().Contain(@"""description"":""Taxi""");
+        json.Should().Contain(@"""lineType"":""Receipt""");
+        json.Should().Contain(@"""syncState"":""Pushed""");
+        json.Should().Contain(@"""note"":""Taxi to the site""");
     }
 
     private static ExpenseLineDto LineWithHoldedDoc(string docId) => new()
@@ -449,13 +271,10 @@ public class BackdoorFinanceControllerTests
         HoldedDocId = docId,
     };
 
-    /// <summary>The finance-admin half: they see everything, including the payee name and the
-    /// Holded ids the browser's finance card shows only them.</summary>
     [HumansFact]
-    public async Task ExpenseReport_FinanceAdmin_SeesHoldedIds()
+    public async Task ExpenseReport_HoldedIds_AreEmitted()
     {
         SetPrincipal(Guid.NewGuid());
-        SetFinanceAdmin(true);
         var report = Report() with
         {
             HoldedContactId = "c-ana",
@@ -464,13 +283,10 @@ public class BackdoorFinanceControllerTests
             Lines = [LineWithHoldedDoc("d2")],
         };
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetCanView(true, report);
-        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
+        SetTimeline(report);
 
-        var result = await _sut.ExpenseReport(report.Id);
+        var json = Emitted(await _sut.ExpenseReport(report.Id));
 
-        var json = Emitted(result);
-        json.Should().Contain(@"""payeeName"":""Ana Torres""");
         json.Should().Contain(@"""holdedContactId"":""c-ana""");
         json.Should().Contain(@"""holdedSupplierAccountNum"":40000060");
         json.Should().Contain(@"""holdedDocIds"":[""d1""]");
@@ -478,16 +294,15 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task Attachment_OutsideTheKeyOwnersView_IsForbidden()
+    public async Task Attachment_OutsideTheKeyOwnersView_IsDenied()
     {
         SetPrincipal(Guid.NewGuid());
-        var report = Report();
-        _expenses.GetReportOwningAttachmentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(report);
-        SetCanView(false, report);
+        _expenses.GetReportOwningAttachmentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new AccessDeniedException("no"));
 
-        var result = await _sut.Attachment(report.Id, Guid.NewGuid());
+        var act = () => _sut.Attachment(Guid.NewGuid(), Guid.NewGuid());
 
-        result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        await act.Should().ThrowAsync<AccessDeniedException>();
     }
 
     [HumansFact]
@@ -497,7 +312,6 @@ public class BackdoorFinanceControllerTests
         var report = Report();
         var attachmentId = Guid.NewGuid();
         _expenses.GetReportOwningAttachmentAsync(attachmentId, Arg.Any<CancellationToken>()).Returns(report);
-        SetCanView(true, report);
         _expenses.TryReadAttachmentAsync(report, attachmentId, Arg.Any<CancellationToken>())
             .Returns(new ExpenseAttachmentDownload([1, 2, 3], "application/pdf", "receipt.pdf"));
 
@@ -794,11 +608,9 @@ public class BackdoorFinanceControllerTests
                 },
             ],
         };
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
+        _expenses.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetCanView(true, report);
-        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>())
-            .Returns(Timeline() with { LastError = Tainted });
+        SetTimeline(report, Timeline() with { LastError = Tainted });
         _expenses.GetReportOwningAttachmentAsync(attachmentId, Arg.Any<CancellationToken>()).Returns(report);
         _expenses.TryReadAttachmentAsync(report, attachmentId, Arg.Any<CancellationToken>())
             .Returns(new ExpenseAttachmentDownload([1, 2, 3], "application/pdf", CompactIban + ".pdf"));
@@ -892,8 +704,7 @@ public class BackdoorFinanceControllerTests
         var userId = Guid.NewGuid();
         SetFinanceAdmin(false);
         var report = Report(submitterUserId: userId) with { Note = Tainted };
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-        SetReportViewer(userId, report);
+        _expenses.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
         var keys = Substitute.For<IBackdoorApiKeyService>();
         keys.ResolveOwnerAsync("key", Arg.Any<CancellationToken>()).Returns(new BackdoorKeyOwner(userId, []));
         keys.AdmitsAsync(userId, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(true);
