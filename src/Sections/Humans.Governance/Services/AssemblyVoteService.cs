@@ -97,18 +97,7 @@ internal sealed class AssemblyVoteService(
         // Edit / Delete / Open controls are the only way a draft is ever progressed.
         foreach (var vote in votes)
         {
-            items.Add(new AssemblyVoteListItem(
-                vote.Id,
-                Resolve(vote.Title, vote.OfficialCulture),
-                vote.Status,
-                vote.Kind,
-                vote.ClosesAt,
-                vote.ClosedAt,
-                IsOnRoster: false,
-                HasBallot: false,
-                await repository.GetParticipationAsync(vote.Id, ct),
-                vote.GeneralAssemblyId,
-                vote.AgendaOrder));
+            items.Add(await BuildListItemAsync(vote, isOnRoster: false, hasBallot: false, ct));
         }
 
         return items;
@@ -124,7 +113,7 @@ internal sealed class AssemblyVoteService(
         // false says so. The vote can lapse inside SettleAsync, so the caller cannot decide this.
         if (vote.Status != AssemblyVoteStatus.Open)
         {
-            return await WithElectionsAsync(vote, vote.ResultJson, recorded: false, ct);
+            return await ReadStoredTallyAsync(vote, ct);
         }
 
         var now = clock.GetCurrentInstant();
@@ -145,7 +134,7 @@ internal sealed class AssemblyVoteService(
             var closed = await repository.GetByIdAsync(vote.Id, ct);
             return closed is null
                 ? (null, null, false)
-                : await WithElectionsAsync(closed, closed.ResultJson, recorded: false, ct);
+                : await ReadStoredTallyAsync(closed, ct);
         }
 
         await audit.LogAsync(
@@ -156,13 +145,13 @@ internal sealed class AssemblyVoteService(
         return (live, Elections(vote, live, await AgendaOfAsync(vote, live, ct)), true);
     }
 
-    private async Task<(AssemblyVoteResult?, AssemblyElections?, bool)> WithElectionsAsync(
-        AssemblyVote vote, string? resultJson, bool recorded, CancellationToken ct)
+    private async Task<(AssemblyVoteResult?, AssemblyElections?, bool)> ReadStoredTallyAsync(
+        AssemblyVote vote, CancellationToken ct)
     {
-        if (resultJson is null) return (null, null, recorded);
+        if (vote.ResultJson is not { } json) return (null, null, false);
 
-        var result = JsonSerializer.Deserialize<AssemblyVoteResult>(resultJson, ResultJsonOptions)!;
-        return (result, Elections(vote, result, await AgendaOfAsync(vote, result, ct)), recorded);
+        var result = JsonSerializer.Deserialize<AssemblyVoteResult>(json, ResultJsonOptions)!;
+        return (result, Elections(vote, result, await AgendaOfAsync(vote, result, ct)), false);
     }
 
     public async Task<int> RunSweepAsync(CancellationToken ct = default)
@@ -190,8 +179,7 @@ internal sealed class AssemblyVoteService(
                 ct.ThrowIfCancellationRequested();
                 // Counted only when the close landed: an admin's Stop or Cancel between the query
                 // and the write owns the close, and the job must not report it as its own.
-                if (await CloseAsync(vote, closedByUserId: null, GovernanceAuditActions.AssemblyVoteClosed,
-                        $"Assembly vote {vote.Id} closed automatically at its announced time.", ct))
+                if (await CloseAsync(vote, closedByUserId: null, ct))
                 {
                     closed++;
                 }
@@ -382,8 +370,7 @@ internal sealed class AssemblyVoteService(
 
         // Refused means the vote reached a terminal state first — its own lapse, or another
         // admin's stop. The vote is closed either way, but not by this request.
-        if (!await CloseAsync(vote, adminUserId, GovernanceAuditActions.AssemblyVoteStopped,
-                $"Stopped assembly vote {vote.Id} before its announced closing time.", ct))
+        if (!await CloseAsync(vote, adminUserId, ct))
         {
             return AssemblyVoteActionResult.WrongState;
         }
@@ -1427,22 +1414,25 @@ internal sealed class AssemblyVoteService(
                 ? null
                 : await repository.GetBallotForRosterAsync(vote.Id, roster.Id, ct);
 
-            items.Add(new AssemblyVoteListItem(
-                vote.Id,
-                Resolve(vote.Title, vote.OfficialCulture),
-                vote.Status,
-                vote.Kind,
-                vote.ClosesAt,
-                vote.ClosedAt,
-                IsOnRoster: roster is not null,
-                HasBallot: ballot is not null,
-                await repository.GetParticipationAsync(vote.Id, ct),
-                vote.GeneralAssemblyId,
-                vote.AgendaOrder));
+            items.Add(await BuildListItemAsync(vote, roster is not null, ballot is not null, ct));
         }
 
         return items;
     }
+
+    private async Task<AssemblyVoteListItem> BuildListItemAsync(
+        AssemblyVote vote, bool isOnRoster, bool hasBallot, CancellationToken ct) => new(
+            vote.Id,
+            Resolve(vote.Title, vote.OfficialCulture),
+            vote.Status,
+            vote.Kind,
+            vote.ClosesAt,
+            vote.ClosedAt,
+            isOnRoster,
+            hasBallot,
+            await repository.GetParticipationAsync(vote.Id, ct),
+            vote.GeneralAssemblyId,
+            vote.AgendaOrder);
 
     public async Task<AssemblyVoteDetail?> GetVoteForMemberAsync(
         Guid voteId, Guid userId, CancellationToken ct = default)
@@ -1878,8 +1868,7 @@ internal sealed class AssemblyVoteService(
             return vote;
         }
 
-        if (await CloseAsync(vote, closedByUserId: null, GovernanceAuditActions.AssemblyVoteClosed,
-                $"Assembly vote {vote.Id} closed automatically at its announced time.", ct))
+        if (await CloseAsync(vote, closedByUserId: null, ct))
         {
             return vote;
         }
@@ -1910,14 +1899,7 @@ internal sealed class AssemblyVoteService(
         vote.UpdatedAt = clock.GetCurrentInstant();
         if (!await repository.UpdateAsync(vote, AssemblyVoteStatus.Closed, readAt, ct)) return;
 
-        await FinishCloseAsync(
-            vote,
-            vote.ClosedByUserId,
-            vote.ClosedByUserId is null ? GovernanceAuditActions.AssemblyVoteClosed : GovernanceAuditActions.AssemblyVoteStopped,
-            vote.ClosedByUserId is null
-                ? $"Assembly vote {vote.Id} closed automatically at its announced time."
-                : $"Stopped assembly vote {vote.Id} before its announced closing time.",
-            ct);
+        await FinishCloseAsync(vote, ct);
     }
 
     public async Task<IReadOnlyList<AssemblyVote>> SettleAllAsync(CancellationToken ct)
@@ -1938,12 +1920,7 @@ internal sealed class AssemblyVoteService(
     /// open-vote notification, and audits. Every way a vote can close funnels through here
     /// so a closed vote always has exactly one stored result.
     /// </summary>
-    public async Task<bool> CloseAsync(
-        AssemblyVote vote,
-        Guid? closedByUserId,
-        AuditActionDefinition action,
-        string description,
-        CancellationToken ct)
+    private async Task<bool> CloseAsync(AssemblyVote vote, Guid? closedByUserId, CancellationToken ct)
     {
         var now = clock.GetCurrentInstant();
 
@@ -1959,7 +1936,7 @@ internal sealed class AssemblyVoteService(
         // Refused means another actor closed first and owns the whole tail.
         if (!await repository.UpdateAsync(vote, AssemblyVoteStatus.Open, ct: ct)) return false;
 
-        await FinishCloseAsync(vote, closedByUserId, action, description, ct);
+        await FinishCloseAsync(vote, ct);
         return true;
     }
 
@@ -1968,22 +1945,22 @@ internal sealed class AssemblyVoteService(
     /// stored result is written last because its absence is what the replay looks for: the worst a
     /// crash costs is a duplicate close entry, never a missing one.
     /// </summary>
-    private async Task FinishCloseAsync(
-        AssemblyVote vote,
-        Guid? closedByUserId,
-        AuditActionDefinition action,
-        string description,
-        CancellationToken ct)
+    private async Task FinishCloseAsync(AssemblyVote vote, CancellationToken ct)
     {
+        var closedByUserId = vote.ClosedByUserId;
         await ClearOpenNotificationAsync(vote, closedByUserId, ct);
 
         if (closedByUserId is { } actor)
         {
-            await audit.LogAsync(action, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id, description, actor);
+            await audit.LogAsync(
+                GovernanceAuditActions.AssemblyVoteStopped, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
+                $"Stopped assembly vote {vote.Id} before its announced closing time.", actor);
         }
         else
         {
-            await audit.LogAsync(action, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id, description, LapseJobName);
+            await audit.LogAsync(
+                GovernanceAuditActions.AssemblyVoteClosed, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
+                $"Assembly vote {vote.Id} closed automatically at its announced time.", LapseJobName);
         }
 
         await StoreResultAsync(vote, ct);
