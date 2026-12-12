@@ -184,7 +184,7 @@
     <value>Exporta les teves dades</value>
   </data>
   <data name="Consent_MyData_ExportDescription" xml:space="preserve">
-    <value>Descarrega una còpia de totes les teves dades personals en format JSON. Això inclou:</value>
+    <value>Descarrega les dades del teu compte. Alguns camps es mostren parcialment. El fitxer JSON inclou els elements següents.</value>
   </data>
   <data name="Consent_MyData_ExportAccountInfo" xml:space="preserve">
     <value>Informació del compte</value>
@@ -217,16 +217,16 @@
     <value>Sol·licita l'eliminació del teu compte i dades personals.</value>
   </data>
   <data name="Consent_MyData_DeleteImmediateRevocation" xml:space="preserve">
-    <value>Les teves pertinences a equips, assignacions de rols i accés a recursos compartits (Google Drive, Groups) seran revocats immediatament</value>
+    <value>Tan bon punt demanis l’eliminació, perdràs els teus rols i deixaràs de formar part dels equips. Cancel·lar la sol·licitud no et torna automàticament els rols ni et reincorpora als equips.</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Un període de gràcia de {0} dies et permet cancel·lar la sol·licitud</value>
+    <value>L’eliminació del compte pot començar com a mínim {0} dies després de la sol·licitud. Consulta la data prevista després de fer la sol·licitud. Cancel·la abans d’aquesta data.</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Després de {0} dies, la teva informació personal serà anonimitzada i l'accés bloquejat permanentment</value>
+    <value>Una entrada pot endarrerir l’anonimització més enllà dels {0} dies, encara que la rebis més tard.</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
-    <value>Els registres anonimitzats es conserven per compliment legal i auditoria, però no poden vincular-se a la teva identitat</value>
+    <value>Es conserven alguns registres, com ara els de comptabilitat i auditoria.</value>
   </data>
   <data name="Consent_MyData_RequestDeletion" xml:space="preserve">
     <value>Sol·licitar eliminació de compte</value>
@@ -239,7 +239,7 @@
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Consent_MyData_DeletionCancelInfo" xml:space="preserve">
-    <value>Pots cancel·lar aquesta sol·licitud abans de la data d'eliminació si canvies d'opinió.</value>
+    <value>Una entrada pot endarrerir la data, encara que la rebis més tard. Cancel·la abans de la data indicada.</value>
   </data>
   <data name="Consent_MyData_CancelDeletion" xml:space="preserve">
     <value>Cancel·la la sol·licitud d'eliminació</value>
@@ -266,7 +266,7 @@
     <value>Les teves pertinences a equips i assignacions de rols han estat revocades.</value>
   </data>
   <data name="Consent_MyData_CancelNoRestore" xml:space="preserve">
-    <value>Cancel·lar no restaurarà les teves pertinences a equips anteriors. Hauràs de tornar a unir-te als equips.</value>
+    <value>Cancel·lar la sol·licitud no et torna automàticament els rols ni et reincorpora als equips.</value>
   </data>
   <data name="Consent_AccountStatus_ReasonLabel" xml:space="preserve"><value>Motiu:</value></data>
   <data name="Consent_Queue_Title" xml:space="preserve">

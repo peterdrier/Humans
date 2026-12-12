@@ -1,5 +1,7 @@
 # Copy Last Event's Shifts Implementation Plan
 
+> **Historical proposal · checked 2026-12-12.** The Admin copy page exists. Select an earlier event explicitly, even when the most recent event comes first. See [Shifts](../../../src/Sections/Humans.Shifts/Docs/Shifts.md). Unchecked tasks record the original plan. Reconcile remaining work with the current issue before starting.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** An Admin copies every active team's rotas and shifts from a past event into the active event as hidden drafts, and each team's coordinators are told.

@@ -184,7 +184,7 @@
     <value>Ihre Daten exportieren</value>
   </data>
   <data name="Consent_MyData_ExportDescription" xml:space="preserve">
-    <value>Laden Sie eine Kopie aller Ihrer persönlichen Daten im JSON-Format herunter. Dies umfasst:</value>
+    <value>Lade deine Kontodaten herunter. Einige Felder sind teilweise verdeckt. Die JSON-Datei enthält unter anderem folgende Angaben.</value>
   </data>
   <data name="Consent_MyData_ExportAccountInfo" xml:space="preserve">
     <value>Kontoinformationen</value>
@@ -217,16 +217,16 @@
     <value>Beantragen Sie die Löschung Ihres Kontos und Ihrer persönlichen Daten.</value>
   </data>
   <data name="Consent_MyData_DeleteImmediateRevocation" xml:space="preserve">
-    <value>Ihre Teammitgliedschaften, Rollenzuweisungen und der Zugang zu gemeinsamen Ressourcen (Google Drive, Gruppen) werden sofort widerrufen</value>
+    <value>Sobald du die Löschung beantragst, enden deine Rollen und Teammitgliedschaften. Ein Widerruf stellt deine Rollen und Teammitgliedschaften nicht automatisch wieder her.</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Eine {0}-tägige Frist ermöglicht es Ihnen, den Antrag zurückzuziehen</value>
+    <value>Die Kontolöschung beginnt frühestens {0} Tage nach deinem Antrag. Prüfe nach dem Antrag den geplanten Termin. Widerrufe vor diesem Datum.</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Nach {0} Tagen werden Ihre persönlichen Daten anonymisiert und der Zugang dauerhaft gesperrt</value>
+    <value>Ein Ticket kann die Anonymisierung über die {0} Tage hinaus verzögern, auch wenn du es erst später bekommst.</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
-    <value>Anonymisierte Datensätze werden aus gesetzlichen und Prüfungsgründen aufbewahrt, können aber nicht mehr Ihrer Identität zugeordnet werden</value>
+    <value>Einige Unterlagen bleiben erhalten, etwa Buchhaltungs- und Prüfunterlagen.</value>
   </data>
   <data name="Consent_MyData_RequestDeletion" xml:space="preserve">
     <value>Kontolöschung beantragen</value>
@@ -239,7 +239,7 @@
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Consent_MyData_DeletionCancelInfo" xml:space="preserve">
-    <value>Sie können diesen Antrag vor dem Löschdatum zurückziehen, wenn Sie es sich anders überlegen.</value>
+    <value>Ein Ticket kann den Termin verschieben, auch wenn du es erst später bekommst. Widerrufe vor dem angegebenen Datum.</value>
   </data>
   <data name="Consent_MyData_CancelDeletion" xml:space="preserve">
     <value>Löschantrag zurückziehen</value>
@@ -266,7 +266,7 @@
     <value>Ihre Teammitgliedschaften und Rollenzuweisungen wurden widerrufen.</value>
   </data>
   <data name="Consent_MyData_CancelNoRestore" xml:space="preserve">
-    <value>Das Abbrechen stellt Ihre früheren Teammitgliedschaften nicht wieder her. Sie müssen den Teams erneut beitreten.</value>
+    <value>Ein Widerruf stellt deine Rollen und Teammitgliedschaften nicht automatisch wieder her.</value>
   </data>
   <data name="Consent_AccountStatus_ReasonLabel" xml:space="preserve"><value>Grund:</value></data>
   <data name="Consent_Queue_Title" xml:space="preserve">

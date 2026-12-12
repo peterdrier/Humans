@@ -184,7 +184,7 @@
     <value>Je gegevens exporteren</value>
   </data>
   <data name="Consent_MyData_ExportDescription" xml:space="preserve">
-    <value>Download een kopie van al je persoonsgegevens in JSON-formaat. Dit omvat:</value>
+    <value>Download je accountgegevens. Sommige velden zijn deels afgeschermd. Het JSON-bestand bevat onder meer het volgende.</value>
   </data>
   <data name="Consent_MyData_ExportAccountInfo" xml:space="preserve">
     <value>Accountgegevens</value>
@@ -217,16 +217,16 @@
     <value>Vraag verwijdering van je account en persoonsgegevens aan.</value>
   </data>
   <data name="Consent_MyData_DeleteImmediateRevocation" xml:space="preserve">
-    <value>Je teamlidmaatschappen, roltoewijzingen en toegang tot gedeelde bronnen (Google Drive, Groups) worden onmiddellijk ingetrokken</value>
+    <value>Zodra je om verwijdering vraagt, verlies je je rollen en ben je geen deel meer van je teams. Als je annuleert, krijg je je rollen en je plek in je teams niet automatisch terug.</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Je hebt een bedenktijd van {0} dagen om het verzoek te annuleren</value>
+    <value>Je account kan op zijn vroegst {0} dagen na je verzoek worden verwijderd. Controleer na je verzoek de geplande datum. Annuleer vóór die datum.</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Na {0} dagen worden je persoonsgegevens geanonimiseerd en wordt de toegang definitief geblokkeerd</value>
+    <value>Een ticket kan de anonimisering uitstellen tot na de {0} dagen, ook als je het later krijgt.</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
-    <value>Geanonimiseerde gegevens worden bewaard voor wettelijke verplichtingen en audits, maar kunnen niet aan je identiteit worden gekoppeld</value>
+    <value>Sommige gegevens blijven bewaard, waaronder de boekhouding en auditlogboeken.</value>
   </data>
   <data name="Consent_MyData_RequestDeletion" xml:space="preserve">
     <value>Accountverwijdering aanvragen</value>
@@ -239,7 +239,7 @@
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Consent_MyData_DeletionCancelInfo" xml:space="preserve">
-    <value>Je kunt dit verzoek vóór de verwijderingsdatum annuleren als je van gedachten verandert.</value>
+    <value>Een ticket kan die datum uitstellen, ook als je het pas later krijgt. Annuleer vóór de aangegeven datum.</value>
   </data>
   <data name="Consent_MyData_CancelDeletion" xml:space="preserve">
     <value>Verwijderingsverzoek annuleren</value>
@@ -266,7 +266,7 @@
     <value>Je teamlidmaatschappen en roltoewijzingen zijn ingetrokken.</value>
   </data>
   <data name="Consent_MyData_CancelNoRestore" xml:space="preserve">
-    <value>Annuleren herstelt je eerdere teamlidmaatschappen niet. Je moet je opnieuw bij teams aansluiten.</value>
+    <value>Als je annuleert, krijg je je rollen en je plek in je teams niet automatisch terug.</value>
   </data>
   <data name="Consent_AccountStatus_ReasonLabel" xml:space="preserve"><value>Reden:</value></data>
   <data name="Consent_Queue_Title" xml:space="preserve">

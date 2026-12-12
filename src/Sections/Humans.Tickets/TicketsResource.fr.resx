@@ -293,10 +293,10 @@
     <value>Invitation annulée. Ton billet garde sa place dans la file.</value>
   </data>
   <data name="Tickets_Resale_InQueue" xml:space="preserve">
-    <value>Dans la file de revente, position {0}. À la vente, tu seras remboursé·e de {1}.</value>
+    <value>Place dans la file de revente : {0}. Remboursement possible de {1} après la vente. Le remboursement dépend de la vérification du paiement.</value>
   </data>
   <data name="Tickets_Resale_QueueNote" xml:space="preserve">
-    <value>Ton billet reste valide jusqu'à sa vente. S'il n'est pas vendu avant l'événement, il n'y a pas de remboursement, et tu peux toujours le reprendre et venir.</value>
+    <value>Tu ne peux pas entrer tant que ton billet est en vente. S’il reste invendu à la clôture des ventes, il redevient valable sans remboursement.</value>
   </data>
   <data name="Tickets_Resale_Withdraw" xml:space="preserve">
     <value>Le reprendre</value>
@@ -314,13 +314,13 @@
     <value>Inviter un·e acheteur·se</value>
   </data>
   <data name="Tickets_Resale_InviteHelp" xml:space="preserve">
-    <value>Tu connais quelqu'un qui veut ton billet ? Invite cette personne, ou plusieurs : chacune reçoit un lien pour l'acheter avant la file, au prix actuel et à son nom. La première qui achète l'obtient, et les suivantes se voient proposer le prochain billet en revente. Tu es remboursé de ce que tu as payé. Aucun argent ne passe entre vous. Tant que personne ne l'achète, ton billet reste dans la file et peut être vendu avant à quelqu'un d'autre.</value>
+    <value>Tu connais quelqu'un qui veut ton billet ? Invite cette personne, ou plusieurs : chacune reçoit un lien pour l'acheter avant la file, au prix actuel et à son nom. La première qui achète l'obtient, et les suivantes se voient proposer le prochain billet en revente. Le remboursement dépend de la vérification du paiement. Aucun argent ne passe entre vous. Tant que personne ne l'achète, ton billet reste dans la file et peut être vendu avant à quelqu'un d'autre.</value>
   </data>
   <data name="Tickets_Resale_OfferHelp" xml:space="preserve">
-    <value>Tu ne peux pas venir ? Mets ton billet en revente. Quand quelqu'un l'achète, tu es remboursé·e du prix du billet (pas des dons).</value>
+    <value>Tu ne peux pas venir ? Propose ton billet à la revente. Après la vente, seul le prix du billet est remboursable. Les dons sont exclus. Le remboursement dépend de la vérification du paiement.</value>
   </data>
   <data name="Tickets_Resale_OfferWithChildren" xml:space="preserve">
-    <value>Les billets enfant liés le suivent et sont remboursés aussi.</value>
+    <value>Les billets enfants associés sont inclus dans la vente et dans le remboursement éventuel.</value>
   </data>
   <data name="Tickets_Resale_Offer" xml:space="preserve">
     <value>Mettre mon billet en revente</value>
@@ -410,7 +410,7 @@
     <value>Les billets ne peuvent être ni cédés, ni donnés, ni vendus à quelqu'un d'autre. Un billet acheté à une autre personne ou sur un site de revente n'est pas valable.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Resale" xml:space="preserve">
-    <value>Si tu ne peux pas venir, mets ton billet en revente via Humans. Quand quelqu'un d'autre l'achète, le prix du billet est remboursé à la personne qui l'a payé ; les dons ne sont pas remboursés.</value>
+    <value>Si tu ne peux pas venir, propose ton billet à la revente sur Humans. Après la vente, si les vérifications du paiement aboutissent, nous demandons le remboursement du billet sur le moyen de paiement initial. Les dons sont exclus.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Private" xml:space="preserve">
     <value>L'événement est un événement privé de l'association Nobodies Collective. En utilisant ce billet, tu acceptes les conditions du billet.</value>
@@ -587,7 +587,7 @@
     <value>Bonjour {0}, quelqu'un d'autre a acheté ton billet pour {1} en revente : il ne te donne plus accès.</value>
   </data>
   <data name="Tickets_Email_ResaleSold_Refund" xml:space="preserve">
-    <value>Nous te remboursons {0} lors de notre lot de remboursements du soir, une fois le paiement du nouvel acheteur confirmé. Ta banque met ensuite généralement quelques jours ouvrés.</value>
+    <value>Une fois qu’au moins 12 heures se sont écoulées depuis la vente, nous vérifions les paiements lors du contrôle du soir. Si tout est en ordre, nous demandons le remboursement de {0} sur le moyen de paiement initial. Un problème de paiement peut entraîner un retard ou nécessiter l’intervention de la billetterie. La banque peut prendre quelques jours de plus.</value>
   </data>
   <data name="Tickets_Email_ResaleUnsold_Subject" xml:space="preserve">
     <value>Ton billet pour {0} n'a pas été vendu en revente</value>

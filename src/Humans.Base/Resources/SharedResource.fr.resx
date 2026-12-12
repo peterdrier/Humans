@@ -1163,7 +1163,7 @@
     <value>Conservés indéfiniment conformément au RGPD</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Anonymisées après un délai de grâce de {0} jours</value>
+    <value>La suppression du compte peut commencer au plus tôt {0} jours après ta demande. Un billet peut repousser cette date, même si tu le reçois plus tard.</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Vos droits</value>

@@ -1,21 +1,14 @@
 ## Consent Review
 
-The consent review queue shows new humans who have signed up and need their consent documents reviewed before becoming active.
+Consent Admin, Board and Admin can open `/Consent/ReviewQueue`. A human in the queue may still have documents to sign.
 
 ### Review Process
 
-1. New humans sign up, complete their profile, and consent to legal documents
-2. A **Consent Admin** reviews the consent submissions
-3. If everything is in order, the coordinator **clears** the human
-4. The human automatically becomes active and is added to the Volunteers team
-
-### Flags and Rejections
-
-- **Flag** — mark a signup for further review (e.g., incomplete information)
-- **Reject** — decline a signup (with reason)
+1. Check the signature count and open the record to see signed versions and dates.
+2. **Clear** records a satisfactory review. It leaves missing signatures outstanding.
+3. **Flag** records a concern for follow-up. Neither action changes access.
+4. **Reject** blocks access. Give the reason when rejecting a signup.
 
 ### What Happens Automatically
 
-- Cleared humans are automatically added to the Volunteers team
-- Google Workspace access is provisioned for newly active humans
-- The review queue badge in the nav updates in real-time
+A new human completes their profile names to open the main app. The scheduled team sync checks the required names and signatures and excludes rejected or suspended humans. Clearing a review does not grant team membership or Google access.

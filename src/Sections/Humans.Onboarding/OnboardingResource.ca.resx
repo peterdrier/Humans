@@ -120,13 +120,13 @@
     <value>Crear el meu perfil</value>
   </data>
   <data name="Onboarding_GuestDataDescription" xml:space="preserve">
-    <value>Descarrega tot el que tenim sobre tu — és teu</value>
+    <value>Descarrega les dades del teu compte. Alguns camps es mostren parcialment.</value>
   </data>
   <data name="Onboarding_GuestDataTitle" xml:space="preserve">
     <value>Les teves dades</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Sol·licita l'eliminació del teu compte — {0} dies per canviar d'opinió</value>
+    <value>L’eliminació del compte pot començar com a mínim {0} dies després de la sol·licitud. Una entrada pot endarrerir la data, encara que la rebis més tard.</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Desaparèixer</value>
@@ -135,7 +135,7 @@
     <value>He canviat d'opinió</value>
   </data>
   <data name="Onboarding_GuestDeletionHeldUntil" xml:space="preserve">
-    <value>Ho esborrarem tot després del {0} — esperant que acabi l'event.</value>
+    <value>L’eliminació està prevista per al {0}. Si canvies d’opinió, cancel·la abans d’aquesta data. Aquesta data té en compte la teva entrada.</value>
   </data>
   <data name="Onboarding_GuestDeletionPendingTitle" xml:space="preserve">
     <value>Vas de sortida</value>
@@ -144,7 +144,7 @@
     <value>Sol·licitat el {0}.</value>
   </data>
   <data name="Onboarding_GuestDeletionScheduledFor" xml:space="preserve">
-    <value>Tot desapareix el {0}. De debò.</value>
+    <value>L’eliminació està prevista per al {0}. Si canvies d’opinió, cancel·la abans d’aquesta data. Una entrada pot endarrerir la data, encara que la rebis més tard.</value>
   </data>
   <data name="Onboarding_GuestExplore" xml:space="preserve">
     <value>Fes un cop d'ull</value>
@@ -185,7 +185,7 @@
   <data name="Onboarding_GuestTeamsDescription" xml:space="preserve">
     <value>Els equips que fan que tot funcioni — so, seguretat, construcció, tot</value>
   </data>
-  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Segur que vols sol·licitar la supressió del compte? Pots cancel·lar-ho abans de la data de supressió.</value></data>
+  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Vols demanar l’eliminació del compte? Tan bon punt demanis l’eliminació, perdràs els teus rols i deixaràs de formar part dels equips. Cancel·lar la sol·licitud no et torna automàticament els rols ni et reincorpora als equips. Consulta la data prevista després de fer la sol·licitud. Cancel·la abans d’aquesta data.</value></data>
   <data name="Onboarding_Email_SignupRejected_Subject" xml:space="preserve">
     <value>Sobre el teu registre</value>
   </data>

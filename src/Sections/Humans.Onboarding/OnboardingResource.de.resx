@@ -120,13 +120,13 @@
     <value>Mein Profil erstellen</value>
   </data>
   <data name="Onboarding_GuestDataDescription" xml:space="preserve">
-    <value>Lade alles herunter, was wir über dich haben — es gehört dir</value>
+    <value>Lade deine Kontodaten herunter. Einige Felder sind teilweise verdeckt.</value>
   </data>
   <data name="Onboarding_GuestDataTitle" xml:space="preserve">
     <value>Deine Daten</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Kontolöschung beantragen — {0} Tage, um es dir anders zu überlegen</value>
+    <value>Die Kontolöschung beginnt frühestens {0} Tage nach deinem Antrag. Ein Ticket kann den Termin verschieben, auch wenn du es erst später bekommst.</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Verschwinden</value>
@@ -135,7 +135,7 @@
     <value>Hab's mir anders überlegt</value>
   </data>
   <data name="Onboarding_GuestDeletionHeldUntil" xml:space="preserve">
-    <value>Wir löschen alles nach dem {0} — warten bis nach dem Event.</value>
+    <value>Die Löschung ist für den {0} geplant. Wenn du es dir anders überlegst, widerrufe vor diesem Datum. Dein Ticket ist bei diesem Termin berücksichtigt.</value>
   </data>
   <data name="Onboarding_GuestDeletionPendingTitle" xml:space="preserve">
     <value>Du bist auf dem Weg raus</value>
@@ -144,7 +144,7 @@
     <value>Angefragt am {0}.</value>
   </data>
   <data name="Onboarding_GuestDeletionScheduledFor" xml:space="preserve">
-    <value>Alles weg am {0}. Wirklich.</value>
+    <value>Die Löschung ist für den {0} geplant. Wenn du es dir anders überlegst, widerrufe vor diesem Datum. Ein Ticket kann den Termin verschieben, auch wenn du es erst später bekommst.</value>
   </data>
   <data name="Onboarding_GuestExplore" xml:space="preserve">
     <value>Schau dich um</value>
@@ -185,7 +185,7 @@
   <data name="Onboarding_GuestTeamsDescription" xml:space="preserve">
     <value>Die Crews, die alles am Laufen halten — Sound, Sicherheit, Aufbau, alles</value>
   </data>
-  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Möchtest du wirklich die Löschung deines Kontos beantragen? Du kannst bis zum Löschdatum abbrechen.</value></data>
+  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Kontolöschung beantragen? Sobald du die Löschung beantragst, enden deine Rollen und Teammitgliedschaften. Ein Widerruf stellt deine Rollen und Teammitgliedschaften nicht automatisch wieder her. Prüfe nach dem Antrag den geplanten Termin. Widerrufe vor diesem Datum.</value></data>
   <data name="Onboarding_Email_SignupRejected_Subject" xml:space="preserve">
     <value>Bezüglich Ihrer Anmeldung</value>
   </data>

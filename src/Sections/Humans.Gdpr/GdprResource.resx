@@ -44,14 +44,14 @@
   <data name="Gdpr_AccountStatus_ReferenceId" xml:space="preserve"><value>Reference ID:</value></data>
   <data name="Gdpr_AccountDeletion_Title" xml:space="preserve"><value>Pending account deletion</value></data>
   <data name="Gdpr_AccountDeletion_Heading" xml:space="preserve"><value>Your account is scheduled for deletion</value></data>
-  <data name="Gdpr_AccountDeletion_ScheduledFor" xml:space="preserve"><value>It will be permanently deleted on {0} unless you cancel.</value></data>
-  <data name="Gdpr_AccountDeletion_Unscheduled" xml:space="preserve"><value>It will be permanently deleted unless you cancel.</value></data>
+  <data name="Gdpr_AccountDeletion_ScheduledFor" xml:space="preserve"><value>Deletion is scheduled for {0}. Cancel before that date if you change your mind. A ticket can delay this date, even one you get later. Cancelling does not automatically restore your roles or team memberships.</value></data>
+  <data name="Gdpr_AccountDeletion_Unscheduled" xml:space="preserve"><value>Cancel now if you want to keep your account. Cancelling does not automatically restore your roles or team memberships.</value></data>
   <data name="Gdpr_AccountDeletion_CancelButton" xml:space="preserve"><value>Cancel deletion request</value></data>
-  <data name="Gdpr_Deletion_Requested" xml:space="preserve"><value>Account deletion requested. Your account will be deleted on {0} unless you cancel.</value><comment>{0} = deletion date</comment></data>
+  <data name="Gdpr_Deletion_Requested" xml:space="preserve"><value>Deletion is scheduled for {0}. Cancel before that date if you change your mind. A ticket can delay this date, even one you get later.</value><comment>{0} = deletion date</comment></data>
   <data name="Gdpr_Deletion_AlreadyPending" xml:space="preserve"><value>A deletion request is already pending.</value></data>
   <data name="Gdpr_Deletion_NotPending" xml:space="preserve"><value>No deletion request is pending.</value></data>
-  <data name="Gdpr_Deletion_Cancelled" xml:space="preserve"><value>Account deletion has been cancelled.</value></data>
+  <data name="Gdpr_Deletion_Cancelled" xml:space="preserve"><value>Account deletion cancelled. Cancelling does not automatically restore your roles or team memberships.</value></data>
   <data name="Gdpr_Deletion_RequestFailed" xml:space="preserve"><value>Failed to process deletion request. Please try again.</value></data>
-  <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>Deletion request recorded. Because you have tickets for an upcoming event, your account will be deleted after {0}.</value><comment>{0} = deletion date</comment></data>
+  <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>Deletion is scheduled for {0}. Cancel before that date if you change your mind. This date takes your ticket into account.</value><comment>{0} = deletion date</comment></data>
   <data name="Gdpr_Guest_CancelDeletionFailed" xml:space="preserve"><value>Failed to cancel deletion request. Please try again.</value></data>
 </root>

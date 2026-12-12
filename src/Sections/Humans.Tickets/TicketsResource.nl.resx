@@ -293,10 +293,10 @@
     <value>Uitnodiging ingetrokken. Je ticket houdt zijn plek in de wachtrij.</value>
   </data>
   <data name="Tickets_Resale_InQueue" xml:space="preserve">
-    <value>In de doorverkoopwachtrij op plek {0}. Als het verkocht is, krijg je {1} terug.</value>
+    <value>Plaats {0} in de doorverkooprij. Mogelijke terugbetaling van {1} na verkoop. Terugbetaling hangt af van de betalingscontrole.</value>
   </data>
   <data name="Tickets_Resale_QueueNote" xml:space="preserve">
-    <value>Je ticket blijft geldig tot het verkocht is. Is het voor het evenement niet verkocht, dan is er geen terugbetaling, en kun je het nog terugnemen en komen.</value>
+    <value>Zolang je ticket te koop staat, kun je er niet mee naar binnen. Blijft het onverkocht tot de verkoop sluit, dan is het weer geldig en volgt er geen terugbetaling.</value>
   </data>
   <data name="Tickets_Resale_Withdraw" xml:space="preserve">
     <value>Terugnemen</value>
@@ -314,13 +314,13 @@
     <value>Koper uitnodigen</value>
   </data>
   <data name="Tickets_Resale_InviteHelp" xml:space="preserve">
-    <value>Ken je iemand die je ticket wil? Nodig die persoon uit, of meerdere mensen: iedereen krijgt een link om het vóór de wachtrij te kopen, tegen de huidige prijs en op eigen naam. Wie het eerst koopt, krijgt het; wie later komt, krijgt het volgende ticket in doorverkoop aangeboden. Je krijgt terug wat je betaald hebt. Tussen jullie gaat geen geld om. Tot iemand het koopt, blijft je ticket in de wachtrij en kan het eerder aan iemand anders worden verkocht.</value>
+    <value>Ken je iemand die je ticket wil? Nodig die persoon uit, of meerdere mensen: iedereen krijgt een link om het vóór de wachtrij te kopen, tegen de huidige prijs en op eigen naam. Wie het eerst koopt, krijgt het; wie later komt, krijgt het volgende ticket in doorverkoop aangeboden. Terugbetaling hangt af van de betalingscontrole. Tussen jullie gaat geen geld om. Tot iemand het koopt, blijft je ticket in de wachtrij en kan het eerder aan iemand anders worden verkocht.</value>
   </data>
   <data name="Tickets_Resale_OfferHelp" xml:space="preserve">
-    <value>Kun je niet komen? Zet je ticket in de doorverkoop. Als iemand het koopt, krijg je terug wat je voor het ticket betaalde (geen donaties).</value>
+    <value>Kun je niet komen? Bied je ticket aan voor doorverkoop. Na verkoop komt alleen de ticketprijs in aanmerking voor terugbetaling. Donaties zijn uitgesloten. Terugbetaling hangt af van de betalingscontrole.</value>
   </data>
   <data name="Tickets_Resale_OfferWithChildren" xml:space="preserve">
-    <value>De kindertickets die erbij horen, gaan mee en worden ook terugbetaald.</value>
+    <value>Gekoppelde kindertickets gaan mee in de verkoop en tellen mee voor een eventuele terugbetaling.</value>
   </data>
   <data name="Tickets_Resale_Offer" xml:space="preserve">
     <value>Mijn ticket in de doorverkoop zetten</value>
@@ -410,7 +410,7 @@
     <value>Tickets kunnen niet worden doorgegeven, weggegeven of aan iemand anders verkocht. Een ticket dat van een ander of via een doorverkoopsite is gekocht, is niet geldig.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Resale" xml:space="preserve">
-    <value>Kun je niet komen, zet je ticket dan in de doorverkoop via Humans. Zodra iemand anders het koopt, wordt de ticketprijs terugbetaald aan wie het betaalde; donaties worden niet terugbetaald.</value>
+    <value>Kun je niet komen? Bied je ticket dan via Humans aan voor doorverkoop. Na verkoop en een geslaagde betalingscontrole vragen we terugbetaling van de ticketprijs aan via de oorspronkelijke betaalmethode. Donaties zijn uitgesloten.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Private" xml:space="preserve">
     <value>Het evenement is een besloten evenement van de vereniging Nobodies Collective. Door dit ticket te gebruiken accepteer je de ticketvoorwaarden.</value>
@@ -587,7 +587,7 @@
     <value>Hoi {0}, iemand anders heeft je ticket voor {1} in de doorverkoop gekocht, dus het geeft je geen toegang meer.</value>
   </data>
   <data name="Tickets_Email_ResaleSold_Refund" xml:space="preserve">
-    <value>We betalen je {0} terug in onze avondronde van terugbetalingen, zodra de betaling van de nieuwe koper vaststaat. Je bank doet er daarna meestal een paar werkdagen over.</value>
+    <value>We controleren de betalingen tijdens de avondronde, op zijn vroegst 12 uur na de verkoop. Als alles klopt, vragen we een terugbetaling van {0} aan via de oorspronkelijke betaalmethode. Betalingsproblemen kunnen voor vertraging zorgen of onderzoek door het ticketteam vereisen. De bank kan nog een paar dagen nodig hebben.</value>
   </data>
   <data name="Tickets_Email_ResaleUnsold_Subject" xml:space="preserve">
     <value>Je ticket voor {0} is niet verkocht in de doorverkoop</value>

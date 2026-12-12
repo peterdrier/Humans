@@ -3,9 +3,9 @@
 | Term | Definition |
 |------|-----------|
 | **Human** | A member of Nobodies Collective. We say "humans", not "members" or "volunteers". |
-| **Onboarding** | The process a new human goes through: signup, profile, consent, review, activation. |
+| **Onboarding** | Signing up, completing the names on a profile and signing the required documents. |
 | **Consent Admin** | A role that reviews consent documents submitted by new humans. |
-| **Clear** | Approving a new human's consent review, making them eligible for activation. |
+| **Clear** | Record a satisfactory review. Outstanding signatures are still required. |
 | **Flag** | Marking a signup for additional review or follow-up. |
-| **Active** | A human who has passed onboarding review and is a full participant. |
-| **Volunteers Team** | The default team all active humans are added to automatically. |
+| **Active** | The account state that opens the main app. A new human reaches it by completing the required names on their profile. |
+| **Volunteers Team** | The system team for eligible humans with complete names and required signatures. The scheduled sync manages membership. |

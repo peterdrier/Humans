@@ -120,13 +120,13 @@
     <value>Mijn profiel aanmaken</value>
   </data>
   <data name="Onboarding_GuestDataDescription" xml:space="preserve">
-    <value>Download alles wat we over je hebben — het is van jou</value>
+    <value>Download je accountgegevens. Sommige velden zijn deels afgeschermd.</value>
   </data>
   <data name="Onboarding_GuestDataTitle" xml:space="preserve">
     <value>Jouw gegevens</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Volledige accountverwijdering aanvragen — {0} dagen bedenktijd</value>
+    <value>Je account kan op zijn vroegst {0} dagen na je verzoek worden verwijderd. Een ticket kan die datum uitstellen, ook als je het pas later krijgt.</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Verdwijnen</value>
@@ -135,7 +135,7 @@
     <value>Ik heb me bedacht</value>
   </data>
   <data name="Onboarding_GuestDeletionHeldUntil" xml:space="preserve">
-    <value>We verwijderen alles na {0} — we wachten tot na het evenement.</value>
+    <value>De verwijdering staat gepland voor {0}. Als je van gedachten verandert, annuleer dan vóór die datum. Bij deze datum is rekening gehouden met je ticket.</value>
   </data>
   <data name="Onboarding_GuestDeletionPendingTitle" xml:space="preserve">
     <value>Je bent op weg naar de uitgang</value>
@@ -144,7 +144,7 @@
     <value>Aangevraagd op {0}.</value>
   </data>
   <data name="Onboarding_GuestDeletionScheduledFor" xml:space="preserve">
-    <value>Alles verdwijnt op {0}. Echt waar.</value>
+    <value>De verwijdering staat gepland voor {0}. Als je van gedachten verandert, annuleer dan vóór die datum. Een ticket kan die datum uitstellen, ook als je het pas later krijgt.</value>
   </data>
   <data name="Onboarding_GuestExplore" xml:space="preserve">
     <value>Rondkijken</value>
@@ -185,7 +185,7 @@
   <data name="Onboarding_GuestTeamsDescription" xml:space="preserve">
     <value>De teams die alles draaiende houden — geluid, veiligheid, opbouw, alles</value>
   </data>
-  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Weet je zeker dat je accountverwijdering wilt aanvragen? Je kunt dit nog annuleren vóór de verwijderingsdatum.</value></data>
+  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Verwijdering aanvragen? Zodra je om verwijdering vraagt, verlies je je rollen en ben je geen deel meer van je teams. Als je annuleert, krijg je je rollen en je plek in je teams niet automatisch terug. Controleer na je verzoek de geplande datum. Annuleer vóór die datum.</value></data>
   <data name="Onboarding_Email_SignupRejected_Subject" xml:space="preserve">
     <value>Over je aanmelding</value>
   </data>

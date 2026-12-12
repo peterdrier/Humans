@@ -1,7 +1,7 @@
 # Ticket checkout (2027): design record
 
 Dated record of the design session with Peter on 2026-11-20/21: what was decided and why. How it is built lives in
-[`checkout.md`](checkout.md); where the two differ, `checkout.md` and the code are current and this file is history.
+[`checkout.md`](features/checkout.md); where the two differ, `checkout.md` and the code are current and this file is history.
 
 ## Why
 
@@ -118,7 +118,7 @@ be forked later).
 
 ## Grill with Peter, 2026-11-22
 
-The ticketing words agreed in this session are in [`CONTEXT.md`](../../../../../CONTEXT.md), under Ticketing. The
+The ticketing words agreed in this session are in [`CONTEXT.md`](../../../../CONTEXT.md), under Ticketing. The
 decisions, including answers to the questions left open above:
 
 - **Refunds** outside resale are very rare, kept for a death or serious illness just before the event. Humans offers

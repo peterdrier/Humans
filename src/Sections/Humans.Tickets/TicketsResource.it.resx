@@ -293,10 +293,10 @@
     <value>Invito annullato. Il tuo biglietto mantiene il suo posto in coda.</value>
   </data>
   <data name="Tickets_Resale_InQueue" xml:space="preserve">
-    <value>Nella coda di rivendita in posizione {0}. Quando viene venduto ti verranno rimborsati {1}.</value>
+    <value>Posizione in coda per la rivendita {0}. Possibile rimborso di {1} dopo la vendita. Il rimborso dipende dalle verifiche sul pagamento.</value>
   </data>
   <data name="Tickets_Resale_QueueNote" xml:space="preserve">
-    <value>Il tuo biglietto resta valido finché non viene venduto. Se non si vende entro l'evento non c'è rimborso, e puoi comunque riprenderlo e venire.</value>
+    <value>Non puoi entrare mentre il biglietto è in vendita. Se resta invenduto alla chiusura delle vendite, torna valido e non ricevi alcun rimborso.</value>
   </data>
   <data name="Tickets_Resale_Withdraw" xml:space="preserve">
     <value>Riprenderlo</value>
@@ -314,13 +314,13 @@
     <value>Invita qualcuno</value>
   </data>
   <data name="Tickets_Resale_InviteHelp" xml:space="preserve">
-    <value>Conosci qualcuno che vuole il tuo biglietto? Invitalo, o invita più persone: ognuna riceve un link per comprarlo prima della coda, al prezzo attuale e a proprio nome. Lo ottiene chi compra per primo, e a chi arriva dopo viene offerto il prossimo biglietto in rivendita. Ti rimborsiamo quanto hai pagato. Tra voi non passa denaro. Finché qualcuno non lo compra, il tuo biglietto resta in coda e può essere venduto prima a qualcun altro.</value>
+    <value>Conosci qualcuno che vuole il tuo biglietto? Invitalo, o invita più persone: ognuna riceve un link per comprarlo prima della coda, al prezzo attuale e a proprio nome. Lo ottiene chi compra per primo, e a chi arriva dopo viene offerto il prossimo biglietto in rivendita. Il rimborso dipende dalle verifiche sul pagamento. Tra voi non passa denaro. Finché qualcuno non lo compra, il tuo biglietto resta in coda e può essere venduto prima a qualcun altro.</value>
   </data>
   <data name="Tickets_Resale_OfferHelp" xml:space="preserve">
-    <value>Non puoi venire? Metti il biglietto in rivendita. Quando qualcuno lo compra ti viene rimborsato quanto pagato per il biglietto (non le donazioni).</value>
+    <value>Non puoi venire? Metti in vendita il biglietto. Dopo la vendita è rimborsabile solo il prezzo del biglietto. Le donazioni sono escluse. Il rimborso dipende dalle verifiche sul pagamento.</value>
   </data>
   <data name="Tickets_Resale_OfferWithChildren" xml:space="preserve">
-    <value>I biglietti bambino collegati lo seguono e vengono rimborsati anch'essi.</value>
+    <value>I biglietti per bambini collegati sono inclusi nella vendita e nell’eventuale rimborso.</value>
   </data>
   <data name="Tickets_Resale_Offer" xml:space="preserve">
     <value>Metti il mio biglietto in rivendita</value>
@@ -410,7 +410,7 @@
     <value>I biglietti non possono essere ceduti, regalati o venduti ad altri. Un biglietto acquistato da un'altra persona o su un sito di rivendita non è valido.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Resale" xml:space="preserve">
-    <value>Se non puoi venire, metti il biglietto in rivendita tramite Humans. Quando qualcun altro lo acquista, il prezzo del biglietto viene rimborsato a chi lo ha pagato; le donazioni non vengono rimborsate.</value>
+    <value>Se non puoi venire, metti il biglietto in rivendita su Humans. Dopo la vendita, se le verifiche del pagamento vanno a buon fine, richiediamo il rimborso del prezzo del biglietto sul metodo di pagamento originale. Le donazioni sono escluse.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Private" xml:space="preserve">
     <value>L'evento è un evento privato dell'associazione Nobodies Collective. Usando questo biglietto accetti le condizioni del biglietto.</value>
@@ -587,7 +587,7 @@
     <value>Ciao {0}, qualcun altro ha comprato in rivendita il tuo biglietto per {1}, quindi non ti dà più accesso.</value>
   </data>
   <data name="Tickets_Email_ResaleSold_Refund" xml:space="preserve">
-    <value>Ti rimborseremo {0} nel nostro giro serale di rimborsi, quando il pagamento del nuovo acquirente sarà consolidato. Poi la tua banca di solito impiega qualche giorno lavorativo.</value>
+    <value>Trascorse almeno 12 ore dalla vendita, verifichiamo i pagamenti durante il controllo serale. Se tutto è in ordine, chiediamo il rimborso di {0} sul metodo di pagamento originale. Un problema di pagamento può ritardarlo o richiedere l’intervento del team biglietteria. La banca potrebbe impiegare qualche altro giorno.</value>
   </data>
   <data name="Tickets_Email_ResaleUnsold_Subject" xml:space="preserve">
     <value>Il tuo biglietto per {0} non è stato venduto in rivendita</value>

@@ -68,9 +68,9 @@ Each section pairs a current figure with the tools to investigate it. Use **Cove
 
 Open `/Users/Admin`. Search by name or email, filter by `UserState` (`bare`, `active`, `suspended`, `rejected`, `deleting`, `merged`, or `deleted`) or by sync state (`googlerejected` — humans whose Google Workspace email has been permanently rejected by the sync), and click through to a human's detail page. From there you can:
 
-- **Reject** a signup. Audited, and the human is notified. (There is no "approve volunteer" action — app access is automatic once the human enters their legal name (`UserState == Active`); Volunteers-team / Google Workspace provisioning follows from name + consents via the scheduled sync.)
+- **Reject** a signup. The action is audited and the human is notified. See [Onboarding](Onboarding.md) for the separate app access and team sync steps.
 - **Suspend** or **Unsuspend**. Suspension requires a note; it revokes Google Workspace access on the next sync and ends current memberships. Unsuspension clears the flag and re-queues access.
-- **Add role** or **End role**. Role assignments are temporal — valid-from plus optional valid-to — and every change is audited. **Admin** can assign any role. **UsersAdmin** can assign any role **except** Admin. Board sees the roster but assigns nothing. The first Admin must be seeded directly in the database.
+- **Add role** or **End role** on the human’s detail page. Each assignment has a start date and an optional end date. Admin and UsersAdmin manage ordinary roles. Only Admin can grant or end Admin. Manage Board seats on `/Governance/Board`. Board alone can read the roster.
 
 Suspend, unsuspend, reject, and role changes are for UsersAdmin and Admin; Board sees the page without those buttons. Every human-admin action writes an audit entry with your user as the actor.
 
@@ -92,10 +92,10 @@ See [Google](Google.md) for the full Google surface.
 
 ### Run technical operations
 
-Board can open these pages and read them; every action on them is **Admin only**.
+Board can read technical pages. Admin manages system settings. Personal connections and keys have their own permissions.
 
 - **Configuration** (`/Debug/Configuration`) lists every auto-discovered setting, classified as critical, recommended, or optional, with sensitive values masked.
-- **API keys** (`/Backdoor`) allocates, rotates and revokes the personal keys that open the `/api/backdoor/*` machine APIs — the log, agent-transcript, issue and survey surfaces. A key goes to one human, authenticates as them, reaches only what they can reach, and is shown in plaintext exactly once. Anyone a Backdoor scope admits makes their own keys there (today that is Admin and Board); keys below Admin and Board expire after 30 days. Board sees every key; only Admin allocates, rotates and revokes someone else's.
+- **Connections** (`/Backdoor`) shows the actions available to you. Permission to sign in to a connected app is separate from permission to create a key. If eligible, manage your own keys here. Copy a new key when it appears, as its value is shown only once. Board can inspect key details. Only Admin can manage someone else’s keys.
 - **Logs** (`/Debug/Logs`) shows recent in-memory Serilog entries for quick triage without shelling in.
 - **HTTP errors** (`/Debug/HttpErrors`) shows recent HTTP error responses for quick diagnosis.
 - **Database** (`/Debug/Database`) shows the database server's version, size, connections and settings, plus per-table row counts, sizes and activity and per-index size and scans.

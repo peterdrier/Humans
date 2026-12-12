@@ -18,13 +18,19 @@ Emailed sign-in links let humans join and return without Google. They also let i
 
 As a human with an account, I want to receive a sign-in link at one of my verified email addresses so I can return without a password.
 
+Request a link. The acknowledgement is the same even if sending fails. If the email does not arrive, wait and request another. Opening the landing page leaves the link usable. Confirm to redeem it. After a successful confirmation, a second click cannot sign in again. If the link has expired or was already used, request another.
+
 ## US-2 — Sign up by email
 
 As someone joining without Google, I want to verify my email through a sign-in link and complete account setup so I can participate.
 
+With no matching verified address, the link takes me through signup. I still have to complete the form. Opening the email alone creates no account.
+
 ## US-3 — Claim an imported account
 
 As an imported contact, I want my sign-in link to open the existing account so my communication preferences and history are preserved.
+
+If the verified address matches an imported human, confirm the login link and check the existing account. Finish any missing setup there. Do not start a second account to retry a used link.
 
 ## US-4 — Use Google with an existing account
 
