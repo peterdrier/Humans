@@ -13,7 +13,7 @@ skips its bump, so Last Run means the last run that left something behind.
 | Dependency upgrades | 2026-12-06 | 2026-12-13 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers vendored front-end libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last: peterdrier/Humans#2933. |
 | Section doctor | see `docs/health/runs/` | — | Mon, Tue, Thu, Fri | [`section-doctor/README.md`](../maintenance/section-doctor/README.md); each run writes `docs/health/runs/<date>-<Section>.md` and never this log. |
 | Freshness sweep | 2026-12-02 | 2026-12-09 | Weekly (Wed) | [`freshness-sweep/README.md`](../maintenance/freshness-sweep/README.md); report at `docs/freshness/last-report.md`. |
-| Drift radar | — | 2026-12-12 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. |
+| Drift radar | 2026-12-12 | 2026-12-19 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. Last: peterdrier/Humans#3137 (signed-in id guard answers four ways). |
 | Reality check | — | 2027-01-02 | Monthly (first Sat); quarterly items Jan/Apr/Jul/Oct | [`reality-check.md`](../maintenance/reality-check.md); first run pending. |
 | Issue drain | 2026-12-11 | 2026-12-12 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-11: nightly E2E admin-tab matrix caught up with Governance and Finance (peterdrier/Humans#3032). |
 | Debt review | 2026-12-12 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: peterdrier/Humans#3136 (15 kept, 2 repaired, 0 reverted). |
