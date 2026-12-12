@@ -153,6 +153,8 @@ MCP page reads, target permissions and writes use the signed-in caller context, 
 
 ## Invariants
 
+- Teams pages have a level-one title. Directory sections are level two and their cards level three; public directory cards are level two. Detail/role sections sit directly below the page title, and resource groups nest under their Resource Access heading. Heading levels preserve existing visual sizes; dialog titles and authored Markdown retain their own structure.
+
 - Role create/edit forms require explicit public visibility and period. Team edits require explicit active and early-entry flags (a system team's form posts its stored active flag hidden, which the service ignores); page edits require both publication flags. Missing required values or malformed fields refuse the mutation and log a Warning. Explicit false flags and YearRound remain valid. Conditional settings and unchecked management checkboxes retain their omission semantics.
 
 - A team has at most one role flagged `IsManagement`. Only TeamsAdmin or Admin set or clear the flag; the edit controller omits the field for other editors, and the service throws `AccessDeniedException` when anyone else changes it. A null management value preserves the stored flag. Toggling management on refuses a role that has assignees.

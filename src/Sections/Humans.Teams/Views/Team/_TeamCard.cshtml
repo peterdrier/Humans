@@ -11,11 +11,11 @@
                     </a>
                 </div>
             }
-            <h5 class="card-title mb-0">
+            <h3 class="h5 card-title mb-0">
                 <a asp-action="Details" asp-route-slug="@Model.Slug" class="text-decoration-none">
                     @Model.Name
                 </a>
-            </h5>
+            </h3>
             @if (!string.IsNullOrEmpty(Model.Description))
             {
                 var previewLength = Model.Description.Length > 150
