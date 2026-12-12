@@ -397,6 +397,28 @@ public class AttendeeContactImportServiceApplyTests
     }
 
     [HumansFact]
+    public async Task Apply_NoHistoricalEvent_SkipsStaleSelectionWithoutProvisioning()
+    {
+        var harness = new ApplyHarness();
+        var attendeeId = Guid.NewGuid();
+        var plan = new AttendeeImportPlan([
+            new AttendeeImportDecision(attendeeId, "old@example.invalid", "Old", "old-ticket",
+                AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+        ], 1);
+        harness.TicketRepo.GetSyncStateAsync(Arg.Any<CancellationToken>()).Returns((TicketSyncState?)null);
+
+        var result = await harness.Service.As(harness.Caller, Guid.NewGuid())
+            .ApplyAsync(plan, new HashSet<Guid> { attendeeId });
+
+        result.VanishedBetweenPlanAndApply.Should().Be(1);
+        result.UsersCreated.Should().Be(0);
+        await harness.TicketRepo.DidNotReceiveWithAnyArgs().GetUnmatchedActiveAttendeesAsync(default!);
+        await harness.TicketRepo.DidNotReceiveWithAnyArgs().UpsertAttendeesAsync(default!);
+        await harness.Provisioning.DidNotReceive().FindOrCreateUserByEmailAsync(
+            Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<ContactSource>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task Apply_AttendeeVanished_IsSkipped()
     {
         var harness = new ApplyHarness();

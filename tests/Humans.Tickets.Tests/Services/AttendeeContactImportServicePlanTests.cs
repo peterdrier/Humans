@@ -17,6 +17,23 @@ namespace Humans.Tickets.Tests.Services;
 public class AttendeeContactImportServicePlanTests
 {
     [HumansTheory]
+    [Xunit.InlineData(null)]
+    [Xunit.InlineData("")]
+    [Xunit.InlineData("  ")]
+    public async Task Plan_NoHistoricalEvent_ReturnsAnEmptyPreview(string? vendorEventId)
+    {
+        var harness = new PlanHarness();
+        TicketSyncState? state = vendorEventId is null ? null : new TicketSyncState { Id = 1, VendorEventId = vendorEventId };
+        harness.TicketRepo.GetSyncStateAsync(Arg.Any<CancellationToken>()).Returns(state);
+
+        var plan = await harness.Service.BuildPlanAsync();
+
+        plan.Decisions.Should().BeEmpty();
+        plan.TotalUnmatched.Should().Be(0);
+        await harness.TicketRepo.DidNotReceiveWithAnyArgs().GetUnmatchedActiveAttendeesAsync(default!);
+    }
+
+    [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
     public async Task Plan_MultipleUnverifiedRows_SkipsWithoutDeletingOrProvisioning(bool sameOwner)
