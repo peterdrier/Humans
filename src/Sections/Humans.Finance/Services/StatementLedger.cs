@@ -18,6 +18,7 @@ internal static class StatementLedger
         var movement = new Dictionary<int, decimal>();
         var adjustments = new List<StatementSource>();
         var flows = new List<(CashActivity Activity, StatementSource Source)>();
+        var assetSuppliers = new Dictionary<int, (int Purchase, bool OnlyAssets)>();
         var entries = lines.Where(l => l.Date.InZone(zone).Date <= to)
             .GroupBy(l => (Day: l.Date.InZone(zone).Date, l.EntryNumber))
             .Select(g =>
@@ -73,6 +74,13 @@ internal static class StatementLedger
             if (kind == EntryKind.Opening)
             {
                 if (closing.Count != 0) CheckBoundary(closing, entry, closingEntry: false, issues);
+                foreach (var account in assetSuppliers.Keys.ToList())
+                {
+                    var carried = entry.Where(l => l.AccountNum == account).Sum(l => l.Credit - l.Debit);
+                    if (carried <= 0m) assetSuppliers.Remove(account);
+                    else if (carried != closing.GetValueOrDefault(account))
+                        assetSuppliers[account] = (assetSuppliers[account].Purchase, false);
+                }
                 closing.Clear();
                 if (day <= from)
                 {
@@ -90,6 +98,10 @@ internal static class StatementLedger
             hasHistory |= before;
             var active = !before && kind == EntryKind.Ordinary;
             var cash = active ? StatementCash.Classify(entry) : [];
+            var supplierInvestment = report == StatementReport.Cash && kind == EntryKind.Ordinary
+                && TrackAssetSuppliers(entry, closing, assetSuppliers, active ? issues : null);
+            if (supplierInvestment && cash is [{ Activity: CashActivity.Operating, Amount: var payment }])
+                cash = [(CashActivity.Investing, payment)];
             var investment = cash.Count == 1 && cash[0].Activity == CashActivity.Investing;
             var operating = cash.Any(f => f.Activity == CashActivity.Operating);
             foreach (var line in entry)
@@ -98,8 +110,8 @@ internal static class StatementLedger
                 var amount = line.Credit - line.Debit;
                 closing[account] = closing.GetValueOrDefault(account) + amount;
                 if (before) opening[account] = opening.GetValueOrDefault(account) + amount;
-                // VAT already included in an investing payment cannot also change operating working capital.
-                if (report == StatementReport.Cash && investment && account / 100000 is 472 or 477) continue;
+                // Investment payables and VAT included in investing cash stay out of operating working capital.
+                if (supplierInvestment || report == StatementReport.Cash && investment && account / 100000 is 472 or 477) continue;
                 if (active) movement[account] = movement.GetValueOrDefault(account) + amount;
                 if (active && report == StatementReport.Cash && mode == StatementMode.Spain && IsResult(account)
                     && AdjustsResult(account, operating, entry))
@@ -201,12 +213,56 @@ internal static class StatementLedger
         kind == EntryKind.Ordinary && net == 0m && entry.Any(l => l.AccountNum is >= 10000000 and < 14000000)
         && entry.All(l => l.AccountNum < 60000000);
 
-    // The same exchange account can hold both realised supplier payments and noncash revaluations.
+    // The mirror has no invoice-to-payment key. Equal amounts alone cannot identify an asset payment.
+    private static bool TrackAssetSuppliers(List<HoldedLedgerLineInfo> entry, Dictionary<int, decimal> book,
+        Dictionary<int, (int Purchase, bool OnlyAssets)> suppliers, List<StatementIssue>? issues)
+    {
+        var purchase = entry.Any(l => l.AccountNum / 1000000 is >= 20 and <= 23 && l.Debit > l.Credit);
+        if (!purchase && suppliers.Count == 0) return false;
+        var balanced = entry.Sum(l => l.Credit - l.Debit) == 0m;
+        var payables = entry.Where(l => l.AccountNum / 1000000 is 40 or 41 && l.Credit != l.Debit
+            && Position(l.AccountNum, l.Credit - l.Debit) == BalanceLine.Payables);
+        foreach (var group in payables.GroupBy(l => l.AccountNum))
+        {
+            var account = group.Key;
+            var change = group.Sum(l => l.Credit - l.Debit);
+            var prior = book.GetValueOrDefault(account);
+            var known = suppliers.TryGetValue(account, out var invoice);
+            if (purchase && change > 0m)
+            {
+                var assetOnly = balanced && entry.All(l => l.AccountNum == account
+                    ? l.Debit == 0m : l.Credit == 0m && l.AccountNum / 100000 is >= 200 and <= 239 or 472);
+                invoice = (entry[0].EntryNumber, assetOnly && (prior == 0m || invoice.OnlyAssets));
+                if (assetOnly)
+                {
+                    if (prior + change > 0m) suppliers[account] = invoice;
+                    return true;
+                }
+            }
+            else if (!known) continue;
+
+            var paid = change < 0m && entry.Any(l => StatementCash.IsCash(l.AccountNum) && l.Credit > l.Debit);
+            var settlement = paid && balanced && invoice.OnlyAssets && prior + change >= 0m
+                && entry.All(l => l.AccountNum == account
+                    ? l.Credit == 0m : StatementCash.IsCash(l.AccountNum) && l.Debit == 0m);
+            if (prior + change <= 0m) suppliers.Remove(account);
+            else suppliers[account] = (invoice.Purchase, settlement);
+            if (settlement) return true;
+            if (paid || purchase)
+                issues?.Add(new("Fixed asset booked to a trade supplier. Check which payments belong in investing instead of operating cash.",
+                    account, invoice.Purchase));
+        }
+        return false;
+    }
+
+    // Trade accruals already offset the result through the change in working capital.
     private static bool AdjustsResult(int account, bool operating, List<HoldedLedgerLineInfo> entry) =>
         Result(account) switch
         {
             IncomeLine.Exchange => !operating && !entry.Any(l => l.AccountNum / 1000000 is >= 40 and <= 44),
-            IncomeLine.FinanceIncome or IncomeLine.FinanceCost => !operating || account / 100000 is not (669 or 769),
+            IncomeLine.FinanceIncome or IncomeLine.FinanceCost => (!operating || account / 100000 is not (669 or 769))
+                && (entry.Any(l => StatementCash.IsCash(l.AccountNum) && l.Debit != l.Credit)
+                    || !entry.Any(l => l.AccountNum / 1000000 is >= 40 and <= 44 && l.Debit != l.Credit)),
             IncomeLine.Grants => entry.Any(l => l.AccountNum / 100000 == 842),
             IncomeLine.Depreciation or IncomeLine.Disposals or IncomeLine.Releases or IncomeLine.Provisions
                 or IncomeLine.Instruments or IncomeLine.FairValue => true,
@@ -219,7 +275,8 @@ internal static class StatementLedger
         var yearEnd = day is { Month: 12, Day: 31 };
         // A labelled close can be incomplete in the mirror. It still cannot represent cash activity.
         if (yearEnd && accounts.All(a => a < 600) && Marks().Overlaps(["closing", "closing entry",
-            "cierre", "cierre ejercicio", "asiento de cierre", "asiento de cierre del ejercicio"]))
+            "cierre", "cierre ejercicio", "cierre del ejercicio", "asiento de cierre",
+            "asiento de cierre ejercicio", "asiento de cierre del ejercicio"]))
             return EntryKind.Closing;
         if (net != 0m) return EntryKind.Ordinary;
         if (accounts.Contains(129) && accounts.Any(a => a is >= 600 and < 800)
@@ -233,7 +290,8 @@ internal static class StatementLedger
             && Marks().Overlaps(["regularization", "regularización", "regularizacion", "asiento de regularización", "closing"]))
             return EntryKind.Transfer;
         if (day.DayOfYear == 1 && accounts.All(a => a < 600) && Marks().Overlaps(["opening", "opening entry", "opening balance",
-            "apertura", "apertura ejercicio", "asiento de apertura", "asiento de apertura del ejercicio"]))
+            "apertura", "apertura ejercicio", "apertura del ejercicio", "asiento de apertura",
+            "asiento de apertura ejercicio", "asiento de apertura del ejercicio"]))
             return EntryKind.Opening;
         return EntryKind.Ordinary;
 

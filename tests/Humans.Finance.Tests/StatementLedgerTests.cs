@@ -3,6 +3,7 @@ using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
 using NodaTime;
+using Xunit;
 
 namespace Humans.Finance.Tests;
 
@@ -106,9 +107,9 @@ public class StatementLedgerTests
             .. Entry(3, End, "expense", (Services, 25m), (Bank, -25m)),
             .. Entry(4, End, "regularización", (Sales, 75m), (Services, -25m), (Result, -50m)),
             .. Entry(5, End, "cierre", (Bank, -150m), (Fund, 100m), (Result, 50m)),
-            .. Entry(1, nextYear, "apertura", (Bank, 150m), (Fund, -100m), (Result, -50m)),
-            .. Entry(2, nextYear, "sale", (Bank, 15m), (Sales, -15m)),
-            .. Entry(3, nextYear.PlusDays(1), "reserve allocation", (Result, 50m), (Reserves, -50m))
+            .. Entry(6, nextYear, "apertura", (Bank, 150m), (Fund, -100m), (Result, -50m)),
+            .. Entry(7, nextYear, "sale", (Bank, 15m), (Sales, -15m)),
+            .. Entry(8, nextYear.PlusDays(1), "reserve allocation", (Result, 50m), (Reserves, -50m))
         ];
 
         AssertBoth(Report(journal, StatementReport.Income), "Surplus or deficit", "A.5 · Excedente del ejercicio", 50m);
@@ -206,6 +207,23 @@ public class StatementLedgerTests
     }
 
     [HumansFact]
+    public void Build_TicketsWithoutMatchedCost_KeepsContributionUnknown()
+    {
+        HoldedLedgerLineInfo[] journal =
+        [
+            .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
+            .. Entry(2, Start, "tickets", (Bank, 50m), (72100001, -50m))
+        ];
+        var chart = new Dictionary<int, HoldedChartAccountInfo>(Chart) { [72100001] = new(72100001, "Tickets", null, false, 0m) };
+        var income = StatementLedger.Build(journal, chart, Madrid, Start, End, StatementMode.Standard, StatementReport.Income);
+        var tickets = income.Products.Should().ContainSingle().Which;
+        tickets.Income.Should().Be(50m);
+        tickets.Cost.Should().BeNull();
+        tickets.Margin.Should().BeNull();
+        Row(income, "Surplus or deficit").Amount.Should().Be(50m);
+    }
+
+    [HumansFact]
     public void Build_UnlabelledYearEnd_EscalatesExactReset()
     {
         var next = Start.PlusYears(1);
@@ -247,6 +265,39 @@ public class StatementLedgerTests
             Row(cash, es ? "E · Variación neta" : "Net cash change").Amount.Should().Be(10m);
             Row(cash, es ? "Efectivo final" : "Closing cash").Amount.Should().Be(75m);
         }
+    }
+
+    [HumansTheory]
+    [InlineData("Cierre del ejercicio 2026", "Apertura del ejercicio 2027")]
+    [InlineData("Asiento de cierre ejercicio 2026", "Asiento de apertura ejercicio 2027")]
+    public void Build_SpanishOpeningAfterLateInvoice_ReplacesPriorBook(string close, string open)
+    {
+        var next = Start.PlusYears(1);
+        HoldedLedgerLineInfo[] journal =
+        [
+            .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
+            .. Entry(2, End, close, (Bank, -100m), (Fund, 100m)),
+            .. Entry(3, End, "late invoice", (Services, 10m), (41000000, -10m)),
+            .. Entry(4, next, open, (Bank, 100m), (Fund, -100m))
+        ];
+
+        var cash = StatementLedger.Build(journal, Chart, Madrid, next, next, StatementMode.Standard, StatementReport.Cash);
+        Row(cash, "Closing cash").Amount.Should().Be(100m);
+        Row(cash, "Net financing cash flow").Amount.Should().Be(0m);
+        cash.Issues.Should().NotContain(i => i.Entry == 2);
+        cash.Issues.Where(i => i.Entry == 4).Select(i => i.Account).Should().BeEquivalentTo([Services, 41000000]);
+    }
+
+    [HumansFact]
+    public void Build_CashRegisterClose_PreservesRealPayment()
+    {
+        HoldedLedgerLineInfo[] journal =
+        [
+            .. Entry(1, Start, "opening", (Bank, 110m), (Fund, -100m), (41000000, -10m)),
+            .. Entry(2, End, "Cierre de caja", (41000000, 10m), (Bank, -10m))
+        ];
+        var cash = Report(journal, StatementReport.Cash);
+        AssertBoth(cash, "Net operating cash flow", "5 · Flujo de explotación observado", -10m);
     }
 
     [HumansFact]
@@ -395,6 +446,120 @@ public class StatementLedgerTests
         AssertBoth(cash, "Net investing cash flow", "8 · Flujo de inversión", -31m);
         Row(cash.Spain, "16 · IVA soportado pendiente").Amount.Should().Be(21m);
         Row(cash.Spain, "Diferencia con los cobros y pagos por explicar").Amount.Should().Be(0m);
+    }
+
+    [HumansFact]
+    public void Build_SupplierEquipmentSettlement_TracksInvestmentAcrossPeriods()
+    {
+        var paid = Start.PlusMonths(1);
+        HoldedLedgerLineInfo[] journal =
+        [
+            .. Entry(1, Start, "opening", (Bank, 200m), (Fund, -200m)),
+            .. Entry(2, Start, "computer", (21700000, 100m), (47200000, 21m), (40000000, -121m)),
+            .. Entry(3, paid, "supplier payment", (40000000, 121m), (Bank, -121m))
+        ];
+        foreach (var from in new[] { Start, paid })
+        {
+            var cash = Report(journal, StatementReport.Cash, from, End);
+            AssertBoth(cash, "Net operating cash flow", "5 · Flujo de explotación observado", 0m);
+            AssertBoth(cash, "Net investing cash flow", "8 · Flujo de inversión", -121m);
+            AssertBoth(cash, "Closing cash", "Efectivo final", 79m);
+            Row(cash.Spain, "Diferencia con los cobros y pagos por explicar").Amount.Should().Be(0m);
+            Row(cash.Spain, "16 · IVA soportado pendiente").Amount.Should().Be(21m);
+        }
+        var unpaid = Report(journal, StatementReport.Cash, Start, paid.PlusDays(-1));
+        AssertBoth(unpaid, "Net cash change", "E · Variación neta", 0m);
+    }
+
+    [HumansFact]
+    public void Build_SupplierReopening_TracksOnlyOutstandingInvestment()
+    {
+        var next = Start.PlusYears(1);
+        HoldedLedgerLineInfo[] journal =
+        [
+            .. Entry(1, Start, "opening", (Bank, 200m), (Fund, -200m)),
+            .. Entry(2, Start, "computer", (21700000, 100m), (41000000, -100m)),
+            .. Entry(3, Start.PlusDays(1), "part payment", (41000000, 30m), (Bank, -30m)),
+            .. Entry(4, End, "cierre", (Bank, -170m), (Fund, 200m), (21700000, -100m), (41000000, 70m)),
+            .. Entry(5, next, "apertura", (Bank, 170m), (Fund, -200m), (21700000, 100m), (41000000, -70m)),
+            .. Entry(6, next, "settlement", (41000000, 70m), (Bank, -70m)),
+            .. Entry(7, next, "services", (Services, 30m), (41000000, -30m)),
+            .. Entry(8, next, "payment", (41000000, 30m), (Bank, -30m))
+        ];
+        var firstYear = Report(journal, StatementReport.Cash);
+        AssertBoth(firstYear, "Net investing cash flow", "8 · Flujo de inversión", -30m);
+        var cash = Report(journal, StatementReport.Cash, next, next);
+        AssertBoth(cash, "Net investing cash flow", "8 · Flujo de inversión", -70m);
+        AssertBoth(cash, "Net operating cash flow", "5 · Flujo de explotación observado", -30m);
+        AssertBoth(cash, "Closing cash", "Efectivo final", 70m);
+    }
+
+    [HumansFact]
+    public void Build_ChangedSupplierOpening_RequiresAllocationReview()
+    {
+        var next = Start.PlusYears(1);
+        HoldedLedgerLineInfo[] journal =
+        [
+            .. Entry(1, Start, "opening", (Bank, 200m), (Fund, -200m)),
+            .. Entry(2, End, "equipment", (21700000, 100m), (40000000, -100m)),
+            .. Entry(3, next, "apertura", (Bank, 200m), (Fund, -200m), (21700000, 100m), (47200000, 21m), (40000000, -121m)),
+            .. Entry(4, next, "payment", (40000000, 121m), (Bank, -121m))
+        ];
+        var cash = StatementLedger.Build(journal, Chart, Madrid, next, next, StatementMode.Standard, StatementReport.Cash);
+        cash.Issues.Should().Contain(i => i.Entry == 3 && i.Account == 40000000 && i.Difference == -21m);
+        cash.Issues.Should().Contain(i => i.Entry == 2 && i.Account == 40000000);
+        Row(cash, "Net investing cash flow").Amount.Should().Be(0m);
+        Row(cash, "Closing cash").Amount.Should().Be(79m);
+    }
+
+    [HumansFact]
+    public void Build_MixedSupplierBalance_IdentifiesPurchaseForReview()
+    {
+        var paid = Start.PlusDays(2);
+        HoldedLedgerLineInfo[] journal =
+        [
+            .. Entry(1, Start, "opening", (Bank, 300m), (Fund, -300m)),
+            .. Entry(2, Start, "computer", (21700000, 100m), (41000000, -100m)),
+            .. Entry(3, Start.PlusDays(1), "services", (Services, 100m), (41000000, -100m)),
+            .. Entry(4, paid, "payment", (41000000, 100m), (Bank, -100m))
+        ];
+
+        foreach (var mode in Enum.GetValues<StatementMode>())
+        {
+            var cash = StatementLedger.Build(journal, Chart, Madrid, paid, End, mode, StatementReport.Cash);
+            cash.Issues.Should().Contain(i => i.Entry == 2 && i.Account == 41000000);
+            Row(cash, mode == StatementMode.Spain ? "Efectivo final" : "Closing cash").Amount.Should().Be(200m);
+        }
+    }
+
+    [HumansTheory]
+    [InlineData(66900000)]
+    [InlineData(66200000)]
+    public void Build_AccruedFinanceCost_OffsetsTradePayableOnce(int account)
+    {
+        HoldedLedgerLineInfo[] journal =
+        [
+            .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
+            .. Entry(2, Start, "accrual", (account, 4m), (41000000, -4m)),
+            .. Entry(3, End, "payment", (41000000, 4m), (Bank, -4m))
+        ];
+        var cash = Report(journal, StatementReport.Cash);
+        AssertBoth(cash, "Net operating cash flow", "5 · Flujo de explotación observado", -4m);
+        Row(cash.Spain, "2 · Ajustes del resultado identificados").Amount.Should().Be(0m);
+        Row(cash.Spain, "Diferencia con los cobros y pagos por explicar").Amount.Should().Be(0m);
+    }
+
+    [HumansFact]
+    public void Build_AccruedFinanceIncome_OffsetsTradeReceivableOnce()
+    {
+        HoldedLedgerLineInfo[] journal =
+        [
+            .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
+            .. Entry(2, End, "accrual", (44000000, 8m), (76900000, -8m))
+        ];
+        var cash = Report(journal, StatementReport.Cash);
+        AssertBoth(cash, "Net operating cash flow", "5 · Flujo de explotación observado", 0m);
+        Row(cash.Spain, "3 · Cambios en el capital corriente").Amount.Should().Be(-8m);
     }
 
     [HumansFact]
