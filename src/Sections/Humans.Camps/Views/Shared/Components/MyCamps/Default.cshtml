@@ -1,5 +1,28 @@
 @model Humans.Camps.Models.MyCampsViewModel
 
+@if (Model.Affiliation is { } affiliation)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            @if (affiliation.CampId is null)
+            {
+                <a asp-controller="FreeCamping" asp-action="Index">@Localizer["Camps_Plans_Hub"]</a>
+            }
+            else
+            {
+                @affiliation.CampName
+            }
+        </div>
+    </div>
+}
+
+@if (Model.Plan is { } plan)
+{
+    <partial name="~/Views/Shared/Components/MyCamps/_CampingPlan.cshtml" model="plan" />
+}
+
+@if (Model.Events.Count > 0)
+{
 <div class="card mb-3">
     <div class="card-header">
         <h5 class="mb-0"><i class="fa-solid fa-campground me-1"></i> @Localizer["Camps_MyCamps_Title"]</h5>
@@ -32,3 +55,4 @@
         }
     </div>
 </div>
+}

@@ -329,4 +329,5 @@
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>You chose not to answer.</value></data>
   <data name="Camps_Plans_People" xml:space="preserve"><value>Campers</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Camps</value></data>
+  <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Sign in to meet other free campers</value></data>
 </root>

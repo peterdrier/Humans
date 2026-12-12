@@ -1,6 +1,6 @@
 @model Humans.Camps.Models.CampDetailViewModel
 @{
-    if (!Model.CanSeeFullCamp || Model.CurrentSeason is null) { return; }
+    if (Model.CurrentSeason is null || (!Model.CanSeeFullCamp && Model.Roster.Count == 0)) { return; }
 }
 <div class="card mb-4">
     <div class="card-header">

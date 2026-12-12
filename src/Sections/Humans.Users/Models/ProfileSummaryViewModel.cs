@@ -1,4 +1,3 @@
-using Humans.Base.Authorization;
 using NodaTime;
 
 namespace Humans.Users.Models;
@@ -25,16 +24,14 @@ internal sealed class ProfileSummaryViewModel
 
     public IReadOnlyList<ProfileLanguageDisplayViewModel> Languages { get; set; } = [];
 
-    /// <summary>
-    /// Active-season camp, rendered only for <see cref="PolicyNames.AnyAdminRole"/> viewers.
-    /// </summary>
+    /// <summary>Active-season camp name when visible to the viewer.</summary>
     public string? CampName { get; set; }
 
-    /// <summary>Ordered by role sort order; same admin-only gate as <see cref="CampName"/>.</summary>
+    /// <summary>Ordered roles for the visible camp.</summary>
     public IReadOnlyList<string> CampRoles { get; set; } = [];
 
-    /// <summary>Lifts the admin-only camp gate: the viewer is looking at their own account.</summary>
-    public bool CampVisibleToViewer { get; set; }
+    /// <summary>Whether the viewer can see a Free Camping declaration.</summary>
+    public bool IsFreeCamping { get; set; }
 
     /// <summary>
     /// The legal name, under the burner name. Set only where the viewer proved the account is their own

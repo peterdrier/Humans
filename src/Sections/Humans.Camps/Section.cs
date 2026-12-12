@@ -23,7 +23,7 @@ using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
 using Humans.Camps.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
+[assembly: Humans.Base.Demo.NoDemoStory("Camping declarations require a ticketed event and an authenticated attendee. The demo cast has no vendor tickets.")]
 
 namespace Humans.Camps;
 
@@ -245,7 +245,8 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("barrios", "Settings_TabBarrios", typeof(CampBarriosSettingsTabViewComponent), CampsPolicies.Manage)
+        new SettingsTab("barrios", "Settings_TabBarrios", typeof(CampBarriosSettingsTabViewComponent), CampsPolicies.Manage),
+        new SettingsTab("free-camping", "Settings_TabFreeCamping", typeof(FreeCampingSettingsTabViewComponent), FreeCampingManage)
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() => [new(UserPartSlots.Profile, typeof(MyCampsViewComponent))];

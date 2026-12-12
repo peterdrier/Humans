@@ -5,7 +5,8 @@
     var summary = Model.Summary;
 
     string Hours(double h) => h.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture);
-    const string noCamp = "(no camp)";
+    var freeCamping = SharedLocalizer["Settings_TabFreeCamping"].Value;
+    const string noVisibleCamping = "—";
 }
 
 <div class="container-fluid py-3">
@@ -39,9 +40,13 @@
             else
             {
                 Func<ShiftSummaryHumanRow, IHtmlContent> campCell = @<text>
-                    @if (item.CampId is null)
+                    @if (item.IsFreeCamping)
                     {
-                        <span class="text-muted">@noCamp</span>
+                        @freeCamping
+                    }
+                    else if (item.CampId is null)
+                    {
+                        <span class="text-muted">@noVisibleCamping</span>
                     }
                     else
                     {
@@ -62,11 +67,11 @@
             <h2 class="h5">By camp</h2>
             @{
                 var campTable = TableModel.For(summary.Camps)
-                    .Column("Camp", r => r.CampName ?? noCamp)
+                    .Column("Camp", r => r.IsFreeCamping ? freeCamping : r.CampName ?? noVisibleCamping)
                     .Column("People", r => r.People, c => c.Number().End())
                     .Column("Hours", r => Hours(r.Hours), c => c.End())
                     .Column("Count", r => r.Count, c => c.Number().End())
-                    .RowCss(r => r.CampId is null ? "text-muted" : null)
+                    .RowCss(r => r.CampId is null && !r.IsFreeCamping ? "text-muted" : null)
                     .Build();
             }
             <partial name="_Table" model="campTable" />

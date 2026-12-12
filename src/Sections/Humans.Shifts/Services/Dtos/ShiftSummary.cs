@@ -2,16 +2,16 @@ namespace Humans.Shifts.Services.Dtos;
 
 internal enum ShiftSummaryScope { Global, Team, Rota }
 
-/// <summary>Null camp: no active camp membership this public year, the "no camp" bucket.</summary>
+/// <summary>Null camp is either visible Free Camping or no visible declaration.</summary>
 internal sealed record ShiftSummaryHumanRow(
-    Guid UserId, string Name, Guid? CampId, string? CampName, double Hours, int Count);
+    Guid UserId, string Name, Guid? CampId, string? CampName, double Hours, int Count, bool IsFreeCamping = false);
 
 /// <summary>
-/// The active-camp roster left-joined with the totals, so a camp with nobody in scope is a zero row. Null
-/// <see cref="CampId"/> is the campless bucket.
+/// The public campsite roster left-joined with visible totals. Rows with a null camp ID
+/// group Free Camping and missing or undisclosed declarations separately.
 /// </summary>
 internal sealed record ShiftSummaryCampRow(
-    Guid? CampId, string? CampName, int People, double Hours, int Count);
+    Guid? CampId, string? CampName, int People, double Hours, int Count, bool IsFreeCamping = false);
 
 internal sealed record ShiftSummaryTeamLink(string Name, string Slug);
 

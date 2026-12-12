@@ -69,6 +69,7 @@ public sealed class CampServiceTests : CampsTestHarness
     private readonly ICampDeletionListener _deletionListener;
     private readonly ISettingsService _settingsService;
     private readonly IUserService _userService = Substitute.For<IUserService>();
+    private readonly ITicketService _tickets = Substitute.For<ITicketService>();
 
     public CampServiceTests()
         : base(Instant.FromUtc(2026, 3, 13, 12, 0))
@@ -99,7 +100,7 @@ public sealed class CampServiceTests : CampsTestHarness
             new Lazy<ICampRoleAssignment>(() => _campRoleService),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService,
-            Substitute.For<Humans.Tickets.Contracts.ITicketService>(),
+            _tickets,
             _settingsService,
             CampCaller, Clock,
             NullLogger<CampService>.Instance);
@@ -3325,6 +3326,162 @@ public sealed class CampServiceTests : CampsTestHarness
         {
             EventSettingsId = EventId(year),
         };
+
+    [HumansFact]
+    public async Task DeclareCampingAsync_MissingTicket_RefusesEveryChoice()
+    {
+        var camper = Guid.NewGuid();
+        Caller.AsUser(camper);
+        _tickets.GetParticipationsAsync(camper).Returns([MakeTicket(camper) with { EventSettingsId = Event2025.Id }]);
+        (await _service.GetMyPlanAsync()).Should().BeNull();
+        foreach (var choice in Enum.GetValues<CampingChoice>())
+            (await _service.DeclareCampingAsync(Event2026.Id, choice, CampingVisibility.Private, Guid.NewGuid()))
+                .Should().Be("Camps_Plans_Ticket");
+        (await CampsDb.CampingPlans.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task DeclareCampingAsync_WrongEvent_RejectsStaleForm()
+    {
+        var camper = Guid.NewGuid();
+        Caller.AsUser(camper);
+        _tickets.GetParticipationsAsync(camper).Returns([MakeTicket(camper)]);
+        (await _service.DeclareCampingAsync(Event2025.Id, CampingChoice.Free, CampingVisibility.Group, null))
+            .Should().Be("Camps_Plans_Ticket");
+        (await CampsDb.CampingPlans.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task DeclareCampingAsync_UnavailableCamp_PreservesAnswer()
+    {
+        var camper = Guid.NewGuid();
+        Caller.AsUser(camper);
+        _tickets.GetParticipationsAsync(camper).Returns([MakeTicket(camper)]);
+        await _service.DeclareCampingAsync(Event2026.Id, CampingChoice.Free, CampingVisibility.Private, null);
+
+        var error = await _service.DeclareCampingAsync(
+            Event2026.Id, CampingChoice.Named, CampingVisibility.Everyone, Guid.NewGuid());
+
+        error.Should().Be("Camps_Plans_Invalid");
+        var plan = await _service.GetMyPlanAsync();
+        plan!.Choice.Should().Be(CampingChoice.Free);
+        plan.Visibility.Should().Be(CampingVisibility.Private);
+        (await CampsDb.CampMembers.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task DeclareCampingAsync_NamedCamp_RequiresLeadConfirmation()
+    {
+        await SeedSettingsAsync();
+        var camp = await CreateTestCampAsync();
+        await ApproveLatestSeasonAsync(camp.Id);
+        var camper = Guid.NewGuid();
+        Caller.AsUser(camper);
+        _tickets.GetParticipationsAsync(camper).Returns([MakeTicket(camper)]);
+        _tickets.GetAllParticipationsAsync().Returns([MakeTicket(camper)]);
+        (await _service.DeclareCampingAsync(Event2026.Id, CampingChoice.Named, CampingVisibility.Everyone, camp.Id))
+            .Should().BeNull();
+        (await _service.GetMyPlanAsync())!.Pending.Should().BeTrue();
+        var member = await CampsDb.CampMembers.AsNoTracking().SingleAsync(m => m.UserId == camper);
+        member.Status.Should().Be(CampMemberStatus.Pending);
+        Caller.AsUser(Guid.NewGuid());
+        (await _service.GetVisibleCampingAsync()).Should().BeEmpty();
+        (await _service.ApproveCampMemberAsync(camp.Id, member.Id)).Succeeded.Should().BeTrue();
+        SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        Caller.AsUser(Guid.NewGuid());
+        (await _service.GetVisibleCampingAsync())[camper].CampId.Should().Be(camp.Id);
+        Caller.AsUser(camper);
+        (await _service.GetMyPlanAsync())!.Pending.Should().BeFalse();
+        await _service.DeclareCampingAsync(Event2026.Id, CampingChoice.Named, CampingVisibility.Private, camp.Id);
+        Caller.AsUser(Guid.NewGuid());
+        (await _service.GetVisibleCampingAsync()).Should().BeEmpty();
+        (await CampsDb.CampMembers.CountAsync(m => m.UserId == camper)).Should().Be(1);
+    }
+
+    [HumansFact]
+    public async Task DeclareCampingAsync_ChangedToFree_WithdrawsPendingRequest()
+    {
+        await SeedSettingsAsync();
+        var camp = await CreateTestCampAsync();
+        await ApproveLatestSeasonAsync(camp.Id);
+        var camper = Guid.NewGuid();
+        Caller.AsUser(camper);
+        _tickets.GetParticipationsAsync(camper).Returns([MakeTicket(camper)]);
+        await _service.DeclareCampingAsync(Event2026.Id, CampingChoice.Named, CampingVisibility.Private, camp.Id);
+        await _service.DeclareCampingAsync(Event2026.Id, CampingChoice.Free, CampingVisibility.Group, null);
+        (await CampsDb.CampMembers.AsNoTracking().SingleAsync(m => m.UserId == camper)).Status
+            .Should().Be(CampMemberStatus.Removed);
+        (await _service.GetMyPlanAsync())!.Choice.Should().Be(CampingChoice.Free);
+    }
+
+    [HumansFact]
+    public async Task DeclareCampingAsync_FreeCamper_UsesGrantedPermission()
+    {
+        var camper = Guid.NewGuid();
+        Caller.AsUser(camper);
+        _tickets.GetParticipationsAsync(camper).Returns([MakeTicket(camper)]);
+        _tickets.GetAllParticipationsAsync().Returns([MakeTicket(camper)]);
+        await _service.DeclareCampingAsync(Event2026.Id, CampingChoice.Free, CampingVisibility.Private, null);
+        (await CampsDb.CampMembers.CountAsync()).Should().Be(0);
+        Caller.AsUser(Guid.NewGuid());
+        (await _service.GetVisibleCampingAsync()).Should().BeEmpty();
+        Permissions.HasAsync(Section.FreeCampingManage).Returns(true);
+        (await _service.GetVisibleCampingAsync())[camper].CampId.Should().BeNull();
+        _tickets.GetAllParticipationsAsync().Returns([]);
+        (await _service.GetVisibleCampingAsync()).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task DeclareCampingAsync_Decline_RemembersPrivateAnswer()
+    {
+        var camper = Guid.NewGuid();
+        Caller.AsUser(camper);
+        _tickets.GetParticipationsAsync(camper).Returns([MakeTicket(camper)]);
+        await _service.DeclareCampingAsync(Event2026.Id, CampingChoice.Decline, CampingVisibility.Everyone, null);
+        var answer = await _service.GetMyPlanAsync();
+        answer!.Choice.Should().Be(CampingChoice.Decline);
+        answer.Visibility.Should().Be(CampingVisibility.Private);
+        var slices = await _service.ContributeForUserAsync(camper, CancellationToken.None);
+        var data = slices.Single(s => string.Equals(s.SectionName, CampService.CampingPlans, StringComparison.Ordinal));
+        JsonSerializer.SerializeToElement(data.Data)[0].GetProperty("Choice").GetString().Should().Be("Decline");
+        await _service.EraseForUserAsync(camper, CancellationToken.None);
+        (await _service.GetMyPlanAsync())!.Choice.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task SaveFreeCampingAsync_WithoutPermission_Denies()
+    {
+        Caller.AsUser(Guid.NewGuid());
+        var save = () => _service.SaveFreeCampingAsync(Event2026.Id, null, null, "Guide");
+        await save.Should().ThrowAsync<Humans.Base.Authorization.AccessDeniedException>();
+        (await CampsDb.CampEventSettings.CountAsync()).Should().Be(0);
+    }
+
+    [HumansTheory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("//example.org")]
+    [InlineData("http://example.org")]
+    [InlineData("https://person@example.org")]
+    public async Task SaveFreeCampingAsync_UnsafeLink_Refuses(string link)
+    {
+        Caller.AsUser(Guid.NewGuid());
+        Permissions.HasAsync(Section.FreeCampingManage).Returns(true);
+        (await _service.SaveFreeCampingAsync(Event2026.Id, link, null, null)).Should().BeFalse();
+        (await _service.SaveFreeCampingAsync(Event2026.Id, null, link, null)).Should().BeFalse();
+        (await CampsDb.CampEventSettings.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task SaveFreeCampingAsync_NewEvent_NeverInheritsLinks()
+    {
+        Caller.AsUser(Guid.NewGuid());
+        Permissions.HasAsync(Section.FreeCampingManage).Returns(true);
+        (await _service.SaveFreeCampingAsync(Event2026.Id, " https://example.org/water ", null, "Guide"))
+            .Should().BeTrue();
+        var events = await _service.GetFreeCampingAsync();
+        events.Single(e => e.Active).FreeWaterUrl.Should().Be("https://example.org/water");
+        events.Single(e => e.EventSettingsId == Event2027.Id).FreeWaterUrl.Should().BeNull();
+    }
 
     [HumansFact]
     public void FilterPlans_Anonymous_SeesNothing()

@@ -118,9 +118,8 @@ internal sealed class ProfileViewController(
             .Where(m => m.IsProfileMembership)
             .Select(m => new TeamMembership(m.TeamName, m.Role) { IsHidden = m.IsHidden })
             .ToList();
-        // Rendered admin-only in the view.
-        var camp = await campService.GetCampUserInfoAsync(id);
-        var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships, camp);
+        var camping = await campService.GetVisibleCampingAsync(ct: HttpContext.RequestAborted);
+        var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships, camping.GetValueOrDefault(id));
 
         return PartialView("_HumanPopover", vm);
     }

@@ -3,17 +3,28 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Camps.ViewComponents;
 
-/// <summary>The human's camp memberships, on their own profile page only (<c>UserPartSlots.Profile</c>, Self view mode).</summary>
-/// <remarks>Public: Razor's discovery only sees public view components; an internal one ships as inert markup.</remarks>
-public sealed class MyCampsViewComponent(ICampService campService, ILogger<MyCampsViewComponent> logger) : ViewComponent
+/// <summary>The viewer's own plans and memberships, or the profiled human's visible camping affiliation.</summary>
+internal sealed class MyCampsViewComponent(ICampManagement campService, ILogger<MyCampsViewComponent> logger) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId, ProfileCardViewMode viewMode)
     {
-        if (viewMode != ProfileCardViewMode.Self)
+        if (UserClaimsPrincipal.Identity?.IsAuthenticated != true || UserClaimsPrincipal.GetUserId() is not { } viewerId)
             return Content(string.Empty);
 
         try
         {
+            if (viewMode != ProfileCardViewMode.Self)
+            {
+                var visible = await campService.GetVisibleCampingAsync();
+                return visible.TryGetValue(userId, out var affiliation)
+                    ? View(new MyCampsViewModel { Affiliation = affiliation })
+                    : Content(string.Empty);
+            }
+
+            if (viewerId != userId)
+                return Content(string.Empty);
+
+            var plan = await campService.GetMyPlanAsync();
             var settings = await campService.GetSettingsAsync();
             // Open events plus the active one, latest gate opening first.
             var events = settings.Events
@@ -46,14 +57,14 @@ public sealed class MyCampsViewComponent(ICampService campService, ILogger<MyCam
                     });
             }
 
-            if (groups.Count == 0)
+            if (plan is null && groups.Count == 0)
                 return Content(string.Empty);
 
-            return View(new MyCampsViewModel { Events = groups });
+            return View(new MyCampsViewModel { Events = groups, Plan = plan });
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to load camp memberships for current user");
+            logger.LogError(ex, "Failed to load camping information for profile");
             return Content(string.Empty);
         }
     }

@@ -1159,22 +1159,31 @@ internal sealed class CampController(
             return;
         }
 
-        vm.RolesPanel = await BuildRolesPanelAsync(
-            season, canManage: false);
-
         // Full-camp access is decided by membership in the *displayed* season, not the
         // open-season membership VM — that VM is NoOpenSeason for Pending/closed seasons,
         // which would wrongly hide the roster from real members (e.g. the camp creator).
         var activeMembers = season.ActiveMembers;
         vm.CanSeeFullCamp = isCampAdmin || activeMembers.Any(m => m.UserId == userId);
 
-        if (vm.CanSeeFullCamp)
+        var manages = isCampAdmin || season.IsLead(userId);
+        var visible = !manages && season.EventSettingsId is { } eventId
+            ? await _campService.GetVisibleCampingAsync(eventId)
+            : null;
+        bool CanSee(Guid id) => manages || id == userId || visible?.GetValueOrDefault(id)?.CampId == season.CampId;
+        vm.Roster = activeMembers.Where(m => CanSee(m.UserId))
+            .OrderBy(m => m.RequestedAt)
+            .Select(MapCampMemberRow)
+            .ToList();
+
+        var panel = await BuildRolesPanelAsync(season, canManage: false);
+        vm.RolesPanel = new CampRolesPanelViewModel
         {
-            vm.Roster = activeMembers
-                .OrderBy(m => m.RequestedAt)
-                .Select(MapCampMemberRow)
-                .ToList();
-        }
+            CanManage = false,
+            Rows = [.. panel.Rows.Select(row => row with
+            {
+                FilledSlots = [.. row.FilledSlots.Where(slot => CanSee(slot.UserId))]
+            })]
+        };
     }
 
     private void ValidatePhoneE164(string? phone, string fieldName)

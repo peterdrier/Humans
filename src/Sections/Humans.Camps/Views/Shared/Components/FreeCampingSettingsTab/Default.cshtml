@@ -1,0 +1,38 @@
+@model IReadOnlyList<FreeCampingResources>
+
+@if (Model.Count == 0)
+{
+    <empty-state>No events yet. Create one on the Events tab.</empty-state>
+}
+else
+{
+    <div class="col-lg-8">
+        @foreach (var campEvent in Model)
+        {
+            var eventId = campEvent.EventSettingsId;
+            <details class="mb-3" open="@campEvent.Active">
+                <summary class="fw-semibold">@campEvent.EventName</summary>
+                <form asp-controller="FreeCamping" asp-action="SaveSettings" asp-route-eventSettingsId="@eventId"
+                      method="post" class="mt-3 mb-4">
+                    <p>These resources appear on the public Free Camping page for this event. Use HTTPS links.</p>
+                    <div class="mb-3">
+                        <label class="form-label" for="free-water-@eventId">Free Water Project sign-up link (optional)</label>
+                        <input type="url" class="form-control" id="free-water-@eventId" name="freeWaterUrl"
+                               value="@campEvent.FreeWaterUrl" pattern="[Hh][Tt][Tt][Pp][Ss]://.+" maxlength="2048" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="free-map-@eventId">Free camping map link (optional)</label>
+                        <input type="url" class="form-control" id="free-map-@eventId" name="freeCampingMapUrl"
+                               value="@campEvent.FreeCampingMapUrl" pattern="[Hh][Tt][Tt][Pp][Ss]://.+" maxlength="2048" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="free-guide-@eventId">Additional guidance for this event (optional)</label>
+                        <textarea class="form-control" id="free-guide-@eventId" name="freeCampingGuide" rows="4"
+                                  maxlength="8000">@campEvent.FreeCampingGuide</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Free Camping settings</button>
+                </form>
+            </details>
+        }
+    </div>
+}

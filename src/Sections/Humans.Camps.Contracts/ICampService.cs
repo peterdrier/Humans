@@ -5,6 +5,13 @@ namespace Humans.Camps.Contracts;
 
 public interface ICampService : IApplicationService
 {
+    /// <summary>
+    /// Confirmed declarations the signed-in caller can see, by human. Defaults to the active event.
+    /// Use for displays only. Omission does not establish that someone is camping independently.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, CampingInfo>> GetVisibleCampingAsync(
+        Guid? eventSettingsId = null, CancellationToken ct = default);
+
     Task<IReadOnlyList<CampInfo>> GetCampsForYearAsync(int year, CancellationToken cancellationToken = default);
 
     /// <summary>Camps with a season for the event, each carrying only that season.</summary>
@@ -22,3 +29,6 @@ public interface ICampService : IApplicationService
     /// </summary>
     Task<CampUserInfo> GetCampUserInfoAsync(Guid userId, CancellationToken cancellationToken = default);
 }
+
+/// <summary>One visible declaration. A null camp id means free camping.</summary>
+public sealed record CampingInfo(Guid? CampId, string? CampName, IReadOnlyList<(string Name, int SortOrder)> Roles);

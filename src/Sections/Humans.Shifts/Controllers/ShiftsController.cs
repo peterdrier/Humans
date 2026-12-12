@@ -108,9 +108,10 @@ internal sealed class ShiftsController(
                 .OrderByDescending(h => h.Hours)
                 .ThenBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList(),
-            // Most hours first; the campless row last.
+            // Most hours first, then Free Camping and the unlabeled row.
             Camps = summary.Camps
                 .OrderBy(c => c.CampId is null)
+                .ThenByDescending(c => c.IsFreeCamping)
                 .ThenByDescending(c => c.Hours)
                 .ThenBy(c => c.CampName, StringComparer.CurrentCultureIgnoreCase)
                 .ToList(),

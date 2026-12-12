@@ -434,15 +434,17 @@ internal sealed class ShiftManagementService(
         var userIds = totals.Select(t => t.UserId);
         var userInfos = await UserService.GetUserInfosAsync(userIds, ct);
 
+        var camping = await CampService.GetVisibleCampingAsync(activeEvent.Id, ct);
         var campRoster = await CampService.GetCampsForEventAsync(activeEvent.Id, ct);
 
         var humans = totals
             .Select(t =>
             {
-                var camp = CampUserInfo.Resolve(campRoster, activeEvent.Id, t.UserId).Season;
+                var camp = camping.GetValueOrDefault(t.UserId);
                 var name = userInfos.TryGetValue(t.UserId, out var ui) ? ui.BurnerName : string.Empty;
                 return new ShiftSummaryHumanRow(
-                    t.UserId, name, camp?.CampId, camp?.Name, t.Hours, t.Count);
+                    t.UserId, name, camp?.CampId, camp?.CampName, t.Hours, t.Count,
+                    IsFreeCamping: camp is { CampId: null });
             })
             .ToList();
 
@@ -1832,7 +1834,7 @@ internal sealed class ShiftManagementService(
         foreach (var camp in roster)
         {
             var season = camp.GetSeasonForEvent(eventSettingsId);
-            if (season is not { Status: CampSeasonStatus.Active or CampSeasonStatus.Full })
+            if (season is not { IsPublic: true })
                 continue;
 
             seen.Add(camp.Id);
@@ -1846,10 +1848,12 @@ internal sealed class ShiftManagementService(
             if (!seen.Contains(campId))
                 rows.Add(new ShiftSummaryCampRow(campId, a.Name, a.People, a.Hours, a.Count));
 
-        var campless = humans.Where(h => h.CampId is null).ToList();
-        if (campless.Count > 0)
+        foreach (var group in humans.Where(h => h.CampId is null).GroupBy(h => h.IsFreeCamping))
+        {
             rows.Add(new ShiftSummaryCampRow(
-                null, null, campless.Count, campless.Sum(h => h.Hours), campless.Sum(h => h.Count)));
+                null, null, group.Count(), group.Sum(h => h.Hours), group.Sum(h => h.Count),
+                IsFreeCamping: group.Key));
+        }
 
         return rows;
     }

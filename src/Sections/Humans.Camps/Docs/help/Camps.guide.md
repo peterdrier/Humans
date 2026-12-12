@@ -2,6 +2,14 @@
 
 Barrios are themed villages or spaces at events. Any human can register a barrio, and barrio admins approve them for the event.
 
+### Where are you camping?
+
+Once your ticket is linked to the active event, open **My Profile** and choose your barrio, **Free camping** or **Prefer not to answer**. Arrange your stay with the barrio directly. Its lead confirms your choice in Humans. Free camping takes effect straight away.
+
+Your choice starts private. Only you and the responsible leads or admins can see it. You can also share it with your group or everyone signed in. If you decline, nobody else sees an answer. You can change your choice on your profile.
+
+Open **Barrios → Free Camping** for first-time tips, the Free Water Project sign-up and the map when available. Sign in to see free campers who have chosen to share with you.
+
 ### Registering a Barrio
 
 1. Go to the **Barrios** page

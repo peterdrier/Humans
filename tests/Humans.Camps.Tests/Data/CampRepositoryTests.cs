@@ -278,6 +278,133 @@ public sealed class CampRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task SaveFreeCampingAsync_ExistingEvent_PreservesRegistration()
+    {
+        var eventId = Guid.NewGuid();
+        const string waterUrl = "https://example.com/water";
+        const string mapUrl = "https://example.com/map";
+        await _repo.SetRegistrationOpenAsync(eventId, true);
+        await _repo.SetRegistrationInfoAsync(eventId, "Registration details");
+
+        (await _repo.SaveFreeCampingAsync(eventId, waterUrl, mapUrl, "Guide")).Should().BeTrue();
+        (await _repo.SaveFreeCampingAsync(eventId, waterUrl, mapUrl, "Guide")).Should().BeFalse();
+        (await _repo.SaveFreeCampingAsync(eventId, null, mapUrl, "Guide")).Should().BeTrue();
+
+        (await _repo.GetEventSettingsAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(new CampEventSettings
+        {
+            EventSettingsId = eventId,
+            RegistrationOpen = true,
+            RegistrationInfo = "Registration details",
+            FreeCampingMapUrl = mapUrl,
+            FreeCampingGuide = "Guide"
+        });
+    }
+
+    [HumansFact]
+    public async Task SaveFreeCampingAsync_MissingEvent_CreatesSettings()
+    {
+        var eventId = Guid.NewGuid();
+        const string waterUrl = "https://example.com/water";
+
+        (await _repo.SaveFreeCampingAsync(eventId, waterUrl, null, null)).Should().BeTrue();
+
+        (await _repo.GetEventSettingsAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(new CampEventSettings
+        {
+            EventSettingsId = eventId,
+            FreeWaterUrl = waterUrl
+        });
+    }
+
+    [HumansFact]
+    public async Task GetCampingPlansAsync_OptionalFilters_Intersect()
+    {
+        var eventId = Guid.NewGuid();
+        var user = Guid.NewGuid();
+        var match = new CampingPlan { EventSettingsId = eventId, UserId = user, Choice = CampingChoice.Free };
+        _dbContext.CampingPlans.AddRange(
+            match,
+            new CampingPlan { EventSettingsId = Guid.NewGuid(), UserId = user, Choice = CampingChoice.Decline },
+            new CampingPlan { EventSettingsId = eventId, UserId = Guid.NewGuid(), Choice = CampingChoice.Free });
+        await _dbContext.SaveChangesAsync();
+
+        (await _repo.GetCampingPlansAsync()).Should().HaveCount(3);
+        (await _repo.GetCampingPlansAsync(eventId)).Should().HaveCount(2);
+        (await _repo.GetCampingPlansAsync(userId: user)).Should().HaveCount(2);
+        (await _repo.GetCampingPlansAsync(eventId, user)).Should().ContainSingle().Which.Id.Should().Be(match.Id);
+    }
+
+    [HumansFact]
+    public async Task SaveCampingPlanAsync_ExistingEventUser_PreservesIdentity()
+    {
+        var season = await SeedCampWithSeasonAsync("updated-plan");
+        var eventId = Guid.NewGuid();
+        season.EventSettingsId = eventId;
+        var user = Guid.NewGuid();
+        var member = await SeedMemberAsync(season.Id, user, CampMemberStatus.Active);
+        var plan = new CampingPlan
+        {
+            Id = Guid.NewGuid(), EventSettingsId = eventId, UserId = user, Choice = CampingChoice.Free
+        };
+        var replacement = new CampingPlan
+        {
+            Id = Guid.NewGuid(), EventSettingsId = eventId, UserId = user,
+            Choice = CampingChoice.Named, Visibility = CampingVisibility.Group, CampMemberId = member.Id
+        };
+
+        (await _repo.SaveCampingPlanAsync(plan)).Should().BeTrue();
+        (await _repo.SaveCampingPlanAsync(replacement)).Should().BeTrue();
+        (await _repo.SaveCampingPlanAsync(replacement)).Should().BeFalse();
+
+        (await _repo.GetCampingPlansAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(new CampingPlan
+        {
+            Id = plan.Id, EventSettingsId = eventId, UserId = user,
+            Choice = CampingChoice.Named, Visibility = CampingVisibility.Group, CampMemberId = member.Id
+        });
+    }
+
+    [HumansFact]
+    public async Task SaveMemberAsync_Removal_ErasesLinkedPlan()
+    {
+        var season = await SeedCampWithSeasonAsync("removed-plan");
+        var eventId = Guid.NewGuid();
+        season.EventSettingsId = eventId;
+        var user = Guid.NewGuid();
+        var member = await SeedMemberAsync(season.Id, user, CampMemberStatus.Active);
+        var otherEventPlan = new CampingPlan { EventSettingsId = Guid.NewGuid(), UserId = user, Choice = CampingChoice.Free };
+        _dbContext.CampingPlans.AddRange(otherEventPlan, new CampingPlan
+        {
+            EventSettingsId = eventId, UserId = user, Choice = CampingChoice.Named, CampMemberId = member.Id
+        });
+        await _dbContext.SaveChangesAsync();
+
+        member.Status = CampMemberStatus.Removed;
+        await _repo.SaveMemberAsync(member);
+
+        (await _repo.GetCampingPlansAsync()).Should().ContainSingle().Which.Id.Should().Be(otherEventPlan.Id);
+    }
+
+    [HumansFact]
+    public async Task SaveMemberAsync_PreviousMembershipRemoval_PreservesReplacementPlan()
+    {
+        var season = await SeedCampWithSeasonAsync("replacement-plan");
+        var eventId = Guid.NewGuid();
+        season.EventSettingsId = eventId;
+        var user = Guid.NewGuid();
+        var previousMember = await SeedMemberAsync(season.Id, user, CampMemberStatus.Removed);
+        var currentMember = await SeedMemberAsync(season.Id, user, CampMemberStatus.Active);
+        var plan = new CampingPlan
+        {
+            EventSettingsId = eventId, UserId = user, Choice = CampingChoice.Named, CampMemberId = currentMember.Id
+        };
+        _dbContext.CampingPlans.Add(plan);
+        await _dbContext.SaveChangesAsync();
+
+        await _repo.SaveMemberAsync(previousMember);
+
+        (await _repo.GetCampingPlansAsync()).Should().ContainSingle().Which.CampMemberId.Should().Be(currentMember.Id);
+    }
+
+    [HumansFact]
     public async Task DeleteCampFootprintForUserAsync_FreeCamper_ErasesOwnPlans()
     {
         var user = Guid.NewGuid();

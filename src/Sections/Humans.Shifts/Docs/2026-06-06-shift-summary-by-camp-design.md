@@ -5,6 +5,8 @@
 **Supersedes:** the obligation-engine approach in **PR #872** (Barrio Shift Obligations).
 **Section:** Shifts (read-only view; one new in-section read). **No EF schema change.**
 
+See [Shifts invariants](Shifts.md) for the current rules for camping visibility and the summary totals.
+
 ---
 
 ## 1. Why this exists (and what it replaces)

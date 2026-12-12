@@ -175,6 +175,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
 
         var eeStartDate = activeEvent.GateOpeningDate.PlusDays(offset);
         var camps = await GetCampsForEventAsync(activeEvent.Id, ct);
+        var visible = await GetVisibleCampingAsync(activeEvent.Id, ct);
         return camps
             .SelectMany(camp => camp.Seasons)
             .SelectMany(season => season.ActiveMembers
@@ -182,7 +183,8 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
                 .Select(member => new EarlyEntryGrant(
                     member.UserId,
                     eeStartDate,
-                    $"Camp: {season.Name}")))
+                    visible.GetValueOrDefault(member.UserId)?.CampId == season.CampId
+                        ? $"Camp: {season.Name}" : "Camp")))
             .ToList();
     }
 
@@ -213,6 +215,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
     /// <summary>GDPR export JSON key for this contributor's data.</summary>
     internal const string CampRoleAssignments = "CampRoleAssignments";
     internal const string CampMemberships = "CampMemberships";
+    internal const string CampingPlans = "CampingPlans";
 
     public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct)
@@ -255,14 +258,24 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
             m.HasEarlyEntry
         }).ToList();
 
-        return [new UserDataSlice(CampRoleAssignments, shapedRoles), new UserDataSlice(CampMemberships, shapedMemberships)];
+        var plans = await _repo.GetCampingPlansAsync(userId: userId, ct: ct);
+        var answers = plans.Select(p => new
+        {
+            p.EventSettingsId,
+            Choice = p.Choice.ToString(),
+            Visibility = p.Visibility.ToString(),
+            p.CampMemberId
+        }).ToList();
+        return [new UserDataSlice(CampRoleAssignments, shapedRoles), new UserDataSlice(CampMemberships, shapedMemberships),
+            new UserDataSlice(CampingPlans, answers)];
     }
 
     internal static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [CampRoleAssignments] = null,
-            [CampMemberships] = null
+            [CampMemberships] = null,
+            [CampingPlans] = null
         };
 
     /// <summary>
@@ -561,6 +574,133 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
             targetId: member.CampSeason.CampId, targetType: nameof(Camp));
     }
 
+    public async Task<IReadOnlyList<FreeCampingResources>> GetFreeCampingAsync(CancellationToken ct = default)
+    {
+        var active = _settingsService.GetActiveEventSettings()?.Id;
+        var settings = (await _repo.GetEventSettingsAsync(ct)).ToDictionary(s => s.EventSettingsId);
+        return [.. (await _settingsService.GetAllEventSettingsAsync(ct))
+            .Where(e => e.Status != EventSettingsStatus.Deleted)
+            .Select(e =>
+            {
+                var row = settings.GetValueOrDefault(e.Id);
+                return new FreeCampingResources(e.Id, e.EventName, e.Id == active,
+                    row?.FreeWaterUrl, row?.FreeCampingMapUrl, row?.FreeCampingGuide);
+            })];
+    }
+
+    public async Task<bool> SaveFreeCampingAsync(Guid eventSettingsId, string? freeWaterUrl,
+        string? freeCampingMapUrl, string? freeCampingGuide, CancellationToken ct = default)
+    {
+        var actor = await _caller.RequireFreeCampingAdminAsync(ct);
+        static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        static bool ValidLink(string? value) => value is null || (value.Length <= 2048
+            && Uri.TryCreate(value, UriKind.Absolute, out var link)
+            && string.Equals(link.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)
+            && link.UserInfo.Length == 0 && link.Host.Length > 0);
+
+        var water = Clean(freeWaterUrl);
+        var map = Clean(freeCampingMapUrl);
+        var guide = Clean(freeCampingGuide);
+        if (!ValidLink(water) || !ValidLink(map) || guide?.Length > 8000
+            || !(await _settingsService.GetAllEventSettingsAsync(ct))
+                .Any(e => e.Id == eventSettingsId && e.Status != EventSettingsStatus.Deleted))
+            return false;
+
+        if (await _repo.SaveFreeCampingAsync(eventSettingsId, water, map, guide, ct))
+            await _auditLog.LogAsync(CampsAuditActions.FreeCampingUpdated, nameof(CampEventSettings), eventSettingsId,
+                "Updated Free Camping resources", actor);
+        return true;
+    }
+
+    public async Task<MyCampingPlan?> GetMyPlanAsync(CancellationToken ct = default)
+    {
+        var active = _settingsService.GetActiveEventSettings();
+        if (active is null || await _caller.GetViewerAsync(ct) is not { } userId
+            || !await HasTicketAsync(active.Id, userId, ct))
+            return null;
+
+        var seasons = (await GetCampsForEventAsync(active.Id, ct)).SelectMany(c => c.Seasons)
+            .Where(s => s.IsPublic).ToList();
+        var plan = (await _repo.GetCampingPlansAsync(active.Id, userId, ct)).SingleOrDefault();
+        var selected = seasons.FirstOrDefault(s => s.Members.Any(m => m.Id == plan?.CampMemberId && m.UserId == userId));
+        if (plan?.Choice == CampingChoice.Named && selected is null)
+            plan = null;
+        var pending = selected?.PendingMembers.Any(m => m.Id == plan?.CampMemberId) == true;
+        return new MyCampingPlan(active.Id, active.EventName, plan?.Choice,
+            plan?.Visibility ?? CampingVisibility.Private, selected?.CampId, pending, seasons);
+    }
+
+    private async Task<bool> HasTicketAsync(Guid eventId, Guid userId, CancellationToken ct) =>
+        (await _tickets.GetParticipationsAsync(userId, ct)).Any(p => p.EventSettingsId == eventId && p.HasTicket);
+
+    public async Task<string?> DeclareCampingAsync(Guid eventSettingsId, CampingChoice choice,
+        CampingVisibility visibility, Guid? campId, CancellationToken ct = default)
+    {
+        if (_settingsService.GetActiveEventSettings()?.Id != eventSettingsId
+            || await _caller.GetViewerAsync(ct) is not { } userId || !await HasTicketAsync(eventSettingsId, userId, ct))
+            return "Camps_Plans_Ticket";
+        if (!Enum.IsDefined(choice) || !Enum.IsDefined(visibility) || (choice == CampingChoice.Named && campId is null))
+            return "Camps_Plans_Invalid";
+
+        using var scope = new TransactionScope(TransactionScopeOption.Required,
+            new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+            TransactionScopeAsyncFlowOption.Enabled);
+        var previous = (await _repo.GetCampingPlansAsync(eventSettingsId, userId, ct)).SingleOrDefault();
+        var plan = new CampingPlan
+        {
+            Id = previous?.Id ?? Guid.NewGuid(), EventSettingsId = eventSettingsId, UserId = userId,
+            Choice = choice, Visibility = choice == CampingChoice.Decline ? CampingVisibility.Private : visibility
+        };
+        if (choice == CampingChoice.Named)
+        {
+            var request = await RequestConfirmationAsync(campId!.Value, eventSettingsId, userId, ct);
+            if (request is null) return "Camps_Plans_Invalid";
+            plan.CampMemberId = request.MemberId;
+        }
+
+        if (await _repo.SaveCampingPlanAsync(plan, ct))
+        {
+            // Withdraw only the old unanswered request. A confirmed role or Early Entry grant is independent.
+            if (previous?.CampMemberId is { } oldId && oldId != plan.CampMemberId
+                && await _repo.GetMemberForOwnMutationAsync(oldId, userId, ct) is { Status: CampMemberStatus.Pending } old)
+                await TransitionMemberToRemovedAsync(old, userId, CampsAuditActions.CampMemberWithdrawn,
+                    "Withdrew the previous camping request", cascadeRoleAssignments: true, ct);
+            await _auditLog.LogAsync(CampsAuditActions.CampingPlanUpdated, nameof(CampingPlan), plan.Id,
+                "Updated camping plans", userId);
+        }
+        scope.Complete();
+        return null;
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, CampingInfo>> GetVisibleCampingAsync(
+        Guid? eventSettingsId = null, CancellationToken ct = default)
+    {
+        var selected = eventSettingsId ?? _settingsService.GetActiveEventSettings()?.Id;
+        var result = new Dictionary<Guid, CampingInfo>();
+        if (selected is not { } eventId || await _caller.GetViewerAsync(ct) is not { } viewer)
+            return result;
+        var plans = await _repo.GetCampingPlansAsync(eventId, ct: ct);
+        if (plans.Count == 0) return result;
+        var seasons = (await GetCampsForEventAsync(eventId, ct)).SelectMany(c => c.Seasons).ToList();
+        var managesCamps = await _caller.IsCampsAdminAsync(viewer, ct);
+        var visible = FilterPlans(eventId, viewer, managesCamps,
+            await _caller.CanManageFreeCampingAsync(ct), plans, seasons, await _tickets.GetAllParticipationsAsync(ct));
+        var members = seasons.SelectMany(s => s.Members.Select(m => (Member: m, Season: s)))
+            .ToDictionary(row => row.Member.Id);
+        foreach (var plan in visible)
+        {
+            if (plan.CampMemberId is { } id && plan.Choice == CampingChoice.Named)
+            {
+                var row = members[id];
+                var showRoles = viewer == plan.UserId || managesCamps || row.Season.IsLead(viewer);
+                result[plan.UserId] = new CampingInfo(row.Season.CampId, row.Season.Name, showRoles ? row.Member.Roles : []);
+            }
+            else
+                result[plan.UserId] = new CampingInfo(null, null, []);
+        }
+        return result;
+    }
+
     /// <summary>
     /// Community and profile displays only. The lead's confirmation queue handles pending requests separately.
     /// Resolve the attendance and membership again on each read so a transfer or withdrawal ends sharing.
@@ -613,6 +753,21 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
     {
         var userId = _caller.RequireUserId();
         var activeEventId = (_settingsService.GetActiveEventSettings())?.Id;
+        var insert = await RequestConfirmationAsync(campId, activeEventId, userId, cancellationToken);
+        return insert?.Outcome switch
+        {
+            null => new CampMemberRequestResult("Camps_Flash_RequestNoOpenSeason", CampMemberRequestNoticeLevel.Error),
+            CampMemberInsertOutcome.Created =>
+                new CampMemberRequestResult("Camps_Flash_RequestCreated", CampMemberRequestNoticeLevel.Success),
+            CampMemberInsertOutcome.AlreadyActive =>
+                new CampMemberRequestResult("Camps_Flash_RequestAlreadyActive", CampMemberRequestNoticeLevel.Info),
+            _ => new CampMemberRequestResult("Camps_Flash_RequestAlreadyPending", CampMemberRequestNoticeLevel.Info)
+        };
+    }
+
+    private async Task<CampMemberInsertResult?> RequestConfirmationAsync(
+        Guid campId, Guid? activeEventId, Guid userId, CancellationToken cancellationToken)
+    {
         var camp = await _repo.GetByIdAsync(campId, cancellationToken);
         // Active AND Full both accept requests — Full is an informational label the lead
         // sets to say "we look full," not an enforcement gate. Humans doesn't yet know
@@ -621,12 +776,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
             activeEventId is not null
             && s.EventSettingsId == activeEventId
             && (s.Status == CampSeasonStatus.Active || s.Status == CampSeasonStatus.Full));
-        if (season is null)
-        {
-            return new CampMemberRequestResult(
-                "Camps_Flash_RequestNoOpenSeason",
-                CampMemberRequestNoticeLevel.Error);
-        }
+        if (season is null) return null;
 
         var now = _clock.GetCurrentInstant();
         var insert = await _repo.RequestMembershipAsync(season.Id, userId, now, cancellationToken);
@@ -640,21 +790,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
                 targetId: campId, targetType: nameof(Camp));
         }
 
-        return insert.Outcome switch
-        {
-            CampMemberInsertOutcome.Created =>
-                new CampMemberRequestResult(
-                    "Camps_Flash_RequestCreated",
-                    CampMemberRequestNoticeLevel.Success),
-            CampMemberInsertOutcome.AlreadyActive =>
-                new CampMemberRequestResult(
-                    "Camps_Flash_RequestAlreadyActive",
-                    CampMemberRequestNoticeLevel.Info),
-            _ =>
-                new CampMemberRequestResult(
-                    "Camps_Flash_RequestAlreadyPending",
-                    CampMemberRequestNoticeLevel.Info)
-        };
+        return insert;
     }
 
     public async Task<CampMembershipMutationResult> ApproveCampMemberAsync(

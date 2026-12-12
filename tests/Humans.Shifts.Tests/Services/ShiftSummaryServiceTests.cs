@@ -111,6 +111,12 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
                 MakeCamp(_mwah, "mwah", "Camp Mwah"),
                 MakeCamp(_tiny, "tiny", "Tiny Camp"),
             ]));
+        _campService.GetVisibleCampingAsync(_event.Id, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, CampingInfo>
+            {
+                [_userA] = new(_fuego, "Barrio Fuego", []),
+                [_userB] = new(_fuego, "Barrio Fuego", []),
+            });
 
         var serviceProvider = new ServiceLocatorBuilder()
             .With(_teamService)
@@ -190,7 +196,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task BuildSummaryAsync_Rows_ShareOneEventRoster()
+    public async Task BuildSummaryAsync_Event_UsesItsCampingData()
     {
         var otherEventId = Guid.NewGuid();
         var current = MakeSeason(_fuego, "Current event camp") with
@@ -208,6 +214,12 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         _campService.GetCampsForYearAsync(PublicYear, Arg.Any<CancellationToken>()).Returns([camp, otherOnly]);
         _campService.GetCampsForEventAsync(_event.Id, Arg.Any<CancellationToken>())
             .Returns([camp with { Seasons = [current] }]);
+        _campService.GetVisibleCampingAsync(_event.Id, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, CampingInfo>
+            {
+                [_userA] = new(_fuego, current.Name, []),
+                [_userB] = new(_fuego, current.Name, []),
+            });
 
         var summary = await _service.BuildSummaryAsync(_burn);
 
@@ -216,6 +228,28 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         summary.Camps.Single(c => c.CampId == _fuego).CampName.Should().Be("Current event camp");
         summary.Camps.Should().NotContain(c => c.CampId == _tiny);
         await _campService.Received(1).GetCampsForEventAsync(_event.Id);
+        await _campService.Received(1).GetVisibleCampingAsync(_event.Id);
+    }
+
+    [HumansFact]
+    public async Task BuildSummaryAsync_FreeCamping_SeparatesUndisclosedRows()
+    {
+        _campService.GetVisibleCampingAsync(_event.Id, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, CampingInfo>
+            {
+                [_userA] = new(_fuego, "Barrio Fuego", []),
+                [_userC] = new(null, null, []),
+            });
+
+        var summary = await _service.BuildSummaryAsync(_burn);
+
+        var byUser = summary!.Humans.ToDictionary(h => h.UserId);
+        byUser[_userB].CampId.Should().BeNull();
+        byUser[_userB].CampName.Should().BeNull();
+        byUser[_userC].IsFreeCamping.Should().BeTrue();
+        summary.Camps.Single(c => c.CampId == _fuego).Hours.Should().Be(4);
+        summary.Camps.Single(c => c.IsFreeCamping).Hours.Should().Be(2);
+        summary.Camps.Single(c => c.CampId is null && !c.IsFreeCamping).Hours.Should().Be(8);
     }
 
     [HumansFact]

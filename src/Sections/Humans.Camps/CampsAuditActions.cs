@@ -71,6 +71,10 @@ internal sealed class CampsAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition CampRegistrationInfoUpdated = new("CampRegistrationInfoUpdated", AuditKept.Forever);
 
+    public static readonly AuditActionDefinition CampingPlanUpdated = new("CampingPlanUpdated", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition FreeCampingUpdated = new("FreeCampingUpdated", AuditKept.Forever);
+
     public static readonly AuditActionDefinition CampNameLockDateChanged = new("CampNameLockDateChanged", AuditKept.Forever);
 
     public static readonly AuditActionDefinition CampsExported = new("CampsExported", AuditKept.Forever);

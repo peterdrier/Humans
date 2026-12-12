@@ -15,9 +15,17 @@ public sealed class SectionSettingsTests
     {
         var tabs = ((ISectionSettings)new Section()).Tabs().ToList();
 
-        var tab = tabs.Should().ContainSingle().Which;
-        tab.Key.Should().Be("barrios");
+        var tab = tabs.Single(t => string.Equals(t.Key, "barrios", StringComparison.Ordinal));
         tab.Label.Should().Be("Settings_TabBarrios");
         tab.Policy.Should().Be(CampsPolicies.Manage);
+    }
+
+    [HumansFact]
+    public void Tabs_FreeCamping_RequiresIndependentPermission()
+    {
+        var tab = ((ISectionSettings)new Section()).Tabs()
+            .Single(t => string.Equals(t.Key, "free-camping", StringComparison.Ordinal));
+        tab.Label.Should().Be("Settings_TabFreeCamping");
+        tab.Policy.Should().Be(Section.FreeCampingManage);
     }
 }

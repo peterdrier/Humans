@@ -164,6 +164,17 @@ internal interface ICampRepository : IRepository
     /// <summary>Upserts the event's row. Returns true if the stored text changed.</summary>
     Task<bool> SetRegistrationInfoAsync(Guid eventSettingsId, string? registrationInfo, CancellationToken ct = default);
 
+    /// <summary>Returns true if the free camping settings changed or an event settings row was added.</summary>
+    Task<bool> SaveFreeCampingAsync(
+        Guid eventSettingsId, string? freeWaterUrl, string? freeCampingMapUrl, string? freeCampingGuide,
+        CancellationToken ct = default);
+
+    Task<IReadOnlyList<CampingPlan>> GetCampingPlansAsync(
+        Guid? eventSettingsId = null, Guid? userId = null, CancellationToken ct = default);
+
+    /// <summary>Matches by event and user, preserving the existing id. Returns true if the stored plan changed.</summary>
+    Task<bool> SaveCampingPlanAsync(CampingPlan plan, CancellationToken ct = default);
+
     /// <summary>
     /// Idempotent insert of a Pending membership row. Handles the 23505
     /// unique-violation race on (CampSeasonId, UserId) by returning the
@@ -204,7 +215,7 @@ internal interface ICampRepository : IRepository
     /// <summary>All of a user's memberships, across years and statuses, with camp/season loaded for GDPR export.</summary>
     Task<IReadOnlyList<CampMember>> GetAllMembershipsForUserAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>Saves membership changes and optionally removes its role assignments atomically. Returns the assignments removed.</summary>
+    /// <summary>Atomically saves the membership, erases its linked plan on removal, and optionally deletes its role assignments. Returns the assignments removed.</summary>
     Task<int> SaveMemberAsync(CampMember member, CancellationToken ct = default, bool removeRoleAssignments = false);
 
     /// <summary>

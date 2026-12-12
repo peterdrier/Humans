@@ -13,7 +13,7 @@ People arrange their stay with camps outside Humans. A camp lead confirms what s
 
 On my own profile, with a ticket for the active event, I can select a camp for that event, choose free camping or decline to answer. The choice is editable. Declining dismisses the prompt for that event. A new event starts unanswered.
 
-- A named choice uses the existing lead confirmation process. An existing confirmation for that season suffices. Pending requests stay out of community displays.
+- A named choice uses the existing lead confirmation process. Active and Full camps for this event are eligible. An existing confirmation for that season suffices. Pending requests stay out of community displays. Switching choices withdraws the previous pending request.
 - Free camping takes effect immediately. It needs no lead confirmation and creates no membership, roles or Early Entry rights.
 - Changing what I share cannot remove a role or an Early Entry grant.
 
@@ -35,7 +35,7 @@ Apply the same audience to personal camp labels and directories. Check the viewe
 
 Visitors can read the first-time guide, follow the external Free Water Project sign-up link and see where to pitch a tent once a map is available. The links belong to the selected event and must never carry over. Only signed-in viewers see the directory, filtered to campers sharing with them.
 
-An admin with `FreeCamping.Manage` can update the event's links and guide. Assignment is through the existing system role permissions page. Free Camping needs no new role.
+An admin with `FreeCamping.Manage` can update each event's optional links and guide in Settings → Free Camping. Both links require HTTPS and allow up to 2,048 characters each. Additional guidance is plain text up to 8,000 characters. Assignment is through the existing system role permissions page. Free Camping needs no new role.
 
 ## Records
 

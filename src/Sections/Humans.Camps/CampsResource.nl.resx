@@ -380,4 +380,5 @@
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Je hebt ervoor gekozen niet te antwoorden.</value></data>
   <data name="Camps_Plans_People" xml:space="preserve"><value>Kampeerders</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Kampen</value></data>
+  <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Log in om andere vrije kampeerders te ontmoeten</value></data>
 </root>

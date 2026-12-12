@@ -40,8 +40,10 @@ public abstract class CampsTestHarness : IDisposable
     private protected ISystemRoleService SystemRoles { get; } = Substitute.For<ISystemRoleService>();
     private protected ICampService CampReads { get; } = Substitute.For<ICampService>();
 
-    /// <summary>The caller checks the services run; callers are Admin unless a test says otherwise.</summary>
-    private protected CampCaller CampCaller => new(Caller, SystemRoles, Substitute.For<IUserService>(), CampReads);
+    private protected Humans.Permissions.Contracts.IPermissionService Permissions { get; } =
+        Substitute.For<Humans.Permissions.Contracts.IPermissionService>();
+    /// <summary>Callers are Camps admins unless a test says otherwise. Free Camping is separately granted.</summary>
+    private protected CampCaller CampCaller => new(Caller, SystemRoles, Substitute.For<IUserService>(), CampReads, Permissions);
 
     protected CampsTestHarness(Instant? now = null)
     {

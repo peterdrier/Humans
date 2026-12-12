@@ -14,6 +14,14 @@
 
 ## Free Camping
 
+| Route | Access |
+|---|---|
+| `GET /FreeCamping` | Anyone can read active-event resources. Only signed-in viewers get [visible declarations](features/free-camping.md), excluding their own. Never cache the response. |
+| `POST /FreeCamping/Plan` | Signed-in ticket holder for the active event, even before Volunteer admission. Only the caller's own answer. |
+| `/Settings#free-camping` and `POST /FreeCamping/Settings/{eventSettingsId}` | `FreeCamping.Manage`. The service checks the caller again before saving. |
+
+Both POSTs require an anti-forgery token. A named camp lead sees pending declarations in the existing confirmation queue.
+
 The system-wide `FreeCamping.Manage` permission covers Free Camping resources and private free camper declarations. The permission has no default role assignments. System Admin inherits it from the permission engine. Named camp management remains separate.
 
 ## Resource-Based Authorization Handler

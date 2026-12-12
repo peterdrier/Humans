@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Encodings.Web;
 using AngleSharp.Html.Parser;
 using AwesomeAssertions;
@@ -143,7 +144,7 @@ public class CampAdminViewTests
                 Members = [new CampMember { UserId = userId, Status = CampMemberStatus.Active }]
             }]
         });
-        var camps = Substitute.For<ICampService>();
+        var camps = Substitute.For<ICampManagement>();
         camps.GetSettingsAsync().Returns(new CampSettingsInfo(2026, [2026])
         {
             ActiveEventSettingsId = active.EventSettingsId,
@@ -157,7 +158,11 @@ public class CampAdminViewTests
             {
                 ViewContext = new ViewContext
                 {
-                    HttpContext = new DefaultHttpContext(),
+                    HttpContext = new DefaultHttpContext
+                    {
+                        User = new ClaimsPrincipal(new ClaimsIdentity(
+                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                    },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
                 }
             }
@@ -172,6 +177,35 @@ public class CampAdminViewTests
         link.TextContent.Trim().Should().Be("Autumn Camp");
         link.GetAttribute("href").Should().StartWith("/Camp/SeasonDetails?")
             .And.Contain($"eventSettingsId={future.EventSettingsId}");
+    }
+
+    [HumansFact]
+    public async Task MyCamps_UnansweredPlan_DefaultsToPrivate()
+    {
+        var eventId = Guid.NewGuid();
+        var campId = Guid.NewGuid();
+        var camp = CampService.CreateCampInfo(new Camp
+        {
+            Id = campId, Slug = "autumn",
+            Seasons = [new CampSeason
+            {
+                CampId = campId, EventSettingsId = eventId, Name = "Autumn Camp", Year = 2026,
+                Status = CampSeasonStatus.Active
+            }]
+        });
+        var model = new MyCampsViewModel
+        {
+            Plan = new MyCampingPlan(eventId, "Autumn", null, CampingVisibility.Private, null, false, camp.Seasons)
+        };
+        var html = await RenderAsync("Default", model, "Shared/Components/MyCamps");
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+        var form = document.QuerySelector("#camping-plans details[open] form")!;
+        form.QuerySelectorAll("input[name=choice]").Select(input => input.GetAttribute("value"))
+            .Should().Equal("Named", "Free", "Decline");
+        form.QuerySelector("input[name=visibility][checked]")!.GetAttribute("value").Should().Be("Private");
+        form.QuerySelector("input[name=eventSettingsId]")!.GetAttribute("value").Should().Be(eventId.ToString());
+        form.QuerySelector($"option[value='{campId}']")!.TextContent.Should().Be("Autumn Camp");
+        form.QuerySelector("input[name=__RequestVerificationToken]").Should().NotBeNull();
     }
 
     private static async Task<string> RenderAsync(string page, object model, string controller = "CampAdmin")

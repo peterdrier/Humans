@@ -380,4 +380,5 @@
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Du hast dich entschieden, nicht zu antworten.</value></data>
   <data name="Camps_Plans_People" xml:space="preserve"><value>Campende</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Camps</value></data>
+  <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Melde dich an, um andere Freicamper kennenzulernen</value></data>
 </root>

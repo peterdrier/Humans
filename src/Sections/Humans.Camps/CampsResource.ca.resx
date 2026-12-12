@@ -380,4 +380,5 @@
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Has triat no respondre.</value></data>
   <data name="Camps_Plans_People" xml:space="preserve"><value>Persones que acampen</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Barris</value></data>
+  <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Inicia sessió per conèixer altres persones d’acampada lliure</value></data>
 </root>

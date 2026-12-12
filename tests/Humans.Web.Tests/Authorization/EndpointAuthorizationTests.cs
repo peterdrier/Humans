@@ -304,6 +304,7 @@ public class EndpointAuthorizationTests
             "CampController.Index",
             "CampController.Details",
             "CampController.SeasonDetails",
+            "FreeCampingController.Index", // Public guide only. The directory requires a signed-in viewer.
             "DebugController.DbVersion",
             "GuideController.Index",
             "GuideController.Document",

@@ -43,6 +43,7 @@ Members can use verified addresses for sign-in and notifications, share selected
 - Verification link works only for the browser signed in as the account that added the address; opening it changes nothing until a button press
 - Link expires after one hour
 - An address already verified on another account is never verified twice: confirming merges the two accounts instead
+- The merge cards show only camping declarations the signed-in viewer can see under Camps' visibility rules
 - Race condition check during verification
 
 ### US-11.3: Choose Notification Target
