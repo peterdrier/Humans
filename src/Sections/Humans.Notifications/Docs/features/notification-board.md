@@ -5,6 +5,8 @@
   src/Sections/Humans.*/Services/*NotificationMeters.cs
   src/Sections/Humans.Workgroups/Services/WorkgroupService.cs
   src/Humans.Web/Views/Admin/Index.cshtml
+  src/Humans.Web/ViewComponents/AdminNavItems.cs
+  src/Humans.Base/Interfaces/ISectionChrome.cs
   src/Humans.Web/wwwroot/js/site.js
 -->
 <!-- freshness:flag-on-change
@@ -78,9 +80,11 @@ in a single column.
 1. **Problems** leads with exceptions the current operator can investigate. Each row
    says what is wrong, which section owns it and where to fix it. Urgent conditions
    come first. Hide the panel when every eligible check succeeds and returns nothing.
-2. **Queues and tools** links to the viewer's authorized section queues. Keep routine
-   totals such as all-team requests and pending automatic deletions here or in the
-   owning section. Show a link to My work. Do not copy the inbox onto this page.
+2. **Queues and tools** uses the authorized `ISectionAdminNav` links and positive
+   counts already collected by [AdminNavItems.ForRequestAsync](../../../../Humans.Web/ViewComponents/AdminNavItems.cs).
+   Keep the full set of tools in the sidebar. Routine totals such as all-team requests
+   and pending automatic deletions stay in the owning sections. My work remains
+   accessible through the bell.
 3. **Overview** puts useful context such as staffing, tickets and activity below the
    work. Keep presence and general statistics secondary. Move diagnostic detail to
    the existing operator tools. Preserve access to current tools through the sidebar.
@@ -94,10 +98,11 @@ on `/Workgroups/{slug}`. Offer “Set coordinators” when the group has current
 If no one can be appointed, offer “Review group” so an Admin can review membership
 or close it. The panel never performs the action itself.
 
-Restrict this check to `AdminOnly`. Board membership alone produces no row.
+**Proposed visibility is `AdminOnly`.** This keeps the coordinator gap off the
+Board's dashboard. A Board member who also holds Admin sees it in that capacity.
+The existing `BoardOrAdmin` policy still governs appointments on the workgroup page.
 Never expose a departed person's identity or the reason they left. Appointment or
-closure removes the row on the next read. Stop the Board send in
-`WorkgroupService.EraseForUserAsync`. Preserve erasure and appointment audit behavior.
+closure removes the row on the next read.
 
 **Proposed contract.** A tableless Problems section owns the following types in its
 `Contracts/`. Every participating section can reference that contract without referencing
@@ -108,21 +113,26 @@ the Shell. Problems depends only on Base. It has no dependency on Notifications.
 | `IProblemsFanout : IFanout` | One read, `Task<IReadOnlyList<Problem>> GetProblemsAsync(CancellationToken ct)`, for the current caller. Empty means no visible problems. |
 | `Problem` | A section-qualified stable key, owning section label, `TileSeverity`, concise description, action label and local destination. No entities, user IDs, raw exceptions or HTML. |
 
-- Each section opts in through its own `Section.Register` and declares its keys locally.
-  Forward the scoped service that already supplies the read. It checks the current
-  caller's access before loading sensitive data, computes its own conditions and
-  supplies its own copy and destination. The destination independently enforces access.
+- Sections opt in through their own `Section.Register` and declare their keys locally.
+  Use the service that supplies the read. The contributor checks the current caller
+  before loading sensitive data. It returns an empty list for an ineligible viewer,
+  nobody or a system caller. Ordinary denial never throws or causes a partial result.
+  The destination independently enforces access.
+- Workgroups checks `ICurrentUserContext` and Auth's `IsUserAdminAsync` before
+  reading `IWorkgroupService.GetRegisterAsync`. Keep viewer checks scoped and the
+  shared register independent of the viewer. No user ID is accepted from the client.
 - A scoped `IOrchestrator` reads `IEnumerable<IProblemsFanout>` sequentially and
   merges results by key. Log duplicate keys and render one row. Propagate caller
   cancellation. Isolate other failures and show a generic incomplete status without
   revealing restricted details. Never report all clear on error.
-- Problems contributes its view component through `ISectionChrome` in the existing
-  `AdminDashboard` slot. Render the slot above the summary and give the panel the
-  earliest weight. Keep the existing `AnyAdminRole` page gate and each card's own
-  permissions. The Shell only composes the page. It holds no list of participants
-  and calls no individual section. Adding a check changes only its owner. Validate local
-  links and render text as text. Use a section prefix and an entity key, for example
-  `workgroups/no-coordinator/{workgroupId}`. Never key a problem by its message.
+- Add a dedicated `ChromeSlots.AdminProblems` constant in Base. Problems
+  contributes its panel through `ISectionChrome`. The Shell renders this slot first,
+  then the authorized queue links, then `AdminSummary` and the existing
+  `ChromeSlots.AdminDashboard` cards. Moving the existing slot would move every card.
+  Keep `AnyAdminRole` on the page and the existing policies on each card.
+- The Shell holds no list of contributors and calls no individual section. Adding a
+  check changes only its owner. Validate local links and encode text. Use a section
+  prefix and an entity key such as `workgroups/no-coordinator/{workgroupId}`.
 - Admin tiles supply aggregate values and lack per-condition links. Notification
   meters represent someone's work. A Problem exists only while its owner returns it.
   Re-evaluate on dashboard reads only. No polling, persistence, alert delivery,
@@ -226,6 +236,11 @@ copy without titles, descriptions, comments or screenshots.
 
 ## Cutover and verification
 
+The public changes proposed for approval are `IProblemsFanout` and its `Problem`
+result, the `AdminProblems` slot and the optional prompt keys on `NotificationMeter`.
+Keep the dependent changes on this branch. Verify the following in order before
+switching the readers and removing their old paths.
+
 1. **Protect recipients.** Align Issues eligibility. Introduce neutral replacement
    sources and retire `IssueSubmitted`, `IssueAssigned`, `IssueComment` and
    `IssueStatusChanged` under their original names. Exclude old content immediately
@@ -233,19 +248,20 @@ copy without titles, descriptions, comments or screenshots.
    recipient's own delivery metadata in the export while those rows exist.
 2. **Fix acknowledgement.** Extend `MarkAllRead` to accept the rendered selection.
    Treat a missing selection as an error. Verify last-row refresh and mobile recovery.
-3. **Move work to its owners.** Verify every prompt source before switching reads.
-   Remove `SendToRoleAsync` and shared delivery once Workgroups stops using them.
+3. **Replace the Admin landing page.** Verify the Problems panel, Workgroups check
+   and repair links before disabling the old Board send in `WorkgroupService.EraseForUserAsync`.
+   Switch both in the same deployment. Preserve erasure and appointment audit behavior.
+4. **Move work to its owners.** Verify every prompt source and the Board's registration
+   and document queues before removing `SendToRoleAsync` and shared delivery.
    Preserve `IUserMerge`, source-driven resolution and the existing schema, including
    resolver attribution. Retire `WorkgroupRegistrationPending`, including the former
    coordinator-loss broadcast, and other abandoned source names. For sources with
    mixed uses, preserve safe individual outcomes and exclude old role broadcasts.
-4. **Switch readers together.** Bell, inbox, [Backdoor and MCP](notification-api.md)
+5. **Switch readers together.** Bell, inbox, [Backdoor and MCP](notification-api.md)
    share recipient scope and eligibility. Machine reads remain read-only. Preserve
    separate unread and work projections. Apply MCP filters and limits after authorization.
    Keep safe existing outcomes and read state. A legacy prompt requires an exact live
    match. Never guess from copy or replay old alerts. Existing work comes from its owner.
-5. **Replace the Admin landing page.** Verify Problems with Workgroups and an independent
-   test contributor. Preserve the existing access rules and section navigation.
 
 Retired unresolved rows follow the existing cleanup job. Resolved rows expire after
 seven days. Apply the 30-day news window to prompts too, on reads and in cleanup.
@@ -256,7 +272,8 @@ export and erasure for stored personal data. No manual resets, backfills or sche
 ### Acceptance checks
 
 - A busy Admin can reach zero. Two coordinators acknowledge independently. New arrivals
-  survive an older bulk submission. A filtered read leaves nonmatches unread.
+  survive an older bulk submission. A filtered read leaves nonmatches unread. After a
+  restart, the bell stays clear and the unfinished request is still in My work.
 - The last acknowledgement clears the list and badge immediately. A failed POST keeps
   the row. Contributor failure cannot look like success in the browser, API or MCP.
 - For every prompt source, exercise real dispatch, visibility, acknowledgement, continued
@@ -264,9 +281,11 @@ export and erasure for stored personal data. No manual resets, backfills or sche
   back to a prior owner, omitted keys, repeat reminders beyond retention and role loss.
 - An ineligible assignee is refused. No issue detail escapes through old notices,
   stale links or an export. A non-recipient cannot read, follow or mutate an alert.
-- Losing the last coordinator produces one Admin problem, no Board-only visibility
-  and no alert. Test erasure and an already empty group. Reading cannot dismiss it.
-  Appointment or closure clears it. A failed check leaves unrelated rows usable.
-  Adding a contributor requires no Shell or Notifications edit.
+- Losing the last coordinator produces one Admin problem and no alert. Test erasure
+  and an already empty group. Appointment or closure clears it. A Board-only viewer
+  and an unrelated operator see neither the row nor an incomplete warning for it.
+- A failing check leaves unrelated rows usable. A second test contributor requires
+  no Shell or Notifications edit. Check Problems → Queues → Overview with existing
+  cards present and the empty state with no eligible problems.
 - Exercise phone and desktop, keyboard access, every supported culture, account merge,
   deletion, existing preferences, pre-active access and dashboard links.
