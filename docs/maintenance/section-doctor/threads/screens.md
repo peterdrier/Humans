@@ -1,45 +1,38 @@
 # Screens
 
-Runs as a subagent, `opus low` (`doctor-reader`), once the PR's preview is up (README Phase 7c).
+Runs as a subagent, `opus low` (`doctor-reader`), once the section's pages are captured (README
+Phase 7c).
 
 The section's pages as a person meets them, not as the markup reads. Your prompt lists each screen
-with its route, persona, screenshot paths (`<name>-{desktop,mobile}[-fold].png`) and the view file
-behind it, plus the capture's `report.json`. Read `tools/look-audit/rubric.md` and
-`docs/design/DESIGN.md` first, then Read every screenshot: the fold shot for what a person meets
-first, the full shot for the rest. A screen you did not open as an image is `not looked at`, never
-judged from its `.cshtml`.
+with its route, persona, images and the view file behind it, plus the capture's `index.md`, and
+says whether the capture is local demo data or the PR's preview.
 
-Per screen, each as its own check:
+Do the rule pass of `.claude/skills/screen-review/reviewer-brief.md` (part 2), steps 1 to 7, with
+its severities and its finding format. There are no blind notes and no earlier findings. A screen
+that did not return 200, or landed on another page, is reported as that and judged no further. A
+screen you did not open as an image is `not looked at`, never judged from its `.cshtml`.
 
-1. **Is it the page?** `report.json` gives the status and where the page landed. A redirect to
-   sign-in, an access-denied page or an error page is reported as that and judged no further.
-2. **Score.** The rubric's `overall`, per width, against the run's own shot of `/Budget`. No phone
-   score for an admin-shell page.
-3. **Design rules broken.** Name the `DESIGN.md` rule and the element: the three questions (where
-   am I, what matters here, what do I do next), the layout rules, the "Use what exists" table.
-4. **What the page does not offer** and a person doing its job would reach for: a list that cannot
-   be sorted, filtered or searched at the length it shows; no way back or onward; an empty state
-   that reads as broken; an action with no feedback; a figure with no unit or date. Say who needs
-   it and for what.
-5. **Screen against the docs.** What the target or the section doc says this page shows or lets a
+Then, per screen, two checks the rule pass does not carry:
+
+1. **What the page does not offer** and a person doing its job would reach for: a list that cannot
+   be sorted, filtered or searched at the length it shows; no way back or onward; an action with no
+   feedback; a figure with no unit or date. Say who needs it and for what. Cite the rule that
+   covers it; otherwise write `no rule`.
+2. **Screen against the docs.** What the target or the section doc says this page shows or lets a
    person do and the screen does not, or the reverse.
-6. **From the capture.** Sideways overflow above zero, and each serious axe finding with its
-   element.
 
 Before saying a page lacks something, read its view file: a control below the fold, behind a
 `<details>`, or rendered only when there is data is not missing.
 
-Each finding: the screen, the width, `bug` / `ux` / `polish` (the rubric's tags), the element by
-its visible label or position, and the smallest change that would fix it. At most five per screen,
-worst first. An empty list caused by thin test data is not a finding unless the empty state itself
-looks broken.
+At most five findings per screen, worst first. An empty list caused by thin data is not a finding
+unless the empty state itself breaks a rule.
 
-**Pattern candidates.** Where the same gap shows on two or more screens and `DESIGN.md` has no rule
-for it (when a table must sort, when a list needs search), return it once as a candidate rule in
-one sentence, naming the screens that show it. A candidate is never applied as a rule.
+**Not covered by the rules.** A `no rule` finding seen on two or more screens is returned once, as
+a proposed rule in one sentence, naming the screens that show it. It is never applied as a rule:
+Peter rules on it (R90).
 
-**The screenshots show real members.** Never quote a name, email, phone number, address or any
+**A preview capture shows real members.** Never quote a name, email, phone number, address or any
 other text that identifies a person; name the element instead ("the third row's name cell").
-Never copy, move or attach an image.
+Quote labels, headings and button text only. Never copy, move or attach an image.
 
 Dispositions are per screen, not per file: `looked at`, or `not looked at: <why>`.

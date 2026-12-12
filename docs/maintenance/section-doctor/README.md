@@ -534,13 +534,25 @@ the file.
 ### Phase 7c: Screens (PR comment)
 
 Reading a view does not show how its page looks or what it fails to offer. Once per run, the run
-looks at the section's pages on the PR's own preview and posts what it saw as one PR comment: first
-line `<!-- section-screens -->`, then `## Screens`. Proposals only, like the section review: the
-run acts on none of it — no strike, no ledger row, no Needs-Peter item. It is not in the run file,
-which Phase 7 closed.
+captures the section's pages, looks at them against `docs/design/screen-rules.md`, and posts what
+it saw as one PR comment: first line `<!-- section-screens -->`, then `## Section screens`.
+Proposals only, like the section review: the run acts on none of it — no strike, no ledger row, no
+Needs-Peter item. It is not in the run file, which Phase 7 closed.
 
-**When.** The preview is `https://<pr>.n.burn.camp` and deploys after the PR's checks pass. No
-PR event announces it, so once the PR is up the run arms one background watcher
+**Where.** One of two captures; `tools/look-audit/README.md` describes both.
+
+- **Local demo data,** when all three hold: the run may boot the app (never an unattended cloud
+  run, "UI strikes" above); Docker, the .NET SDK and Node are there; and the demo seed fills the
+  section's pages (its `Section.cs` carries no `NoDemoStory`, or it is Budget, which has its own
+  seed). `local.sh` builds this branch on a throwaway database. Its pictures go on the PR.
+- **The PR's preview,** otherwise: `https://<pr>.n.burn.camp`. It shows real members, so the run
+  looks and only words leave the machine (R91).
+
+The capture tooling is installed once, in `tools/look-audit`: `npm install`, then
+`npx playwright install chromium`. Nothing else is installed to get a capture.
+
+**When.** A local capture runs as soon as the PR is up. The preview deploys after the PR's checks
+pass and no PR event announces it, so the run arms one background watcher
 (`memory/process/ci-events-not-polling.md`) and this phase runs when it reports:
 
 ```bash
@@ -556,45 +568,47 @@ done
 echo "no preview: gave up after an hour"
 ```
 
-No preview is one line under the marker, with the reason: `deploy` did not run (a docs-only PR
-builds no image), the watcher gave up, or the capture tooling is missing (Playwright,
-`npm install` in `tools/look-audit`). The run boots nothing and installs nothing to get one. A
-local run with a database may look at its own build instead (the `look-check` skill, step 1).
+No capture is one line under the marker, with the reason: `deploy` did not run (a docs-only PR
+builds no image), the watcher gave up, or the tooling would not install.
 
 **Which screens.** The section's GET pages from the section review's public surface, kept only
 where `tools/look-audit/route-review.json` marks the route `safe`. A route it marks unsafe or
 does not list is never visited. A route with a parameter takes its value from a link on a page of
 this section already captured; with none, it is not visited. Machine routes are not screens. Each
-page is captured as the least-privileged dev-login persona that reaches it (`volunteer` for
-member pages, the role's persona behind a role, `admin` for the admin shell), plus `/Budget`, the
-rubric's reference point.
+page is captured as the least-privileged dev-login persona that reaches it: `volunteer` for
+member pages, the role's persona behind a role, `admin` for the admin shell.
 
-**Capture.** `doctor.py mark phase7c screens`, then from `tools/look-audit`, one call per
-persona:
+**Capture.** `doctor.py mark phase7c screens`, then one call, a group of pages per persona:
 
 ```bash
-LOOK_AUDIT_BASE_URL=https://<pr>.n.burn.camp NODE_PATH=$(npm root -g) \
-  node shoot.mjs doctor-<Section>-<persona> <persona> <name>=<path> ...
+# local demo data, from the repo root
+tools/look-audit/local.sh doctor-<Section> <persona> <name>=<path> ... [<persona> <name>=<path> ...]
+# the preview, from tools/look-audit
+MSYS_NO_PATHCONV=1 LOOK_AUDIT_BASE_URL=https://<pr>.n.burn.camp \
+  node shoot.mjs doctor-<Section> <persona> <name>=<path> ... [<persona> <name>=<path> ...]
 ```
 
-It writes desktop and phone screenshots and `report.json` (status, where the page landed,
-sideways overflow, serious axe findings) under `out/`, which is git-ignored.
+Both write desktop and phone images and `index.md` (per page: status, where it landed, images,
+measured facts) under `tools/look-audit/out/doctor-<Section>/`, which is git-ignored.
 
 **Look.** `doctor-reader` threads (`thread: Screens`, `threads/screens.md`), at most eight screens
 each, split in route order. The prompt lists, per screen, its route, persona, the absolute paths
-of its screenshots and of the view file behind it, plus `report.json`.
+of its images and of the view file behind it, plus `index.md`, and says which capture it is. Main
+opens the image behind each `blocker` and drops what it cannot see there.
 
-**Post.** The comment, in order:
+**Post.** After a local capture, `tools/look-audit/publish.sh <pr> doctor-<Section>` first: the
+pictures, in their own comment. Then the `<!-- section-screens -->` comment, in order:
 
-1. a table: screen, persona, the overall score per width, the worst finding;
-2. the findings per screen;
-3. pattern candidates: gaps seen on several screens that `docs/design/DESIGN.md` has no rule for,
-   each one sentence Peter can accept or decline;
+1. one line: local demo data (pictures in the comment above), or the preview (no pictures, and
+   why the capture was not local);
+2. the findings, numbered, most serious first, each with its screen, width and rule number;
+3. not covered by the rules: gaps seen on several screens that no screen rule covers, each one
+   sentence Peter can accept or decline (R90);
 4. every route not looked at, with why.
 
-**The preview shows real members.** Screenshots are never committed, attached or uploaded, and
-the comment never quotes a name, email, phone number or address: main reads it for those before
-posting.
+**The preview shows real members.** Its images are never committed, attached or uploaded
+(`publish.sh` refuses them), and the comment never quotes a name, email, phone number or address:
+main reads it for those before posting.
 
 ### Phase 8: Inline round (interactive runs only)
 
