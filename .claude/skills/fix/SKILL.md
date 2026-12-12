@@ -18,8 +18,9 @@ Mechanics (fetch from both repos, per-thread reply, resolve, 👍/👎, no `@cod
 **Round** = number of bot review submissions on the PR so far (both repos):
 
 ```bash
-gh api repos/<owner>/Humans/pulls/<N>/reviews --paginate --slurp \
-  --jq '[.[][] | select(.user.type=="Bot" or (.user.login|test("codex|claude|gemini";"i")))] | length'
+reviews=$(gh api "repos/<owner>/Humans/pulls/<N>/reviews" --paginate --slurp) &&
+  printf '%s\n' "$reviews" |
+  jq '[.[][] | select(.user.type=="Bot" or (.user.login|test("codex|claude|gemini";"i")))] | length'
 ```
 
 Before acting, count separately the bot submissions for the severity table, [response commits](../../../memory/process/review-round-budget.md) including CI fixes, and [unsuccessful iterations](../../../REVIEW.md). Record the reviewed head. Stop at the first applicable ceiling, including lower skill limits. The severity table never extends a budget or waives a blocker.
