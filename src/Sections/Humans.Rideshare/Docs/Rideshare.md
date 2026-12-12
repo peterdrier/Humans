@@ -6,7 +6,7 @@
   src/Sections/Humans.Rideshare/RideshareNotificationSources.cs
   src/Humans.Base/Audit/IAuditLogService.cs
   src/Sections/Humans.Settings/Contracts/ISettingsService.cs
-  src/Sections/Humans.Notifications.Contracts/INotificationEmitter.cs
+  src/Sections/Humans.Notifications/Contracts/INotificationEmitter.cs
   src/Humans.Base/Users/IUserService.cs
   src/Humans.Base/Users/UserInfo.cs
   src/Humans.Base/Users/IUserMerge.cs

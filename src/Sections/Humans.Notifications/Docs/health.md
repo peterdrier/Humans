@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Notifications/**
-  src/Sections/Humans.Notifications.Contracts/**
   tests/Humans.Notifications.Tests/**
 -->
 

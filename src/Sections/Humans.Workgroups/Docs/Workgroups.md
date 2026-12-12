@@ -585,7 +585,7 @@ should end is the Board's decision, taken on the register in front of them.
 - **Display stitching** — `IUserService.GetUserInfosAsync` for burner names.
 - **Cross-section calls** — `IUserService`,
   `ISystemRoleService`, `ISettingsService`, `IGoogleSyncService`, `IGoogleSyncWrite`, `IGoogleGroupSync`,
-  `INotificationService`, `INotificationEmitter`, `IEmailService`, `IAuditLogService`,
+  `INotificationEmitter`, `IEmailService`, `IAuditLogService`,
   `IClock`, `IFinanceWrite`, `IHoldedService`.
   `WorkgroupDriveAccessSource` reads the root's Board readers through `ISystemRoleService`.
   `IGovernanceService` is used by `WorkgroupsController` only.

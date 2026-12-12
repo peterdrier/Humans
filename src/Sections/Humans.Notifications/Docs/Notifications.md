@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Notifications/**
-  src/Sections/Humans.Notifications.Contracts/**
 -->
 <!-- freshness:flag-on-change
   Notification fan-out semantics, meter-vs-stored distinction, owner eligibility, and inbox state machine — review when Notifications services/entities/controller change.

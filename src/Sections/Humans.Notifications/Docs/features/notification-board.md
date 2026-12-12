@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Notifications/**
-  src/Sections/Humans.Notifications.Contracts/**
   src/Sections/Humans.*/*NotificationSources.cs
   src/Sections/Humans.*/Services/*NotificationMeters.cs
   src/Sections/Humans.Workgroups/Services/WorkgroupService.cs

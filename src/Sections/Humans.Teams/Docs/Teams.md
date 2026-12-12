@@ -214,7 +214,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 **Outbound** — every `ProjectReference` of `Humans.Teams.csproj` beyond Base and its own leaf:
 
 - **Audit:** `IAuditLogService` for every audited action in `TeamsAuditActions`, and `<vc:audit-log>` on the Members page.
-- **Notifications.Contracts:** `INotificationEmitter` for the sources in `TeamsNotificationSources`; `TeamsNotificationMeters` supplies live pending requests for eligible coordinators, including inherited management. Admin sees fallback work only when a team has no eligible coordinator. Prompt keys use request IDs; approval, rejection, withdrawal and team closure resolve the occurrence. Closed teams supply no work.
+- **Notifications:** `INotificationEmitter` for the sources in `TeamsNotificationSources`; `TeamsNotificationMeters` supplies live pending requests for eligible coordinators, including inherited management. Admin sees fallback work only when a team has no eligible coordinator. Prompt keys use request IDs; approval, rejection, withdrawal and team closure resolve the occurrence. Closed teams supply no work.
 - **Users.Contracts:** `IUserService` for member display data, account resolution and the sync's person reads.
 - **Auth:** `ISystemRoleService` for role holders and the caller's own role checks.
 - **Google:** `IGoogleSyncOutboxService` and `IGoogleSyncWrite` for membership grants, `ITeamResourceService` for a team's linked resources, `IGoogleGroupSync` for the sync's reconciliation pass; Teams implements its `IGoogleGroupMembershipSource` and `IGoogleDriveAccessSource`.

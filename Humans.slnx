@@ -49,7 +49,6 @@
     <Project Path="src/Sections/Humans.Monitor/Humans.Monitor.csproj" />
     <Project Path="src/Sections/Humans.Notifications/Humans.Notifications.csproj" />
     <Project Path="src/Sections/Humans.Problems/Humans.Problems.csproj" />
-    <Project Path="src/Sections/Humans.Notifications.Contracts/Humans.Notifications.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Permissions/Humans.Permissions.csproj" />
     <Project Path="src/Sections/Humans.Roles/Humans.Roles.csproj" />
     <Project Path="src/Sections/Humans.Rideshare/Humans.Rideshare.csproj" />
