@@ -52,29 +52,20 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         team.Members.Add(new(Guid.NewGuid(), other, "Other", null, TeamMemberRole.Coordinator, Instant.MinValue));
         _teamService.GetTeamAsync(team.Id, Arg.Any<CancellationToken>()).Returns(team);
 
+        var eventId = Guid.NewGuid();
+        Calendars[eventId] = new TestEventCalendar
+        {
+            Id = eventId,
+            EventName = "Coverage",
+            TimeZoneId = "Europe/Madrid",
+            GateOpeningDate = new LocalDate(2026, 7, 1),
+            IsActive = true,
+        };
         if (notice == CanonicalNotice.Assignment)
             await _service.SendAssignmentNoticeAsync(source, Guid.NewGuid(), "Shifts_Notification_AssignedDay", "Rota", 1);
         else
-        {
-            var eventId = Guid.NewGuid();
-            Calendars[eventId] = new TestEventCalendar
-            {
-                Id = eventId,
-                EventName = "Gap Event",
-                TimeZoneId = "Europe/Madrid",
-                GateOpeningDate = new LocalDate(2026, 7, 1),
-                BuildStartOffset = -14,
-                EventEndOffset = 6,
-                StrikeEndOffset = 9,
-                IsActive = true,
-            };
-            await _service.NotifyCoverageGapAsync(new ShiftSignup { Id = Guid.NewGuid() }, new Shift
-            {
-                Id = Guid.NewGuid(),
-                MinVolunteers = 1,
-                Rota = new Rota { Id = Guid.NewGuid(), TeamId = team.Id, Name = "Rota", EventSettingsId = eventId },
-            });
-        }
+            await _service.NotifyCoverageGapAsync(new ShiftSignup { Id = Guid.NewGuid() },
+                new Shift { Id = Guid.NewGuid(), MinVolunteers = 1, Rota = new Rota { Id = Guid.NewGuid(), EventSettingsId = eventId, TeamId = team.Id, Name = "Rota" } });
 
         var recipients = Notifier.ReceivedCalls().SelectMany(call => (IReadOnlyList<Guid>)call.GetArguments()[4]!).ToList();
         recipients.Should().BeEquivalentTo(notice == CanonicalNotice.CoverageGap ? new[] { live, other } : [live]);
@@ -1712,7 +1703,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             .OrderBy(o => o)
             .ToListAsync();
         newSignups.Should().Equal(-4, -1);
-        await Notifier.Received(1).SendAsync(
+        await Notifier.DidNotReceive().SendAsync(
             ShiftsNotificationSources.ShiftSignupChange,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(c => c.Contains(coordinatorId)),
@@ -2336,7 +2327,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task SignUp_PublicPolicy_DispatchesShiftSignupChangeNotification()
+    public async Task SignUp_PublicPolicy_DoesNotDispatchRoutineNotice()
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.Public);
         var coordinatorId = Guid.NewGuid();
@@ -2348,11 +2339,11 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         var result = await _service.SignUpAsync(userId, shift.Id);
 
         result.Success.Should().BeTrue();
-        await AssertShiftSignupChangeSentAsync(coordinatorId);
+        await AssertNoShiftSignupChangeAsync(coordinatorId);
     }
 
     [HumansFact]
-    public async Task Approve_DispatchesShiftSignupChangeNotification()
+    public async Task Approve_DoesNotDispatchRoutineNotice()
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         var coordinatorId = Guid.NewGuid();
@@ -2364,11 +2355,11 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         var result = await _service.As(Caller, Guid.NewGuid()).ApproveAsync(signup.Id);
 
         result.Success.Should().BeTrue();
-        await AssertShiftSignupChangeSentAsync(coordinatorId);
+        await AssertNoShiftSignupChangeAsync(coordinatorId);
     }
 
     [HumansFact]
-    public async Task Refuse_DispatchesShiftSignupChangeNotification()
+    public async Task Refuse_DoesNotDispatchRoutineNotice()
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         var coordinatorId = Guid.NewGuid();
@@ -2380,7 +2371,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         var result = await _service.RefuseAsync(signup.Id, Guid.NewGuid(), "not needed");
 
         result.Success.Should().BeTrue();
-        await AssertShiftSignupChangeSentAsync(coordinatorId);
+        await AssertNoShiftSignupChangeAsync(coordinatorId);
     }
 
     [HumansFact]
@@ -2461,7 +2452,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task Bail_DispatchesShiftSignupChangeNotification()
+    public async Task Bail_DoesNotDispatchRoutineNotice()
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.Public);
         var coordinatorId = Guid.NewGuid();
@@ -2474,11 +2465,11 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         var result = await _service.BailAsync(signup.Id, userId, null);
 
         result.Success.Should().BeTrue();
-        await AssertShiftSignupChangeSentAsync(coordinatorId);
+        await AssertNoShiftSignupChangeAsync(coordinatorId);
     }
 
     [HumansFact]
-    public async Task Remove_DispatchesShiftSignupChangeNotification()
+    public async Task Remove_DoesNotDispatchRoutineNotice()
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.Public);
         var coordinatorId = Guid.NewGuid();
@@ -2490,7 +2481,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         var result = await _service.As(Caller, Guid.NewGuid()).RemoveSignupAsync(signup.Id, null);
 
         result.Success.Should().BeTrue();
-        await AssertShiftSignupChangeSentAsync(coordinatorId);
+        await AssertNoShiftSignupChangeAsync(coordinatorId);
     }
 
     private async Task AssertReviewNoticeSentAsync(Guid volunteerId, string? body) =>
@@ -2509,8 +2500,8 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
-    private async Task AssertShiftSignupChangeSentAsync(Guid coordinatorId) =>
-        await Notifier.Received(1).SendAsync(
+    private async Task AssertNoShiftSignupChangeAsync(Guid coordinatorId) =>
+        await Notifier.DidNotReceive().SendAsync(
             ShiftsNotificationSources.ShiftSignupChange,
             Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(c => c.Contains(coordinatorId)),

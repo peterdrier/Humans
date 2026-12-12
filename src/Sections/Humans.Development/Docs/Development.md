@@ -32,6 +32,7 @@ The context is registered only outside Production, with the rest of the section,
 | `/dev/seed/budget` | POST | `FinancePolicies.Manage` | Budget demo data, via `IBudgetDemoSeeder` in Budget's `Contracts/` folder |
 | `/dev/seed/camp-roles` | POST | `CampsPolicies.Manage` | Five system camp-role definitions |
 | `/dev/seed/demo` | POST | `AdminOnly` | Build or top up the demo world in the background; with `reset=true`, retire it first |
+| `/dev/seed/scrub-contacts` | POST | `AdminOnly` | Blank the contact fields and emergency contact of every real account |
 
 Every route 404s when the dev-auth gate is closed. `/dev/login/*` additionally does not exist at all in Production - see Negative Access Rules.
 
@@ -43,7 +44,7 @@ Every route 404s when the dev-auth gate is closed. `/dev/login/*` additionally d
 | Finance Admin / Admin | `/dev/seed/budget` |
 | Camps Admin / Admin | `/dev/seed/camp-roles` |
 | Admin | `/dev/seed` (the seed page) |
-| Admin | `/dev/seed/demo` |
+| Admin | `/dev/seed/demo`, `/dev/seed/scrub-contacts` |
 | Everyone, in Production | Nothing |
 
 ## Invariants
@@ -56,6 +57,7 @@ Every route 404s when the dev-auth gate is closed. `/dev/login/*` additionally d
 
 - **The demo world sits on top of what the database already holds.** Each section's `IDemoStory` (`Humans.Base.Demo`) tells its part through its own services; `DemoWorldRunner` orders them by `After`, records every created row in the ledger through `IDemoWorld.EnsureAsync`, and a second run adds nothing and repairs only demo rows that vanished. Rows the demo did not make are never read or changed.
 - **Reset never adds a delete verb.** It first tops up, so no row is left half-made, then stories retire in reverse order through actions the app already has; the cast is retired with `IAccountDeletionService.PurgeAsync`. What cannot be retired is marked `LeftBehind` and reported. The generation then goes up and the stories build a fresh copy. Cast emails are `demo-<generation>-<n>@localhost`: not a `.local` tombstone, and Email drops them.
+- **The contact scrub blanks, never deletes an account.** `ContactScrubber` empties the contact fields and the emergency contact of every account that is not fake, erased or merged, through Users' own save paths, and writes one `ContactDetailsScrubbed` audit entry per account it changed. The account, its names, its sign-in emails and the rest of the profile stay. It exists so a test host that real people signed up on stops holding ways to reach them; a second run changes nothing.
 - **Any section's `IDemoSafetyCheck` stops a demo run before it writes.** Google refuses while any sync mode is not `None` with real credentials; MailerLite refuses while it has an API key.
 - **The demo run is a background job, started only from the page.** Never at deploy or start-up. One run at a time (`DemoRunStatus`); its report is held in memory and shown on `/dev/seed`.
 - **Nothing in this section is reachable in Production.** Three independent mechanisms, deliberately not one: the seeders are not registered (`Section.Register` returns early), `DevLoginController` is removed from MVC's controller feature by Shell's `DevLoginControllerExclusionProvider`, and both controllers' own `IsDevAuthEnabled()` / `IsDevSeedEnabled()` guards return `NotFound()`.
@@ -79,6 +81,7 @@ Every route 404s when the dev-auth gate is closed. `/dev/login/*` additionally d
 
 - `GET /dev/login/{persona}` seeds or repairs the persona, then signs in.
 - `POST /dev/seed/*` seeds on demand and never deletes. `POST /dev/seed/demo` enqueues `DemoWorldJob`.
+- `POST /dev/seed/scrub-contacts` blanks real accounts' contact details, in the request.
 - Nothing here runs on a schedule and nothing subscribes to another section's events.
 
 ## Cross-Section Dependencies
@@ -95,6 +98,7 @@ Development is a pure consumer and depends on more sections than any other:
 | Consent | `IConsentSubmission`, `IConsentService` (`Contracts/` folder) |
 | City Planning | `CityPlanningOptions` (contracts leaf) - the dev city-planning team slug |
 | Budget | `IBudgetDemoSeeder` (`Contracts/` folder) |
+| Audit | `IAuditLogService`: one entry per account the contact scrub changed |
 
 Nothing depends on Development in the other direction. Shell reaches it twice and neither is a type reference: `/Account/Login` renders `_DevLoginPanel` by partial name, and `DevLoginControllerExclusionProvider` resolves the controller by name through `SectionDiscoveryExtensions`.
 

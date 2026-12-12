@@ -191,7 +191,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
   its deadline.
 - Expenses **cannot** claim a grant that is Revoked, Consumed, Claimed by another report, or
   Open past its deadline; it **cannot** release or consume a grant its report does not hold.
-- The reminder job **cannot** change grant or program state. Its delivery transaction writes notifications, email and `preapproval_sent_reminders`; its audit follows commit.
+- The reminder job **cannot** change grant or program state. Its delivery transaction writes email and `preapproval_sent_reminders`; its audit follows commit. It never renews an in-app prompt.
 
 ## Triggers
 
@@ -202,17 +202,17 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
   text is invariant.
 - Issue / approve: `PreapprovalFileBy` notification (Actionable, source key
   `pre-grant:{id}`) and `preapproval_issued` email to the beneficiary. Claim resolves the
-  notification; release re-raises it.
+  notification; release resolves the prior occurrence before sending a fresh prompt if still claimable.
 - Apply: `PreapprovalApplicationReceived` to every manager (source key `pre-request:{id}`)
   plus email; approve, decline and a merge-drop resolve it. Each manager notice and email is
-  best effort on its own: one failing never skips the others or fails the application.
+  best effort on its own: one failing never skips the others or fails the application. Editing a pending application preserves its prompt occurrence and sends only the existing email update.
 - Decline, revoke, amount change: `PreapprovalGrantDecided` notification and the matching
-  email. A revoke on a Claimed grant links the holding expense report.
+  email. A revoke on a Claimed grant prompts correction of the holding expense report, keyed `pre-revoked:{grantId}:{reportId}`. `GrantOption.CorrectionPrompt` carries that identity to Expenses; only Preapprovals builds or resolves it. Releasing a revoked holding report resolves the prompt after commit without changing the grant.
 - Deadline moved: the stale file-by prompt is resolved, a new High-priority one and an email
-  go to every Open holder; reminders run again for the new date.
-- Nightly `preapprovals-reminders` (05:05): reminders to Open holders within the last 14 days (D14) or last 3 days including the deadline (D3), never after it,
+  go to every still-claimable holder; the email also reaches expired Open holders. Email reminders run again for the new date.
+- Nightly `preapprovals-reminders` (05:05): email reminders to Open holders within the last 14 days (D14) or last 3 days including the deadline (D3), never after it,
   once per `(grant, kind, deadline)`, audited under job name `PreapprovalRemindersJob`. A failed
-  notification or email leaves no sent marker; the pass finishes the other grants, then fails
+  email leaves no sent marker; the pass finishes the other grants, then fails
   so the next run tries again. A shutdown checkpoint precedes each grant: cancellation rolls back the
   active reminder transaction and stops later grants, keeping earlier failures in an aggregate
   with the cancellation; with no earlier failure it propagates with a stack-free Warning.
@@ -225,6 +225,8 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
   the original manager-added timestamp, dedups manager rows, and collapses duplicate pending
   applications to the older one with an audit entry.
 
+- Live work comes from `PreapprovalService` through `INotificationMeterContributor`: pending applications for named program managers, and claimable grants for their beneficiaries. Each row supplies the exact prompt keys and owning program link. Role loss, decisions and the day after the organization-local claim deadline remove the corresponding work. Newly named managers inherit current work without replaying alerts; general administrator oversight stays on the dashboard.
+
 ## Cross-Section Dependencies
 
 - **Audit actions:** declared on `PreapprovalsAuditActions` (`src/Sections/Humans.Preapprovals/PreapprovalsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `PreapprovalProgramCreated`, `PreapprovalProgramEdited`, `PreapprovalProgramClosed`, `PreapprovalProgramManagerAdded`, `PreapprovalProgramManagerRemoved`, `PreapprovalGrantIssued`, `PreapprovalGrantApplied`, `PreapprovalGrantApproved`, `PreapprovalGrantDeclined`, `PreapprovalGrantRevoked`, `PreapprovalGrantClaimed`, `PreapprovalGrantReleased`, `PreapprovalGrantConsumed`, `PreapprovalGrantAmountChanged`, `PreapprovalReminderSent`, `PreapprovalMergeDroppedApplication`.
@@ -232,7 +234,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
   display and canonical email from the same recipient snapshot); implements `IUserMerge`.
 - **Finance**: `IFinanceService.ListExpenseAccountsAsync` to resolve the program's
   account id at save.
-- **Notifications**: `INotificationEmitter.SendAsync`, `INotificationAutoResolve.ResolveBySourceKeyAsync`. Its sources are declared in `PreapprovalsNotificationSources` (`src/Sections/Humans.Preapprovals/PreapprovalsNotificationSources.cs`), one `NotificationSourceDefinition` each: `PreapprovalFileBy` (actionable, to the beneficiary: pre-approval issued, released, reminded, or its deadline moved; resolved when the grant leaves Open); `PreapprovalApplicationReceived` (actionable, to the program's managers: someone applies to a pre-approval program; resolved on approve or decline); `PreapprovalGrantDecided` (informational (actionable when a grant is revoked while Claimed by an expense report), to the beneficiary: pre-approval declined, revoked, or its amount changed).
+- **Notifications**: `INotificationEmitter.SendAsync`, `INotificationAutoResolve.ResolveBySourceKeyAsync`. Its sources are declared in `PreapprovalsNotificationSources` (`src/Sections/Humans.Preapprovals/PreapprovalsNotificationSources.cs`), one `NotificationSourceDefinition` each: `PreapprovalFileBy` (actionable, to the beneficiary: pre-approval issued, released, or its deadline moved; resolved when the grant leaves Open); `PreapprovalApplicationReceived` (actionable, to the program's managers: someone applies to a pre-approval program; resolved on approve or decline); `PreapprovalGrantDecided` (informational (actionable when a grant is revoked while Claimed by an expense report), to the beneficiary: pre-approval declined, revoked, or its amount changed).
 - **Email**: `IEmailService.SendAsync`; `IEmailPreviewContributor` for the seven templates.
 - **Audit**: `IAuditLogService.LogAsync` (actor and job overloads).
 - **Gdpr**: implements `IUserDataContributor`.

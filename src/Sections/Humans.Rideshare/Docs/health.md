@@ -155,12 +155,9 @@ Stated so a violation is recognisable, each with where the code enforces it:
 Specified-but-unbuilt work. Not built here, not ranked — reserved so items touching it are
 shaped by it.
 
-- **Notification board.** The interest-received, accepted and declined notifications are
-  today three `INotificationEmitter` sends, rendered in the recipient's language, with a link
-  to Mine. The notification-board spec
-  (`src/Sections/Humans.Notifications/Docs/features/notification-board.md`) makes
-  interest-received a board entry and the accept/decline pair emails. When it lands,
-  `NotifyAsync` is the one place that changes.
+- **[Notification Board](../../Humans.Notifications/Docs/features/notification-board.md).**
+  Acceptance and decline are personal notices. Pending interest stays
+  in the decision maker's work list until it is decided, withdrawn or no longer actionable.
 - **"Near my pickup" highlight.** The design record reserves a client-side proximity aid
   for a later version; the board stays fully manual until someone asks.
 

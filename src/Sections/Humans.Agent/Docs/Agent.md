@@ -73,7 +73,7 @@ The member history page uses localized labels, including the link to each transc
 |---|---|
 | Authenticated human | Send messages, read own history at `/Agent/Conversations`, drill into a single transcript at `/Agent/Conversation/{id}` (issue nobodies-collective/Humans#632 — own conversations only; cross-user → 404) |
 | Admin | View operational status at `/Agent/Admin/Status` (usage / spend / unanswered turns / top docs / top users; the retention job's runs are on `/Cron`, and model calls and the out-of-credit warning on `/LLMs`), configure settings at `/Settings#agent` (peterdrier/Humans#1634), view all conversations at `/Agent/Conversations` (Human column + filters, Older/Newer paging), drill into the diagnostic view at `/Agent/Conversations/{id}` (token counts, tool-call args, prompt preview), disable globally |
-| Board | Everything Admin reads (status, all conversations, diagnostic view, prompt preview) and nothing Admin changes: `/Agent/Admin` is `BoardOrAdmin`, settings save and knowledge-base reload are `AdminOnly` |
+| Board | Everything Admin reads (status, all conversations, diagnostic view, prompt preview, the MCP tools) and nothing Admin changes: `/Agent/Admin` is `BoardOrAdmin`, settings save and knowledge-base reload are `AdminOnly` |
 | Anyone else (anonymous) | Widget not rendered; endpoints return 401 |
 
 ## Invariants
@@ -134,7 +134,8 @@ The per-turn context reports `UserInfo.State` as `AccountState`, with `Unknown` 
 - Non-authenticated users never see the widget and always receive 401/403 from endpoints.
 - A Board member **cannot** change agent settings or reload the Community FAQ; the reload form is hidden behind `authorize-policy="AdminOnly"` and the POSTs refuse.
 - Withdrawal of use: there is no in-app revoke button; users who want their conversation history deleted contact the Board via the email in the Terms.
-- A purged conversation (retention job, or GDPR erasure of the user) is gone from member, admin, and Backdoor views alike — there is no archive.
+- A purged conversation (retention job, or GDPR erasure of the user) is gone from member, admin, Backdoor and MCP views alike — there is no archive.
+- Anyone but Board and Admin **cannot** find or run the MCP tools `agent_conversations` and `agent_conversation` (`BoardOrAdmin` on `AgentConversationsTool`), and the tools only read.
 
 ## Tooling API — `/api/backdoor/agent`
 
@@ -147,6 +148,15 @@ Read-only HTTP surface for QA/prod chat-history review by dev tooling and a dev-
 | `GET /api/backdoor/agent/conversations/{id}/messages` | Messages-only view (same per-message shape). |
 
 Missing, unknown or revoked key → 401. Unknown id → 404. Mutations (deletion, settings) stay on the admin web UI. Anything purged by `AgentConversationRetentionJob` is gone from this API too — there is no separate archive.
+
+## MCP tools
+
+`Mcp/AgentConversationsTool.cs` gives Board and Admin the same read through the MCP endpoint, over the same `IAgentTranscriptRead`, so FAQ triage needs no API key. Burner names only: no user ids, no emails.
+
+| Tool | Purpose |
+|------|---------|
+| `agent_conversations` | Every member's conversations, latest first: id, who, locale, start and last message time, message and handoff counts, and the first 200 characters of the last question. `limit` 1–200 (default 50), `skip` for the next page. No unanswered filter: that count is not a knowledge-gap signal. |
+| `agent_conversation` | One conversation: its messages in order with role, text, outcome and the documents each reply fetched. Unknown id answers "Not found". |
 
 ## Triggers
 

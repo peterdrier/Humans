@@ -12,7 +12,7 @@ public class NotificationMeterProviderTests
     private readonly INotificationMeterContributor _meterContributor = Substitute.For<INotificationMeterContributor>();
     private readonly List<INotificationMeterContributor> _contributors;
     private readonly FakeCurrentUserContext _caller = new();
-    private readonly IUserService _users = Substitute.For<IUserService>();
+    private readonly IUserService _users = NotificationTestFixtures.StubUsers();
     private readonly NotificationMeterProvider _provider;
 
     public NotificationMeterProviderTests()
@@ -83,6 +83,7 @@ public class NotificationMeterProviderTests
         var meters = await _provider.GetMetersAsync();
 
         meters.Should().ContainSingle(m => m.Title == "Healthy section");
+        _provider.Incomplete.Should().BeTrue();
     }
 
     private static NotificationMeter Meter(string title, int priority) =>

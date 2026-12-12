@@ -532,4 +532,8 @@
   <data name="Governance_Results_Peeked" xml:space="preserve"><value>Looked at the counts before voting closed:</value></data>
   <data name="Governance_Results_PeekedItem" xml:space="preserve"><value>item {0}, {1}</value></data>
   <data name="Governance_Results_Secret" xml:space="preserve"><value>Who voted for what is not shown anywhere.</value></data>
+  <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Cast your vote</value></data>
+  <data name="Governance_Meter_Voter" xml:space="preserve"><value>eligible voters</value></data>
+  <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renew {0} status</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>members nearing renewal</value></data>
 </root>

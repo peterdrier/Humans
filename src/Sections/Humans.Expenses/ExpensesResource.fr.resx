@@ -333,4 +333,6 @@
   <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>En file, mais cet environnement n'a pas de clé API Holded : rien n'est envoyé.</value></data>
   <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Mise en file le {0}.</value></data>
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Dernière erreur :</value></data>
+  <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Corriger ou retirer la note de frais</value></data>
+  <data name="Expenses_Work_Submitter" xml:space="preserve"><value>Votre note de frais</value></data>
 </root>

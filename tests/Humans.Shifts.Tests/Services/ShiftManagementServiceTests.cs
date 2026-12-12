@@ -86,6 +86,39 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId: team.ParentTeamId);
 
     [HumansFact]
+    public async Task GetMeters_UpcomingGap_MatchesCoordinatorPrompt()
+    {
+        var (_, rota) = SeedRotaScenario(RotaPeriod.Event);
+        var viewer = Guid.NewGuid();
+        var shift = new Shift
+        {
+            Id = Guid.NewGuid(),
+            RotaId = rota.Id,
+            Rota = rota,
+            DayOffset = 1,
+            StartTime = new LocalTime(10, 0),
+            Duration = Duration.FromHours(4),
+            MinVolunteers = 2,
+            MaxVolunteers = 5,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow
+        };
+        ShiftsDb.Shifts.Add(shift);
+        await SaveAllAsync();
+        var team = ToTeamInfo(await TeamsDb.Teams.SingleAsync(team => team.Id == rota.TeamId));
+        team.Members.Add(new(Guid.NewGuid(), viewer, "Coordinator", null, TeamMemberRole.Coordinator, TestNow));
+        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
+
+        var work = (await _service.GetMetersAsync(viewer)).Should().ContainSingle().Subject;
+        work.Count.Should().Be(1);
+        work.PromptKeys.Should().Contain((ShiftsNotificationSources.ShiftCoverageGap.Name, shift.Id.ToString()));
+        (await _service.GetMetersAsync(Guid.NewGuid())).Should().BeEmpty();
+        Clock.Advance(Duration.FromDays(400));
+        (await _service.GetMetersAsync(viewer)).Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task CreateBuildStrikeShifts_Days_OneAllDayShiftEach()
     {
         var (_, rota) = SeedRotaScenario(RotaPeriod.Build);

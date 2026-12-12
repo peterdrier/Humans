@@ -90,6 +90,7 @@ public abstract class RideshareTestHarness : IDisposable
     private protected IUserService Users { get; }
     private protected ISettingsService BurnSettings { get; }
     private protected INotificationEmitter Notifications { get; }
+    private protected INotificationAutoResolve NotificationResolve { get; } = Substitute.For<INotificationAutoResolve>();
     private protected IAuditLogService AuditLog { get; }
     private protected IRouteProvider RouteProvider { get; }
     private protected CapturingLogger<RideshareService> Logger { get; }
@@ -97,7 +98,7 @@ public abstract class RideshareTestHarness : IDisposable
     /// <summary>The undecorated service over the real repository and the substitutes above.</summary>
     private protected RideshareService NewService(IRideshareRepository? repository = null) => new(
         repository ?? new RideshareRepository(DbFactory), RouteProvider, BurnSettings, Users, Caller, Roles,
-        Notifications, AuditLog, Clock, Logger);
+        Notifications, NotificationResolve, AuditLog, Clock, Logger);
 
     /// <summary>A fresh context over the same store — what a test reads back through, so it never sees <see cref="Db"/>'s stale tracked rows.</summary>
     private protected RideshareDbContext OpenContext() => DbFactory.CreateDbContext();

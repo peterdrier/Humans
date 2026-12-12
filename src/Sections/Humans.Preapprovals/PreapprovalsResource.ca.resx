@@ -112,4 +112,6 @@
   <data name="Preapprovals_Error_AmountPrecision" xml:space="preserve"><value>Els imports han de tenir com a màxim dos decimals.</value></data>
   <data name="Preapprovals_Error_AmountTooLarge" xml:space="preserve"><value>L’import és massa elevat.</value></data>
   <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Aquest compte de membre ja no està disponible.</value></data>
+  <data name="Preapprovals_Work_Applications" xml:space="preserve"><value>Revisa les sol?licituds</value></data>
+  <data name="Preapprovals_Work_Manager" xml:space="preserve"><value>Responsable del programa: {0}</value></data>
 </root>

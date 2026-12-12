@@ -333,4 +333,6 @@
   <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>In coda, ma questo ambiente non ha una chiave API di Holded, quindi non viene inviato nulla.</value></data>
   <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>In coda dal {0}.</value></data>
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Ultimo errore:</value></data>
+  <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Correggi o ritira la nota spese</value></data>
+  <data name="Expenses_Work_Submitter" xml:space="preserve"><value>La tua nota spese</value></data>
 </root>

@@ -31,7 +31,7 @@ internal sealed class IssuesService(
     ISectionCatalog sectionCatalog,
     IssueSectionRouting routing,
     IssuesCaller caller,
-    ILogger<IssuesService> logger) : IIssuesService, IUserDataContributor, IUserMerge
+    ILogger<IssuesService> logger) : IIssuesService, IUserDataContributor, IUserMerge, INotificationMeterContributor
 {
     private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -190,7 +190,6 @@ internal sealed class IssuesService(
         }
         // The issue is committed; finish its notices after a browser disconnect.
         ct = CancellationToken.None;
-        await DispatchSubmittedNotificationAsync(issue, ct);
 
         logger.LogInformation(
             "Issue {IssueId} submitted by {UserId}: {Category}/{Section}",
@@ -277,7 +276,7 @@ internal sealed class IssuesService(
         if (resolveWithComment)
         {
             await DispatchStatusChangedNotificationAsync(
-                issue, statusBeforeResolution, IssueStatus.Resolved, senderUserId, ct);
+                issue, IssueStatus.Resolved, senderUserId, ct);
             await ResolveSubmittedNotificationsAsync(issue, senderUserId, ct);
         }
 
@@ -359,7 +358,7 @@ internal sealed class IssuesService(
             await LogAuditAsync(
                 IssuesAuditActions.IssueStatusChanged, issueId, actorUserId,
                 $"status: {oldStatus} → {newStatus}");
-            await DispatchStatusChangedNotificationAsync(issue, oldStatus, newStatus, actorUserId, ct);
+            await DispatchStatusChangedNotificationAsync(issue, newStatus, actorUserId, ct);
 
             // Nothing left to act on: clear the "New issue filed" alerts.
             if (newStatus.IsTerminal())
@@ -376,8 +375,6 @@ internal sealed class IssuesService(
         var actorUserId = viewer.UserId;
         return await MutateAsync(issueId, viewer, "UpdateAssignee", "Failed to update assignee.", async issue =>
         {
-            if (issue.AssigneeUserId == newAssigneeUserId) return IssueMutationResult.Success();
-
             var oldAssigneeId = issue.AssigneeUserId;
             var idsToResolve = new[] { oldAssigneeId, newAssigneeUserId }.OfType<Guid>().ToList();
 
@@ -392,14 +389,14 @@ internal sealed class IssuesService(
                 ? (users1!.TryGetValue(newAssigneeUserId.Value, out var nu) ? nu.BurnerName : newAssigneeUserId.Value.ToString())
                 : "Unassigned";
 
-            // Only an active member may be assigned — the same set the assignee picker offers.
+            // Recheck the picker policy even when the caller supplied a user ID directly.
             // Store the resolved id: a merged-away assignee id would point the issue at a tombstone.
             if (newAssigneeUserId is { } requested)
             {
-                if (!users1!.TryGetValue(requested, out var resolved) || !resolved.IsActive)
+                if (!users1!.TryGetValue(requested, out var resolved) || !resolved.IsActive || !await IsHandlerAsync(issue.Section, resolved.Id, ct))
                 {
-                    logger.LogWarning("Issue {IssueId} assignee update rejected: {UserId} is not an active member", issueId, requested);
-                    return IssueMutationResult.Refused("Only an active member can be assigned.");
+                    logger.LogWarning("Issue {IssueId} assignee update rejected: {UserId} is not an eligible handler", issueId, requested);
+                    return IssueMutationResult.Refused("Only an eligible issue handler can be assigned.");
                 }
                 newAssigneeUserId = resolved.Id;
             }
@@ -415,6 +412,7 @@ internal sealed class IssuesService(
                 IssuesAuditActions.IssueAssigneeChanged, issueId, actorUserId,
                 $"assignee: {oldName} → {newName}");
 
+            await ResolveSubmittedNotificationsAsync(issue, actorUserId, ct);
             if (newAssigneeUserId.HasValue)
             {
                 await DispatchAssignedNotificationAsync(issue, newAssigneeUserId.Value, actorUserId, ct);
@@ -455,9 +453,12 @@ internal sealed class IssuesService(
             var nextSection = newSection ?? "(unknown)";
 
             issue.Section = newSection;
+            if (issue.AssigneeUserId is { } assigneeId && !await IsHandlerAsync(newSection, assigneeId, ct))
+                issue.AssigneeUserId = null;
             issue.UpdatedAt = clock.GetCurrentInstant();
             await repo.SaveTrackedIssueAsync(issue, ct);
 
+            await ResolveSubmittedNotificationsAsync(issue, actorUserId, CancellationToken.None);
             await LogAuditAsync(
                 IssuesAuditActions.IssueSectionChanged, issueId, actorUserId,
                 $"section: {oldSection} → {nextSection}");
@@ -643,42 +644,8 @@ internal sealed class IssuesService(
     internal async Task DispatchCommentNotificationsAsync(
         Issue issue, IssueComment comment, bool senderIsReporter, CancellationToken ct)
     {
-        var link = $"/Issues/{issue.Id}";
-        var recipients = new HashSet<Guid>();
-
-        if (senderIsReporter)
-        {
-            recipients.UnionWith(await QueueHandlerIdsAsync(issue.Section, ct));
-            if (comment.SenderUserId is { } senderId) recipients.Remove(senderId);
-            if (issue.AssigneeUserId is { } aid && aid != comment.SenderUserId)
-                recipients.Add(aid);
-        }
-        else
-        {
-            if (issue.ReporterUserId != comment.SenderUserId)
-                recipients.Add(issue.ReporterUserId);
-            if (issue.AssigneeUserId is { } aid && aid != comment.SenderUserId)
-                recipients.Add(aid);
-
+        if (!senderIsReporter)
             await SendCommentEmailAsync(issue, comment, ct);
-        }
-
-        try
-        {
-            await SendLocalizedNotificationAsync(
-                IssuesNotificationSources.IssueComment,
-                NotificationClass.Informational,
-                NotificationPriority.Normal,
-                recipients.ToList(),
-                culture => (Notice(culture, "Issue_Notice_CommentTitle", issue.Title), comment.Content),
-                link, comment.SenderUserId, ct);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex,
-                "Failed to dispatch IssueComment notifications for issue {IssueId}",
-                issue.Id);
-        }
     }
 
     private async Task SendCommentEmailAsync(Issue issue, IssueComment comment, CancellationToken ct)
@@ -717,80 +684,27 @@ internal sealed class IssuesService(
     }
 
     internal async Task DispatchStatusChangedNotificationAsync(
-        Issue issue, IssueStatus oldStatus, IssueStatus newStatus,
+        Issue issue, IssueStatus newStatus,
         Guid? actorUserId, CancellationToken ct)
     {
-        // Both must differ from the actor.
-        var recipients = new HashSet<Guid>();
-        if (issue.ReporterUserId != actorUserId) recipients.Add(issue.ReporterUserId);
-        if (issue.AssigneeUserId is { } aid && aid != actorUserId) recipients.Add(aid);
+        if (!newStatus.IsTerminal() || issue.ReporterUserId == actorUserId) return;
         try
         {
             await SendLocalizedNotificationAsync(
-                IssuesNotificationSources.IssueStatusChanged,
+                IssuesNotificationSources.IssueDecisionNotice,
                 NotificationClass.Informational,
                 NotificationPriority.Normal,
-                recipients.ToList(),
-                culture => (
-                    Notice(culture, "Issue_Notice_StatusChangedTitle", issue.Title),
-                    Notice(culture, "Issue_Notice_StatusChangedBody",
-                        Notice(culture, $"Enum_IssueStatus_{oldStatus}"),
-                        Notice(culture, $"Enum_IssueStatus_{newStatus}"))),
+                [issue.ReporterUserId],
+                culture => (Notice(culture, "Issue_Notice_Decision"),
+                    Notice(culture, $"Enum_IssueStatus_{newStatus}")),
                 $"/Issues/{issue.Id}", actorUserId, ct);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex,
-                "Failed to dispatch IssueStatusChanged notification for issue {IssueId}",
-                issue.Id);
+            logger.LogError(ex, "Failed to dispatch issue decision for {IssueId}", issue.Id);
         }
     }
 
-    /// <summary>Admins when no role owns the queue.</summary>
-    private async Task<HashSet<Guid>> QueueHandlerIdsAsync(string? section, CancellationToken ct)
-    {
-        var queueRoles = routing.RolesFor(section);
-        IEnumerable<string> notified = queueRoles.Count > 0 ? queueRoles : [RoleNames.Admin];
-        var ids = new HashSet<Guid>();
-        foreach (var role in notified)
-        {
-            try
-            {
-                ids.UnionWith(await roles.GetActiveUserIdsInRoleAsync(role, ct));
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to resolve issue notice recipients for queue {Section} role {Role}",
-                    section ?? "(Admin)", role);
-            }
-        }
-        return ids;
-    }
-
-    internal async Task DispatchSubmittedNotificationAsync(Issue issue, CancellationToken ct)
-    {
-        var recipients = await QueueHandlerIdsAsync(issue.Section, ct);
-        recipients.Remove(issue.ReporterUserId);
-
-        if (recipients.Count == 0) return;
-
-        try
-        {
-            await SendLocalizedNotificationAsync(
-                IssuesNotificationSources.IssueSubmitted,
-                NotificationClass.Actionable,
-                NotificationPriority.Normal,
-                recipients.ToList(),
-                culture => (Notice(culture, "Issue_Notice_SubmittedTitle", issue.Title), issue.Description),
-                $"/Issues/{issue.Id}", issue.ReporterUserId, ct, issue.Id.ToString());
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex,
-                "Failed to dispatch IssueSubmitted notification for issue {IssueId}",
-                issue.Id);
-        }
-    }
 
     internal async Task ResolveSubmittedNotificationsAsync(
         Issue issue, Guid? actorUserId, CancellationToken ct)
@@ -798,7 +712,7 @@ internal sealed class IssuesService(
         try
         {
             await notificationInbox.ResolveBySourceKeyAsync(
-                IssuesNotificationSources.IssueSubmitted, issue.Id.ToString(), actorUserId, ct);
+                IssuesNotificationSources.IssueAssignmentPrompt, IssuesNotificationSources.Key(issue.Id), actorUserId, ct);
         }
         catch (Exception ex)
         {
@@ -811,17 +725,18 @@ internal sealed class IssuesService(
     internal async Task DispatchAssignedNotificationAsync(
         Issue issue, Guid newAssigneeUserId, Guid? actorUserId, CancellationToken ct)
     {
-        if (newAssigneeUserId == actorUserId) return;
+        if (newAssigneeUserId == actorUserId || issue.Status.IsTerminal()) return;
 
         try
         {
+            if (!await IsHandlerAsync(issue.Section, newAssigneeUserId, ct)) return;
             await SendLocalizedNotificationAsync(
-                IssuesNotificationSources.IssueAssigned,
+                IssuesNotificationSources.IssueAssignmentPrompt,
                 NotificationClass.Actionable,
                 NotificationPriority.Normal,
                 [newAssigneeUserId],
-                culture => (Notice(culture, "Issue_Notice_AssignedTitle", issue.Title), issue.Description),
-                $"/Issues/{issue.Id}", actorUserId, ct);
+                culture => (Notice(culture, "Issue_Notice_Assignment"), null),
+                $"/Issues/{issue.Id}", actorUserId, ct, IssuesNotificationSources.Key(issue.Id));
         }
         catch (Exception ex)
         {
@@ -829,6 +744,55 @@ internal sealed class IssuesService(
                 "Failed to dispatch IssueAssigned notification for issue {IssueId}",
                 issue.Id);
         }
+    }
+
+    private async Task<bool> IsHandlerAsync(string? section, Guid userId, CancellationToken ct)
+    {
+        var person = await users.GetUserInfoAsync(userId, ct);
+        if (person is not { IsActive: true, State: UserState.Active }) return false;
+        var held = await roles.GetActiveForUserAsync(person.Id, ct);
+        return routing.CanHandle(section, held.Select(role => role.RoleName).ToList());
+    }
+
+    public async Task<IReadOnlyList<UserInfo>> GetAssignableUsersAsync(Guid issueId, CancellationToken ct = default)
+    {
+        if (await caller.GetAsync(ct) is not { } viewer ||
+            await FindHandleableAsync(issueId, viewer, ct) is not { } issue) return [];
+        var candidates = new HashSet<Guid>();
+        foreach (var role in routing.RolesFor(issue.Section).Append(RoleNames.Admin))
+            candidates.UnionWith(await roles.GetActiveUserIdsInRoleAsync(role, ct));
+        var people = await users.GetUserInfosAsync(candidates, ct);
+        var eligible = new List<UserInfo>();
+        foreach (var person in people.Values.DistinctBy(person => person.Id))
+            if (await IsHandlerAsync(issue.Section, person.Id, ct)) eligible.Add(person);
+        return eligible;
+    }
+
+    public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(Guid viewerId, CancellationToken ct = default)
+    {
+        if (await caller.GetAsync(ct) is not { } viewer || viewer.UserId != viewerId) return [];
+        var issues = await repo.GetListAsync(new IssueListFilter(Limit: int.MaxValue),
+            viewer.IsAdmin ? null : routing.SectionsForRoles(viewer.Roles), null, null, null, ct);
+        var result = new List<NotificationMeter>();
+        foreach (var issue in issues.Where(issue => !issue.Status.IsTerminal() && CanHandle(issue, viewer)))
+        {
+            var assigned = issue.AssigneeUserId is { } assignee && await IsHandlerAsync(issue.Section, assignee, ct);
+            if (assigned ? issue.AssigneeUserId != viewerId :
+                !(routing.RolesFor(issue.Section).Count == 0 ? viewer.IsAdmin :
+                    routing.RolesFor(issue.Section).Intersect(viewer.Roles, StringComparer.Ordinal).Any())) continue;
+            var reporterReply = issue.Comments.OrderByDescending(comment => comment.CreatedAt)
+                .FirstOrDefault()?.SenderUserId == issue.ReporterUserId;
+            result.Add(new NotificationMeter
+            {
+                Title = Notice(CultureInfo.CurrentUICulture, "Issue_Notice_Work"),
+                Count = 1,
+                ActionUrl = $"/Issues/{issue.Id}",
+                Audience = Notice(CultureInfo.CurrentUICulture, assigned ? "Issue_Work_Assignee" : "Issue_Work_Queue"),
+                Priority = reporterReply ? 90 : 30,
+                PromptKeys = assigned ? [(IssuesNotificationSources.IssueAssignmentPrompt.Name, IssuesNotificationSources.Key(issue.Id))] : []
+            });
+        }
+        return result;
     }
 
     private static string Notice(CultureInfo culture, string key, params object[] arguments) =>

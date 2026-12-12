@@ -1,3 +1,4 @@
+using Humans.Users.Contracts;
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
 using Humans.Base.Constants;
@@ -13,41 +14,91 @@ namespace Humans.Teams.Tests.Services;
 
 public sealed class TeamsNotificationMetersTests : IDisposable
 {
-    private readonly ITeamService _teams = Substitute.For<ITeamService>();
+    private readonly ITeamManagementService _teams = Substitute.For<ITeamManagementService>();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly ServiceProvider _localization = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
     private readonly TeamsNotificationMeters _sut;
 
-    public TeamsNotificationMetersTests() =>
-        _sut = new TeamsNotificationMeters(_teams, _localization.GetRequiredService<IStringLocalizer<TeamsResource>>(), _roles);
+    private readonly IUserService _users = Substitute.For<IUserService>();
+
+    public TeamsNotificationMetersTests()
+    {
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>()).Returns(call =>
+            call.Arg<IEnumerable<Guid>>().ToDictionary(id => id, id => UserFixtures.MakeUserInfo(id) with { State = UserState.Active }));
+        _sut = new TeamsNotificationMeters(_teams, _localization.GetRequiredService<IStringLocalizer<TeamsResource>>(), _roles, _users);
+    }
 
     public void Dispose() => _localization.Dispose();
 
     [HumansFact]
-    public async Task Admin_SeesPendingRequestsSummedAcrossTeams_ReadLiveEachTime()
+    public async Task GetMeters_UnownedRequests_AdminReceivesWorkOnly()
     {
-        _teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(Teams(3, 4), Teams(1));
-        var admin = Viewer(RoleNames.Admin);
-
-        var first = await _sut.GetMetersAsync(admin);
-        var second = await _sut.GetMetersAsync(admin);
-
-        var meter = first.Should().ContainSingle().Subject;
-        meter.Title.Should().Be("Team join requests pending");
-        meter.Count.Should().Be(7);
-        meter.ActionUrl.Should().Be("/Teams/Summary");
-        meter.Audience.Should().Be("Admins");
-        meter.Priority.Should().Be(5);
-        second.Should().ContainSingle().Which.Count.Should().Be(1);
+        var teams = Teams(3, 4);
+        SetRequests(teams);
+        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Admin));
+        meters.Sum(meter => meter.Count).Should().Be(7);
+        meters.Should().OnlyContain(meter => meter.PromptKeys.Count == 0);
+        meters.Should().OnlyContain(meter => meter.ActionUrl == "/Teams/t/Members");
     }
 
     [HumansFact]
-    public async Task NonAdmin_GetsNoMeter()
+    public async Task GetMeters_OwnedRequests_AdminHasNoFallback()
     {
-        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board));
+        var teams = Teams(2);
+        var team = teams.Values.Single();
+        team.Members.Add(new(Guid.NewGuid(), Guid.NewGuid(), "Coordinator", null, TeamMemberRole.Coordinator, Instant.MinValue));
+        SetRequests(teams);
+        (await _sut.GetMetersAsync(Viewer(RoleNames.Admin))).Should().BeEmpty();
+    }
 
-        meters.Should().BeEmpty();
-        await _teams.DidNotReceiveWithAnyArgs().GetTeamsAsync();
+    [HumansFact]
+    public async Task GetMeters_Coordinator_ReceivesMatchingPromptKeys()
+    {
+        var viewer = Viewer(RoleNames.Board);
+        var teams = Teams(2);
+        var team = teams.Values.Single();
+        team.Members.Add(new(Guid.NewGuid(), viewer, "Coordinator", null, TeamMemberRole.Coordinator, Instant.MinValue));
+        SetRequests(teams);
+        var meter = (await _sut.GetMetersAsync(viewer)).Should().ContainSingle().Subject;
+        meter.Count.Should().Be(2);
+        meter.PromptKeys.Should().HaveCount(2).And.OnlyContain(key => key.Source == TeamsNotificationSources.TeamJoinRequestSubmitted.Name);
+    }
+
+    [HumansFact]
+    public async Task GetMeters_ClosedTeam_ReturnsNothing()
+    {
+        var team = Teams(2).Values.Single() with { IsActive = false };
+        SetRequests(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
+        (await _sut.GetMetersAsync(Viewer(RoleNames.Admin))).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetMeters_UnrelatedViewer_ReturnsNothing()
+    {
+        SetRequests(Teams(2));
+        (await _sut.GetMetersAsync(Viewer(RoleNames.Board))).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetMeters_SuspendedCoordinator_RestoresAdminFallback()
+    {
+        var teams = Teams(2);
+        var member = Guid.NewGuid();
+        teams.Values.Single().Members.Add(new(Guid.NewGuid(), member, "Away", null, TeamMemberRole.Coordinator, Instant.MinValue));
+        SetRequests(teams);
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo> { [member] = UserFixtures.MakeUserInfo(member) with { State = UserState.Suspended } });
+        (await _sut.GetMetersAsync(member)).Should().BeEmpty();
+        (await _sut.GetMetersAsync(Viewer(RoleNames.Admin))).Should().ContainSingle().Which.PromptKeys.Should().BeEmpty();
+    }
+
+    private void SetRequests(IReadOnlyDictionary<Guid, TeamInfo> teams)
+    {
+        _teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
+        foreach (var team in teams.Values)
+            _teams.GetPendingRequestsForTeamAsync(team.Id, Arg.Any<CancellationToken>()).Returns(
+                Enumerable.Range(0, team.PendingRequestCount).Select(_ => new TeamJoinRequestSnapshot(
+                    Guid.NewGuid(), team.Id, team.Name, Guid.NewGuid(), null, Instant.MinValue, team.Slug)).ToList());
     }
 
     private Guid Viewer(string role)

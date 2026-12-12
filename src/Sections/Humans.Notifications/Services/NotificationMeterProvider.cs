@@ -1,5 +1,6 @@
 using Humans.Base.Interfaces;
 using Humans.Notifications.Contracts;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Humans.Notifications.Services;
 
@@ -11,26 +12,46 @@ internal sealed class NotificationMeterProvider(
     NotificationsCaller caller,
     ILogger<NotificationMeterProvider> logger) : IOrchestrator
 {
+    private Guid? _viewer;
+    private IReadOnlyList<NotificationMeter>? _meters;
+
+    public bool Incomplete { get; private set; }
+
     public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(CancellationToken cancellationToken = default)
     {
         if (await caller.GetUserIdAsync(cancellationToken) is not { } id)
             return [];
 
+        if (_viewer == id && _meters is not null) return _meters;
+
+        Incomplete = false;
         var meters = new List<NotificationMeter>();
         foreach (var contributor in contributors)
         {
             try
             {
                 var contributed = await contributor.GetMetersAsync(id, cancellationToken);
-                meters.AddRange(contributed.ToList());
+                var rows = contributed.Where(m => m.Count > 0).ToList();
+                if (rows.Any(m => !IsLocal(m.ActionUrl)))
+                {
+                    Incomplete = true;
+                    logger.LogWarning("Invalid work link from {Contributor}", contributor.GetType().Name);
+                }
+                meters.AddRange(rows.Where(m => IsLocal(m.ActionUrl)));
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
+                Incomplete = true;
                 logger.LogError(ex, "Notification meter contributor {Contributor} failed for user {UserId}; its meters are skipped",
                     contributor.GetType().Name, id);
             }
         }
 
+        _viewer = id;
+        _meters = meters;
         return meters;
     }
+
+    internal static bool IsLocal(string? url) =>
+        url is not null && url.StartsWith('/') && RedirectHttpResult.IsLocalUrl(url);
 }

@@ -211,4 +211,5 @@ Nothing else is public: the MCP tools (`Mcp/`), `TasksManagerPolicy`, `ITaskServ
 - No caching decorator: low traffic; the dataset loads whole per request.
 - `TaskService` is the only repository caller (`ITaskRepository`, `Data/`) and never imports `Microsoft.EntityFrameworkCore`.
 - Display stitching: team and event names resolve through `ITeamService` and `ISettingsService`.
+- `TaskService` contributes live work through `INotificationMeterContributor`: pending requests for active callers who currently manage the owning team. Each row links to the task, including finished tasks still awaiting an answer. Decisions or lost permission remove the work. These requests never generate bell prompts.
 - Tests: `tests/Humans.Tasks.Tests/`.

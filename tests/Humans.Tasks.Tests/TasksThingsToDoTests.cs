@@ -14,6 +14,38 @@ namespace Humans.Tasks.Tests;
 /// <summary>The waiting-requests entries on Home, for whoever holds <c>Tasks.Manage</c>.</summary>
 public sealed class TasksThingsToDoTests
 {
+    [HumansFact]
+    public async Task GetMeters_Manager_SeesPendingRequests()
+    {
+        var task = await RequestAsync(Production, "Bar");
+        _kit.SignIn(_manager, [Production]);
+        var meter = (await _kit.Service.GetMetersAsync(_manager)).Should().ContainSingle().Subject;
+        meter.ActionUrl.Should().Be($"/Tasks/{task}");
+        meter.Count.Should().Be(1);
+        meter.PromptKeys.Should().BeEmpty();
+        await _kit.Service.DeclineRequestAsync(task, _sam, null);
+        (await _kit.Service.GetMetersAsync(_manager)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetMeters_ManagerRemoved_LosesWork()
+    {
+        await RequestAsync(Production, "Bar");
+        _kit.SignIn(_manager, [Production]);
+        (await _kit.Service.GetMetersAsync(_manager)).Should().ContainSingle();
+        _kit.SignIn(_manager, []);
+        (await _kit.Service.GetMetersAsync(_manager)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetMeters_InactiveManager_GetsNoWork()
+    {
+        await RequestAsync(Production, "Bar");
+        _kit.SignIn(_manager, [Production]);
+        _kit.State = Humans.Users.Contracts.UserState.Suspended;
+        (await _kit.Service.GetMetersAsync(_manager)).Should().BeEmpty();
+    }
+
     private readonly TaskTestKit _kit = new();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly Guid _manager = Guid.NewGuid();

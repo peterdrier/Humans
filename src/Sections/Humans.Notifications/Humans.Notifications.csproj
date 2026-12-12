@@ -21,9 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
-    <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
     <!-- ICommunicationPreferenceService.GetUsersWithInboxDisabledAsync and MessageCategory. Acyclic: Email does
          not reference Notifications. -->
     <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />

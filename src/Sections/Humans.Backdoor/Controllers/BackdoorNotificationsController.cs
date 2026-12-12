@@ -25,6 +25,7 @@ internal sealed class BackdoorNotificationsController(INotificationInboxRead inb
     public async Task<IActionResult> Get()
     {
         var snapshot = await inbox.GetUnreadInboxAsync();
+        if (snapshot.Incomplete) return StatusCode(503, "Inbox incomplete. Try again.");
         return Ok(new
         {
             notifications = snapshot.Notifications.OrderByDescending(n => n.CreatedAt).Select(n => new

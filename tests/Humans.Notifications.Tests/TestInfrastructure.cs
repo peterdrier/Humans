@@ -13,9 +13,23 @@ namespace Humans.Notifications.Tests;
 /// </summary>
 internal static class NotificationTestFixtures
 {
+    internal static NotificationInboxService Inbox(
+        Data.INotificationRepository repo, NodaTime.IClock clock, Guid viewer,
+        params INotificationMeterContributor[] contributors)
+    {
+        var current = new FakeCurrentUserContext();
+        current.AsUser(viewer);
+        var caller = new NotificationsCaller(current, StubUsers());
+        var meters = new NotificationMeterProvider(contributors, caller,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<NotificationMeterProvider>.Instance);
+        return new NotificationInboxService(repo, TestSources.Registry, clock, caller, meters);
+    }
+
     internal static IUserService StubUsers()
     {
         var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => new ValueTask<UserInfo?>(UserFixtures.MakeUserInfo(call.Arg<Guid>())));
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 call.Arg<IEnumerable<Guid>>().Distinct().ToDictionary(id => id, id => UserFixtures.MakeUserInfo(id))));
