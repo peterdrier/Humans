@@ -72,6 +72,7 @@ public sealed class PseudoLocalizationWebApplicationFactory(string connectionStr
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
+        ScreenFixture.Configure(builder);
 
         builder.ConfigureTestServices(services =>
         {

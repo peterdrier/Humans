@@ -24,6 +24,7 @@ internal sealed partial class SweepAllowList
         // Package, licence, ingredient and contributor names.
         ["/About"] = "table, ul.mb-0.small > li, .col-md-4 > h5, a[href^='https://github.com/']",
         ["/Account/Login"] = ".card.border-warning", // dev login, never in Production
+        ["/Guide/GettingStarted"] = ".guide-content",
         ["/Guide"] = ".guide-content", // the handbook is English-only (Guide.md)
         ["/Home"] = "a[href='/Tour']", // the Tour card is English, like /Tour
     };
@@ -54,6 +55,12 @@ internal sealed partial class SweepAllowList
     {
         _values = storedValues;
         _values.UnionWith(Names);
+        // Fixture text stored as JSON or rendered as a composite. Match whole values only.
+        _values.UnionWith([
+            "Screen introduction", "Screen poll", "Screen poll-draft", "Screen question", "❓ Screen question",
+            "Screen thanks", "Synthetic wording result", "Screen calendar — Dev Test Department",
+            "Screen circle: Screen meeting", "62900177 · Screen supplies",
+        ]);
         _values.UnionWith(DateTimeZoneProviders.Tzdb.Ids);
         _values.UnionWith(LanguageCodes.Select(c => c.ToDisplayLanguageName()));
         _values.UnionWith(LanguageCodes.Select(c => c.ToUpperInvariant()));

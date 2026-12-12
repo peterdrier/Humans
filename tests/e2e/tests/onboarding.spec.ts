@@ -1,27 +1,30 @@
 import { test, expect } from '@playwright/test';
-import { loginAs, expectBlocked } from '../helpers/auth';
+import { loginAs, expectBlocked, NAV_SELECTOR } from '../helpers/auth';
 
-test.describe('Onboarding (16-onboarding-pipeline + 17-coordinator-roles)', () => {
-  test('US-17.2: consent admin sees review queue with filter tabs', async ({ page }) => {
+const queue = '/Consent/ReviewQueue';
+
+test.describe('Onboarding review access', () => {
+  test('US-17.2: Consent Admin sees reviews or the empty queue', async ({ page }) => {
     await loginAs(page, 'consent-admin');
-    await page.goto('/Consent/ReviewQueue');
+    const response = await page.goto(queue);
+    expect(response?.status()).toBe(200);
+    expect(new URL(page.url()).pathname).toBe(queue);
 
-    await expect(page.locator('h1, h2').first()).toBeVisible();
-    expect(page.url()).toContain('/Consent/ReviewQueue');
+    const reviews = page.locator('form[action="/Consent/ReviewQueue/BulkClear"] a[href^="/Consent/ReviewQueue/"]');
+    const empty = page.getByText('No humans are waiting for review.', { exact: true });
+    await expect(reviews.or(empty).first()).toBeVisible();
   });
 
-  test('US-17.3: volunteer coordinator can view queue but no action buttons', async ({ page }) => {
-    await loginAs(page, 'shifts-admin');
-    await page.goto('/Consent/ReviewQueue');
-
-    await expect(page.locator('h1, h2').first()).toBeVisible();
-    // Index page doesn't show Clear/Flag buttons — those only appear on Detail page
-    await expect(page.getByRole('button', { name: /Clear/i })).not.toBeVisible();
-    await expect(page.getByRole('button', { name: /Flag/i })).not.toBeVisible();
-  });
-
-  test('boundary: volunteer cannot access /Consent/ReviewQueue', async ({ page }) => {
-    await loginAs(page, 'volunteer');
-    await expectBlocked(page, '/Consent/ReviewQueue');
-  });
+  // US-17.3 concerns Shifts Admin alone. A team coordinator is a different persona.
+  for (const actor of ['shifts-admin', 'coordinator', 'volunteer'] as const) {
+    test(`Consent review denies a signed-in ${actor}`, async ({ page }) => {
+      await loginAs(page, actor);
+      await expect(page.locator(NAV_SELECTOR).first()).toBeVisible();
+      await expectBlocked(page, queue);
+      const denied = new URL(page.url());
+      expect(denied.pathname).toBe('/Account/AccessDenied');
+      expect(denied.searchParams.get('ReturnUrl')).toBe(queue);
+      await expect(page.locator('h1.text-danger')).toBeVisible();
+    });
+  }
 });
