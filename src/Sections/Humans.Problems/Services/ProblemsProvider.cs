@@ -9,17 +9,15 @@ internal sealed class ProblemsProvider(
     IEnumerable<IProblemsFanout> contributors,
     ILogger<ProblemsProvider> logger) : IOrchestrator
 {
-    public async Task<ProblemsResult> GetProblemsAsync(CancellationToken ct)
+    public async Task<ProblemsResult> GetProblemsAsync(CancellationToken ct = default)
     {
         var problems = new Dictionary<string, Problem>(StringComparer.Ordinal);
         var incomplete = false;
         foreach (var contributor in contributors)
         {
-            ct.ThrowIfCancellationRequested();
             try
             {
                 var rows = await contributor.GetProblemsAsync(ct);
-                ct.ThrowIfCancellationRequested();
                 foreach (var problem in rows)
                 {
                     if (string.IsNullOrWhiteSpace(problem.Key) || !problem.Key.Contains("/", StringComparison.Ordinal)

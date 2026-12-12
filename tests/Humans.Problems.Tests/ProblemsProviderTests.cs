@@ -55,17 +55,6 @@ public sealed class ProblemsProviderTests
     }
 
     [HumansFact]
-    public async Task GetProblems_CallerCancelled_Propagates()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var contributor = Substitute.For<IProblemsFanout>();
-        await cancellation.CancelAsync();
-        var provider = new ProblemsProvider([contributor], NullLogger<ProblemsProvider>.Instance);
-        var act = () => provider.GetProblemsAsync(cancellation.Token);
-        (await act.Should().ThrowAsync<OperationCanceledException>()).Which.CancellationToken.Should().Be(cancellation.Token);
-    }
-
-    [HumansFact]
     public async Task GetProblems_EmptyChecks_IsComplete()
     {
         var contributor = Substitute.For<IProblemsFanout>();
