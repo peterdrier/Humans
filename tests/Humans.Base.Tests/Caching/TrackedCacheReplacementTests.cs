@@ -9,6 +9,35 @@ public class TrackedCacheReplacementTests
 {
     public enum ConcurrentMutation { Replace, Reload, Delete, OtherKey }
 
+    [HumansFact]
+    public async Task DeleteKey_ConfirmedDeletion_KeepsCacheWarm()
+    {
+        var sut = new ReplacementCache(warmOnStartup: true) { SourceValue = "old" };
+        await sut.WarmAsync(CancellationToken.None);
+
+        sut.DeleteKey(1).Should().BeTrue();
+
+        sut.IsWarmedUp.Should().BeTrue();
+        sut.ContainsKey(1).Should().BeFalse();
+        sut.KeyRemovals.Should().Be(1);
+    }
+
+    [HumansTheory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public async Task Invalidate_WarmCache_RequiresReloadOnlyAfterRemoval(int key, bool removed)
+    {
+        var sut = new ReplacementCache(warmOnStartup: true) { SourceValue = "old" };
+        await sut.WarmAsync(CancellationToken.None);
+        var generation = sut.Generation;
+
+        sut.Invalidate(key).Should().Be(removed);
+
+        sut.IsWarmedUp.Should().Be(!removed);
+        sut.Generation.Should().BeGreaterThan(generation);
+        sut.KeyRemovals.Should().Be(removed ? 1 : 0);
+    }
+
     [HumansTheory]
     [InlineData(ConcurrentMutation.Replace, true)]
     [InlineData(ConcurrentMutation.Replace, false)]
