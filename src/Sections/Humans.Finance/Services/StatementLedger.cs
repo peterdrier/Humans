@@ -16,6 +16,7 @@ internal static class StatementLedger
         var opening = new Dictionary<int, decimal>();
         var closing = new Dictionary<int, decimal>();
         var movement = new Dictionary<int, decimal>();
+        var adjustments = new List<StatementSource>();
         var flows = new List<(CashActivity Activity, StatementSource Source)>();
         var entries = lines.Where(l => l.Date.InZone(zone).Date <= to)
             .GroupBy(l => (Day: l.Date.InZone(zone).Date, l.EntryNumber))
@@ -25,7 +26,12 @@ internal static class StatementLedger
                 var net = entry.Sum(l => l.Credit - l.Debit);
                 return (g.Key.Day, g.Key.EntryNumber, Entry: entry, Net: net, Kind: Identify(entry, g.Key.Day, net));
             })
-            .OrderBy(g => g.Day).ThenBy(g => g.Kind != EntryKind.Opening).ThenBy(g => g.EntryNumber);
+            .GroupBy(g => g.Day).OrderBy(day => day.Key)
+            // Order each day before applying it so a January sale cannot obscure an exact reopening.
+            .SelectMany(day => day.OrderBy(g => g.Kind != EntryKind.Opening)
+                .ThenByDescending(g => g.Day.DayOfYear == 1 && CanReset(g.Kind, g.Net, g.Entry)
+                    && CheckBoundary(closing, g.Entry, false, null))
+                .ThenBy(g => g.EntryNumber));
         var hasOpening = false;
         var hasHistory = false;
         var boundary = false;
@@ -38,8 +44,7 @@ internal static class StatementLedger
                 issues.Add(new("Different Holded entries share this journal number. Verify the source lines.", Entry: number));
 
             var kind = identified;
-            if (kind == EntryKind.Ordinary && net == 0m && entry.Any(l => l.AccountNum is >= 10000000 and < 14000000)
-                && entry.All(l => l.AccountNum < 60000000) && closing.Values.Any(v => v != 0m))
+            if (CanReset(kind, net, entry) && closing.Values.Any(v => v != 0m))
             {
                 if (day.Month == 12 && day.Day == 31 && CheckBoundary(closing, entry, true, null))
                 {
@@ -61,12 +66,9 @@ internal static class StatementLedger
             }
             if (kind == EntryKind.Closing)
             {
-                if (CheckBoundary(closing, entry, closingEntry: true, issues))
-                {
-                    boundary = true;
-                    continue;
-                }
-                kind = EntryKind.Ordinary;
+                CheckBoundary(closing, entry, closingEntry: true, issues);
+                boundary = true;
+                continue;
             }
             if (kind == EntryKind.Opening)
             {
@@ -89,6 +91,7 @@ internal static class StatementLedger
             var active = !before && kind == EntryKind.Ordinary;
             var cash = active ? StatementCash.Classify(entry) : [];
             var investment = cash.Count == 1 && cash[0].Activity == CashActivity.Investing;
+            var operating = cash.Any(f => f.Activity == CashActivity.Operating);
             foreach (var line in entry)
             {
                 var account = line.AccountNum;
@@ -98,6 +101,9 @@ internal static class StatementLedger
                 // VAT already included in an investing payment cannot also change operating working capital.
                 if (report == StatementReport.Cash && investment && account / 100000 is 472 or 477) continue;
                 if (active) movement[account] = movement.GetValueOrDefault(account) + amount;
+                if (active && report == StatementReport.Cash && mode == StatementMode.Spain && IsResult(account)
+                    && AdjustsResult(account, operating, entry))
+                    adjustments.Add(new(account, chart.GetValueOrDefault(account)?.Name, -amount, number));
             }
             if (cash.Count > 0)
             {
@@ -113,6 +119,8 @@ internal static class StatementLedger
             }
         }
 
+        if (lastYear < to.Year)
+            issues.Add(new($"No postings through this date in {to.Year}. Balances carry forward from {lastYear.Value}. Verify the opening in Holded."));
         if (!hasOpening)
             issues.Add(new("No opening entry identified before activity. Positions show accumulated postings only. Verify initial balances in Holded."));
         if (closing.Count == 0)
@@ -135,7 +143,7 @@ internal static class StatementLedger
         List<StatementSource> Sources(Dictionary<int, decimal> amounts) =>
             amounts.Select(a => new StatementSource(a.Key, chart.GetValueOrDefault(a.Key)?.Name, a.Value)).ToList();
 
-        var rows = StatementRows.Build(mode, report, Sources(opening), Sources(closing), Sources(movement), flows, hasHistory, issues);
+        var rows = StatementRows.Build(mode, report, Sources(opening), Sources(closing), Sources(movement), flows, adjustments, hasHistory, issues);
         var products = report == StatementReport.Income && from.Year == 2026 && to.Year == 2026
             ? Products(movement, chart, issues) : [];
         return new(from, to, rows, issues, products);
@@ -189,10 +197,31 @@ internal static class StatementLedger
 
     private enum EntryKind { Ordinary, Opening, Closing, Transfer }
 
+    private static bool CanReset(EntryKind kind, decimal net, List<HoldedLedgerLineInfo> entry) =>
+        kind == EntryKind.Ordinary && net == 0m && entry.Any(l => l.AccountNum is >= 10000000 and < 14000000)
+        && entry.All(l => l.AccountNum < 60000000);
+
+    // The same exchange account can hold both realised supplier payments and noncash revaluations.
+    private static bool AdjustsResult(int account, bool operating, List<HoldedLedgerLineInfo> entry) =>
+        Result(account) switch
+        {
+            IncomeLine.Exchange => !operating && !entry.Any(l => l.AccountNum / 1000000 is >= 40 and <= 44),
+            IncomeLine.FinanceIncome or IncomeLine.FinanceCost => !operating || account / 100000 is not (669 or 769),
+            IncomeLine.Grants => entry.Any(l => l.AccountNum / 100000 == 842),
+            IncomeLine.Depreciation or IncomeLine.Disposals or IncomeLine.Releases or IncomeLine.Provisions
+                or IncomeLine.Instruments or IncomeLine.FairValue => true,
+            _ => false
+        };
+
     private static EntryKind Identify(IReadOnlyList<HoldedLedgerLineInfo> entry, LocalDate day, decimal net)
     {
-        if (net != 0m) return EntryKind.Ordinary;
         var accounts = entry.Select(l => l.AccountNum / 100000).ToArray();
+        var yearEnd = day is { Month: 12, Day: 31 };
+        // A labelled close can be incomplete in the mirror. It still cannot represent cash activity.
+        if (yearEnd && accounts.All(a => a < 600) && Marks().Overlaps(["closing", "closing entry",
+            "cierre", "cierre ejercicio", "asiento de cierre", "asiento de cierre del ejercicio"]))
+            return EntryKind.Closing;
+        if (net != 0m) return EntryKind.Ordinary;
         if (accounts.Contains(129) && accounts.Any(a => a is >= 600 and < 800)
             && accounts.All(a => a is 129 or >= 600 and < 800))
             return EntryKind.Transfer;
@@ -200,19 +229,17 @@ internal static class StatementLedger
             && accounts.All(a => a is >= 130 and <= 139 || IsDirect(a)))
             return EntryKind.Transfer;
 
-        // A date alone cannot distinguish a closing from a real payment or reversal.
-        var marks = entry.SelectMany(l => new[] { l.Type, l.Description })
+        if (yearEnd && accounts.All(a => a is >= 600 and < 800)
+            && Marks().Overlaps(["regularization", "regularización", "regularizacion", "asiento de regularización", "closing"]))
+            return EntryKind.Transfer;
+        if (day.DayOfYear == 1 && accounts.All(a => a < 600) && Marks().Overlaps(["opening", "opening entry", "opening balance",
+            "apertura", "apertura ejercicio", "asiento de apertura", "asiento de apertura del ejercicio"]))
+            return EntryKind.Opening;
+        return EntryKind.Ordinary;
+
+        HashSet<string> Marks() => entry.SelectMany(l => new[] { l.Type, l.Description })
             .OfType<string>().Select(t => t.Trim().ToLowerInvariant())
             .Select(t => t.EndsWith($" {day.Year}", StringComparison.Ordinal) ? t[..^5] : t).ToHashSet(StringComparer.Ordinal);
-        if (day.Month == 12 && day.Day == 31 && accounts.All(a => a is >= 600 and < 800)
-            && marks.Overlaps(["regularization", "regularización", "regularizacion", "asiento de regularización", "closing"]))
-            return EntryKind.Transfer;
-        if (accounts.Any(a => a >= 600)) return EntryKind.Ordinary;
-        if (day.DayOfYear == 1 && marks.Overlaps(["opening", "opening entry", "opening balance", "apertura", "asiento de apertura"]))
-            return EntryKind.Opening;
-        if (day.Month == 12 && day.Day == 31 && marks.Overlaps(["closing", "closing entry", "cierre", "asiento de cierre"]))
-            return EntryKind.Closing;
-        return EntryKind.Ordinary;
     }
 
     private static bool CheckBoundary(
@@ -227,7 +254,7 @@ internal static class StatementLedger
             {
                 matches = false;
                 issues?.Add(new(closingEntry
-                    ? "Closing entry does not clear the book. Included as an ordinary posting."
+                    ? "Closing entry does not clear the book. The figures exclude this closing. Check the pre-close balance."
                     : "Opening differs from the prior close. The new opening replaces it.",
                     account, entry[0].EntryNumber, difference));
             }

@@ -86,10 +86,11 @@ internal sealed class FinanceOverviewService(
         if (end < firstDay) return Unavailable("There are no mirrored postings through this date. Choose a later end date.");
         if (start.Year < firstYear)
             return Unavailable($"The first mirrored postings are in {firstYear}. Choose a period starting in that year or later.");
-        // An earlier opening supports a quiet month. A wholly absent year cannot establish a zero.
+        // A quiet start needs both a prior book and later evidence of this year's coverage.
         int MissingYear(LocalDate begin, LocalDate finish) =>
             Enumerable.Range(begin.Year, finish.Year - begin.Year + 1)
-                .FirstOrDefault(y => !firstByYear.TryGetValue(y, out var first) || first > finish);
+                .FirstOrDefault(y => !firstByYear.TryGetValue(y, out var first)
+                    || first > finish && !firstByYear.ContainsKey(y - 1));
         var gap = MissingYear(start, end);
         if (gap != 0) return Unavailable($"No mirrored postings in {gap} through the end date. Check ledger coverage in Holded.");
         var current = StatementLedger.Build(lines, chart, OrgZone, start, end, mode, report);

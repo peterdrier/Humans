@@ -165,8 +165,8 @@ internal static class StatementCash
             181 or >= 400 and <= 419 or >= 430 and <= 449 or 460 or 464 or 465 or 466 or 467
                 or 471 or 472 or 476 or 477 or 480 or 485 or >= 600 and <= 609 or >= 620 and <= 629
                 or 631 or 634 or 636 or 639 or >= 640 and <= 649 or 650 or 653 or 654 or 656 or 658
-                or 659 or 678 or >= 700 and <= 709 or >= 720 and <= 723 or 728 or 740 or >= 751 and <= 759
-                or 778 => CashActivity.Operating,
+                or 659 or 669 or 678 or >= 700 and <= 709 or >= 720 and <= 723 or 728 or 740 or 747 or 748
+                or >= 751 and <= 759 or 769 or 778 => CashActivity.Operating,
             470 or 475 when subaccount is 4700 or 4707 or 4750 or 4751 or 4757
                 => CashActivity.Operating,
             _ => CashActivity.Unclassified

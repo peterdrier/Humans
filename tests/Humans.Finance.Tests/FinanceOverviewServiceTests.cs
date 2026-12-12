@@ -482,6 +482,25 @@ public class FinanceOverviewServiceTests
     }
 
     [HumansFact]
+    public async Task GetStatementsAsync_QuietJanuaryFirst_CarriesPreviousBookWithWarning()
+    {
+        var opening = Instant.FromUtc(2026, 1, 1, 0, 0);
+        var next = Instant.FromUtc(2027, 1, 2, 0, 0);
+        var service = Statements(Instant.FromUtc(2027, 6, 30, 3, 0),
+            new(1, 1, 57200001, opening, "opening", null, 50m, 0m),
+            new(1, 2, 10100000, opening, "opening", null, 0m, 50m),
+            new(2, 1, 57200001, next, "sale", null, 25m, 0m),
+            new(2, 2, 70500000, next, "sale", null, 0m, 25m));
+
+        var model = await service.GetStatementsAsync(null, new LocalDate(2027, 1, 1), StatementMode.Standard, StatementReport.Cash);
+
+        model.Unavailable.Should().BeNull();
+        model.Current!.Rows.Single(r => string.Equals(r.Label, "Closing cash", StringComparison.Ordinal)).Amount.Should().Be(50m);
+        model.Current.Issues.Should().Contain(i => i.Message.Contains("carry forward", StringComparison.Ordinal));
+        model.Prior.Should().NotBeNull();
+    }
+
+    [HumansFact]
     public async Task GetStatementsAsync_MissingYear_DoesNotCarryComparisonAcrossGap()
     {
         var first = Instant.FromUtc(2025, 1, 1, 0, 0);

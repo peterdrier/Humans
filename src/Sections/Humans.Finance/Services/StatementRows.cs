@@ -9,7 +9,8 @@ internal static class StatementRows
 {
     internal static IReadOnlyList<StatementRow> Build(
         StatementMode mode, StatementReport report, List<StatementSource> opening, List<StatementSource> closing,
-        List<StatementSource> movement, List<(CashActivity Activity, StatementSource Source)> flows, bool hasHistory,
+        List<StatementSource> movement, List<(CashActivity Activity, StatementSource Source)> flows,
+        List<StatementSource> adjustments, bool hasHistory,
         List<StatementIssue> issues)
     {
         var rows = new List<StatementRow>();
@@ -23,7 +24,7 @@ internal static class StatementRows
         if (report == StatementReport.Cash)
         {
             if (es) Notes(rows, opening, closing, movement, hasHistory);
-            Cash(rows, opening, closing, movement, flows, es, hasHistory, issues);
+            Cash(rows, opening, closing, movement, flows, adjustments, es, hasHistory, issues);
         }
         return rows;
     }
@@ -207,7 +208,8 @@ internal static class StatementRows
     }
 
     private static void Cash(List<StatementRow> rows, List<StatementSource> opening, List<StatementSource> closing,
-        List<StatementSource> movement, List<(CashActivity Activity, StatementSource Source)> flows, bool es, bool hasHistory,
+        List<StatementSource> movement, List<(CashActivity Activity, StatementSource Source)> flows,
+        List<StatementSource> adjustments, bool es, bool hasHistory,
         List<StatementIssue> issues)
     {
         var start = opening.Where(s => StatementCash.IsCash(s.Account)).Select(Reverse).ToList();
@@ -222,9 +224,6 @@ internal static class StatementRows
         if (es)
         {
             var profit = movement.Where(s => IsResult(s.Account) && Result(s.Account) != IncomeLine.Tax).ToList();
-            var adjustments = profit.Where(s => Result(s.Account) is IncomeLine.Depreciation or IncomeLine.Disposals
-                or IncomeLine.Releases or IncomeLine.Provisions or IncomeLine.FinanceIncome or IncomeLine.FinanceCost
-                or IncomeLine.Exchange or IncomeLine.Instruments or IncomeLine.FairValue).Select(Reverse).ToList();
             // Income tax is shown on its own cash line. Including the tax creditor here would count it twice.
             var working = movement.Where(s => s.Account / 100000 != 473 && s.Account / 10000 is not (4709 or 4752))
                 .Where(s => Line(s) is BalanceLine.Stock or BalanceLine.Users or BalanceLine.Debtors
