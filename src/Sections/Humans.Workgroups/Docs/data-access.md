@@ -5,7 +5,6 @@
   src/Sections/Humans.Auth/Contracts/ISystemRoleService.cs
   src/Sections/Humans.Settings/Contracts/ISettingsService.cs
   src/Sections/Humans.Google/Contracts/IGoogleSyncService.cs
-  src/Sections/Humans.Surveys/Contracts/ISurveyAnalysisRead.cs
   src/Sections/Humans.Finance.Contracts/IFinanceWrite.cs
   src/Sections/Humans.Holded/Contracts/IHoldedService.cs
 -->
@@ -52,7 +51,7 @@ Repository: `IWorkgroupRepository`.
 Cross-section calls: `IUserService`, `ISystemRoleService`,
 `ISettingsService` (legacy root read only), `IGoogleSyncService`, `IGoogleSyncWrite`, `IFinanceWrite`,
 `IHoldedService`, `INotificationService`, `IEmailService`, the section's own
-`WorkgroupsEmails` builder, `IAuditLogService`, `ISurveyAnalysisRead`, `IClock` (NodaTime).
+`WorkgroupsEmails` builder, `IAuditLogService`, `IClock` (NodaTime).
 The inner service has no `IMemoryCache`. `ITeamService` is used by
 `WorkgroupsController` and `WorkgroupDriveAccessSource` (Board membership), not the service.
 

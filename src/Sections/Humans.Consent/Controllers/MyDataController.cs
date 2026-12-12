@@ -30,7 +30,7 @@ internal sealed class MyDataController(
         var viewModel = new MyDataViewModel
         {
             IsDeletionPending = user.IsDeletionPending,
-            DeletionScheduledFor = user.EffectiveDeletionDate?.ToDateTimeUtc(),
+            DeletionScheduledFor = user.EffectiveDeletionDate,
             SignedDocuments = history
         };
 

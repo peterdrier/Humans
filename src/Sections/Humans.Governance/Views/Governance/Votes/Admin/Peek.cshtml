@@ -69,37 +69,17 @@
             {
                 @* Authored order, matching the results page and the authored-order tie-break. *@
                 var optionKeys = Model.Options.OrderBy(o => o.Order).Select(o => o.Key).ToList();
-                <div class="table-responsive">
-                    <table class="table table-sm">
-                        <thead>
-                            <tr>
-                                <th>Round</th>
-                                @foreach (var key in optionKeys)
-                                {
-                                    <th>@Model.LabelFor(key)</th>
-                                }
-                                <th>Exhausted</th>
-                                <th>Eliminated</th>
-                                <th>Winner</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var round in rounds)
-                            {
-                                <tr>
-                                    <td>@round.Number</td>
-                                    @foreach (var key in optionKeys)
-                                    {
-                                        <td>@(round.Counts.TryGetValue(key, out var c) ? c.ToString() : "—")</td>
-                                    }
-                                    <td>@round.Exhausted</td>
-                                    <td>@(round.EliminatedKey is { } e ? Model.LabelFor(e) : "—")</td>
-                                    <td>@(round.WinnerKey is { } w ? Model.LabelFor(w) : "—")</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                var roundsTable = TableModel.For(rounds)
+                    .Column("Round", r => r.Number, o => o.NoSort());
+                foreach (var key in optionKeys)
+                {
+                    roundsTable.Column(Model.LabelFor(key), r => r.Counts.TryGetValue(key, out var c) ? c.ToString() : "—", o => o.NoSort());
+                }
+                roundsTable
+                    .Column("Exhausted", r => r.Exhausted, o => o.NoSort())
+                    .Column("Eliminated", r => r.EliminatedKey is { } e ? Model.LabelFor(e) : "—", o => o.NoSort())
+                    .Column("Winner", r => r.WinnerKey is { } w ? Model.LabelFor(w) : "—", o => o.NoSort());
+                <partial name="_Table" model="roundsTable.Build()" />
             }
 
             @if (audience.WinnerKey is { } winner)
@@ -120,4 +100,4 @@
     </div>
 }
 
-<a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to Assembly Votes</a>
+<a asp-controller="GovernanceAssemblyAdmin" asp-action="Edit" asp-route-assemblyId="@Model.AssemblyId" class="btn btn-outline-secondary btn-sm">Back to the assembly</a>

@@ -10,129 +10,150 @@ against the previous run's copy. Not a history: what the section *should* be tod
 
 ## 1. What the section does
 
-It is the one place the organisation talks to Stripe. Someone buying from the Store gets a
-Stripe-hosted payment page; when they pay, Stripe calls back and this section proves the
-callback really came from Stripe and says which checkout event it is. Finance wants to know
-what a ticket purchase cost after Stripe's cut, so the section looks a payment up and reports
-every fee bucket. It decides nothing about what a payment *means* — it translates, and hands
-the translation to whoever asked.
+It is the one place the organisation talks to Stripe, and it has two halves.
 
-Two side jobs run at boot: one checks each configured key still works, so a wrong or
-under-permissioned key shows up in the log at startup; the other, in throwaway preview
-environments only, tells Stripe where to deliver this preview's callbacks and removes the
-delivery addresses of previews that are gone.
+The live half translates. Someone buying from the Store gets a Stripe-hosted payment page;
+when they pay, Stripe calls back and this section proves the callback came from Stripe and
+says which checkout event it is. The Store also asks for the sessions, refunds and charges
+Stripe holds so it can reconcile and book them. Tickets asks what a payment cost after Stripe's
+cut. The ticketing platforms that charge into the Tickets account ask for that account's
+movements and payouts over a period, a payment's fee, and whether their key can read what
+they need. The section decides nothing about what a payment *means*.
+
+The mirror half remembers. Every night, and when a finance admin presses Sync now, it copies
+each configured Stripe account's ledger, payouts and balance into its own tables, replacing
+that account's copy whole. Finance admins and the Board read it on `/Stripe`: does each
+account's balance add up, who paid what, which rows a payout paid out, how much Stripe is
+holding back. Finance reads each account's balance from it for cash on hand.
+
+At boot a smoke probe checks the Tickets and Store keys still work; in throwaway preview
+environments only, a registrar points Stripe's Store callbacks at this host and removes the
+callbacks of previews that are gone.
 
 ## 2. The shapes
 
 | Shape | Members | What the caller is asking |
 |---|---|---|
-| **Can I?** | `IsConfigured`, `IsStoreCheckoutConfigured`, `IsStoreWebhookConfigured` | "Is this capability wired up?" — asked before the matching call, so the caller can hide a button or skip a pass. |
-| **Take a payment** | `CreateCheckoutSessionAsync` | "Give me a URL that charges this order this amount." The only shape that writes to Stripe. |
-| **What did Stripe say?** | `ParseStoreCheckoutEvent` | "Is this callback genuine, and which checkout event is it?" Verification and categorisation, no decision. |
-| **What does Stripe hold?** | `GetPaymentDetailsAsync`, `ListStoreCheckoutSessionsAsync` | "Read the account back to me." Fee breakdown for one payment; every session for reconciliation. |
-| **Boot-time self-check** | `StripeStartupSmokeService` | Not a caller shape — a job. One low-risk read per configured key. |
-| **Ephemeral-env plumbing** | `StoreWebhookRegistrationService` | Not a caller shape — a job. Point Stripe at this host; unpoint it from dead hosts. |
+| **Can I?** | `IsConfigured`, `IsStoreCheckoutConfigured`, `IsStoreWebhookConfigured` | "Is this capability wired up?" |
+| **Take a payment** | `CreateCheckoutSessionAsync` | "Give me a URL that charges this order this amount." The only call that writes to Stripe. |
+| **What did Stripe say?** | `ParseStoreCheckoutEvent` | "Is this callback genuine, and which checkout event is it?" |
+| **What does the Store account hold?** | `ListStoreCheckoutSessionsAsync`, `ListStoreRefundsAsync`, `GetStoreChargeAsync`, `StorePaymentDashboardUrl` | Sessions for reconciliation; refunds and the settled charge to book; where a person issues a refund. |
+| **What did a ticket payment cost?** | `GetPaymentDetailsAsync` | Fee buckets of one Tickets-account payment. |
+| **Read a named account live** | `GetAccountLedgerAsync`, `GetAccountPaymentFeeAsync`, `FindAccountPaymentFeeAsync`, `CheckAccountAsync` | A ticketing platform's period ledger, one fee, a key check. |
+| **What did the last sweep see?** | `IStripeMirrorService.GetEurBalancesAsync` and the `/Stripe` pages | Mirror reads; never call Stripe. |
+| **Refresh the mirror** | `StripeMirrorSyncJob`, Sync now | One sweep at a time. |
+| **Boot-time plumbing** | `StripeStartupSmokeService`, `StoreWebhookRegistrationService` | Jobs, not caller shapes. |
 
-The read shapes share one rule (§4): `null` says the section has nothing to hand back, never
-that the call failed. One read that returned `null` where its siblings throw would tell a
-caller a transport failure was a missing key.
+The live reads share one rule (§4): `null` says the section has nothing to hand back for a case
+it checked, never that the call failed. The fee reads on a named account are the deliberate
+exception: they never throw but on cancellation, so a fee never holds up a paid order.
 
 ## 3. Structure
 
 ```
-Contracts/IStripeService.cs   the seam: the interface, its capability flags, its methods, its DTOs
-Services/StripeService.cs     the seam's only implementation + StripeSettings
-Services/StripeStartupSmokeService.cs    boot job: probe each key through one probe pipeline
-Services/StoreWebhookRegistrationService.cs  boot job: ephemeral-env webhook lifecycle
-Section.cs                    env-var binding + the section's DI registrations
-Section.cs       declares the same STRIPE_* and Stripe:* keys to the settings inventory
-Docs/                         Stripe.md (invariants), data-access.md, health.md (this)
+Contracts/IStripeService.cs        the live seam and its DTOs
+Contracts/IStripeMirrorService.cs  the mirror's public reads
+Services/StripeService.cs          the live seam's implementation + StripeSettings
+Services/StripeMirrorClient.cs     the sweep's Stripe reads + mirror account config
+Services/StripeMirrorService.cs    sweep, page reads, GDPR contributor; internal IStripeMirrorAdminService
+Services/StripeStartupSmokeService.cs, StoreWebhookRegistrationService.cs   boot jobs
+Data/                              StripeDbContext, the one repository, migrations
+Domain/                            mirror rows; StripeLedger (pure reserve maths)
+Controllers/, Views/, Models/      /Stripe, English-only finance-admin pages
+Jobs/StripeMirrorSyncJob.cs        the nightly sweep
+Section.cs                         env-var binding, DI, admin nav, job, settings inventory
 ```
 
-- `StripeSettings` stays in `StripeService.cs`: internal and one screen long, so a move buys
-  a reader nothing.
-- The registrar's endpoint cleanup is a single listing, deciding per endpoint whether it is
-  this host's own URL or a closed PR's. Closed-PR deletions run first and the own-URL deletion
-  last, so a failure part-way leaves the account as boot found it.
+- The live seam and the mirror share only `StripeMirrorAccount` config: a named account's
+  live reads and its sweep use the same key and `Stripe-Context`.
+- `StripeSettings` stays in `StripeService.cs`: internal and one screen long.
 
 ## 4. Invariants
 
-- No Stripe.NET SDK type appears on `Contracts/`, at any generic depth —
-  `tests/Humans.Stripe.Tests/Architecture/StripeConnectorArchitectureTests.cs:15`.
-- The section references no other section: `src/Sections/Humans.Stripe/Humans.Stripe.csproj:14`
-  is its only `ProjectReference`, to `Humans.Base`.
-- **Reads return `null` only for the cases the section checks:** key unset
-  (`src/Sections/Humans.Stripe/Services/StripeService.cs:135`,
-  `src/Sections/Humans.Stripe/Services/StripeService.cs:277`), scope missing
-  (`src/Sections/Humans.Stripe/Services/StripeService.cs:152`,
-  `src/Sections/Humans.Stripe/Services/StripeService.cs:294`), signing secret unset or
-  signature invalid (`src/Sections/Humans.Stripe/Services/StripeService.cs:233`,
-  `src/Sections/Humans.Stripe/Services/StripeService.cs:248`), a webhook session without EUR
-  (`src/Sections/Humans.Stripe/Services/StripeService.cs:267`), and — `GetPaymentDetailsAsync`
-  alone — a PaymentIntent with no charge or no balance transaction yet
-  (`src/Sections/Humans.Stripe/Services/StripeService.cs:161`,
-  `src/Sections/Humans.Stripe/Services/StripeService.cs:170`). Every other `StripeException`
-  propagates: those catches are filtered on `permission_error`, and the propagation is pinned
-  by `StripeServiceContractTests.Calls_OtherStripeFailure_Throw`.
-- **The write throws.** `CreateCheckoutSessionAsync` rejects a non-positive amount and an
-  unset Store key before any network call
-  (`src/Sections/Humans.Stripe/Services/StripeService.cs:72`,
-  `src/Sections/Humans.Stripe/Services/StripeService.cs:74`) and rethrows a permission error
-  (`src/Sections/Humans.Stripe/Services/StripeService.cs:127`).
-- **Amounts are EUR or nothing.** A balance transaction or fee entry without EUR throws
-  (`src/Sections/Humans.Stripe/Services/StripeService.cs:175`,
-  `src/Sections/Humans.Stripe/Services/StripeService.cs:192`); a session without EUR is not
-  projected (`src/Sections/Humans.Stripe/Services/StripeService.cs:308`) and rejects the whole
-  reconciliation list (`src/Sections/Humans.Stripe/Services/StripeService.cs:290`).
-- Fee buckets that do not sum to the balance transaction's total log a Warning
-  (`src/Sections/Humans.Stripe/Services/StripeService.cs:216`).
-- EUR → minor units rounds half away from zero; minor units → EUR is exact
-  (`src/Sections/Humans.Stripe/Services/StripeService.cs:57`,
-  `src/Sections/Humans.Stripe/Services/StripeService.cs:60`).
-- Neither boot job can block startup: both start their work on `Task.Run` and return
-  (`src/Sections/Humans.Stripe/Services/StripeStartupSmokeService.cs:24`,
-  `src/Sections/Humans.Stripe/Services/StoreWebhookRegistrationService.cs:40`), and each ends
-  its catch ladder on `Exception`
-  (`src/Sections/Humans.Stripe/Services/StripeStartupSmokeService.cs:83`,
-  `src/Sections/Humans.Stripe/Services/StoreWebhookRegistrationService.cs:125`).
-- The registrar cannot act without `STRIPE_STORE_WEBHOOK_REGISTRAR_KEY`
-  (`src/Sections/Humans.Stripe/Services/StoreWebhookRegistrationService.cs:49`), and cannot
-  touch an endpoint whose host is not `*.n.burn.camp` with path `/Store/StripeWebhook`
-  (`src/Sections/Humans.Stripe/Services/StoreWebhookRegistrationService.cs:148`).
+- No Stripe.NET SDK type appears on `IStripeService`, at any generic depth —
+  `StripeConnectorArchitectureTests.IStripeService_PublicSurface_HasNoSdkTypes`.
+- **Live reads return `null` only for the cases the section checks** (key or account unset,
+  `permission_error`, no charge or balance transaction yet); every other `StripeException`
+  propagates — `StripeServiceContractTests.Calls_OtherStripeFailure_Throw`,
+  `StripeServiceContractTests.Reads_KeyLacksScope_ReturnNull`.
+- **The checkout write throws** on a non-positive amount or unset Store key before any call,
+  and rethrows a permission error —
+  `StripeServiceContractTests.CreateCheckoutSession_NonPositiveAmount_IsRejected`,
+  `StripeServiceContractTests.CreateCheckoutSession_StoreKeyUnset_IsRejected`,
+  `StripeServiceContractTests.CreateCheckoutSession_PermissionError_Rethrows`.
+- A superseded session that already completed gets no replacement —
+  `StripeServiceContractTests.CreateCheckoutSession_SupersededCompleted_OpensNoReplacement`.
+- `ParseStoreCheckoutEvent` never throws: an unset secret, a bad signature, a malformed payload
+  or a non-EUR session is `null` —
+  `StripeServiceContractTests.ParseStoreCheckoutEvent_SecretUnset_ReturnsNull`,
+  `StripeServiceContractTests.ParseStoreCheckoutEvent_InvalidSignature_ReturnsNull`,
+  `StripeServiceContractTests.ParseStoreCheckoutEvent_MalformedPayload_ReturnsNull`,
+  `StripeServiceContractTests.ParseStoreCheckoutEvent_NonEuroCurrency_IsRejected`.
+- **Amounts are EUR or nothing** on the live reads: a non-EUR balance transaction, fee entry,
+  refund or charge throws; a non-EUR session rejects the whole list —
+  `StripeServiceContractTests.ListStoreCheckoutSessions_NonEuroSession_RejectsList`,
+  `StripeServiceContractTests.PaymentDetails_NonEuroFee_IsRejected`,
+  `StripeServiceContractTests.StoreRefunds_NonEuroRefund_IsRejected`.
+- A missing balance transaction is never an explicit zero —
+  `StripeServiceContractTests.PaymentDetails_FeesPending_RecordsNoZero`.
+- Fee reads on a named account never throw but on cancellation —
+  `StripeAccountReadTests.ReadFee_StripeFails_LeavesFeeUnknown`.
+- **A sweep fetches everything before it writes**, then replaces only that account's rows in
+  one save; a failed fetch leaves that account's mirror and the others still sweep —
+  `StripeMirrorSyncTests.Sweep_AccountFails_ContinuesOtherAccounts`,
+  `StripeMirrorSyncTests.Sweep_OneAccount_LeavesOthers`.
+- **A fetch never publishes a prefix or an SDK default**: a missing `has_more`, a repeated id,
+  an incomplete record or wallet bucket, or the page cap throws —
+  `StripeMirrorClientTests.Fetch_RepeatedItemIds_IsNotPublished`,
+  `StripeMirrorClientTests.Fetch_IncompleteRecords_AreNotDefaulted`,
+  `StripeMirrorClientTests.Fetch_IncompleteWalletBalance_IsNotPublished`,
+  `StripeMirrorClientTests.Fetch_EndlessPager_Throws`.
+- One sweep at a time across the job and Sync now — `StripeMirrorService.SyncAsync`.
+- The mirror client makes list and retrieve calls only — `StripeMirrorClient.FetchAsync`.
+- A member's export holds only rows whose buyer email is one of their verified addresses —
+  `StripeMirrorSyncTests.Export_UnverifiedEmail_IsExcluded`.
+- Board reads `/Stripe`; only Finance admins and Admins sync — `StripeController.SyncNow`.
+- Neither boot job can block startup: each starts on `Task.Run` and ends its catch ladder on
+  `Exception` — `StripeStartupSmokeService.StartAsync`, `StoreWebhookRegistrationService.StartAsync`.
+- The registrar cannot act without `STRIPE_STORE_WEBHOOK_REGISTRAR_KEY`, and touches only
+  `*.n.burn.camp` endpoints on `/Store/StripeWebhook` —
+  `StripeBootJobTests.Registrar_NoOwnKey_StaysSilent`, `StripeBootJobTests.Registrar_UnownedHost_IsRefused`.
 
 ## 5. Seams
 
-- **Per-account key rotation.** The settings shape assumes one key per account for the life of
-  the process; the registrar already mutates one of them at boot. Nothing asks for rotation yet.
+- **Booking the mirror into Holded.** Named as a later step in `features/stripe-mirror.md`,
+  after Peter has reviewed the mirror. Not built.
 
 ## 6. Deliberately not done
 
-- **No `I<Section>Write`.** This section writes no table — its "write" is an HTTP call.
-- **No retry, backoff or circuit breaker.** One server, low volume: a failing read throws and
-  the next sync pass or page load asks again.
-- **No caching decorator.** Every call exists to see Stripe's *current* state; a cached
-  reconciliation list would be worse than none.
+- **No `I<Section>Write`.** The live write is an HTTP call; the mirror tables are written only
+  by the sweep.
+- **No retry, backoff or circuit breaker** on the live seam. The mirror alone retries one 429.
+- **No caching decorator.** The live seam exists to see Stripe's current state; the mirror is
+  already a copy.
 - **No refunds, payouts or chargebacks.** Dashboard-manual by standing decision
-  (`memory/architecture/stripe-money-out.md`); Store refunds are only read back.
-- **No `.Contracts` leaf project.** There is no cycle for it to break.
-- **No scope introspection.** Stripe exposes no endpoint that reports a restricted key's
-  scopes; the smoke probe can only confirm the scopes used are present.
+  (`memory/architecture/stripe-money-out.md`).
+- **No bulk export of the mirror.** Buyer names and emails show on screen for a search only.
+- **No localization.** `/Stripe` is an English-only finance-admin screen.
+- **No demo story.** The mirror's data only arrives from Stripe.
 
 ## Load-bearing weirdness
 
 - **`using Stripe;` stays at compilation-unit level, and no SDK type is qualified inline.**
-  Inside `Humans.Stripe.*` the bare name `Stripe` binds to the section. Simple names or
-  `global::Stripe.X`, never `Stripe.X`.
+  Inside `Humans.Stripe.*` the bare name `Stripe` binds to the section.
 - **The registrar mutates `IOptions<StripeSettings>.Value` in place** to publish the signing
   secret Stripe just minted. It works because the scoped service holds the same cached
-  instance; it is the only writable settings field, and the reason `StripeService` may cache
-  `settings.Value` in a field.
+  instance, which is why `StripeService` may cache `settings.Value` in a field.
 - **The registrar logs its success path at Warning.** It is the only on-host confirmation
   that the secret was stamped, and deployed environments filter Information.
-- **`Humans.Stripe.Tests` is the one test project allowed to reference `Stripe.net`** — the
-  signature tests hand-sign a payload and feed it to the real `EventUtility`.
+- **The fetch reads the raw JSON beside the SDK objects.** The SDK turns a missing field into
+  `false` or zero, and a sweep deletes what a fetch leaves out, so completeness is checked on
+  the response body.
+- **The sweep's success outcome is saved with `CancellationToken.None`.** Once an account's
+  rows committed, shutdown must not leave its sync row saying Running.
+- **`Humans.Stripe.Tests` is the one test project allowed to reference `Stripe.net`.**
 - **The hosted services start unordered.** The smoke probe may log "webhook secret not set"
-  moments before the registrar stamps one. Cosmetic, and cheaper than coordinating them.
+  moments before the registrar stamps one.
 
 ## History
 
@@ -140,3 +161,4 @@ Docs/                         Stripe.md (invariants), data-access.md, health.md 
 |---|---|---|---|
 | 1 | 2026-09-04 | First doctor pass — one real bug (the only read that threw where its siblings return `null`, unreachable today because its one caller guards), the registrar's duplicate endpoint listing collapsed, and the prose trimmed of a shipped-work TODO, a type that does not exist and the G5 migration's provenance | peterdrier/Humans#1588 |
 | 2 | 2026-10-26 | The null-versus-propagate rule pinned on every network call, the two smoke probes folded into one pipeline, the registrar on the SDK's event names, and Stripe.md's false rounding claim corrected | peterdrier/Humans#2160 |
+| 3 | 2026-12-08 | The target rewritten to cover the mirror and the account reads, three dead defences dropped, the Store reads on the shared account reader, and Stripe.md's inbound and outbound lists matched to the code | peterdrier/Humans#2975 |

@@ -8,8 +8,11 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Humans.Backdoor.OAuth;
 
-/// <summary>OpenIddict's application store over <see cref="BackdoorOAuthClients"/>: read only, since clients live in code.</summary>
-internal sealed class BackdoorOAuthClientStore : IOpenIddictApplicationStore<BackdoorOAuthClient>
+/// <summary>
+/// OpenIddict's application store over <see cref="BackdoorOAuthClients"/> and clients' metadata documents: read only,
+/// since nobody registers a client at run time.
+/// </summary>
+internal sealed class BackdoorOAuthClientStore(BackdoorClientMetadataReader metadata) : IOpenIddictApplicationStore<BackdoorOAuthClient>
 {
     private const string ReadOnly = "Clients are registered in code.";
 
@@ -26,10 +29,10 @@ internal sealed class BackdoorOAuthClientStore : IOpenIddictApplicationStore<Bac
         throw new NotSupportedException(ReadOnly);
 
     public ValueTask<BackdoorOAuthClient?> FindByIdAsync(string identifier, CancellationToken cancellationToken) =>
-        new(BackdoorOAuthClients.Find(identifier));
+        new(metadata.FindAsync(identifier, cancellationToken));
 
     public ValueTask<BackdoorOAuthClient?> FindByClientIdAsync(string identifier, CancellationToken cancellationToken) =>
-        new(BackdoorOAuthClients.Find(identifier));
+        new(metadata.FindAsync(identifier, cancellationToken));
 
     public async IAsyncEnumerable<BackdoorOAuthClient> FindByPostLogoutRedirectUriAsync(
         string uri, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -42,7 +45,7 @@ internal sealed class BackdoorOAuthClientStore : IOpenIddictApplicationStore<Bac
         string uri, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await Task.CompletedTask;
-        foreach (var client in BackdoorOAuthClients.All.Where(c => string.Equals(c.RedirectUri, uri, StringComparison.Ordinal)))
+        foreach (var client in BackdoorOAuthClients.All.Where(c => c.RedirectUris.Contains(uri, StringComparer.Ordinal)))
             yield return client;
     }
 
@@ -94,7 +97,7 @@ internal sealed class BackdoorOAuthClientStore : IOpenIddictApplicationStore<Bac
 
     public ValueTask<ImmutableArray<string>> GetRedirectUrisAsync(
         BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new([application.RedirectUri]);
+        new([.. application.RedirectUris]);
 
     public ValueTask<ImmutableArray<string>> GetRequirementsAsync(
         BackdoorOAuthClient application, CancellationToken cancellationToken) =>

@@ -1,11 +1,12 @@
 @model Humans.Camps.Models.CampEditViewModel
 @{
+    var detailsAction = Model.EventSettingsId.HasValue ? "SeasonDetails" : "Details";
     ViewData["Title"] = $"{Localizer["Camps_Edit_MembersRolesHeading"]} — {Model.Name}";
 }
 
 @section Crumbs {
     <a asp-action="Index">@SharedLocalizer["Camp_Plural"]</a>
-    <a asp-action="Details" asp-route-slug="@Model.Slug">@Model.Name</a>
+    <a asp-action="@detailsAction" asp-route-slug="@Model.Slug" asp-route-eventSettingsId="@Model.EventSettingsId">@Model.Name</a>
     <a asp-action="Edit" asp-route-slug="@Model.Slug" asp-route-eventSettingsId="@Model.EventSettingsId">@SharedLocalizer["Common_Edit"]</a>
     <span>@Localizer["Camps_Members_Members"]</span>
 }

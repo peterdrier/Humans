@@ -19,7 +19,7 @@ Membership management system for Nobodies Collective, a Spanish nonprofit organi
 - .NET 10 SDK
 - PostgreSQL with EF Core
 - ASP.NET Core Identity with Google OAuth and email magic links
-- Hangfire for background jobs
+- Cron (the app's own section) for background jobs
 - NodaTime for date/time handling
 - Stateless for state machine
 - OpenTelemetry + Serilog for observability
@@ -113,6 +113,7 @@ Defaults live in `src/Humans.Web/appsettings.json`; override them with user secr
 | `TICKET_VENDOR_API_KEY` | Ticket vendor API key (`TicketVendor__*` sets provider and event) |
 | `STRIPE_TICKETS_KEY`, `STRIPE_STORE_KEY`, `STRIPE_STORE_WEBHOOK_SECRET` | Stripe keys for tickets and the store |
 | `HOLDED_API_KEY_V2` | Holded accounting API |
+| `Didit__ApiKey` / `Didit__WorkflowId` | Didit ID check for the young-adult price (ID document and selfie workflow). Without both, non-production hosts use a fake |
 | `MAILERLITE_API_KEY` or `MailerLite__ApiKey` | MailerLite audiences |
 | `ORS_API_KEY` | OpenRouteService geocoding and routes for Rideshare |
 | `Sepa__*`, `SEPA_CREDITOR_IBAN` | Creditor details for SEPA payout files |
@@ -141,7 +142,7 @@ Defaults live in `src/Humans.Web/appsettings.json`; override them with user secr
 | `/health/live` | Liveness probe |
 | `/health/ready` | Readiness probe |
 | `/metrics` | Prometheus metrics |
-| `/hangfire` | Hangfire dashboard (Admin; read-only for Board) |
+| `/Cron` | Scheduled jobs and their runs (Admin; read-only for Board) |
 | `/api/version` | Build metadata and commit info |
 | `/api/camps/{year}` | Public camp (barrio) listing for a year |
 

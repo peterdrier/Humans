@@ -2,6 +2,7 @@ using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Permissions.Contracts;
+using Humans.Users.Contracts;
 
 namespace Humans.Permissions.Services;
 
@@ -12,67 +13,66 @@ namespace Humans.Permissions.Services;
 /// permission's admin roles hold it on every owner.
 /// </summary>
 internal sealed class PermissionService(
-    IEnumerable<ISectionPermissions> sections,
-    IEnumerable<IOwnerKind> ownerKinds,
-    IEnumerable<IPermissionSource> sources,
-    ISystemRoleService roleAssignments) : IPermissionService
+    PermissionHolders holders,
+    ISystemRoleService roleAssignments,
+    ICurrentUserContext caller,
+    IUserService users) : IPermissionService, IPermissionLookup
 {
-    private readonly Lazy<Dictionary<string, Permission>> _byKey = new(() => BuildCatalog(sections));
-
-    public IReadOnlyList<Permission> Permissions =>
-        [.. _byKey.Value.Values.OrderBy(p => p.Key, StringComparer.Ordinal)];
-
-    public async Task<bool> HasAsync(Guid userId, string key, Owner owner, CancellationToken ct = default)
+    public async Task<bool> HasAsync(string key, Owner owner, CancellationToken ct = default)
     {
-        var permission = Find(key);
-        if (!permission.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal))
+        if (caller.SystemName is not null)
+            return holders.Find(key).OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal);
+
+        return await PersonAsync(ct) is { } userId && await HoldsAsync(userId, key, owner, ct);
+    }
+
+    public async Task<IReadOnlyList<Owner>> GetOwnersAsync(string key, CancellationToken ct = default)
+    {
+        if (caller.SystemName is not null)
+            return await GetEveryOwnerAsync(holders.Find(key), ct);
+
+        return await PersonAsync(ct) is { } userId ? await GetOwnersOfAsync(userId, key, ct) : [];
+    }
+
+    /// <summary>
+    /// The caller's surviving account: a cookie can still carry a merged-away id, and holdings and system roles live
+    /// on the survivor. A missing account holds nothing.
+    /// </summary>
+    private async Task<Guid?> PersonAsync(CancellationToken ct) =>
+        caller.UserId is { } cookieId ? (await users.GetUserInfoAsync(cookieId, ct))?.Id : null;
+
+    public async Task RequireAsync(string key, Owner owner, CancellationToken ct = default)
+    {
+        if (!await HasAsync(key, owner, ct))
+            throw new AccessDeniedException($"The caller does not hold '{key}' on {owner.Kind} {owner.Id}.");
+    }
+
+    public async Task<bool> HoldsAsync(Guid userId, string key, Owner owner, CancellationToken ct = default)
+    {
+        var permission = holders.Find(key);
+        if (!permission.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal)
+            || !(await holders.GetOwnersAsync(ct)).TryGetValue(owner, out var entry))
             return false;
 
-        var tree = await GetTreeAsync(owner.Kind, ct);
-        if (!tree.TryGetValue(owner.Id, out var target))
-            return false;
+        return await HoldsAdminRoleAsync(userId, permission, ct) || entry.Holds(userId, key);
+    }
 
+    public async Task<IReadOnlyList<Owner>> GetOwnersOfAsync(Guid userId, string key, CancellationToken ct = default)
+    {
+        var permission = holders.Find(key);
         if (await HoldsAdminRoleAsync(userId, permission, ct))
-            return true;
+            return await GetEveryOwnerAsync(permission, ct);
 
-        if (!target.IsActive)
-            return false;
-
-        var granting = await GetGrantingOwnerIdsAsync(userId, permission, owner.Kind, tree, ct);
-        return SelfOrAncestorIn(target, tree, granting);
+        return (await holders.GetOwnersAsync(ct))
+            .Where(pair => pair.Value.Holds(userId, key))
+            .Select(pair => pair.Key)
+            .ToList();
     }
 
-    public async Task<IReadOnlyList<Owner>> GetOwnersAsync(Guid userId, string key, CancellationToken ct = default)
-    {
-        var permission = Find(key);
-        var isAdmin = await HoldsAdminRoleAsync(userId, permission, ct);
-        var owners = new List<Owner>();
-
-        foreach (var kind in permission.OwnerKinds)
-        {
-            var tree = await GetTreeAsync(kind, ct);
-            if (isAdmin)
-            {
-                owners.AddRange(tree.Keys.Select(id => new Owner(kind, id)));
-                continue;
-            }
-
-            var granting = await GetGrantingOwnerIdsAsync(userId, permission, kind, tree, ct);
-            if (granting.Count == 0)
-                continue;
-
-            owners.AddRange(tree.Values
-                .Where(node => node.IsActive && SelfOrAncestorIn(node, tree, granting))
-                .Select(node => new Owner(kind, node.Id)));
-        }
-
-        return owners;
-    }
-
-    private Permission Find(string key) =>
-        _byKey.Value.TryGetValue(key, out var permission)
-            ? permission
-            : throw new ArgumentException($"No section declares the permission '{key}'.", nameof(key));
+    private async Task<IReadOnlyList<Owner>> GetEveryOwnerAsync(Permission permission, CancellationToken ct) =>
+        (await holders.GetOwnersAsync(ct)).Keys
+            .Where(owner => permission.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal))
+            .ToList();
 
     private async Task<bool> HoldsAdminRoleAsync(Guid userId, Permission permission, CancellationToken ct)
     {
@@ -82,40 +82,14 @@ internal sealed class PermissionService(
             || permission.AdminRoles.Contains(r.RoleName, StringComparer.Ordinal));
     }
 
-    private async Task<Dictionary<Guid, OwnerNode>> GetTreeAsync(string kind, CancellationToken ct)
-    {
-        var ownerKind = ownerKinds.FirstOrDefault(k => string.Equals(k.Kind, kind, StringComparison.Ordinal));
-        if (ownerKind is null)
-            return [];
+    /// <summary>The one rule for what a holding grants on its own owner; the admin overview applies it too.</summary>
+    internal static bool HoldingGrants(Holding holding, OwnerNode node, Permission permission) =>
+        node.IsActive
+        && !node.IsSystem
+        && (!permission.TopLevelOnly || node.ParentId is null)
+        && (holding.IsCoordinator || holding.Keys.Contains(permission.Key, StringComparer.Ordinal));
 
-        var nodes = await ownerKind.GetOwnersAsync(ct);
-        return nodes.ToDictionary(n => n.Id);
-    }
-
-    private async Task<HashSet<Guid>> GetGrantingOwnerIdsAsync(
-        Guid userId, Permission permission, string kind, Dictionary<Guid, OwnerNode> tree, CancellationToken ct)
-    {
-        var granting = new HashSet<Guid>();
-        foreach (var source in sources)
-        {
-            foreach (var holding in await source.GetHoldingsAsync(userId, ct))
-            {
-                if (!string.Equals(holding.Owner.Kind, kind, StringComparison.Ordinal)
-                    || !tree.TryGetValue(holding.Owner.Id, out var node)
-                    || !node.IsActive
-                    || node.IsSystem
-                    || (permission.TopLevelOnly && node.ParentId is not null))
-                    continue;
-
-                if (holding.IsCoordinator || holding.Keys.Contains(permission.Key, StringComparer.Ordinal))
-                    granting.Add(node.Id);
-            }
-        }
-
-        return granting;
-    }
-
-    private static bool SelfOrAncestorIn(OwnerNode node, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> granting)
+    internal static bool SelfOrAncestorIn(OwnerNode node, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> granting)
     {
         var visited = new HashSet<Guid>();
         for (OwnerNode? current = node; current is not null && visited.Add(current.Id);
@@ -126,17 +100,5 @@ internal sealed class PermissionService(
         }
 
         return false;
-    }
-
-    private static Dictionary<string, Permission> BuildCatalog(IEnumerable<ISectionPermissions> sections)
-    {
-        var byKey = new Dictionary<string, Permission>(StringComparer.Ordinal);
-        foreach (var permission in sections.SelectMany(s => s.Permissions))
-        {
-            if (!byKey.TryAdd(permission.Key, permission))
-                throw new InvalidOperationException($"Permission '{permission.Key}' is declared by two sections.");
-        }
-
-        return byKey;
     }
 }

@@ -7,7 +7,7 @@ Custom date/time format strings live only in `Humans.Base.Extensions.DateFormatt
 
 **Which method:**
 
-- **Display** (day/month order and names follow `CurrentUICulture`): `ToTime`, `ToMonthDayTime`, `ToWeekdayDayMonth`, `ToDate`, `ToDateTime`; niche shapes `ToMonthYear`, `ToMonthName`, `ToMonthAbbrev`, `ToTimeWithSeconds`. There is deliberately no bare month-day: a date worth showing gets a year or a weekday. For an `Instant` in a request or view, the ambient overloads in `DateTimeDisplayExtensions` resolve the user's zone from session; pass an explicit `DateTimeZone` for an event's zone.
+- **Display** (day/month order and names follow `CurrentUICulture`): `ToTime`, `ToMonthDayTime`, `ToWeekdayDayMonth`, `ToDate`, `ToDateTime`; niche shapes `ToMonthYear`, `ToMonthName`, `ToMonthAbbrev`. They take NodaTime values only (HUM0048). There is deliberately no bare month-day: a date worth showing gets a year or a weekday. For an `Instant` in a request or view, the ambient overloads in `DateTimeDisplayExtensions` resolve the user's zone from session; pass an explicit `DateTimeZone` for an event's zone.
 - **Machine** (exports, APIs, filenames, audit, JSON; `InvariantCulture`): `ToInvariantDate`, `ToInvariantTimestamp`, `ToInvariantTime`, `ToIso8601`, `ToSepaDateTime`, `ToFileTimestamp`, `ToInvariantLongDate`.
 - **Parse/format patterns** are named `static readonly *Pattern` fields on the same class (`TimeOfDayPattern`, `PlacementDateTimePattern`, the iCal patterns, `OpsNoticeDatePattern`).
 - **No method fits?** Add one to `DateFormattingExtensions`; never inline the literal.

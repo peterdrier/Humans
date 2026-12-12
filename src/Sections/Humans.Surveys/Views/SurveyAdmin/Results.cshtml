@@ -37,6 +37,8 @@ else
         <strong>@Localizer["Surveys_Admin_Results_QuestionResultsLabel"]</strong>
         <span class="text-muted">@Localizer["Surveys_Admin_Results_ResponseCount", Model.SelectedResponseCount]</span>
     </div>
+    @if (!Model.IsShared)
+    {
     <div class="btn-group" role="group" aria-label="@Localizer["Surveys_Admin_Results_FilterAriaLabel"]">
         <a asp-action="Results" asp-route-id="@Model.SurveyId" asp-route-scope="@SurveyResultsScope.Unique"
            class="btn btn-sm @(Model.Scope == SurveyResultsScope.Unique ? "btn-primary" : "btn-outline-primary")">
@@ -51,7 +53,12 @@ else
             @Localizer["Surveys_Admin_Results_ScopeCombined"]
         </a>
     </div>
+    }
 </div>
+@if (Model.IsShared)
+{
+    <p class="text-muted small">@Localizer["Surveys_Admin_Results_SharedNote"]</p>
+}
 }
 
 <div class="stats" style="--stats-cols: 3">
@@ -172,59 +179,46 @@ else
                         }
 
                         <h4 class="h6">@Localizer["Surveys_Admin_Results_SensitivityHeader"]</h4>
-                        <div class="table-responsive mb-3">
-                            <table class="table table-sm align-middle">
-                                <thead><tr><th>@Localizer["Surveys_Admin_Results_ColumnMethod"]</th><th>@Localizer["Surveys_Admin_Results_ColumnWinner"]</th><th>@Localizer["Surveys_Admin_Results_ColumnNotes"]</th></tr></thead>
-                                <tbody>
-                                @foreach (var method in ranked.Methods)
-                                {
-                                    <tr class="@(method == ranked.CurrentOfficialResult ? "table-primary" : "")">
-                                        <th scope="row">@Localizer[method.MethodKey]</th>
-                                        <td>@(method.WinnerLabel ?? Localizer["Surveys_Admin_Results_NoUniqueWinner"].Value)</td>
-                                        <td>@(method.TieBreakUsed ? Localizer["Surveys_Admin_Results_TieBreakApplied"].Value : "")</td>
-                                    </tr>
-                                }
-                                </tbody>
-                            </table>
+                        var sensitivityTable = TableModel.For(ranked.Methods)
+                            .Column(Localizer["Surveys_Admin_Results_ColumnMethod"].Value, m => Localizer[m.MethodKey].Value, c => c.Css("fw-bold").NoSort())
+                            .Column(Localizer["Surveys_Admin_Results_ColumnWinner"].Value, m => m.WinnerLabel ?? Localizer["Surveys_Admin_Results_NoUniqueWinner"].Value, c => c.NoSort())
+                            .Column(Localizer["Surveys_Admin_Results_ColumnNotes"].Value, m => m.TieBreakUsed ? Localizer["Surveys_Admin_Results_TieBreakApplied"].Value : "", c => c.NoSort())
+                            .RowCss(m => m == ranked.CurrentOfficialResult ? "table-primary" : "")
+                            .Css("align-middle")
+                            .Build();
+                        <div class="mb-3">
+                            <partial name="_Table" model="sensitivityTable" />
                         </div>
 
                         <details class="mb-3">
                             <summary>@Localizer["Surveys_Admin_Results_PairwiseSummary"]</summary>
-                            <div class="table-responsive mt-2">
-                                <table class="table table-sm">
-                                    <thead><tr><th>@Localizer["Surveys_Admin_Results_ColumnPair"]</th><th>@Localizer["Surveys_Admin_Results_ColumnVotes"]</th></tr></thead>
-                                    <tbody>
-                                    @foreach (var contest in ranked.Pairwise)
-                                    {
-                                        var first = ranked.Candidates.First(candidate => candidate.Value == contest.First).Label;
-                                        var second = ranked.Candidates.First(candidate => candidate.Value == contest.Second).Label;
-                                        <tr><td>@first @Localizer["Surveys_Admin_Results_VsSeparator"] @second</td><td>@contest.PreferFirst – @contest.PreferSecond</td></tr>
-                                    }
-                                    </tbody>
-                                </table>
+                            @{
+                                Func<PairwiseContest, IHtmlContent> pairCell = @<text>@ranked.Candidates.First(candidate => candidate.Value == item.First).Label @Localizer["Surveys_Admin_Results_VsSeparator"] @ranked.Candidates.First(candidate => candidate.Value == item.Second).Label</text>;
+                                var pairwiseTable = TableModel.For(ranked.Pairwise)
+                                    .Template(Localizer["Surveys_Admin_Results_ColumnPair"].Value, pairCell, c => c.NoSort())
+                                    .Column(Localizer["Surveys_Admin_Results_ColumnVotes"].Value, c => $"{c.PreferFirst} – {c.PreferSecond}", o => o.NoSort())
+                                    .Build();
+                            }
+                            <div class="mt-2">
+                                <partial name="_Table" model="pairwiseTable" />
                             </div>
                         </details>
 
                         <h4 class="h6">@Localizer["Surveys_Admin_Results_RejectionsHeader"]</h4>
-                        <div class="table-responsive mb-3">
-                            <table class="table table-sm">
-                                <thead><tr><th>@Localizer["Surveys_Admin_Results_ColumnOption"]</th><th>@Localizer["Surveys_Admin_Results_ColumnRejected"]</th><th>@Localizer["Surveys_Admin_Results_ColumnStatus"]</th></tr></thead>
-                                <tbody>
-                                @foreach (var candidate in ranked.Candidates)
-                                {
-                                    <tr>
-                                        <td>@candidate.Label</td>
-                                        <td>@candidate.RejectionCount (@Math.Round(candidate.RejectionPercent)%)</td>
-                                        <td>
-                                            @if (!candidate.IsAvailable)
-                                            {
-                                                <span class="badge text-bg-warning">@Localizer["Surveys_Admin_Results_NoLongerAvailable"]</span>
-                                            }
-                                        </td>
-                                    </tr>
-                                }
-                                </tbody>
-                            </table>
+                        Func<RankedCandidateResult, IHtmlContent> rejectionStatusCell = @<text>
+                            @if (!item.IsAvailable)
+                            {
+                                <span class="badge text-bg-warning">@Localizer["Surveys_Admin_Results_NoLongerAvailable"]</span>
+                            }
+                        </text>;
+                        Func<RankedCandidateResult, IHtmlContent> rejectedCell = @<text>@item.RejectionCount (@Math.Round(item.RejectionPercent)%)</text>;
+                        var rejectionsTable = TableModel.For(ranked.Candidates)
+                            .Column(Localizer["Surveys_Admin_Results_ColumnOption"].Value, c => c.Label)
+                            .Template(Localizer["Surveys_Admin_Results_ColumnRejected"].Value, rejectedCell, sortBy: c => c.RejectionCount)
+                            .Template(Localizer["Surveys_Admin_Results_ColumnStatus"].Value, rejectionStatusCell)
+                            .Build();
+                        <div class="mb-3">
+                            <partial name="_Table" model="rejectionsTable" />
                         </div>
 
                         @if (Model.Status == SurveyStatus.Closed)

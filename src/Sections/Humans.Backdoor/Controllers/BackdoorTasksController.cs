@@ -10,12 +10,13 @@ using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
+using NodaTime.Serialization.SystemTextJson;
 
 namespace Humans.Backdoor.Controllers;
 
 /// <summary>
-/// Loads a whole set of tasks at once. Tasks holds every rule; this checks only that the key's owner holds
-/// <c>Tasks.Manage</c> on each team the payload names, before Tasks sees it.
+/// Loads a whole set of tasks at once. Tasks holds every rule and checks <c>Tasks.Manage</c> itself; this checks it
+/// first too, to answer with the teams it refuses.
 /// </summary>
 [ApiController]
 [Route("api/backdoor/tasks")]
@@ -43,7 +44,7 @@ internal sealed class BackdoorTasksController(
             return BadRequest(new { error = "Every entry in tasks must be an object." });
         var actorUserId = GetCurrentUserId()!.Value;
 
-        var (teamIds, denied, unknown) = await ResolveManagedTeamsAsync(model, actorUserId);
+        var (teamIds, denied, unknown) = await ResolveManagedTeamsAsync(model);
         if (denied.Count > 0)
         {
             logger.LogWarning("Bulk task load by {ActorUserId} refused: no such team {UnknownTeams}; no Tasks.Manage on {UnmanagedTeams}",
@@ -52,7 +53,7 @@ internal sealed class BackdoorTasksController(
                 new { error = "No such team, or no Tasks.Manage on it.", teams = denied });
         }
 
-        var result = await tasks.BulkLoadAsync(model.ToRequest(teamIds), actorUserId);
+        var result = await tasks.BulkLoadAsync(model.ToRequest(teamIds));
         if (!result.Succeeded)
             return UnprocessableEntity(new { problems = result.Problems });
 
@@ -67,7 +68,7 @@ internal sealed class BackdoorTasksController(
     /// whether a team it cannot manage exists, hidden teams included.
     /// </summary>
     private async Task<(Dictionary<string, Guid> TeamIds, List<string> Denied, List<string> Unknown)> ResolveManagedTeamsAsync(
-        ApiBulkTasksModel model, Guid actorUserId)
+        ApiBulkTasksModel model)
     {
         var teamIds = new Dictionary<string, Guid>(StringComparer.Ordinal);
         var denied = new List<string>();
@@ -76,7 +77,7 @@ internal sealed class BackdoorTasksController(
         {
             var team = await teams.GetTeamBySlugAsync(reference!)
                 ?? (Guid.TryParse(reference, out var id) ? await teams.GetTeamAsync(id) : null);
-            if (team is null || !await permissions.HasAsync(actorUserId, TasksPermissions.Manage, new(TeamOwner.Kind, team.Id)))
+            if (team is null || !await permissions.HasAsync(TasksPermissions.Manage, new(TeamOwner.Kind, team.Id)))
             {
                 denied.Add(reference!);
                 if (team is null)
@@ -146,14 +147,13 @@ internal sealed class ApiBulkTaskModel
 [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ApiBulkDateModel
 {
-    public DateOnly? Fixed { get; set; }
+    [NodaTimeDefaultJsonConverter]
+    public LocalDate? Fixed { get; set; }
 
     public int? Day { get; set; }
 
-    public DateOnly? RelativeDate { get; set; }
+    [NodaTimeDefaultJsonConverter]
+    public LocalDate? RelativeDate { get; set; }
 
-    public BulkLoadDate ToDate() => new(Convert(Fixed), Day, Convert(RelativeDate));
-
-    private static LocalDate? Convert(DateOnly? date) =>
-        date is { } d ? new LocalDate(d.Year, d.Month, d.Day) : null;
+    public BulkLoadDate ToDate() => new(Fixed, Day, RelativeDate);
 }

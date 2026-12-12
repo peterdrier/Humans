@@ -25,7 +25,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 {
     private static readonly Instant TestNow = Instant.FromUtc(2026, 6, 15, 12, 0);
 
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly ITeamService _teamService;
     private readonly ShiftManagementService _service;
 
@@ -53,12 +53,12 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             .With(userService)
             .With(userService)
             .With(roleAssignments)
-            .With(_permissions)
             .Build();
 
         _service = new ShiftManagementService(
             new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
             AuditLog,
+            TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -124,10 +124,13 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         using var cancellation = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         var teamId = Guid.NewGuid();
-        _permissions.HasAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, teamId), cancellation.Token)
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, teamId), cancellation.Token)
             .Returns(holds);
 
-        (await _service.CanApproveSignupsAsync(userId, teamId, cancellation.Token)).Should().Be(holds);
+        Caller.AsUser(userId);
+        CallerHoldsAll = false;
+
+        (await _service.CanApproveSignupsAsync(teamId, cancellation.Token)).Should().Be(holds);
     }
 
     [HumansFact]
@@ -202,6 +205,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         var service = new ShiftManagementService(
             new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
             AuditLog,
+            TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
             new ServiceLocatorBuilder().With(_teamService).Build(),
             new EventCalendarResolver(settingsService, Substitute.For<IShiftManagementRepository>()), Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
@@ -247,7 +251,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             .Options;
         var service = new ShiftManagementService(
             new ShiftRepository(new TestDbContextFactory<ShiftsDbContext>(options), ShiftsDb, Clock),
-            AuditLog, new ServiceLocatorBuilder().With(_teamService).Build(),
+            AuditLog, TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll), new ServiceLocatorBuilder().With(_teamService).Build(),
             NewCalendarResolver(), Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
 
@@ -445,7 +449,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
     [HumansFact]
     public async Task DeleteShiftAsync_Refuses_WhenShiftMissing()
     {
-        var result = await _service.DeleteShiftAsync(Guid.NewGuid(), Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).DeleteShiftAsync(Guid.NewGuid());
         result.ErrorKey.Should().Be("Shifts_Signup_ShiftNotFound");
     }
 
@@ -457,9 +461,23 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         SeedSignup(shift, SeedUser("Alice").Id, SignupStatus.Confirmed);
         await SaveAllAsync();
 
-        var result = await _service.DeleteShiftAsync(shift.Id, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).DeleteShiftAsync(shift.Id);
         result.ErrorKey.Should().Be("Shifts_Delete_ConfirmedSignups");
         result.ConfirmedSignups.Should().Be(1);
+        (await ShiftsDb.Shifts.AsNoTracking().AnyAsync(s => s.Id == shift.Id)).Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task DeleteShiftAsync_NotManager_IsDenied()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        var shift = SeedShift(rota, dayOffset: 1);
+        await SaveAllAsync();
+        CallerHoldsAll = false;
+
+        var act = () => _service.As(Caller, Guid.NewGuid()).DeleteShiftAsync(shift.Id);
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
         (await ShiftsDb.Shifts.AsNoTracking().AnyAsync(s => s.Id == shift.Id)).Should().BeTrue();
     }
 
@@ -476,7 +494,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var actorUserId = Guid.NewGuid();
-        await _service.DeleteShiftAsync(shift.Id, actorUserId);
+        await _service.As(Caller, actorUserId).DeleteShiftAsync(shift.Id);
 
         ShiftsDb.ChangeTracker.Clear();
         (await ShiftsDb.Shifts.AsNoTracking().AnyAsync(s => s.Id == shift.Id)).Should().BeFalse();
@@ -487,6 +505,23 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             actorUserId, alice.Id, "User");
         AuditLog.ReceivedCalls().Where(call => Equals(call.GetArguments()[0], ShiftsAuditActions.ShiftSignupCancelled))
             .Should().ContainSingle();
+    }
+
+    [HumansTheory]
+    [InlineData(RotaPeriod.Build)]
+    [InlineData(RotaPeriod.Event)]
+    public async Task Generate_Preview_LeavesScheduleUnchanged(RotaPeriod period)
+    {
+        var (_, rota, _) = SeedRotaScenario(period);
+        await SaveAllAsync();
+
+        var preview = period == RotaPeriod.Event
+            ? await _service.GenerateEventShiftsAsync(new(rota.Id, rota.TeamId, 0, 1, [new(new LocalTime(8, 0), 4)], 1, 3, Preview: true))
+            : await _service.CreateBuildStrikeShiftsAsync(new(rota.Id, rota.TeamId, [new(-3, 1, 3), new(-2, 1, 3)], Preview: true));
+
+        preview.Succeeded.Should().BeTrue();
+        preview.Message.Should().Contain("Would create 2");
+        ShiftsDb.Shifts.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -867,7 +902,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         if (expectedSuccess)
         {
             rows.Should().Contain(row => row.Duration == Duration.FromHours(hours));
-            var resolvedCalendar = await NewCalendarResolver().GetAsync(calendar.Id);
+            var resolvedCalendar = await NewCalendarResolver().GetByIdAsync(calendar.Id);
             foreach (var row in rows)
             {
                 var end = row.GetAbsoluteEnd(resolvedCalendar!);

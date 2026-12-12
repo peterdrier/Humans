@@ -1,0 +1,145 @@
+@model AssemblyVoteItemViewModel
+@inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
+@using System.Globalization
+@using System.Text.Encodings.Web
+@using Humans.Governance.Services
+@{
+    var agenda = Model.Agenda;
+    var steps = Model.Steps;
+    var vote = Model.Ballot.Vote;
+    var step = steps.Find(vote.Id)!;
+    var item = agenda.Items.First(i => i.VoteId == vote.Id);
+    var assemblyTitle = $"{Localizer["Governance_Assembly_Title"].Value} · {agenda.StartsAt.ToDate(OrgTimeZone.Zone)}";
+    var changing = vote.OwnBallot is not null;
+    var next = steps.Next(vote.Id);
+    var previous = steps.Previous(vote.Id);
+    var submit = changing ? Localizer["Governance_Flow_Save"].Value
+        : next is null ? Localizer["Governance_Flow_RecordFinish"].Value
+        : Localizer["Governance_Flow_RecordContinue"].Value;
+    var form = new AssemblyBallotFormModel(Model.Ballot, submit, Flow: true);
+    var where = steps.All.Count == agenda.Items.Count
+        ? Localizer["Governance_Flow_ItemOf", steps.Position(vote.Id), steps.All.Count]
+        : steps.All.Count == 1 ? Localizer["Governance_Flow_OpenOne"] : Localizer["Governance_Flow_OpenCount", steps.All.Count];
+    ViewData["Title"] = $"{step.Number}. {vote.Title}";
+
+    IHtmlContent Recorded(string title) => new HtmlString(string.Format(
+        CultureInfo.CurrentCulture,
+        HtmlEncoder.Default.Encode(Localizer["Governance_Flow_Recorded"].Value),
+        $"<strong>{HtmlEncoder.Default.Encode(title)}</strong>"));
+}
+
+@section Crumbs {
+    <a asp-controller="Governance" asp-action="Index">@Localizer["Governance_Title"]</a>
+    <a asp-controller="Governance" asp-action="Assembly" asp-route-assemblyId="@agenda.Id">@assemblyTitle</a>
+    <span>@Localizer["Governance_Flow_Crumb"]</span>
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+            <span class="small text-muted text-uppercase fw-semibold">@assemblyTitle</span>
+            <span class="small text-muted">@where</span>
+        </div>
+
+        <div class="vstep mb-4">
+            @foreach (var (s, i) in steps.All.Select((s, i) => (s, i)))
+            {
+                var now = s.VoteId == vote.Id;
+                if (i > 0)
+                {
+                    <span class="bar" aria-hidden="true"></span>
+                }
+                <a asp-action="Item" asp-route-assemblyId="@agenda.Id" asp-route-voteId="@s.VoteId"
+                   class="dot @(now ? "now" : s.HasBallot ? "done" : null)"
+                   title="@s.Number. @s.Title" aria-label="@s.Number. @s.Title" aria-current="@(now ? "step" : null)">
+                    @if (s.HasBallot && !now)
+                    {
+                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    }
+                    else
+                    {
+                        @s.Number
+                    }
+                </a>
+            }
+        </div>
+
+        @if (Model.Recorded is { } recorded)
+        {
+            <div class="alert alert-success d-flex flex-wrap align-items-center gap-2">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                <span class="flex-grow-1">@Recorded(recorded.Title)</span>
+                <a asp-action="Item" asp-route-assemblyId="@agenda.Id" asp-route-voteId="@recorded.VoteId" class="alert-link">@Localizer["Governance_Flow_ChangeIt"]</a>
+            </div>
+        }
+
+        <h1 class="mb-1">@step.Number. @vote.Title</h1>
+        <p class="text-muted">@Localizer[AssemblyVotePresentation.AgendaKindKey(item.Kind, item.RequiredMajority)]</p>
+
+        @if (!string.IsNullOrWhiteSpace(vote.OfficialText) || !string.IsNullOrEmpty(vote.InfoUrl))
+        {
+            <details class="card mb-4 vote-text" open>
+                <summary class="card-header">@Localizer["Governance_Flow_TextHeading"]</summary>
+                <div class="card-body">
+                    @if (vote.IsTranslation)
+                    {
+                        <p class="alert alert-warning">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
+                    }
+                    @Html.SanitizedMarkdown(vote.OfficialText)
+                    @if (!string.IsNullOrEmpty(vote.InfoUrl))
+                    {
+                        <p class="mb-0"><a href="@vote.InfoUrl" target="_blank" rel="noopener noreferrer">@Localizer["Governance_Votes_MoreInfo"]</a></p>
+                    }
+                </div>
+            </details>
+        }
+
+        <partial name="~/Views/Governance/Votes/_Candidates.cshtml" model="vote.Options" />
+
+        @if (changing)
+        {
+            <p class="alert alert-info">@Localizer["Governance_Flow_AlreadyVoted"]</p>
+        }
+
+        <partial name="~/Views/Governance/Votes/_Ballot.cshtml" model="form" />
+
+        <div class="d-flex flex-wrap justify-content-between gap-3 mb-4">
+            @if (previous is not null)
+            {
+                <a asp-action="Item" asp-route-assemblyId="@agenda.Id" asp-route-voteId="@previous.VoteId" class="d-inline-block py-2">&larr; @previous.Number. @previous.Title</a>
+            }
+            else
+            {
+                <span></span>
+            }
+            @if (next is not null)
+            {
+                <a asp-action="Item" asp-route-assemblyId="@agenda.Id" asp-route-voteId="@next.VoteId" class="d-inline-block py-2">@(changing ? Localizer["Governance_Flow_Keep"] : Localizer["Governance_Flow_Skip"])</a>
+            }
+            else
+            {
+                <a asp-action="Summary" asp-route-assemblyId="@agenda.Id" class="d-inline-block py-2">@(changing ? Localizer["Governance_Flow_Keep"] : Localizer["Governance_Flow_Skip"])</a>
+            }
+        </div>
+
+        <p class="small text-muted">@Localizer["Governance_Flow_Footer"]</p>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .vstep { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+        .vstep .dot {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 2.5rem; height: 2.5rem; border-radius: 50%;
+            border: 2px solid var(--h-gold); color: var(--h-umber); font-weight: 700; text-decoration: none;
+        }
+        .vstep .dot.done { background: var(--h-sage-dark); border-color: var(--h-sage-dark); color: var(--h-text-on-dark); }
+        .vstep .dot.now {
+            width: 2.75rem; height: 2.75rem; font-size: 1.15rem;
+            background: var(--h-aged-ink); border-color: var(--h-aged-ink); color: var(--h-text-on-dark);
+        }
+        .vstep .bar { flex: 1 1 .5rem; min-width: .5rem; height: 2px; background: var(--h-border); }
+        .vote-text > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+    </style>
+}

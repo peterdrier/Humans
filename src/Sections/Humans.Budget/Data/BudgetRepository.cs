@@ -137,8 +137,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         AddDefaultTicketingCategories(ctx, ticketingGroup.Id, draft.Now);
 
-        AddDescriptionAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-            $"Created budget year '{draft.Name}' ({draft.Year})");
+        changes.Add(new BudgetAuditEntry(budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
+            $"Created budget year '{draft.Name}' ({draft.Year})"));
 
         await ctx.SaveChangesAsync(ct);
     }
@@ -251,8 +251,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         year.Status = BudgetYearStatus.Closed;
         year.UpdatedAt = now;
 
-        AddDescriptionAudit(changes, year.Id, nameof(BudgetYear), year.Id,
-            $"Archived budget year '{year.Name}' ({year.Year})");
+        changes.Add(new BudgetAuditEntry(year.Id, nameof(BudgetYear), year.Id,
+            $"Archived budget year '{year.Name}' ({year.Year})"));
 
         await ctx.SaveChangesAsync(ct);
         return new();
@@ -308,8 +308,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             };
             ctx.BudgetCategories.Add(category);
 
-            AddDescriptionAudit(changes, budgetYearId, nameof(BudgetCategory), category.Id,
-                $"Synced department '{team.Name}' into budget");
+            changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetCategory), category.Id,
+                $"Synced department '{team.Name}' into budget"));
         }
 
         await ctx.SaveChangesAsync(ct);
@@ -358,8 +358,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         AddDefaultTicketingCategories(ctx, ticketingGroup.Id, now);
 
-        AddDescriptionAudit(changes, budgetYearId, nameof(BudgetGroup), ticketingGroup.Id,
-            "Added Ticketing group with projection parameters");
+        changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetGroup), ticketingGroup.Id,
+            "Added Ticketing group with projection parameters"));
 
         await ctx.SaveChangesAsync(ct);
         return true;
@@ -398,8 +398,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         };
         ctx.BudgetGroups.Add(group);
 
-        AddDescriptionAudit(changes, budgetYearId, nameof(BudgetGroup), group.Id,
-            $"Created budget group '{name}'");
+        changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetGroup), group.Id,
+            $"Created budget group '{name}'"));
 
         await ctx.SaveChangesAsync(ct);
         return group;
@@ -469,8 +469,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         if (group.IsDepartmentGroup)
             throw new InvalidOperationException("Cannot delete the auto-generated Departments group.");
 
-        AddDescriptionAudit(changes, group.BudgetYearId, nameof(BudgetGroup), group.Id,
-            $"Deleted budget group '{group.Name}'");
+        changes.Add(new BudgetAuditEntry(group.BudgetYearId, nameof(BudgetGroup), group.Id,
+            $"Deleted budget group '{group.Name}'"));
 
         ctx.BudgetGroups.Remove(group);
 
@@ -526,8 +526,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         };
         ctx.BudgetCategories.Add(category);
 
-        AddDescriptionAudit(changes, group.BudgetYearId, nameof(BudgetCategory), category.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Created budget category '{name}' with allocation {allocatedAmount:N2}"));
+        changes.Add(new BudgetAuditEntry(group.BudgetYearId, nameof(BudgetCategory), category.Id,
+            string.Create(CultureInfo.InvariantCulture, $"Created budget category '{name}' with allocation {allocatedAmount:N2}")));
 
         await ctx.SaveChangesAsync(ct);
         return category;
@@ -600,8 +600,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         var budgetYearId = category.BudgetGroup!.BudgetYearId;
         await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
 
-        AddDescriptionAudit(changes, budgetYearId, nameof(BudgetCategory), category.Id,
-            $"Deleted budget category '{category.Name}'");
+        changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetCategory), category.Id,
+            $"Deleted budget category '{category.Name}'"));
 
         ctx.BudgetCategories.Remove(category);
 
@@ -655,8 +655,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         };
         ctx.BudgetLineItems.Add(lineItem);
 
-        AddDescriptionAudit(changes, budgetYearId, nameof(BudgetLineItem), lineItem.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Created line item '{draft.Description}' ({draft.Amount:N2})"));
+        changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetLineItem), lineItem.Id,
+            string.Create(CultureInfo.InvariantCulture, $"Created line item '{draft.Description}' ({draft.Amount:N2})")));
 
         await ctx.SaveChangesAsync(ct);
     }
@@ -755,8 +755,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         var budgetYearId = lineItem.BudgetCategory!.BudgetGroup!.BudgetYearId;
         await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
 
-        AddDescriptionAudit(changes, budgetYearId, nameof(BudgetLineItem), lineItem.Id,
-            $"Deleted line item '{lineItem.Description}'");
+        changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetLineItem), lineItem.Id,
+            $"Deleted line item '{lineItem.Description}'"));
 
         ctx.BudgetLineItems.Remove(lineItem);
 
@@ -816,10 +816,10 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
                 created = MaterializeProjectedWeeks(ctx, projection, revenueCategory, feesCategory, today, now);
         }
 
-        AddDescriptionAudit(changes, group.BudgetYearId, nameof(TicketingProjection), projection.Id,
+        changes.Add(new BudgetAuditEntry(group.BudgetYearId, nameof(TicketingProjection), projection.Id,
             refreshFromDate is null
                 ? "Updated ticketing projection parameters"
-                : $"Updated ticketing projection parameters; refreshed {created} projected line item(s)");
+                : $"Updated ticketing projection parameters; refreshed {created} projected line item(s)"));
 
         await ctx.SaveChangesAsync(ct);
         return created;
@@ -837,7 +837,11 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
 
-        var ticketingGroup = await LoadTicketingGroupForMutationAsync(ctx, budgetYearId, ct);
+        var ticketingGroup = await ctx.BudgetGroups
+            .Include(g => g.Categories)
+                .ThenInclude(c => c.LineItems)
+            .Include(g => g.TicketingProjection)
+            .FirstOrDefaultAsync(g => g.BudgetYearId == budgetYearId && g.IsTicketingGroup, ct);
         if (ticketingGroup is null)
             return 0;
 
@@ -906,8 +910,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         if (ctx.ChangeTracker.HasChanges())
         {
-            AddDescriptionAudit(changes, budgetYearId, nameof(BudgetGroup), ticketingGroup.Id,
-                $"Ticketing sync: {lineItemsChanged} line item(s) created/updated from ticket sales data");
+            changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetGroup), ticketingGroup.Id,
+                $"Ticketing sync: {lineItemsChanged} line item(s) created/updated from ticket sales data"));
             await ctx.SaveChangesAsync(ct);
         }
 
@@ -990,16 +994,6 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             c => string.Equals(c.Name, TicketRevenueCategoryName, StringComparison.Ordinal)),
          ticketingGroup.Categories.FirstOrDefault(
             c => string.Equals(c.Name, ProcessingFeesCategoryName, StringComparison.Ordinal)));
-
-    private static async Task<BudgetGroup?> LoadTicketingGroupForMutationAsync(
-        BudgetDbContext ctx, Guid budgetYearId, CancellationToken ct)
-    {
-        return await ctx.BudgetGroups
-            .Include(g => g.Categories)
-                .ThenInclude(c => c.LineItems)
-            .Include(g => g.TicketingProjection)
-            .FirstOrDefaultAsync(g => g.BudgetYearId == budgetYearId && g.IsTicketingGroup, ct);
-    }
 
     private static void UpdateProjectionFromActuals(
         TicketingProjection projection,
@@ -1187,10 +1181,4 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         string fieldName, string? oldValue, string? newValue) =>
         changes.Add(new BudgetAuditEntry(budgetYearId, entityType, entityId,
             $"Changed {entityType}.{fieldName} from '{oldValue}' to '{newValue}'"));
-
-    private static void AddDescriptionAudit(
-        ICollection<BudgetAuditEntry> changes,
-        Guid budgetYearId, string entityType, Guid entityId,
-        string description) =>
-        changes.Add(new BudgetAuditEntry(budgetYearId, entityType, entityId, description));
 }

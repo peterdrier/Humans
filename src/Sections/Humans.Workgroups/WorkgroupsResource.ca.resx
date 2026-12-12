@@ -155,7 +155,6 @@
   <data name="Workgroups_MeetingDeleted" xml:space="preserve"><value>Reunió eliminada.</value></data>
   <data name="Workgroups_LogEntrySaved" xml:space="preserve"><value>Entrada de l'historial desada.</value></data>
   <data name="Workgroups_LogEntryDeleted" xml:space="preserve"><value>Entrada de l'historial eliminada.</value></data>
-  <data name="Workgroups_SurveyLinked" xml:space="preserve"><value>Enquesta vinculada.</value></data>
   <data name="Workgroups_MarkedDone" xml:space="preserve"><value>Grup marcat com a finalitzat.</value></data>
   <data name="Workgroups_DocumentSaved" xml:space="preserve"><value>Document desat.</value></data>
   <data name="Workgroups_DocumentPublished" xml:space="preserve"><value>Document publicat.</value></data>
@@ -227,9 +226,8 @@
   <data name="Workgroups_NewDocument" xml:space="preserve"><value>Nou document</value></data>
   <data name="Workgroups_NoDocuments" xml:space="preserve"><value>Encara no hi ha documents.</value></data>
   <data name="Workgroups_Surveys" xml:space="preserve"><value>Enquestes</value></data>
-  <data name="Workgroups_SurveyIdPlaceholder" xml:space="preserve"><value>Id de l'enquesta</value></data>
-  <data name="Workgroups_LinkSurvey" xml:space="preserve"><value>Vincula l'enquesta</value></data>
   <data name="Workgroups_MySurveys" xml:space="preserve"><value>Les meves enquestes</value></data>
+  <data name="Workgroups_NewSurvey" xml:space="preserve"><value>Nova enquesta</value></data>
   <data name="Workgroups_History" xml:space="preserve"><value>Historial</value></data>
   <data name="Workgroups_NewMeeting" xml:space="preserve"><value>Nova reunió</value></data>
   <data name="Workgroups_NewLogEntry" xml:space="preserve"><value>Nova entrada de l'historial</value></data>
@@ -291,9 +289,6 @@
   <data name="Workgroups_ViewRegister" xml:space="preserve"><value>Veure el registre</value></data>
   <data name="Workgroups_MyWorkgroups" xml:space="preserve"><value>Els meus grups de treball</value></data>
   <data name="Workgroups_MyWorkgroupsEmpty" xml:space="preserve"><value>Encara no t'has unit a cap grup de treball.</value></data>
-  <data name="Workgroups_Error_SurveyNotYours" xml:space="preserve">
-    <value>Només pots enllaçar una enquesta creada per tu.</value>
-  </data>
   <data name="Workgroups_Error_TextTooLong" xml:space="preserve"><value>Fes servir com a màxim {0} caràcters.</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Greeting_Named" xml:space="preserve"><value>&lt;p&gt;Hola {0},&lt;/p&gt;</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Greeting_Generic" xml:space="preserve"><value>&lt;p&gt;Hola,&lt;/p&gt;</value></data>

@@ -27,7 +27,7 @@ public class ExpensesPermissionSwitchTests(HumansTestDatabase database) : Integr
 
         using var scope = Factory.Services.CreateScope();
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
-        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionService>();
+        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionLookup>();
         var activeTeams = (await teams.GetTeamsAsync()).Values.Where(t => t.IsActive).ToList();
         var checkedHolding = false;
 
@@ -38,12 +38,12 @@ public class ExpensesPermissionSwitchTests(HumansTestDatabase database) : Integr
             {
                 var coordinates = await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId);
                 before += coordinates ? 1 : 0;
-                (await permissions.HasAsync(userId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, team.Id)))
+                (await permissions.HoldsAsync(userId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, team.Id)))
                     .Should().Be(coordinates, $"Expenses.Endorse on {team.Name}");
             }
 
             checkedHolding |= before > 0;
-            (await permissions.GetOwnersAsync(userId, ExpensesPermissions.Endorse)).Count.Should().Be(before);
+            (await permissions.GetOwnersOfAsync(userId, ExpensesPermissions.Endorse)).Count.Should().Be(before);
         }
 
         checkedHolding.Should().BeTrue("the coordinator persona must coordinate a team, or the comparison proves nothing");

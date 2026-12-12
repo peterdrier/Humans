@@ -2,7 +2,7 @@ using Humans.Base.Interfaces;
 
 namespace Humans.Consent.Contracts;
 
-public record LegalDocumentDefinition(string Slug, string DisplayName, string RepoFolder, string FilePrefix);
+public record LegalDocumentDefinition(string Slug, string RepoFolder, string FilePrefix);
 
 public interface ILegalDocumentService : IApplicationService
 {

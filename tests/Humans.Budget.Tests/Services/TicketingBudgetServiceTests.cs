@@ -70,7 +70,7 @@ public class TicketingBudgetServiceTests
                 call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return year;
         });
-        bridge.SyncActualsAsync(_yearId, null, Arg.Any<CancellationToken>()).Returns(call =>
+        bridge.SyncActualsAsync(_yearId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return 1;
@@ -84,9 +84,9 @@ public class TicketingBudgetServiceTests
         logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error
             || entry.Message.Contains("completed", StringComparison.OrdinalIgnoreCase));
         if (boundary == SyncBoundary.Year)
-            await bridge.DidNotReceiveWithAnyArgs().SyncActualsAsync(default, default);
+            await bridge.DidNotReceiveWithAnyArgs().SyncActualsAsync(default);
         else
-            await bridge.Received(1).SyncActualsAsync(_yearId, null, shutdown.Token);
+            await bridge.Received(1).SyncActualsAsync(_yearId, shutdown.Token);
     }
 
     [HumansTheory]
@@ -98,7 +98,7 @@ public class TicketingBudgetServiceTests
             ? (Exception)new OperationCanceledException(new CancellationToken(true))
             : new IOException("Read unavailable");
         var bridge = Substitute.For<ITicketingBudgetService>();
-        bridge.SyncActualsAsync(_yearId, null, Arg.Any<CancellationToken>()).ThrowsAsync(failure);
+        bridge.SyncActualsAsync(_yearId, Arg.Any<CancellationToken>()).ThrowsAsync(failure);
         var logger = new CapturingLogger<TicketingBudgetSyncJob>();
         var job = new TicketingBudgetSyncJob(bridge, _budgetService, logger);
 
@@ -132,7 +132,7 @@ public class TicketingBudgetServiceTests
             Read(SyncBoundary.Orders, call.Arg<CancellationToken>());
             return [BuildOrder(Instant.FromUtc(2026, 3, 2, 8, 0), 100m, 2m, 1m, TicketAttendeeStatus.Valid)];
         });
-        _budgetService.SyncTicketingActualsAsync(_yearId, Arg.Any<IReadOnlyList<TicketingWeeklyActualsInput>>(), null,
+        _budgetService.SyncTicketingActualsAsync(_yearId, Arg.Any<IReadOnlyList<TicketingWeeklyActualsInput>>(),
             Arg.Any<CancellationToken>()).Returns(call =>
         {
             Read(SyncBoundary.Save, call.Arg<CancellationToken>());
@@ -141,13 +141,13 @@ public class TicketingBudgetServiceTests
         var logger = new CapturingLogger<TicketingBudgetService>();
         var service = new TicketingBudgetService(_ticketService, _budgetService, _clock, logger);
 
-        var error = await Record.ExceptionAsync(() => service.SyncActualsAsync(_yearId, null, shutdown.Token));
+        var error = await Record.ExceptionAsync(() => service.SyncActualsAsync(_yearId, shutdown.Token));
 
         error.Should().BeOfType<OperationCanceledException>().Which.CancellationToken.Should().Be(shutdown.Token);
         _ = _budgetService.Received(1).GetActiveYearAsync(shutdown.Token);
         logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
         if (boundary != SyncBoundary.Save)
-            await _budgetService.DidNotReceiveWithAnyArgs().SyncTicketingActualsAsync(default, default!, default);
+            await _budgetService.DidNotReceiveWithAnyArgs().SyncTicketingActualsAsync(default, default!);
         if (boundary != SyncBoundary.Year)
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
     }
@@ -164,7 +164,7 @@ public class TicketingBudgetServiceTests
         var logger = new CapturingLogger<TicketingBudgetService>();
         var service = new TicketingBudgetService(_ticketService, _budgetService, _clock, logger);
 
-        var error = await Record.ExceptionAsync(() => service.SyncActualsAsync(_yearId, null));
+        var error = await Record.ExceptionAsync(() => service.SyncActualsAsync(_yearId));
 
         error.Should().BeSameAs(failure);
         logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == failure);
@@ -202,13 +202,12 @@ public class TicketingBudgetServiceTests
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
                 Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
-                Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
         var sut = CreateSut();
 
-        var result = await sut.SyncActualsAsync(_yearId, actorUserId: null);
+        var result = await sut.SyncActualsAsync(_yearId);
 
         result.Should().Be(1);
         capturedActuals.Should().NotBeNull();
@@ -237,7 +236,6 @@ public class TicketingBudgetServiceTests
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
                 Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
-                Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
@@ -246,7 +244,7 @@ public class TicketingBudgetServiceTests
             expected = $"{new LocalDate(2026, 3, 2).ToWeekdayDayMonth()}–{new LocalDate(2026, 3, 8).ToWeekdayDayMonth()}";
 
         using (new CultureScope("es"))
-            await CreateSut().SyncActualsAsync(_yearId, actorUserId: null);
+            await CreateSut().SyncActualsAsync(_yearId);
 
         capturedActuals.Should().ContainSingle().Which.WeekLabel.Should().Be(expected);
     }
@@ -276,13 +274,12 @@ public class TicketingBudgetServiceTests
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
                 Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
-                Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
         var sut = CreateSut();
 
-        await sut.SyncActualsAsync(_yearId, actorUserId: null);
+        await sut.SyncActualsAsync(_yearId);
 
         capturedActuals.Should().NotBeNull().And.ContainSingle();
         capturedActuals![0].TicketCount.Should().Be(1);
@@ -306,13 +303,12 @@ public class TicketingBudgetServiceTests
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
                 Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
-                Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>())
             .Returns(2);
 
         var sut = CreateSut();
 
-        await sut.SyncActualsAsync(_yearId, actorUserId: null);
+        await sut.SyncActualsAsync(_yearId);
 
         capturedActuals.Should().NotBeNull().And.ContainSingle();
         capturedActuals![0].StripeFees.Should().Be(1m);
@@ -338,13 +334,12 @@ public class TicketingBudgetServiceTests
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
                 Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
-                Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
         var sut = CreateSut();
 
-        await sut.SyncActualsAsync(_yearId, actorUserId: null);
+        await sut.SyncActualsAsync(_yearId);
 
         capturedActuals.Should().NotBeNull().And.ContainSingle();
         capturedActuals![0].StripeFees.Should().Be(3.7m);
@@ -368,13 +363,12 @@ public class TicketingBudgetServiceTests
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
                 Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
-                Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>())
             .Returns(0);
 
         var sut = CreateSut();
 
-        await sut.SyncActualsAsync(_yearId, actorUserId: null);
+        await sut.SyncActualsAsync(_yearId);
 
         capturedActuals.Should().NotBeNull().And.BeEmpty();
     }
@@ -390,11 +384,53 @@ public class TicketingBudgetServiceTests
                     with { IsCurrentEvent = false },
             });
 
-        var result = await CreateSut().SyncActualsAsync(_yearId, actorUserId: null);
+        var result = await CreateSut().SyncActualsAsync(_yearId);
 
         result.Should().Be(0);
         await _budgetService.DidNotReceiveWithAnyArgs().SyncTicketingActualsAsync(
-            default, default!, default);
+            default, default!);
+    }
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SyncActualsAsync_CheckoutEvent_CountsOnlyItsPaidOrders(bool configured)
+    {
+        var eventId = Guid.NewGuid();
+        if (configured)
+            _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(
+                new BudgetYearDetail(_yearId, "2027", "2027", BudgetYearStatus.Active, false, [], eventId.ToString()));
+        var at = Instant.FromUtc(2026, 3, 3, 10, 0);
+        _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
+            .Returns(new List<TicketOrderInfo>
+            {
+                // Last year's mirror stops being current once the active event sells through checkout.
+                BuildOrder(at, 999m, 9m, 9m, TicketAttendeeStatus.Valid) with { IsCurrentEvent = false },
+                Checkout(BuildOrder(at, 220m, 4m, null, TicketAttendeeStatus.Valid, TicketAttendeeStatus.Void)),
+                Checkout(BuildOrder(at, 0m, 4m, null, TicketPaymentStatus.Refunded, TicketAttendeeStatus.Valid)),
+                Checkout(BuildOrder(at, 225m, null, null, TicketPaymentStatus.Pending)),
+            });
+
+        List<TicketingWeeklyActualsInput>? capturedActuals = null;
+        _budgetService.SyncTicketingActualsAsync(
+                Arg.Any<Guid>(),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Any<CancellationToken>())
+            .Returns(1);
+
+        await CreateSut().SyncActualsAsync(_yearId);
+
+        var week = capturedActuals.Should().ContainSingle().Subject;
+        week.Revenue.Should().Be(220m);
+        week.TicketCount.Should().Be(1);
+        week.StripeFees.Should().Be(4m);
+
+        TicketOrderInfo Checkout(TicketOrderInfo order) => order with
+        {
+            VendorEventId = eventId.ToString(),
+            IsCurrentEvent = true,
+            IsCheckout = true,
+        };
     }
 
     [HumansFact]
@@ -411,11 +447,10 @@ public class TicketingBudgetServiceTests
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
                 Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
-                Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>())
             .Returns(0);
 
-        await CreateSut().SyncActualsAsync(_yearId, actorUserId: null);
+        await CreateSut().SyncActualsAsync(_yearId);
 
         capturedActuals.Should().NotBeNull().And.BeEmpty();
     }
@@ -424,11 +459,11 @@ public class TicketingBudgetServiceTests
     public async Task SyncActualsAsync_NonActiveYear_IsRefused()
     {
         var act = () => CreateSut().SyncActualsAsync(
-            Guid.NewGuid(), actorUserId: null);
+            Guid.NewGuid());
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         await _budgetService.DidNotReceiveWithAnyArgs().SyncTicketingActualsAsync(
-            default, default!, default);
+            default, default!);
     }
 
     [HumansFact]
@@ -446,11 +481,10 @@ public class TicketingBudgetServiceTests
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
                 Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
-                Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
-        await CreateSut().SyncActualsAsync(_yearId, actorUserId: null);
+        await CreateSut().SyncActualsAsync(_yearId);
 
         capturedActuals.Should().ContainSingle().Which.Revenue.Should().Be(100m);
     }
@@ -472,11 +506,10 @@ public class TicketingBudgetServiceTests
         _budgetService.SyncTicketingActualsAsync(
                 Arg.Any<Guid>(),
                 Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
-                Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>())
             .Returns(1);
 
-        await CreateSut().SyncActualsAsync(_yearId, actorUserId: null);
+        await CreateSut().SyncActualsAsync(_yearId);
 
         capturedActuals.Should().ContainSingle().Which.Revenue.Should().Be(100m);
     }
@@ -501,7 +534,7 @@ public class TicketingBudgetServiceTests
             PlatformFeePercent: 0.5m);
         _budgetService.UpdateTicketingProjectionAsync(groupId, command.StartDate, command.EventDate,
             command.InitialSalesCount, command.DailySalesRate, command.AverageTicketPrice, command.VatRate,
-            command.StripeFeePercent, command.StripeFeeFixed, command.PlatformFeePercent, actorUserId,
+            command.StripeFeePercent, command.StripeFeeFixed, command.PlatformFeePercent,
             refreshProjections: true).Returns(new TicketingProjectionSaveResult(4));
 
         _budgetService.GetYearByIdAsync(yearId, Arg.Any<CancellationToken>()).Returns(
@@ -509,12 +542,12 @@ public class TicketingBudgetServiceTests
                 [new BudgetGroupDetail(groupId, yearId, "Ticketing", 0, false, false, true, null, [])]));
         var sut = CreateSut();
 
-        var result = await sut.UpdateProjectionAsync(command, actorUserId);
+        var result = await sut.UpdateProjectionAsync(command);
 
         result.Should().Be(new TicketingProjectionSaveResult(4));
         await _budgetService.Received(1).UpdateTicketingProjectionAsync(groupId, command.StartDate, command.EventDate,
             command.InitialSalesCount, command.DailySalesRate, command.AverageTicketPrice, command.VatRate,
-            command.StripeFeePercent, command.StripeFeeFixed, command.PlatformFeePercent, actorUserId,
+            command.StripeFeePercent, command.StripeFeeFixed, command.PlatformFeePercent,
             refreshProjections: true);
     }
 

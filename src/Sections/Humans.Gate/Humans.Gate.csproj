@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
     <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />
+    <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <!--
       Tickets' contracts leaf: ticket lookups, participation writes and Humans-issued tickets.
       The leaf references Humans.Base only, so it cannot cycle
@@ -35,7 +36,6 @@
       the build with NU1010 under Central Package Management. IMemoryCache arrives through the
       framework reference Sdk.Razor already adds.
     -->
-    <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />

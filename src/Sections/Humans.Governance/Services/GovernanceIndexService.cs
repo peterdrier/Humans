@@ -34,7 +34,8 @@ internal sealed class GovernanceIndexService(
             : 0;
 
         var openVotes = (await assemblyVotes.GetVotesForMemberAsync(userId, ct))
-            .Where(v => v.Status == AssemblyVoteStatus.Open)
+            // An assembly's items are voted from its own card, not from "Needs a decision".
+            .Where(v => v.Status == AssemblyVoteStatus.Open && v.GeneralAssemblyId is null)
             .ToList();
 
         var currentTier = rosters[GovernanceBody.Asociados].Contains(userId) ? MembershipTier.Asociado
@@ -54,8 +55,8 @@ internal sealed class GovernanceIndexService(
             latestApplication is not null,
             latestApplication?.Status,
             latestApplication?.MembershipTier,
-            latestApplication?.SubmittedAt.ToDateTimeUtc(),
-            latestApplication?.ResolvedAt?.ToDateTimeUtc(),
+            latestApplication?.SubmittedAt,
+            latestApplication?.ResolvedAt,
             latestApplication?.TermExpiresAt,
             latestApplication is null || latestApplication.Status != ApplicationStatus.Submitted,
             isApprovedColaborador,
@@ -90,14 +91,13 @@ internal sealed class GovernanceIndexService(
     private async Task<Instant?> GetMemberSinceAsync(
         Guid userId, IReadOnlyList<UserApplicationSnapshot> applications, CancellationToken ct)
     {
-        var starts = applications
-            .Where(a => a.Status == ApplicationStatus.Approved && a.ResolvedAt.HasValue)
-            .Select(a => a.ResolvedAt!.Value)
+        return applications
+            .Where(a => a.Status == ApplicationStatus.Approved)
+            .Select(a => a.ResolvedAt)
             .Concat((await roleAssignments.GetByUserIdAsync(userId, ct))
                 .Where(r => string.Equals(r.RoleName, RoleNames.Board, StringComparison.Ordinal))
-                .Select(r => r.ValidFrom))
-            .ToList();
-        return starts.Count == 0 ? null : starts.Min();
+                .Select(r => (Instant?)r.ValidFrom))
+            .Min();
     }
 
     private static GovernanceBodyAccess ToAccess(GovernanceBodyLinks links) => new(

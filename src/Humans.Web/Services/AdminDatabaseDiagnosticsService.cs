@@ -9,9 +9,6 @@ internal sealed class AdminDatabaseDiagnosticsService(
     public Task<DatabaseMigrationStatus> GetMigrationStatusAsync(CancellationToken ct = default) =>
         repository.GetMigrationStatusAsync(ct);
 
-    public Task<int> ClearHangfireLocksAsync(CancellationToken ct = default) =>
-        repository.ClearHangfireLocksAsync(ct);
-
     public Task<DatabaseInfo> GetDatabaseInfoAsync(CancellationToken ct = default) =>
         repository.GetDatabaseInfoAsync(ct);
 }

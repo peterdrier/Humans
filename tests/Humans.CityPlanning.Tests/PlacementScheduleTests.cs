@@ -1,9 +1,7 @@
-using Humans.Containers.Contracts;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Enums;
 using Humans.Camps.Contracts;
-using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Data;
 using Humans.CityPlanning.Domain;
 using Humans.CityPlanning.Services;
@@ -12,7 +10,6 @@ using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Xunit;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using NSubstitute;
 
@@ -54,9 +51,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
         _sut = new CityPlanningService(
-            new CityPlanningRepository(CityPlanningDbFactory), Clock,
-            Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }),
-            _campService, _teamService, Substitute.For<IUserService>(), _auditLog, _settingsService, Substitute.For<IContainerService>());
+            new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, Substitute.For<IUserService>(), _auditLog, _settingsService, NewCaller(_teamService));
     }
 
     private async Task SeedScheduleAsync(
@@ -199,7 +194,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         var (leadId, seasonId) = SetUpLead();
         await SeedScheduleAsync();
-        await _sut.SaveCampPolygonAsync(seasonId, GeoJson, 100, leadId);
+        await _sut.As(Caller, leadId).SaveCampPolygonAsync(seasonId, GeoJson, 100);
         Clock.Reset(Instant.FromUtc(2026, 6, 24, 12, 0));
 
         (await _sut.CanUserEditAsync(leadId, seasonId)).Should().BeTrue();
@@ -229,7 +224,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         var (leadId, seasonId) = SetUpLead();
         await SeedScheduleAsync();
-        await _sut.SaveCampPolygonAsync(seasonId, GeoJson, 100, leadId);
+        await _sut.As(Caller, leadId).SaveCampPolygonAsync(seasonId, GeoJson, 100);
         Clock.Reset(Instant.FromUtc(2026, 6, 28, 12, 0));
 
         (await _sut.CanUserEditAsync(leadId, seasonId)).Should().BeFalse();
@@ -241,7 +236,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         var (_, otherSeasonId) = SetUpLead();
         var (leadId, _) = SetUpLead();
         await SeedScheduleAsync();
-        await _sut.SaveCampPolygonAsync(otherSeasonId, GeoJson, 100, Guid.NewGuid());
+        await AsAdmin(_sut).SaveCampPolygonAsync(otherSeasonId, GeoJson, 100);
         Clock.Reset(Instant.FromUtc(2026, 6, 24, 12, 0));
 
         (await _sut.CanUserEditAsync(leadId, otherSeasonId)).Should().BeFalse();

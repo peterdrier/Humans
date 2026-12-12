@@ -11,8 +11,8 @@ internal sealed class LegalDocumentService(
 {
     private static readonly IReadOnlyList<LegalDocumentDefinition> Documents =
     [
-        new("statutes", "Statutes", "Estatutos", "ESTATUTOS"),
-        new("agent-chat", "Agent Chat Terms", "AgentChat", "AGENTCHAT"),
+        new("statutes", "Estatutos", "ESTATUTOS"),
+        new("agent-chat", "AgentChat", "AGENTCHAT"),
     ];
 
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(1);

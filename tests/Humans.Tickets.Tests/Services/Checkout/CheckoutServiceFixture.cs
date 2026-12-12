@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Base.Configuration;
 using Humans.Email.Contracts;
 using Humans.Grants.Contracts;
@@ -24,6 +25,9 @@ namespace Humans.Tickets.Tests.Services.Checkout;
 /// <summary>The checkout service over a fake repository and one test platform, shared by the checkout lane's service tests.</summary>
 public abstract class CheckoutServiceFixture
 {
+    private protected FakeCurrentUserContext Caller { get; } = new();
+    private protected readonly ISystemRoleService _callerRoles = Substitute.For<ISystemRoleService>();
+
     private protected static readonly Instant Now = Instant.FromUtc(2027, 1, 10, 12, 0);
     private protected static readonly Guid LowIncomeProgram = Guid.NewGuid();
     private protected static readonly Guid DiscountProgram = Guid.NewGuid();
@@ -53,9 +57,16 @@ public abstract class CheckoutServiceFixture
     private protected readonly EventSettingsInfo _event;
     private protected readonly TicketingSettings _ticketing;
     private protected readonly TicketCheckoutService _service;
+    private protected readonly EventParticipationService _participations;
+    private protected readonly EventParticipationRepository _participationRepo;
+    private protected readonly ITicketRepository _vendorTickets = Substitute.For<ITicketRepository>();
+    private protected readonly TicketVendorSettings _vendorSettings = new();
+    /// <summary>What <see cref="IUserService.GetUserInfosAsync"/> resolves: merged-away and erased ids.</summary>
+    private protected readonly Dictionary<Guid, UserInfo> _resolved = [];
 
     protected CheckoutServiceFixture()
     {
+        _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _event = new EventSettingsInfo(Guid.NewGuid(), "Nowhere 2027", 2027, "Europe/Madrid", new LocalDate(2027, 6, 1),
             -7, 5, 8, new Dictionary<int, int>(), null, null);
         _settings.GetActiveEventSettings().Returns(_event);
@@ -117,10 +128,32 @@ public abstract class CheckoutServiceFixture
         _sync.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(30);
         _holdings = new CachingTicketQueryService(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             _clock, NullLogger<CachingTicketQueryService>.Instance);
+        _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([_event]);
+        _participationRepo = new EventParticipationRepository(
+            new TestDbContextFactory<TicketsDbContext>(TestDbOptions.InMemory<TicketsDbContext>()));
+        var participationReads = Substitute.For<ITicketService>();
+        participationReads.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(_ => ReadParticipationsAsync());
+        _participations = new EventParticipationService(_participationRepo, participationReads, _settings, _audit, _clock,
+            NullLogger<EventParticipationService>.Instance);
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(ci.Arg<IEnumerable<Guid>>().Distinct()
+                .Where(_resolved.ContainsKey).ToDictionary(id => id, id => _resolved[id])));
+        var participation = new TicketHolderParticipation(_repo, _vendorTickets, Options.Create(_vendorSettings), _settings, _users,
+            _participations, participationReads, NullLogger<TicketHolderParticipation>.Instance);
         _service = new TicketCheckoutService(_repo, [_platform], _grants, _settings, _users, _provisioning, _userEmails,
             _preferenceReads, _preferences, _email, emails, [_delivery], _gate, _rules, localizer, _audit,
-            _clock, _holdings, NullLogger<TicketCheckoutService>.Instance);
+            _clock, _holdings, participation, TestTicketsCaller.Create(Caller, _callerRoles), NullLogger<TicketCheckoutService>.Instance);
     }
+
+    private async Task<IReadOnlyList<EventParticipationInfo>> ReadParticipationsAsync() =>
+        (await _participationRepo.GetAllAsync())
+            .Where(p => p.Status is not null)
+            .Select(p => new EventParticipationInfo(p.UserId, p.EventSettingsId, p.Year, p.Status!.Value, p.Source, p.DeclaredAt, p.CheckedInAt))
+            .ToList();
+
+    /// <summary>The member's participation in the fixture's event, null when there is none.</summary>
+    private protected async Task<EventParticipationInfo?> ParticipationOfAsync(Guid userId) =>
+        (await ReadParticipationsAsync()).SingleOrDefault(p => p.UserId == userId && p.EventSettingsId == _event.Id);
 
     private protected StartCheckout Buy(
         bool forSelf = true, long? vip = null, long donation = 0, Guid? settingsId = null, string?[]? others = null) =>
@@ -186,7 +219,7 @@ public abstract class CheckoutServiceFixture
         {
             Switches = new TicketingSwitches { Resale = ResaleScheme.Off },
         };
-        (await _service.SaveTicketingSettingsAsync(save, _buyerId)).Refusal.Should().BeNull();
+        (await _service.As(Caller, _buyerId).SaveTicketingSettingsAsync(save)).Refusal.Should().BeNull();
     }
 
     private protected readonly Guid _adminId = Guid.NewGuid();
@@ -204,8 +237,8 @@ public abstract class CheckoutServiceFixture
         if (reader == OrderRead.Admin)
             await _service.RefreshOrderAsync(order.Id, ct);
         else
-            await _service.GetBuyOrderAsync(order.Id, reader == OrderRead.Buyer ? order.BuyerUserId
-                : order.Lines.First(l => l.HolderUserId is not null && l.HolderUserId != order.BuyerUserId).HolderUserId!.Value, ct);
+            await _service.As(Caller, reader == OrderRead.Buyer ? order.BuyerUserId
+                : order.Lines.First(l => l.HolderUserId is not null && l.HolderUserId != order.BuyerUserId).HolderUserId!.Value).GetBuyOrderAsync(order.Id, ct);
     }
 
     private protected TicketCheckoutTicket AddTicket(
@@ -312,6 +345,8 @@ public abstract class CheckoutServiceFixture
             Task.FromResult(Tickets.FirstOrDefault(t => string.Equals(t.Barcode, barcode, StringComparison.Ordinal)));
         public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForOrderAsync(Guid orderId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutTicket>>(Tickets.Where(t => t.OrderId == orderId).ToList());
+        public Task<IReadOnlyList<TicketCheckoutTicket>> GetJoinInvitationsDueAsync(Instant now, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<TicketCheckoutTicket>>(Tickets.Where(t => t.JoinInvitationDueAt <= now).ToList());
         public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForHolderAsync(Guid userId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutTicket>>(Tickets.Where(t => t.HolderUserId == userId).ToList());
         public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>

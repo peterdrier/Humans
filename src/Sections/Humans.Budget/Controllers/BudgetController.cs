@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 using Humans.Users.Contracts;
+using Humans.Teams.Contracts;
 
 namespace Humans.Budget.Controllers;
 
@@ -19,6 +20,7 @@ namespace Humans.Budget.Controllers;
 internal sealed class BudgetController(
     IPermissionService permissions,
     IBudgetManagement budgetService,
+    ITeamService teamService,
     IAuthorizationService authService,
     IUserService userService,
     IStringLocalizer<BudgetResource> localizer,
@@ -32,7 +34,7 @@ internal sealed class BudgetController(
             if (GetCurrentUserId() is not { } userId) return NotFound();
 
             var isFinanceAdmin = (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
-            var editableTeamIds = (await permissions.GetOwnersAsync(userId, BudgetPermissions.Edit))
+            var editableTeamIds = (await permissions.GetOwnersAsync(BudgetPermissions.Edit))
                 .Select(o => o.Id).ToHashSet();
             if (!isFinanceAdmin && editableTeamIds.Count == 0)
                 return RedirectToAction(nameof(Summary));
@@ -77,7 +79,7 @@ internal sealed class BudgetController(
             var visibleGroups = activeYear.Groups.OrderBy(group => group.SortOrder).ToList();
             var summary = budgetService.ComputeBudgetSummaryWithAvailable(visibleGroups);
 
-            var canEditSomewhere = (await permissions.GetOwnersAsync(userId, BudgetPermissions.Edit)).Count > 0;
+            var canEditSomewhere = (await permissions.GetOwnersAsync(BudgetPermissions.Edit)).Count > 0;
 
             var model = new BudgetSummaryViewModel
             {
@@ -119,7 +121,8 @@ internal sealed class BudgetController(
             {
                 Category = category,
                 CanEdit = canEdit,
-                Teams = (await budgetService.GetActiveTeamsAsync())
+                Teams = (await teamService.GetTeamsAsync()).Values
+                    .Where(team => team.IsActive)
                     .OrderBy(t => t.Name, StringComparer.Ordinal)
                     .ToList()
             };
@@ -136,7 +139,7 @@ internal sealed class BudgetController(
     [HttpPost("LineItems/Create")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateLineItem(Guid budgetCategoryId, string description, [BindRequired] decimal amount,
-        Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate)
+        Guid? responsibleTeamId, string? notes, LocalDate? expectedDate, [BindRequired] int vatRate)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
@@ -149,12 +152,11 @@ internal sealed class BudgetController(
             return BadRequest(ModelState);
         }
 
-        var nodaDate = expectedDate.HasValue ? LocalDate.FromDateTime(expectedDate.Value) : (LocalDate?)null;
 
         try
         {
             var result = await budgetService.CreateLineItemAsync(
-                budgetCategoryId, description, amount, responsibleTeamId, notes, nodaDate, vatRate, userId);
+                budgetCategoryId, description, amount, responsibleTeamId, notes, expectedDate, vatRate);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
@@ -175,7 +177,7 @@ internal sealed class BudgetController(
     [HttpPost("LineItems/{id:guid}/Update")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateLineItem(Guid id, string description, [BindRequired] decimal amount,
-        Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate)
+        Guid? responsibleTeamId, string? notes, LocalDate? expectedDate, [BindRequired] int vatRate)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
@@ -191,12 +193,11 @@ internal sealed class BudgetController(
             return BadRequest(ModelState);
         }
 
-        var nodaDate = expectedDate.HasValue ? LocalDate.FromDateTime(expectedDate.Value) : (LocalDate?)null;
 
         try
         {
             var result = await budgetService.UpdateLineItemAsync(
-                id, description, amount, responsibleTeamId, notes, nodaDate, vatRate, userId);
+                id, description, amount, responsibleTeamId, notes, expectedDate, vatRate);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
@@ -228,7 +229,7 @@ internal sealed class BudgetController(
 
         try
         {
-            var result = await budgetService.DeleteLineItemAsync(id, userId);
+            var result = await budgetService.DeleteLineItemAsync(id);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Budget line item deletion refused for {LineItemId}, actor {ActorId}", id, userId);

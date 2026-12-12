@@ -71,9 +71,7 @@ internal sealed class StoreAdminController(
     public async Task<IActionResult> BookTransfers(
         int year, [FromServices] StoreTransferBooking transferBooking)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
-        var (lines, refused) = await transferBooking.BookAsync(year, userId);
+        var (lines, refused) = await transferBooking.BookAsync(year);
         var posted = lines.Count(l => l.Outcome != TransferOutcome.Failed);
         var failed = lines.Where(l => l.Outcome == TransferOutcome.Failed).ToList();
         if (refused is not null) SetError(refused + (lines.Count > 0 ? $" {posted} entr(ies) posted first." : ""));
@@ -97,9 +95,7 @@ internal sealed class StoreAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RepairOrderYears()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
-        var repaired = await storeService.RepairOrderYearsAsync(userId);
+        var repaired = await storeService.RepairOrderYearsAsync();
         if (repaired == 0)
             SetInfo("No resolvable legacy order years remain.");
         else
@@ -107,36 +103,12 @@ internal sealed class StoreAdminController(
         return RedirectToAction(nameof(OrderYears));
     }
 
-    [HttpGet("PaymentMethods")]
-    public async Task<IActionResult> PaymentMethods()
-    {
-        var rows = await storeService.GetPaymentMethodRepairRowsAsync();
-        return View(rows);
-    }
-
-    [HttpPost("PaymentMethods/Repair")]
-    [Authorize(Policy = StorePolicies.Manage)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RepairPaymentMethods()
-    {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
-        var repaired = await storeService.RepairPaymentMethodNamesAsync(userId);
-        if (repaired == 0)
-            SetInfo("No payments need their method copied.");
-        else
-            SetSuccess($"Copied the method on {repaired} payment(s).");
-        return RedirectToAction(nameof(PaymentMethods));
-    }
-
     [HttpPost("Payments/RecordMissing")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RecordMissingPayments()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
-        var result = await storeService.RecordMissingStripePaymentsAsync(userId);
+        var result = await storeService.RecordMissingStripePaymentsAsync();
         if (result.RecordedCount > 0)
             SetSuccess(string.Create(CultureInfo.InvariantCulture, $"Recorded {result.RecordedCount} Stripe payment(s) totalling €{result.TotalEur:0.00}."));
         else
@@ -193,8 +165,6 @@ internal sealed class StoreAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Save(ProductInputModel input)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         input.AccountChoices = await catalogService.GetAccountChoicesAsync();
         input.Events = await events.ListAsync();
         if (!ModelState.IsValid)
@@ -213,8 +183,7 @@ internal sealed class StoreAdminController(
                 input.IsActive,
                 input.HoldedRevenueAccountNum,
                 input.HoldedExpenseAccountNum,
-                input.HoldedTransferAccountNum),
-            userId);
+                input.HoldedTransferAccountNum));
 
         if (!result.Succeeded)
         {
@@ -236,11 +205,9 @@ internal sealed class StoreAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveAccounts(Guid? eventSettingsId, List<CatalogAccountsInput> rows)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var (key, _) = await events.SelectAsync(eventSettingsId);
         var result = await catalogService.SaveAccountsAsync(
-            key, rows.Select(r => new ProductAccounts(r.ProductId, r.Income, r.Cost, r.TeamUsage)).ToList(), userId);
+            key, rows.Select(r => new ProductAccounts(r.ProductId, r.Income, r.Cost, r.TeamUsage)).ToList());
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Refusal!);
@@ -278,11 +245,9 @@ internal sealed class StoreAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveSettings(StoreSettingsViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var result = ModelState.IsValid
             ? await catalogService.SaveSettingsAsync(
-                new StoreSettingsDto(model.StripeGatewayTreasuryId, model.SimplifiedInvoiceThresholdEur), userId)
+                new StoreSettingsDto(model.StripeGatewayTreasuryId, model.SimplifiedInvoiceThresholdEur))
             : AdminMutationResult.Refused("Invalid store settings.");
         if (result.Succeeded)
             SetSuccess("Store settings saved.");
@@ -296,9 +261,7 @@ internal sealed class StoreAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Deactivate(Guid id, Guid? eventSettingsId)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
-        var result = await catalogService.DeactivateProductAsync(id, userId);
+        var result = await catalogService.DeactivateProductAsync(id);
         if (result.Succeeded)
             SetSuccess("Product deactivated.");
         else

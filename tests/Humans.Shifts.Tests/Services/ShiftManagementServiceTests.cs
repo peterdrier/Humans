@@ -24,7 +24,7 @@ namespace Humans.Shifts.Tests.Services;
 public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 {
     private readonly ITeamService _teamService;
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly Humans.Settings.Contracts.ISettingsService _settingsService = Substitute.For<Humans.Settings.Contracts.ISettingsService>();
     private readonly ShiftManagementService _service;
 
@@ -60,7 +60,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             .With(userService)
             .With(userService)
             .With(systemRoleService)
-            .With(_permissions)
             .With(_settingsService)
             .Build();
 
@@ -69,6 +68,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         _service = new ShiftManagementService(
             repo,
             AuditLog,
+            TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -363,6 +363,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var locator = Substitute.For<IServiceProvider>();
         var service = new ShiftManagementService(
             new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock), AuditLog,
+            TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
             locator, new EventCalendarResolver(Substitute.For<Humans.Settings.Contracts.ISettingsService>(), Substitute.For<IShiftManagementRepository>()), Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
         locator.GetService(typeof(IShiftRotaRows)).Returns(service);
@@ -430,12 +431,14 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedShift(otherRota, dayOffset: -1);
         var viewer = Guid.NewGuid();
         if (viewerKind is "coordinator")
-            _permissions.HasAsync(viewer, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
+            _permissions.HoldsAsync(viewer, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
                 .Returns(true);
         if (viewerKind is "admin")
-            _permissions.HasAsync(viewer, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            _permissions.HoldsAsync(viewer, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
                 .Returns(true);
         await SaveAllAsync();
+        CallerHoldsAll = false;
+        Caller.AsUser(viewer);
 
         var rows = await _service.GetBrowseShiftsAsync(new ShiftBrowseQuery(es.Id,
             ViewerUserId: viewerKind is "unscoped" ? null : viewer));
@@ -756,6 +759,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         repo.SearchVolunteerVisibleRotasAsync("Kitchen", settings.Id, Arg.Any<CancellationToken>())
             .Returns(candidates);
         var service = new ShiftManagementService(repo, AuditLog,
+            TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
             new ServiceLocatorBuilder().Build(), NewCalendarResolver(),
             Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
 
@@ -941,12 +945,23 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     private static readonly Guid ActorId = Guid.NewGuid();
 
     [HumansFact]
+    public async Task SaveKnobsAsync_NotAdmin_IsDenied()
+    {
+        CallerHoldsAll = false;
+
+        var act = () => _service.As(Caller, ActorId).SaveKnobsAsync(Guid.NewGuid(), isShiftBrowsingOpen: true,
+            new BuildSubPeriodStarts(-28, -20, -10, -3));
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+    }
+
+    [HumansFact]
     public async Task SaveKnobsAsync_NoRowYet_CreatesOneOnDemand()
     {
         var eventId = Guid.NewGuid();
 
-        await _service.SaveKnobsAsync(eventId, isShiftBrowsingOpen: true,
-            new BuildSubPeriodStarts(-28, -20, -10, -3), actorUserId: ActorId);
+        await _service.As(Caller, ActorId).SaveKnobsAsync(eventId, isShiftBrowsingOpen: true,
+            new BuildSubPeriodStarts(-28, -20, -10, -3));
 
         ShiftsDb.ChangeTracker.Clear();
         var saved = await ShiftsDb.EventSettings.AsNoTracking().SingleAsync(e => e.Id == eventId);
@@ -974,8 +989,8 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         ShiftsDb.EventSettings.Add(existing);
         await SaveAllAsync();
 
-        await _service.SaveKnobsAsync(existing.Id, isShiftBrowsingOpen: true,
-            new BuildSubPeriodStarts(-25, -16, -9, -4), actorUserId: ActorId);
+        await _service.As(Caller, ActorId).SaveKnobsAsync(existing.Id, isShiftBrowsingOpen: true,
+            new BuildSubPeriodStarts(-25, -16, -9, -4));
 
         (await ShiftsDb.EventSettings.CountAsync()).Should().Be(1);
     }

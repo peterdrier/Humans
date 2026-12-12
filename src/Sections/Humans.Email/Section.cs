@@ -73,13 +73,13 @@ public sealed class Section :
                 : ActivatorUtilities.CreateInstance<StubEmailTransport>(sp));
 
         services.AddSingleton<IEmailBodyComposer, BrandedEmailBodyComposer>();
-        services.AddSingleton<EmailPreviewService>();
-        services.AddSingleton<IEmailPreviewService>(sp => sp.GetRequiredService<EmailPreviewService>());
-        services.AddSingleton<IEmailPreviewManagement>(sp => sp.GetRequiredService<EmailPreviewService>());
+        services.AddScoped<EmailPreviewService>();
+        services.AddScoped<IEmailPreviewService>(sp => sp.GetRequiredService<EmailPreviewService>());
+        services.AddScoped<IEmailPreviewManagement>(sp => sp.GetRequiredService<EmailPreviewService>());
         services.AddScoped<IEmailMessageFactory, EmailMessageFactory>();
         services.AddScoped<IEmailPreviewContributor, FacilitatedMessagePreviews>();
         services.AddScoped<IEmailService, OutboxEmailService>();
-        services.AddScoped<IImmediateOutboxProcessor, HangfireImmediateOutboxProcessor>();
+        services.AddScoped<IImmediateOutboxProcessor, CronImmediateOutboxProcessor>();
         services.AddScoped<ComposerSelfSendService>();
 
         // The composer's "Send to me" is an open, authenticated send: cap it per member on top of the

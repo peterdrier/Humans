@@ -13,6 +13,8 @@ using NodaTime;
 using Humans.Shifts.Data;
 using Humans.Gdpr.Contracts;
 using Humans.Users.Contracts;
+using Humans.Permissions.Contracts;
+using Humans.Base.Authorization;
 using Humans.Settings.Contracts;
 using Microsoft.Extensions.Localization;
 
@@ -22,7 +24,6 @@ namespace Humans.Shifts.Services;
 internal sealed class ShiftSignupService(
     IShiftManagementRepository repo,
     IVolunteerTrackingRepository trackingRepo,
-    IShiftManagement shiftMgmt,
     EventCalendarResolver calendarResolver,
     IAuditLogService auditLogService,
     INotificationEmitter notificationService,
@@ -30,6 +31,8 @@ internal sealed class ShiftSignupService(
     IClock clock,
     ILogger<ShiftSignupService> logger,
     IUserService users,
+    ShiftsCaller shiftsCaller,
+    IPermissionLookup permissions,
     IStringLocalizer<ShiftsResource> localizer) : IShiftSignupService, IUserMerge, ICalendarFeedContributor
 {
     // Released after the enrollment save, before audit and notices; refusals and failures release via using.
@@ -41,6 +44,12 @@ internal sealed class ShiftSignupService(
     internal const string GeneralAvailability = "GeneralAvailability";
     internal const string VolunteerBuildStatuses = "VolunteerBuildStatuses";
     internal const string ShiftTagPreferences = "ShiftTagPreferences";
+
+    public async Task<SignupResult> SignUpAsync(Guid shiftId) =>
+        await SignUpAsync(await shiftsCaller.RequireUserIdAsync(), shiftId);
+
+    public async Task<SignupResult> SignUpRangeAsync(Guid rotaId, int startDayOffset, int endDayOffset) =>
+        await SignUpRangeAsync(await shiftsCaller.RequireUserIdAsync(), rotaId, startDayOffset, endDayOffset);
 
     public Task<SignupResult> SignUpAsync(
         Guid userId,
@@ -100,7 +109,7 @@ internal sealed class ShiftSignupService(
             shift = await repo.GetShiftAsync(shiftId, ShiftReadShape.Context);
             if (shift is null) return SignupResult.Fail(localizer["Shifts_Signup_ShiftNotFound"]);
 
-            calendar = await calendarResolver.GetAsync(shift.Rota.EventSettingsId);
+            calendar = await calendarResolver.GetByIdAsync(shift.Rota.EventSettingsId);
             if (calendar is null) return SignupResult.Fail(localizer["Shifts_EventCalendarNotConfigured"]);
             now = clock.GetCurrentInstant();
             var (isPrivileged, canApprove) = await ResolvePrivilegeAsync(userId, shift.Rota.TeamId, enrollment);
@@ -167,7 +176,7 @@ internal sealed class ShiftSignupService(
             rota = await repo.GetRotaAsync(rotaId, RotaReadShape.EventSettings | RotaReadShape.Shifts);
             if (rota is null) return SignupResult.Fail(localizer["Shifts_Signup_RotaNotFound"]);
 
-            calendar = await calendarResolver.GetAsync(rota.EventSettingsId);
+            calendar = await calendarResolver.GetByIdAsync(rota.EventSettingsId);
             if (calendar is null) return SignupResult.Fail(localizer["Shifts_EventCalendarNotConfigured"]);
             now = clock.GetCurrentInstant();
             var (isPrivileged, canApprove) = await ResolvePrivilegeAsync(userId, rota.TeamId, enrollment);
@@ -261,7 +270,7 @@ internal sealed class ShiftSignupService(
     {
         if (enrollment.Flags.HasFlag(ShiftSignupRequestFlags.Privileged))
             return (true, null);
-        var canApprove = await IsPrivilegedAsync(userId, teamId);
+        var canApprove = await VolunteerApprovesAsync(userId, teamId);
         return (canApprove, canApprove);
     }
 
@@ -269,7 +278,10 @@ internal sealed class ShiftSignupService(
     private async Task<bool> IsAutoConfirmedAsync(Guid userId, Rota rota, Enrollment enrollment, bool? canApprove) =>
         enrollment.Voluntold
         || rota.Policy == SignupPolicy.Public
-        || (canApprove ?? await IsPrivilegedAsync(userId, rota.TeamId));
+        || (canApprove ?? await VolunteerApprovesAsync(userId, rota.TeamId));
+
+    private Task<bool> VolunteerApprovesAsync(Guid userId, Guid teamId) =>
+        permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, teamId));
 
     private ShiftSignup StageSignup(Guid userId, Guid shiftId, Enrollment enrollment, Instant now, bool autoConfirm, Guid? blockId)
     {
@@ -317,22 +329,32 @@ internal sealed class ShiftSignupService(
 
     // Approve, refuse and bail act on a group: a range's block, or one signup as a group of one.
 
-    public async Task<SignupResult> ApproveAsync(Guid signupId, Guid reviewerUserId)
+    public async Task<SignupResult> ApproveAsync(Guid signupId)
     {
         using var enrollmentLock = await EnrollmentLock.AcquireAsync(logger);
         var signup = await repo.GetByIdForMutationAsync(signupId);
         if (signup is null) return SignupResult.Fail(localizer["Shifts_SignupNotFound"]);
+        var reviewerUserId = await shiftsCaller.RequireApproverAsync(signup.Shift.Rota.TeamId);
         if (signup.Status != SignupStatus.Pending)
             return SignupResult.Fail($"Cannot approve signup in {signup.Status} state.");
         return await ApproveGroupAsync([signup], reviewerUserId, enrollmentLock);
     }
 
-    public async Task<SignupResult> ApproveRangeAsync(Guid signupBlockId, Guid reviewerUserId)
+    public async Task<SignupResult> ApproveRangeAsync(Guid signupBlockId)
     {
         using var enrollmentLock = await EnrollmentLock.AcquireAsync(logger);
         var signups = await repo.GetBlockForMutationAsync(signupBlockId, ShiftSignupBlockMutationScope.PendingOnly);
         if (signups.Count == 0) return SignupResult.Fail("No pending signups found for this block.");
+        var reviewerUserId = await shiftsCaller.RequireApproverAsync(signups[0].Shift.Rota.TeamId);
         return await ApproveGroupAsync(signups, reviewerUserId, enrollmentLock);
+    }
+
+    public async Task<SignupResult> RefuseAsync(Guid signupId, string? reason)
+    {
+        var signup = await repo.GetByIdForMutationAsync(signupId);
+        if (signup is null) return SignupResult.Fail(localizer["Shifts_SignupNotFound"]);
+        var reviewerUserId = await shiftsCaller.RequireApproverAsync(signup.Shift.Rota.TeamId);
+        return await RefuseGroupAsync([signup], reviewerUserId, reason);
     }
 
     public async Task<SignupResult> RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason)
@@ -342,12 +364,16 @@ internal sealed class ShiftSignupService(
         return await RefuseGroupAsync([signup], reviewerUserId, reason);
     }
 
-    public async Task<SignupResult> RefuseRangeAsync(Guid signupBlockId, Guid reviewerUserId, string? reason)
+    public async Task<SignupResult> RefuseRangeAsync(Guid signupBlockId, string? reason)
     {
         var signups = await repo.GetBlockForMutationAsync(signupBlockId, ShiftSignupBlockMutationScope.PendingOnly);
         if (signups.Count == 0) return SignupResult.Fail("No pending signups found for this block.");
+        var reviewerUserId = await shiftsCaller.RequireApproverAsync(signups[0].Shift.Rota.TeamId);
         return await RefuseGroupAsync(signups, reviewerUserId, reason);
     }
+
+    public async Task<SignupResult> BailAsync(Guid signupId, string? reason) =>
+        await BailAsync(signupId, await shiftsCaller.RequireUserIdAsync(), reason);
 
     public async Task<SignupResult> BailAsync(Guid signupId, Guid actorUserId, string? reason)
     {
@@ -358,8 +384,9 @@ internal sealed class ShiftSignupService(
             : SignupResult.Ok(signup.Id);
     }
 
-    public async Task<BailRangeResult> BailRangeAsync(Guid signupBlockId, Guid actorUserId, string? reason = null)
+    public async Task<BailRangeResult> BailRangeAsync(Guid signupBlockId, string? reason = null)
     {
+        var actorUserId = await shiftsCaller.RequireUserIdAsync();
         var signups = await repo.GetBlockForMutationAsync(signupBlockId, ShiftSignupBlockMutationScope.PendingAndConfirmed);
         if (signups.Count == 0) return new();
         return new(await BailGroupAsync(signups, actorUserId, reason, "Shifts_BailRange_NotAuthorized"));
@@ -368,7 +395,7 @@ internal sealed class ShiftSignupService(
     // A full shift is refused, not left pending, so the rest of the group can still be approved.
     private async Task<SignupResult> ApproveGroupAsync(List<ShiftSignup> group, Guid reviewerUserId, TrackedLock.Releaser enrollmentLock)
     {
-        var calendar = await calendarResolver.GetAsync(group[0].Shift.Rota.EventSettingsId);
+        var calendar = await calendarResolver.GetByIdAsync(group[0].Shift.Rota.EventSettingsId);
         if (calendar is null) return SignupResult.Fail(localizer["Shifts_EventCalendarNotConfigured"]);
 
         var warnings = new List<string>();
@@ -389,13 +416,8 @@ internal sealed class ShiftSignupService(
                 continue;
             }
 
-            if (signup.Shift.IsEarlyEntry)
-            {
-                if (await CheckEeCapAsync(calendar, signup.Shift.DayOffset) is { } eeWarning)
-                    warnings.Add(eeWarning);
-                if (calendar.IsEarlyEntryClosed(now) && !await IsPrivilegedAsync(reviewerUserId, signup.Shift.Rota.TeamId))
-                    return SignupResult.Fail("Cannot approve build shift signups after early entry close.");
-            }
+            if (signup.Shift.IsEarlyEntry && await CheckEeCapAsync(calendar, signup.Shift.DayOffset) is { } eeWarning)
+                warnings.Add(eeWarning);
 
             approved.Add(signup);
         }
@@ -459,12 +481,12 @@ internal sealed class ShiftSignupService(
     private async Task<string?> BailGroupAsync(List<ShiftSignup> group, Guid actorUserId, string? reason, string notAuthorizedKey)
     {
         var first = group[0];
-        var calendar = await calendarResolver.GetAsync(first.Shift.Rota.EventSettingsId);
+        var calendar = await calendarResolver.GetByIdAsync(first.Shift.Rota.EventSettingsId);
         if (calendar is null) return "Shifts_EventCalendarNotConfigured";
         var isOwner = first.UserId == actorUserId;
         var earlyEntryClosed = group.Any(s => s.Shift.IsEarlyEntry) && calendar.IsEarlyEntryClosed(clock.GetCurrentInstant());
         var isPrivileged = (!isOwner || earlyEntryClosed)
-            && await IsPrivilegedAsync(actorUserId, first.Shift.Rota.TeamId);
+            && await shiftsCaller.CanApproveAsync(first.Shift.Rota.TeamId);
 
         if (!isOwner && !isPrivileged)
             return notAuthorizedKey;
@@ -518,12 +540,13 @@ internal sealed class ShiftSignupService(
             : DispatchSignupChangeNotificationAsync(first, first.Shift, resourceKey + "Range", first.Shift.Rota.Name, changed.Count);
     }
 
-    public async Task<SignupResult> MarkNoShowAsync(Guid signupId, Guid reviewerUserId)
+    public async Task<SignupResult> MarkNoShowAsync(Guid signupId)
     {
         var signup = await repo.GetByIdForMutationAsync(signupId);
         if (signup is null) return SignupResult.Fail(localizer["Shifts_SignupNotFound"]);
+        var reviewerUserId = await shiftsCaller.RequireApproverAsync(signup.Shift.Rota.TeamId);
 
-        var calendar = await calendarResolver.GetAsync(signup.Shift.Rota.EventSettingsId);
+        var calendar = await calendarResolver.GetByIdAsync(signup.Shift.Rota.EventSettingsId);
         if (calendar is null) return SignupResult.Fail(localizer["Shifts_EventCalendarNotConfigured"]);
         var shiftEnd = signup.Shift.GetAbsoluteEnd(calendar);
         var now = clock.GetCurrentInstant();
@@ -547,10 +570,11 @@ internal sealed class ShiftSignupService(
         return SignupResult.Ok(signup.Id);
     }
 
-    public async Task<SignupResult> RemoveSignupAsync(Guid signupId, Guid removedByUserId, string? reason)
+    public async Task<SignupResult> RemoveSignupAsync(Guid signupId, string? reason)
     {
         var signup = await repo.GetByIdForMutationAsync(signupId);
         if (signup is null) return SignupResult.Fail(localizer["Shifts_SignupNotFound"]);
+        var removedByUserId = await shiftsCaller.RequireApproverAsync(signup.Shift.Rota.TeamId);
 
         if (signup.Status != SignupStatus.Confirmed)
             return SignupResult.Fail($"Cannot remove signup in {signup.Status} state.");
@@ -610,14 +634,11 @@ internal sealed class ShiftSignupService(
         return eventSettings.GateOpeningDate.PlusDays(dayOffset).ToWeekdayDayMonth();
     }
 
-    private Task<bool> IsPrivilegedAsync(Guid userId, Guid teamId) =>
-        shiftMgmt.CanApproveSignupsAsync(userId, teamId);
-
     public async Task<ShiftSignupTeamProbe?> GetTeamProbeAsync(Guid id, ShiftSignupTeamProbeScope scope, CancellationToken ct = default) =>
         (await serviceProvider.GetRequiredService<IShiftRotaRows>().GetRotaRowsAsync(ct: ct))
             .SelectMany(r => r.Shifts.SelectMany(s => s.Signups
                 .Where(signup => scope == ShiftSignupTeamProbeScope.Signup ? signup.Id == id : signup.SignupBlockId == id)
-                .Select(signup => new ShiftSignupTeamProbe(r.Rota.TeamId))))
+                .Select(_ => new ShiftSignupTeamProbe(r.Rota.TeamId))))
             .FirstOrDefault();
 
     private bool IsStatusReasonTooLong(string? reason, Guid signupId, Guid actorUserId)
@@ -667,11 +688,9 @@ internal sealed class ShiftSignupService(
     public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
 
-    public async Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
-        Guid userId, string reason, CancellationToken ct = default)
-    {
-        return await repo.CancelActiveSignupsForUserAsync(userId, reason, ct);
-    }
+    public Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
+        Guid userId, string reason, CancellationToken ct = default) =>
+        repo.CancelActiveSignupsForUserAsync(userId, reason, ct);
 
     public async Task<ToggleDaySignupOutcome> ToggleDayAsync(
         Guid userId,
@@ -700,7 +719,7 @@ internal sealed class ShiftSignupService(
             signedUp = result.Success;
         }
 
-        var canViewRestricted = privileged || await shiftMgmt.CanManageOrApproveAnyShiftsAsync(userId, ct);
+        var canViewRestricted = privileged || await shiftsCaller.CanManageOrApproveAnyAsync(ct);
         var after = await repo.GetForUsersAsync([userId], eventSettingsId, ct);
 
         return new ToggleDaySignupOutcome(result, signedUp, canViewRestricted, after);
@@ -736,7 +755,7 @@ internal sealed class ShiftSignupService(
         var first = group[0];
         if (first.UserId == reviewerUserId) return;
 
-        var calendar = await calendarResolver.GetAsync(first.Shift.Rota.EventSettingsId);
+        var calendar = await calendarResolver.GetByIdAsync(first.Shift.Rota.EventSettingsId);
         var now = clock.GetCurrentInstant();
         if (calendar is null || group.All(s => s.Shift.GetAbsoluteEnd(calendar) <= now)) return;
 
@@ -800,7 +819,7 @@ internal sealed class ShiftSignupService(
             var confirmedCount = shift.ShiftSignups.Count(s => s.Status == SignupStatus.Confirmed);
             if (confirmedCount >= shift.MinVolunteers) return;
 
-            var calendar = await calendarResolver.GetAsync(shift.Rota.EventSettingsId);
+            var calendar = await calendarResolver.GetByIdAsync(shift.Rota.EventSettingsId);
             if (calendar is null) return;
             var date = calendar.GateOpeningDate.PlusDays(shift.DayOffset);
 
@@ -830,7 +849,7 @@ internal sealed class ShiftSignupService(
         try
         {
             // From Settings: the row's own calendar columns are dead.
-            var calendar = await calendarResolver.GetAsync(rota.EventSettingsId);
+            var calendar = await calendarResolver.GetByIdAsync(rota.EventSettingsId);
             if (calendar is null) return;
 
             await SendCoordinatorNoticeAsync(rota.TeamId, ShiftsNotificationSources.ShiftSignupChange,
@@ -893,7 +912,7 @@ internal sealed class ShiftSignupService(
         var result = new List<ShiftSignupSummary>(signups.Count);
         foreach (var signup in signups)
         {
-            if (await calendarResolver.GetAsync(signup.Shift.Rota.EventSettingsId, ct) is { } calendar)
+            if (await calendarResolver.GetByIdAsync(signup.Shift.Rota.EventSettingsId, ct) is { } calendar)
                 result.Add(ShiftUserSummaryProjection.ToSummary(signup, calendar));
         }
 
@@ -909,7 +928,7 @@ internal sealed class ShiftSignupService(
         var calendarsById = new Dictionary<Guid, BurnSettingsInfo>();
         foreach (var id in signups.Select(s => s.Shift.Rota.EventSettingsId).Distinct())
         {
-            var calendar = await calendarResolver.GetAsync(id, ct);
+            var calendar = await calendarResolver.GetByIdAsync(id, ct);
             if (calendar is not null) calendarsById[id] = calendar;
         }
 
@@ -942,7 +961,7 @@ internal sealed class ShiftSignupService(
         var calendarsById = new Dictionary<Guid, BurnSettingsInfo>();
         foreach (var id in signups.Select(ss => ss.Shift.Rota.EventSettingsId).Distinct())
         {
-            var calendar = await calendarResolver.GetAsync(id, ct);
+            var calendar = await calendarResolver.GetByIdAsync(id, ct);
             if (calendar is not null) calendarsById[id] = calendar;
         }
 
@@ -1003,7 +1022,7 @@ internal sealed class ShiftSignupService(
         var eventNamesById = new Dictionary<Guid, string>();
         foreach (var id in distinctEventSettingsIds)
         {
-            var calendar = await calendarResolver.GetAsync(id, ct);
+            var calendar = await calendarResolver.GetByIdAsync(id, ct);
             if (calendar is not null)
                 eventNamesById[id] = calendar.EventName;
         }
@@ -1077,14 +1096,12 @@ internal sealed class ShiftSignupService(
 
         var userSignups = await GetActiveUserSignupsAsync(userId);
 
-        IReadOnlyDictionary<Guid, string>? teamNames = null;
-
         foreach (var existing in userSignups)
         {
             if (existing.ShiftId == targetShift.Id) continue;
             if (existing.Status != SignupStatus.Confirmed) continue;
 
-            var existingEs = await calendarResolver.GetAsync(existing.Shift.Rota.EventSettingsId);
+            var existingEs = await calendarResolver.GetByIdAsync(existing.Shift.Rota.EventSettingsId);
             if (existingEs is null) continue;
             var existingStart = existing.Shift.GetAbsoluteStart(existingEs);
             var existingEnd = existing.Shift.GetAbsoluteEnd(existingEs);
@@ -1092,18 +1109,12 @@ internal sealed class ShiftSignupService(
             if (targetStart < existingEnd && targetEnd > existingStart)
             {
                 var tz = existingEs.TimeZone;
-                var dateStr = existingStart.InZone(tz).ToDateTimeUnspecified().ToMonthDayTime();
+                var dateStr = existingStart.InZone(tz).LocalDateTime.ToMonthDayTime();
 
-                if (teamNames is null)
-                {
-                    var teamsById = await TeamService.GetTeamsAsync();
-                    teamNames = userSignups
-                        .Select(s => s.Shift.Rota.TeamId)
-                        .Distinct()
-                        .Where(teamsById.ContainsKey)
-                        .ToDictionary(id => id, id => teamsById[id].Name);
-                }
-                var teamName = teamNames.GetValueOrDefault(existing.Shift.Rota.TeamId, localizer["Shifts_Signup_UnknownTeam"]);
+                var teamsById = await TeamService.GetTeamsAsync();
+                var teamName = teamsById.TryGetValue(existing.Shift.Rota.TeamId, out var team)
+                    ? team.Name
+                    : localizer["Shifts_Signup_UnknownTeam"].Value;
 
                 return localizer["Shifts_Signup_TimeConflict", existing.Shift.Rota.Name, teamName, dateStr];
             }
@@ -1128,7 +1139,7 @@ internal sealed class ShiftSignupService(
         return null;
     }
 
-    private RangeSignupCandidateSelection PruneDuplicateRangeShifts(
+    private (List<Shift> Shifts, List<string> Warnings, SignupResult? Failure) PruneDuplicateRangeShifts(
         List<Shift> shiftsInRange,
         IReadOnlyCollection<ShiftSignup> existingSignups,
         IEventSettingsInfo eventSettings,
@@ -1141,10 +1152,10 @@ internal sealed class ShiftSignupService(
             .ToHashSet();
 
         if (activeShiftIds.Count == 0)
-            return new RangeSignupCandidateSelection(shiftsInRange, [], null);
+            return (shiftsInRange, [], null);
 
         if (!skipConflicts)
-            return new RangeSignupCandidateSelection(
+            return (
                 shiftsInRange,
                 [],
                 SignupResult.Fail(localizer["Shifts_Signup_RangeDuplicate"]));
@@ -1159,10 +1170,10 @@ internal sealed class ShiftSignupService(
             .Where(s => !activeShiftIds.Contains(s.Id))
             .ToList();
 
-        return new RangeSignupCandidateSelection(remainingShifts, warnings, null);
+        return (remainingShifts, warnings, null);
     }
 
-    private async Task<RangeSignupCandidateSelection> PruneConflictingRangeShiftsAsync(
+    private async Task<(List<Shift> Shifts, List<string> Warnings, SignupResult? Failure)> PruneConflictingRangeShiftsAsync(
         List<Shift> shiftsInRange,
         IReadOnlyCollection<ShiftSignup> existingSignups,
         IEventSettingsInfo eventSettings,
@@ -1171,11 +1182,11 @@ internal sealed class ShiftSignupService(
     {
         var conflictingDays = await GetConflictingRangeDaysAsync(shiftsInRange, existingSignups, eventSettings);
         if (conflictingDays.Count == 0)
-            return new RangeSignupCandidateSelection(shiftsInRange, existingWarnings.ToList(), null);
+            return (shiftsInRange, existingWarnings.ToList(), null);
 
         var dayList = FormatRangeDayList(eventSettings, conflictingDays);
         if (!skipConflicts)
-            return new RangeSignupCandidateSelection(
+            return (
                 shiftsInRange,
                 existingWarnings.ToList(),
                 SignupResult.Fail(localizer["Shifts_Signup_RangeConflictDays", dayList].Value));
@@ -1185,7 +1196,7 @@ internal sealed class ShiftSignupService(
             .Where(s => !conflictingDays.Contains(s.DayOffset))
             .ToList();
 
-        return new RangeSignupCandidateSelection(remainingShifts, warnings, null);
+        return (remainingShifts, warnings, null);
     }
 
     private async Task<List<int>> GetConflictingRangeDaysAsync(
@@ -1207,7 +1218,7 @@ internal sealed class ShiftSignupService(
 
             foreach (var existing in confirmedSignups)
             {
-                var existingCalendar = await calendarResolver.GetAsync(existing.Shift.Rota.EventSettingsId);
+                var existingCalendar = await calendarResolver.GetByIdAsync(existing.Shift.Rota.EventSettingsId);
                 if (existingCalendar is null) continue;
                 var existingStart = existing.Shift.GetAbsoluteStart(existingCalendar);
                 var existingEnd = existing.Shift.GetAbsoluteEnd(existingCalendar);
@@ -1223,7 +1234,7 @@ internal sealed class ShiftSignupService(
         return shiftsInRange.Select(s => s.DayOffset).Where(conflictingDays.Contains).Distinct().ToList();
     }
 
-    private async Task<RangeCapacitySelection> SelectCapacityAvailableRangeShiftsAsync(List<Shift> shiftsInRange)
+    private async Task<(List<Shift> AvailableShifts, List<int> FullDayOffsets)> SelectCapacityAvailableRangeShiftsAsync(List<Shift> shiftsInRange)
     {
         var shiftIdsInRange = shiftsInRange.Select(s => s.Id).ToHashSet();
         var signupCounts = await repo.GetConfirmedSignupCountsByShiftAsync(shiftIdsInRange);
@@ -1236,7 +1247,7 @@ internal sealed class ShiftSignupService(
             .Where(s => signupCounts.GetValueOrDefault(s.Id) < s.MaxVolunteers)
             .ToList();
 
-        return new RangeCapacitySelection(availableShifts, fullDays);
+        return (availableShifts, fullDays);
     }
 
     private static string FormatRangeDayList(IEventSettingsInfo eventSettings, IEnumerable<int> dayOffsets)
@@ -1248,12 +1259,4 @@ internal sealed class ShiftSignupService(
             .OrderBy(s => s.DayOffset)
             .ToList();
 
-    private sealed record RangeSignupCandidateSelection(
-        List<Shift> Shifts,
-        List<string> Warnings,
-        SignupResult? Failure);
-
-    private sealed record RangeCapacitySelection(
-        List<Shift> AvailableShifts,
-        List<int> FullDayOffsets);
 }

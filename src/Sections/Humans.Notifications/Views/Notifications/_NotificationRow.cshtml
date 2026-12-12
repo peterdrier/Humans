@@ -71,15 +71,14 @@
 </div>
 
 @functions {
-    string TimeAgo(DateTime utcTime, IStringLocalizer localizer)
+    string TimeAgo(NodaTime.Instant then, IStringLocalizer localizer)
     {
         var now = Clock.GetCurrentInstant();
-        var then = NodaTime.Instant.FromDateTimeUtc(DateTime.SpecifyKind(utcTime, DateTimeKind.Utc));
         var span = (now - then).ToTimeSpan();
         if (span.TotalMinutes < 1) return localizer["Notifications_TimeAgo_JustNow"].Value;
         if (span.TotalMinutes < 60) return localizer["Notifications_TimeAgo_Minutes", (int)span.TotalMinutes];
         if (span.TotalHours < 24) return localizer["Notifications_TimeAgo_Hours", (int)span.TotalHours];
         if (span.TotalDays < 7) return localizer["Notifications_TimeAgo_Days", (int)span.TotalDays];
-        return utcTime.ToWeekdayDayMonth();
+        return then.ToWeekdayDayMonth();
     }
 }

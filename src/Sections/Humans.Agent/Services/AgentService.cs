@@ -593,10 +593,9 @@ internal sealed class AgentService : IAgentService
     /// <paramref name="usage"/> is null only for a turn that never reached the provider: the admin spend panel prices
     /// straight off the stored token counts.
     /// </remarks>
-    private async Task AppendFailureMessageAsync(
-        Guid conversationId, string reason, string model, TurnUsage? usage, CancellationToken ct)
-    {
-        await _repo.AppendMessageAsync(new AgentMessage
+    private Task AppendFailureMessageAsync(
+        Guid conversationId, string reason, string model, TurnUsage? usage, CancellationToken ct) =>
+        _repo.AppendMessageAsync(new AgentMessage
         {
             Id = Guid.NewGuid(),
             ConversationId = conversationId,
@@ -609,7 +608,6 @@ internal sealed class AgentService : IAgentService
             Model = model,
             Outcome = reason
         }, ct);
-    }
 
     internal const string AgentConversations = "AgentConversations";
 

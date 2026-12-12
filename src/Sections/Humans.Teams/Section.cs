@@ -1,4 +1,3 @@
-using Humans.Auth.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using System.Globalization;
@@ -17,6 +16,7 @@ using Humans.Teams.Authorization;
 using Humans.Teams.Contracts;
 using Humans.Teams.Data;
 using Humans.Teams.Services;
+using Humans.Teams.Mcp;
 using Humans.Teams.Services.Demo;
 using Humans.Base.Demo;
 using Humans.Teams.ViewComponents;
@@ -42,6 +42,7 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionChrome,
     ISectionDataMigrations,
+    ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
     ISectionNav,
@@ -96,6 +97,7 @@ public sealed class Section :
         services.AddSingleton<ITeamService>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<ITeamWrite>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<ITeamSeeding>(sp => sp.GetRequiredService<CachingTeamService>());
+        services.AddSingleton<ITeamDemoWrites>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<IUserMerge>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingTeamService>());
@@ -108,6 +110,8 @@ public sealed class Section :
         services.AddHostedService(sp => sp.GetRequiredService<CachingTeamService>());
 
         services.AddScoped<ITeamPageService, TeamPageService>();
+        services.AddScoped<IAuthorizationHandler, TeamsManagerHandler>();
+        services.AddMcpServer().WithTools<TeamsTool>().WithTools<TeamManagerTool>();
 
         services.AddDemoStory<TeamsDemoStory>(configuration);
 
@@ -116,23 +120,20 @@ public sealed class Section :
         services.AddScoped<TeamsEmails>();
         services.AddScoped<IEmailPreviewContributor, TeamsEmailPreviews>();
 
-        services.AddScoped<ISystemTeamSync, SystemTeamSyncJob>();
+        services.AddScoped<SystemTeamSyncJob>();
+        services.AddScoped<ISystemTeamSync>(sp => sp.GetRequiredService<SystemTeamSyncJob>());
 
 
         services.AddSingleton<TeamsMetricsService>();
         services.AddHostedService(sp => sp.GetRequiredService<TeamsMetricsService>());
     }
 
-    internal const string RemoveGovernanceBodyRolesKey = "teams.remove-governance-body-roles";
+    IEnumerable<Handover> ISectionHandovers.Handovers() => GovernanceBodyHandovers.All;
+
     internal const string MoveRolesKey = "teams.move-roles";
 
     IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
     [
-        new(RemoveGovernanceBodyRolesKey, "Teams",
-            "Delete the role slots left on the Asociados, Colaboradores and Board teams, so the teams themselves can be deleted",
-            "The three governance system teams' role slots, when their rows are deleted",
-            RemoveGovernanceBodyRolesStatusAsync,
-            (sp, actorUserId, ct) => sp.GetRequiredService<ITeamManagementService>().RemoveGovernanceBodyRolesAsync(actorUserId, ct)),
         new(MoveRolesKey, "Teams",
             "Move each active team's old roles and their holders to Roles, deleting each role's old rows once it lands",
             "The old team roles pages, their fallbacks and this migration at the checkpoint; then team_role_definitions and team_role_assignments",
@@ -144,19 +145,6 @@ public sealed class Section :
         new(["Team", "Role", "Person", "Waiting on"],
             [.. (await sp.GetRequiredService<ITeamManagementService>().GetRoleMoveRowsAsync(ct))
                 .Select(r => (IReadOnlyList<string>)[r.Team, r.Role, r.Person, r.Note])]);
-
-    private static async Task<DataMigrationStatus> RemoveGovernanceBodyRolesStatusAsync(IServiceProvider sp, CancellationToken ct)
-    {
-        var teams = sp.GetRequiredService<ITeamManagementService>();
-        var rows = new List<IReadOnlyList<string>>();
-        foreach (var teamId in TeamService.GovernanceBodyTeamIds)
-        {
-            foreach (var role in await teams.GetRoleDefinitionsAsync(teamId, ct))
-                rows.Add([role.TeamName, role.Name, role.Assignments.Count(a => a.AssignedUserId is not null).ToString(CultureInfo.InvariantCulture)]);
-        }
-
-        return new(["Team", "Role", "Filled slots"], rows);
-    }
 
     string IIssueQueueOwner.QueueKey => "Teams";
 
@@ -208,9 +196,9 @@ public sealed class Section :
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        // ISystemTeamSync returns a report, so it can't implement IRecurringJob. Disable it without a redeploy by setting
-        // its service mode to "None" in Admin/SyncSettings.
-        yield return new RecurringJobDescriptor("teams-system-sync", typeof(ISystemTeamSync), "0 * * * *",
+        // The job class, not ISystemTeamSync: that interface returns a report, so only the class carries IRecurringJob.
+        // Disable it without a redeploy by setting its service mode to "None" in Admin/SyncSettings.
+        yield return new RecurringJobDescriptor("teams-system-sync", typeof(SystemTeamSyncJob), "0 * * * *",
             "Puts the right people in the system teams (Volunteers, leads and so on) and their Google groups and drives.");
     }
 
@@ -219,6 +207,9 @@ public sealed class Section :
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
+        options.AddPolicy(TeamsManagerPolicy.Name, policy =>
+            policy.RequireAuthenticatedUser().AddRequirements(new TeamsManagerRequirement()));
+
         options.AddPolicy(TeamsPolicies.Read, policy =>
             policy.RequireRole(TeamsRoles.TeamsAdmin, RoleNames.Board, RoleNames.Admin));
 
@@ -243,7 +234,6 @@ public sealed class Section :
 
     private static async Task<IReadOnlyList<SearchHit>> SearchTeamsAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(
-                sp.GetRequiredService<ICurrentUserContext>().UserId, query, ct))
+        [.. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(query, ct))
             .Select(t => new SearchHit(t.TeamId, t.Name, t.Score))];
 }

@@ -4,6 +4,7 @@ using Humans.Base.Models.Tables;
 using Humans.Google.Contracts;
 using Humans.Governance.Domain;
 using Humans.Governance.Services;
+using Humans.Governance.Services.Dtos;
 using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +33,19 @@ internal sealed class GovernanceController(
         var data = await governanceIndexService.GetIndexDataAsync(userId);
         var boardInfos = await UserService.GetUserInfosAsync(data.BoardMemberIds);
         var positions = await boardSeats.GetPositionsAsync();
-        var upcomingAssemblies = await voteService.GetUpcomingAgendasAsync(RoleChecks.IsAdminOrBoard(User));
+        var viewerIsBoardOrAdmin = RoleChecks.IsAdminOrBoard(User);
+        var upcomingAssemblies = await voteService.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin);
+        var pastAssemblies = await voteService.GetPastAssembliesAsync(viewerIsBoardOrAdmin);
+        var withNewResults = pastAssemblies.Where(p => p.ResultsAreNew).ToList();
+        IReadOnlyList<AssemblyVoteListItem> myVotes = upcomingAssemblies.Count + withNewResults.Count == 0
+            ? []
+            : await voteService.GetVotesForMemberAsync(userId);
+        var newResults = new List<AssemblyResultsViewModel>();
+        foreach (var past in withNewResults)
+        {
+            if (await voteService.GetAssemblyResultsAsync(past.Id, viewerIsBoardOrAdmin) is { } results)
+                newResults.Add(AssemblyResultsViewModel.For(results, myVotes));
+        }
 
         var viewModel = new GovernanceIndexViewModel
         {
@@ -48,7 +61,7 @@ internal sealed class GovernanceController(
             IsApprovedColaborador = data.IsApprovedColaborador,
             CurrentTier = data.CurrentTier,
             IsBoardMember = data.BoardMemberIds.Contains(userId),
-            MemberSince = data.MemberSince?.ToDateTimeUtc(),
+            MemberSince = data.MemberSince,
             ColaboradorCount = data.ColaboradorCount,
             AsociadoCount = data.AsociadoCount,
             BoardMemberIds = OrderByOffice(data.BoardMemberIds, positions, boardInfos),
@@ -56,7 +69,9 @@ internal sealed class GovernanceController(
             OpenVotes = data.OpenVotes.OrderBy(v => v.ClosesAt).ToList(),
             UnvotedApplicationCount = data.UnvotedApplicationCount,
             YourAccess = [.. data.YourAccess.OrderBy(a => a.Body)],
-            UpcomingAssemblies = upcomingAssemblies
+            UpcomingAssemblies = [.. upcomingAssemblies.Select(a => new AssemblyVotingViewModel(a, AssemblyVoteSteps.For(a, myVotes)))],
+            NewResults = newResults,
+            PastAssemblies = [.. pastAssemblies.Where(p => !p.ResultsAreNew)]
         };
 
         return View(viewModel);
@@ -66,8 +81,26 @@ internal sealed class GovernanceController(
     [HttpGet("Assembly/{assemblyId:guid}")]
     public async Task<IActionResult> Assembly(Guid assemblyId)
     {
+        if (GetCurrentUserId() is not { } userId)
+            return NotFound();
+
         var agenda = await voteService.GetAgendaAsync(assemblyId, RoleChecks.IsAdminOrBoard(User));
-        return agenda is null ? NotFound() : View(agenda);
+        return agenda is null
+            ? NotFound()
+            : View(new AssemblyVotingViewModel(agenda, AssemblyVoteSteps.For(agenda, await voteService.GetVotesForMemberAsync(userId))));
+    }
+
+    /// <summary>
+    /// The totals of every closed item, for any member who may see the agenda: no one's ballot, not even the
+    /// viewer's, so the page can go on a projector.
+    /// </summary>
+    [HttpGet("Assembly/{assemblyId:guid}/Results")]
+    public async Task<IActionResult> Results(Guid assemblyId)
+    {
+        var results = await voteService.GetAssemblyResultsAsync(assemblyId, RoleChecks.IsAdminOrBoard(User));
+        return results is null
+            ? NotFound()
+            : View("~/Views/Governance/Assembly/Results.cshtml", new AssemblyResultsViewModel(results, WasOnRoster: false));
     }
 
     [HttpGet("{body:regex(^(Asociados|Colaboradores|Board)$)}")]
@@ -103,7 +136,7 @@ internal sealed class GovernanceController(
 
     [HttpPost("{body:regex(^(Asociados|Colaboradores|Board)$)}/Files/Add")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> AddFile(string body, string url, DrivePermissionLevel level) =>
+    public Task<IActionResult> AddFile(string body, string? url, DrivePermissionLevel level) =>
         ManageLinksAsync(body, (parsed, actorId) => bodyLinks.AddFileAsync(parsed, url ?? string.Empty, level, actorId),
             "Governance_Manage_FileAdded");
 

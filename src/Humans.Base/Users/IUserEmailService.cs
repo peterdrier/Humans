@@ -25,63 +25,82 @@ public interface IUserEmailService
     /// ErrorKey. The result is the same whether or not another account has the address, so a caller cannot
     /// learn who is a member; only the mail to the address says so. A refusal creates no row, token, audit or
     /// email. After insertion, audit and queueing finish independently of request cancellation; dependency
-    /// failures propagate.
+    /// failures propagate. For the person or a Users Admin.
     /// </summary>
     [ExternalWrite]
     Task<AddEmailResult> AddEmailAsync(
         Guid userId,
         string email,
-        CancellationToken cancellationToken = default,
-        Guid? actorUserId = null);
+        CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Verifies a pending plain row without a link, when the admin confirmed ownership another way; audited to
-    /// <paramref name="actorUserId"/>. Refuses with an ErrorKey when another account has the address confirmed:
-    /// those two accounts are merged instead. Returns <see cref="VerifyEmailResult.NoPendingVerification"/> when the row is missing, already verified or
+    /// An Admin verifies a pending plain row without a link, having confirmed ownership another way. Refuses with
+    /// an ErrorKey when another account has the address confirmed: those two accounts are merged instead. Returns
+    /// <see cref="VerifyEmailResult.NoPendingVerification"/> when the row is missing, already verified or
     /// provider-attached (those verify through the OAuth callback). Dependency faults propagate.
     /// </summary>
     Task<VerifyEmailResult> AdminMarkVerifiedAsync(
         Guid userId,
         Guid emailId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>As <see cref="AdminMarkVerifiedAsync"/>, for an actor the caller has already checked.</summary>
+    [InternalContract]
+    Task<VerifyEmailResult> MarkVerifiedAsync(
+        Guid userId,
+        Guid emailId,
         Guid actorUserId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Sets the notification target. Refuses a missing or unverified row.</summary>
+    /// <summary>Sets the notification target. Refuses a missing or unverified row. For the person or a Users Admin.</summary>
     Task<UpdateEmailResult> SetPrimaryAsync(
         Guid userId,
         Guid emailId,
-        CancellationToken cancellationToken = default,
-        Guid? actorUserId = null);
+        CancellationToken cancellationToken = default);
 
-    /// <summary>Refuses a missing row.</summary>
+    /// <summary>Refuses a missing row. For the person or a Users Admin.</summary>
     Task<UpdateEmailResult> SetVisibilityAsync(
         Guid userId,
         Guid emailId,
         ContactFieldVisibility? visibility,
-        CancellationToken cancellationToken = default,
-        Guid? actorUserId = null);
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Provider-attached rows must go through <see cref="UnlinkAsync"/>. Also refuses the primary row, the last
     /// verified row, and a row whose address is linked to the user's event ticket (a vendor re-sync could
-    /// disconnect the ticket).
+    /// disconnect the ticket). For the person or a Users Admin.
     /// </summary>
     Task<DeleteEmailResult> DeleteEmailAsync(
         Guid userId,
         Guid emailId,
-        CancellationToken cancellationToken = default,
-        Guid? actorUserId = null);
+        CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// No verification flow. A @nobodies.team address becomes the notification target. An existing address returns Added=false without an error;
-    /// expected refusals return ErrorKey without adding an address. An explicit actor records a row-level audit;
-    /// transactional provisioning callers retain their enclosing workflow's post-commit audit.
+    /// As <see cref="DeleteEmailAsync"/> with no row audit, for transactional provisioning, which audits after its
+    /// commit.
     /// </summary>
+    [InternalContract]
+    Task<DeleteEmailResult> DeletePlainEmailAsync(
+        Guid userId,
+        Guid emailId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// No verification flow. A @nobodies.team address becomes the notification target. An existing address returns
+    /// Added=false without an error; expected refusals return ErrorKey without adding an address. No row audit:
+    /// provisioning and seeding callers audit their own workflow.
+    /// </summary>
+    [InternalContract]
     Task<UserEmailAddResult> AddVerifiedEmailAsync(
         Guid userId,
         string email,
-        CancellationToken cancellationToken = default,
-        Guid? actorUserId = null);
+        CancellationToken cancellationToken = default);
+
+    /// <summary>An Admin's recovery: as <see cref="AddVerifiedEmailAsync"/>, audited to the Admin.</summary>
+    Task<UserEmailAddResult> AdminAddVerifiedEmailAsync(
+        Guid userId,
+        string email,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// For freshly provisioned accounts, so the row goes through the same primary invariant and cache invalidation
@@ -127,12 +146,12 @@ public interface IUserEmailService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Admin recovery: clears the flag without promoting a sibling, leaving the user without a primary until
+    /// Recovery: clears the flag without promoting a sibling, leaving the user without a primary until
     /// <see cref="SetPrimaryAsync"/> or the next mutating path. A refusal carries one key: not found, not primary,
-    /// or the only verified primary.
+    /// or the only verified primary. For the person or a Users Admin.
     /// </summary>
     Task<UpdateEmailResult> ClearPrimaryAsync(
-        Guid userId, Guid userEmailId, Guid actorUserId,
+        Guid userId, Guid userEmailId,
         CancellationToken cancellationToken = default);
 
     /// <summary>Users whose verified rows don't have exactly one primary.</summary>
@@ -142,19 +161,18 @@ public interface IUserEmailService
     /// <summary>Rows whose user is missing or a merge tombstone.</summary>
     Task<IReadOnlyList<UserEmailOrphan>> GetOrphanUserEmailsAsync(CancellationToken ct = default);
 
-    /// <summary>False if the row no longer exists.</summary>
-    Task<bool> DeleteByIdAsync(Guid emailId, CancellationToken ct = default, Guid? actorUserId = null);
+    /// <summary>An Admin deletes an orphan row. False if the row no longer exists.</summary>
+    Task<bool> DeleteByIdAsync(Guid emailId, CancellationToken ct = default);
 
     /// <summary>
     /// Removes a provider login and its matching email row, if present. Pass a null email id and the
     /// provider/key to resolve a login, including one without an email row. Refuses when it would leave
-    /// <paramref name="userId"/> (the target, not <paramref name="actorUserId"/>) with no verified email: magic
-    /// link needs one too, so that would be a full lockout.
+    /// <paramref name="userId"/> (the target, not the caller) with no verified email: magic link needs one too, so
+    /// that would be a full lockout. For the person or a Users Admin.
     /// </summary>
     Task<UnlinkEmailResult> UnlinkAsync(
         Guid userId,
         Guid? userEmailId,
-        Guid actorUserId,
         CancellationToken cancellationToken = default,
         string? provider = null,
         string? providerKey = null);

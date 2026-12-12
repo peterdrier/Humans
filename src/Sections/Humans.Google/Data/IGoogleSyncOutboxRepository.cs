@@ -15,9 +15,6 @@ internal interface IGoogleSyncOutboxRepository : IRepository
         IReadOnlyCollection<GoogleSyncOutboxEvent> outboxEvents,
         CancellationToken ct = default);
 
-    /// <summary>Permanently failed, or unprocessed with a non-null <c>LastError</c>.</summary>
-    Task<int> CountFailedAsync(CancellationToken ct = default);
-
     Task<int> CountPendingAsync(CancellationToken ct = default);
 
     Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetRecentAsync(

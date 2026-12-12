@@ -335,9 +335,6 @@
   <data name="Governance_Dashboard_GovernanceCardDescription" xml:space="preserve">
     <value>Asambleas, elecciones, y lo serio.</value>
   </data>
-  <data name="Governance_Dashboard_AssemblyVotesCardDescription" xml:space="preserve">
-    <value>Consulta las votaciones abiertas de la asociación y emite tu voto.</value>
-  </data>
   <data name="Governance_Votes_Title" xml:space="preserve">
     <value>Votaciones</value>
   </data>
@@ -433,6 +430,15 @@
   </data>
   <data name="Governance_Votes_Submit" xml:space="preserve">
     <value>Enviar voto</value>
+  </data>
+  <data name="Governance_Votes_ElectsOne" xml:space="preserve">
+    <value>Esta votación elige a 1 persona.</value>
+  </data>
+  <data name="Governance_Votes_SingleCandidate" xml:space="preserve">
+    <value>{0} es la única candidatura. Sí es un voto a favor, No un voto en contra.</value>
+  </data>
+  <data name="Governance_Votes_ElectsMany" xml:space="preserve">
+    <value>Esta votación cubre {0} puestos. Ordena a todas las personas que aceptarías: se eligen hasta {0} de ellas.</value>
   </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
     <value>Añade a todas las personas que aceptarías, la mejor primero. Quien dejes fuera recibe tu voto en contra.</value>
@@ -649,30 +655,6 @@
   </data>
   <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
     <value>Cuándo</value>
-  </data>
-  <data name="Governance_Votes_YourBallotResultHeading" xml:space="preserve">
-    <value>Tu voto</value>
-  </data>
-  <data name="Governance_Votes_DisclosedBallotsHeading" xml:space="preserve">
-    <value>Votos individuales</value>
-  </data>
-  <data name="Governance_Votes_DisclosedMemberHeader" xml:space="preserve">
-    <value>Human</value>
-  </data>
-  <data name="Governance_Votes_DisclosedAudienceHeader" xml:space="preserve">
-    <value>Censo</value>
-  </data>
-  <data name="Governance_Votes_DisclosedChoiceHeader" xml:space="preserve">
-    <value>Voto</value>
-  </data>
-  <data name="Governance_Votes_DisclosedRevisionHeader" xml:space="preserve">
-    <value>Revisión</value>
-  </data>
-  <data name="Governance_Votes_AudienceOfficial" xml:space="preserve">
-    <value>Oficial</value>
-  </data>
-  <data name="Governance_Votes_AudienceIndicative" xml:space="preserve">
-    <value>Indicativo</value>
   </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Votación</value>
@@ -892,6 +874,7 @@
   <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Lee aquí el cambio propuesto</value></data>
   <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Archivos modificados</value></data>
   <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub no muestra diferencias para este archivo.</value></data>
+  <data name="Governance_Assembly_PullRequest_OtherLanguages" xml:space="preserve"><value>El mismo cambio en otros idiomas:</value></data>
   <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Orden del día</value></data>
   <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>El orden del día aún no tiene puntos.</value></data>
   <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Votación sí/no, mayoría simple</value></data>
@@ -999,9 +982,6 @@
   <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve">
     <value>Papeletas con la segunda por encima</value>
   </data>
-  <data name="Governance_Votes_NextItem" xml:space="preserve">
-    <value>Siguiente punto del orden del día: {0}</value>
-  </data>
   <data name="Governance_Votes_SupportHeading" xml:space="preserve">
     <value>A favor y en contra</value>
   </data>
@@ -1046,4 +1026,76 @@
   <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
     <value>Notas opcionales...</value>
   </data>
+  <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>La votación está abierta</value></data>
+  <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Vota ahora</value></data>
+  <data name="Governance_Flow_ReviewVotes" xml:space="preserve"><value>Revisa tus votos</value></data>
+  <data name="Governance_Flow_VotedOn" xml:space="preserve"><value>Has votado {0} de {1}</value></data>
+  <data name="Governance_Flow_YouVoted" xml:space="preserve"><value>Has votado</value></data>
+  <data name="Governance_Flow_NotVotedYet" xml:space="preserve"><value>Aún sin votar</value></data>
+  <data name="Governance_Flow_Crumb" xml:space="preserve"><value>Votación</value></data>
+  <data name="Governance_Flow_ItemOf" xml:space="preserve"><value>Punto {0} de {1}</value></data>
+  <data name="Governance_Flow_OpenOne" xml:space="preserve"><value>1 punto está abierto a votación</value></data>
+  <data name="Governance_Flow_OpenCount" xml:space="preserve"><value>{0} puntos están abiertos a votación</value></data>
+  <data name="Governance_Flow_Recorded" xml:space="preserve"><value>Tu voto sobre {0} está registrado.</value></data>
+  <data name="Governance_Flow_ChangeIt" xml:space="preserve"><value>Cambiarlo</value></data>
+  <data name="Governance_Flow_TextHeading" xml:space="preserve"><value>Sobre qué votas</value></data>
+  <data name="Governance_Flow_AlreadyVoted" xml:space="preserve"><value>Ya has votado este punto. Abajo ves tu voto actual. Cámbialo y guarda, o déjalo como está.</value></data>
+  <data name="Governance_Flow_YourVote" xml:space="preserve"><value>Tu voto</value></data>
+  <data name="Governance_Flow_RecordContinue" xml:space="preserve"><value>Registrar mi voto y seguir</value></data>
+  <data name="Governance_Flow_RecordFinish" xml:space="preserve"><value>Registrar mi voto y terminar</value></data>
+  <data name="Governance_Flow_Save" xml:space="preserve"><value>Guardar mi voto</value></data>
+  <data name="Governance_Flow_Skip" xml:space="preserve"><value>Saltar sin votar</value></data>
+  <data name="Governance_Flow_Keep" xml:space="preserve"><value>Dejar mi voto como está</value></data>
+  <data name="Governance_Flow_Footer" xml:space="preserve"><value>La votación termina durante la asamblea. Hasta entonces puedes cambiar cualquier voto.</value></data>
+  <data name="Governance_Assembly_VotingClosesNotice" xml:space="preserve"><value>La votación sigue abierta hasta la asamblea. Se cierra durante la reunión del {0} a las {1}, cuando la presidencia lo indique. Hasta entonces puedes cambiar tus votos.</value></data>
+  <data name="Governance_Flow_YourVotes" xml:space="preserve"><value>Tus votos</value></data>
+  <data name="Governance_Flow_AllIn" xml:space="preserve"><value>Tus votos están registrados</value></data>
+  <data name="Governance_Flow_OneMissing" xml:space="preserve"><value>Falta tu voto en un punto</value></data>
+  <data name="Governance_Flow_Missing" xml:space="preserve"><value>Falta tu voto en {0} puntos</value></data>
+  <data name="Governance_Flow_VotedAll" xml:space="preserve"><value>Has votado los {0} puntos.</value></data>
+  <data name="Governance_Flow_VotedSome" xml:space="preserve"><value>Has votado {0} de {1} puntos.</value></data>
+  <data name="Governance_Flow_VoteOn" xml:space="preserve"><value>Votar {0}. {1}</value></data>
+  <data name="Governance_Flow_Back" xml:space="preserve"><value>Volver a Gobernanza</value></data>
+  <data name="Governance_Flow_Change" xml:space="preserve"><value>Cambiar</value></data>
+  <data name="Governance_Flow_DidNotVote" xml:space="preserve"><value>No votaste</value></data>
+  <data name="Governance_Flow_ChangeVote" xml:space="preserve"><value>Cambia tu voto</value></data>
+  <data name="Governance_Votes_ItemHeader" xml:space="preserve"><value>Punto</value></data>
+  <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>Tu voto</value></data>
+  <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Participación</value></data>
+  <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Otras votaciones</value></data>
+  <data name="Governance_Results_In" xml:space="preserve"><value>Ya hay resultados</value></data>
+  <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>votación cerrada</value></data>
+  <data name="Governance_Results_See" xml:space="preserve"><value>Ver resultados</value></data>
+  <data name="Governance_Results_Past" xml:space="preserve"><value>Asambleas Generales anteriores</value></data>
+  <data name="Governance_Results_NotPassed" xml:space="preserve"><value>No aprobada</value></data>
+  <data name="Governance_Results_Tied" xml:space="preserve"><value>Empate</value></data>
+  <data name="Governance_Results_ElectedNames" xml:space="preserve"><value>Elegido: {0}</value></data>
+  <data name="Governance_Results_NobodyElected" xml:space="preserve"><value>Nadie elegido</value></data>
+  <data name="Governance_Results_Decided" xml:space="preserve"><value>Qué se decidió</value></data>
+  <data name="Governance_Results_OneSeat" xml:space="preserve"><value>1 puesto</value></data>
+  <data name="Governance_Results_Seats" xml:space="preserve"><value>{0} puestos</value></data>
+  <data name="Governance_Results_OfVoted" xml:space="preserve"><value>de {0} votaron</value></data>
+  <data name="Governance_Results_NoBallots" xml:space="preserve"><value>No se emitió ningún voto.</value></data>
+  <data name="Governance_Results_YesAgainstNo" xml:space="preserve"><value>{0} Sí contra {1} No.</value></data>
+  <data name="Governance_Results_TwoThirdsNeeded" xml:space="preserve"><value>Esta propuesta necesitaba {0} Sí: dos tercios de los {1} votos Sí y No.</value></data>
+  <data name="Governance_Results_TwoThirdsMark" xml:space="preserve"><value>dos tercios</value></data>
+  <data name="Governance_Results_ElectedSeats" xml:space="preserve"><value>Elegidos para los {0} puestos</value></data>
+  <data name="Governance_Results_PairBar" xml:space="preserve"><value>{0} votos pusieron a {1} por delante, {2} pusieron a {3} por delante.</value></data>
+  <data name="Governance_Results_AllCandidates" xml:space="preserve"><value>Todas las candidaturas</value></data>
+  <data name="Governance_Results_CandidateHeader" xml:space="preserve"><value>Candidatura</value></data>
+  <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>A favor y en contra</value></data>
+  <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} a favor, {1} en contra</value></data>
+  <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Elegido en «{0}»</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>No más a favor que en contra</value></data>
+  <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>Votaron {0} de {1}; {2} se abstuvieron.</value></data>
+  <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>Las barras bajo cada persona elegida: votos que la pusieron por delante de la otra candidatura, y al revés. A favor: votos que incluyeron a la candidatura. En contra: votos que la dejaron fuera.</value></data>
+  <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>A favor: votos que incluyeron a la candidatura. En contra: votos que la dejaron fuera.</value></data>
+  <data name="Governance_Results_Grid" xml:space="preserve"><value>Todos los resultados uno contra uno</value></data>
+  <data name="Governance_Results_GridHelp" xml:space="preserve"><value>Lee cada fila: el primer número es cuántos votos pusieron a esa candidatura por delante de la de la columna.</value></data>
+  <data name="Governance_Results_Minutes" xml:space="preserve"><value>Para el acta</value></data>
+  <data name="Governance_Results_Csv" xml:space="preserve"><value>Descargar el recuento del punto {0} (CSV): {1}</value></data>
+  <data name="Governance_Results_NobodyPeeked" xml:space="preserve"><value>Nadie miró el recuento antes de que cerrara la votación.</value></data>
+  <data name="Governance_Results_Peeked" xml:space="preserve"><value>Miraron el recuento antes de que cerrara la votación:</value></data>
+  <data name="Governance_Results_PeekedItem" xml:space="preserve"><value>punto {0}, {1}</value></data>
+  <data name="Governance_Results_Secret" xml:space="preserve"><value>Lo que votó cada persona no se muestra en ningún sitio.</value></data>
 </root>

@@ -67,42 +67,34 @@
     }
 </p>
 
-<div class="table-responsive">
-    <table class="table table-sm table-hover align-middle">
-        <thead>
-            <tr>
-                <th>Created</th><th>Account</th><th>Type</th><th>Description</th><th>Buyer</th>
-                <th class="text-end">Amount</th><th class="text-end">Fee</th><th class="text-end">Net</th>
-                <th>Available</th><th>Payout</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var t in Model.Rows)
-            {
-                <tr>
-                    <td class="text-nowrap"><a asp-action="Transaction" asp-route-id="@t.Id">@t.Created.ToDateTime(orgZone)</a></td>
-                    <td class="small">@t.AccountName</td>
-                    <td class="small">
-                        @t.Type
-                        @if (!string.Equals(t.Type, t.ReportingCategory, StringComparison.Ordinal))
-                        {
-                            <div class="text-muted">@t.ReportingCategory</div>
-                        }
-                    </td>
-                    <td class="small">@t.Description</td>
-                    <td class="small">@t.CustomerName<div class="text-muted">@t.CustomerEmail</div></td>
-                    <td class="text-end text-nowrap">@StripeMoneyFormat.Show(t.Amount, t.Currency, signed: true)</td>
-                    <td class="text-end text-nowrap text-muted">@(t.Fee == 0m ? "" : StripeMoneyFormat.Show(t.Fee, t.Currency))</td>
-                    <td class="text-end text-nowrap">@StripeMoneyFormat.Show(t.Net, t.Currency, signed: true)</td>
-                    <td class="text-nowrap small">@t.AvailableOn.ToDate()</td>
-                    <td class="small">
-                        @if (t.PayoutId is not null)
-                        {
-                            <a asp-action="Transactions" asp-route-payout="@t.PayoutId"><code>@t.PayoutId</code></a>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-</div>
+@{
+    Func<StripeTransactionRow, IHtmlContent> createdCell =
+        @<text><a asp-action="Transaction" asp-route-id="@item.Id">@item.Created.ToDateTime(orgZone)</a></text>;
+    Func<StripeTransactionRow, IHtmlContent> typeCell =
+        @<text>@item.Type
+        @if (!string.Equals(item.Type, item.ReportingCategory, StringComparison.Ordinal))
+        {
+            <div class="text-muted">@item.ReportingCategory</div>
+        }</text>;
+    Func<StripeTransactionRow, IHtmlContent> buyerCell =
+        @<text>@item.CustomerName<div class="text-muted">@item.CustomerEmail</div></text>;
+    Func<StripeTransactionRow, IHtmlContent> payoutCell =
+        @<text>@if (item.PayoutId is not null)
+        {
+            <a asp-action="Transactions" asp-route-payout="@item.PayoutId"><code>@item.PayoutId</code></a>
+        }</text>;
+    var transactionsTable = TableModel.For(Model.Rows)
+        .Template("Created", createdCell, o => o.Css("text-nowrap"), sortBy: t => t.Created)
+        .Column("Account", t => t.AccountName, o => o.Css("small"))
+        .Template("Type", typeCell, o => o.Css("small"), sortBy: t => t.Type)
+        .Column("Description", t => t.Description ?? "", o => o.Css("small"))
+        .Template("Buyer", buyerCell, o => o.Css("small"), sortBy: t => t.CustomerName)
+        .Template("Amount", t => new HtmlContentBuilder().Append(StripeMoneyFormat.Show(t.Amount, t.Currency, signed: true)), o => o.Css("text-nowrap").End(), sortBy: t => t.Amount)
+        .Template("Fee", t => new HtmlContentBuilder().Append(t.Fee == 0m ? "" : StripeMoneyFormat.Show(t.Fee, t.Currency)), o => o.Css("text-nowrap text-muted").End(), sortBy: t => t.Fee)
+        .Template("Net", t => new HtmlContentBuilder().Append(StripeMoneyFormat.Show(t.Net, t.Currency, signed: true)), o => o.Css("text-nowrap").End(), sortBy: t => t.Net)
+        .Template("Available", t => new HtmlContentBuilder().Append(t.AvailableOn.ToDate()), o => o.Css("text-nowrap small"), sortBy: t => t.AvailableOn)
+        .Template("Payout", payoutCell, o => o.Css("small"), sortBy: t => t.PayoutId)
+        .Css("align-middle")
+        .Build();
+}
+<partial name="_Table" model="transactionsTable" />

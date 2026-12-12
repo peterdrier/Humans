@@ -35,6 +35,10 @@ internal static class SurveyChangeDescription
             changes.Add(existing.PublicSlug is null ? "public slug set"
                 : updated.PublicSlug is null ? "public slug removed"
                 : "public slug changed");
+        if (existing.OwnerId != updated.OwnerId)
+            changes.Add(updated.OwnerId is null ? "made for no work group" : $"made for work group {updated.OwnerId}");
+        if ((existing.ShareResults == true) != (updated.ShareResults == true))
+            changes.Add(updated.ShareResults == true ? "results shared when closed" : "results not shared");
 
         var oldQuestions = existing.Questions.ToDictionary(q => q.Id);
         var newQuestions = updated.Questions.ToDictionary(q => q.Id);

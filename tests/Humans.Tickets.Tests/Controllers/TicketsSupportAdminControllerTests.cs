@@ -77,9 +77,9 @@ public class TicketsSupportAdminControllerTests
         };
         controller.ControllerContext = new ControllerContext { HttpContext = http };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
-        _checkout.RefundAsync(Arg.Any<Guid>(), Arg.Any<long>(), Arg.Any<string>(), actorId, Arg.Any<CancellationToken>())
+        _checkout.RefundAsync(Arg.Any<Guid>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(CheckoutMutationResult.Ok);
-        _checkout.VoidTicketAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<long>(), actorId, Arg.Any<CancellationToken>())
+        _checkout.VoidTicketAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
             .Returns(CheckoutMutationResult.Ok);
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -110,9 +110,9 @@ public class TicketsSupportAdminControllerTests
         if (expectedMinor is { } minor)
         {
             if (voiding)
-                await _checkout.Received(1).VoidTicketAsync(Arg.Any<Guid>(), "Returned", minor, actorId, Arg.Any<CancellationToken>());
+                await _checkout.Received(1).VoidTicketAsync(Arg.Any<Guid>(), "Returned", minor, Arg.Any<CancellationToken>());
             else
-                await _checkout.Received(1).RefundAsync(Arg.Any<Guid>(), minor, "Returned", actorId, Arg.Any<CancellationToken>());
+                await _checkout.Received(1).RefundAsync(Arg.Any<Guid>(), minor, "Returned", Arg.Any<CancellationToken>());
         }
         else
             _checkout.ReceivedCalls().Should().BeEmpty();
@@ -139,7 +139,7 @@ public class TicketsSupportAdminControllerTests
         var sync = Substitute.For<ITicketSyncService>();
         var scheduledSync = string.Equals(action, "ScheduledSync", StringComparison.Ordinal);
         Controller controller = scheduledSync
-            ? new TicketController(null!, sync, null!, null!, users, NullLogger<TicketController>.Instance)
+            ? new TicketController(null!, sync, null!, null!, users, null!, NullLogger<TicketController>.Instance)
             : new TicketsSupportAdminController(_checkout, Substitute.For<ISettingsService>(), SystemClock.Instance,
                 users, NullLogger<TicketsSupportAdminController>.Instance);
         var registrations = new ServiceCollection().AddLogging();
@@ -153,9 +153,9 @@ public class TicketsSupportAdminControllerTests
         controller.ControllerContext = new ControllerContext { HttpContext = http };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         controller.Url = Substitute.For<IUrlHelper>();
-        _checkout.SetResaleOpenAsync(Arg.Any<Guid>(), Arg.Any<bool>(), actorId, Arg.Any<CancellationToken>())
+        _checkout.SetResaleOpenAsync(Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(CheckoutMutationResult.Ok);
-        _checkout.DecideCompanionRequestAsync(Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<string?>(), actorId, Arg.Any<CancellationToken>())
+        _checkout.DecideCompanionRequestAsync(Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(CheckoutMutationResult.Ok);
         var method = controller.GetType().GetMethod(action)!;
         var command = method.GetParameters().Single(p => p.ParameterType == typeof(bool));
@@ -177,15 +177,15 @@ public class TicketsSupportAdminControllerTests
         else if (scheduledSync)
         {
             result.Should().BeOfType<RedirectResult>();
-            await sync.Received(1).SetScheduledSyncEnabledAsync(value, actorId, Arg.Any<CancellationToken>());
+            await sync.Received(1).SetScheduledSyncEnabledAsync(value, Arg.Any<CancellationToken>());
         }
         else
         {
             result.Should().BeOfType<RedirectToActionResult>();
             if (string.Equals(action, "SetResaleOpen", StringComparison.Ordinal))
-                await _checkout.Received(1).SetResaleOpenAsync(Arg.Any<Guid>(), value, actorId, Arg.Any<CancellationToken>());
+                await _checkout.Received(1).SetResaleOpenAsync(Arg.Any<Guid>(), value, Arg.Any<CancellationToken>());
             else
-                await _checkout.Received(1).DecideCompanionRequestAsync(Arg.Any<Guid>(), value, null, actorId, Arg.Any<CancellationToken>());
+                await _checkout.Received(1).DecideCompanionRequestAsync(Arg.Any<Guid>(), value, null, Arg.Any<CancellationToken>());
         }
     }
 
@@ -354,7 +354,7 @@ public class TicketsSupportAdminControllerTests
             if (posted is null) fields.Remove(key);
             else fields[key] = posted;
         }
-        _checkout.SaveTicketingSettingsAsync(Arg.Any<TicketingSettingsSave>(), actorId, Arg.Any<CancellationToken>())
+        _checkout.SaveTicketingSettingsAsync(Arg.Any<TicketingSettingsSave>(), Arg.Any<CancellationToken>())
             .Returns(CheckoutMutationResult.Ok);
         var method = typeof(TicketsSalesAdminController).GetMethods().Single(m => string.Equals(m.Name, nameof(TicketsSalesAdminController.Edit), StringComparison.Ordinal)
             && m.GetParameters().Any(p => p.ParameterType == typeof(SalesEditForm)));

@@ -7,7 +7,6 @@ using Humans.Expenses.Contracts;
 using Humans.Expenses.Services;
 using Humans.Finance.Contracts;
 using Humans.Preapprovals.Contracts;
-using Humans.Users.Contracts;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 
@@ -26,19 +25,17 @@ internal sealed class ExpensePageBuilder(
 {
     internal LocalDate Today => clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date;
 
-    public async Task<ExpensesIndexViewModel> BuildIndexAsync(UserInfo viewer, CancellationToken ct = default)
+    public async Task<ExpensesIndexViewModel> BuildIndexAsync(Guid userId, CancellationToken ct = default)
     {
-        var userId = viewer.Id;
-        // Newest first across every merged account id, not per id.
         var reports = (await service.GetForSubmitterAsync(userId, ct))
             .OrderByDescending(r => r.CreatedAt).ToList();
         var activeYear = await budgetService.GetActiveYearAsync(ct);
 
         var bookingLabels = await ResolveBookingLabelsAsync(reports, ct);
 
-        var coordinatorQueue = await review.GetCoordinatorQueueAsync(userId, ct);
-        var endorsesSomewhere = (await permissions.GetOwnersAsync(userId, ExpensesPermissions.Endorse, ct)).Count > 0;
-        var openGrants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, viewer.AllUserIds, ct))
+        var coordinatorQueue = await review.GetCoordinatorQueueAsync(ct);
+        var endorsesSomewhere = (await permissions.GetOwnersAsync(ExpensesPermissions.Endorse, ct)).Count > 0;
+        var openGrants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, userId, ct))
             .OrderBy(g => g.ClaimBy).ThenBy(g => g.ProgramName, StringComparer.OrdinalIgnoreCase).ToList();
 
         // Own account only. GetCreditorLedgerAsync returns null both for "not bound" and "bound, nothing cached

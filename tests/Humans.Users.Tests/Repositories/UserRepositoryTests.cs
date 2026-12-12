@@ -154,6 +154,48 @@ public sealed class UserRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task ApplyExpiredDeletionAnonymizationAsync_PendingUser_StoresDeletedState()
+    {
+        var user = await SeedUserAsync();
+        var now = _clock.GetCurrentInstant();
+        await _repo.SetDeletionPendingAsync(user.Id, now, now, eligibleAfter: null);
+
+        await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
+
+        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
+        reloaded.State.Should().Be(UserState.Deleted);
+        reloaded.DeletionRequestedAt.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task AnonymizeForMergeAsync_LiveSource_StoresMergedState()
+    {
+        var source = await SeedUserAsync();
+        var target = await SeedUserAsync();
+
+        await _repo.AnonymizeForMergeAsync(source.Id, target.Id, _clock.GetCurrentInstant());
+
+        (await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == source.Id)).State.Should().Be(UserState.Merged);
+    }
+
+    [HumansFact]
+    public async Task AnonymizeForMergeAsync_ErasedSource_LeavesRowUntouched()
+    {
+        var source = await SeedUserAsync();
+        source.State = UserState.Deleted;
+        await _dbContext.SaveChangesAsync();
+        var target = await SeedUserAsync();
+
+        var result = await _repo.AnonymizeForMergeAsync(source.Id, target.Id, _clock.GetCurrentInstant());
+
+        result.Should().BeFalse();
+        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == source.Id);
+        reloaded.State.Should().Be(UserState.Deleted);
+        reloaded.MergedToUserId.Should().BeNull();
+        reloaded.BurnerName.Should().Be("Seeded User");
+    }
+
+    [HumansFact]
     public async Task AnonymizeForMergeAsync_ScrubsLegacyIdentityEmailPii()
     {
         var source = await SeedUserAsync();

@@ -82,7 +82,6 @@ public sealed class Section :
 
         services.AddSingleton<IAuditActionContributor, GoogleAuditActions>();
         services.AddSingleton<INotificationSourceContributor, GoogleNotificationSources>();
-        services.AddScoped<INotificationMeterContributor, GoogleNotificationMeters>();
         services.Configure<GoogleWorkspaceSettings>(configuration.GetSection(GoogleWorkspaceSettings.SectionName));
         services.Configure<GoogleWorkspaceOptions>(configuration.GetSection(GoogleWorkspaceOptions.SectionName));
 
@@ -131,6 +130,7 @@ public sealed class Section :
             return opts;
         });
 
+        services.AddScoped<GoogleCaller>();
         services.AddScoped<ITeamResourceManagement, TeamResourceService>();
         services.AddScoped<ITeamResourceService>(sp => sp.GetRequiredService<ITeamResourceManagement>());
         services.AddScoped<IAuthorizationHandler, TeamResourceAuthorizationHandler>();
@@ -180,10 +180,10 @@ public sealed class Section :
         }
 
         services.AddScoped<IGoogleSyncOutboxProcessor, GoogleSyncOutboxProcessor>();
-        services.AddScoped<IGoogleGroupSyncScheduler, HangfireGoogleGroupSyncScheduler>();
+        services.AddScoped<IGoogleGroupSyncScheduler, CronGoogleGroupSyncScheduler>();
         services.AddScoped<IGoogleGroupSyncManagement, GoogleGroupSyncService>();
         services.AddScoped<IGoogleGroupSync>(sp => sp.GetRequiredService<IGoogleGroupSyncManagement>());
-        services.AddScoped<IGoogleDriveAccessSyncScheduler, HangfireGoogleDriveAccessSyncScheduler>();
+        services.AddScoped<IGoogleDriveAccessSyncScheduler, CronGoogleDriveAccessSyncScheduler>();
 
         services.AddScoped<GoogleResourceReconciliationJob>();
         services.AddScoped<ProcessGoogleSyncOutboxJob>();
@@ -239,6 +239,14 @@ public sealed class Section :
         yield return new RecurringJobDescriptor(
             "google-sync-outbox-process", typeof(ProcessGoogleSyncOutboxJob), "*/10 * * * *",
             "Carries out queued Google changes: adding and removing people in groups and shared drives.");
+
+        yield return new RecurringJobDescriptor(
+            CronGoogleGroupSyncScheduler.JobId, typeof(IGoogleGroupSyncManagement), "",
+            "Brings one Google group's members in line with Humans, when something changes who belongs in it. After a Google failure it tries again 15 minutes later, up to 5 times.");
+
+        yield return new RecurringJobDescriptor(
+            CronGoogleDriveAccessSyncScheduler.JobId, typeof(IGoogleDriveSync), "",
+            "Brings one shared drive folder's access in line with Humans, when an admin asks for it.");
     }
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>

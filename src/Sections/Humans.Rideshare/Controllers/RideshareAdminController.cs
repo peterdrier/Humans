@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Rideshare.Contracts;
 using Humans.Base.Controllers;
 using Humans.Rideshare.Models;
@@ -14,6 +15,7 @@ namespace Humans.Rideshare.Controllers;
 [Route("Rideshare/Admin")]
 internal sealed class RideshareAdminController(
     IRideshareService rideshare,
+    ISettingsService settingsService,
     IUserService users,
     IStringLocalizer<RideshareResource> localizer,
     IClock clock,
@@ -22,7 +24,7 @@ internal sealed class RideshareAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId());
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         return View(RideshareSettingsViewModel.From(snapshot));
     }
 
@@ -31,8 +33,6 @@ internal sealed class RideshareAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(RideshareSettingsViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         var eventSettingsId = model.EventSettingsId;
         var save = ModelState.IsValid ? model.ToSave() : null;
         if (save is null)
@@ -42,7 +42,7 @@ internal sealed class RideshareAdminController(
             return View(model);
         }
 
-        var result = await rideshare.SaveSettingsAsync(eventSettingsId, save, userId);
+        var result = await rideshare.SaveSettingsAsync(eventSettingsId, save);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Rideshare settings save for event {EventSettingsId} rejected: rule {Rule}", eventSettingsId, refusal.Key);
@@ -58,7 +58,7 @@ internal sealed class RideshareAdminController(
     [HttpGet("Day")]
     public async Task<IActionResult> Day(string? date)
     {
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId());
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         var day = RideshareDates.Parse(date) ?? RideshareDates.Today(clock);
         return View(DayViewModel.Build(snapshot, day));
     }

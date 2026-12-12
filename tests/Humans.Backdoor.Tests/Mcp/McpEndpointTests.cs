@@ -1,7 +1,9 @@
+using Microsoft.Extensions.Caching.Memory;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using System.ComponentModel;
+using Xunit;
 using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
@@ -13,6 +15,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Backdoor.Authentication;
 using Humans.Backdoor.Controllers;
 using Humans.Backdoor.Data;
@@ -64,6 +67,43 @@ public sealed class McpEndpointTests : IAsyncDisposable
     }
 
     [HumansFact]
+    public async Task Get_BrowserAcceptingHtml_ShowsInstructionsPageWithAddress()
+    {
+        var baseUri = await StartAsync();
+        using var http = new HttpClient();
+        http.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml;q=0.9,*/*;q=0.8");
+
+        var response = await http.GetAsync(new Uri(baseUri, Section.McpPath));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
+        (await response.Content.ReadAsStringAsync()).Should().Contain(new Uri(baseUri, Section.McpPath).ToString());
+    }
+
+    [HumansTheory]
+    [InlineData("text/event-stream")]
+    [InlineData("application/json")]
+    [InlineData("*/*")]
+    public async Task Get_NonHtmlAccept_ShowsNoInstructionsPage(string accept)
+    {
+        var baseUri = await StartAsync();
+        using var http = new HttpClient();
+        http.DefaultRequestHeaders.Accept.ParseAdd(accept);
+
+        var response = await http.GetAsync(new Uri(baseUri, Section.McpPath));
+
+        response.StatusCode.Should().NotBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentType?.MediaType.Should().NotBe("text/html");
+    }
+
+    [HumansFact]
+    public void McpAddressPage_IsOpenToAnonymousVisitors()
+    {
+        typeof(BackdoorController).GetMethod(nameof(BackdoorController.McpAddress))!
+            .GetCustomAttribute<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>().Should().NotBeNull();
+    }
+
+    [HumansFact]
     public async Task Post_BrowserSessionWithoutKey_Returns401()
     {
         var baseUri = await StartAsync();
@@ -79,94 +119,207 @@ public sealed class McpEndpointTests : IAsyncDisposable
     }
 
     [HumansFact]
-    public async Task Hello_AdminKey_ReturnsOwnerSignedInWithKey()
+    public async Task Read_HelloAsAdminKey_ReturnsOwnerSignedIn()
     {
         _users.GetUserInfoAsync(_admin, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(_admin, displayName: "Peter"));
         await using var client = await ConnectAsync(AdminKey);
 
-        var result = await client.CallToolAsync("hello");
+        var hello = Lines(await ReadAsync(client, "hello"));
 
-        var hello = Json(result);
-        hello.GetProperty("userId").GetGuid().Should().Be(_admin);
-        hello.GetProperty("name").GetString().Should().Be("Peter");
-        hello.GetProperty("signedInWith").GetString().Should().Be("API key");
-        hello.GetProperty("server").GetString().Should().StartWith("http://");
-        hello.GetProperty("environment").GetString().Should().NotBeNullOrEmpty();
+        hello["userId"].Should().Be(_admin.ToString());
+        hello["name"].Should().Be("Peter");
+        hello["signedInWith"].Should().Be("API key");
+        hello["server"].Should().StartWith("http://");
+        hello["environment"].Should().NotBeNullOrEmpty();
     }
 
     [HumansFact]
-    public async Task ListTools_OwnerOutsideToolScope_HidesTool()
-    {
-        await using var client = await ConnectAsync(TasksKey);
-
-        var tools = await client.ListToolsAsync();
-
-        tools.Should().NotContain(t => t.Name == "hello");
-    }
-
-    [HumansFact]
-    public async Task CallTool_OwnerOutsideToolScope_Refused()
-    {
-        await using var client = await ConnectAsync(TasksKey);
-
-        var call = () => client.CallToolAsync("hello").AsTask();
-
-        (await call.Should().ThrowAsync<McpProtocolException>()).WithMessage("*You may not use this tool*");
-    }
-
-    [HumansFact]
-    public async Task ListTools_ToolWithoutScope_HiddenFromAdmin()
+    public async Task ListTools_AnyCaller_ShowsGatewayOnly()
     {
         await using var client = await ConnectAsync(AdminKey, extraTool: true);
 
         var tools = await client.ListToolsAsync();
 
-        tools.Select(t => t.Name).Should().NotContain("unscoped");
+        tools.Select(t => t.Name).Should().BeEquivalentTo("find_tools", "describe_tool", "read", "write");
     }
 
     [HumansFact]
-    public async Task CallTool_AuthorizeLabel_RunsAsKeyOwnerNotBrowser()
+    public async Task Initialize_Instructions_PointToFindTools()
+    {
+        await using var client = await ConnectAsync(TasksKey);
+
+        client.ServerInstructions.Should().Contain("find_tools");
+    }
+
+    [HumansFact]
+    public async Task CallTool_InnerNameDirectly_AnswersAsUnknown()
+    {
+        await using var client = await ConnectAsync(AdminKey);
+
+        var hello = await RefusalAsync(() => client.CallToolAsync("hello").AsTask());
+        var missing = await RefusalAsync(() => client.CallToolAsync("nope").AsTask());
+
+        Same(hello, "hello", missing, "nope");
+    }
+
+    [HumansFact]
+    public async Task FindTools_OwnerOutsideToolScope_HidesTool()
+    {
+        await using var client = await ConnectAsync(TasksKey);
+
+        (await FindAsync(client)).Should().NotContain("hello");
+    }
+
+    [HumansFact]
+    public async Task FindTools_AdminKey_ListsHelloAsRead()
+    {
+        await using var client = await ConnectAsync(AdminKey);
+
+        (await FindAsync(client, "connection")).Should().Contain("| hello | read |");
+    }
+
+    [HumansFact]
+    public async Task FindTools_ToolWithoutScope_HiddenFromAdmin()
+    {
+        await using var client = await ConnectAsync(AdminKey, extraTool: true);
+
+        (await FindAsync(client)).Should().NotContain("unscoped");
+    }
+
+    [HumansFact]
+    public async Task FindTools_PolicyNotMet_HidesTool()
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
-        var result = await client.CallToolAsync("whoami");
+        (await FindAsync(client)).Should().Contain("| whoami | read |").And.Contain("| echo | write |").And.NotContain("admin_only");
+    }
+
+    [HumansFact]
+    public async Task DescribeTool_ForbiddenTool_AnswersAsUnknown()
+    {
+        await using var client = await ConnectAsync(TasksKey);
+
+        var hello = await RefusalAsync(() => CallAsync(client, "describe_tool", ("tool", "hello")));
+        var missing = await RefusalAsync(() => CallAsync(client, "describe_tool", ("tool", "nope")));
+
+        Same(hello, "hello", missing, "nope");
+    }
+
+    [HumansFact]
+    public async Task DescribeTool_Admitted_ListsArguments()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var text = ResultText(await CallAsync(client, "describe_tool", ("tool", "echo")));
+
+        text.Should().StartWith("**echo** (write): Any member.").And.Contain("| text | string | yes | What to echo. |");
+    }
+
+    [HumansFact]
+    public async Task Read_OwnerOutsideToolScope_AnswersAsUnknown()
+    {
+        await using var client = await ConnectAsync(TasksKey);
+
+        var hello = await RefusalAsync(() => ReadAsync(client, "hello"));
+        var missing = await RefusalAsync(() => ReadAsync(client, "nope"));
+
+        Same(hello, "hello", missing, "nope");
+    }
+
+    [HumansFact]
+    public async Task Read_AuthorizeLabel_RunsAsKeyOwnerNotBrowser()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var result = await ReadAsync(client, "whoami");
 
         result.IsError.Should().NotBe(true);
-        result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text.Should().Be(_tasksManager.ToString());
+        ResultText(result).Should().Be(_tasksManager.ToString());
     }
 
     [HumansFact]
-    public async Task ListTools_PolicyNotMet_HidesTool()
+    public async Task Read_CallerViaKey_ReturnsKeyOwner()
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
-        var tools = await client.ListToolsAsync();
+        var result = await ReadAsync(client, "caller");
 
-        tools.Select(t => t.Name).Should().Contain("whoami").And.NotContain("admin_only");
+        ResultText(result).Should().Be(_tasksManager.ToString());
     }
 
     [HumansFact]
-    public async Task CallTool_PolicyNotMet_Refused()
+    public async Task Read_CallerViaSignInToken_ReturnsOwner()
+    {
+        var baseUri = await StartAsync(extraTool: true);
+        var tokens = await SignInAsync(baseUri);
+        await using var client = await ConnectWithTokenAsync(baseUri, tokens.AccessToken);
+
+        var result = await ReadAsync(client, "caller");
+
+        ResultText(result).Should().Be(BrowserSession.UserId.ToString());
+    }
+
+    [HumansFact]
+    public async Task Read_ServiceDeniesAccess_AnswersProtocolError()
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
-        var call = async () =>
-        {
-            var result = await client.CallToolAsync("admin_only");
-            if (result.IsError == true) throw new McpProtocolException("refused", McpErrorCode.InvalidRequest);
-        };
+        var refused = await RefusalAsync(() => ReadAsync(client, "denied"));
 
-        await call.Should().ThrowAsync<McpProtocolException>();
+        refused.ErrorCode.Should().Be(McpErrorCode.InvalidRequest);
+        refused.Message.Should().Contain("Not yours.");
     }
 
     [HumansFact]
-    public async Task CallTool_ToolWithoutScope_Refused()
+    public async Task Write_PolicyNotMet_AnswersAsUnknown()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var admin = await RefusalAsync(() => CallAsync(client, "write", ("tool", "admin_only")));
+        var missing = await RefusalAsync(() => CallAsync(client, "write", ("tool", "nope")));
+
+        Same(admin, "admin_only", missing, "nope");
+    }
+
+    [HumansFact]
+    public async Task Write_ToolWithoutScope_AnswersAsUnknown()
     {
         await using var client = await ConnectAsync(AdminKey, extraTool: true);
 
-        var call = () => client.CallToolAsync("unscoped").AsTask();
+        var unscoped = await RefusalAsync(() => CallAsync(client, "write", ("tool", "unscoped")));
+        var missing = await RefusalAsync(() => CallAsync(client, "write", ("tool", "nope")));
 
-        (await call.Should().ThrowAsync<McpProtocolException>()).WithMessage("*You may not use this tool*");
+        Same(unscoped, "unscoped", missing, "nope");
+    }
+
+    [HumansFact]
+    public async Task Read_WriteTool_Refused()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var call = () => CallAsync(client, "read", ("tool", "echo"), ("args", Args("hi")));
+
+        (await call.Should().ThrowAsync<McpProtocolException>()).WithMessage("*run it with write*");
+    }
+
+    [HumansFact]
+    public async Task Write_ReadTool_Refused()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var call = () => CallAsync(client, "write", ("tool", "whoami"));
+
+        (await call.Should().ThrowAsync<McpProtocolException>()).WithMessage("*run it with read*");
+    }
+
+    [HumansFact]
+    public async Task Write_Records_ReturnsMarkdownTable()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var result = await CallAsync(client, "write", ("tool", "echo"), ("args", Args("a|b")));
+
+        ResultText(result).Should().Be("| text | length |\n| --- | --- |\n| a\\|b | 3 |");
     }
 
     [HumansFact]
@@ -187,6 +340,20 @@ public sealed class McpEndpointTests : IAsyncDisposable
     }
 
     [HumansFact]
+    public async Task Discovery_AuthorizationServer_AdvertisesClaudeMetadataClient()
+    {
+        var baseUri = await StartAsync();
+        using var http = new HttpClient();
+
+        var metadata = await http.GetFromJsonAsync<JsonElement>(
+            new Uri(baseUri, "/.well-known/oauth-authorization-server"));
+
+        metadata.GetProperty("client_id_metadata_document_supported").GetBoolean().Should().BeTrue();
+        metadata.GetProperty("token_endpoint_auth_methods_supported").EnumerateArray()
+            .Select(m => m.GetString()).Should().Contain("none");
+    }
+
+    [HumansFact]
     public async Task SignIn_Approved_HelloSaysSignInWithHumans()
     {
         _keys.AdmitsAsync(BrowserSession.UserId, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(true);
@@ -194,11 +361,24 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         var tokens = await SignInAsync(baseUri);
         await using var client = await ConnectWithTokenAsync(baseUri, tokens.AccessToken);
-        var result = await client.CallToolAsync("hello");
+        var hello = Lines(await ReadAsync(client, "hello"));
 
-        var hello = Json(result);
-        hello.GetProperty("userId").GetGuid().Should().Be(BrowserSession.UserId);
-        hello.GetProperty("signedInWith").GetString().Should().Be("Sign in with Humans");
+        hello["userId"].Should().Be(BrowserSession.UserId.ToString());
+        hello["signedInWith"].Should().Be("Sign in with Humans");
+    }
+
+    [HumansFact]
+    public async Task SignIn_MetadataClientOnAnyLoopbackPort_GetsTokens()
+    {
+        var baseUri = await StartAsync();
+        var desktop = new BackdoorOAuthClient(
+            "https://tools.example/oauth/client", "tools.example", ["http://127.0.0.1/callback"]);
+        _app!.Services.GetRequiredService<IMemoryCache>()
+            .Set(BackdoorClientMetadataReader.CacheKey(desktop.ClientId), desktop);
+
+        var tokens = await SignInAsync(baseUri, desktop, "http://127.0.0.1:53111/callback");
+
+        tokens.AccessToken.Should().NotBeEmpty();
     }
 
     [HumansFact]
@@ -207,11 +387,16 @@ public sealed class McpEndpointTests : IAsyncDisposable
         var baseUri = await StartAsync();
         var tokens = await SignInAsync(baseUri);
 
+        _users.GetUserInfoAsync(BrowserSession.UserId, Arg.Any<CancellationToken>())
+            .Returns(UserFixtures.MakeUserInfo(BrowserSession.UserId));
         var connections = _app!.Services.CreateScope().ServiceProvider.GetRequiredService<IBackdoorConnectionService>();
         var viewer = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, BrowserSession.UserId.ToString())], BrowserSession.SchemeName));
-        var connection = (await connections.ListAsync(viewer)).Single();
-        (await connections.RevokeAsync(connection.Id, viewer)).Should().BeTrue();
+        var request = _app.Services.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
+        request.HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext { User = viewer };
+        var connection = (await connections.ListAsync()).Single();
+        (await connections.RevokeAsync(connection.Id)).Should().BeTrue();
+        request.HttpContext = null;
 
         using var http = new HttpClient();
         http.DefaultRequestHeaders.Authorization = new("Bearer", tokens.AccessToken);
@@ -221,7 +406,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
             {
                 ["grant_type"] = "refresh_token",
                 ["refresh_token"] = tokens.RefreshToken,
-                ["client_id"] = BackdoorOAuthClients.Claude.ClientId,
+                ["client_id"] = BackdoorOAuthClients.ClaudeTypedId.ClientId,
             }));
         refresh.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -315,8 +500,34 @@ public sealed class McpEndpointTests : IAsyncDisposable
     // initialize fallback then sends a stale MCP-Protocol-Version header.
     private static McpClientOptions ProbeWithoutTimeout => new() { DiscoverProbeTimeout = Timeout.InfiniteTimeSpan };
 
-    private static JsonElement Json(ModelContextProtocol.Protocol.CallToolResult result) =>
-        JsonDocument.Parse(result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text).RootElement;
+    private static string ResultText(ModelContextProtocol.Protocol.CallToolResult result) =>
+        result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text;
+
+    private static Dictionary<string, string> Lines(ModelContextProtocol.Protocol.CallToolResult result) =>
+        ResultText(result).Split('\n').Select(l => l.Split(": ", 2)).Where(p => p.Length == 2)
+            .ToDictionary(p => p[0], p => p[1], StringComparer.Ordinal);
+
+    private static Dictionary<string, object?> Args(string text) => new(StringComparer.Ordinal) { ["text"] = text };
+
+    private static Task<ModelContextProtocol.Protocol.CallToolResult> CallAsync(
+        McpClient client, string tool, params (string Name, object? Value)[] args) =>
+        client.CallToolAsync(tool, args.ToDictionary(a => a.Name, a => a.Value, StringComparer.Ordinal)).AsTask();
+
+    private static Task<ModelContextProtocol.Protocol.CallToolResult> ReadAsync(McpClient client, string tool) =>
+        CallAsync(client, "read", ("tool", tool));
+
+    private static async Task<string> FindAsync(McpClient client, string? query = null) =>
+        ResultText(await CallAsync(client, "find_tools", ("query", query)));
+
+    private static async Task<McpProtocolException> RefusalAsync(Func<Task> call) =>
+        (await call.Should().ThrowAsync<McpProtocolException>()).Which;
+
+    /// <summary>A refusal must not tell an existing tool from a missing one.</summary>
+    private static void Same(McpProtocolException refused, string tool, McpProtocolException unknown, string missing)
+    {
+        refused.ErrorCode.Should().Be(unknown.ErrorCode);
+        refused.Message.Replace(tool, missing, StringComparison.Ordinal).Should().Be(unknown.Message);
+    }
 
     private async Task<McpClient> ConnectAsync(string key, bool extraTool = false)
     {
@@ -343,8 +554,10 @@ public sealed class McpEndpointTests : IAsyncDisposable
         builder.Services.AddSingleton(_keys).AddSingleton(_users);
         builder.Services.AddSingleton<IBackdoorOAuthRepository>(_oauth);
         builder.Services.AddSingleton<IClock>(NodaTime.SystemClock.Instance);
+        builder.Services.AddSingleton<ICurrentUserContext, CurrentUserContext>();
         builder.Services.AddSingleton(Substitute.For<INotificationEmitter>());
         builder.Services.AddSingleton(Substitute.For<IAuditLogService>());
+        builder.Services.AddSingleton(Substitute.For<ISystemRoleService>());
         builder.Services.AddLocalization();
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(Section).Assembly)
@@ -369,12 +582,14 @@ public sealed class McpEndpointTests : IAsyncDisposable
     private sealed record Tokens(string AccessToken, string RefreshToken);
 
     /// <summary>The Claude app's side of "Sign in with Humans": approval page, Allow, then the code for tokens.</summary>
-    private static async Task<Tokens> SignInAsync(Uri baseUri)
+    private static async Task<Tokens> SignInAsync(Uri baseUri, BackdoorOAuthClient? client = null, string? redirectUri = null)
     {
+        client ??= BackdoorOAuthClients.ClaudeTypedId;
+        redirectUri ??= client.RedirectUris[0];
         var verifier = NewVerifier();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new() });
 
-        var authorize = AuthorizeUri(baseUri, Challenge(verifier));
+        var authorize = AuthorizeUri(baseUri, Challenge(verifier), client: client, redirectUri: redirectUri);
         var page = await http.GetAsync(authorize);
         page.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await page.Content.ReadAsStringAsync();
@@ -386,7 +601,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         form["__RequestVerificationToken"] = antiforgery;
         var allowed = await http.PostAsync(new Uri(baseUri, "/" + Section.AuthorizePath), new FormUrlEncodedContent(form));
         allowed.StatusCode.Should().Be(HttpStatusCode.Redirect);
-        allowed.Headers.Location!.ToString().Should().StartWith(BackdoorOAuthClients.Claude.RedirectUri);
+        allowed.Headers.Location!.ToString().Should().StartWith(redirectUri);
         var code = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(allowed.Headers.Location.Query)["code"].ToString();
 
         var exchange = await http.PostAsync(new Uri(baseUri, "/" + Section.TokenPath), new FormUrlEncodedContent(
@@ -394,8 +609,8 @@ public sealed class McpEndpointTests : IAsyncDisposable
             {
                 ["grant_type"] = "authorization_code",
                 ["code"] = code,
-                ["redirect_uri"] = BackdoorOAuthClients.Claude.RedirectUri,
-                ["client_id"] = BackdoorOAuthClients.Claude.ClientId,
+                ["redirect_uri"] = redirectUri,
+                ["client_id"] = client.ClientId,
                 ["code_verifier"] = verifier,
             }));
         var body = await exchange.Content.ReadFromJsonAsync<JsonElement>();
@@ -403,13 +618,14 @@ public sealed class McpEndpointTests : IAsyncDisposable
         return new Tokens(body.GetProperty("access_token").GetString()!, body.GetProperty("refresh_token").GetString()!);
     }
 
-    private static Uri AuthorizeUri(Uri baseUri, string challenge, string? resource = null) =>
+    private static Uri AuthorizeUri(
+        Uri baseUri, string challenge, string? resource = null, BackdoorOAuthClient? client = null, string? redirectUri = null) =>
         new(Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
             new Uri(baseUri, "/" + Section.AuthorizePath).ToString(),
             new Dictionary<string, string?>(StringComparer.Ordinal)
             {
-                ["client_id"] = BackdoorOAuthClients.Claude.ClientId,
-                ["redirect_uri"] = BackdoorOAuthClients.Claude.RedirectUri,
+                ["client_id"] = (client ?? BackdoorOAuthClients.ClaudeTypedId).ClientId,
+                ["redirect_uri"] = redirectUri ?? (client ?? BackdoorOAuthClients.ClaudeTypedId).RedirectUris[0],
                 ["response_type"] = "code",
                 ["code_challenge"] = challenge,
                 ["code_challenge_method"] = "S256",
@@ -448,8 +664,11 @@ public sealed class McpEndpointTests : IAsyncDisposable
     /// <summary>Sections' controllers are internal, which MVC skips; the Shell adds them, this adds the one under test.</summary>
     private sealed class ApprovalPageOnly : IApplicationFeatureProvider<ControllerFeature>
     {
-        public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature) =>
+        public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature)
+        {
             feature.Controllers.Add(typeof(BackdoorOAuthController).GetTypeInfo());
+            feature.Controllers.Add(typeof(BackdoorController).GetTypeInfo());
+        }
     }
 
     /// <summary>Stands in for the Identity cookie: every request is signed in as one person.</summary>
@@ -479,10 +698,21 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [Microsoft.AspNetCore.Authorization.Authorize]
     private sealed class MemberTool
     {
-        [McpServerTool(Name = "whoami"), Description("Any member.")]
+        [McpServerTool(Name = "whoami", ReadOnly = true), Description("Any member.")]
         public static string Run(RequestContext<ModelContextProtocol.Protocol.CallToolRequestParams> context) =>
             context.User!.GetUserId().ToString()!;
+
+        [McpServerTool(Name = "caller", ReadOnly = true), Description("Any member.")]
+        public static string Caller(ICurrentUserContext caller) => caller.UserId.ToString()!;
+
+        [McpServerTool(Name = "denied", ReadOnly = true), Description("Any member.")]
+        public static string Denied() => throw new AccessDeniedException("Not yours.");
+
+        [McpServerTool(Name = "echo"), Description("Any member.")]
+        public static IReadOnlyList<EchoRow> Echo([Description("What to echo.")] string text) => [new(text, text.Length)];
     }
+
+    private sealed record EchoRow(string Text, int Length);
 
     [McpServerToolType]
     [Microsoft.AspNetCore.Authorization.Authorize(Policy = PolicyNames.AdminOnly)]

@@ -6,8 +6,6 @@ public interface IAdminDatabaseDiagnosticsService : IApplicationService
 {
     Task<DatabaseMigrationStatus> GetMigrationStatusAsync(CancellationToken ct = default);
 
-    Task<int> ClearHangfireLocksAsync(CancellationToken ct = default);
-
     Task<DatabaseInfo> GetDatabaseInfoAsync(CancellationToken ct = default);
 }
 

@@ -33,8 +33,8 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
         var service = NewService();
 
         var refusal = editing
-            ? (await service.UpdateProgramAsync(program!.Id, save, actor)).Refusal
-            : (await service.CreateProgramAsync(save, actor)).Refusal;
+            ? (await service.As(Caller, actor).UpdateProgramAsync(program!.Id, save)).Refusal
+            : (await service.As(Caller, actor).CreateProgramAsync(save)).Refusal;
 
         refusal!.Key.Should().Be(expected);
         await using var db = OpenContext();
@@ -73,10 +73,10 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
 
         var refusal = operation switch
         {
-            "issue" => (await service.IssueAsync(program.Id, beneficiary, amount, null, actor)).Refusal,
+            "issue" => (await service.As(Caller, actor).IssueAsync(program.Id, beneficiary, amount, null)).Refusal,
             "apply" or "edit-application" => (await service.ApplyAsync(program.Id, beneficiary, null, amount)).Refusal,
-            "approve" => (await service.ApproveAsync(program.Id, grant!.Id, amount, actor)).Refusal,
-            "change" => (await service.ChangeAmountAsync(program.Id, grant!.Id, amount, actor)).Refusal,
+            "approve" => (await service.As(Caller, actor).ApproveAsync(program.Id, grant!.Id, amount)).Refusal,
+            "change" => (await service.As(Caller, actor).ChangeAmountAsync(program.Id, grant!.Id, amount)).Refusal,
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
@@ -101,9 +101,9 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
             62900150, true, Today.PlusMonths(1), ProgramStatus.Open, []);
         var service = NewService();
 
-        var created = await service.CreateProgramAsync(save, actor);
+        var created = await service.As(Caller, actor).CreateProgramAsync(save);
         created.Refusal.Should().BeNull();
-        var issued = await service.IssueAsync(created.Value, SeedUser(), null, null, actor);
+        var issued = await service.As(Caller, actor).IssueAsync(created.Value, SeedUser(), null, null);
 
         issued.Refusal.Should().BeNull();
         await using var db = OpenContext();
@@ -121,8 +121,8 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
         var service = NewService();
 
         var refusal = bulk
-            ? (await service.IssueManyAsync(program.Id, [beneficiary], actor)).Refusal
-            : (await service.IssueAsync(program.Id, beneficiary, null, null, actor)).Refusal;
+            ? (await service.As(Caller, actor).IssueManyAsync(program.Id, [beneficiary])).Refusal
+            : (await service.As(Caller, actor).IssueAsync(program.Id, beneficiary, null, null)).Refusal;
 
         refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountPositive);
         await using var db = OpenContext();

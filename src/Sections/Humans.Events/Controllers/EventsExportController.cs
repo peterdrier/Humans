@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Events.Contracts;
 using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
@@ -18,6 +19,7 @@ namespace Humans.Events.Controllers;
 [ServiceFilter(typeof(EventsFeatureFilter))]
 internal sealed class EventsExportController(
     IEventManagement guide,
+    ISettingsService settingsService,
     ICampService camps,
     IUserService userService) : HumansControllerBase(userService)
 {
@@ -28,9 +30,7 @@ internal sealed class EventsExportController(
     [Authorize(Policy = EventsPolicies.Manage)]
     public async Task<IActionResult> DownloadCsv()
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-
-        var bytes = await guide.GetApprovedEventsForExportAsync(actorId);
+        var bytes = await guide.GetApprovedEventsForExportAsync();
         return File(bytes, "text/csv", "event-guide-export.csv");
     }
 
@@ -39,7 +39,7 @@ internal sealed class EventsExportController(
     {
         var events = await guide.GetApprovedEventsAsync(null, null, null, null, []);
         var settings = await guide.GetGuideSettingsAsync();
-        var eventSettings = await LoadBurnSettingsAsync(guide, settings);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, settings);
         var tz = eventSettings?.TimeZone;
         var maxSlots = settings?.MaxPrintSlots;
         var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
@@ -83,7 +83,7 @@ internal sealed class EventsExportController(
             .OrderBy(g => g.Key)
             .Select(g => new PrintGuideDayGroup
             {
-                DayLabel = LocalDate.FromDateTime(g.Key).ToWeekdayDayMonth(),
+                DayLabel = g.Key.ToWeekdayDayMonth(),
                 Entries = g.OrderBy(e => e.StartAt).ToList()
             })
             .ToList();
@@ -118,7 +118,7 @@ internal sealed class EventsExportController(
         public string CategoryName { get; set; } = string.Empty;
         public string CampOrVenueName { get; set; } = string.Empty;
         public string? LocationNote { get; set; }
-        public DateTime StartAt { get; set; }
+        public LocalDateTime StartAt { get; set; }
         public int DurationMinutes { get; set; }
         public int? PriorityRank { get; set; }
     }

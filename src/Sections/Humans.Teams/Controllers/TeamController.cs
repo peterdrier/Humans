@@ -33,9 +33,7 @@ internal sealed class TeamController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync();
-        var directory = await teamPageService.GetTeamDirectoryAsync(
-            user is { HasProfile: true } ? user.Id : null);
+        var directory = await teamPageService.GetTeamDirectoryAsync();
 
         var viewModel = new TeamIndexViewModel
         {
@@ -66,9 +64,7 @@ internal sealed class TeamController(
     {
         var user = await GetCurrentUserInfoAsync();
         var effectiveUserId = user is { HasProfile: true } ? user.Id : (Guid?)null;
-        var teamPage = await teamPageService.GetTeamPageDetailAsync(
-            slug,
-            effectiveUserId);
+        var teamPage = await teamPageService.GetTeamPageDetailAsync(slug);
         if (teamPage is null)
         {
             return NotFound();
@@ -102,11 +98,11 @@ internal sealed class TeamController(
             RequiresApproval = team.RequiresApproval,
             IsSystemTeam = team.IsSystemTeam,
             SystemTeamType = team.SystemTeamType != SystemTeamType.None ? team.SystemTeamType : null,
-            CreatedAt = team.CreatedAt.ToDateTimeUtc(),
+            CreatedAt = team.CreatedAt,
             ShowCoordinatorsOnPublicPage = team.ShowCoordinatorsOnPublicPage,
             PageContentHtml = pageContentHtml,
             CallsToAction = team.CallsToAction,
-            PageContentUpdatedAt = team.PageContentUpdatedAt?.ToDateTimeUtc(),
+            PageContentUpdatedAt = team.PageContentUpdatedAt,
             PageContentUpdatedByUserId = team.PageContentUpdatedByUserId,
             IsAuthenticated = teamPage.IsAuthenticated,
             CanEditPageContent = teamPage.CanCurrentUserManage,
@@ -205,14 +201,14 @@ internal sealed class TeamController(
 
         var teamsById = await teamService.GetTeamsAsync();
         var canSeeHiddenTeams = TeamsRoles.IsTeamsAdminBoardOrAdmin(User);
-        var membershipVMs = (await teamPageService.GetMyTeamMembershipsAsync(userId))
+        var membershipVMs = (await teamPageService.GetMyTeamMembershipsAsync())
             .Select(m => new MyTeamMembershipViewModel
             {
                 TeamName = m.TeamName,
                 TeamSlug = m.TeamSlug,
                 IsSystemTeam = m.IsSystemTeam,
                 IsCoordinator = m.Role == TeamMemberRole.Coordinator,
-                JoinedAt = m.JoinedAt.ToDateTimeUtc(),
+                JoinedAt = m.JoinedAt,
                 CanLeave = m.CanLeave,
                 PendingRequestCount = m.PendingRequestCount
             }).ToList();
@@ -318,7 +314,7 @@ internal sealed class TeamController(
             return View(model);
         }
 
-        var result = await teamService.JoinTeamAsync(team.Id, userId, model.Message);
+        var result = await teamService.JoinTeamAsync(team.Id, model.Message);
         if (result.ErrorKey is not null)
         {
             logger.LogWarning("Failed to join team {TeamId} for user {UserId}: {Reason}", team.Id, userId, result.ErrorKey);
@@ -347,7 +343,7 @@ internal sealed class TeamController(
             return NotFound();
         }
 
-        var result = await teamService.LeaveTeamAsync(team.Id, userId);
+        var result = await teamService.LeaveTeamAsync(team.Id);
         if (!result.Succeeded)
         {
             logger.LogWarning("Failed to leave team {TeamId} for user {UserId}: {Reason}", team.Id, userId, result.ErrorKey);
@@ -367,7 +363,7 @@ internal sealed class TeamController(
             return Unauthorized();
         }
 
-        var result = await teamService.WithdrawJoinRequestAsync(id, userId);
+        var result = await teamService.WithdrawJoinRequestAsync(id);
         if (!result.Succeeded)
         {
             logger.LogWarning("Failed to withdraw join request {RequestId} for user {UserId}: {Reason}", id, userId, result.ErrorKey);
@@ -417,7 +413,7 @@ internal sealed class TeamController(
             GoogleGroupEmail = summary.GoogleGroupEmail,
             DriveResourceCount = summary.DriveResourceCount,
             RoleSlotCount = summary.RoleSlotCount,
-            CreatedAt = summary.CreatedAt.ToDateTimeUtc(),
+            CreatedAt = summary.CreatedAt,
             IsChildTeam = summary.ParentTeamId.HasValue,
             IsHidden = summary.IsHidden
         }))
@@ -600,7 +596,7 @@ internal sealed class TeamController(
             return Unauthorized();
         }
 
-        var result = await teamService.DeleteTeamAsync(id, currentUserId);
+        var result = await teamService.DeleteTeamAsync(id);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Refused team deactivation {TeamId} by admin {AdminId}: {Reason}", id, currentUserId, refusal);
@@ -625,7 +621,7 @@ internal sealed class TeamController(
             return Unauthorized();
         }
 
-        var result = await teamService.EraseMembersAsync(id, currentUserId);
+        var result = await teamService.EraseMembersAsync(id);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Refused erasing members of team {TeamId} by admin {AdminId}: {Reason}", id, currentUserId, refusal);

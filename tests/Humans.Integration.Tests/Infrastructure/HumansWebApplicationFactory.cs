@@ -1,12 +1,12 @@
 using System.Net;
 using Humans.Base.Constants;
+using Humans.Base.Interfaces;
 using Humans.Consent.Domain;
 using Humans.Consent.Data;
 using Humans.Consent.Services;
 using Humans.Onboarding.Services;
 using System.Security.Cryptography;
 using System.Text;
-using Hangfire;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -42,8 +42,8 @@ public class HumansWebApplicationFactory(string connectionString)
 
     public IStripeService StripeServiceStub { get; } = Substitute.For<IStripeService>();
 
-    /// <summary>Replaces Hangfire's client so enqueues are asserted against ReceivedCalls(), not job storage.</summary>
-    public IBackgroundJobClient BackgroundJobClientStub { get; } = Substitute.For<IBackgroundJobClient>();
+    /// <summary>Replaces Cron's run-now so one-off work never runs mid-test; assert against ReceivedCalls().</summary>
+    public ICronRunNow CronRunNowStub { get; } = Substitute.For<ICronRunNow>();
 
     /// <summary>Hand-written rather than substituted because the interface yields an IAsyncEnumerable.</summary>
     internal StubMailerLiteService MailerLiteServiceStub { get; } = new();
@@ -57,9 +57,8 @@ public class HumansWebApplicationFactory(string connectionString)
     {
         builder.UseEnvironment("Testing");
 
-        // Real job storage in this host's own database, but no workers: a cron tick mid-test would mutate rows the
-        // test asserts on. UseSetting, because Program reads it before the app configuration below is applied.
-        builder.UseSetting("Hangfire:ServerEnabled", "false");
+        // No scheduled runs: a cron tick mid-test would mutate rows the test asserts on. UseSetting, because Program
+        // reads it before the app configuration below is applied.
         builder.UseSetting("Cron:SchedulerEnabled", "false");
 
         // WebApplicationBuilder composes static web assets only in Development; without this every /_content/<Rcl>/ URL
@@ -126,7 +125,8 @@ public class HumansWebApplicationFactory(string connectionString)
             if (mailerDescriptor != null) services.Remove(mailerDescriptor);
             services.AddSingleton<IMailerLiteService>(MailerLiteServiceStub);
 
-            services.AddSingleton(BackgroundJobClientStub);
+            services.RemoveAll<ICronRunNow>();
+            services.AddSingleton(CronRunNowStub);
 
             RegisteredServices = services.ToList();
 

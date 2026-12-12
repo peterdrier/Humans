@@ -1187,6 +1187,268 @@ body.page-wide .main-content {
     cursor: pointer;
 }
 
+/* _Table .Detail(): the toggle column is only as wide as its button. */
+.table-detail-toggle {
+    width: 1%;
+}
+
+/* _Table phone cards (.Phone(...) on a column): one card per row under 768px. _Table puts
+   data-phone (primary|key|detail|action) and data-label on each cell, and ARIA table roles on
+   everything, so the display changes below leave it a table to screen readers. */
+@media (min-width: 768px) {
+    /* Detail cells collapse on phones only. */
+    .table-cards > tbody > tr > td.collapse {
+        display: table-cell;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .table-cards,
+    .table-cards > thead,
+    .table-cards > tbody,
+    .table-cards > tfoot {
+        display: block;
+        width: 100%;
+    }
+
+    .table-cards,
+    .table-cards > thead,
+    .table-cards > tbody > tr[data-table-group] {
+        --bs-table-bg: transparent;
+    }
+
+    .table-cards > :not(caption) > tr > * {
+        border-bottom-width: 0;
+    }
+
+    /* Header row: sortable headers become sort buttons; the rest stay for screen readers only. */
+    .table-cards > thead > tr:first-child {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .table-cards > thead > tr:first-child:has(> th[data-sort], > th > a) {
+        margin-bottom: 0.75rem;
+    }
+
+    .table-cards > thead > tr:first-child:has(> th[data-sort], > th > a)::before {
+        font: var(--fa-font-solid);
+        content: "\f160" / "";
+        color: var(--h-text-secondary);
+    }
+
+    .table-cards > thead > tr:first-child > :not(th[data-sort], th:has(> a)) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .table-cards > thead > tr:first-child > th {
+        padding: 0;
+        border: 1px solid var(--h-border);
+        border-radius: var(--h-radius);
+        background: var(--h-bg-card);
+    }
+
+    .table-cards > thead > tr:first-child > th > :is(button, a) {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 0.75rem;
+    }
+
+    .table-cards > thead > tr[data-table-filter-row] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .table-cards > thead > tr[data-table-filter-row] > td {
+        display: block;
+        padding: 0;
+    }
+
+    .table-cards > thead > tr[data-table-filter-row] > td:not(:has(input, select)) {
+        display: none;
+    }
+
+    .table-cards > thead > tr[data-table-filter-row] > td[data-label] {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .table-cards > thead > tr[data-table-filter-row] > td[data-label]::before {
+        content: attr(data-label);
+        content: attr(data-label) / "";
+        flex: 0 0 35%;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--h-umber);
+    }
+
+    /* Nothing to sort over an empty table. */
+    .table-cards:has(> tbody > tr:only-child > td[colspan]) > thead {
+        display: none;
+    }
+
+    /* A row is a card. */
+    .table-cards > tbody > tr {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 0.75rem;
+        background: var(--h-bg-card);
+        border: 1px solid var(--h-border-light);
+        border-radius: var(--h-radius-lg);
+        box-shadow: var(--h-shadow-sm);
+        overflow: hidden;
+    }
+
+    .table-cards > tbody > tr > * {
+        display: block;
+        padding: 0.375rem 1rem;
+        overflow-wrap: anywhere;
+    }
+
+    .table-cards > tbody > tr > td[data-phone="primary"] {
+        order: -1;
+        padding-top: 0.75rem;
+        font-size: 1.05rem;
+        font-weight: 600;
+    }
+
+    .table-cards > tbody > tr > td[data-phone="key"],
+    .table-cards > tbody > tr > td[data-phone="detail"] {
+        position: relative;
+        padding-inline-start: 45%;
+        text-align: end;
+    }
+
+    .table-cards > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        content: attr(data-label) / "";
+        position: absolute;
+        inset-inline-start: 1rem;
+        width: calc(45% - 1.5rem);
+        text-align: start;
+        white-space: normal;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--h-umber);
+    }
+
+    .table-cards > tbody > tr > td[data-phone="action"] {
+        order: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding-block: 0.5rem;
+    }
+
+    .table-cards > tbody > tr > td[data-phone="action"]:not(:has(*)) {
+        display: none;
+    }
+
+    .table-cards > tbody > tr > td[data-phone="action"] :is(form, .btn-group) {
+        display: flex;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    .table-cards > tbody > tr > td[data-phone="action"] .btn {
+        display: inline-flex;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+    }
+
+    .table-cards > tbody > tr > .table-detail-toggle {
+        order: 2;
+        width: auto;
+        padding: 0;
+    }
+
+    .table-cards > tbody > tr > .table-detail-toggle:not(:has(button)) {
+        display: none;
+    }
+
+    .table-cards > tbody > tr > .table-detail-toggle .btn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 40px;
+        padding-inline: 1rem;
+        border-top: 1px solid var(--h-border-light);
+        border-radius: 0;
+        text-decoration: none;
+    }
+
+    .table-cards > tbody > tr > td[data-phone="detail"] {
+        order: 3;
+    }
+
+    /* An open .Detail() row continues the card above it. */
+    .table-cards > tbody > tr:has(+ tr[data-table-detail]:is(.show, .collapsing)) {
+        margin-bottom: 0;
+        border-bottom: 0;
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+    }
+
+    .table-cards > tbody > tr[data-table-detail] {
+        border-top-style: dashed;
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+    }
+
+    /* Group headings and the empty message sit between cards, not in one. */
+    .table-cards > tbody > tr[data-table-group],
+    .table-cards > tbody > tr:not([data-table-detail]):has(> td[colspan]) {
+        background: none;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .table-cards > tbody > tr[data-table-group] > th {
+        padding: 0.75rem 0 0.25rem;
+        font-family: var(--h-font-display);
+        font-size: 1.2rem;
+        text-transform: none;
+        letter-spacing: 0;
+    }
+
+    .table-cards > tfoot > tr {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.5rem 1rem;
+    }
+
+    .table-cards > tfoot > tr > td {
+        display: block;
+        padding: 0;
+    }
+
+    .table-cards > tfoot > tr > td:empty {
+        display: none;
+    }
+}
+
 .sortable-table-header.sort-asc,
 .sortable-table-header.sort-desc {
     color: var(--h-aged-ink);
@@ -1348,6 +1610,11 @@ footer {
 .progress.progress-mini {
     width: 8rem;
     height: .6rem;
+}
+
+/* A stacked bar's segments size from the view as style="--share: 40%", so no view sets width itself. */
+.progress-stacked > .progress {
+    width: var(--share);
 }
 
 .spinner-border,
@@ -1559,6 +1826,10 @@ a:hover {
     width: 200px;
     height: 200px;
     margin-bottom: 0.75rem;
+}
+
+.logo-entry .about-mark img {
+    width: 90%;
 }
 
 .logo-entry-small {

@@ -16,11 +16,11 @@ public sealed class BurnSettingsServiceTests
 {
     private readonly IShiftManagementRepository _repo = Substitute.For<IShiftManagementRepository>();
     private readonly ISettingsService _settingsService = Substitute.For<ISettingsService>();
-    private readonly BurnSettingsService _service;
+    private readonly IBurnSettingsService _service;
 
     public BurnSettingsServiceTests()
     {
-        _service = new BurnSettingsService(new EventCalendarResolver(_settingsService, _repo));
+        _service = new EventCalendarResolver(_settingsService, _repo);
     }
 
     private void StubActiveCalendar(EventSettingsInfo info) =>

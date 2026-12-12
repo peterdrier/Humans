@@ -64,6 +64,9 @@ internal interface ITicketCheckoutRepository : IRepository
 
     Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForSettingsAsync(Guid settingsId, CancellationToken ct = default);
 
+    /// <summary>Tickets whose holder's invitation to volunteer was due at or before <paramref name="now"/>.</summary>
+    Task<IReadOnlyList<TicketCheckoutTicket>> GetJoinInvitationsDueAsync(Instant now, CancellationToken ct = default);
+
     Task AddOfferAsync(TicketResaleOffer offer, CancellationToken ct = default);
 
     Task UpdateOfferAsync(TicketResaleOffer offer, CancellationToken ct = default);

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
+using NodaTime;
 
 namespace Humans.Events.Models;
 
@@ -24,5 +25,5 @@ internal sealed class EventDayOptionViewModel
 {
     public int DayOffset { get; set; }
     public string Label { get; set; } = string.Empty;
-    public DateTime Date { get; set; }
+    public LocalDate Date { get; set; }
 }

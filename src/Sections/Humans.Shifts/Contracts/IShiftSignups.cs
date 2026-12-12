@@ -1,4 +1,4 @@
-
+using Humans.Base.Attributes;
 
 namespace Humans.Shifts.Contracts;
 
@@ -8,17 +8,31 @@ namespace Humans.Shifts.Contracts;
 /// </summary>
 public interface IShiftSignups
 {
+    /// <summary>The caller signs themselves up. Auto-confirms on Public rotas.</summary>
+    Task<SignupResult> SignUpAsync(Guid shiftId);
+
+    /// <summary>The caller takes all-day shifts over a range, sharing a SignupBlockId for grouped bail.</summary>
+    Task<SignupResult> SignUpRangeAsync(Guid rotaId, int startDayOffset, int endDayOffset);
+}
+
+/// <summary>
+/// The verbs <c>Humans.Development</c>'s seeder adds for a realistic status spread and its reset path.
+/// </summary>
+internal interface IShiftSignupSeeding : IShiftSignups
+{
     /// <summary>
-    /// Auto-confirms on Public rotas. Pass <see cref="ShiftSignupRequestFlags.Privileged"/> only when the caller has
-    /// verified an admin or coordinator.
+    /// Signs <paramref name="userId"/> up. Auto-confirms on Public rotas. Pass
+    /// <see cref="ShiftSignupRequestFlags.Privileged"/> only when the caller has verified an admin or coordinator.
     /// </summary>
+    [InternalContract]
     Task<SignupResult> SignUpAsync(
         Guid userId,
         Guid shiftId,
         Guid? actorUserId = null,
         ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None);
 
-    /// <summary>All-day shifts over a range, sharing a SignupBlockId for grouped bail.</summary>
+    /// <summary>All-day shifts over a range for <paramref name="userId"/>, sharing a SignupBlockId for grouped bail.</summary>
+    [InternalContract]
     Task<SignupResult> SignUpRangeAsync(
         Guid userId,
         Guid rotaId,
@@ -27,17 +41,14 @@ public interface IShiftSignups
         Guid? actorUserId = null,
         ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None);
 
-}
-
-/// <summary>
-/// The verbs <c>Humans.Development</c>'s seeder adds for a realistic status spread and its reset path.
-/// </summary>
-internal interface IShiftSignupSeeding : IShiftSignups
-{
     Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId);
 
+    /// <summary>Bails as <paramref name="actorUserId"/>, who must own the signup or approve its department.</summary>
+    [InternalContract]
     Task<SignupResult> BailAsync(Guid signupId, Guid actorUserId, string? reason);
 
+    /// <summary>For the demo story, which already decided; recorded as <paramref name="reviewerUserId"/>'s.</summary>
+    [InternalContract]
     Task<SignupResult> RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason);
 
 }

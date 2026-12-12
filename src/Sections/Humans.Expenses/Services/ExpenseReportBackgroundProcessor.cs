@@ -34,12 +34,12 @@ internal sealed class ExpenseReportBackgroundProcessor(
     // Fits the outbox's varchar(2000) and the prefixed audit description; logs retain the exception.
     private const int MaxOutboxErrorLength = 2000;
 
-    /// <summary>Audit actor for these unattended pushes; matches the Hangfire job's type name.</summary>
+    /// <summary>Audit actor for these unattended pushes; matches the job's type name.</summary>
     internal const string OutboxJobName = "HoldedExpenseOutboxJob";
 
     /// <summary>
-    /// One drain at a time; one process on one server makes this enough. The job's
-    /// <c>[DisableConcurrentExecution]</c> stays as the outer guard. Static because the processor is Scoped.
+    /// One drain at a time; one process on one server makes this enough. Cron's one-run-per-job lock
+    /// stays as the outer guard. Static because the processor is Scoped.
     /// </summary>
     private static readonly SemaphoreSlim DrainGate = new(1, 1);
 
@@ -209,9 +209,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
     {
         // 1. Ensure the member's Holded creditor contact and binding (Finance owns creditor identity). Reuses the
         //    binding, including an admin's manual bind, or seeds from a cached contact id; never mints a duplicate.
-        //    The creditor is the member as they are now: a since-merged id binds the survivor.
         var submitter = await userService.GetUserInfoAsync(report.SubmitterUserId, ct);
-        var creditorUserId = submitter?.Id ?? report.SubmitterUserId;
         var burnerName = string.IsNullOrWhiteSpace(report.PayeeName) ? null : submitter?.BurnerName;
 
         // This report carries a contact id only on a re-drain. A member whose contact predates
@@ -221,10 +219,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
         var seedAccountNum = report.HoldedSupplierAccountNum;
         if (string.IsNullOrEmpty(seedContactId))
         {
-            var priorReports = new List<ExpenseReportDto>();
-            foreach (var submitterId in submitter?.AllUserIds ?? [report.SubmitterUserId])
-                priorReports.AddRange(await repo.GetForSubmitterAsync(submitterId, ct));
-            var priorLinked = priorReports
+            var priorLinked = (await repo.GetForSubmitterAsync(report.SubmitterUserId, ct))
                 .Where(r => r.Id != report.Id && !string.IsNullOrEmpty(r.HoldedContactId))
                 .MaxBy(r => r.SubmittedAt ?? r.CreatedAt);
             seedContactId = priorLinked?.HoldedContactId;
@@ -237,7 +232,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
         {
             var publishCt = CancellationToken.None;
             var holdedContactId = await financeWrite.EnsureCreditorContactAsync(
-                creditorUserId, report.PayeeName, burnerName, report.PayeeIban,
+                report.SubmitterUserId, report.PayeeName, burnerName, report.PayeeIban,
                 seedContactId, seedAccountNum, ExpenseReportBackgroundProcessor.OutboxJobName, publishCt);
 
             // Mirror the contact id onto the report (the creditor timeline reads it) before the retryable steps.
@@ -291,7 +286,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
             await repo.SetHoldedContactLinkAsync(report.Id, holdedContactId, supplierAccountNum, now, publishCt);
             if (supplierAccountNum is not null)
                 await financeWrite.SetCreditorAccountNumAsync(
-                    creditorUserId, supplierAccountNum.Value, ExpenseReportBackgroundProcessor.OutboxJobName, publishCt);
+                    report.SubmitterUserId, supplierAccountNum.Value, ExpenseReportBackgroundProcessor.OutboxJobName, publishCt);
 
             await repo.MarkOutboxProcessedAsync(outboxEventId, now, publishCt);
 

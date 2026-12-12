@@ -73,9 +73,8 @@
   <data name="Backdoor_Connections_Revoked" xml:space="preserve"><value>Connection revoked.</value></data>
   <data name="Backdoor_Connections_Error_NotFound" xml:space="preserve"><value>That connection no longer exists.</value></data>
   <data name="Backdoor_Connect_Title" xml:space="preserve"><value>Connect Claude</value></data>
-  <data name="Backdoor_Connect_Steps" xml:space="preserve"><value>In Claude, add a custom connector with this address. Under Advanced settings, enter the OAuth client ID below. Claude then opens Humans, where you sign in and allow it.</value></data>
+  <data name="Backdoor_Connect_Steps" xml:space="preserve"><value>In Claude, add a custom connector with this address. Claude then opens Humans, where you sign in and allow it.</value></data>
   <data name="Backdoor_Connect_Address" xml:space="preserve"><value>Address</value></data>
-  <data name="Backdoor_Connect_ClientId" xml:space="preserve"><value>OAuth client ID</value></data>
   <data name="Backdoor_Authorize_Title" xml:space="preserve"><value>Allow {0} to use Humans as you?</value></data>
   <data name="Backdoor_Authorize_Body" xml:space="preserve"><value>{0} will be able to use the Humans tools you may use, acting as you, until you revoke it on your API keys page or 30 days pass.</value></data>
   <data name="Backdoor_Authorize_ReturnsTo" xml:space="preserve"><value>After you allow it, you are sent back to:</value></data>
@@ -85,4 +84,12 @@
   <data name="Backdoor_Connection_Notification_Title" xml:space="preserve"><value>{0} was connected to your Humans account</value></data>
   <data name="Backdoor_Connection_Notification_Body" xml:space="preserve"><value>If this wasn't you, revoke it on your API keys page.</value></data>
   <data name="Backdoor_Connection_Notification_Action" xml:space="preserve"><value>Review</value></data>
+  <data name="Backdoor_Mcp_Title" xml:space="preserve"><value>This is an MCP server, not a web page</value></data>
+  <data name="Backdoor_Mcp_Intro" xml:space="preserve"><value>This address is for AI apps to use, not for a browser. Add it to your AI app and it will take it from there.</value></data>
+  <data name="Backdoor_Mcp_Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Backdoor_Mcp_Copied" xml:space="preserve"><value>Address copied</value></data>
+  <data name="Backdoor_Mcp_Claude" xml:space="preserve"><value>In Claude (claude.ai or the desktop app), add a custom connector with this address. Claude then opens Humans, where you sign in and allow it.</value></data>
+  <data name="Backdoor_Mcp_Other" xml:space="preserve"><value>Other apps</value></data>
+  <data name="Backdoor_Mcp_OtherBody" xml:space="preserve"><value>Add a remote MCP server (streamable HTTP, sign-in with OAuth) with this address, as your app's documentation describes. Apps that only offer automatic client registration (DCR) cannot connect yet.</value></data>
+  <data name="Backdoor_Mcp_Manage" xml:space="preserve"><value>To see or end the connections you have made, open</value></data>
 </root>

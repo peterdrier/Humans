@@ -76,7 +76,9 @@ internal sealed class SurveyAudience(
             RecipientTeamCount: survey.AudienceType is null ? null : teamsWithRecipients.Count,
             Anonymity: DescribeAnonymity(survey, hasPublicLink),
             NamedAnswerReaders: readers.Count,
-            AuthorReadsAfterClose: !readers.Contains(authorId),
+            // A work group's survey belongs to the group: its coordinators read the results, not the maker.
+            AuthorReadsAfterClose: survey.MadeForId is null && !readers.Contains(authorId),
+            WorkGroupCoordinatorsReadAfterClose: survey.MadeForId is not null,
             RecipientsCoordinatedByAuthor: survey.AudienceType is null ? null : coordinated.GetValueOrDefault(authorId)?.Count ?? 0,
             ReadersWhoCoordinateRecipients: readersWhoCoordinate.Count,
             RecipientsCoordinatedByReaders: survey.AudienceType is null
@@ -203,7 +205,6 @@ internal sealed class SurveyAudience(
     private static bool IsEligibleAsociado(UserInfo? user)
         => user is
         {
-            IsGdprAnonymized: false,
             IsDeletionPending: false,
             IsMerged: false,
             State: UserState.Active,

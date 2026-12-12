@@ -15,7 +15,7 @@ public sealed class PermissionHandlerTests
     private static readonly Permission TeamsManage = new(
         "Teams.Manage", "Manage the team", "", ["Team"], TopLevelOnly: false, AdminRoles: [], typeof(PermissionHandlerTests));
 
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly IUserService _users = Substitute.For<IUserService>();
 
     [HumansTheory]
@@ -29,7 +29,7 @@ public sealed class PermissionHandlerTests
         _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(survivorExists
             ? UserFixtures.MakeUserInfo(survivorId)
             : null);
-        _permissions.HasAsync(survivorId, TeamsManage.Key, owner, Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HoldsAsync(survivorId, TeamsManage.Key, owner, Arg.Any<CancellationToken>()).Returns(true);
         var requirement = new PermissionRequirement(TeamsManage);
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
         var context = new AuthorizationHandlerContext([requirement], principal, owner);

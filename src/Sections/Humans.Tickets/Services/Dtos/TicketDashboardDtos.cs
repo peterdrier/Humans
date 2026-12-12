@@ -204,7 +204,6 @@ internal sealed class BreakEvenResult
 [method: JsonConstructor]
 internal sealed record OrderRow()
 {
-    public Guid Id { get; init; }
     public Instant PurchasedAt { get; init; }
     public string VendorOrderId { get; init; } = string.Empty;
     public string BuyerName { get; init; } = string.Empty;
@@ -232,7 +231,6 @@ internal sealed class OrdersPageResult
 [method: JsonConstructor]
 internal sealed record AttendeeRow()
 {
-    public Guid Id { get; init; }
     public string AttendeeName { get; init; } = string.Empty;
     public string? AttendeeEmail { get; init; }
     public string TicketTypeName { get; init; } = string.Empty;
@@ -386,3 +384,9 @@ internal sealed record DonationExportRow(
     public const string VipTicket = "VIP ticket";
     public const string SeparateDonation = "Separate donation";
 }
+
+/// <summary>
+/// <see cref="ActiveEventSellsInHumans"/>: the active event has ticketing settings, so it sells through checkout and no
+/// Ticket Tailor order is current any more.
+/// </summary>
+internal sealed record CheckoutTicketOrders(IReadOnlyList<TicketOrderInfo> Orders, bool ActiveEventSellsInHumans);

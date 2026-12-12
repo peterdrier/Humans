@@ -35,18 +35,17 @@
   <data name="Roles_Added" xml:space="preserve"><value>S'ha afegit {0}.</value></data>
   <data name="Roles_Assigned" xml:space="preserve"><value>S'ha afegit la persona a {0}.</value></data>
   <data name="Roles_Board_Critical" xml:space="preserve"><value>Crítiques</value></data>
-  <data name="Roles_Board_Empty" xml:space="preserve"><value>Ara mateix tots els rols estan coberts.</value></data>
   <data name="Roles_Board_OpenSlots" xml:space="preserve"><value>Places obertes</value></data>
-  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Tots els rols que encara busquen gent, els més necessaris primer.</value></data>
-  <data name="Roles_Board_Title" xml:space="preserve"><value>Rols oberts</value></data>
-  <data name="Roles_Card_Board" xml:space="preserve"><value>Tots els rols oberts</value></data>
+  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Tots els rols i qui els ocupa, els més necessaris primer.</value></data>
+  <data name="Roles_Board_Title" xml:space="preserve"><value>Rols</value></data>
+  <data name="Roles_Card_Board" xml:space="preserve"><value>Tots els rols</value></data>
   <data name="Roles_Card_Manage" xml:space="preserve"><value>Gestiona els rols</value></data>
   <data name="Roles_Card_Title" xml:space="preserve"><value>Rols</value></data>
   <data name="Roles_Col_Filled" xml:space="preserve"><value>Cobertes</value></data>
+  <data name="Roles_Col_HeldBy" xml:space="preserve"><value>Ocupat per</value></data>
   <data name="Roles_Col_OpenPriority" xml:space="preserve"><value>Més necessària</value></data>
   <data name="Roles_Col_Owner" xml:space="preserve"><value>Equip</value></data>
   <data name="Roles_Col_Period" xml:space="preserve"><value>Període</value></data>
-  <data name="Roles_Col_Priority" xml:space="preserve"><value>Prioritat</value></data>
   <data name="Roles_Col_Public" xml:space="preserve"><value>Públic</value></data>
   <data name="Roles_Col_Role" xml:space="preserve"><value>Rol</value></data>
   <data name="Roles_Deleted" xml:space="preserve"><value>S'ha eliminat {0}.</value></data>

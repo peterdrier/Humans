@@ -52,15 +52,12 @@ internal static class DriveAccessClaims
         if (claims.Count == 1)
             return claims[0];
 
-        var access = new Dictionary<Guid, DrivePermissionLevel>();
-        var memberLinks = new Dictionary<Guid, IReadOnlyList<TeamLink>>();
-        foreach (var claim in claims)
-        {
-            foreach (var (userId, level) in claim.Access)
-                access[userId] = access.TryGetValue(userId, out var held) && held > level ? held : level;
-            foreach (var (userId, links) in claim.MemberTeamLinks ?? new Dictionary<Guid, IReadOnlyList<TeamLink>>())
-                memberLinks[userId] = memberLinks.TryGetValue(userId, out var known) ? [.. known, .. links] : links;
-        }
+        var access = claims.SelectMany(claim => claim.Access).GroupBy(entry => entry.Key)
+            .ToDictionary(group => group.Key, group => group.Max(entry => entry.Value));
+        var memberLinks = claims
+            .SelectMany(claim => claim.MemberTeamLinks ?? new Dictionary<Guid, IReadOnlyList<TeamLink>>())
+            .GroupBy(entry => entry.Key)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<TeamLink>)group.SelectMany(entry => entry.Value).ToList());
 
         return new GoogleDriveAccessClaim(access, claims.SelectMany(c => c.LinkedTeams ?? []).ToList(), memberLinks,
             claims.Select(c => c.ResourceName).FirstOrDefault(n => n is not null));

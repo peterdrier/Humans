@@ -210,6 +210,25 @@ public class CashFlowServiceTests
     }
 
     [HumansFact]
+    public async Task GetGrossTicketRevenueAsync_CheckoutEvent_CountsNetPaidOrders()
+    {
+        var eventId = Guid.NewGuid().ToString();
+        var year = new BudgetYearDetail(_yearId, "2027", "2027", BudgetYearStatus.Active, false, [], PlatformEventId: eventId);
+        var checkout = Order(220m) with { VendorEventId = eventId, IsCheckout = true };
+        _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
+            .Returns(new List<TicketOrderInfo>
+            {
+                Order(999m) with { IsCurrentEvent = false },
+                checkout,
+                checkout with { PaymentStatus = TicketPaymentStatus.Refunded, TotalAmount = 0m },
+            });
+
+        var total = await CreateSut().GetGrossTicketRevenueAsync(year);
+
+        total.Should().Be(220m);
+    }
+
+    [HumansFact]
     public async Task GetActiveYearCashFlowAsync_Runway_SeededFromTicketRevenue()
     {
         _budget.GetActiveYearAsync(Arg.Any<CancellationToken>())

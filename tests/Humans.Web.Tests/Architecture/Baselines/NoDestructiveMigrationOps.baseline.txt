@@ -948,3 +948,40 @@ src/Sections/Humans.CityPlanning/Data/Migrations/20261205141916_CityPlanningSett
 # Containers. Re-confirm on the PR before merge (every migration needs his OK).
 # Step 4 deviation: ships with the event-id change that needs it, as the Camps swap did.
 src/Sections/Humans.Tickets/Data/Migrations/20261205212818_TicketParticipationEventId.cs:DropIndex(name=IX_ticket_event_participations_UserId_Year,table=ticket_event_participations)#1
+
+# Users: the ProfilePictureUrl column on users, the old stored Google profile picture link.
+# Evidence: nothing reads it since peterdrier/Humans#2924 (2026-12-06), which stopped showing it;
+# pictures come only from uploads (UserInfo.ProfilePictureUrl builds the /Profile/Picture route).
+# Erasure and account merge only blanked it. The link points at Google, so no member data held
+# only here is lost. Down() re-adds the column empty.
+# Approval: Peter, 2026-12-06, decision card in the "Questions for Peter 2026-12-06" project
+# thread: drop User.ProfilePictureUrl (peterdrier/Humans#2802).
+src/Sections/Humans.Users/Data/Migrations/20261206153347_DropUserProfilePictureUrl.cs:DropColumn(name=ProfilePictureUrl,table=users)#1
+
+# Agent: the Model column on agent_settings, the Agent's own model choice (seed "claude-sonnet-4-6").
+# Evidence: nothing reads or writes it since the 2026-12-06 debt sweep (peterdrier/Humans#2931),
+# which moved Agent turns to the LLMs default model (set on /LLMs) and removed the settings form's
+# model picker. The repo history starts at a squashed root (b1a815b91), so the pickaxe reaches back
+# only that far; every hit after it is #2901 and #2931, both readers since removed. The value is a
+# model id with no member data. Down() re-adds the column with the old seed value.
+# Approval: Peter, 2026-12-08, "Yes, drop all three" on the Questions for Peter 2026-12-08 project thread card (peterdrier/Humans#2957).
+src/Sections/Humans.Agent/Data/Migrations/20261208031915_DropAgentSettingsModel.cs:DropColumn(name=Model,table=agent_settings)#1
+
+# Shifts: the GlobalVolunteerCap and ReminderLeadTimeHours columns on shift_event_settings.
+# Evidence: the Shifts dead-weight removal (peterdrier/Humans#2387) took both off the event settings
+# form, DTO and save path; since then no code reads or writes either (pickaxe for
+# 'GlobalVolunteerCap =' and 'ReminderLeadTimeHours =' finds only the squashed root b1a815b91).
+# Reminders stay off by decision (nobodies-collective/Humans#852), so nothing will read the lead
+# time. Down() re-adds both (lead time defaults to 0, cap empty).
+# Approval: Peter, 2026-12-08, "Yes, drop all three" on the Questions for Peter 2026-12-08 project thread card (peterdrier/Humans#2957).
+src/Sections/Humans.Shifts/Data/Migrations/20261208031918_DropEventSettingsDeadColumns.cs:DropColumn(name=GlobalVolunteerCap,table=shift_event_settings)#1
+src/Sections/Humans.Shifts/Data/Migrations/20261208031918_DropEventSettingsDeadColumns.cs:DropColumn(name=ReminderLeadTimeHours,table=shift_event_settings)#1
+
+# Store: the int Method column on store_payments, the payment method (Stripe, bank transfer, refund...)
+# as a number. Evidence: its text twin MethodName has been written beside it on every insert since
+# #1864 (6d6a72ea5, 2026-09-30; pickaxe for 'Method = ' finds no insert without it), and since
+# peterdrier/Humans#3022 every reader uses MethodName. The only reader left was the repair page
+# /Store/Admin/PaymentMethods, which copied Method into MethodName; on 2026-12-08 production showed
+# zero payments missing MethodName. Down() re-adds the column with every value 0, not the old ones.
+# Approval: Peter, 2026-12-11, per-drop yes to "drop the number Method column from store_payments" (peterdrier/Humans#1925).
+src/Sections/Humans.Store/Data/Migrations/20261211151321_DropStorePaymentMethod.cs:DropColumn(name=Method,table=store_payments)#1

@@ -87,7 +87,7 @@ internal sealed class LegalDocumentSyncRunner(
             throw;
         }
         if (failures.Count > 0)
-            throw Failed(syncFailures ?? failures.Count, failures);
+            throw Failed(syncFailures.Value, failures);
     }
 
     private async Task SendReConsentNotificationsAsync(

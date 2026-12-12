@@ -1,3 +1,5 @@
+@using Humans.Consent.Services
+@using Microsoft.AspNetCore.Html
 @model Humans.Consent.Models.LegalDocumentEditViewModel
 @{
     ViewData["Title"] = $"Edit: {Model.Name}";
@@ -66,45 +68,37 @@
             <span class="badge bg-secondary">@Model.Versions.Count version(s)</span>
         </div>
         <div class="card-body p-0">
-            <table class="table table-hover mb-0">
-                <thead>
-                    <tr>
-                        <th>Version</th>
-                        <th>Languages</th>
-                        <th>Effective From</th>
-                        <th>Changes Summary</th>
-                        <td></td>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var version in Model.Versions)
+            @{
+                Func<AdminLegalDocumentVersionDetail, IHtmlContent> versionCell = @<text>
+                    <strong>@item.VersionNumber</strong>
+                    @if (item.RequiresReConsent)
                     {
-                        <tr>
-                            <td>
-                                <strong>@version.VersionNumber</strong>
-                                @if (version.RequiresReConsent)
-                                {
-                                    <span class="badge bg-warning ms-1" title="Humans must re-consent">Re-consent</span>
-                                }
-                            </td>
-                            <td>
-                                @foreach (var lang in version.Languages.Order(StringComparer.Ordinal))
-                                {
-                                    <span class="badge bg-light text-dark me-1">@lang</span>
-                                }
-                            </td>
-                                    <td>@version.EffectiveFrom.ToDateTimeUtc().ToDateTime()</td>
-                            <td colspan="2">
-                                <form asp-controller="AdminLegalDocuments" asp-action="UpdateVersionSummary" asp-route-id="@Model.Id" asp-route-versionId="@version.Id" method="post" class="d-flex gap-2">
-                                    @Html.AntiForgeryToken()
-                                    <input type="text" name="changesSummary" maxlength="2000" value="@version.ChangesSummary" class="form-control form-control-sm" placeholder="Describe changes..." />
-                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Save</button>
-                                </form>
-                            </td>
-                        </tr>
+                        <span class="badge bg-warning ms-1" title="Humans must re-consent">Re-consent</span>
                     }
-                </tbody>
-            </table>
+                </text>;
+                Func<AdminLegalDocumentVersionDetail, IHtmlContent> languagesCell = @<text>
+                    @foreach (var lang in item.Languages.Order(StringComparer.Ordinal))
+                    {
+                        <span class="badge bg-light text-dark me-1">@lang</span>
+                    }
+                </text>;
+                Func<AdminLegalDocumentVersionDetail, IHtmlContent> effectiveCell =
+                    @<text>@item.EffectiveFrom.ToDateTime()</text>;
+                Func<AdminLegalDocumentVersionDetail, IHtmlContent> summaryCell = @<text>
+                    <form asp-controller="AdminLegalDocuments" asp-action="UpdateVersionSummary" asp-route-id="@Model.Id" asp-route-versionId="@item.Id" method="post" class="d-flex gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="text" name="changesSummary" maxlength="2000" value="@item.ChangesSummary" class="form-control form-control-sm" placeholder="Describe changes..." />
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Save</button>
+                    </form>
+                </text>;
+                var versionsTable = TableModel.For(Model.Versions)
+                    .Template("Version", versionCell, sortBy: r => r.VersionNumber)
+                    .Template("Languages", languagesCell, c => c.NoSort())
+                    .Template("Effective From", effectiveCell, sortBy: r => r.EffectiveFrom)
+                    .Template("Changes Summary", summaryCell, c => c.NoSort())
+                    .Build();
+            }
+            <partial name="_Table" model="versionsTable" />
         </div>
     </div>
 }

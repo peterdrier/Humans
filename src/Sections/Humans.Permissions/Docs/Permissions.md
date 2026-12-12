@@ -9,32 +9,42 @@
 
 Answers one question for the whole app: may this person do this on this owner?
 
+Permissions is the one place that decides whether a person may act on a team, a work group or, later, a camp. It stores nothing: the section that checks an action names it, the sections that own teams and work groups say how they nest and which are closed, and the sections that hand out roles say who holds what. Good looks like every guarded action in the app asking this section, and the admin page showing exactly what those checks would answer. Out of scope: storing grants, editing roles (Roles does that), section-wide admin roles themselves (Auth), and anything that is not tied to an owner.
+
 ## Concepts
 
-- An **owner** (`Owner(Kind, Id)`, in Base) is what a role, task or permission belongs to: a `Team`, later a `Camp`. The owner's section registers its kind.
+- An **owner** (`Owner(Kind, Id)`, in Base) is what a role, task or permission belongs to: a `Team` or a `Workgroup`, later a `Camp`. The owner's section registers its kind.
 - A **permission** (`Permission`) is something a person may do on an owner, such as `Shifts.Manage`. The section that checks it declares it through `ISectionPermissions`. Its title and blurb are keys in the declaring section's resource set (`Resource`), so they show in every culture.
 - An **owner kind** (`IOwnerKind`) gives the tree of owners of that kind: id, parent, active, system.
-- An owner kind's **key** (`Team`) is chosen by its section and declared as a const in that section's contracts (`TeamOwner.Kind`). A section registers a kind only when something else points at its things as owners; nothing gets a key for its own sake. Owners are stored as two plain columns, `OwnerKind` and `OwnerId`, never a database foreign key.
-- A **permission source** (`IPermissionSource`) says what a person holds on which owners, and why: Roles, later Tasks, and for now Teams (today's coordinators, until departments move to Roles). A holding is either the owner's coordinator role (every permission) or a list of keys.
+- An owner kind's **key** (`Team`) is chosen by its section and declared as a const there (`TeamOwner.Kind`, `WorkgroupOwner.Kind`); a section that checks permissions on another section's owners and cannot reference it keeps its own copy (`SurveysPermissions.WorkgroupKind`). A section registers a kind only when something else points at its things as owners; nothing gets a key for its own sake. Owners are stored as plain `OwnerKind` and `OwnerId` columns, never a database foreign key.
+- A **permission source** (`IPermissionSource`) says what a person holds on which owners, and why: Roles, later Tasks, Workgroups (its members and coordinators), and for now Teams (today's coordinators, until departments move to Roles). A holding is either the owner's coordinator role (every permission) or a list of keys.
 - A **system role** (Auth's roles: Admin, ShiftsAdmin, FinanceAdmin…) is tied to a section, not an owner. A permission lists the system roles that hold it on every owner (`AdminRoles`).
+
+## Pages
+
+| Route | What | Who |
+|---|---|---|
+| `GET /Permissions/Admin` | Read-only overview of every declared permission and every active grant (global system roles and owner-scoped holdings), filterable by permission, owner (including inherited parent holdings and global admins), or person. Admin sidebar's Permissions group. English only (admin page). | Admin, Board, RolesAdmin (`PermissionsPolicies.Read`) |
 
 ## Data Model
 
-None. Nothing is stored: every answer is worked out from Auth's system roles and the sources' cached data.
+None. Nothing is stored in the database. `PermissionHolders` (singleton) keeps, per owner, who holds each permission there, with holdings on a parent already reaching every active owner below; a check is one owner lookup. It is built from the owner kinds and sources and built again when any of their `Version`s moves (each is its caching singleton's `TrackedCache.Generation`). Admin and the permission's admin roles come from Auth's per-person role cache on each check.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any section | Declares permissions; asks `IPermissionService` or authorizes with `PermissionRequirement`. Shifts declares and checks `Shifts.Manage` and `Shifts.Approve`; Budget declares and checks `Budget.Edit`; Expenses declares and checks `Expenses.Endorse`; Google declares and checks `Google.ManageResources`; Store declares and checks `Store.TeamOrders`; Tasks declares and checks `Tasks.Manage`; Teams declares and checks `Teams.Manage` and `Teams.EarlyEntry` |
-| Owner sections (Teams) | Register an owner kind |
-| Roles, later Tasks; Teams for now | Register a permission source |
+| Any section | Declares permissions; asks `IPermissionService` or authorizes with `PermissionRequirement`. Shifts declares and checks `Shifts.Manage` and `Shifts.Approve`; Budget declares and checks `Budget.Edit`; Expenses declares and checks `Expenses.Endorse`; Google declares and checks `Google.ManageResources`; Store declares and checks `Store.TeamOrders`; Surveys declares and checks `Surveys.Run` and `Surveys.Results` on work groups; Tasks declares and checks `Tasks.Manage`; Teams declares and checks `Teams.Manage` and `Teams.EarlyEntry` |
+| Owner sections (Teams, Workgroups) | Register an owner kind |
+| Roles, later Tasks; Teams for now; Workgroups (members hold `Surveys.Run`, coordinators every key) | Register a permission source |
 
 ## Invariants
 
 - A permission key is declared by exactly one section; a second declaration fails the first check.
 - An owner kind key is 1 to 50 letters or digits, is registered once (ignoring case), and never changes once owners are stored under it. The architecture test `OwnerKindKeyTests` enforces this at build time; the app itself never refuses to boot over it.
 - Checking an undeclared key throws: it is a programming error.
+- `IPermissionService` checks the caller from `ICurrentUserContext`: nobody signed in holds nothing; a system caller holds every declared permission on every owner of its kinds.
+- What another person holds is read through `IPermissionLookup`, an internal contract only `PermissionHandler`, `BackdoorApiKeyService` and `ShiftSignupService` (for auto-confirm on the volunteer's own right) may take (HUM0054). Other users of it are debt in their `CallerBaseline.txt`.
 - Admin, and every system role in a permission's `AdminRoles`, hold it on every owner of its kinds. No other system role does: TeamsAdmin holds only the permissions that list it.
 - The coordinator role on an owner holds every permission that applies to that owner's kind, including ones declared later.
 - A holding reaches the owner and every owner below it, never a parent or a sibling.
@@ -54,12 +64,12 @@ None. Permissions writes nothing; audit happens where a holding changes (Roles, 
 
 ## Cross-Section Dependencies
 
-- **Auth**: `ISystemRoleService.GetActiveForUserAsync` for the person's system roles.
-- **Owner sections and sources**: found at runtime through DI (`IOwnerKind`, `IPermissionSource`); Permissions references none of them.
+- **Auth**: `ISystemRoleService` (`GetActiveForUserAsync` for checks, `GetActiveUserIdsInRoleAsync` for the admin overview).
+- **Owner sections and sources**: found at runtime through DI (`IOwnerKind`, `IPermissionSource`, `IEntityNameContributor` for owner names); Permissions references none of them.
 
 ## Architecture
 
-**Owning services:** `PermissionService` (an orchestrator)
+**Owning services:** `PermissionService` (an orchestrator); `PermissionOverviewService` serves `/Permissions/Admin`
 **Owned tables:** None.
 **Status:** (A) Migrated — new section, 2026-11-21.
 
@@ -67,9 +77,11 @@ None. Permissions writes nothing; audit happens where a holding changes (Roles, 
 
 | Public interface | Methods | Notes |
 |---|---:|---|
-| `IPermissionService` | 3 | `Permissions`, `HasAsync`, `GetOwnersAsync` |
-| `ISectionPermissions`, `IOwnerKind`, `IPermissionSource` | — | Implemented by other sections |
+| `IPermissionService` | 3 | `HasAsync`, `GetOwnersAsync`, `RequireAsync` (throws `AccessDeniedException`); all about the caller |
+| `IPermissionLookup` | 2 | `HoldsAsync`, `GetOwnersOfAsync`: what a given person holds. Internal contract |
+| `PermissionsPolicies` | — | `Read`: the policy name for `/Permissions/Admin` (Admin, Board, RolesAdmin; registered in Shell's `AuthorizationPolicyExtensions` because Roles depends on Permissions) |
+| `ISectionPermissions`, `IOwnerKind`, `IPermissionSource` | — | Implemented by other sections (`IPermissionSource.GetHoldingsAsync()` returns every active holding with `UserId` and `Source`; `Version` moves when what they serve may have changed) |
 | `PermissionRequirement` | — | Resource-based requirement; the resource is the `Owner`. Its handler resolves the cookie id to the surviving account first, so a merged-away id still works and a missing account is denied |
 
-- No caching decorator: each check reads the sources' and Auth's caches.
+- No caching decorator: `PermissionHolders` is the index, and "which owners may I ..." still walks every owner in it (cache that per person only if it gets called a lot).
 - Tests: `tests/Humans.Permissions.Tests/PermissionServiceTests.cs` (the rules, table-driven).

@@ -71,6 +71,15 @@ public static class EnumBadgeMap
         }
     }
 
+    /// <summary>
+    /// Values of a mapped enum that have no row. A test checks this is empty once every section has registered: a
+    /// value left out only shows as a grey badge and a warning in production. Never checked at startup.
+    /// </summary>
+    internal static IReadOnlyList<Enum> Unmapped() =>
+        [.. Map.Keys.Select(v => v.GetType()).Distinct()
+            .SelectMany(t => Enum.GetValues(t).Cast<Enum>())
+            .Where(v => !Map.ContainsKey(v))];
+
     public static string For(Enum value)
     {
         if (Map.TryGetValue(value, out var cssClass))

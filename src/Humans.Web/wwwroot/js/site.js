@@ -57,9 +57,7 @@
         if (!chartPromise) {
             chartPromise = new Promise(function (resolve, reject) {
                 var script = document.createElement('script');
-                script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js';
-                script.integrity = 'sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ';
-                script.crossOrigin = 'anonymous';
+                script.src = '/lib/chart.js/4.5.1/chart.umd.min.js';
                 script.onload = function () { resolve(window.Chart); };
                 script.onerror = function () {
                     chartPromise = null;
@@ -260,7 +258,13 @@ document.addEventListener('click', function (e) {
                 var activeIndicator = th.querySelector('.sort-indicator');
                 if (activeIndicator) activeIndicator.textContent = nextDirection === 'asc' ? ' ▲' : ' ▼';
 
-                var rows = Array.from(tbody.rows);
+                // A _Table detail row (data-table-detail) is not sorted itself: it follows its row.
+                var rows = Array.from(tbody.rows).filter(function (row) { return !row.hasAttribute('data-table-detail'); });
+                var details = new Map();
+                rows.forEach(function (row) {
+                    var next = row.nextElementSibling;
+                    if (next && next.hasAttribute('data-table-detail')) details.set(row, next);
+                });
                 // Blank cells (a null amount or date) don't make a numeric column sort as text.
                 var comparisonType = sortType === 'auto'
                     ? (rows.every(function (row) {
@@ -276,7 +280,10 @@ document.addEventListener('click', function (e) {
                     return compareValues(aValue, bValue, comparisonType) * directionMultiplier;
                 });
 
-                rows.forEach(function (row) { tbody.appendChild(row); });
+                rows.forEach(function (row) {
+                    tbody.appendChild(row);
+                    if (details.has(row)) tbody.appendChild(details.get(row));
+                });
             }
 
             button.addEventListener('click', sort);
@@ -294,9 +301,17 @@ document.addEventListener('click', function (e) {
         return (value || '').trim().toLowerCase();
     }
 
+    // _Table helper rows: a detail row shows and hides with the row above it; a group
+    // heading hides when every row under it is hidden.
+    function isHelperRow(row) {
+        return row.hasAttribute('data-table-detail') || row.hasAttribute('data-table-group');
+    }
+
     function applyFilters(table, search, filters) {
         var term = norm(search && search.value);
-        Array.from(table.tBodies[0].rows).forEach(function (row) {
+        var rows = Array.from(table.tBodies[0].rows);
+        rows.forEach(function (row) {
+            if (isHelperRow(row)) return;
             var visible = !term || norm(row.textContent).indexOf(term) !== -1;
             filters.forEach(function (filter) {
                 if (!visible) return;
@@ -308,6 +323,20 @@ document.addEventListener('click', function (e) {
             });
             row.style.display = visible ? '' : 'none';
         });
+        var heading = null;
+        var headingVisible = false;
+        rows.forEach(function (row) {
+            if (row.hasAttribute('data-table-detail')) {
+                row.style.display = row.previousElementSibling.style.display;
+            } else if (row.hasAttribute('data-table-group')) {
+                if (heading) heading.style.display = headingVisible ? '' : 'none';
+                heading = row;
+                headingVisible = false;
+            } else if (row.style.display !== 'none') {
+                headingVisible = true;
+            }
+        });
+        if (heading) heading.style.display = headingVisible ? '' : 'none';
     }
 
     document.querySelectorAll('.table-component').forEach(function (root) {
@@ -325,6 +354,7 @@ document.addEventListener('click', function (e) {
             if (exact && input.options.length <= 1) {
                 var seen = new Set();
                 Array.from(table.tBodies[0].rows).forEach(function (row) {
+                    if (isHelperRow(row)) return;
                     var text = (row.cells[col] ? row.cells[col].textContent : '').trim();
                     if (text && text !== '—' && !seen.has(text)) {
                         seen.add(text);
@@ -791,6 +821,243 @@ document.addEventListener('click', function (e) {
             }
         });
     });
+})();
+
+// Act-in-place tables (TableModel .ActInPlace()): a POST form inside table[data-act-in-place]
+// posts in the background; when the action redirects back to this page, only that table's rows
+// are swapped in, so scroll, client sort and filters survive, and the layout's TempData alerts
+// show as toasts. Rule: once the POST is sent it is never sent again, on any path, since a
+// failure can't prove the action didn't run. A redirect elsewhere navigates there (a GET) and
+// carries the alerts over, since the background request already consumed them; an answer that
+// didn't redirect (error page, re-rendered form) is rendered as it came; a network failure or an
+// answer that can't be shown reloads this page and says the outcome is unknown.
+(function () {
+    var flashKey = 'humans:act-in-place-flash';
+
+    function alertsIn(doc) {
+        return Array.prototype.map.call(doc.querySelectorAll('[data-temp-data-alert]'), function (alert) {
+            return { message: alert.textContent.trim(), type: alert.classList.contains('alert-danger') ? 'danger' : 'success' };
+        });
+    }
+
+    function showAlerts(alerts) {
+        alerts.forEach(function (alert) { showToast(alert.message, alert.type); });
+    }
+
+    try {
+        var carried = sessionStorage.getItem(flashKey);
+        if (carried) {
+            sessionStorage.removeItem(flashKey);
+            showAlerts(JSON.parse(carried));
+        }
+    } catch (_) { /* storage blocked: nothing was carried */ }
+
+    function navigate(url, alerts) {
+        try {
+            if (alerts.length) sessionStorage.setItem(flashKey, JSON.stringify(alerts));
+        } catch (_) { /* storage blocked: the page still shows the action's result */ }
+        // Assigning this page's own URL with a #fragment is only a fragment jump, not a reload.
+        if (url.split('#')[0] === window.location.href.split('#')[0]) window.location.reload();
+        else window.location.assign(url);
+    }
+
+    function reloadUnknown(table) {
+        navigate(window.location.href, [{ message: table.getAttribute('data-act-in-place'), type: 'danger' }]);
+    }
+
+    // The POST answered without a redirect: show that page as the browser would have. The URL
+    // stays this page's, so a reload is a GET, not a second POST.
+    function renderAnswer(response, table) {
+        var type = response.headers.get('content-type') || '';
+        if (type.indexOf('text/html') < 0) {
+            reloadUnknown(table);
+            return;
+        }
+        return response.text().then(function (html) {
+            document.open();
+            document.write(html);
+            document.close();
+        });
+    }
+
+    function readHtml(response) {
+        var type = response.headers.get('content-type') || '';
+        if (!response.ok || type.indexOf('text/html') < 0) return Promise.resolve(null);
+        return response.text().then(function (html) { return new DOMParser().parseFromString(html, 'text/html'); });
+    }
+
+    function formKey(form) {
+        return form.action + '?' + Array.prototype.map.call(form.querySelectorAll('input[type="hidden"]'), function (input) {
+            return input.name === '__RequestVerificationToken' ? '' : input.name + '=' + input.value;
+        }).join('&');
+    }
+
+    // Row positions count only the table's own rows: not _Table detail rows or group headings.
+    function visibleRows(tbody) {
+        return Array.prototype.filter.call(tbody.rows, function (row) {
+            return row.style.display !== 'none' && !row.hasAttribute('data-table-detail') && !row.hasAttribute('data-table-group');
+        });
+    }
+
+    // The tbody row a form acts for; a form in a detail row (or a table nested in one) acts for the row above it.
+    function actedRow(tbody, form) {
+        var row = form.closest('tr');
+        while (row && row.parentElement !== tbody) row = row.parentElement.closest('tr');
+        return row && row.hasAttribute('data-table-detail') ? row.previousElementSibling : row;
+    }
+
+    function tooltips(scope, make) {
+        if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return;
+        scope.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+            if (make) new bootstrap.Tooltip(el);
+            else if (bootstrap.Tooltip.getInstance(el)) bootstrap.Tooltip.getInstance(el).dispose();
+        });
+    }
+
+    // A table with an id matches only by id; one without matches by position among the id-less
+    // act-in-place tables, and only when both pages have the same number of them.
+    function freshTable(table, doc) {
+        if (table.id) return doc.getElementById(table.id);
+        var selector = 'table[data-act-in-place]:not([id])';
+        var mine = document.querySelectorAll(selector);
+        var theirs = doc.querySelectorAll(selector);
+        if (mine.length !== theirs.length) return null;
+        return theirs[Array.prototype.indexOf.call(mine, table)] || null;
+    }
+
+    // Swaps the fresh rows (and footer) into the table; false when the response has no such table.
+    // job.key/job.index say which row acted, captured at submit time (its form may be gone by now).
+    function swapRows(table, doc, job) {
+        var fresh = freshTable(table, doc);
+        var tbody = table.tBodies[0];
+        if (!fresh || fresh.tagName !== 'TABLE' || !fresh.tBodies[0] || !tbody) return false;
+
+        // Only move focus if the swap would destroy it, and only on the last queued swap, so a
+        // user already acting on another row (or typing in a filter) isn't pulled back.
+        var active = document.activeElement;
+        var restoreFocus = (!active || active === document.body || tbody.contains(active))
+            && table._actInPlaceQueue.length === 0;
+        tooltips(tbody, false);
+        tbody.innerHTML = fresh.tBodies[0].innerHTML;
+        table.deleteTFoot();
+        if (fresh.tFoot) table.appendChild(document.importNode(fresh.tFoot, true));
+        tooltips(tbody, true);
+
+        // Re-apply the client sort (one click on the active header, pre-flipped) and filters.
+        var sorted = table.querySelector('th[data-sort-dir]');
+        var sortButton = sorted && sorted.querySelector('.sortable-table-button');
+        if (sortButton) {
+            sorted.setAttribute('data-sort-dir', sorted.getAttribute('data-sort-dir') === 'asc' ? 'desc' : 'asc');
+            sortButton.click();
+        }
+        var root = table.closest('.table-component') || table;
+        var filter = root.querySelector('[data-filter-col]');
+        var search = root.querySelector('input[data-table-search]');
+        if (filter) filter.dispatchEvent(new Event(filter.tagName === 'SELECT' ? 'change' : 'input'));
+        else if (search && search.value) search.dispatchEvent(new Event('input'));
+
+        // A form acted from a row's collapsed part (its detail row, or a phone card's detail cell)
+        // reopens everything that row's toggle opens, so its result shows.
+        var same = Array.prototype.find.call(tbody.querySelectorAll('form'), function (candidate) {
+            return formKey(candidate) === job.key;
+        });
+        var collapsed = same && same.closest('tr[data-table-detail], td.collapse');
+        if (collapsed) {
+            var toggle = collapsed.id
+                ? tbody.querySelector('[aria-controls="' + collapsed.id + '"]')
+                : collapsed.closest('tr').querySelector('.table-detail-toggle [data-bs-toggle="collapse"]');
+            var opened = toggle ? tbody.querySelectorAll(toggle.getAttribute('data-bs-target')) : [collapsed];
+            Array.prototype.forEach.call(opened, function (part) { part.classList.add('show'); });
+            if (toggle) toggle.setAttribute('aria-expanded', 'true');
+        }
+
+        // Pending rows stay disabled across the swap.
+        Array.prototype.forEach.call(tbody.querySelectorAll('form'), function (candidate) {
+            var key = formKey(candidate);
+            if (!table._actInPlaceQueue.some(function (queued) { return queued.key === key; })) return;
+            candidate.querySelectorAll('button, input[type="submit"]').forEach(function (b) { b.disabled = true; });
+        });
+        if (!restoreFocus) return true;
+
+        // Keyboard users land on the same row's form if it survived, else the row now in its place.
+        var rows = visibleRows(tbody);
+        var row = rows[Math.min(job.index, rows.length - 1)];
+        var target = (same && same.querySelector('button, input[type="submit"]'))
+            || (row && row.querySelector('a, button, input, select, textarea'));
+        if (!target) {
+            table.setAttribute('tabindex', '-1');
+            target = table;
+        }
+        target.focus({ preventScroll: true });
+        return true;
+    }
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        var table = form.closest('table[data-act-in-place]');
+        if (e.defaultPrevented || !table) return;
+        var submitter = e.submitter || null;
+        // A submitter's formaction/formmethod/formtarget override the form's; the IDL getters
+        // don't fall back to the form, so read the attributes.
+        var method = ((submitter && submitter.getAttribute('formmethod')) || form.method).toLowerCase();
+        var target = (submitter && submitter.getAttribute('formtarget')) || form.target;
+        if (method !== 'post' || target || form.querySelector('input[type="file"]')) return;
+
+        e.preventDefault();
+        var key = formKey(form);
+        var queue = table._actInPlaceQueue || (table._actInPlaceQueue = []);
+        var queued = table._actInPlaceCurrent === key || queue.some(function (job) { return job.key === key; });
+        if (queued) return;
+        if (submitter) submitter.disabled = true;
+        var data = new FormData(form);
+        if (submitter && submitter.name) data.append(submitter.name, submitter.value);
+        queue.push({
+            key: key,
+            index: Math.max(0, visibleRows(table.tBodies[0]).indexOf(actedRow(table.tBodies[0], form))),
+            action: submitter && submitter.hasAttribute('formaction') ? submitter.formAction : form.action,
+            data: data
+        });
+        if (!table._actInPlaceCurrent) runNext(table);
+    });
+
+    // One action at a time per table: every answer replaces the whole tbody, so a later submit
+    // waits its turn instead of racing an older snapshot over a newer one. Once a fallback
+    // leaves the page, the queued actions are dropped unsent; the reloaded page shows the truth.
+    function runNext(table) {
+        var job = table._actInPlaceQueue.shift();
+        table._actInPlaceCurrent = job ? job.key : null;
+        if (job) send(table, job);
+    }
+
+    function send(table, job) {
+        Humans.postForm(job.action, job.data).then(function (response) {
+            if (!response.redirected) return renderAnswer(response, table);
+            return readHtml(response).then(function (doc) {
+                var alerts = doc ? alertsIn(doc) : [];
+                var landed = new URL(response.url);
+                if (!doc || landed.pathname !== window.location.pathname) {
+                    navigate(response.url, alerts);
+                    return;
+                }
+                // Same page, other query (a redirect that drops sort/filter): re-read the page as viewed.
+                var current = landed.search === window.location.search
+                    ? Promise.resolve(doc)
+                    : fetch(window.location.href, { credentials: 'same-origin' }).then(function (r) {
+                        return r.redirected ? null : readHtml(r);
+                    });
+                return current.then(function (viewed) {
+                    if (viewed && swapRows(table, viewed, job)) {
+                        showAlerts(alerts);
+                        runNext(table);
+                    } else {
+                        navigate(window.location.href, alerts);
+                    }
+                });
+            });
+        }).catch(function () {
+            reloadUnknown(table);
+        });
+    }
 })();
 
 // Ties each validation message (asp-validation-for) to its field, so a screen reader reads the error when the

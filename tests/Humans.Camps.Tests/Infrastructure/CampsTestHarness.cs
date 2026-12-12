@@ -36,7 +36,12 @@ public abstract class CampsTestHarness : IDisposable
 
     private protected IAuditLogService AuditLog { get; } = Substitute.For<IAuditLogService>();
     private protected INotificationEmitter Notifier { get; } = Substitute.For<INotificationEmitter>();
-    private protected IAdminAuthorizationService AdminAuthorization { get; } = Substitute.For<IAdminAuthorizationService>();
+    private protected FakeCurrentUserContext Caller { get; } = new();
+    private protected ISystemRoleService SystemRoles { get; } = Substitute.For<ISystemRoleService>();
+    private protected ICampService CampReads { get; } = Substitute.For<ICampService>();
+
+    /// <summary>The caller checks the services run; callers are Admin unless a test says otherwise.</summary>
+    private protected CampCaller CampCaller => new(Caller, SystemRoles, Substitute.For<IUserService>(), CampReads);
 
     protected CampsTestHarness(Instant? now = null)
     {
@@ -46,6 +51,7 @@ public abstract class CampsTestHarness : IDisposable
 
         _campsDb = _dbs.Add<CampsDbContext>(o => new(o));
         Clock = new FakeClock(now ?? Instant.FromUtc(2026, 3, 1, 12, 0));
+        SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
     }
 
     /// <summary>

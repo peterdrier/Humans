@@ -37,7 +37,7 @@ internal sealed class RotaCoordinatorMessageService(
             return RotaMessageDispatchResult.Failure("Rota not found.");
         var rota = row.Rota;
 
-        var eventSettings = await calendarResolver.GetAsync(rota.EventSettingsId, ct)
+        var eventSettings = await calendarResolver.GetByIdAsync(rota.EventSettingsId, ct)
             ?? throw new InvalidOperationException(
                 $"Rota {rotaId}'s event calendar is not configured in Settings.");
 

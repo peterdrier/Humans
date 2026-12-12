@@ -6,6 +6,6 @@ namespace Humans.Budget.Contracts;
 /// </summary>
 public interface IBudgetDemoSeeder
 {
-    /// <summary>Returns the operator-facing success message.</summary>
-    Task<string> SeedAsync(Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <summary>Seeds as the caller, who must be Finance Admin. Returns the operator-facing success message.</summary>
+    Task<string> SeedAsync(CancellationToken cancellationToken = default);
 }

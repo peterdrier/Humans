@@ -34,7 +34,7 @@ public sealed class HoldedAdminOverviewTests
         _repo = new Repository(new TestDbContextFactory<HoldedDbContext>(options));
         _callLog.DrainAll().Returns([]);
         _client.GetUsageAsync(Arg.Any<CancellationToken>())
-            .Returns(new HoldedUsageDto { Period = "2026-08", Usage = 36 });
+            .Returns(36L);
         _client.IsConfigured.Returns(true);
         _service = new Service(_repo, _client, _callLog, new FakeClock(FixedNow),
             Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
@@ -220,7 +220,7 @@ public sealed class HoldedAdminOverviewTests
         (await _service.GetSummaryAsync()).Usage.Should().BeNull();
         (await _service.RefreshUsageAsync()).Should().BeTrue();
         _client.GetUsageAsync(Arg.Any<CancellationToken>())
-            .Returns<HoldedUsageDto>(_ => throw new HoldedTransientException("holded down"));
+            .Returns<long>(_ => throw new HoldedTransientException("holded down"));
         (await _service.RefreshUsageAsync()).Should().BeFalse();
 
         var summary = await _service.GetSummaryAsync();

@@ -75,27 +75,6 @@ internal static class CantinaRosterCalculation
         return days;
     }
 
-    public static List<DietaryProfileInfo> BuildUniqueProfiles(
-        IReadOnlyList<Guid> uniqueUserIds,
-        IReadOnlyDictionary<Guid, DietaryProfileInfo> dietById)
-    {
-        var uniqueProfiles = new List<DietaryProfileInfo>(uniqueUserIds.Count);
-        foreach (var id in uniqueUserIds)
-        {
-            if (dietById.TryGetValue(id, out var diet))
-                uniqueProfiles.Add(diet);
-        }
-
-        return uniqueProfiles;
-    }
-
-    public static LocalDate[] BuildWeekDays(LocalDate? weekStartDate)
-        => weekStartDate is null
-            ? Array.Empty<LocalDate>()
-            : Enumerable.Range(0, DaysPerWeek)
-                .Select(i => weekStartDate.Value.PlusDays(i))
-                .ToArray();
-
     public static List<RosterPersonDto> BuildWeeklyPeople(
         IReadOnlyList<Guid> uniqueUserIds,
         IReadOnlyDictionary<Guid, UserInfo> userInfoById,
@@ -114,7 +93,7 @@ internal static class CantinaRosterCalculation
             people.Add(new RosterPersonDto(
                 BurnerName: ResolveBurnerName(info),
                 ArrivesOn: arrivesOnByUser.GetValueOrDefault(id, daysList.Min()),
-                NoShift: BuildNoShiftDays(daysList, weekDays),
+                NoShift: weekDays.Where(day => !daysList.Contains(day)).ToList(),
                 DietaryPreference: profile?.DietaryPreference,
                 Allergies: profile?.Allergies ?? [],
                 AllergyOtherText: profile?.AllergyOtherText,
@@ -123,24 +102,6 @@ internal static class CantinaRosterCalculation
         }
 
         return people;
-    }
-
-    private static IReadOnlyList<LocalDate> BuildNoShiftDays(
-        IReadOnlyCollection<LocalDate> daysOnSite,
-        IReadOnlyCollection<LocalDate> weekDays)
-    {
-        if (weekDays.Count == 0)
-            return Array.Empty<LocalDate>();
-
-        var onSiteSet = new HashSet<LocalDate>(daysOnSite);
-        var noShift = new List<LocalDate>(DaysPerWeek);
-        foreach (var day in weekDays)
-        {
-            if (!onSiteSet.Contains(day))
-                noShift.Add(day);
-        }
-
-        return noShift;
     }
 
     /// <summary>
@@ -185,8 +146,6 @@ internal static class CantinaRosterCalculation
         foreach (var label in canonicalLabels)
             counts[label] = 0;
 
-        // Dedup by trimmed value across the week.
-        var otherSet = new HashSet<string>(StringComparer.Ordinal);
         var otherEntries = new List<string>();
 
         foreach (var profile in uniqueProfiles)
@@ -203,18 +162,11 @@ internal static class CantinaRosterCalculation
             {
                 var text = pickOtherText(profile);
                 if (!string.IsNullOrWhiteSpace(text))
-                {
-                    var trimmed = text.Trim();
-                    if (otherSet.Add(trimmed))
-                        otherEntries.Add(trimmed);
-                }
+                    otherEntries.Add(text.Trim());
             }
         }
 
-        var rollup = new List<RollupItemDto>(canonicalLabels.Count);
-        foreach (var label in canonicalLabels)
-            rollup.Add(new RollupItemDto(label, counts[label]));
-
-        return (rollup, otherEntries);
+        return (canonicalLabels.Select(label => new RollupItemDto(label, counts[label])).ToList(),
+            otherEntries.Distinct(StringComparer.Ordinal).ToList());
     }
 }

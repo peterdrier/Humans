@@ -35,6 +35,39 @@ public sealed class RolesControllerTests
         RolesController.OwnerLabel(child, [parent, child]).Should().Be(expected);
     }
 
+    [HumansFact]
+    public async Task Index_FilledRole_ListedAfterOpenRoles()
+    {
+        var userId = Guid.NewGuid();
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(userId));
+        var owner = new OwnerView(new Owner("Team", Guid.NewGuid()), "team", "Team", "/", false, true, null);
+        var filled = new RoleInfo(Guid.NewGuid(), owner.Owner, "Anchor", "anchor", null, null, 1, [SlotPriority.Critical], 0,
+            RolePeriod.Event, null, true, false, [], [new RoleHolder(Guid.NewGuid(), 0)]);
+        var open = new RoleInfo(Guid.NewGuid(), owner.Owner, "Zebra", "zebra", null, null, 2, [SlotPriority.Critical, SlotPriority.None], 0,
+            RolePeriod.Event, null, true, false, [], [new RoleHolder(Guid.NewGuid(), 1)]);
+        var roles = Substitute.For<IRoleManagementService>();
+        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner]);
+        roles.GetVisibleRolesAsync(userId, Arg.Any<CancellationToken>()).Returns([filled, open]);
+        var controller = new RolesController(roles, users, Substitute.For<IStringLocalizer<RolesResource>>(), NullLogger<RolesController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
+                },
+            },
+            Url = Substitute.For<IUrlHelper>(),
+        };
+
+        var model = (BoardViewModel)((ViewResult)await controller.Index()).Model!;
+
+        model.Rows.Select(r => r.Row.Role.Name).Should().Equal("Zebra", "Anchor");
+        model.OpenCount.Should().Be(1);
+        model.CriticalCount.Should().Be(1);
+    }
+
     [HumansTheory]
     [InlineData(101)]
     [InlineData(int.MaxValue)]
@@ -82,8 +115,8 @@ public sealed class RolesControllerTests
         roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner]);
         roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([role]);
         roles.CanManageAsync(owner.Owner, actorId, Arg.Any<CancellationToken>()).Returns(manages);
-        roles.CreateAsync(owner.Owner, Arg.Any<RoleInput>(), actorId, Arg.Any<CancellationToken>()).Returns(new RoleResult(role));
-        roles.UpdateAsync(role.Id, Arg.Any<RoleInput>(), actorId, Arg.Any<CancellationToken>()).Returns(new RoleResult(role));
+        roles.CreateAsync(owner.Owner, Arg.Any<RoleInput>(), Arg.Any<CancellationToken>()).Returns(new RoleResult(role));
+        roles.UpdateAsync(role.Id, Arg.Any<RoleInput>(), Arg.Any<CancellationToken>()).Returns(new RoleResult(role));
         var localizer = Substitute.For<IStringLocalizer<RolesResource>>();
         localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
         var controller = new RolesController(roles, users, localizer, NullLogger<RolesController>.Instance);
@@ -139,11 +172,11 @@ public sealed class RolesControllerTests
             if (editing)
                 await roles.Received(1).UpdateAsync(role.Id, Arg.Is<RoleInput>(input => input.SlotCount == 3
                     && input.Period == RolePeriod.Event && !input.IsPublic && !input.IsCoordinator && input.SortOrder == 0
-                    && input.EstimatedHours == expectedHours && input.Priorities.Count == expectedPriorities), actorId, Arg.Any<CancellationToken>());
+                    && input.EstimatedHours == expectedHours && input.Priorities.Count == expectedPriorities), Arg.Any<CancellationToken>());
             else
                 await roles.Received(1).CreateAsync(owner.Owner, Arg.Is<RoleInput>(input => input.SlotCount == 3
                     && input.Period == RolePeriod.Event && !input.IsPublic && !input.IsCoordinator && input.SortOrder == 0
-                    && input.EstimatedHours == expectedHours && input.Priorities.Count == expectedPriorities), actorId, Arg.Any<CancellationToken>());
+                    && input.EstimatedHours == expectedHours && input.Priorities.Count == expectedPriorities), Arg.Any<CancellationToken>());
         }
         else
         {
@@ -154,4 +187,43 @@ public sealed class RolesControllerTests
         }
     }
 
+    [HumansTheory]
+    [InlineData(true, new[] { "Edit budget", "Manage shifts" })]
+    [InlineData(false, new[] { "Manage shifts" })]
+    public async Task Role_NonManager_PopulatesGrantedPermissions(bool isCoordinator, string[] expectedTitles)
+    {
+        var userId = Guid.NewGuid();
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(userId));
+        var owner = new OwnerView(new Owner("Team", Guid.NewGuid()), "cantina", "Cantina", "/", false, true, null);
+        var role = new RoleInfo(Guid.NewGuid(), owner.Owner, "Lead", "lead", null, null, 1, [SlotPriority.None], 0,
+            RolePeriod.Event, null, true, isCoordinator, isCoordinator ? [] : ["Shifts.Manage"], []);
+        var roles = Substitute.For<IRoleManagementService>();
+        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner]);
+        roles.GetVisibleRolesAsync(userId, Arg.Any<CancellationToken>()).Returns([role]);
+        roles.CanManageAsync(owner.Owner, userId, Arg.Any<CancellationToken>()).Returns(false);
+        roles.GetContactsAsync(owner.Owner, Arg.Any<CancellationToken>()).Returns([]);
+        roles.GetPermissionChoicesAsync(owner.Owner, Arg.Any<CancellationToken>()).Returns(
+        [
+            new Humans.Permissions.Contracts.Permission("Shifts.Manage", "Manage shifts", "Create rotas", ["Team"], false, [], typeof(RolesControllerTests)),
+            new Humans.Permissions.Contracts.Permission("Budget.Edit", "Edit budget", "Edit budget", ["Team"], true, [], typeof(RolesControllerTests)),
+        ]);
+        var controller = new RolesController(roles, users, Substitute.For<IStringLocalizer<RolesResource>>(), NullLogger<RolesController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
+                },
+            },
+            Url = Substitute.For<IUrlHelper>(),
+        };
+
+        var model = (RolePageViewModel)((ViewResult)await controller.Role("Team", "cantina", "lead")).Model!;
+
+        model.CanManage.Should().BeFalse();
+        model.Permissions.Should().BeEmpty();
+        model.GrantedPermissions.Select(p => p.Title).Should().Equal(expectedTitles);
+    }
 }

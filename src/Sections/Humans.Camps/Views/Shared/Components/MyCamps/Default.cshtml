@@ -14,7 +14,7 @@
                 @foreach (var membership in group.Memberships)
                 {
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <a asp-controller="Camp" asp-action="Details" asp-route-slug="@membership.CampSlug">
+                        <a asp-controller="Camp" asp-action="SeasonDetails" asp-route-slug="@membership.CampSlug" asp-route-eventSettingsId="@group.EventSettingsId">
                             @membership.CampName
                         </a>
                         @switch (membership.Status)

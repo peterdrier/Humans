@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
@@ -16,6 +17,7 @@ internal sealed class CommunicationPreferenceService(
     IEnumerable<ICommunicationPreferenceLock> locks,
     IClock clock,
     IAuditLogService auditLog,
+    ICurrentUserContext caller,
     ILogger<CommunicationPreferenceService> logger)
     : ICommunicationPreferenceManagement, IUserDataContributor, IUserMerge
 {
@@ -88,8 +90,16 @@ internal sealed class CommunicationPreferenceService(
 
     public Task<PreferenceUpdateOutcome> UpdatePreferenceAsync(
         Guid userId, MessageCategory category, bool optedOut, bool inboxEnabled, string source,
-        Guid? actorUserId = null, CancellationToken cancellationToken = default) =>
-        UpdatePreferenceCoreAsync(userId, category, optedOut, inboxEnabled, source, actorUserId, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        UpdatePreferenceCoreAsync(userId, category, optedOut, inboxEnabled, source, actorUserId: null, cancellationToken);
+
+    public Task<PreferenceUpdateOutcome> UpdateOwnPreferenceAsync(
+        MessageCategory category, bool optedOut, bool inboxEnabled, string source,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = caller.RequireUserId();
+        return UpdatePreferenceCoreAsync(userId, category, optedOut, inboxEnabled, source, userId, cancellationToken);
+    }
 
     /// <summary>Shared with the preference pages, which render a locked row read-only.</summary>
     internal static async Task<IReadOnlySet<MessageCategory>> GetLockedCategoriesAsync(

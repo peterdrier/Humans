@@ -48,7 +48,7 @@ public class MergedAccountsViewComponentTests
 
         model.MergedInto.Should().NotBeNull();
         model.MergedInto!.UserId.Should().Be(survivor);
-        model.MergedAt.Should().Be(Now.ToDateTimeUtc());
+        model.MergedAt.Should().Be(Now);
         model.MergedIn.Should().BeEmpty();
     }
 
@@ -69,7 +69,7 @@ public class MergedAccountsViewComponentTests
 
         model.MergedInto.Should().BeNull();
         model.MergedIn.Select(r => r.UserId).Should().Equal([first, second]);
-        model.MergedIn[0].MergedAt.Should().Be(firstMergedAt.ToDateTimeUtc());
+        model.MergedIn[0].MergedAt.Should().Be(firstMergedAt);
     }
 
     [HumansFact]

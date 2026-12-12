@@ -12,6 +12,7 @@ using Humans.Base.Models;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Debug.Controllers;
+using Humans.Debug.Mcp;
 
 namespace Humans.Debug;
 
@@ -28,7 +29,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             Features =
             [
                 Of("Configuration status", ("Board", Allowed), ("Admin", Allowed)),
-                Of("Background jobs", ("Board", Limited), ("Admin", Allowed)),
             ]
         }
     ];
@@ -38,6 +38,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddSingleton<IAuditActionContributor, DebugAuditActions>();
         // Scoped: the migrations' delegates resolve the request's services.
         services.AddScoped<DataMigrationService>();
+        services.AddMcpServer().WithTools<LogsTool>();
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -52,10 +53,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             AdminLink<DebugController>("Timings", nameof(DebugController.Timings), "fa-solid fa-stopwatch", PolicyNames.BoardOrAdmin, weight: 50),
             AdminLink<DebugController>("Sections", nameof(DebugController.Sections), "fa-solid fa-layer-group", PolicyNames.BoardOrAdmin, weight: 60),
             AdminLink<DebugController>("Configuration", nameof(DebugController.Configuration), "fa-solid fa-gear", PolicyNames.BoardOrAdmin, weight: 70),
-            AdminLink<DebugController>("Maintenance", nameof(DebugController.Maintenance), "fa-solid fa-screwdriver-wrench", PolicyNames.BoardOrAdmin, weight: 80),
             AdminLink<UsersDebugController>("All users", nameof(UsersDebugController.Index), "fa-solid fa-bug-slash", PolicyNames.BoardOrAdmin, weight: 82),
             AdminLink<DataMigrationsController>("Data migrations", nameof(DataMigrationsController.Index), "fa-solid fa-right-left", PolicyNames.BoardOrAdmin, weight: 85),
-            new("Hangfire",      null,    null,            null, "/hangfire",     "fa-solid fa-clock-rotate-left", PolicyNames.BoardOrAdmin, Weight: 90),
             new("Health",        null,    null,            null, "/health/ready", "fa-solid fa-heart-pulse",       PolicyNames.BoardOrAdmin, Weight: 100),
             AdminLink<ColorPaletteController>("Color palette", nameof(ColorPaletteController.Index), "fa-solid fa-palette", PolicyNames.BoardOrAdmin, weight: 110),
             AdminLink<WidgetGalleryController>("Components", nameof(WidgetGalleryController.Index), "fa-solid fa-shapes", PolicyNames.BoardOrAdmin, weight: 120),

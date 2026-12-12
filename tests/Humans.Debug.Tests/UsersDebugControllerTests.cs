@@ -27,7 +27,7 @@ public class UsersDebugControllerTests
             _ticketRows.Add(new(id, Guid.NewGuid(), 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null));
 
         return new UserInfo(
-            id, displayName, false, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
+            id, displayName, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
             null, null, null, null, null, null,
             null, null, null, [], [],
             hasProfile ? UserFixtures.Profile() : null)
@@ -74,7 +74,7 @@ public class UsersDebugControllerTests
 
         var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
 
-        var result = await controller.Index(page: 1, pageSize: 50, sort: "displayName", dir: "asc") as ViewResult;
+        var result = await controller.Index(page: 1, pageSize: 50, sortBy: "burnerName", sortDesc: false) as ViewResult;
 
         result.Should().NotBeNull();
         var vm = result.Model.Should().BeOfType<UsersDebugViewModel>().Subject;
@@ -85,7 +85,7 @@ public class UsersDebugControllerTests
     }
 
     [HumansFact]
-    public async Task Index_SortDisplayNameDescending_ReversesOrder()
+    public async Task Index_SortBurnerNameDescending_ReversesOrder()
     {
         var users = new[]
         {
@@ -99,7 +99,7 @@ public class UsersDebugControllerTests
 
         var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
 
-        var result = await controller.Index(page: 1, pageSize: 50, sort: "displayName", dir: "desc") as ViewResult;
+        var result = await controller.Index(page: 1, pageSize: 50, sortBy: "burnerName", sortDesc: true) as ViewResult;
 
         var vm = (UsersDebugViewModel)result!.Model!;
         vm.Rows.Select(r => r.BurnerName).Should().Equal("Carol", "Bob", "Alice");

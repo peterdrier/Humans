@@ -3,7 +3,7 @@
     ViewData["Title"] = $"Barrio role compliance — {Model.Event.EventName}";
 
     Func<CampComplianceRow, IHtmlContent> barrioCell = @<text>
-        <a asp-controller="Camp" asp-action="Details" asp-route-slug="@item.CampSlug">@item.CampName</a>
+        <a asp-controller="Camp" asp-action="SeasonDetails" asp-route-slug="@item.CampSlug" asp-route-eventSettingsId="@Model.Event.EventSettingsId">@item.CampName</a>
         @if (item.IsBelowMinimum)
         {
             <i class="fa-solid fa-triangle-exclamation text-warning ms-1" title="Missing one or more required roles"></i>

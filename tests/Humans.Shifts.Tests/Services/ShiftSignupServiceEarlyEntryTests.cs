@@ -36,7 +36,6 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
             .With(teamService)
             .With(teamService)
             .With(systemRoleService)
-            .With<IPermissionService>()
             .Build();
 
         var shiftRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
@@ -44,6 +43,7 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
         var shiftMgmt = new ShiftManagementService(
             shiftRepo,
             AuditLog,
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -62,7 +62,6 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
         _service = new ShiftSignupService(
             repo,
             Substitute.For<IVolunteerTrackingRepository>(),
-            shiftMgmt,
             NewCalendarResolver(),
             AuditLog,
             Substitute.For<INotificationEmitter>(),
@@ -70,6 +69,8 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
             Clock,
             NullLogger<ShiftSignupService>.Instance,
             users,
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
+            Substitute.For<IPermissionLookup>(),
             localizer);
     }
 

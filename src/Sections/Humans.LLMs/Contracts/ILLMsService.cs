@@ -19,6 +19,13 @@ public interface ILLMsService : IApplicationService
     /// model-specific: pass the model the text will be sent to, or null for the default.
     /// </summary>
     Task<int> CountTokensAsync(string? model, string text, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The model's published price, for spend estimates. A dated snapshot id (<c>claude-opus-4-20250514</c>) is priced as
+    /// its model; a model the catalog does not know is priced at Sonnet 4.6 rates.
+    /// </summary>
+    LLMModelPrice GetPrice(string model);
 }
 
-public sealed record LLMModelInfo(string Id, string DisplayName);
+/// <summary>USD per 1M tokens. Cache writes are not priced: callers count them as input.</summary>
+public sealed record LLMModelPrice(decimal Input, decimal Output, decimal CacheRead);

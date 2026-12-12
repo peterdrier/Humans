@@ -1,10 +1,12 @@
 using System.Globalization;
 using Humans.Audit.Contracts;
+using Humans.Base.Authorization;
 using Humans.Settings.Contracts;
 using Humans.Settings.Data;
 using Humans.Settings.Domain;
 using NodaTime;
 using NodaTime.Text;
+using Humans.Users.Contracts;
 
 namespace Humans.Settings.Services;
 
@@ -14,8 +16,18 @@ internal sealed class Service(
     IEnumerable<IEventSettingsChangeListener> changeListeners,
     CachingSettingsService cache,
     IClock clock,
+    ICurrentUserContext caller,
+    IUserService users,
     ILogger<Service> logger) : ISettingsWriteService, IEventSettingsSeeding
 {
+    /// <summary>
+    /// Settings sits below Auth, so it cannot read roles: the Admin gate is the route's. The service still refuses
+    /// system and anonymous callers and attributes the write to the surviving account.
+    /// </summary>
+    private async Task<Guid> RequireSignedInCallerAsync(CancellationToken ct) =>
+        (await users.GetUserInfoAsync(caller.RequireUserId(), ct))?.Id
+        ?? throw new AccessDeniedException("Only a signed-in member changes settings.");
+
     public Task<string?> GetValueAsync(string key, CancellationToken cancellationToken = default) =>
         repository.GetValueAsync(key, cancellationToken);
 
@@ -52,8 +64,9 @@ internal sealed class Service(
         await repository.GetValueAsync(SettingKeys.EventTimeZoneId, cancellationToken) ?? DefaultTimeZoneId;
 
     public async Task<EventSettingsSaveResult> SaveTimeZoneAsync(
-        string timeZoneId, Guid actorUserId, CancellationToken cancellationToken = default)
+        string timeZoneId, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
         if (DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZoneId) is null)
             return new(false, "Invalid IANA timezone ID.");
 
@@ -80,12 +93,13 @@ internal sealed class Service(
         RetentionPeriod.Parse(await repository.GetValueAsync(RetentionPeriod.Key, cancellationToken));
 
     public async Task<EventSettingsSaveResult> SaveRetentionDaysAsync(
-        int days, Guid actorUserId, CancellationToken cancellationToken = default)
+        int days, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
         if (days < 1)
             return new(false, "The retention period must be at least 1 day.");
 
-        var previous = RetentionPeriod.Parse(await repository.GetValueAsync(RetentionPeriod.Key, cancellationToken));
+        var previous = await GetRetentionDaysAsync(cancellationToken);
         await SetValueAsync(RetentionPeriod.Key, days.ToString(CultureInfo.InvariantCulture), cancellationToken);
         await auditLog.LogAsync(
             SettingsAuditActions.RetentionPeriodChanged, SettingsAuditSubjectTypes.RetentionPeriod, Guid.Empty,
@@ -95,8 +109,9 @@ internal sealed class Service(
     }
 
     public async Task<EventSettingsSaveResult> SaveEventSettingsAsync(
-        EventSettingsInfo settings, Guid actorUserId, CancellationToken cancellationToken = default)
+        EventSettingsInfo settings, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
         if (ValidateEventDates(settings) is { } dateError)
             return new(false, dateError);
 
@@ -159,8 +174,9 @@ internal sealed class Service(
     }
 
     public async Task<EventSettingsSaveResult> ActivateEventSettingsAsync(
-        Guid eventSettingsId, Guid actorUserId, CancellationToken cancellationToken = default)
+        Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
         var target = await repository.GetEventSettingsByIdAsync(eventSettingsId, cancellationToken);
         if (target is null || target.Status == EventSettingsStatus.Deleted)
         {

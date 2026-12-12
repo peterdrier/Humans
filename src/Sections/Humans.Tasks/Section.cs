@@ -1,17 +1,17 @@
-using System.Security.Claims;
+using Humans.Base.Authorization;
 using Humans.Audit.Contracts;
-using Humans.Base.Constants;
 using Humans.Base.Demo;
-using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Permissions.Contracts;
+using Humans.Tasks.Authorization;
 using Humans.Tasks.Contracts;
 using Humans.Tasks.Data;
 using Humans.Tasks.Domain;
+using Humans.Tasks.Mcp;
 using Humans.Tasks.Models;
 using Humans.Tasks.Services;
 using Humans.Tasks.Services.Demo;
@@ -52,9 +52,13 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
         [AdminGroup([AdminLink<TasksAdminController>("Tasks", nameof(TasksAdminController.Index), "fa-solid fa-list-check", TasksPolicies.Read)])];
 
-    void ISectionPolicies.AddPolicies(AuthorizationOptions options) =>
+    void ISectionPolicies.AddPolicies(AuthorizationOptions options)
+    {
         options.AddPolicy(TasksPolicies.Read, policy =>
-            policy.RequireRole(TasksSystemRoles.TasksAdmin, RoleNames.Board, RoleNames.Admin));
+            policy.RequireRole(TasksAccess.SeesAllRoles));
+        options.AddPolicy(TasksManagerPolicy.Name, policy =>
+            policy.RequireAuthenticatedUser().AddRequirements(new TasksManagerRequirement()));
+    }
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -79,11 +83,16 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
 
         services.AddDemoStory<TasksDemoStory>(configuration);
 
+        services.AddScoped<IAuthorizationHandler, TasksManagerHandler>();
+        services.AddScoped<TasksMcpKit>();
+        services.AddMcpServer().WithTools<TasksTool>().WithTools<TaskMemberTool>().WithTools<TaskManagerTool>();
+
         services.AddScoped<TasksEmails>();
         services.AddScoped<IEmailPreviewContributor, TasksEmailPreviews>();
 
         services.AddScoped<TaskService>();
         services.AddScoped<ITaskService>(sp => sp.GetRequiredService<TaskService>());
+        services.AddScoped<ITaskSeeding>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<ITaskWrite>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<TaskService>());
@@ -94,13 +103,13 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
     /// every team for TasksAdmin and Admin, so they see every team's.
     /// </summary>
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId)
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
             return [];
 
         var managed = (await services.GetRequiredService<IPermissionService>()
-                .GetOwnersAsync(userId, TasksPermissions.Manage, ct))
+                .GetOwnersAsync(TasksPermissions.Manage, ct))
             .Where(o => string.Equals(o.Kind, TeamOwner.Kind, StringComparison.Ordinal))
             .Select(o => o.Id)
             .ToHashSet();

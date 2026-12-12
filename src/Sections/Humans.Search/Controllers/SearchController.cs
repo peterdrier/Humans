@@ -1,6 +1,5 @@
 using Humans.Search.Models;
 using Humans.Search.Services;
-using Humans.Search.Services.Dtos;
 using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -25,7 +24,21 @@ internal sealed class SearchController(
         try
         {
             var results = await searchService.SearchAsync(trimmed, filter);
-            return View(BuildViewModel(trimmed.Length < SearchService.MinQueryLength ? q : results.Query, results));
+            return View(new GlobalSearchViewModel
+            {
+                Query = trimmed.Length < SearchService.MinQueryLength ? q : results.Query,
+                Filter = results.Filter,
+                Buckets = results.Buckets
+                    .OrderBy(b => b.Weight).ThenBy(b => b.Key, StringComparer.Ordinal)
+                    .Select(b => b with
+                    {
+                        Hits = b.Hits
+                            .OrderByDescending(h => h.Score)
+                            .ThenBy(h => h.SortKey, StringComparer.OrdinalIgnoreCase)
+                            .ToList(),
+                    })
+                    .ToList(),
+            });
         }
         catch (Exception ex)
         {
@@ -34,21 +47,4 @@ internal sealed class SearchController(
             return View(new GlobalSearchViewModel { Query = trimmed, Filter = filter, SearchFailed = true });
         }
     }
-
-    private static GlobalSearchViewModel BuildViewModel(string? query, GlobalSearchResults results) =>
-        new()
-        {
-            Query = query,
-            Filter = results.Filter,
-            Buckets = results.Buckets
-                .OrderBy(b => b.Weight).ThenBy(b => b.Key, StringComparer.Ordinal)
-                .Select(b => b with
-                {
-                    Hits = b.Hits
-                        .OrderByDescending(h => h.Score)
-                        .ThenBy(h => h.SortKey, StringComparer.OrdinalIgnoreCase)
-                        .ToList(),
-                })
-                .ToList(),
-        };
 }

@@ -157,6 +157,9 @@ The write actions (`Decision`, `Undo`) require the dedicated
 the Scanner read gate. `GateAdmit` admits the shared gate-terminal account and leaves out Board,
 which reads the gate but admits no one. Decision and Undo overrides are authorized by the shared
 PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
+`GateService` checks the same again through `GateCaller`: decisions and the kiosk undo need the
+gate-terminal account, Tickets Admin or Admin, and the report undo needs Tickets Admin or Admin. The
+service records the caller as scanner and undoer; no actor is passed in.
 
 ## Invariants
 
@@ -167,6 +170,7 @@ PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
 - Verdict-card requests reject redirects and display the request-failure card; login or access-denied pages cannot become admission verdicts.
 - Resetting the shared PIN keypad cancels its pending delayed completion. Closing the supervisor override with Cancel cannot submit the PIN afterward; a reopened panel submits only its new entry.
 
+- `GateService` rejects a missing ticket as Invalid before building `GateScanContext`; the rule evaluator receives only found tickets. Void tickets still stop before duplicate or cutoff checks.
 - The cutoff is evaluated against the server clock; `ClientScanAt` never influences it.
 - Decision requests require an explicit ID confirmation (`true` or `false`); malformed input or a missing confirmation returns 400 before PIN checks or scan writes. The service also rejects a normalized barcode over 128 Unicode characters, a lane id over 64, or a note over 1000 before PIN checks or side effects; the controller maps that refusal to 400. Boundary values are retained without truncation.
 - A barcode can be admitted at most once (atomic unique index + pre-check); re-entry is governed
@@ -214,7 +218,7 @@ PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
 - **Tickets** —
   - Reads: `ITicketGateLookup.FindIssuedTicketAsync` (checkout-issued tickets, live) and
     `GetIssuedTicketsForEventAsync` (name search and arrivals report); `ITicketService.GetTicketOrdersAsync`
-    (Ticket Tailor barcode lookup). Tickets in turn reads Gate's `IGateAdmissions` before offering or
+    (Ticket Tailor barcode lookup; its checkout orders, `IsCheckout`, are skipped there). Tickets in turn reads Gate's `IGateAdmissions` before offering or
     selling a returned ticket.
   - Writes: `ITicketWrite.RecordParticipationAsync` projects an admit with a matched guest onto the
     guest's `EventParticipation` row (Attended, `CheckedInAt` = admit instant, event = the active
@@ -228,7 +232,8 @@ PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
     transferred, or refunded at the door won't scan correctly until the next Tickets sync.
 - **Early Entry** — `IEarlyEntryService.GetForUserAsync`.
 - **Settings** — `ISettingsService.GetActiveEventSettings` (event time zone for "today"; active
-  event/year for the Attended write).
+  event/year for the Attended write). Admission dates and arrivals reports use Settings’ validated
+  `TimeZone` contract; unknown configured IDs fail lookup. Evaluation without an active event retains UTC.
 - **Users** — `IUserService` (resolving the signed-in account to its survivor for scanner/actor
   attribution; the kiosk name search by burner or legal name; names render via `<vc:human>`).
 

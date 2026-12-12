@@ -1,5 +1,7 @@
 using Humans.Auth.Contracts;
 using Humans.Base.Interfaces;
+using Humans.Permissions.Contracts;
+using Humans.Roles.Contracts;
 using Humans.Web.Extensions;
 using Humans.Base.Constants;
 using Humans.Base.Authorization;
@@ -17,8 +19,8 @@ public static class AuthorizationPolicyExtensions
     {
         services.AddAuthorization(options =>
         {
-            // Every endpoint without its own [Authorize]/[AllowAnonymous] (health checks, hubs, minimal APIs,
-            // Hangfire) requires a signed-in user; public surfaces opt out with [AllowAnonymous] / .AllowAnonymous().
+            // Every endpoint without its own [Authorize]/[AllowAnonymous] (health checks, hubs, minimal APIs)
+            // requires a signed-in user; public surfaces opt out with [AllowAnonymous] / .AllowAnonymous().
             options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
 
             options.AddPolicy(PolicyNames.AdminOnly, policy =>
@@ -29,6 +31,10 @@ public static class AuthorizationPolicyExtensions
 
             options.AddPolicy(PolicyNames.BoardOrAdmin, policy =>
                 policy.RequireRole(RoleNames.Board, RoleNames.Admin));
+
+            // Cross-section: Permissions owns /Permissions/Admin; Roles owns RolesAdmin and depends on Permissions.
+            options.AddPolicy(PermissionsPolicies.Read, policy =>
+                policy.RequireRole(RolesSystemRoles.RolesAdmin, RoleNames.Board, RoleNames.Admin));
 
             // Single nav-visibility gate: only Active users see app navigation.
             options.AddPolicy(PolicyNames.AppAccess, policy =>

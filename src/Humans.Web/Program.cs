@@ -4,9 +4,6 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
-using Hangfire;
-using Hangfire.Dashboard;
-using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -38,6 +35,7 @@ using Serilog;
 using Serilog.Events;
 using Humans.Web.Hosting;
 using Humans.Web.ModelBinders;
+using Humans.Base.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Humans.Users.Contracts;
@@ -149,41 +147,6 @@ builder.Services.AddHumansAuthorizationPolicies();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<Microsoft.AspNetCore.Authentication.IClaimsTransformation, SystemRoleClaimsTransformation>();
 
-// Storage is this host's own DI singleton, so Hangfire's client, recurring-job manager, server and dashboard never
-// read the per-process JobStorage.Current that parallel test hosts overwrite. (The health-check package still does.)
-builder.Services.AddSingleton<JobStorage>(sp =>
-{
-    // DistributedLockTimeout is NOT an acquisition wait: it is the age after which a
-    // held lock counts as abandoned and another worker may take it. At 5 s any drain
-    // longer than that lost its lock mid-run and the next minute's run re-pushed the same
-    // outbox events to Holded in parallel. 30 min exceeds the longest job (every outbox
-    // drain is bounded by [DisableConcurrentExecution(300)]); a crashed worker's lock
-    // frees after that. Library default is 10 min.
-    var options = new PostgreSqlStorageOptions
-    {
-        DistributedLockTimeout = TimeSpan.FromMinutes(30),
-        // No database means no app: fail at once so LogStartupFailure names it, instead of the library's
-        // default backoff stalling startup and every storage call after it.
-        StartupConnectionMaxRetries = 0,
-    };
-    var connectionString = sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")!;
-    return new PostgreSqlStorage(new Hangfire.PostgreSql.Factories.NpgsqlConnectionFactory(connectionString, options), options);
-});
-
-builder.Services.AddHangfire((sp, config) => config
-    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-    .UseSimpleAssemblyNameTypeSerializer()
-    .UseRecommendedSerializerSettings()
-    .UseStorage(sp.GetRequiredService<JobStorage>()));
-
-// Off for hosts that must not run jobs, such as test hosts, where a cron tick would mutate the database mid-assertion.
-var hangfireServerEnabled = builder.Configuration.GetSettingValue(
-    configRegistry, "Hangfire:ServerEnabled", "Hangfire", defaultValue: true);
-if (hangfireServerEnabled)
-{
-    builder.Services.AddHangfireServer();
-}
-
 var serviceName = "Humans.Web";
 var serviceVersion = "1.0.0";
 
@@ -225,9 +188,6 @@ foreach (var contributor in SectionDiscoveryExtensions.DiscoverImplementations<I
 {
     contributor.AddHealthChecks(healthChecks, builder.Configuration);
 }
-
-healthChecks.AddHangfire(
-    options => options.MinimumAvailableServers = hangfireServerEnabled ? 1 : null, name: "hangfire");
 
 builder.Services.AddHumansInfrastructure(builder.Configuration, configRegistry);
 
@@ -393,11 +353,12 @@ var mvcBuilder = builder.Services.AddControllersWithViews(options =>
         options.Filters.Add<NameRequiredFilter>();
         options.Filters.Add<MembershipRequiredFilter>();
         options.Filters.Add<Humans.Web.Filters.AuthorizationPillFilter>();
+        options.Filters.Add<Humans.Web.Filters.AccessDeniedExceptionFilter>();
 
         // datetime-local inputs post without seconds; NodaTime's LocalDateTime TypeConverter requires them.
         options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider());
         options.ModelBinderProviders.Insert(0, new DotDecimalModelBinderProvider());
-        options.ModelMetadataDetailsProviders.Add(new LocalDateEditFormatProvider());
+        options.ModelMetadataDetailsProviders.Add(new NodaTimeEditFormatProvider());
 
         // Forms bind in the invariant culture; the request culture follows the member.
         for (var i = 0; i < options.ValueProviderFactories.Count; i++)
@@ -512,7 +473,7 @@ CurrentUserEnricher.StaticAccessor = app.Services.GetRequiredService<IHttpContex
         {
             try
             {
-                var satAssembly = assembly.GetSatelliteAssembly(new System.Globalization.CultureInfo(culture));
+                var satAssembly = assembly.GetSatelliteAssembly(new CultureInfo(culture));
                 var satResources = satAssembly.GetManifestResourceNames();
                 app.Logger.LogInformation("Satellite assembly [{Culture}] resources: {Resources}",
                     culture, string.Join(", ", satResources));
@@ -606,13 +567,16 @@ app.UseMiddleware<PrivateUploadMiddleware>();
 // Profile pictures, issue screenshots and expense attachments are served through their authorized
 // controller routes. Their upload folders are structurally unreachable here: GatedUploadsFileProvider
 // canonicalizes the subpath, so alternate spellings like /uploads//issues/ cannot bypass the gate.
+// Vendored libraries live in version folders and never change under a URL, so /lib skips revalidation.
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new GatedUploadsFileProvider(app.Environment.WebRootFileProvider),
     OnPrepareResponse = ctx =>
     {
         if (!ctx.Context.Response.Headers.ContainsKey("Cache-Control"))
-            ctx.Context.Response.Headers.CacheControl = "no-cache";
+            ctx.Context.Response.Headers.CacheControl = ctx.Context.Request.Path.StartsWithSegments("/lib", StringComparison.Ordinal)
+                ? "public, max-age=31536000, immutable"
+                : "no-cache";
     },
 });
 
@@ -700,6 +664,7 @@ app.Use(async (context, next) =>
 app.UseRequestLocalization();
 
 // Probed and scraped by infrastructure that holds no cookie.
+app.UseMiddleware<HealthCheckCallerMiddleware>();
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
     ResponseWriter = WriteDetailedHealthResponseAsync
@@ -712,7 +677,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
-    // Readiness check - confirms our own stack (DB, config, Hangfire) is available.
+    // Readiness check - confirms our own stack (DB, config) is available.
     // Third-party reachability (HealthCheckTags.External) is diagnostic-only on /health.
     Predicate = r => !r.Tags.Contains(HealthCheckTags.External)
 }).AllowAnonymous();
@@ -762,31 +727,27 @@ foreach (var contributor in SectionDiscoveryExtensions.DiscoverImplementations<I
 // paths such as /missing.js, which the default {*path:nonfile} pattern would leave to the challenge.
 app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();
 
-// DB migrations run via DatabaseMigrationHostedService during StartAsync, before Hangfire takes locks.
-
-// Covers the Hangfire block too: mapping the dashboard opens the job storage, so a preview env without its
-// database fails here first, with the FATAL line below naming it.
+// DB migrations run via DatabaseMigrationHostedService during StartAsync.
 try
 {
-    // Admin and Board in prod, read-only for Board.
-    app.MapHangfireDashboard("/hangfire", new DashboardOptions
-    {
-        Authorization = app.Environment.IsDevelopment()
-            ? []
-            : [new Humans.Web.HangfireAuthorizationFilter()],
-        IsReadOnlyFunc = app.Environment.IsDevelopment()
-            ? _ => false
-            : context => !Humans.Base.Authorization.RoleChecks.IsAdmin(context.GetHttpContext().User)
-    });
-
-    app.UseHumansRecurringJobs();
-
     await app.RunAsync();
 }
 catch (Exception ex)
 {
-    LogStartupFailure(ex, builder.Configuration, app.Logger);
-    throw;
+    if (FindException<Humans.Base.Hosting.StartupHaltException>(ex) is not { } halt)
+    {
+        LogStartupFailure(ex, builder.Configuration, app.Logger);
+        throw;
+    }
+
+    // The database is part-way updated. Nothing of the app may run on it, so the app is torn down and a bare one
+    // serves the halt page until a fixed version is deployed.
+    app.Logger.LogCritical(halt, "Start-up halted: {Reason}", halt.Message);
+    await app.DisposeAsync();
+
+    var haltApp = WebApplication.CreateBuilder(args).Build();
+    StartupHaltPage.Map(haltApp);
+    await haltApp.RunAsync();
 }
 
 // One clear FATAL line for a startup crash, naming the database for Postgres connectivity failures.

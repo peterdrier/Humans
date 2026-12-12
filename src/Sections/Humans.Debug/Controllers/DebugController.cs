@@ -23,7 +23,7 @@ namespace Humans.Debug.Controllers;
 /// Internal and still routed: Shell's <c>SectionControllerFeatureProvider</c> relaxes MVC's <c>IsPublic</c> check. Do
 /// not "fix" a 404 by making this public.
 /// </summary>
-// Board reads everything here; the three POSTs below stay Admin.
+// Board reads everything here; the POSTs below stay Admin.
 [Authorize(Policy = PolicyNames.BoardOrAdmin)]
 [Route("Debug")]
 internal sealed class DebugController(
@@ -78,21 +78,6 @@ internal sealed class DebugController(
             Entries: snapshot.Recent);
 
         return View(vm);
-    }
-
-    [HttpGet("Maintenance")]
-    public IActionResult Maintenance() => View();
-
-    [HttpPost("Maintenance/ClearHangfireLocks")]
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ClearHangfireLocks()
-    {
-        var deleted = await databaseDiagnostics.ClearHangfireLocksAsync();
-
-        logger.LogWarning("Admin cleared {Count} stale Hangfire locks", deleted);
-        SetSuccess($"Cleared {deleted} Hangfire lock(s). Restart the app to re-register recurring jobs.");
-        return RedirectToAction(nameof(Maintenance));
     }
 
     [HttpGet("Configuration")]

@@ -29,7 +29,8 @@ internal sealed class GateService(
     IConfiguration configuration,
     ILogger<GateService> logger,
     IClock clock,
-    IUserService users) : IGateService, IUserMerge, IUserDataContributor, IRetentionPeriodContributor
+    IUserService users,
+    GateCaller caller) : IGateService, IUserMerge, IUserDataContributor, IRetentionPeriodContributor
 {
     internal const string GateScans = "GateScans";
 
@@ -49,7 +50,7 @@ internal sealed class GateService(
         var settings = await repository.GetSettingsAsync(ct);
         var priorAdmit = await repository.GetAdmitForBarcodeAsync(code, ct);
         var now = clock.GetCurrentInstant();
-        var zone = EventZone(burn?.TimeZoneId);
+        var zone = burn?.TimeZone ?? DateTimeZone.Utc;
         var today = now.InZone(zone).Date;
 
         EarlyEntryRosterRow? ee = ticket.EntryUserId is { } uid
@@ -57,7 +58,6 @@ internal sealed class GateService(
             : null;
 
         var outcome = GateAdmissionRules.Evaluate(new GateScanContext(
-            Found: true,
             IsVoid: ticket.IsVoid,
             AlreadyAdmittedLocally: priorAdmit is not null,
             CheckedInAtVendor: ticket.CheckedInAtVendor,
@@ -125,8 +125,9 @@ internal sealed class GateService(
         bool InResaleQueue);
 
     public async Task<GateDecisionResult> RecordDecisionAsync(
-        GateDecisionInput input, Guid scannedByUserId, CancellationToken ct = default)
+        GateDecisionInput input, CancellationToken ct = default)
     {
+        var scannedByUserId = await caller.RequireAdmitterAsync(ct);
         if (!FitsStorage(GateBarcode.Normalize(input.Barcode), GateScanEvent.BarcodeMaxLength)
             || !FitsStorage(input.LaneId, GateScanEvent.LaneIdMaxLength)
             || !FitsStorage(input.Note, GateScanEvent.NoteMaxLength))
@@ -256,8 +257,9 @@ internal sealed class GateService(
         && CultureInfo.InvariantCulture.CompareInfo.IndexOf(name, query, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
 
     public async Task<GateUndoResult> UndoAdmitAtGateAsync(
-        string barcode, string? supervisorPin, Guid actorUserId, CancellationToken ct = default)
+        string barcode, string? supervisorPin, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdmitterAsync(ct);
         if (VerifySharedOverridePin(supervisorPin) is { OverrideFailure: { } failure } refused)
             return new GateUndoResult(GateUndoOutcome.PinRefused, PinFailure: failure, RetryAfterSeconds: refused.RetryAfterSeconds);
 
@@ -268,8 +270,9 @@ internal sealed class GateService(
         return await UndoAsync(admit, UndoneAtGateReason, actorUserId, ct);
     }
 
-    public async Task<GateUndoResult> UndoAdmitAsync(Guid scanId, string? reason, Guid actorUserId, CancellationToken ct = default)
+    public async Task<GateUndoResult> UndoAdmitAsync(Guid scanId, string? reason, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireTicketsAdminAsync(ct);
         var why = reason?.Trim() ?? string.Empty;
         if (why.Length == 0 || !FitsStorage(why, GateScanEvent.NoteMaxLength))
             return new GateUndoResult(GateUndoOutcome.ReasonRequired);
@@ -305,8 +308,9 @@ internal sealed class GateService(
         return new GateUndoResult(GateUndoOutcome.Undone);
     }
 
+    // Ticket Tailor's only: checkout tickets come through issuedTickets, which knows resale and entry holders.
     private async Task<IEnumerable<TicketAttendeeInfo>> CurrentEventAttendeesAsync(CancellationToken ct) =>
-        (await tickets.GetTicketOrdersAsync(ct)).Where(o => o.IsCurrentEvent).SelectMany(o => o.Attendees);
+        (await tickets.GetTicketOrdersAsync(ct)).Where(o => o.IsCurrentEvent && !o.IsCheckout).SelectMany(o => o.Attendees);
 
     // A checked-in ticket keeps Status Valid, so testing Status alone would miss every synced check-in.
     private static bool IsCheckedInAtVendor(TicketAttendeeInfo attendee) =>
@@ -346,7 +350,7 @@ internal sealed class GateService(
         var burn = settingsService.GetActiveEventSettings();
         if (burn is null)
             return null;
-        var zone = EventZone(burn.TimeZoneId);
+        var zone = burn.TimeZone;
 
         var attendees = (await CurrentEventAttendeesAsync(ct)).ToList();
         var issued = await issuedTickets.GetIssuedTicketsForEventAsync(burn.Id, ct);
@@ -504,7 +508,4 @@ internal sealed class GateService(
     private static bool IsAdmit(GateVerdict v) =>
         v is GateVerdict.Admitted or GateVerdict.AdmittedEarly
             or GateVerdict.AdmittedChildWithAdult or GateVerdict.AdmittedEarlyOverride;
-
-    private static DateTimeZone EventZone(string? timeZoneId) =>
-        (timeZoneId is not null ? DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZoneId) : null) ?? DateTimeZone.Utc;
 }

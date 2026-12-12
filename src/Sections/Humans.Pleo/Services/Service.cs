@@ -603,7 +603,7 @@ internal sealed class Service(
             throw new PleoPermanentException($"Pleo entry {entryId}: {field} requires currency and minors.");
     }
 
-    private static Instant? ToInstant(DateTimeOffset? at) => at is { } v ? Instant.FromDateTimeOffset(v) : null;
+    private static Instant? ToInstant(OffsetDateTime? at) => at?.ToInstant();
 }
 
 internal sealed record PleoCategoryChange(PleoCategory Category, AuditActionDefinition Action, string Description);

@@ -47,8 +47,7 @@ internal sealed class CachingSettingsService(
     public EventSettingsInfo? GetActiveEventSettings() =>
         CurrentSnapshot().Events.FirstOrDefault(e => e.Status == EventSettingsStatus.Active);
 
-    /// <summary>The id is validated on save, so the UTC fallback only covers a hand-edited row.</summary>
-    public DateTimeZone Zone => DateTimeZoneProviders.Tzdb.GetZoneOrNull(CurrentSnapshot().TimeZoneId) ?? DateTimeZone.Utc;
+    public DateTimeZone Zone => DateTimeZoneProviders.Tzdb[CurrentSnapshot().TimeZoneId];
 
     public async Task<EventSettingsInfo?> GetEventSettingsByIdAsync(
         Guid id, CancellationToken cancellationToken = default) =>
@@ -59,20 +58,20 @@ internal sealed class CachingSettingsService(
         (await GetSnapshotAsync(cancellationToken)).Events;
 
     public Task<EventSettingsSaveResult> SaveEventSettingsAsync(
-        EventSettingsInfo settings, Guid actorUserId, CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => inner.SaveEventSettingsAsync(settings, actorUserId, cancellationToken));
+        EventSettingsInfo settings, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SaveEventSettingsAsync(settings, cancellationToken));
 
     public Task<EventSettingsSaveResult> SaveTimeZoneAsync(
-        string timeZoneId, Guid actorUserId, CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => inner.SaveTimeZoneAsync(timeZoneId, actorUserId, cancellationToken));
+        string timeZoneId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SaveTimeZoneAsync(timeZoneId, cancellationToken));
 
     public Task<EventSettingsSaveResult> SaveRetentionDaysAsync(
-        int days, Guid actorUserId, CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => inner.SaveRetentionDaysAsync(days, actorUserId, cancellationToken));
+        int days, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SaveRetentionDaysAsync(days, cancellationToken));
 
     public Task<EventSettingsSaveResult> ActivateEventSettingsAsync(
-        Guid eventSettingsId, Guid actorUserId, CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => inner.ActivateEventSettingsAsync(eventSettingsId, actorUserId, cancellationToken));
+        Guid eventSettingsId, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.ActivateEventSettingsAsync(eventSettingsId, cancellationToken));
 
     public Task CreateActiveEventAsync(EventSettingsInfo settings, CancellationToken cancellationToken = default) =>
         WithInnerAsync(async inner =>

@@ -75,7 +75,8 @@ public sealed class GdprTests : GrantsTestHarness
     {
         var manager = SeedUser("Manager");
         var program = await SeedProgramAsync(managers: manager);
-        (await NewService().IssueToAsync(program.Id, [SeedUser()], null, manager)).Refusal.Should().BeNull();
+        ActAs(manager);
+        (await NewService().IssueToAsync(program.Id, [SeedUser()], null)).Refusal.Should().BeNull();
 
         var slices = await NewService().ContributeForUserAsync(manager, CancellationToken.None);
 
@@ -159,7 +160,7 @@ public sealed class GdprTests : GrantsTestHarness
             .AddInterceptors(probe).Options;
         var service = new GrantService(
             FixedOrgTimeZone.Madrid, new GrantRepository(new TestDbContextFactory<GrantsDbContext>(options)),
-            Users, Notifications, Email, EmailFactory, AuditLog, Settings, Clock, Logger);
+            Users, Notifications, Email, EmailFactory, AuditLog, Settings, NewCaller(), Clock, Logger);
 
         if (failSecondSave)
         {

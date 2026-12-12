@@ -48,8 +48,8 @@ internal sealed class EventsCardViewComponent(
                 return Content(string.Empty);
 
             var settings = await events.GetGuideSettingsAsync();
-            var tz = settings?.TimeZoneId != null
-                ? DateTimeZoneProviders.Tzdb.GetZoneOrNull(settings.TimeZoneId)
+            var tz = settings?.TimeZoneId is { } timeZoneId
+                ? DateTimeZoneProviders.Tzdb[timeZoneId]
                 : null;
 
             var favouriteIds = await events.GetFavouriteEventIdsAsync(viewer.Id);

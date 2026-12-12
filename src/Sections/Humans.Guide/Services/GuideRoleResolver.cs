@@ -1,5 +1,5 @@
-using Humans.Base.Extensions;
-using System.Security.Claims;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Camps.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
@@ -10,11 +10,14 @@ internal sealed class GuideRoleResolver(
     ITeamService teamService,
     ICampLeadDirectory campLeadDirectory,
     IUserService users,
+    ICurrentUserContext caller,
+    ISystemRoleService roles,
     GuideRolePrivilegeMap privilegeMap) : IGuideRoleResolver
 {
-    public async Task<GuideRoleContext> ResolveAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    public async Task<GuideRoleContext> ResolveAsync(CancellationToken cancellationToken = default)
     {
-        if (user.Identity is null || !user.Identity.IsAuthenticated)
+        if (caller.UserId is not { } userId
+            || await users.GetUserInfoAsync(userId, cancellationToken) is not { } viewer)
         {
             return GuideRoleContext.Anonymous;
         }
@@ -22,27 +25,19 @@ internal sealed class GuideRoleResolver(
         var systemRoles = new HashSet<string>(StringComparer.Ordinal);
         foreach (var role in privilegeMap.MappedRoles)
         {
-            if (user.IsInRole(role))
-            {
+            if (await roles.HasActiveRoleAsync(viewer.Id, role, cancellationToken))
                 systemRoles.Add(role);
-            }
         }
 
-        var isCoordinator = false;
-        var isCampLead = false;
-        if (user.GetUserId() is { } userId
-            && await users.GetUserInfoAsync(userId, cancellationToken) is { } viewer)
-        {
-            // Camp lead is a per-camp role, not a claim: the guide's unit of visibility is
-            // "leads some camp this year", the same way IsTeamCoordinator is "coordinates
-            // some team".
-            isCampLead = await campLeadDirectory.IsLeadAnywhereAsync(viewer.Id, cancellationToken);
+        // Camp lead is a per-camp role, not a system role: the guide's unit of visibility is
+        // "leads some camp this year", the same way IsTeamCoordinator is "coordinates
+        // some team".
+        var isCampLead = await campLeadDirectory.IsLeadAnywhereAsync(viewer.Id, cancellationToken);
 
-            // TeamInfo.Members holds only active memberships.
-            var teamsById = await teamService.GetTeamsAsync(cancellationToken);
-            isCoordinator = teamsById.Values.Any(t =>
-                t.Members.Any(m => m.UserId == viewer.Id && m.Role == TeamMemberRole.Coordinator));
-        }
+        // TeamInfo.Members holds only active memberships.
+        var teamsById = await teamService.GetTeamsAsync(cancellationToken);
+        var isCoordinator = teamsById.Values.Any(t =>
+            t.Members.Any(m => m.UserId == viewer.Id && m.Role == TeamMemberRole.Coordinator));
 
         return new GuideRoleContext(
             IsTeamCoordinator: isCoordinator,

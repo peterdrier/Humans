@@ -31,7 +31,7 @@ internal sealed class TicketingBudgetSyncJob : IRecurringJob
 
         _logger.LogInformation("Starting ticketing budget sync for year {YearName}", activeYear.Name);
 
-        var count = await _ticketingBudgetService.SyncActualsAsync(activeYear.Id, actorUserId: null, cancellationToken);
+        var count = await _ticketingBudgetService.SyncActualsAsync(activeYear.Id, cancellationToken);
         _logger.LogInformation("Ticketing budget sync completed: {Count} line items synced", count);
     }
 }

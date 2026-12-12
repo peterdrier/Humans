@@ -29,6 +29,7 @@ internal sealed class EventService(
     IEmailService emailService,
     EventsEmails emailMessages,
     IClock clock,
+    EventsCaller caller,
     ILogger<EventService> logger,
     IStringLocalizer<EventsResource> localizer)
     : IEventManagement, ICalendarFeedContributor
@@ -69,7 +70,7 @@ internal sealed class EventService(
     {
         var guideSettings = await GetGuideSettingsAsync(ct);
         var eventSettings = guideSettings != null
-            ? await GetEventSettingsByIdAsync(guideSettings.EventSettingsId, ct)
+            ? await settingsService.GetEventSettingsByIdAsync(guideSettings.EventSettingsId, ct)
             : null;
 
         var campEvents = await GetCampSubmissionsAsync(campId, ct);
@@ -269,8 +270,9 @@ internal sealed class EventService(
         await repo.SaveEventAsync(guideEvent, ct);
     }
 
-    public async Task<bool> ModeratorWithdrawAsync(Guid eventId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireManagerAsync(ct);
         var guideEvent = await LoadEventAsync(eventId, ct);
         // A moderator may withdraw whatever the submitter could.
         if (!guideEvent.CanBeWithdrawnBySubmitter)
@@ -290,8 +292,9 @@ internal sealed class EventService(
         return true;
     }
 
-    public async Task AdminUpdateAsync(Guid eventId, EventEdit edit, Guid actorUserId, string? note, CancellationToken ct = default)
+    public async Task AdminUpdateAsync(Guid eventId, EventEdit edit, string? note, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireManagerAsync(ct);
         var guideEvent = await LoadEventAsync(eventId, ct);
         await EnsureValidRecurrenceDaysAsync(edit.IsRecurring, edit.RecurrenceDays, ct, guideEvent.EventSettingsId);
         ApplyEdit(guideEvent, edit);
@@ -375,9 +378,10 @@ internal sealed class EventService(
     }
 
     public async Task<ModerationOutcome> ApplyModerationAsync(
-        Guid eventId, Guid actorUserId, EventModerationActionType actionType, string? reason,
+        Guid eventId, EventModerationActionType actionType, string? reason,
         string? submitterEditUrl = null, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireManagerAsync(ct);
         if (actionType is EventModerationActionType.Rejected or EventModerationActionType.ResubmitRequested
             && string.IsNullOrWhiteSpace(reason))
             return ModerationOutcome.ReasonRequired;
@@ -436,16 +440,6 @@ internal sealed class EventService(
             MaxPrintSlots: settings.MaxPrintSlots,
             TimeZoneId: burn?.TimeZoneId);
     }
-
-    public IReadOnlyList<EventSettingsInfo> GetEventSettingsOptions()
-    {
-        // At most one active burn; a list keeps the admin picker forward-compatible.
-        var active = settingsService.GetActiveEventSettings();
-        return active is null ? [] : [active];
-    }
-
-    public Task<EventSettingsInfo?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default)
-        => settingsService.GetEventSettingsByIdAsync(id, ct);
 
     public async Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
@@ -565,8 +559,9 @@ internal sealed class EventService(
         DisplayOrder: v.DisplayOrder,
         IsActive: v.IsActive);
 
-    public async Task<byte[]> GetApprovedEventsForExportAsync(Guid actorUserId, CancellationToken ct = default)
+    public async Task<byte[]> GetApprovedEventsForExportAsync(CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireManagerAsync(ct);
         var settings = await repo.GetGuideSettingsAsync(ct);
         var events = (await repo.GetApprovedEventsAsync(null, null, null, null, [], ct))
             .Where(e => e.IsInEvent(settings?.EventSettingsId)).Select(EventInfo.FromEvent).ToList();
@@ -598,8 +593,8 @@ internal sealed class EventService(
                     venueName,
                     submitterName,
                     e.LocationNote ?? "",
-                    local.ToInvariantDate(),
-                    local.ToInvariantTime(),
+                    local.Date.ToInvariantDate(),
+                    local.TimeOfDay.ToInvariantTime(),
                     e.DurationMinutes,
                     e.IsRecurring ? "Yes" : "No",
                     e.PriorityRank?.ToString(CultureInfo.InvariantCulture) ?? "",
@@ -641,8 +636,6 @@ internal sealed class EventService(
         var eventSettings = guideSettings is null
             ? null
             : await settingsService.GetEventSettingsByIdAsync(guideSettings.EventSettingsId, ct);
-        // An unknown zone id must not expand recurrences in UTC, so this checks the raw id, not TimeZone.
-        var canExpand = eventSettings is not null && DateTimeZoneProviders.Tzdb.GetZoneOrNull(eventSettings.TimeZoneId) is not null;
         var projected = favourites.Where(f => f.Event.IsInEvent(guideEventId)).Select(f => new EventFavouriteInfo(
                 f.GuideEventId, f.DayOffset, EventInfo.FromEvent(f.Event)))
             .GroupBy(f => f.GuideEventId)
@@ -650,7 +643,7 @@ internal sealed class EventService(
             {
                 // A recurrence edit can leave several day bookmarks for one single event.
                 // Project a whole-event target so the existing remove path clears them all.
-                var wholeEvent = group.FirstOrDefault(f => !canExpand || !f.Event.IsRecurring
+                var wholeEvent = group.FirstOrDefault(f => eventSettings is null || !f.Event.IsRecurring
                     || string.IsNullOrWhiteSpace(f.Event.RecurrenceDays) || f.DayOffset is null);
                 return wholeEvent is null ? group.ToArray() : [wholeEvent with { DayOffset = null }];
             }).ToList();
@@ -671,7 +664,14 @@ internal sealed class EventService(
             return AddFavouriteOutcome.InvalidDay;
         }
 
-        return await repo.AddFavouriteIfAbsentAsync(BuildFavourite(userId, eventId, dayOffset), ct)
+        return await repo.AddFavouriteIfAbsentAsync(new EventFavourite
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            GuideEventId = eventId,
+            DayOffset = dayOffset,
+            CreatedAt = clock.GetCurrentInstant()
+        }, ct)
             ? AddFavouriteOutcome.Added
             : AddFavouriteOutcome.AlreadyExists;
     }
@@ -691,15 +691,6 @@ internal sealed class EventService(
         => repo.UpsertPreferenceAsync(userId,
             JsonSerializer.Serialize(slugs.Select(slug => slug.ToLowerInvariant())), clock.GetCurrentInstant(), ct);
 
-    private EventFavourite BuildFavourite(Guid userId, Guid eventId, int? dayOffset) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        GuideEventId = eventId,
-        DayOffset = dayOffset,
-        CreatedAt = clock.GetCurrentInstant()
-    };
-
     public async Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct)
     {
         // Moderation can drop an event out of the feed without touching the favourite row.
@@ -707,15 +698,7 @@ internal sealed class EventService(
         var approved = favourites.Where(f => f.Event.Status == EventStatus.Approved).ToList();
         if (approved.Count == 0) return [];
 
-        // Deliberately not burn.TimeZone: an unknown id must fall back to single occurrences, not expand in UTC.
-        var tz = burn is null ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(burn.TimeZoneId);
-        if (burn is not null && tz is null)
-        {
-            logger.LogWarning(
-                "Burn settings {EventSettingsId} have unknown timezone {TimeZoneId}; iCal feed falls back to single occurrences keyed by UTC date",
-                burn.Id,
-                burn.TimeZoneId);
-        }
+        var tz = burn?.TimeZone;
 
         var items = new List<CalendarFeedItem>();
         foreach (var favourite in approved)

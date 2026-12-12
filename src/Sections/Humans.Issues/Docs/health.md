@@ -32,18 +32,15 @@ Shape 5 is the field mutations over one pipeline: find the issue the viewer may 
 change, save, audit, notify. Missing (or out of reach), rule-refused, succeeded and failed are the
 outcomes, and both doors read them from the same `IssueMutationResult`.
 
-Every shape that answers *for* a viewer takes the asker with it — the queue, the badge count,
-and every per-item read and mutation in shapes 2, 4 and 5. `IssueViewer` — the person's id plus
-the role names they hold — is their one spelling of who is asking, and the section derives
-everything about reach from it, including admin-ness. Nothing passes a privilege the caller
-asserted (`memory/code/authorization-conventions.md`).
+Every shape that answers *for* someone reads the caller itself — the queue, the badge count,
+the reporter list, filing, and every per-item read and mutation in shapes 2, 4 and 5.
+`IssuesCaller` resolves the signed-in person and their active roles from Auth's role cache into an
+internal `IssueViewer`, and the section derives everything about reach from it, including
+admin-ness. No member of an interface takes the asker as a parameter.
 
-Three surfaces take no viewer, each for its own reason. Filing (shape 3) carries
-`reporterUserId` and `actorUserId`: attribution, not authority, because any signed-in member may
-file. Shape 6 acts for the system, not for a person — the retention job and the GDPR contributor
-answer to a schedule and a data-subject request. And `GetDistinctReportersAsync` returns the
-whole reporter list, gated by its one caller: `Index` asks for it only inside
-`if (viewer.IsAdmin)`. That is the section's one reach decision made outside `IssuesService`.
+Shape 6 acts for the system, not for a person — the retention job and the GDPR contributor
+answer to a schedule and a data-subject request. `CreateIssueAsync` takes a `reporterUserId`:
+attribution, not authority, since an agent may file on someone else's behalf.
 
 ## 3. Structure
 
@@ -58,14 +55,14 @@ whole reporter list, gated by its one caller: `Index` asks for it only inside
   and GDPR, and `IssuesService` owns delivery. Both doors use the same visibility rules:
   out-of-reach answers exactly what gone answers.
 - **`Controllers/` + `Models/` + `Views/`** — one controller, one page (list + inline detail),
-  one submit form, one widget modal. View models carry only what a `.cshtml` renders. Every
-  action builds its viewer through `ViewerFor` and reads admin-ness off it — never `User.IsInRole`
-  and never a second viewer inline. Area labels, dropdown options and page-path inference
+  one submit form, one widget modal. View models carry only what a `.cshtml` renders. The
+  section-filter options still read the page's role claims; what the page lists comes from the
+  service. Area labels, dropdown options and page-path inference
   come from each owner’s `IIssueQueueOwner` declaration through `IssueSectionRouting`.
 - **`Authorization/`** — one requirement (`Handle`) and its resource handler, which asks
   `IssueSectionRouting.CanHandle` the same question the service asks, to shape the page and to
   answer 403 where the service would answer 404.
-- **Contracts** — `IIssueTriage` (machine door), `IssueViewer` (who is asking),
+- **Contracts** — `IIssueTriage` (machine door),
   `IssueStatus`, `IssueCategory`, the read models the machine door serialises.
   `IIssueQueueOwner` (a section declaring a queue) lives in Base, so sections need no Issues reference.
 
@@ -126,8 +123,6 @@ whole reporter list, gated by its one caller: `Index` asks for it only inside
   `SenderUserId` to `Issue.ReporterUserId`.
 - **No status-transition graph.** Any handler may set any status; the lifecycle in the docs is
   the intended path, not an enforced one.
-- **No `IssueViewer.From(ClaimsPrincipal)`.** The contracts stay free of ASP.NET types; the
-  controller's private `ViewerFor` is the one builder.
 
 ## Load-bearing weirdness
 
@@ -147,10 +142,9 @@ whole reporter list, gated by its one caller: `Index` asks for it only inside
   out entities from a context it has already disposed.
 - **The comment-email path is one-directional by design.** Handler→reporter sends email;
   reporter→handler is in-app only, so handlers are not paged for every reply.
-- **Authority and attribution are separate arguments.** `IssueViewer` says who may act;
-  `actorUserId` / `senderUserId` say whose name goes on the audit row. They are the same person
-  at both doors today, and `CreateIssueAsync` is why the pair exists: an agent may file an issue
-  on someone else's behalf.
+- **Authority and attribution are separate.** The caller says who may act and whose name goes on
+  the audit row; `CreateIssueAsync`'s `reporterUserId` names whom the issue is about, because an
+  agent may file on someone else's behalf.
 
 ## History
 

@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Humans.Debug.Tests;
@@ -67,6 +68,18 @@ public class DataMigrationsTests
             DebugAuditActions.DataMigrationApplied, "DataMigration", Guid.Empty,
             Arg.Is<string>(s => s.Contains(Key) && s.Contains("2 row(s)")),
             _actorId);
+    }
+
+    [HumansFact]
+    public void All_RetiredHandover_LeavesTheScreen()
+    {
+        var open = new Handover("fake.open", "Fake", "Open", "Nothing", "select 1", [], [], []);
+        var handovers = Substitute.For<ISectionHandovers>();
+        handovers.Handovers().Returns([open, open with { Key = "fake.retired", Retired = true }]);
+        var service = new DataMigrationService(
+            [_migrations], [handovers], _services, _audit, NullLogger<DataMigrationService>.Instance);
+
+        service.All().Select(m => m.Key).Should().Equal(Key, "fake.open");
     }
 
     [HumansFact]

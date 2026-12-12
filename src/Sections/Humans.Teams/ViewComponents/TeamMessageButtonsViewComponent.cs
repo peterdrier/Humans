@@ -19,7 +19,7 @@ internal sealed class TeamMessageButtonsViewComponent(
             || viewerId == userId)
             return Content(string.Empty);
 
-        var context = await options.GetContextAsync(viewerId, userId);
+        var context = await options.GetContextAsync(userId);
         if (context.Refusal is not null)
             return Content(string.Empty);
 

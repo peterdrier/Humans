@@ -4,14 +4,17 @@
 @{
     ViewData["Title"] = Localizer["Roles_Board_Title"].Value;
     @* Templates, not EnumBadge: the table's EnumBadge prints the raw enum name; status-badge localizes. *@
-    Func<BoardSlot, IHtmlContent> periodCell = @<status-badge value="@item.Period" />;
-    Func<BoardSlot, IHtmlContent> priorityCell = @<text>@if (item.Priority != SlotPriority.None) { <status-badge value="@item.Priority" /> }</text>;
-    var table = TableModel.For(Model.Slots)
-        .Link(Localizer["Roles_Col_Role"].Value, s => s.Role, s => s.RoleUrl)
-        .Link(Localizer["Roles_Col_Owner"].Value, s => s.Owner, s => s.OwnerUrl, c => c.SelectFilter())
+    Func<BoardRow, IHtmlContent> holdersCell = @<div class="d-flex flex-wrap gap-2">@foreach (var holder in item.Row.Role.Holders.OrderBy(h => h.Slot)) { <vc:human user-id="@holder.UserId" /> }</div>;
+    Func<BoardRow, IHtmlContent> periodCell = @<status-badge value="@item.Row.Role.Period" />;
+    Func<BoardRow, IHtmlContent> priorityCell = @<text>@if (item.Row.TopOpenPriority is { } priority && priority != SlotPriority.None) { <status-badge value="@priority" /> }</text>;
+    var table = TableModel.For(Model.Rows)
+        .Link(Localizer["Roles_Col_Role"].Value, b => b.Row.Role.Name, b => b.Row.Url)
+        .Link(Localizer["Roles_Col_Owner"].Value, b => b.Owner, b => b.OwnerUrl, c => c.SelectFilter())
+        .Template(Localizer["Roles_Col_HeldBy"].Value, holdersCell)
+        .Column(Localizer["Roles_Col_Filled"].Value, b => $"{b.Row.Role.Holders.Count} / {b.Row.Role.SlotCount}", c => c.End())
+        .Template(Localizer["Roles_Col_OpenPriority"].Value, priorityCell, c => c.SelectFilter(), b => b.Row.NeedRank)
         .Template(Localizer["Roles_Col_Period"].Value, periodCell, c => c.SelectFilter())
-        .Template(Localizer["Roles_Col_Priority"].Value, priorityCell, c => c.SelectFilter(), s => RolePriorityOrder.Rank(s.Priority))
-        .Empty(Localizer["Roles_Board_Empty"].Value)
+        .Empty(Localizer["Roles_Owner_Empty"].Value)
         .Build();
 }
 
@@ -20,7 +23,7 @@
 </page-header>
 
 <div class="stats">
-    <partial name="_StatTile" model='new StatTileViewModel(Localizer["Roles_Board_OpenSlots"].Value, Model.Slots.Count.ToString())' />
+    <partial name="_StatTile" model='new StatTileViewModel(Localizer["Roles_Board_OpenSlots"].Value, Model.OpenCount.ToString())' />
     <partial name="_StatTile" model='new StatTileViewModel(Localizer["Roles_Board_Critical"].Value, Model.CriticalCount.ToString(), Severity: Model.CriticalCount > 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal)' />
 </div>
 

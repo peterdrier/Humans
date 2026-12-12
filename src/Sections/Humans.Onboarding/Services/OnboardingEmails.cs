@@ -15,24 +15,15 @@ internal sealed class OnboardingEmails(
     private readonly EmailSettings _settings = settings.Value;
 
     public EmailMessage SignupRejected(Guid userId, string userEmail, string userName, string? reason, string? culture = null)
-        => Localized(culture, () => new EmailMessage(
+    {
+        using var cultureScope = new CultureScope(culture, logger);
+        return new EmailMessage(
             userEmail, userName, userId,
-            L("Onboarding_Email_SignupRejected_Subject"),
-            localizer["Onboarding_Email_SignupRejected_Body", Encode(userName), ReasonLine(reason), _settings.AdminAddress],
-            "signup_rejected", MessageCategory.System));
+            localizer["Onboarding_Email_SignupRejected_Subject"].Value,
+            localizer["Onboarding_Email_SignupRejected_Body", WebUtility.HtmlEncode(userName), ReasonLine(reason), _settings.AdminAddress],
+            "signup_rejected", MessageCategory.System);
+    }
 
     private string ReasonLine(string? reason) =>
-        string.IsNullOrEmpty(reason) ? "" : localizer["Onboarding_Email_ReasonLine", Encode(reason)];
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
-
-    private EmailMessage Localized(string? culture, Func<EmailMessage> build)
-    {
-        using (new CultureScope(culture, logger))
-        {
-            return build();
-        }
-    }
+        string.IsNullOrEmpty(reason) ? "" : localizer["Onboarding_Email_ReasonLine", WebUtility.HtmlEncode(reason)];
 }

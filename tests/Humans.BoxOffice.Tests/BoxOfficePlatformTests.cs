@@ -570,12 +570,15 @@ public sealed class BoxOfficePlatformTests
     }
 
     private static BoxOfficeStripeWebhookController Webhook(
-        BoxOfficePlatform platform, ITicketingPlatformEvents events, string body, string signature)
+        BoxOfficePlatform platform, ITicketingPlatformEvents events, string body, string signature,
+        TestCallerContext? caller = null)
     {
         var http = new DefaultHttpContext();
         http.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
         http.Request.Headers["Stripe-Signature"] = signature;
-        return new BoxOfficeStripeWebhookController(platform, events, NullLogger<BoxOfficeStripeWebhookController>.Instance)
+        return new BoxOfficeStripeWebhookController(
+            platform, events, caller ?? new TestCallerContext(new HttpContextAccessor()),
+            NullLogger<BoxOfficeStripeWebhookController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
         };
@@ -596,5 +599,20 @@ public sealed class BoxOfficePlatformTests
         forged.Should().BeOfType<BadRequestResult>();
         verified.Should().BeOfType<OkResult>();
         await events.Received(1).PlatformOrderChangedAsync("boxoffice", "cs_9", Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Webhook_Verified_NudgesAsSystem()
+    {
+        var events = Substitute.For<ITicketingPlatformEvents>();
+        var caller = new TestCallerContext(new HttpContextAccessor());
+        string? seen = null;
+        events.When(e => e.PlatformOrderChangedAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()))
+            .Do(_ => seen = caller.SystemName);
+        var body = Event("checkout.session.expired", """{"id":"cs_9","object":"checkout.session"}""");
+
+        await Webhook(Platform(WebhookSecret), events, body, Sign(body), caller).Receive();
+
+        seen.Should().Be(nameof(BoxOfficeStripeWebhookController));
     }
 }

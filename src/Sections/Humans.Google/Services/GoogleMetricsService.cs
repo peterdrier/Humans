@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,8 +15,9 @@ internal sealed class GoogleMetricsService : PolledGaugeService
 
     private volatile GaugeSnapshot _snapshot = GaugeSnapshot.Empty;
 
-    public GoogleMetricsService(IServiceScopeFactory scopeFactory, ILogger<GoogleMetricsService> logger)
-        : base(scopeFactory, logger)
+    public GoogleMetricsService(
+        IServiceScopeFactory scopeFactory, ISystemCallerScope systemCaller, ILogger<GoogleMetricsService> logger)
+        : base(scopeFactory, systemCaller, logger)
     {
         HumansMeter.CreateObservableGauge(
             "humans.google_resources",
