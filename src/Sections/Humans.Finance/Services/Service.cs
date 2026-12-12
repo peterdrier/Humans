@@ -2463,9 +2463,7 @@ internal sealed class Service(
             return new SepaBookingResult(false,
                 $"Transfer to {transfer.IbanMasked} was withdrawn — nothing was posted to Holded.");
 
-        // An earlier run posted payments and stopped. Holded drops the description on a purchase payment, so the tag
-        // sum cannot see them: the resume reads each saved id back off the member's documents instead. An id-less
-        // payment cannot be read back.
+        // A posting without an id cannot be matched to the ledger on a retry.
         var priorRefs = SplitRefs(transfer.HoldedPaymentRefs);
         if (HasUnconfirmedRef(transfer.HoldedPaymentRefs))
             return new SepaBookingResult(false,
@@ -2522,44 +2520,15 @@ internal sealed class Service(
 
         // Step 2: re-validate the pairing. The posted movement id is never trusted.
         var allRows = Live(await repo.GetSepaPayoutTransferRowsAsync(ct));
-        if (batch is null && PairingRefusal(movement, feed, allRows) is { } pairing)
+        if (batch is null && PairingRefusal(transfer, movement, feed, allRows, tolerance) is { } pairing)
             return new SepaBookingResult(false, pairing);
 
         // On every posting, so a Holded line traces back to one transfer and a retry can sum what was posted.
         var tag = "SEPA payout E" + transfer.Id.ToString("N");
 
-        // Steps 3 and 4: the creditor balance, and what this transfer already posted, from the account's ledger
-        // synced just now. Never the unsynced mirror: a stale sum here re-posts money that already left.
-        decimal owedNow;
-        decimal posted;
-        var priorPaid = 0m;
-        var refsSaved = true;
-        try
-        {
-            if (!await holded.SyncAccountLedgerAsync(transfer.SupplierAccountNum, ct))
-                return new SepaBookingResult(false,
-                    "A Holded ledger sync is running, so this account cannot be checked — try again in a minute. "
-                    + "Nothing was posted.");
-            var lines = (await holded.GetLedgerLinesAsync(transfer.SupplierAccountNum, ct))
-                .Where(l => l.AccountNum == transfer.SupplierAccountNum)
-                .ToList();
-            owedNow = lines.Sum(l => l.Credit - l.Debit);
-            posted = lines
-                .Where(l => (l.Description ?? "").Contains(tag, StringComparison.Ordinal))
-                .Sum(l => l.Debit - l.Credit);   // paying a creditor DEBITS 400xxxxx
-            if (posted < 0m) posted = 0m;        // a tagged credit is not "already paid"
-
-            // Every booking, not only a resume: a run that died before saving its ids left payments nothing points at.
-            if (PriorPaymentsRefusal(lines, movement.Date, transfer.SupplierAccountNum) is { } refusal)
-                return new SepaBookingResult(false, refusal + " Nothing was posted.");
-            posted += priorPaid;
-        }
-        catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
-        {
-            logger.LogError(ex, "Could not sync Holded's creditor ledger to book SEPA transfer {TransferId}.", transferId);
-            return new SepaBookingResult(false,
-                "Holded's creditor ledger could not be synced — nothing was posted.");
-        }
+        var (owedNow, posted, refusal) = await ReadBookingBalanceAsync(transfer, movement.Date, tag, priorRefs.Count, ct);
+        if (refusal is not null)
+            return new SepaBookingResult(false, refusal);
 
         // Step 5: the whole transfer less what is posted, never capped by what the account owes now: the money left,
         // so the ledger must show it (an overpaid account shows negative, and the audit names it). Rounded to cents
@@ -2568,6 +2537,7 @@ internal sealed class Service(
         var resumed = posted > CentEpsilon;
         var overpaidBy = Math.Round(toPost - owedNow, 2, MidpointRounding.AwayFromZero);
 
+        var refsSaved = true;
         var paidDocs = new List<(string DocId, decimal Amount, string Ref)>();
         HoldedJournalEntryOutcome? entry = null;
         var entryAmount = 0m;
@@ -2813,88 +2783,111 @@ internal sealed class Service(
                     + "audit entry is the only record of them.", transferId);
             }
         }
+    }
 
-        // Holded keeps no tag on a document payment, so the synced ledger's payment lines on the creditor account
-        // dated this line are the only record of what earlier runs paid. A count that differs from the ids Humans
-        // saved (a POST that failed after Holded saved it, a run that died before saving its ids, an id gone) means
-        // the amount still owed is unknown, so the booking stops.
-        string? PriorPaymentsRefusal(IReadOnlyList<HoldedLedgerLineInfo> lines, LocalDate lineDate, int account)
+    // Steps 3 and 4 need the same fresh ledger. A stale balance can repeat a payment.
+    private async Task<(decimal Owed, decimal Posted, string? Refusal)> ReadBookingBalanceAsync(
+        SepaPayoutTransfer transfer, LocalDate lineDate, string tag, int savedCount, CancellationToken ct)
+    {
+        var account = transfer.SupplierAccountNum;
+        try
         {
+            if (!await holded.SyncAccountLedgerAsync(account, ct))
+                return (0m, 0m,
+                    "A Holded ledger sync is running, so this account cannot be checked — try again in a minute. "
+                    + "Nothing was posted.");
+            var lines = (await holded.GetLedgerLinesAsync(account, ct))
+                .Where(l => l.AccountNum == account)
+                .ToList();
+            var owed = lines.Sum(l => l.Credit - l.Debit);
+            var tagged = lines
+                .Where(l => (l.Description ?? "").Contains(tag, StringComparison.Ordinal))
+                .Sum(l => l.Debit - l.Credit);
+
+            // Holded drops the tag on document payments. Even on a first booking, a crash before
+            // saving the ids can leave a payment on the bank date that Humans cannot account for.
             var onDay = lines
                 .Where(l => string.Equals(l.Type, "payment", StringComparison.Ordinal)
                             && l.Date.InZone(OrgZone).Date == lineDate)
                 .ToList();
-            if (onDay.Count != priorRefs.Count)
-                return $"Holded's ledger shows {onDay.Count} document payment(s) on creditor account {account} dated "
-                       + $"{lineDate.ToInvariantDate()} ({Euros(onDay.Sum(l => l.Debit - l.Credit))}), but Humans "
-                       + $"recorded {priorRefs.Count} — settle it in Holded by hand.";
+            var paid = onDay.Sum(l => l.Debit - l.Credit);
+            if (onDay.Count != savedCount)
+                return (0m, 0m,
+                    $"Holded's ledger shows {onDay.Count} document payment(s) on creditor account {account} dated "
+                    + $"{lineDate.ToInvariantDate()} ({Euros(paid)}), but Humans "
+                    + $"recorded {savedCount} — settle it in Holded by hand. Nothing was posted.");
 
-            priorPaid = onDay.Sum(l => l.Debit - l.Credit);
-            return null;
+            // A tagged credit cannot undo a document payment.
+            return (owed, Math.Max(0m, tagged) + paid, null);
         }
-
-        string? PairingRefusal(
-            HoldedBankMovementDto m, IReadOnlyList<HoldedBankMovementDto> lines,
-            IReadOnlyList<SepaPayoutTransferRow> all)
+        catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
-            if (m.Amount >= 0m || Math.Abs(m.Amount) != transfer.Amount)
-                return $"That Sabadell line is {Euros(m.Amount)}, not the {Euros(transfer.Amount)} this "
-                       + "transfer pays — nothing was posted.";
-            if (IsReconciled(m))
-                return "That Sabadell line is already reconciled in Holded — nothing was posted.";
-            // Part of the line is already settled by hand; posting the whole transfer would pay some documents twice.
-            if (!IsUntouched(m))
-                return $"That Sabadell line is already {m.Status} in Holded — settle it there by hand. "
-                       + "Nothing was posted.";
-
-            // Text naming another account is another transfer's line. No text at all is how
-            // Sabadell books these, so the line is matched on amount and date instead.
-            var account = RemittanceAccountNum(m.Description);
-            if (account is not null && account.Value != transfer.SupplierAccountNum)
-                return $"That Sabadell line's text names creditor account {account.Value}, not "
-                       + $"{transfer.SupplierAccountNum} — nothing was posted.";
-            if (account is null && TextlessLineFitsAFile(all, m, tolerance))
-                return "That Sabadell line names no creditor account and could be a whole file's debit "
-                       + "as well as this transfer's — settle it in Holded by hand. Nothing was posted.";
-
-            if (all.Any(r => r.TransferId != transfer.Id
-                             && string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
-                return "That Sabadell line already booked another transfer — nothing was posted.";
-
-            var matches = UnbookedMatches(all, account, transfer.Amount, m.Date, tolerance);
-            if (matches.Count > 1)
-            {
-                // The page's set pairing, re-run: its own rival check stands in for the one below.
-                var own = account is null
-                    ? TextlessSetPairs(all, lines, m, tolerance)
-                        .FirstOrDefault(p => string.Equals(p.Line.Id, m.Id, StringComparison.Ordinal)).Row
-                    : null;
-                if (own is null)
-                    return $"{matches.Count} unbooked transfers match that Sabadell line — Humans cannot tell "
-                           + "which it paid; settle it in Holded by hand. Nothing was posted.";
-                return own.TransferId == transfer.Id
-                    ? null
-                    : "That Sabadell line does not match this transfer — nothing was posted.";
-            }
-            if (matches.Count != 1 || matches[0].TransferId != transfer.Id)
-                return "That Sabadell line does not match this transfer — nothing was posted.";
-
-            // Another unreconciled line of the same amount, dated no earlier than this file, naming this account or
-            // none, could equally have paid it.
-            var rivals = lines.Count(x =>
-                !string.Equals(x.Id, m.Id, StringComparison.Ordinal)
-                && NeedsAMatch(x)
-                && Math.Abs(x.Amount) == transfer.Amount
-                && RemittanceAccountNum(x.Description) is var xAccount
-                && (xAccount is null || xAccount == transfer.SupplierAccountNum)
-                && !all.Any(r => string.Equals(r.HoldedBankMovementId, x.Id, StringComparison.Ordinal))
-                && UnbookedMatches(all, xAccount, transfer.Amount, x.Date, tolerance)
-                    .Any(r => r.TransferId == transfer.Id));
-            return rivals == 0
-                ? null
-                : $"{rivals + 1} Sabadell lines could each have paid this transfer — Humans cannot tell "
-                  + "which one did; settle it in Holded by hand. Nothing was posted.";
+            logger.LogError(ex, "Could not sync Holded's creditor ledger to book SEPA transfer {TransferId}.", transfer.Id);
+            return (0m, 0m, "Holded's creditor ledger could not be synced — nothing was posted.");
         }
+    }
+
+    private string? PairingRefusal(
+        SepaPayoutTransfer transfer, HoldedBankMovementDto m, IReadOnlyList<HoldedBankMovementDto> lines,
+        IReadOnlyList<SepaPayoutTransferRow> all, int tolerance)
+    {
+        if (m.Amount >= 0m || Math.Abs(m.Amount) != transfer.Amount)
+            return $"That Sabadell line is {Euros(m.Amount)}, not the {Euros(transfer.Amount)} this "
+                   + "transfer pays — nothing was posted.";
+        if (IsReconciled(m))
+            return "That Sabadell line is already reconciled in Holded — nothing was posted.";
+        // Part of the line is already settled by hand; posting the whole transfer would pay some documents twice.
+        if (!IsUntouched(m))
+            return $"That Sabadell line is already {m.Status} in Holded — settle it there by hand. "
+                   + "Nothing was posted.";
+
+        // Text naming another account is another transfer's line. No text at all is how
+        // Sabadell books these, so the line is matched on amount and date instead.
+        var account = RemittanceAccountNum(m.Description);
+        if (account is not null && account.Value != transfer.SupplierAccountNum)
+            return $"That Sabadell line's text names creditor account {account.Value}, not "
+                   + $"{transfer.SupplierAccountNum} — nothing was posted.";
+        if (account is null && TextlessLineFitsAFile(all, m, tolerance))
+            return "That Sabadell line names no creditor account and could be a whole file's debit "
+                   + "as well as this transfer's — settle it in Holded by hand. Nothing was posted.";
+
+        if (all.Any(r => r.TransferId != transfer.Id
+                         && string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
+            return "That Sabadell line already booked another transfer — nothing was posted.";
+
+        var matches = UnbookedMatches(all, account, transfer.Amount, m.Date, tolerance);
+        if (matches.Count > 1)
+        {
+            // The page's set pairing, re-run: its own rival check stands in for the one below.
+            var own = account is null
+                ? TextlessSetPairs(all, lines, m, tolerance)
+                    .FirstOrDefault(p => string.Equals(p.Line.Id, m.Id, StringComparison.Ordinal)).Row
+                : null;
+            if (own is null)
+                return $"{matches.Count} unbooked transfers match that Sabadell line — Humans cannot tell "
+                       + "which it paid; settle it in Holded by hand. Nothing was posted.";
+            return own.TransferId == transfer.Id
+                ? null
+                : "That Sabadell line does not match this transfer — nothing was posted.";
+        }
+        if (matches.Count != 1 || matches[0].TransferId != transfer.Id)
+            return "That Sabadell line does not match this transfer — nothing was posted.";
+
+        // Another unreconciled line of the same amount, dated no earlier than this file, naming this account or
+        // none, could equally have paid it.
+        var rivals = lines.Count(x =>
+            !string.Equals(x.Id, m.Id, StringComparison.Ordinal)
+            && NeedsAMatch(x)
+            && Math.Abs(x.Amount) == transfer.Amount
+            && RemittanceAccountNum(x.Description) is var xAccount
+            && (xAccount is null || xAccount == transfer.SupplierAccountNum)
+            && !all.Any(r => string.Equals(r.HoldedBankMovementId, x.Id, StringComparison.Ordinal))
+            && UnbookedMatches(all, xAccount, transfer.Amount, x.Date, tolerance)
+                .Any(r => r.TransferId == transfer.Id));
+        return rivals == 0
+            ? null
+            : $"{rivals + 1} Sabadell lines could each have paid this transfer — Humans cannot tell "
+              + "which one did; settle it in Holded by hand. Nothing was posted.";
     }
 
     /// <summary>When every euro of the line is named, Holded accepting the call is the reconcile; otherwise it stamps

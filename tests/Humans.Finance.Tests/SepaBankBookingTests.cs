@@ -1343,6 +1343,24 @@ public class SepaBankBookingTests
             Arg.Any<CancellationToken>());
     }
 
+    [HumansTheory]
+    [InlineData(5, 0, 15)]
+    [InlineData(0, 5, 20)]
+    public async Task Booking_MixedPriorPostings_PaysOnlyTheGap(int taggedDebit, int taggedCredit, int gap)
+    {
+        SeedTransfer(30m, paymentRefs: "pay-d1");
+        var paidAt = LineDate.AtMidnight().InZoneLeniently(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant();
+        SeedTaggedLines(
+            TaggedLine(taggedDebit) with { Credit = taggedCredit },
+            new HoldedLedgerLineInfo(2, 1, Account, paidAt, "payment", null, 10m, 0m));
+
+        var result = await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid());
+
+        result.Succeeded.Should().BeTrue();
+        await _write.Received(1).PostJournalEntryAsync(
+            LineDate, Account, 57200001, gap, Tag, Arg.Any<CancellationToken>());
+    }
+
     [HumansFact]
     public async Task Booking_ResumeBeyondOwed_PostsWholeGap()
     {
