@@ -17,7 +17,8 @@ internal sealed class AccountMergeService(
     ILogger<AccountMergeService> logger,
     IClock clock,
     IEnumerable<IUserMerge> userMerges,
-    IUserManagement userService) : IAccountMergeService, IUserDataContributor
+    IUserManagement userService,
+    UsersCaller usersCaller) : IAccountMergeService, IUserDataContributor
 {
     internal const string AccountMergeRequests = "AccountMergeRequests";
 
@@ -31,6 +32,10 @@ internal sealed class AccountMergeService(
             new AccountMergeUserSnapshot(r.SourceUserId),
             r.CreatedAt)).ToList();
     }
+
+    public async Task<AccountMergeResult> AdminMergeAsync(
+        Guid survivorUserId, Guid archivedUserId, string? notes = null, CancellationToken ct = default) =>
+        await MergeAsync(survivorUserId, archivedUserId, await usersCaller.RequireAdminAsync(ct), notes, ct: ct);
 
     public async Task<AccountMergeResult> MergeAsync(
         Guid survivorUserId, Guid archivedUserId, Guid actorUserId,

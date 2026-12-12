@@ -33,6 +33,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, IUserPart
         services.AddScoped<CampaignsEmails>();
         services.AddScoped<IEmailPreviewContributor, CampaignsEmailPreviews>();
 
+        services.AddScoped<CampaignsCaller>();
         services.AddScoped<CampaignService>();
         services.AddScoped<ICampaignManagement>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<ICampaignService>(sp => sp.GetRequiredService<CampaignService>());

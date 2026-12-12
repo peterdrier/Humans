@@ -1,3 +1,4 @@
+using Humans.Base.Attributes;
 using Humans.Base.Authorization;
 
 namespace Humans.Permissions.Contracts;
@@ -6,8 +7,12 @@ namespace Humans.Permissions.Contracts;
 /// A section that knows what people hold on owners, such as Roles. Implement it on the section's caching
 /// singleton, under the same DI rule as <see cref="IOwnerKind"/>.
 /// </summary>
+[InternalContract]
 public interface IPermissionSource
 {
+    /// <summary>Moves whenever the holdings served may have changed: the caching singleton's <c>Generation</c>.</summary>
+    long Version { get; }
+
     /// <summary>Every active holding from this source, served from the section's cache.</summary>
     Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default);
 }

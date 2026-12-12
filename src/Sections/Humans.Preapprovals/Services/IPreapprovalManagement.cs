@@ -2,7 +2,8 @@ using Humans.Preapprovals.Contracts;
 
 namespace Humans.Preapprovals.Services;
 
-/// <summary>Authorization is the controllers' job: every method trusts its actor. Grant mutations validate the supplied program.</summary>
+/// <summary>Program and grant writes check their caller (<see cref="PreapprovalsCaller"/>); the claim, release and consume
+/// writes trust their actor. Grant mutations validate the supplied program.</summary>
 internal interface IPreapprovalManagement : IPreapprovalService, IPreapprovalWrite
 {
     Task<IReadOnlyList<ProgramInfo>> GetProgramsAsync(CancellationToken ct = default);
@@ -17,27 +18,27 @@ internal interface IPreapprovalManagement : IPreapprovalService, IPreapprovalWri
     /// <summary>Nav and admin-index gate for people without an admin role.</summary>
     Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default);
 
-    Task<PreapprovalMutationResult<Guid>> CreateProgramAsync(ProgramSave save, Guid actorUserId, CancellationToken ct = default);
-    Task<PreapprovalMutationResult> UpdateProgramAsync(Guid programId, ProgramSave save, Guid actorUserId, CancellationToken ct = default);
+    Task<PreapprovalMutationResult<Guid>> CreateProgramAsync(ProgramSave save, CancellationToken ct = default);
+    Task<PreapprovalMutationResult> UpdateProgramAsync(Guid programId, ProgramSave save, CancellationToken ct = default);
 
     /// <summary><paramref name="amount"/> is required on a per-grant program and refused on a fixed one.</summary>
     Task<PreapprovalMutationResult<Guid>> IssueAsync(
-        Guid programId, Guid beneficiaryUserId, decimal? amount, string? label, Guid actorUserId,
+        Guid programId, Guid beneficiaryUserId, decimal? amount, string? label,
         CancellationToken ct = default);
 
     /// <summary>Fixed-per-person programs only: one grant at the per-person amount each, all or nothing.</summary>
     Task<PreapprovalMutationResult<IReadOnlyList<Guid>>> IssueManyAsync(
-        Guid programId, IReadOnlyList<Guid> beneficiaryUserIds, Guid actorUserId, CancellationToken ct = default);
+        Guid programId, IReadOnlyList<Guid> beneficiaryUserIds, CancellationToken ct = default);
 
     /// <summary>Approve an application. <paramref name="amount"/> may lower a per-grant request; refused on fixed programs.</summary>
-    Task<PreapprovalMutationResult> ApproveAsync(Guid programId, Guid grantId, decimal? amount, Guid actorUserId, CancellationToken ct = default);
-    Task<PreapprovalMutationResult> DeclineAsync(Guid programId, Guid grantId, string? note, Guid actorUserId, CancellationToken ct = default);
+    Task<PreapprovalMutationResult> ApproveAsync(Guid programId, Guid grantId, decimal? amount, CancellationToken ct = default);
+    Task<PreapprovalMutationResult> DeclineAsync(Guid programId, Guid grantId, string? note, CancellationToken ct = default);
 
     /// <summary>Open or Claimed → Revoked. The amount and any report id are kept.</summary>
-    Task<PreapprovalMutationResult> RevokeAsync(Guid programId, Guid grantId, string? reason, Guid actorUserId, CancellationToken ct = default);
+    Task<PreapprovalMutationResult> RevokeAsync(Guid programId, Guid grantId, string? reason, CancellationToken ct = default);
 
     /// <summary>Open or Claimed only; ceiling-checked and audited with old and new.</summary>
-    Task<PreapprovalMutationResult> ChangeAmountAsync(Guid programId, Guid grantId, decimal amount, Guid actorUserId, CancellationToken ct = default);
+    Task<PreapprovalMutationResult> ChangeAmountAsync(Guid programId, Guid grantId, decimal amount, CancellationToken ct = default);
 
     /// <summary>One application per person per program; a second submit edits the pending one.</summary>
     Task<PreapprovalMutationResult<Guid>> ApplyAsync(

@@ -1,0 +1,9 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Sonnet",
+  "version": "5",
+  "effort": "xhigh",
+  "brief": "v1",
+  "notes": { "en": "Built the four-arm/four-leg overlay as eight tapered limb shapes computed from shoulder/hip joints with perpendicular-offset widths, so each limb keeps its own gold fill plus an ink contour that separates it from the pose it overlaps. First pass read the two arm poses as one fused diagonal limb and the face as a cartoon smiley; fixed by widening the gap between the horizontal and raised arm angles and by replacing the curved mouth and dash eyes with flatter, more neutral marks. Fingers and toes are etched as short ink notches inboard of each limb's silhouette rather than lines projecting past it, specifically to avoid the fork look. Still weak: the torso's waist-to-hip transition reads a bit geometric rather than muscular, and the pelvis wedge is more schematic than anatomical." }
+}

@@ -55,6 +55,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs, ISect
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<PreapprovalService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<PreapprovalService>());
 
+        services.AddScoped<PreapprovalsCaller>();
         services.AddScoped<IAuthorizationHandler, PreapprovalsPolicyHandler>();
         services.AddScoped<IAuthorizationHandler, ProgramAuthorizationHandler>();
 

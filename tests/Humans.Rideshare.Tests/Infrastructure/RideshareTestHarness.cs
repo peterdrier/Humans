@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Rideshare.Data;
 using Humans.Rideshare.Domain;
@@ -54,7 +55,8 @@ public abstract class RideshareTestHarness : IDisposable
             {
                 var id = call.Arg<Guid>();
                 return new ValueTask<UserInfo?>(
-                    _burnerNames.TryGetValue(id, out var name) ? UserInfoFor(id, name) : null);
+                    _burnerNames.TryGetValue(id, out var name) ? UserInfoFor(id, name)
+                    : id == Caller.UserId ? UserFixtures.MakeUserInfo(id) : null);
             });
 
         BurnSettings = Substitute.For<ISettingsService>();
@@ -73,7 +75,14 @@ public abstract class RideshareTestHarness : IDisposable
             .Returns(DefaultRouteJson);
 
         Logger = new CapturingLogger<RideshareService>();
+        Roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
     }
+
+    /// <summary>Who the service acts for; set with <c>service.As(Caller, id)</c>.</summary>
+    private protected FakeCurrentUserContext Caller { get; } = new();
+
+    /// <summary>Every caller holds Admin unless a test says otherwise.</summary>
+    private protected ISystemRoleService Roles { get; } = Substitute.For<ISystemRoleService>();
 
     private protected RideshareDbContext Db { get; }
     private protected TestDbContextFactory<RideshareDbContext> DbFactory { get; }
@@ -87,7 +96,7 @@ public abstract class RideshareTestHarness : IDisposable
 
     /// <summary>The undecorated service over the real repository and the substitutes above.</summary>
     private protected RideshareService NewService(IRideshareRepository? repository = null) => new(
-        repository ?? new RideshareRepository(DbFactory), RouteProvider, BurnSettings, Users,
+        repository ?? new RideshareRepository(DbFactory), RouteProvider, BurnSettings, Users, Caller, Roles,
         Notifications, AuditLog, Clock, Logger);
 
     /// <summary>A fresh context over the same store — what a test reads back through, so it never sees <see cref="Db"/>'s stale tracked rows.</summary>

@@ -17,7 +17,7 @@ Developer/diagnostics section: operator pages (Board reads, Admin acts) exposing
 
 - The **Debug** section is the developer/diagnostics area: operator pages (readable by Board and Admin, actionable by Admin) surfacing operational insight (client demographics, request health, logs, cache/db stats, timings, configuration status, the section catalog) that belongs to no domain section.
 - It is the home for "any tool a developer wants." New developer/diagnostic pages live at `/Debug/*`, not under the `/Admin/*` shell route.
-- It also hosts the **design reference**: `/ColorPalette` (tokens, controls, typography), `/Debug/WidgetGallery` (every reusable widget rendered against sample data), `/Debug/FormatGallery` and `/Debug/Translations`.
+- It also hosts the **design reference**: `/ColorPalette` (tokens, controls, typography), `/Debug/WidgetGallery` (every reusable widget rendered against sample data), `/Debug/ScreenRules` (a do and a don't for each screen rule a person checks by looking), `/Debug/FormatGallery` and `/Debug/Translations`.
 - The section owns no domain data. Most figures it shows come from process-local, in-memory trackers that reset on every restart/redeploy.
 - It is the permanent home of **data migrations**: every section's operator-run copy from a legacy shape into its own (see [Data migrations](#data-migrations)).
 
@@ -27,7 +27,7 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 
 ## Routing
 
-Controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galleries), `UsersDebugController` (`/Debug/Users`), `DataMigrationsController` (`/Debug/DataMigrations`), `WidgetGalleryController` (`/Debug/WidgetGallery`) and `ColorPaletteController` (`/ColorPalette`). Pages sit at `/Debug/<Page>` directly, not `/Debug/Admin/*`: the section has no user-facing pages, so there is no public-vs-admin split to disambiguate. The `/<Section>/Admin/*` shape in [`../../../../memory/architecture/no-admin-url-section.md`](../../../../memory/architecture/no-admin-url-section.md) exists to separate admin actions from public ones inside a mixed section.
+Controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galleries), `UsersDebugController` (`/Debug/Users`), `DataMigrationsController` (`/Debug/DataMigrations`), `WidgetGalleryController` (`/Debug/WidgetGallery`), `ScreenRulesController` (`/Debug/ScreenRules`) and `ColorPaletteController` (`/ColorPalette`). Pages sit at `/Debug/<Page>` directly, not `/Debug/Admin/*`: the section has no user-facing pages, so there is no public-vs-admin split to disambiguate. The `/<Section>/Admin/*` shape in [`../../../../memory/architecture/no-admin-url-section.md`](../../../../memory/architecture/no-admin-url-section.md) exists to separate admin actions from public ones inside a mixed section.
 
 | Route | Method | Auth | Purpose |
 |-------|--------|------|---------|
@@ -52,6 +52,7 @@ Controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galle
 | `/Debug/Sections` | GET | Board, Admin | The DI-published section catalog: every discovered section with its tables, contracts, resx set, seams, dependencies, and which of guide page / agent doc key / issue queue it has |
 | `/Debug/WidgetGallery` | GET | Board, Admin | Catalog of every reusable widget rendered against sample data and live keys |
 | `/Debug/WidgetGallery/TableDemo/Approve` | POST | Admin | Toggles approval of a sample row in the gallery's table demo; held in memory, reset on restart |
+| `/Debug/ScreenRules/{section?}` | GET | Admin | One section of `docs/design/screen-rules.md` per page (default the first; unknown section 404): each `look` rule's words with a do and a don't built from the real components, then every other rule with its tags |
 | `/ColorPalette` | GET | Anonymous | Static design reference: colour tokens, controls, typography; a Normal / High contrast switch previews the page in high contrast without saving |
 
 ## Actors & Roles
@@ -67,7 +68,7 @@ Controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galle
 
 - Operation timing rows measure instrumented `TimeOperation` scopes and snapshot in-process aggregates since startup.
 
-- Every page requires `PolicyNames.BoardOrAdmin` (class-level `[Authorize]` on every controller except `ColorPaletteController`, which is anonymous) and every POST carries its own `PolicyNames.AdminOnly`, so Board sees everything and changes nothing; the forms hide behind `authorize-policy="AdminOnly"`. The deliberate anonymous surfaces: `/Debug/DbVersion`, which returns only migration names and counts, `/api/data-migrations`, which returns only data-migration keys, counts and done flags, and `/ColorPalette`, which renders static markup. `DataMigrationsTests` exercises the status response, migration execution and audit behavior.
+- Every page requires `PolicyNames.BoardOrAdmin` (class-level `[Authorize]` on every controller except `ColorPaletteController`, which is anonymous, and `ScreenRulesController`, which is `AdminOnly`) and every POST carries its own `PolicyNames.AdminOnly`, so Board sees everything and changes nothing; the forms hide behind `authorize-policy="AdminOnly"`. The deliberate anonymous surfaces: `/Debug/DbVersion`, which returns only migration names and counts, `/api/data-migrations`, which returns only data-migration keys, counts and done flags, and `/ColorPalette`, which renders static markup. `DataMigrationsTests` exercises the status response, migration execution and audit behavior.
 - Sensitive configuration values never render in full on `/Debug/Configuration`: at most the first four characters, and values of four characters or fewer are fully masked. Pinned by `DebugControllerTests`.
 - Debug owns no domain data; its in-memory telemetry is process-local and resets on restart/redeploy.
 - New developer/diagnostics pages are added here (`/Debug/*`), never under `/Admin/*`.
@@ -110,6 +111,13 @@ The single screen and status endpoint for every section's legacy → new copy, a
 - **Endpoint:** `GET /api/data-migrations` (`Section`'s `ISectionEndpoints`, `AllowAnonymous`) returns `{ "version": "...", "migrations": [ { "key": "...", "pending": 0, "done": true } ] }` — the `version` is `/api/version`'s. A development session polls production's endpoint to learn when a migration is done; that reading is the approval for its retirement and drop PRs (`memory/architecture/destructive-drops-need-approval.md`).
 - **Why the counts are safe to publish:** they are membership-shaped aggregates (how many profiles still hold a legacy value) with no row data — no id, name, address or value — and say nothing about any one member. Row data stays behind `BoardOrAdmin` on the screen.
 - **Lifecycle:** a move PR adds the copy (a handover when plain SQL can express it, else a code migration); QA and production operators apply it from the screen; once production reports `done`, a retirement PR deletes the fallback and obsolete fields and marks a handover `Retired` (its registration stays, for other deployments); then a drop PR removes the legacy columns, and the handover names that migration as its `Before`. A code migration is not retired, and nothing it reads is dropped, until start-up can run code migrations and a checkpoint has passed ([database-changes.md](../../../../docs/architecture/database-changes.md)). Live registrations come from each section’s `ISectionDataMigrations` and `ISectionHandovers` contributions.
+
+## Screen rules guide
+
+- `/Debug/ScreenRules` reads `docs/design/screen-rules.md`, embedded in the assembly at build time (the Dockerfile copies the file in), so the page shows the file's own words and cannot drift from it. `ScreenRulesFile` parses it: a section is a `## ` heading holding `- R<n>. ` lines; a rule runs on over indented lines; its tags are the backticked words ending it.
+- A `look` rule's example is a view at `Views/ScreenRules/Examples/_R<n>.cshtml`, rendered twice (do, then don't) from one `RuleExampleSide`; the don't sets a one-line `Why`. The view's presence is what puts the rule's example on the page. A look rule an example cannot honestly show has a reason in `ScreenRulesGuide.NotShown` instead.
+- Every `look` rule has an example or a reason, and the guide names only look rules the file has: `ScreenRulesGuideTests`.
+- The don'ts break the rules on purpose, and only inside `Views/ScreenRules/`, the folder markup checks exempt. The examples are `inert` and show made-up content only.
 
 ## Cross-Section Dependencies
 

@@ -129,7 +129,7 @@ internal sealed class OnboardingWidgetController(
     public async Task<IActionResult> SignUp(Guid shiftId)
     {
         var userId = CurrentUserId();
-        var result = await signupService.SignUpAsync(userId, shiftId);
+        var result = await signupService.SignUpAsync(shiftId);
         return SignupResponse(result, "Onboarding_ShiftsSignUpFailed");
     }
 
@@ -144,7 +144,7 @@ internal sealed class OnboardingWidgetController(
             return BadRequest(ModelState);
         }
 
-        var result = await signupService.SignUpRangeAsync(userId, rotaId, startDayOffset, endDayOffset);
+        var result = await signupService.SignUpRangeAsync(rotaId, startDayOffset, endDayOffset);
         return SignupResponse(result, "Onboarding_ShiftsSignUpRangeFailed");
     }
 

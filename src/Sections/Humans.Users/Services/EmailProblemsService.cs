@@ -154,7 +154,7 @@ internal sealed class EmailProblemsService(
             {
                 // The user already has an unverified row for the address. Verify it instead; an address
                 // another account has confirmed is refused, and the row stays listed until the two are merged.
-                var verification = await userEmailService.AdminMarkVerifiedAsync(
+                var verification = await userEmailService.MarkVerifiedAsync(
                     info.Id, emailAddition.EmailId, actorUserId, ct);
                 if (verification.NoPendingVerification || verification.ErrorKey is not null)
                     continue;

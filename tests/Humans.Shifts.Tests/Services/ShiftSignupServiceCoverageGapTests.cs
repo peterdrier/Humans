@@ -8,6 +8,7 @@ using Humans.Notifications.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Shifts.Services;
+using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Tests.Infrastructure;
 using Humans.Base.Enums;
 using Humans.Shifts.Data;
@@ -46,7 +47,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         var shiftMgmt = new ShiftManagementService(
             shiftRepo,
             AuditLog,
-            Substitute.For<IPermissionService>(),
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -56,7 +57,6 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         _service = new ShiftSignupService(
             signupRepo,
             Substitute.For<IVolunteerTrackingRepository>(),
-            shiftMgmt,
             NewCalendarResolver(),
             AuditLog,
             _notificationService,
@@ -64,6 +64,8 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             Clock,
             NullLogger<ShiftSignupService>.Instance,
             _users,
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
+            Substitute.For<IPermissionLookup>(),
             Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting());
     }
 
@@ -83,7 +85,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         var signup = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
         signup.Shift.DayOffset.Should().Be(1);
 
-        var result = await _service.RemoveSignupAsync(signup.Id, Guid.NewGuid(), reason: null);
+        var result = await _service.As(Caller, Guid.NewGuid()).RemoveSignupAsync(signup.Id, reason: null);
 
         result.Success.Should().BeTrue();
         var notices = _notificationService.ReceivedCalls().Select(call => call.GetArguments()).ToList();
@@ -92,13 +94,15 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         var culture = System.Globalization.CultureInfo.GetCultureInfo(language);
         var resources = new System.Resources.ResourceManager(typeof(ShiftsResource));
         string Copy(string key, params object[] args) => string.Format(culture, resources.GetString(key, culture)!, args);
-        gap[3].Should().Be(Copy("Shifts_Notification_CoverageGapTitle", "Rota", 1));
+        string shiftDate;
+        using (new CultureScope(language))
+            shiftDate = Calendars[calendar.Id].GateOpeningDate.PlusDays(1).ToWeekdayDayMonth();
+        gap[3].Should().Be(Copy("Shifts_Notification_CoverageGapTitle", "Rota", shiftDate));
         gap[5].Should().Be(Copy("Shifts_Notification_CoverageGapBody", 1, 2));
         gap[7].Should().Be(Copy("Shifts_Notification_FindCover"));
         var change = notices.Single(args => (NotificationSourceDefinition)args[0]! == ShiftsNotificationSources.ShiftSignupChange);
         change[3].Should().Be(Copy("Shifts_Notification_SignupChangeTitle", "Rota"));
-        using var recipientCulture = new CultureScope(language);
-        change[5].Should().Be($"{Copy("Shifts_Notification_ChangeRemoved", "Rota", 1)} (Rota, {Calendars[calendar.Id].GateOpeningDate.PlusDays(1).ToWeekdayDayMonth()})");
+        change[5].Should().Be(Copy("Shifts_Notification_ChangeRemoved", "Rota", shiftDate));
         change[7].Should().Be(Copy("Shifts_Notification_View"));
         foreach (var notice in notices)
         {
@@ -110,7 +114,13 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
     [HumansFact]
     public async Task CoordinatorNotices_DispatchFailure_OthersStillSent()
     {
-        var (_, rota, _, userA, _) = await SeedScenarioAsync(2, 5);
+        var (calendar, rota, _, userA, _) = await SeedScenarioAsync(2, 5);
+        var day = Calendars[calendar.Id].GateOpeningDate.PlusDays(1);
+        string DateIn(string language)
+        {
+            using var scope = new CultureScope(language);
+            return day.ToWeekdayDayMonth();
+        }
         rota.Name = "Rota";
         var unavailable = Guid.NewGuid();
         var spanish = new[] { Guid.NewGuid(), Guid.NewGuid() };
@@ -132,7 +142,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         await SaveAllAsync();
         var signup = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
 
-        var result = await _service.RemoveSignupAsync(signup.Id, Guid.NewGuid(), reason: null);
+        var result = await _service.As(Caller, Guid.NewGuid()).RemoveSignupAsync(signup.Id, reason: null);
 
         result.Success.Should().BeTrue();
         var notices = _notificationService.ReceivedCalls().Select(call => call.GetArguments()).ToList();
@@ -143,11 +153,11 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             groups.Should().HaveCount(2);
             var fallback = groups.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(unavailable));
             fallback[3].Should().Be(source == ShiftsNotificationSources.ShiftCoverageGap
-                ? "Coverage gap: Rota day 1" : "Shift signup change: Rota");
+                ? $"Coverage gap: Rota on {DateIn("en")}" : "Shift signup change: Rota");
             var translated = groups.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(spanish[0]));
             ((IReadOnlyList<Guid>)translated[4]!).Should().BeEquivalentTo(spanish);
             translated[3].Should().Be(source == ShiftsNotificationSources.ShiftCoverageGap
-                ? "Falta de cobertura: Rota día 1" : "Cambio de inscripción a un turno: Rota");
+                ? $"Falta de cobertura: Rota el {DateIn("es")}" : "Cambio de inscripción a un turno: Rota");
         }
     }
 
@@ -202,7 +212,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
         if (range)
         {
-            var result = await _service.BailRangeAsync(signup.SignupBlockId.Value, userA);
+            var result = await _service.As(Caller, userA).BailRangeAsync(signup.SignupBlockId.Value);
             result.ErrorKey.Should().BeNull();
         }
         else
@@ -271,7 +281,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
         var signupA = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
 
-        var result = await _service.RemoveSignupAsync(signupA.Id, Guid.NewGuid(), reason: null);
+        var result = await _service.As(Caller, Guid.NewGuid()).RemoveSignupAsync(signupA.Id, reason: null);
         result.Success.Should().BeTrue();
 
         await _notificationService.Received(1).SendAsync(
@@ -294,7 +304,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             {
                 if ((NotificationSourceDefinition)args[0]! == ShiftsNotificationSources.ShiftCoverageGap)
                 {
-                    args[3].Should().Be($"Coverage gap: {rota.Name} day {signupA.Shift.DayOffset}");
+                    args[3].Should().Be($"Coverage gap: {rota.Name} on {Calendars[rota.EventSettingsId].GateOpeningDate.PlusDays(signupA.Shift.DayOffset).ToWeekdayDayMonth()}");
                     args[5].Should().Be("Only 1/2 humans confirmed.");
                 }
                 else
@@ -394,6 +404,45 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
         await SaveAllAsync();
         return (es, rota, shift, userA, userB);
+    }
+
+    [HumansFact]
+    public async Task NotifyShiftsReady_CopiedTeam_NotifiesItsCoordinators()
+    {
+        var teamId = Guid.NewGuid();
+        var coordinatorId = Guid.NewGuid();
+        _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
+            .Returns(BuildTeamInfoWithCoordinator(teamId, coordinatorId));
+
+        await _service.NotifyShiftsReadyAsync(
+            [new TeamCopyOutcome(teamId, "Bar", "bar", TeamCopyStatus.Copied, 2, 6)], "Elsewhere 2027");
+
+        var notice = _notificationService.ReceivedCalls().Single().GetArguments();
+        notice[0].Should().Be(ShiftsNotificationSources.ShiftsReady);
+        notice[3].Should().Be("Your shifts for Elsewhere 2027 are ready to review");
+        ((IReadOnlyList<Guid>)notice[4]!).Should().Equal(coordinatorId);
+        notice[6].Should().Be("/Teams/bar/Shifts");
+    }
+
+    [HumansFact]
+    public async Task NotifyShiftsReady_OneTeamFails_OtherTeamsStillNotified()
+    {
+        var failing = Guid.NewGuid();
+        var working = Guid.NewGuid();
+        var coordinatorId = Guid.NewGuid();
+        _teamService.GetTeamAsync(failing, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<TeamInfo?>(new IOException("Teams unavailable")));
+        _teamService.GetTeamAsync(working, Arg.Any<CancellationToken>())
+            .Returns(BuildTeamInfoWithCoordinator(working, coordinatorId));
+
+        await _service.NotifyShiftsReadyAsync(
+        [
+            new TeamCopyOutcome(failing, "Gate", "gate", TeamCopyStatus.Copied, 1, 1),
+            new TeamCopyOutcome(working, "Bar", "bar", TeamCopyStatus.Copied, 1, 1),
+        ], "Elsewhere 2027");
+
+        var notice = _notificationService.ReceivedCalls().Single().GetArguments();
+        notice[6].Should().Be("/Teams/bar/Shifts");
     }
 
     private static TeamInfo BuildTeamInfoWithCoordinator(Guid teamId, Guid coordinatorUserId) =>

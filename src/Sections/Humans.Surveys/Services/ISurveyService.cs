@@ -15,7 +15,7 @@ internal interface ISurveyService : IApplicationService
     Task<bool> HasSavedAnswersAsync(Guid surveyId, CancellationToken ct = default);
 
     /// <summary>Creates a Draft survey from the builder input; returns its id or an expected validation refusal.</summary>
-    Task<SurveySaveResult> CreateAsync(SurveyEditInput input, Guid actorUserId, CancellationToken ct = default);
+    Task<SurveySaveResult> CreateAsync(SurveyEditInput input, CancellationToken ct = default);
 
     /// <summary>
     /// Replaces a survey's editable graph (questions/options reconciled by id), or returns an expected refusal. Validates branching.
@@ -25,7 +25,7 @@ internal interface ISurveyService : IApplicationService
     /// when set, opens the audit entry, e.g. to say the change came from the wording check.
     /// </summary>
     Task<SurveySaveResult> UpdateAsync(
-        Guid surveyId, SurveyEditInput input, SurveyViewer viewer, CancellationToken ct = default, string? changeSource = null);
+        Guid surveyId, SurveyEditInput input, CancellationToken ct = default, string? changeSource = null);
 
     /// <summary>
     /// Machine-translates the survey's authored content (title, intro, thank-you, invitation copy,
@@ -34,52 +34,51 @@ internal interface ISurveyService : IApplicationService
     /// filled; 0 means nothing was missing.
     /// </summary>
     Task<int> PreFillTranslationsAsync(
-        Guid surveyId, IReadOnlyList<string> targetCultures, SurveyViewer viewer, CancellationToken ct = default);
+        Guid surveyId, IReadOnlyList<string> targetCultures, CancellationToken ct = default);
 
     /// <summary>
     /// Saves one language's translations, keyed by <see cref="SurveyText.Key"/>. A blank entry removes that
     /// translation, so the field falls back to the default language; keys not posted are left alone.
     /// </summary>
     Task<SurveySaveResult> SaveTranslationsAsync(
-        Guid surveyId, string culture, IReadOnlyDictionary<string, string> texts, SurveyViewer viewer,
+        Guid surveyId, string culture, IReadOnlyDictionary<string, string> texts,
         CancellationToken ct = default);
 
     /// <summary>
     /// Opens a Draft or Closed survey (a closed Asociado vote cannot reopen); refuses PendingApproval, which only
     /// approval opens. Reopening clears an end date that has passed.
     /// </summary>
-    Task<SurveyReviewResult> OpenAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default);
+    Task<SurveyReviewResult> OpenAsync(Guid surveyId, CancellationToken ct = default);
 
     /// <summary>Closes a Draft or Open survey by setting its end date to now; refuses PendingApproval.</summary>
-    Task<SurveyReviewResult> CloseAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default);
+    Task<SurveyReviewResult> CloseAsync(Guid surveyId, CancellationToken ct = default);
 
     /// <summary>
     /// Survey list scoped to the viewer: Surveys Admin, Board and Admin see every survey; anyone else sees the surveys
     /// they made for no group, the surveys of the work groups they are in, and closed surveys that share their results.
     /// </summary>
-    Task<IReadOnlyList<SurveyAdminSummary>> GetAdminSummariesAsync(SurveyViewer viewer, CancellationToken ct = default);
+    Task<IReadOnlyList<SurveyAdminSummary>> GetAdminSummariesAsync(CancellationToken ct = default);
 
     /// <summary>Surveys awaiting Surveys Admin approval, as author id and submission time; the caller sorts and resolves names.</summary>
     Task<IReadOnlyList<SurveyPendingApprovalItem>> GetPendingApprovalQueueAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// The work groups <paramref name="userId"/> may make surveys for, by name, plus <paramref name="current"/> when
+    /// The work groups the caller may make surveys for, by name, plus <paramref name="current"/> when
     /// the survey already belongs to a group outside that list.
     /// </summary>
-    Task<IReadOnlyList<SurveyMadeForChoice>> GetMadeForChoicesAsync(
-        Guid userId, Guid? current, CancellationToken ct = default);
+    Task<IReadOnlyList<SurveyMadeForChoice>> GetMadeForChoicesAsync(Guid? current, CancellationToken ct = default);
 
     /// <summary>
     /// Transitions Draft → PendingApproval. Only the people running the survey may: its group's members, or its maker when it
     /// was made for no group. Enforced here as the state machine's source of truth.
     /// </summary>
-    Task<SurveySubmitResult> SubmitForApprovalAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default);
+    Task<SurveySubmitResult> SubmitForApprovalAsync(Guid surveyId, CancellationToken ct = default);
 
     /// <summary>Transitions PendingApproval → Open and sends the invitation wave in the same step. Surveys Admin/Admin only, enforced here.</summary>
-    Task<SurveyReviewResult> ApproveAsync(Guid surveyId, SurveyViewer viewer, CancellationToken ct = default);
+    Task<SurveyReviewResult> ApproveAsync(Guid surveyId, CancellationToken ct = default);
 
     /// <summary>Transitions PendingApproval → Draft, recording the reviewer's note. Surveys Admin/Admin only, enforced here.</summary>
-    Task<SurveyReviewResult> RejectAsync(Guid surveyId, SurveyViewer viewer, string note, CancellationToken ct = default);
+    Task<SurveyReviewResult> RejectAsync(Guid surveyId, string note, CancellationToken ct = default);
 
     /// <summary>The current Human's official entry link for an Open survey: their unspent invitation, or the public slug fallback.</summary>
     Task<SurveyOfficialLink?> GetOfficialLinkAsync(
@@ -102,7 +101,6 @@ internal interface ISurveyService : IApplicationService
         Guid surveyId,
         Guid questionId,
         IReadOnlyList<string> unavailableValues,
-        SurveyViewer viewer,
         CancellationToken ct = default);
 }
 
@@ -126,7 +124,7 @@ internal interface ISurveyInvitations : IApplicationService
     /// (idempotent — already-invited users are skipped, sends never revoke), and queues each email.
     /// Returns a refusal before writes unless the survey is Open with a valid audience.
     /// </summary>
-    Task<SendResult> SendInvitesAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default);
+    Task<SendResult> SendInvitesAsync(Guid surveyId, CancellationToken ct = default);
 
     /// <summary>Per-invite delivery/participation status for the admin Send page, with display names stitched in. Unsorted — caller sorts.</summary>
     Task<IReadOnlyList<SurveyInviteStatus>> GetInviteStatusesAsync(Guid surveyId, CancellationToken ct = default);
@@ -278,12 +276,6 @@ internal sealed record SurveyDetail(
     SurveyEditInput Editable,
     Guid CreatedByUserId,
     string? RejectionNote = null);
-
-/// <summary>
-/// The current viewer for author-scoped survey visibility: Surveys Admin, Board and Admin see every survey; only
-/// Surveys Admin and Admin change surveys they did not author.
-/// </summary>
-internal readonly record struct SurveyViewer(Guid UserId, bool SeesEverySurvey, bool ManagesEverySurvey);
 
 /// <summary>
 /// One row of the survey list. <see cref="Status"/> is the effective status (a passed end date reads Closed).

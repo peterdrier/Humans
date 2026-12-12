@@ -5,6 +5,7 @@ using Humans.Base.Constants;
 using Humans.Base.Interfaces;
 using Humans.Permissions.Contracts;
 using Humans.Permissions.Services;
+using Humans.Users.Contracts;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
 using Xunit;
@@ -57,6 +58,35 @@ public sealed class PermissionServiceTests
     };
 
     private readonly Guid _userId = Guid.NewGuid();
+    private readonly IUserService _users = Substitute.For<IUserService>();
+
+    public PermissionServiceTests()
+    {
+        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
+    }
+
+    [HumansFact]
+    public async Task HasAsync_MergedAwayCookie_UsesSurvivor()
+    {
+        var cookieId = Guid.NewGuid();
+        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>())
+            .Returns(UserFixtures.MakeUserInfo(_userId));
+        var caller = Substitute.For<ICurrentUserContext>();
+        caller.UserId.Returns(cookieId);
+        var service = Build("coordinator:Production", caller);
+
+        (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task HasAsync_MissingAccount_HoldsNothing()
+    {
+        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
+        var service = Build("role:Admin");
+
+        (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeFalse();
+    }
 
     public static TheoryData<string, string, string, bool> Cases => new()
     {
@@ -90,7 +120,7 @@ public sealed class PermissionServiceTests
     {
         var service = Build(holding);
 
-        var result = await service.HasAsync(_userId, key, new Owner(Team, Id(target)));
+        var result = await service.HasAsync(key, new Owner(Team, Id(target)));
 
         result.Should().Be(expected);
     }
@@ -100,9 +130,50 @@ public sealed class PermissionServiceTests
     {
         var service = Build("coordinator:Production");
 
-        var owners = await service.GetOwnersAsync(_userId, "Shifts.Manage");
+        var owners = await service.GetOwnersAsync("Shifts.Manage");
 
         owners.Select(o => o.Id).Should().BeEquivalentTo([Production, Cantina, Power]);
+    }
+
+    [HumansFact]
+    public async Task HasAsync_Anonymous_ReturnsFalse()
+    {
+        var anonymous = Substitute.For<ICurrentUserContext>();
+        anonymous.SystemName.Returns((string?)null);
+        var service = Build("role:Admin", anonymous);
+
+        (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeFalse();
+        (await service.GetOwnersAsync("Shifts.Manage")).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task HasAsync_SystemCaller_HoldsEverything()
+    {
+        var service = Build("none", SystemCaller());
+
+        (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeTrue();
+        (await service.GetOwnersAsync("Shifts.Manage")).Select(o => o.Id)
+            .Should().BeEquivalentTo(Tree.Select(n => n.Id));
+    }
+
+    [HumansFact]
+    public async Task RequireAsync_NotHeld_ThrowsAccessDenied()
+    {
+        var service = Build("coordinator:Production");
+
+        await service.RequireAsync("Shifts.Manage", new Owner(Team, Cantina));
+        var act = () => service.RequireAsync("Shifts.Manage", new Owner(Team, Closed));
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+    }
+
+    [HumansFact]
+    public async Task HoldsAsync_AnotherPerson_IgnoresTheCaller()
+    {
+        var service = Build("coordinator:Production", SystemCaller());
+
+        (await service.HoldsAsync(_userId, "Shifts.Manage", new Owner(Team, Closed))).Should().BeFalse();
+        (await service.HoldsAsync(_userId, "Shifts.Manage", new Owner(Team, Cantina))).Should().BeTrue();
     }
 
     [HumansFact]
@@ -110,7 +181,7 @@ public sealed class PermissionServiceTests
     {
         var service = Build("none");
 
-        var act = () => service.HasAsync(_userId, "Nope.Manage", new Owner(Team, Cantina));
+        var act = () => service.HasAsync("Nope.Manage", new Owner(Team, Cantina));
 
         await act.Should().ThrowAsync<ArgumentException>().WithParameterName("key");
     }
@@ -120,18 +191,36 @@ public sealed class PermissionServiceTests
     {
         var service = Build("role:Admin");
 
-        var result = await service.HasAsync(_userId, "Shifts.Manage", new Owner("Workgroup", Cantina));
+        var result = await service.HasAsync("Shifts.Manage", new Owner("Workgroup", Cantina));
 
         result.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task HasAsync_SourceVersionMoves_Rebuilds()
+    {
+        var source = new ChangingSource();
+        var service = new PermissionService(
+            new PermissionHolders([new Declares(ShiftsManage)], [new Teams()], [source]),
+            Substitute.For<ISystemRoleService>(),
+            SignedIn(), _users);
+        (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeFalse();
+
+        source.Holdings = [new Holding(_userId, new Owner(Team, Production), IsCoordinator: true, [], "Role: Coordinator")];
+        source.Version++;
+
+        (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeTrue();
     }
 
     [HumansFact]
     public async Task HasAsync_KeyDeclaredTwice_Throws()
     {
         var service = new PermissionService(
-            [new Declares(ShiftsManage), new Declares(ShiftsManage)], [], [], Substitute.For<ISystemRoleService>());
+            new PermissionHolders([new Declares(ShiftsManage), new Declares(ShiftsManage)], [], []),
+            Substitute.For<ISystemRoleService>(),
+            SignedIn(), _users);
 
-        var act = () => service.HasAsync(_userId, "Shifts.Manage", new Owner(Team, Cantina));
+        var act = () => service.HasAsync("Shifts.Manage", new Owner(Team, Cantina));
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Shifts.Manage*declared by two sections*");
     }
@@ -205,7 +294,7 @@ public sealed class PermissionServiceTests
         overview.Owners.Select(o => o.Id).Should().BeEquivalentTo([Production, Cantina, Power, Art]);
     }
 
-    private PermissionService Build(string holding)
+    private PermissionService Build(string holding, ICurrentUserContext? caller = null)
     {
         var roles = Substitute.For<ISystemRoleService>();
         var holdings = new List<Holding>();
@@ -223,10 +312,25 @@ public sealed class PermissionServiceTests
             holdings.Add(new Holding(_userId, new Owner(Team, Id(parts[1])), IsCoordinator: false, [parts[0]], "Role: Custom"));
 
         return new PermissionService(
-            [new Declares(ShiftsManage, TeamsManage, BudgetEdit)],
-            [new Teams()],
-            [new Source(holdings)],
-            roles);
+            new PermissionHolders([new Declares(ShiftsManage, TeamsManage, BudgetEdit)], [new Teams()], [new Source(holdings)]),
+            roles,
+            caller ?? SignedIn(),
+            _users);
+    }
+
+    private ICurrentUserContext SignedIn()
+    {
+        var caller = Substitute.For<ICurrentUserContext>();
+        caller.UserId.Returns(_userId);
+        caller.SystemName.Returns((string?)null);
+        return caller;
+    }
+
+    private static ICurrentUserContext SystemCaller()
+    {
+        var caller = Substitute.For<ICurrentUserContext>();
+        caller.SystemName.Returns("TestJob");
+        return caller;
     }
 
     private static IStringLocalizerFactory PassThroughLocalizerFactory()
@@ -260,12 +364,25 @@ public sealed class PermissionServiceTests
     {
         public string Kind => Team;
 
+        public long Version => 0;
+
         public Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<OwnerNode>>(Tree);
     }
 
+    private sealed class ChangingSource : IPermissionSource
+    {
+        public long Version { get; set; }
+
+        public IReadOnlyList<Holding> Holdings { get; set; } = [];
+
+        public Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) => Task.FromResult(Holdings);
+    }
+
     private sealed class Source(IReadOnlyList<Holding> holdings) : IPermissionSource
     {
+        public long Version => 0;
+
         public Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
             Task.FromResult(holdings);
     }

@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Events.Services;
 using Humans.Events.Services.Dtos;
 using Humans.Integration.Tests.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Events.Domain;
@@ -131,6 +133,12 @@ public class CachingEventServiceTests(HumansTestDatabase database) : Integration
     {
         // An Approved event edited via AdminUpdateAsync stays approved, and the cached projection shows the new values.
         await Factory.OpenEventSubmissionWindowAsync();
+        // Events reads the caller itself; moderate and edit as the signed-in Admin, as the page would.
+        var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+        Factory.Services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, adminId.ToString())], "test")),
+        };
         var svc = Factory.Services.GetRequiredService<IEventManagement>();
         await ((CachingEventService)svc).WarmAllAsync();
 
@@ -170,7 +178,7 @@ public class CachingEventServiceTests(HumansTestDatabase database) : Integration
             LastUpdatedAt = Instant.FromUtc(2026, 7, 1, 0, 0),
         };
         await svc.SubmitEventAsync(ev, lifecycleActionUrl: null);
-        await svc.ApplyModerationAsync(ev.Id, Guid.NewGuid(), EventModerationActionType.Approved, null, submitterEditUrl: null);
+        await svc.ApplyModerationAsync(ev.Id, EventModerationActionType.Approved, null, submitterEditUrl: null);
 
         (await svc.GetApprovedEventByIdAsync(ev.Id))!.Title.Should().Be("Original title");
 
@@ -178,7 +186,7 @@ public class CachingEventServiceTests(HumansTestDatabase database) : Integration
         var edit = new EventEdit(
             ev.CategoryId, ev.GuideSharedVenueId, "Edited title", ev.Description, ev.StartAt, ev.DurationMinutes,
             ev.LocationNote, ev.Host, ev.IsRecurring, ev.RecurrenceDays, ev.PriorityRank);
-        await svc.AdminUpdateAsync(ev.Id, edit, Guid.NewGuid(), "fixed typo");
+        await svc.AdminUpdateAsync(ev.Id, edit, "fixed typo");
 
         var loaded = await svc.GetEventForModerationAsync(ev.Id);
         loaded!.Status.Should().Be(EventStatus.Approved);

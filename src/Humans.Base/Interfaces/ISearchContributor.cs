@@ -23,8 +23,8 @@ public sealed record SearchHit(Guid Key, string SortKey, int Score, string? Matc
 /// <param name="ResultComponent">The section's view component for one <see cref="SearchHit"/> row.</param>
 /// <param name="SearchAsync">
 /// Every match for an already-trimmed query of at least two characters, unsorted and uncapped. Text matches see
-/// only the section's public surface; a pasted entity id may resolve past it, and the destination page decides
-/// whether the viewer may open it.
+/// the section's public surface, or more where the section shows its own admins more; a pasted entity id may
+/// resolve past it, and the destination page decides whether the viewer may open it.
 /// </param>
 /// <param name="Weight">Chip and bucket order, ascending.</param>
 /// <param name="IsEnabled">Null means always on; false hides the category end to end and skips its search.</param>

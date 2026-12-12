@@ -1,0 +1,10 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "A long address that will not wrap: on a phone it is cut off or pushes the page sideways.";
+    }
+}
+<p class="mb-1 fw-semibold">Your ticket link</p>
+<p class="mb-0 @(Model.Do ? "text-break" : "text-nowrap")">https://tickets.example.org/orders/2027/collect/8f3c2a91d4b7e6f0</p>

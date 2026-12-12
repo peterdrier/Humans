@@ -1,3 +1,5 @@
+using Humans.Base.Attributes;
+
 namespace Humans.Permissions.Contracts;
 
 /// <summary>
@@ -5,9 +7,13 @@ namespace Humans.Permissions.Contracts;
 /// section's caching singleton, and never inject <see cref="IPermissionService"/> or <c>IAuthorizationService</c>
 /// into it or anything it builds: the permission service depends on this, so that would be a DI loop.
 /// </summary>
+[InternalContract]
 public interface IOwnerKind
 {
     string Kind { get; }
+
+    /// <summary>Moves whenever the owners served may have changed: the caching singleton's <c>Generation</c>.</summary>
+    long Version { get; }
 
     /// <summary>Every owner of this kind, served from the section's cache.</summary>
     Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default);

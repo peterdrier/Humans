@@ -249,7 +249,7 @@ Every table is owned by exactly one repository; there are no HUM0025
      snapshots.
    - `CachingConsentService` → `UserConsentInfo` per user.
    - `CachingLegalDocumentSyncService` → `LegalDocumentInfo` per document.
-   - `CachingSystemRoleService` → `SystemRoleRow` set.
+   - `CachingSystemRoleService` → `HeldRoles` per user id.
    - `CachingRoleService` → `RoleInfo` per role.
    - `CachingGovernanceService` / `CachingGovernanceManagement` → tier per member, unvoted count per Board member.
    - `CachingSettingsService` → one settings snapshot (events, timezone, key/value pairs).
@@ -401,7 +401,7 @@ separately below the key table.
 | `TrackedCache<Guid, ApprovedEventView>` + category/venue/settings snapshots | Events | `Event.ApprovedEventView` | Per-Entity / Static | CachingEventService warmup + lazy load | inline per write |
 | `TrackedCache<Guid, UserConsentInfo>` | Consent | `Consent.UserConsentInfo` | Per-User | CachingConsentService lazy load | synchronous per-user evict on submit; merge reloads via `UserInfo.AllUserIds` |
 | `TrackedCache<Guid, ActiveRequiredLegalDocumentSnapshot>` | Legal | `Legal.LegalDocumentInfo` | Per-Entity | CachingLegalDocumentSyncService warmup + lazy load | `CachingLegalDocumentSyncService.InvalidateAll` (called directly by `LegalDocumentSyncService` after each write) |
-| `TrackedCache<Guid, SystemRoleRow>` | Auth | `Auth.SystemRoleRow` | Per-Entity | CachingSystemRoleService warmup + lazy load | wholesale `Clear()` by the inner `SystemRoleService` after each repository write |
+| `TrackedCache<Guid, HeldRoles>` | Auth | `Auth.HeldRoles` | Per-Entity | CachingSystemRoleService warmup + lazy load | wholesale `Clear()` by the inner `SystemRoleService` after each repository write |
 | `TrackedCache<Guid, RideshareSnapshot>` | Rideshare | `Rideshare.Snapshot` | Per-Event | CachingRideshareService lazy load | full `Clear()` after every delegated write |
 | `TrackedCache<byte, IReadOnlyList<WorkgroupInfo>>` | Workgroups | `Workgroups.Register` | Single entry | CachingWorkgroupService lazy load | full `Clear()` after every delegated write |
 | `TrackedCache<string, CachedVendorEventSummary>` | Tickets | `Tickets.VendorEventSummary` | Per-Entity (15-min freshness in value) | CachingTicketVendorService lazy load | own `GetOrdersAsync` pass-through (per event, after a successful pull) |

@@ -1,24 +1,19 @@
-using Humans.Base.Extensions;
-using System.Security.Claims;
 using Humans.Base.Interfaces;
 using Humans.Notifications.Contracts;
 
 namespace Humans.Notifications.Services;
 
 /// <summary>
-/// Collects every section's meters for the viewer. Each count and its caching stay with the owning section.
+/// Collects every section's meters for the signed-in caller. Each count and its caching stay with the owning section.
 /// </summary>
 internal sealed class NotificationMeterProvider(
     IEnumerable<INotificationMeterContributor> contributors,
+    NotificationsCaller caller,
     ILogger<NotificationMeterProvider> logger) : IOrchestrator
 {
-    public async Task<IReadOnlyList<NotificationMeter>> GetMetersForUserAsync(
-        ClaimsPrincipal user, CancellationToken cancellationToken = default, Guid? resolvedUserId = null)
+    public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(CancellationToken cancellationToken = default)
     {
-        var viewerId = resolvedUserId;
-        if (viewerId is null && user.GetUserId() is { } claimedUserId)
-            viewerId = claimedUserId;
-        if (viewerId is not { } id)
+        if (await caller.GetUserIdAsync(cancellationToken) is not { } id)
             return [];
 
         var meters = new List<NotificationMeter>();
@@ -26,7 +21,7 @@ internal sealed class NotificationMeterProvider(
         {
             try
             {
-                var contributed = await contributor.GetMetersAsync(user, id, cancellationToken);
+                var contributed = await contributor.GetMetersAsync(id, cancellationToken);
                 meters.AddRange(contributed.ToList());
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)

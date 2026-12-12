@@ -116,7 +116,7 @@ public class UsersAdminControllerPurgeTests
     public async Task PurgeHuman_ServiceRefusesProduction_ReturnsNotFound()
     {
         var target = Guid.NewGuid();
-        _deletion.PurgeAsync(target, _adminUserId, Arg.Any<CancellationToken>())
+        _deletion.PurgeAsync(target, Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(false, AccountDeletionService.PurgeRefusedInProduction));
 
         var result = await BuildController().PurgeHuman(target);
@@ -127,7 +127,7 @@ public class UsersAdminControllerPurgeTests
     [HumansFact]
     public async Task PurgeHuman_ServiceRefusesSelf_RedirectsToDetail()
     {
-        _deletion.PurgeAsync(_adminUserId, _adminUserId, Arg.Any<CancellationToken>())
+        _deletion.PurgeAsync(_adminUserId, Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(false, AccountDeletionService.PurgeRefusedSelf));
 
         var result = await BuildController().PurgeHuman(_adminUserId);
@@ -137,52 +137,52 @@ public class UsersAdminControllerPurgeTests
     }
 
     [HumansFact]
-    public async Task SuspendHuman_Valid_ForwardsActorNotes()
+    public async Task SuspendHuman_Valid_ForwardsNotes()
     {
         var target = Guid.NewGuid();
-        _lifecycle.SuspendAsync(target, _adminUserId, "Repeatedly misses shifts", Arg.Any<CancellationToken>())
+        _lifecycle.SuspendAsync(target, "Repeatedly misses shifts", Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
 
         var result = await BuildController().SuspendHuman(target, "Repeatedly misses shifts");
 
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(UsersAdminController.AdminDetail));
-        await _lifecycle.Received(1).SuspendAsync(target, _adminUserId, "Repeatedly misses shifts", Arg.Any<CancellationToken>());
+        await _lifecycle.Received(1).SuspendAsync(target, "Repeatedly misses shifts", Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
-    public async Task UnsuspendHuman_ForwardsActorThenRedirectsToDetail()
+    public async Task UnsuspendHuman_Valid_RedirectsToDetail()
     {
         var target = Guid.NewGuid();
-        _lifecycle.UnsuspendAsync(target, _adminUserId, Arg.Any<CancellationToken>())
+        _lifecycle.UnsuspendAsync(target, Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
 
         var result = await BuildController().UnsuspendHuman(target);
 
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(UsersAdminController.AdminDetail));
-        await _lifecycle.Received(1).UnsuspendAsync(target, _adminUserId, Arg.Any<CancellationToken>());
+        await _lifecycle.Received(1).UnsuspendAsync(target, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
-    public async Task RejectSignup_Valid_ForwardsActorReason()
+    public async Task RejectSignup_Valid_ForwardsReason()
     {
         var target = Guid.NewGuid();
-        _onboarding.RejectSignupAsync(target, _adminUserId, "Duplicate signup", Arg.Any<CancellationToken>())
+        _onboarding.RejectSignupAsync(target, "Duplicate signup", Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
 
         var result = await BuildController().RejectSignup(target, "Duplicate signup");
 
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(UsersAdminController.AdminDetail));
-        await _onboarding.Received(1).RejectSignupAsync(target, _adminUserId, "Duplicate signup", Arg.Any<CancellationToken>());
+        await _onboarding.Received(1).RejectSignupAsync(target, "Duplicate signup", Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task RejectSignup_OversizedReasonReturnsToDetailWithFeedback()
     {
         var target = Guid.NewGuid();
-        _onboarding.RejectSignupAsync(target, _adminUserId, "text", Arg.Any<CancellationToken>())
+        _onboarding.RejectSignupAsync(target, "text", Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(false, "ReviewTextTooLong"));
         var controller = BuildController();
 
@@ -194,16 +194,16 @@ public class UsersAdminControllerPurgeTests
     }
 
     [HumansFact]
-    public async Task RequestDeletionOnBehalf_PassesAdminAsActor()
+    public async Task RequestDeletionOnBehalf_Valid_RedirectsToDetail()
     {
         var target = Guid.NewGuid();
-        _deletion.RequestDeletionAsync(target, _adminUserId, Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(target, Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(true, EffectiveDeletionDate: Instant.FromUtc(2026, 12, 25, 0, 0)));
 
         var result = await BuildController().RequestDeletionOnBehalf(target);
 
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(UsersAdminController.AdminDetail));
-        await _deletion.Received(1).RequestDeletionAsync(target, _adminUserId, Arg.Any<CancellationToken>());
+        await _deletion.Received(1).RequestDeletionAsync(target, Arg.Any<CancellationToken>());
     }
 }

@@ -8,14 +8,14 @@ public interface IContainerService : IApplicationService
     Task<IReadOnlyList<ContainerDto>> GetByCampAsync(Guid campId, CancellationToken ct = default);
     Task<IReadOnlyList<ContainerDto>> GetAllAsync(CancellationToken ct = default);
     Task<ContainerDto?> GetByIdAsync(Guid id, CancellationToken ct = default);
-    Task<ContainerMutationResult<ContainerDto>> CreateAsync(ContainerData data, Guid actorUserId, CancellationToken ct = default);
-    Task<ContainerMutationResult<ContainerDto>> UpdateAsync(Guid id, ContainerData data, Guid actorUserId, CancellationToken ct = default);
-    Task DeleteAsync(Guid id, Guid actorUserId, CancellationToken ct = default);
+    Task<ContainerMutationResult<ContainerDto>> CreateAsync(ContainerData data, CancellationToken ct = default);
+    Task<ContainerMutationResult<ContainerDto>> UpdateAsync(Guid id, ContainerData data, CancellationToken ct = default);
+    Task DeleteAsync(Guid id, CancellationToken ct = default);
 
     // The placement calls throw when the event does not exist: callers resolve it first.
     Task<IReadOnlyList<ContainerPlacementDto>> GetPlacementsForEventAsync(Guid eventSettingsId, CancellationToken ct = default);
-    Task<ContainerMutationResult<ContainerPlacementDto>> SavePlacementAsync(Guid containerId, Guid eventSettingsId, string geoJson, Guid actorUserId, CancellationToken ct = default);
-    Task ClearPlacementAsync(Guid containerId, Guid eventSettingsId, Guid actorUserId, CancellationToken ct = default);
+    Task<ContainerMutationResult<ContainerPlacementDto>> SavePlacementAsync(Guid containerId, Guid eventSettingsId, string geoJson, CancellationToken ct = default);
+    Task ClearPlacementAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>Returns a refusal key when the container has no placement row for the event.</summary>
     Task<ContainerMutationResult<ContainerPlacementDto>> UpdatePlacementNotesAsync(
@@ -24,8 +24,13 @@ public interface IContainerService : IApplicationService
         string? notes,
         ContainerImageUpload? image,
         bool removeImage,
-        Guid actorUserId,
         CancellationToken ct = default);
+
+    /// <summary>
+    /// The event's placed containers as a GeoJSON FeatureCollection: every camp's for Camps Admin, Admin and the
+    /// city-planning team, otherwise the camps the caller leads; null when they lead none. Never phase-gated.
+    /// </summary>
+    Task<string?> ExportPlacementsAsGeoJsonAsync(Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>Includes every camp with a season in the event, even one with no containers.</summary>
     Task<IReadOnlyList<ContainerCampGroup>> GetAdminOverviewAsync(Guid eventSettingsId, CancellationToken ct = default);

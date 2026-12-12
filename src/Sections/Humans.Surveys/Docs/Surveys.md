@@ -343,10 +343,14 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 
 ## Made for a work group
 
-- **The group owns the survey, not the maker.** `OwnerKind`/`OwnerId` name the work group; `SurveyAccess` asks
+- **The group owns the survey, not the maker.** `OwnerKind`/`OwnerId` name the work group; `SurveysCaller` asks
   `IPermissionService.HasAsync` for `Surveys.Run` (run: edit, preview, submit) or `Surveys.Results` (read and export
   results once closed) on `Owner("Workgroup", id)`. A survey made for no group belongs to its maker
-  (`CreatedByUserId`). The handler and `SurveyService` both use `SurveyAccess`, so the page and the service agree.
+  (`CreatedByUserId`). `SurveysCaller.CanAsync` is the one rule for every survey operation: the handler is an adapter over
+  it, and the services read the caller themselves (no actor parameter) and enforce it, so the page, the Backdoor API and
+  the service agree. Approve, reject, open, close, send invitations and ranked availability need Surveys Admin or Admin;
+  export needs Surveys Admin, Admin, or the right to read the closed survey's results (Board cannot export, through
+  the Backdoor API either). A refused caller gets `AccessDeniedException` (403).
 - Workgroups declares the owners and holdings (members hold `Surveys.Run`; coordinators hold every key). Only
   Board-registered groups (Active, Dormant) are owners. Admin and Surveys Admin hold both keys on every group.
 - Create refuses a group the maker can't run (`Surveys_Validation_MadeForNotMember`). Moving a survey to another group

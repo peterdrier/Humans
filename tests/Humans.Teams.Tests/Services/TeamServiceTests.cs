@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Microsoft.Extensions.Localization;
 using Humans.Roles.Contracts;
 using System.Globalization;
@@ -41,6 +42,7 @@ namespace Humans.Teams.Tests.Services;
 
 public sealed class TeamServiceTests : TeamsTestHarness
 {
+    private readonly FakeCurrentUserContext _caller = new();
     public enum CanonicalNotice { JoinRequest, MemberJoined, Approved, Rejected, Added, Removed }
 
     [HumansTheory]
@@ -69,7 +71,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
             .With(_emailService).With(TestTeamsEmails.Create()).Build();
         var notices = new TeamService(Substitute.For<ITeamRepository>(), Substitute.For<IAuditLogService>(), Notifier,
-            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), provider, Clock, NullLogger<TeamService>.Instance);
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, Clock, NullLogger<TeamService>.Instance);
         switch (notice)
         {
             case CanonicalNotice.JoinRequest: await notices.SendTeamJoinRequestSubmittedNotificationAsync(team, source, CancellationToken.None); break;
@@ -97,7 +99,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
             .With(_emailService).With(TestTeamsEmails.Create()).Build();
         var service = new TeamService(Substitute.For<ITeamRepository>(), AuditLog, Notifier,
-            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), provider, Clock, NullLogger<TeamService>.Instance);
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, Clock, NullLogger<TeamService>.Instance);
         var team = new Team { Id = Guid.NewGuid(), Name = "Team", Slug = "team" };
 
         await service.SendAddedToTeamEmailAsync(id, team, CancellationToken.None);
@@ -117,6 +119,13 @@ public sealed class TeamServiceTests : TeamsTestHarness
     private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
     private readonly IRoleWrite _roleWrite = Substitute.For<IRoleWrite>();
     private readonly IRoleService _roles = TestRoles.With();
+
+    private Guid SeedAdminId()
+    {
+        var id = Guid.NewGuid();
+        SeedSystemRole(id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
+        return id;
+    }
 
     public TeamServiceTests()
     {
@@ -146,7 +155,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var userService = _userService = NewDbBackedUserService();
         var googleOutboxService = new GoogleSyncOutboxService(
             new GoogleSyncOutboxRepository(GoogleDbFactory));
-        var permissions = TestTeamPermissions.Create(systemRoleService, () => _service!);
+        var permissions = TestTeamPermissions.Create(systemRoleService, () => _service!, _caller);
         var serviceProvider = new ServiceLocatorBuilder()
             .With<ITeamManagement>()
             .With(_teamCache)
@@ -167,13 +176,14 @@ public sealed class TeamServiceTests : TeamsTestHarness
             new TeamRepository(TeamsDbFactory),
             AuditLog,
             Notifier,
-            AdminAuthorization,
             permissions,
+            systemRoleService,
+            _caller,
             serviceProvider,
             Clock,
             NullLogger<TeamService>.Instance);
         _pages = new TeamPageService(
-            _service, _teamResourceService, systemRoleService, permissions, _roles);
+            _service, _teamResourceService, systemRoleService, permissions, TestViewers.WithProfiles(), _caller, _roles);
     }
 
     [HumansTheory]
@@ -620,15 +630,14 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
 
-        var result = await _service.UpdateTeamPageContentAsync(
+        var result = await _service.As(_caller, SeedAdminId()).UpdateTeamPageContentAsync(
             team.Id,
             "Welcome", [
                 new TeamPageCallToActionInput(" Join ", " /join ", CallToActionStyle.Primary),
                 new TeamPageCallToActionInput("", "/ignored", CallToActionStyle.Secondary)
             ],
             isPublicPage: true,
-            showCoordinatorsOnPublicPage: true,
-            user.Id);
+            showCoordinatorsOnPublicPage: true);
 
         result.Succeeded.Should().BeTrue();
 
@@ -661,9 +670,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         team.CallsToAction = [new CallToAction { Text = "Original", Url = "/original" }];
         await SaveAllAsync();
 
-        var result = await _service.UpdateTeamPageContentAsync(team.Id, "Changed",
-            [new TeamPageCallToActionInput("Join", url, CallToActionStyle.Primary)], true, false,
-            Guid.NewGuid());
+        var result = await _service.As(_caller, SeedAdminId()).UpdateTeamPageContentAsync(team.Id, "Changed",
+            [new TeamPageCallToActionInput("Join", url, CallToActionStyle.Primary)], true, false);
 
         result.Succeeded.Should().Be(safe);
         var stored = await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id);
@@ -698,11 +706,11 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         var service = new TeamService(
             repo, Substitute.For<IAuditLogService>(), Notifier,
-            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(),
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller,
             new ServiceLocatorBuilder().Build(), Clock, NullLogger<TeamService>.Instance);
 
-        var result = await service.UpdateTeamPageContentAsync(
-            team.Id, "Welcome", [], true, false, Guid.NewGuid());
+        var result = await service.As(_caller, Guid.NewGuid()).UpdateTeamPageContentAsync(
+            team.Id, "Welcome", [], true, false);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().BeNull();
@@ -726,9 +734,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
             _ => new List<TeamPageCallToActionInput>()
         };
 
-        var result = await _service.UpdateTeamPageContentAsync(
+        var result = await _service.As(_caller, SeedAdminId()).UpdateTeamPageContentAsync(
             string.Equals(refusal, "missing", StringComparison.Ordinal) ? Guid.NewGuid() : team.Id,
-            "Welcome", actions, true, false, Guid.NewGuid());
+            "Welcome", actions, true, false);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain(message);
@@ -974,7 +982,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         team.IsPublicPage = false;
         await SaveAllAsync();
 
-        await _service.UpdateTeamAsync(
+        await _service.As(_caller, SeedAdminId()).UpdateTeamAsync(
             team.Id,
             "Alpha Renamed",
             "new description",
@@ -1085,14 +1093,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
     {
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
-        AdminAuthorization.RequireCurrentUserIsAdminAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new UnauthorizedAccessException("A full Admin role is required.")));
 
-        var act = () => _service.UpdateTeamAsync(
+        var act = () => _service.As(_caller, Guid.NewGuid()).UpdateTeamAsync(
             team.Id, "Alpha", null, requiresApproval: false, isActive: true,
             isSensitive: true);
 
-        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        await act.Should().ThrowAsync<AccessDeniedException>();
         ClearAllTrackers();
         var stored = await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id);
         stored.IsSensitive.Should().BeFalse();
@@ -1104,7 +1110,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
 
-        await _service.UpdateTeamAsync(
+        await _service.As(_caller, SeedAdminId()).UpdateTeamAsync(
             team.Id, "Alpha", null, requiresApproval: false, isActive: true,
             isSensitive: true);
 
@@ -1119,14 +1125,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
         // The dev fixture seeders on ITeamSeeding pass the flag's current value; a no-op is not a write.
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
-        AdminAuthorization.RequireCurrentUserIsAdminAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new UnauthorizedAccessException("A full Admin role is required.")));
 
-        await _service.UpdateTeamAsync(
+        var act = () => _service.As(_caller, Guid.NewGuid()).UpdateTeamAsync(
             team.Id, "Alpha", null, requiresApproval: false, isActive: true,
             isSensitive: false);
 
-        await AdminAuthorization.DidNotReceive().RequireCurrentUserIsAdminAsync(Arg.Any<CancellationToken>());
+        await act.Should().NotThrowAsync();
     }
 
     [HumansTheory]
@@ -1314,7 +1318,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Gate", requiresApproval: true);
         await SaveAllAsync();
 
-        var outcome = await _service.JoinTeamAsync(team.Id, user.Id, "Pick me");
+        var outcome = await _service.As(_caller, user.Id).JoinTeamAsync(team.Id, "Pick me");
 
         outcome.ErrorKey.Should().BeNull();
         outcome.Outcome.Should().Be(TeamJoinOutcome.RequestSubmitted);
@@ -1348,10 +1352,10 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         var provider = new ServiceLocatorBuilder().Build();
         TeamService NewService() => new(repository, AuditLog, Notifier,
-            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), provider, Clock,
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller, provider, Clock,
             NullLogger<TeamService>.Instance);
         var userId = Guid.NewGuid();
-        var first = NewService().JoinTeamAsync(team.Id, userId, "Pick me", CancellationToken.None);
+        var first = NewService().As(_caller, userId).JoinTeamAsync(team.Id, "Pick me", CancellationToken.None);
         Task<TeamMembershipMutationResult> second;
         try
         {
@@ -1403,7 +1407,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Open Crew", requiresApproval: false);
         await SaveAllAsync();
 
-        var outcome = await _service.JoinTeamAsync(team.Id, user.Id, message: null);
+        var outcome = await _service.As(_caller, user.Id).JoinTeamAsync(team.Id, message: null);
 
         outcome.ErrorKey.Should().BeNull();
         outcome.Outcome.Should().Be(TeamJoinOutcome.Joined);
@@ -1421,13 +1425,13 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Closed Team", requiresApproval: requiresApproval);
         SeedTeamMember(team.Id, user.Id);
         await SaveAllAsync();
-        await _service.DeleteTeamAsync(team.Id, Guid.NewGuid());
+        await _service.As(_caller, SeedAdminId()).DeleteTeamAsync(team.Id);
 
-        var result = await _service.JoinTeamAsync(team.Id, user.Id, "Returning");
+        var result = await _service.As(_caller, user.Id).JoinTeamAsync(team.Id, "Returning");
         result.ErrorKey.Should().Be("Teams_NotFound");
         result.Outcome.Should().BeNull();
 
-        var detail = await _pages.GetTeamDetailAsync(team.Slug, user.Id);
+        var detail = await _pages.As(_caller, user.Id).GetTeamDetailAsync(team.Slug);
         detail.Should().NotBeNull();
         detail.CanCurrentUserJoin.Should().BeFalse();
         (await TeamsDb.TeamMembers.AsNoTracking().CountAsync(m => m.TeamId == team.Id && m.LeftAt == null)).Should().Be(0);
@@ -1635,13 +1639,13 @@ public sealed class TeamServiceTests : TeamsTestHarness
                 (await _service.JoinTeamDirectlyAsync(team.Id, user.Id, aborted.Token)).ErrorKey.Should().BeNull();
                 break;
             case "approve":
-                await _service.ApproveJoinRequestAsync(request!.Id, coordinator.Id, null, aborted.Token);
+                await _service.As(_caller, coordinator.Id).ApproveJoinRequestAsync(request!.Id, null, aborted.Token);
                 break;
             case "reject":
-                await _service.RejectJoinRequestAsync(request!.Id, coordinator.Id, "No space", aborted.Token);
+                await _service.As(_caller, coordinator.Id).RejectJoinRequestAsync(request!.Id, "No space", aborted.Token);
                 break;
             case "add":
-                await _service.AddMemberToTeamAsync(team.Id, user.Id, coordinator.Id, aborted.Token);
+                await _service.As(_caller, coordinator.Id).AddMemberToTeamAsync(team.Id, user.Id, aborted.Token);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(action));
@@ -1671,7 +1675,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var actor = SeedUser(displayName: "Actor");
         await SaveAllAsync();
 
-        var result = await _service.RemoveMemberAsync(Guid.NewGuid(), Guid.NewGuid(), actor.Id);
+        var result = await _service.As(_caller, SeedAdminId()).RemoveMemberAsync(Guid.NewGuid(), Guid.NewGuid());
 
         result.ErrorKey.Should().Be("Teams_RemoveMember_TeamMissing");
     }
@@ -1685,7 +1689,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var member = SeedTeamMember(team.Id, target.Id);
         await SaveAllAsync();
 
-        var result = await _service.RemoveMemberAsync(team.Id, target.Id, actor.Id);
+        var result = await _service.As(_caller, SeedAdminId()).RemoveMemberAsync(team.Id, target.Id);
 
         result.ErrorKey.Should().Be("Teams_RemoveMember_SystemTeam");
         member.LeftAt.Should().BeNull();
@@ -1700,7 +1704,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var member = SeedTeamMember(team.Id, target.Id);
         await SaveAllAsync();
 
-        var result = await _service.RemoveMemberAsync(team.Id, target.Id, actor.Id);
+        var result = await _service.As(_caller, actor.Id).RemoveMemberAsync(team.Id, target.Id);
 
         result.ErrorKey.Should().Be("Teams_RemoveMember_Permission");
         member.LeftAt.Should().BeNull();
@@ -1715,30 +1719,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedTeamMember(team.Id, actor.Id, TeamMemberRole.Coordinator);
         await SaveAllAsync();
 
-        var result = await _service.RemoveMemberAsync(team.Id, target.Id, actor.Id);
+        var result = await _service.As(_caller, actor.Id).RemoveMemberAsync(team.Id, target.Id);
 
         result.ErrorKey.Should().Be("Teams_RemoveMember_NotMember");
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ReassignAsync_RefusedRemovalStillAbortsMerge(bool targetAlreadyMember)
-    {
-        var actor = SeedUser(displayName: "Actor");
-        var source = SeedUser(displayName: "Source");
-        var target = SeedUser(displayName: "Target");
-        var team = SeedTeam("Alpha");
-        var member = SeedTeamMember(team.Id, source.Id);
-        if (targetAlreadyMember) SeedTeamMember(team.Id, target.Id);
-        await SaveAllAsync();
-
-        Func<Task> act = () => _service.ReassignAsync(source.Id, target.Id, actor.Id,
-            Clock.GetCurrentInstant(), CancellationToken.None);
-
-        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*permission*");
-        member.LeftAt.Should().BeNull();
-        (await TeamsDb.TeamMembers.CountAsync(m => m.TeamId == team.Id && m.UserId == target.Id)).Should().Be(targetAlreadyMember ? 1 : 0);
     }
 
     [HumansFact]
@@ -1751,7 +1734,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var member = SeedTeamMember(team.Id, target.Id);
         await SaveAllAsync();
 
-        await _service.RemoveMemberAsync(team.Id, target.Id, actor.Id);
+        await _service.As(_caller, actor.Id).RemoveMemberAsync(team.Id, target.Id);
 
         ClearAllTrackers();
         var reloaded = await TeamsDb.TeamMembers.AsNoTracking().SingleAsync(tm => tm.Id == member.Id);
@@ -1771,7 +1754,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedTeamMember(team.Id, target.Id, TeamMemberRole.Coordinator);
         await SaveAllAsync();
 
-        await _service.RemoveMemberAsync(team.Id, target.Id, actor.Id);
+        await _service.As(_caller, actor.Id).RemoveMemberAsync(team.Id, target.Id);
 
         // The coordinator-eligibility reconcile is part of the mutation.
         await _systemTeamSync.Received(1).SyncMembershipForUserAsync(
@@ -1791,7 +1774,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var request = SeedJoinRequest(team.Id, requester.Id);
         await SaveAllAsync();
 
-        var result = await _service.RejectJoinRequestAsync(request.Id, coordinator.Id, reason);
+        var result = await _service.As(_caller, coordinator.Id).RejectJoinRequestAsync(request.Id, reason);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Teams_TeamAdmin_ProvideRejectionReason");
@@ -1810,7 +1793,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var approver = SeedUser(displayName: "Approver");
         await SaveAllAsync();
 
-        var result = await _service.RejectJoinRequestAsync(Guid.NewGuid(), approver.Id, "reason");
+        var result = await _service.As(_caller, approver.Id).RejectJoinRequestAsync(Guid.NewGuid(), "reason");
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*not found*");
@@ -1826,7 +1809,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var request = SeedJoinRequest(team.Id, requester.Id);
         await SaveAllAsync();
 
-        var result = await _service.RejectJoinRequestAsync(request.Id, stranger.Id, "no thanks");
+        var result = await _service.As(_caller, stranger.Id).RejectJoinRequestAsync(request.Id, "no thanks");
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*permission*");
@@ -1843,7 +1826,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var request = SeedJoinRequest(team.Id, requester.Id, TeamJoinRequestStatus.Approved);
         await SaveAllAsync();
 
-        var result = await _service.RejectJoinRequestAsync(request.Id, coordinator.Id, "late");
+        var result = await _service.As(_caller, coordinator.Id).RejectJoinRequestAsync(request.Id, "late");
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*pending*");
@@ -1860,7 +1843,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var request = SeedJoinRequest(team.Id, requester.Id, TeamJoinRequestStatus.Rejected);
         await SaveAllAsync();
 
-        var result = await _service.ApproveJoinRequestAsync(request.Id, coordinator.Id, "late");
+        var result = await _service.As(_caller, coordinator.Id).ApproveJoinRequestAsync(request.Id, "late");
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*pending*");
@@ -1879,7 +1862,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var request = SeedJoinRequest(team.Id, requester.Id);
         await SaveAllAsync();
 
-        var result = await _service.RejectJoinRequestAsync(request.Id, coordinator.Id, "out of capacity");
+        var result = await _service.As(_caller, coordinator.Id).RejectJoinRequestAsync(request.Id, "out of capacity");
 
         result.Succeeded.Should().BeTrue();
         ClearAllTrackers();
@@ -1904,7 +1887,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var request = SeedJoinRequest(team.Id, requester.Id);
         await SaveAllAsync();
 
-        (await _service.ApproveJoinRequestAsync(request.Id, coordinator.Id, null)).Succeeded.Should().BeTrue();
+        (await _service.As(_caller, coordinator.Id).ApproveJoinRequestAsync(request.Id, null)).Succeeded.Should().BeTrue();
 
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
         await _teamResourceService.DidNotReceiveWithAnyArgs().GetTeamResourcesAsync(default);
@@ -1940,7 +1923,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.ToHashSet().SetEquals(new[] { requester.Id })), Arg.Any<CancellationToken>())
                 .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(new IOException("Profile lookup unavailable")));
 
-        await _service.ApproveJoinRequestAsync(request.Id, coordinator.Id, null);
+        await _service.As(_caller, coordinator.Id).ApproveJoinRequestAsync(request.Id, null);
 
         var args = Notifier.ReceivedCalls().Where(call => call.GetArguments()[0] is NotificationSourceDefinition source
                 && source == TeamsNotificationSources.TeamMemberAdded
@@ -1975,7 +1958,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             await SaveAllAsync();
             Notifier.ClearReceivedCalls();
 
-            await _service.JoinTeamAsync(team.Id, requester.Id, null);
+            await _service.As(_caller, requester.Id).JoinTeamAsync(team.Id, null);
 
             var args = Notifier.ReceivedCalls().Where(call => call.GetArguments()[0] is NotificationSourceDefinition
                 && ((IReadOnlyList<Guid>)call.GetArguments()[4]!).Contains(coordinator.Id)).Single().GetArguments();
@@ -2015,7 +1998,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
                 Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new IOException("One language dispatch failed")));
 
-        await _service.JoinTeamAsync(team.Id, requester.Id, null);
+        await _service.As(_caller, requester.Id).JoinTeamAsync(team.Id, null);
 
         var calls = Notifier.ReceivedCalls().Where(call => call.GetArguments()[0] is NotificationSourceDefinition
             && ((IReadOnlyList<Guid>)call.GetArguments()[4]!).Any(id => id != requester.Id))
@@ -2053,10 +2036,10 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await SaveAllAsync();
         switch (action)
         {
-            case "approve": await _service.ApproveJoinRequestAsync(request.Id, coordinator.Id, null); break;
-            case "reject": await _service.RejectJoinRequestAsync(request.Id, coordinator.Id, "Reason"); break;
-            case "remove": await _service.RemoveMemberAsync(team.Id, requester.Id, coordinator.Id); break;
-            default: await _service.JoinTeamAsync(team.Id, requester.Id, null); break;
+            case "approve": await _service.As(_caller, coordinator.Id).ApproveJoinRequestAsync(request.Id, null); break;
+            case "reject": await _service.As(_caller, coordinator.Id).RejectJoinRequestAsync(request.Id, "Reason"); break;
+            case "remove": await _service.As(_caller, coordinator.Id).RemoveMemberAsync(team.Id, requester.Id); break;
+            default: await _service.As(_caller, requester.Id).JoinTeamAsync(team.Id, null); break;
         }
         var notices = Notifier.ReceivedCalls().Where(call => call.GetArguments()[0] is NotificationSourceDefinition)
             .Select(call => call.GetArguments()).ToList();
@@ -2095,13 +2078,13 @@ public sealed class TeamServiceTests : TeamsTestHarness
         switch (action)
         {
             case "approve":
-                await _service.ApproveJoinRequestAsync(request.Id, coordinator.Id, null);
+                await _service.As(_caller, coordinator.Id).ApproveJoinRequestAsync(request.Id, null);
                 break;
             case "remove":
-                await _service.RemoveMemberAsync(team.Id, requester.Id, coordinator.Id);
+                await _service.As(_caller, coordinator.Id).RemoveMemberAsync(team.Id, requester.Id);
                 break;
             default:
-                await _service.RejectJoinRequestAsync(request.Id, coordinator.Id, "Reason");
+                await _service.As(_caller, coordinator.Id).RejectJoinRequestAsync(request.Id, "Reason");
                 break;
         }
 
@@ -2141,7 +2124,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var request = SeedJoinRequest(team.Id, requester.Id);
         await SaveAllAsync();
 
-        var result = await _service.ApproveJoinRequestAsync(request.Id, stranger.Id, null);
+        var result = await _service.As(_caller, stranger.Id).ApproveJoinRequestAsync(request.Id, null);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*permission*");
@@ -2160,7 +2143,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var request = SeedJoinRequest(team.Id, requester.Id);
         await SaveAllAsync();
 
-        var result = await _service.ApproveJoinRequestAsync(request.Id, coordinator.Id, "welcome");
+        var result = await _service.As(_caller, coordinator.Id).ApproveJoinRequestAsync(request.Id, "welcome");
 
         result.Succeeded.Should().BeTrue();
         var member = result.Member!;
@@ -2185,8 +2168,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var actor = SeedUser(displayName: "Actor");
         await SaveAllAsync();
 
-        var act = () => _service.CreateRoleDefinitionAsync(
-            Guid.NewGuid(), "Lead", null, 1, [SlotPriority.None], 0, RolePeriod.YearRound, actor.Id);
+        var act = () => _service.As(_caller, actor.Id).CreateRoleDefinitionAsync(
+            Guid.NewGuid(), "Lead", null, 1, [SlotPriority.None], 0, RolePeriod.YearRound);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2204,8 +2187,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var existingName = "Member Role";
         await SaveAllAsync();
 
-        var act = () => _service.CreateRoleDefinitionAsync(
-            team.Id, existingName, null, 1, [SlotPriority.None], 0, RolePeriod.YearRound, actor.Id);
+        var act = () => _service.As(_caller, actor.Id).CreateRoleDefinitionAsync(
+            team.Id, existingName, null, 1, [SlotPriority.None], 0, RolePeriod.YearRound);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2219,8 +2202,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
 
-        var act = () => _service.CreateRoleDefinitionAsync(
-            team.Id, "Lead", null, 1, [SlotPriority.None], 0, RolePeriod.YearRound, actor.Id);
+        var act = () => _service.As(_caller, actor.Id).CreateRoleDefinitionAsync(
+            team.Id, "Lead", null, 1, [SlotPriority.None], 0, RolePeriod.YearRound);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2244,12 +2227,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await SaveAllAsync();
 
         Func<Task<TeamRoleDefinitionMutationResult>> act = update
-            ? () => _service.UpdateRoleDefinitionAsync(
+            ? () => _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
                 definition.Id, "Changed", null, 1, [(SlotPriority)priority], 0, false,
-                RolePeriod.Event, actor.Id)
-            : () => _service.CreateRoleDefinitionAsync(
+                RolePeriod.Event)
+            : () => _service.As(_caller, actor.Id).CreateRoleDefinitionAsync(
                 team.Id, "Changed", null, 1, [(SlotPriority)priority], 0,
-                RolePeriod.Event, actor.Id);
+                RolePeriod.Event);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2271,9 +2254,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
 
-        var result = await _service.CreateRoleDefinitionAsync(
+        var result = await _service.As(_caller, actor.Id).CreateRoleDefinitionAsync(
             team.Id, "Lead", "Lead description", 2,
-            [SlotPriority.Critical, SlotPriority.Important], 5, RolePeriod.Event, actor.Id,
+            [SlotPriority.Critical, SlotPriority.Important], 5, RolePeriod.Event,
             isPublic: false);
 
         result.Definition!.TeamId.Should().Be(team.Id);
@@ -2291,8 +2274,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var actor = SeedUser(displayName: "Actor");
         await SaveAllAsync();
 
-        var act = () => _service.UpdateRoleDefinitionAsync(
-            Guid.NewGuid(), "Lead", null, 1, [SlotPriority.None], 0, false, RolePeriod.YearRound, actor.Id);
+        var act = () => _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
+            Guid.NewGuid(), "Lead", null, 1, [SlotPriority.None], 0, false, RolePeriod.YearRound);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2307,8 +2290,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
         await SaveAllAsync();
 
-        var act = () => _service.UpdateRoleDefinitionAsync(
-            def.Id, "Lead", null, 1, [SlotPriority.None], 0, false, RolePeriod.YearRound, actor.Id);
+        var act = () => _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
+            def.Id, "Lead", null, 1, [SlotPriority.None], 0, false, RolePeriod.YearRound);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2328,8 +2311,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         second.Name = "Other";
         await SaveAllAsync();
 
-        var act = () => _service.UpdateRoleDefinitionAsync(
-            second.Id, "Original", null, 1, [SlotPriority.None], 0, false, RolePeriod.YearRound, actor.Id);
+        var act = () => _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
+            second.Id, "Original", null, 1, [SlotPriority.None], 0, false, RolePeriod.YearRound);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2346,9 +2329,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var def = SeedTeamRoleDefinition(team.Id, isManagement: true);
         await SaveAllAsync();
 
-        await _service.UpdateRoleDefinitionAsync(
+        await _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
             def.Id, def.Name, null, 1, [SlotPriority.None], 0,
-            isManagement: null, RolePeriod.YearRound, actor.Id);
+            isManagement: null, RolePeriod.YearRound);
 
         ClearAllTrackers();
         var stored = await TeamsDb.TeamRoleDefinitions.AsNoTracking().SingleAsync(d => d.Id == def.Id);
@@ -2367,10 +2350,10 @@ public sealed class TeamServiceTests : TeamsTestHarness
         def.SortOrder = 0;
         await SaveAllAsync();
 
-        await _service.UpdateRoleDefinitionAsync(
+        await _service.As(_caller, actor.Id).UpdateRoleDefinitionAsync(
             def.Id, "Renamed", "new desc", slotCount: 2,
             [SlotPriority.Critical, SlotPriority.None], sortOrder: 7,
-            isManagement: false, RolePeriod.Event, actor.Id, isPublic: false);
+            isManagement: false, RolePeriod.Event, isPublic: false);
 
         ClearAllTrackers();
         var stored = await TeamsDb.TeamRoleDefinitions.AsNoTracking().SingleAsync(d => d.Id == def.Id);
@@ -2389,7 +2372,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var actor = SeedUser();
         await SaveAllAsync();
 
-        var act = () => _service.DeleteRoleDefinitionAsync(Guid.NewGuid(), actor.Id);
+        var act = () => _service.As(_caller, actor.Id).DeleteRoleDefinitionAsync(Guid.NewGuid());
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2404,7 +2387,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
         await SaveAllAsync();
 
-        var act = () => _service.DeleteRoleDefinitionAsync(def.Id, actor.Id);
+        var act = () => _service.As(_caller, actor.Id).DeleteRoleDefinitionAsync(def.Id);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2421,7 +2404,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
         await SaveAllAsync();
 
-        await _service.DeleteRoleDefinitionAsync(def.Id, actor.Id);
+        await _service.As(_caller, actor.Id).DeleteRoleDefinitionAsync(def.Id);
 
         ClearAllTrackers();
         var stored = await TeamsDb.TeamRoleDefinitions.AsNoTracking().FirstOrDefaultAsync(d => d.Id == def.Id);
@@ -2434,7 +2417,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var actor = SeedUser();
         await SaveAllAsync();
 
-        var act = () => _service.ToggleRoleIsManagementAsync(Guid.NewGuid(), actor.Id);
+        var act = () => _service.As(_caller, SeedAdminId()).ToggleRoleIsManagementAsync(Guid.NewGuid());
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2442,18 +2425,16 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task ToggleRoleIsManagementAsync_ActorLacksPermission_ReturnsRefusal()
+    public async Task ToggleRoleIsManagementAsync_NotTeamsAdmin_Throws()
     {
         var actor = SeedUser(displayName: "Actor");
         var team = SeedTeam("Alpha");
         var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
         await SaveAllAsync();
 
-        var act = () => _service.ToggleRoleIsManagementAsync(def.Id, actor.Id);
+        var act = () => _service.As(_caller, actor.Id).ToggleRoleIsManagementAsync(def.Id);
 
-        var refused = await act();
-        refused.Succeeded.Should().BeFalse();
-        refused.Refusal.Should().Match("*permission*");
+        await act.Should().ThrowAsync<AccessDeniedException>();
     }
 
     [HumansFact]
@@ -2469,7 +2450,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedTeamRoleAssignment(def.Id, member.Id);
         await SaveAllAsync();
 
-        var act = () => _service.ToggleRoleIsManagementAsync(def.Id, actor.Id);
+        var act = () => _service.As(_caller, actor.Id).ToggleRoleIsManagementAsync(def.Id);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2487,7 +2468,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
         await SaveAllAsync();
 
-        var act = () => _service.ToggleRoleIsManagementAsync(def.Id, actor.Id);
+        var act = () => _service.As(_caller, actor.Id).ToggleRoleIsManagementAsync(def.Id);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -2504,7 +2485,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
         await SaveAllAsync();
 
-        var result = await _service.ToggleRoleIsManagementAsync(def.Id, actor.Id);
+        var result = await _service.As(_caller, actor.Id).ToggleRoleIsManagementAsync(def.Id);
 
         result.Definition!.IsManagement.Should().BeTrue();
         ClearAllTrackers();
@@ -2522,7 +2503,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var def = SeedTeamRoleDefinition(team.Id, isManagement: true);
         await SaveAllAsync();
 
-        var result = await _service.ToggleRoleIsManagementAsync(def.Id, actor.Id);
+        var result = await _service.As(_caller, actor.Id).ToggleRoleIsManagementAsync(def.Id);
 
         result.Definition!.IsManagement.Should().BeFalse();
     }
@@ -2641,7 +2622,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedJoinRequest(systemTeam.Id, SeedUser(displayName: "Requester B").Id);
         await SaveAllAsync();
 
-        var result = await _pages.GetMyTeamMembershipsAsync(user.Id);
+        var result = await _pages.As(_caller, user.Id).GetMyTeamMembershipsAsync();
 
         result.Should().HaveCount(2);
         result.Single(m => string.Equals(m.TeamSlug, managedTeam.Slug, StringComparison.Ordinal)).PendingRequestCount.Should().Be(1);
@@ -2663,7 +2644,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedJoinRequest(team.Id, SeedUser(displayName: "Requester").Id);
         await SaveAllAsync();
 
-        var result = await _pages.GetMyTeamMembershipsAsync(user.Id);
+        var result = await _pages.As(_caller, user.Id).GetMyTeamMembershipsAsync();
 
         result.Should().ContainSingle();
         result[0].Role.Should().Be(TeamMemberRole.Member);
@@ -2690,7 +2671,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
         await SaveAllAsync();
 
-        var result = await _pages.GetTeamDetailAsync(team.Slug, userId: null);
+        var result = await _pages.As(_caller, null).GetTeamDetailAsync(team.Slug);
 
         result.Should().NotBeNull();
         result.IsAuthenticated.Should().BeFalse();
@@ -2718,7 +2699,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
         await SaveAllAsync();
 
-        var result = await _pages.GetTeamDetailAsync(team.Slug, coordinator.Id);
+        var result = await _pages.As(_caller, coordinator.Id).GetTeamDetailAsync(team.Slug);
 
         result.Should().NotBeNull();
         result.IsAuthenticated.Should().BeTrue();
@@ -2806,9 +2787,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var member = SeedTeamMember(team.Id, user.Id);
         await SaveAllAsync();
 
-        var result = await _service.LeaveTeamAsync(
-            string.Equals(refusal, "missing", StringComparison.Ordinal) ? Guid.NewGuid() : team.Id,
-            string.Equals(refusal, "nonmember", StringComparison.Ordinal) ? Guid.NewGuid() : user.Id);
+        var result = await _service.As(_caller, string.Equals(refusal, "nonmember", StringComparison.Ordinal) ? Guid.NewGuid() : user.Id).LeaveTeamAsync(
+            string.Equals(refusal, "missing", StringComparison.Ordinal) ? Guid.NewGuid() : team.Id);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be(refusal switch
@@ -2831,7 +2811,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var request = SeedJoinRequest(team.Id, owner.Id);
         await SaveAllAsync();
 
-        var result = await _service.WithdrawJoinRequestAsync(request.Id, other.Id);
+        var result = await _service.As(_caller, other.Id).WithdrawJoinRequestAsync(request.Id);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Teams_RequestNotFound");
@@ -2860,7 +2840,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         request.UserId.Should().Be(user.Id);
         request.TeamName.Should().Be(team.Name);
         request.TeamSlug.Should().Be(team.Slug);
-        await _service.WithdrawJoinRequestAsync(pending.Id, user.Id);
+        await _service.As(_caller, user.Id).WithdrawJoinRequestAsync(pending.Id);
         (await _service.GetPendingRequestsForUserAsync(user.Id))
             .Should().BeEmpty();
     }
@@ -3141,10 +3121,10 @@ public sealed class TeamServiceTests : TeamsTestHarness
         };
 
         if (assignRole)
-            (await _service.AssignToRoleAsync(definition.Id, targetId, actor.Id))
+            (await _service.As(_caller, actor.Id).AssignToRoleAsync(definition.Id, targetId))
                 .Refusal.Should().Contain(expected);
         else
-            (await _service.AddMemberToTeamAsync(team.Id, targetId, actor.Id))
+            (await _service.As(_caller, actor.Id).AddMemberToTeamAsync(team.Id, targetId))
                 .Refusal.Should().Contain(expected);
         (await TeamsDb.TeamMembers.CountAsync()).Should().Be(0);
         (await GoogleDb.GoogleSyncOutboxEvents.CountAsync()).Should().Be(0);
@@ -3158,6 +3138,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task AddMemberToTeamAsync_MergeAlias_UsesSurvivorForMembershipAndPendingRequest(bool alreadyMember)
     {
         var actor = SeedUser(displayName: "Actor");
+        SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
         var target = SeedUser(displayName: "Survivor");
         var team = SeedTeam("Alpha");
         var sourceId = Guid.NewGuid();
@@ -3169,12 +3150,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
         if (alreadyMember)
         {
-            var result = await _service.AddMemberToTeamAsync(team.Id, sourceId, actor.Id);
+            var result = await _service.As(_caller, actor.Id).AddMemberToTeamAsync(team.Id, sourceId);
             result.Refusal.Should().Contain("already a member");
             AuditLog.ReceivedCalls().Should().BeEmpty();
         }
         else
-            (await _service.AddMemberToTeamAsync(team.Id, sourceId, actor.Id))
+            (await _service.As(_caller, actor.Id).AddMemberToTeamAsync(team.Id, sourceId))
                 .Member!.UserId.Should().Be(target.Id);
 
         TeamsDb.ChangeTracker.Clear();
@@ -3201,7 +3182,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         _userService.GetUserInfoAsync(sourceId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
             UserInfo.Create(target, [], [], null)));
 
-        var result = await _service.AssignToRoleAsync(definition.Id, sourceId, actor.Id);
+        var result = await _service.As(_caller, actor.Id).AssignToRoleAsync(definition.Id, sourceId);
 
         result.Succeeded.Should().BeTrue();
         result.Assignment!.TeamMemberId.Should().Be(member.Id);
@@ -3209,15 +3190,65 @@ public sealed class TeamServiceTests : TeamsTestHarness
         (await GoogleDb.GoogleSyncOutboxEvents.CountAsync()).Should().Be(0);
     }
 
+    [HumansTheory]
+    [InlineData("nobody", false)]
+    [InlineData("system", false)]
+    [InlineData("member", false)]
+    [InlineData("other-coordinator", false)]
+    [InlineData("coordinator", true)]
+    [InlineData("admin", true)]
+    public async Task AddMemberToTeamAsync_Caller_OnlyManagersMayAdd(string callerKind, bool allowed)
+    {
+        var team = SeedTeam("Alpha");
+        var other = SeedTeam("Beta");
+        var target = SeedUser(displayName: "Target");
+        var callerUser = SeedUser(displayName: "Caller");
+        if (string.Equals(callerKind, "member", StringComparison.Ordinal)) SeedTeamMember(team.Id, callerUser.Id);
+        if (string.Equals(callerKind, "coordinator", StringComparison.Ordinal)) SeedTeamMember(team.Id, callerUser.Id, TeamMemberRole.Coordinator);
+        if (string.Equals(callerKind, "other-coordinator", StringComparison.Ordinal)) SeedTeamMember(other.Id, callerUser.Id, TeamMemberRole.Coordinator);
+        if (string.Equals(callerKind, "admin", StringComparison.Ordinal)) SeedSystemRole(callerUser.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
+        await SaveAllAsync();
+        _ = callerKind switch
+        {
+            "nobody" => _caller.AsNobody(),
+            "system" => _caller.AsSystem("test-job"),
+            _ => _caller.AsUser(callerUser.Id),
+        };
+
+        var act = () => _service.AddMemberToTeamAsync(team.Id, target.Id);
+
+        if (allowed)
+            (await act()).Succeeded.Should().BeTrue();
+        else
+            await act.Should().ThrowAsync<AccessDeniedException>();
+        (await TeamsDb.TeamMembers.AnyAsync(m => m.TeamId == team.Id && m.UserId == target.Id)).Should().Be(allowed);
+    }
+
+    [HumansFact]
+    public async Task UpdateRoleDefinitionAsync_CoordinatorChangesManagement_Throws()
+    {
+        var coordinator = SeedUser(displayName: "Coordinator");
+        var team = SeedTeam("Alpha");
+        SeedTeamMember(team.Id, coordinator.Id, TeamMemberRole.Coordinator);
+        var def = SeedTeamRoleDefinition(team.Id, isManagement: false);
+        await SaveAllAsync();
+
+        var act = () => _service.As(_caller, coordinator.Id).UpdateRoleDefinitionAsync(
+            def.Id, def.Name, null, 1, [SlotPriority.None], 0, isManagement: true, RolePeriod.YearRound);
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+    }
+
     [HumansFact]
     public async Task AddMemberToTeamAsync_ValidUser_CreatesMembership()
     {
         var actor = SeedUser(displayName: "Actor");
+        SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
         var target = SeedUser(displayName: "Target");
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
 
-        var result = await _service.AddMemberToTeamAsync(team.Id, target.Id, actor.Id);
+        var result = await _service.As(_caller, actor.Id).AddMemberToTeamAsync(team.Id, target.Id);
 
         result.Succeeded.Should().BeTrue();
         result.Member!.TeamId.Should().Be(team.Id);
@@ -3234,12 +3265,13 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task AddMemberToTeamAsync_PendingRequest_ApprovesWithMembership()
     {
         var actor = SeedUser(displayName: "Actor");
+        SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
         var target = SeedUser(displayName: "Target");
         var team = SeedTeam("Alpha");
         var request = SeedJoinRequest(team.Id, target.Id);
         await SaveAllAsync();
 
-        await _service.AddMemberToTeamAsync(team.Id, target.Id, actor.Id);
+        await _service.As(_caller, actor.Id).AddMemberToTeamAsync(team.Id, target.Id);
 
         TeamsDb.ChangeTracker.Clear();
         var saved = await TeamsDb.TeamJoinRequests.SingleAsync(r => r.Id == request.Id);
@@ -3254,11 +3286,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task AddMemberToTeamAsync_AuditsTheAdd()
     {
         var actor = SeedUser(displayName: "Actor");
+        SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
         var target = SeedUser(displayName: "Target");
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
 
-        await _service.AddMemberToTeamAsync(team.Id, target.Id, actor.Id);
+        await _service.As(_caller, actor.Id).AddMemberToTeamAsync(team.Id, target.Id);
 
         await AuditLog.Received(1).LogAsync(
             TeamsAuditActions.TeamMemberAdded, nameof(Team), team.Id,
@@ -3276,7 +3309,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedTeamMember(team.Id, target.Id);
         await SaveAllAsync();
 
-        await _service.RemoveMemberAsync(team.Id, target.Id, actor.Id);
+        await _service.As(_caller, actor.Id).RemoveMemberAsync(team.Id, target.Id);
 
         await AuditLog.Received(1).LogAsync(
             TeamsAuditActions.TeamMemberRemoved, nameof(Team), team.Id,
@@ -3288,12 +3321,13 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task AddMemberToTeamAsync_AlreadyMember_ReturnsRefusal()
     {
         var actor = SeedUser(displayName: "Actor");
+        SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
         var target = SeedUser(displayName: "Target");
         var team = SeedTeam("Alpha");
         SeedTeamMember(team.Id, target.Id);
         await SaveAllAsync();
 
-        var result = await _service.AddMemberToTeamAsync(team.Id, target.Id, actor.Id);
+        var result = await _service.As(_caller, actor.Id).AddMemberToTeamAsync(team.Id, target.Id);
 
         result.Refusal.Should().Contain("already a member");
         AuditLog.ReceivedCalls().Should().BeEmpty();
@@ -3303,11 +3337,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task AddMemberToTeamAsync_SystemTeam_ReturnsRefusal()
     {
         var actor = SeedUser(displayName: "Actor");
+        SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
         var target = SeedUser(displayName: "Target");
         var team = SeedTeam("Volunteers", type: SystemTeamType.Volunteers);
         await SaveAllAsync();
 
-        var result = await _service.AddMemberToTeamAsync(team.Id, target.Id, actor.Id);
+        var result = await _service.As(_caller, actor.Id).AddMemberToTeamAsync(team.Id, target.Id);
 
         result.Refusal.Should().Contain("system team");
         (await TeamsDb.TeamMembers.CountAsync()).Should().Be(0);
@@ -3324,7 +3359,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedTeamRoleAssignment(roleDefinition.Id, member.Id);
         await SaveAllAsync();
 
-        var result = await _service.LeaveTeamAsync(team.Id, user.Id);
+        var result = await _service.As(_caller, user.Id).LeaveTeamAsync(team.Id);
 
         result.Succeeded.Should().BeTrue();
         (await _service.GetUserCoordinatedTeamIdsAsync(user.Id, TestContext.Current.CancellationToken))
@@ -3467,7 +3502,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await SaveAllAsync();
         var id = string.Equals(reason, "missing", StringComparison.Ordinal) ? Guid.NewGuid() : team.Id;
 
-        var result = await _service.DeleteTeamAsync(id, Guid.NewGuid());
+        var result = await _service.As(_caller, SeedAdminId()).DeleteTeamAsync(id);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain(reason switch
@@ -3496,8 +3531,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedTeamMember(team.Id, ghost.Id, leftAt: Clock.GetCurrentInstant() - Duration.FromDays(30));
         await SaveAllAsync();
 
-        var actor = Guid.NewGuid();
-        (await _service.DeleteTeamAsync(team.Id, actor)).Succeeded.Should().BeTrue();
+        var actor = SeedAdminId();
+        (await _service.As(_caller, actor).DeleteTeamAsync(team.Id)).Succeeded.Should().BeTrue();
 
         // Service uses its own DbContext; detach trackers so assertions re-read
         // from the store rather than returning stale tracked entities.
@@ -3528,7 +3563,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         AuditLog.ReceivedCalls().Count(c => string.Equals(c.GetMethodInfo().Name, nameof(IAuditLogService.LogAsync), StringComparison.Ordinal))
             .Should().Be(2, "already-left memberships must not receive another removal audit");
-        await _service.DeleteTeamAsync(team.Id, actor);
+        await _service.As(_caller, actor).DeleteTeamAsync(team.Id);
         AuditLog.ReceivedCalls().Count(c => string.Equals(c.GetMethodInfo().Name, nameof(IAuditLogService.LogAsync), StringComparison.Ordinal)).Should().Be(2);
 
         await _systemTeamSync.Received(1).SyncMembershipForUserAsync(
@@ -3552,7 +3587,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Empty Team");
         await SaveAllAsync();
 
-        await _service.DeleteTeamAsync(team.Id, Guid.NewGuid());
+        await _service.As(_caller, SeedAdminId()).DeleteTeamAsync(team.Id);
 
         ClearAllTrackers();
 
@@ -3653,10 +3688,10 @@ public sealed class TeamServiceTests : TeamsTestHarness
             RequestedAt = Clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
-        var actor = Guid.NewGuid();
-        await _service.DeleteTeamAsync(team.Id, actor);
+        var actor = SeedAdminId();
+        await _service.As(_caller, actor).DeleteTeamAsync(team.Id);
 
-        (await _service.EraseMembersAsync(team.Id, actor)).Succeeded.Should().BeTrue();
+        (await _service.As(_caller, actor).EraseMembersAsync(team.Id)).Succeeded.Should().BeTrue();
 
         await using var stored = await TeamsDbFactory.CreateDbContextAsync();
         (await stored.TeamMembers.Where(m => m.TeamId == team.Id).ToListAsync()).Should().BeEmpty();
@@ -3676,7 +3711,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedTeamMember(team.Id, SeedUser().Id);
         await SaveAllAsync();
 
-        (await _service.EraseMembersAsync(team.Id, Guid.NewGuid())).Succeeded.Should().BeFalse();
+        (await _service.As(_caller, SeedAdminId()).EraseMembersAsync(team.Id)).Succeeded.Should().BeFalse();
 
         await using var stored = await TeamsDbFactory.CreateDbContextAsync();
         (await stored.TeamMembers.CountAsync(m => m.TeamId == team.Id)).Should().Be(1);

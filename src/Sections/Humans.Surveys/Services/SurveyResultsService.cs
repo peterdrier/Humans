@@ -1,3 +1,5 @@
+using Humans.Surveys.Authorization;
+using Humans.Base.Authorization;
 using Humans.Audit.Contracts;
 using Humans.Users.Contracts;
 using Humans.Surveys.Data;
@@ -13,6 +15,7 @@ internal sealed class SurveyResultsService(
     ISurveyService authoring,
     IAuditLogService auditLog,
     IUserService userService,
+    SurveysCaller caller,
     IClock clock) : ISurveyResults
 {
     private SurveyStatus StatusOf(Survey survey)
@@ -202,10 +205,14 @@ internal sealed class SurveyResultsService(
         _ => true,
     };
 
-    public async Task<SurveyResponseExport?> GetResponseExportAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<SurveyResponseExport?> GetResponseExportAsync(Guid surveyId, CancellationToken ct = default)
     {
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null) return null;
+        if (!await caller.CanAsync(SurveyOperation.ExportResults, StatusOf(survey), survey.CreatedByUserId,
+                survey.OwnerId, survey.ShareResults == true, ct))
+            throw new AccessDeniedException("Only a Surveys Admin, an Admin, or who reads a closed survey's results exports it.");
+        var actorUserId = await caller.RequireUserIdAsync(ct);
         if (survey.IsAsociadoVote == true && StatusOf(survey) != SurveyStatus.Closed) return null;
 
         var culture = survey.DefaultCulture;

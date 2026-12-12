@@ -1,13 +1,11 @@
-using System.Security.Claims;
+using Humans.Auth.Contracts;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Backdoor.Data;
 using Humans.Backdoor.Domain;
 using Humans.Backdoor.Services;
-using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Notifications.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -20,19 +18,16 @@ public sealed class BackdoorConnectionServiceTests
     private readonly IBackdoorOAuthRepository _repository = Substitute.For<IBackdoorOAuthRepository>();
     private readonly IOpenIddictTokenManager _tokens = Substitute.For<IOpenIddictTokenManager>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
-    private readonly IAuthorizationService _authorization = Substitute.For<IAuthorizationService>();
+    private readonly ISystemRoleService _callerRoles = Substitute.For<ISystemRoleService>();
+    private FakeCurrentUserContext Caller { get; } = new();
     private readonly BackdoorConnectionService _sut;
 
     public BackdoorConnectionServiceTests()
     {
-        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
-            .Returns(call => call.Arg<ClaimsPrincipal>().IsInRole(RoleNames.Admin)
-                || (string.Equals(call.Arg<string>(), PolicyNames.BoardOrAdmin, StringComparison.Ordinal) && call.Arg<ClaimsPrincipal>().IsInRole(RoleNames.Board))
-                ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         _sut = new BackdoorConnectionService(
             _repository, Substitute.For<IOpenIddictAuthorizationManager>(), _tokens,
             Substitute.For<IBackdoorApiKeyService>(), Substitute.For<INotificationEmitter>(), _audit,
-            _authorization, Substitute.For<IStringLocalizer<BackdoorResource>>(),
+            TestBackdoorCaller.Create(Caller, _callerRoles), Substitute.For<IStringLocalizer<BackdoorResource>>(),
             NullLogger<BackdoorConnectionService>.Instance);
     }
 
@@ -50,7 +45,7 @@ public sealed class BackdoorConnectionServiceTests
         _repository.GetConnectionAsync(connection.Id, Arg.Any<CancellationToken>()).Returns(connection);
         var actorId = Guid.NewGuid();
 
-        var result = await _sut.RevokeAsync(connection.Id, Principal(actorId, role));
+        var result = await As(actorId, role).RevokeAsync(connection.Id);
 
         result.Should().Be(allowed);
         await _tokens.Received(allowed ? 1 : 0).RevokeByAuthorizationIdAsync(connection.Id.ToString(), Arg.Any<CancellationToken>());
@@ -83,7 +78,7 @@ public sealed class BackdoorConnectionServiceTests
         };
         _repository.GetConnectionsAsync(Arg.Any<CancellationToken>()).Returns([mine, theirs]);
 
-        var rows = await _sut.ListAsync(Principal(actorId, role));
+        var rows = await As(actorId, role).ListAsync();
 
         rows.Should().HaveCount(count);
         rows.Single(r => r.Id == mine.Id).ViewerMayManage.Should().BeTrue();
@@ -91,7 +86,9 @@ public sealed class BackdoorConnectionServiceTests
             rows.Single(r => r.Id == theirs.Id).ViewerMayManage.Should().Be(mayManageOther);
     }
 
-    private static ClaimsPrincipal Principal(Guid userId, string role) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-            new Claim(ClaimTypes.Role, role)], "test"));
+    private BackdoorConnectionService As(Guid userId, string role)
+    {
+        TestBackdoorCaller.SignIn(Caller, _callerRoles, userId, [role]);
+        return _sut;
+    }
 }

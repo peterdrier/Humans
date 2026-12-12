@@ -1,0 +1,28 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    Model.Framed = false;
+    if (!Model.Do)
+    {
+        Model.Why = "A card in a card: two borders say the same thing twice.";
+    }
+}
+<div class="card">
+    <div class="card-body">
+        <div class="h5 mb-3">Shift details</div>
+        <p class="mb-3">Kitchen, Friday, 10:00 to 14:00.</p>
+        @if (Model.Do)
+        {
+            <hr />
+            <p class="mb-0 text-muted">Bring closed shoes and a hat.</p>
+        }
+        else
+        {
+            <div class="card">
+                <div class="card-body">
+                    <p class="mb-0 text-muted">Bring closed shoes and a hat.</p>
+                </div>
+            </div>
+        }
+    </div>
+</div>

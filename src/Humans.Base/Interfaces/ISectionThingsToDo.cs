@@ -1,5 +1,3 @@
-using System.Security.Claims;
-
 namespace Humans.Base.Interfaces;
 
 /// <summary>
@@ -33,5 +31,6 @@ public sealed record ThingsToDoEntry(
 /// </summary>
 public interface ISectionThingsToDo : ISectionContribution
 {
-    ValueTask<IEnumerable<ThingsToDoEntry>> EntriesAsync(IServiceProvider services, ClaimsPrincipal user, CancellationToken ct = default);
+    /// <summary>Entries for the signed-in caller, read from <c>ICurrentUserContext</c>; none for nobody.</summary>
+    ValueTask<IEnumerable<ThingsToDoEntry>> EntriesAsync(IServiceProvider services, CancellationToken ct = default);
 }

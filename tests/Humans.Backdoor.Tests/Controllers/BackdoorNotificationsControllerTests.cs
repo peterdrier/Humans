@@ -33,7 +33,7 @@ public class BackdoorNotificationsControllerTests
             [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], BackdoorApiKeyHandler.SchemeName));
         _sut.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = principal } };
         var createdAt = Instant.FromUtc(2026, 4, 10, 9, 0);
-        _inbox.GetUnreadInboxAsync(principal, Arg.Any<CancellationToken>()).Returns(new NotificationInboxSnapshot(
+        _inbox.GetUnreadInboxAsync(Arg.Any<CancellationToken>()).Returns(new NotificationInboxSnapshot(
             [
                 new UnreadNotificationDto(
                     createdAt - Duration.FromDays(1), "TeamUpdate", "Older notification",

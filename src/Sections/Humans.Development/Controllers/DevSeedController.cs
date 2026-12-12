@@ -80,13 +80,8 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return NotFound();
-        }
-
         var seeder = serviceProvider.GetRequiredService<IBudgetDemoSeeder>();
-        SetSuccess(await seeder.SeedAsync(userId));
+        SetSuccess(await seeder.SeedAsync());
 
         return RedirectToAction("Index", "Admin");
     }

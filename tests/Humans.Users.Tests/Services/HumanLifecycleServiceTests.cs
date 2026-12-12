@@ -23,7 +23,10 @@ public class HumanLifecycleServiceTests
             _notificationService,
             _notificationInboxService,
             _auditLogService,
+            TestUsersCaller.Create(Caller),
             NullLogger<HumanLifecycleService>.Instance);
+
+    private FakeCurrentUserContext Caller { get; } = new();
 
     [HumansTheory]
     [Xunit.InlineData("suspend")]
@@ -69,8 +72,8 @@ public class HumanLifecycleServiceTests
 
         var result = operation switch
         {
-            "suspend" => await sut.SuspendAsync(userId, Guid.NewGuid(), null, cancellation.Token),
-            "unsuspend" => await sut.UnsuspendAsync(userId, Guid.NewGuid(), cancellation.Token),
+            "suspend" => await sut.As(Caller, Guid.NewGuid()).SuspendAsync(userId, null, cancellation.Token),
+            "unsuspend" => await sut.As(Caller, Guid.NewGuid()).UnsuspendAsync(userId, cancellation.Token),
             _ => await sut.RestoreConsentSuspensionAsync(userId, cancellation.Token),
         };
 
@@ -91,7 +94,7 @@ public class HumanLifecycleServiceTests
         _userService.SetSuspensionAsync(userId, Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
 
-        (await BuildSut().SuspendAsync(userId, Guid.NewGuid(), notes)).Success.Should().BeTrue();
+        (await BuildSut().As(Caller, Guid.NewGuid()).SuspendAsync(userId, notes)).Success.Should().BeTrue();
 
         var args = _notificationService.ReceivedCalls().Single().GetArguments();
         args[3].Should().Be("Tu cuenta ha sido suspendida");
@@ -113,7 +116,7 @@ public class HumanLifecycleServiceTests
         _userService.SetSuspensionAsync(userId, Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
 
-        var result = await BuildSut().SuspendAsync(userId, adminId, notes);
+        var result = await BuildSut().As(Caller, adminId).SuspendAsync(userId, notes);
 
         result.Success.Should().BeTrue();
         var body = (string)_notificationService.ReceivedCalls().Single().GetArguments()[5]!;
@@ -137,7 +140,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.SuspendAsync(userId, adminId, notes);
+        var result = await sut.As(Caller, adminId).SuspendAsync(userId, notes);
 
         result.Success.Should().BeTrue();
         await _userService.Received(1).SetSuspensionAsync(userId, true, true, Arg.Any<CancellationToken>());
@@ -172,7 +175,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        await sut.SuspendAsync(userId, adminId, notes: null);
+        await sut.As(Caller, adminId).SuspendAsync(userId, notes: null);
 
         await _notificationService.Received(1).SendAsync(
             UsersNotificationSources.AccessSuspended,
@@ -199,7 +202,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.SuspendAsync(userId, adminId, notes: null);
+        var result = await sut.As(Caller, adminId).SuspendAsync(userId, notes: null);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -220,7 +223,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.UnsuspendAsync(userId, adminId);
+        var result = await sut.As(Caller, adminId).UnsuspendAsync(userId);
 
         result.Success.Should().BeTrue();
         await _userService.Received(1).SetSuspensionAsync(userId, false, false, Arg.Any<CancellationToken>());
@@ -245,7 +248,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.UnsuspendAsync(userId, adminId);
+        var result = await sut.As(Caller, adminId).UnsuspendAsync(userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -279,7 +282,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.SuspendAsync(userId, adminId, notes: null);
+        var result = await sut.As(Caller, adminId).SuspendAsync(userId, notes: null);
 
         result.Success.Should().BeTrue();
     }
@@ -300,7 +303,7 @@ public class HumanLifecycleServiceTests
 
         var sut = BuildSut();
 
-        var result = await sut.UnsuspendAsync(userId, adminId);
+        var result = await sut.As(Caller, adminId).UnsuspendAsync(userId);
 
         result.Success.Should().BeTrue();
     }

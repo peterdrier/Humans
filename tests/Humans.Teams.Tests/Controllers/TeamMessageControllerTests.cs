@@ -65,7 +65,7 @@ public sealed class TeamMessageControllerTests
         shared[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
 
         var teamOptions = new TeamMessageOptionsProvider(_teams, _resources, _users, _commPrefs,
-            _emailService, _emailMessages, _audit, _logger);
+            _emailService, _emailMessages, _audit, new FakeCurrentUserContext().AsUser(_viewerId), _logger);
         _controller = new TeamMessageController(_users, teamOptions, localizer, shared,
             Substitute.For<ILogger<TeamMessageController>>());
 

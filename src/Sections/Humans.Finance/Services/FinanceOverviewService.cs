@@ -31,6 +31,7 @@ internal sealed class FinanceOverviewService(
     IOptions<SepaOptions> sepa,
     IFinanceRepository repo,
     IAuditLogService audit,
+    FinanceCaller financeCaller,
     IClock clock) : IApplicationService
 {
     private DateTimeZone OrgZone => orgTimeZone.Zone;
@@ -238,8 +239,9 @@ internal sealed class FinanceOverviewService(
     /// nothing was saved: a ledger account the form doesn't list, or a Stripe account the mirror doesn't hold (one
     /// already linked stays saveable).</summary>
     public async Task<string?> SaveStripeLinksAsync(
-        IReadOnlyDictionary<int, string?> links, Guid actorUserId, CancellationToken ct = default)
+        IReadOnlyDictionary<int, string?> links, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         var (ledger, stripeAccounts, current) = await GetStripeLinkSettingsAsync(ct);
         var kept = links.Where(l => !string.IsNullOrWhiteSpace(l.Value))
             .ToDictionary(l => l.Key, l => l.Value!.Trim());

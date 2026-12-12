@@ -13,7 +13,7 @@
 
 # Roslyn Analyzer Candidates
 
-Forward-looking inventory of *additional* in-repo analyzer rules beyond the currently-shipped set, the live rules `HUM0001`–`HUM0003`, `HUM0005`–`HUM0011`, `HUM0014`–`HUM0016`, `HUM0019`–`HUM0020`, `HUM0025`–`HUM0028`, `HUM0030`–`HUM0031`, `HUM0033`–`HUM0039`, `HUM0041`–`HUM0047`, catalogued in [`code-analysis.md`](code-analysis.md). **Retired ids are never reassigned:** `HUM0004` (Profile.IsSuspended write guard, dropped with the column in nobodies-collective/Humans#1217), `HUM0017`/`HUM0018` (cross-section repository injection and "cannot determine the section", retired in nobodies-collective/Humans#1064 — the assembly boundary makes the first a compile error and `[Section]` no longer exists to be missing), `HUM0022`/`HUM0023` (the per-section Notification and Event DbSet-write analyzers, subsumed by the universal `HUM0025`), `HUM0021`/`HUM0024` (retired in nobodies-collective/Humans#1278), `HUM0012`/`HUM0013`/`HUM0029` (all keyed on a `Humans.Application.*` namespace layout the section assemblies replaced), `HUM0040` (HUM0039's stale-baseline check, retired when that baseline emptied), and `HUM0032` (cross-section injection of a write-capable `I*Service`, retired with the `I<Section>ServiceRead` rule). **IDs are assigned at ship time from the next free slot in `AnalyzerReleases.Unshipped.md` — currently `HUM0048`.** The candidate headings below are deliberately *un-numbered*: several once carried provisional `HUM00xx` numbers that later shipped for unrelated rules, so do not pre-claim an id here. This file is the queue we draw from when adding the next analyzer; do not start writing one without checking here first.
+Forward-looking inventory of *additional* in-repo analyzer rules beyond the currently-shipped set, the live rules `HUM0001`–`HUM0003`, `HUM0005`–`HUM0011`, `HUM0014`–`HUM0016`, `HUM0019`–`HUM0020`, `HUM0025`–`HUM0028`, `HUM0030`–`HUM0031`, `HUM0033`–`HUM0039`, `HUM0041`–`HUM0047`, catalogued in [`code-analysis.md`](code-analysis.md). **Retired ids are never reassigned:** `HUM0004` (Profile.IsSuspended write guard, dropped with the column in nobodies-collective/Humans#1217), `HUM0017`/`HUM0018` (cross-section repository injection and "cannot determine the section", retired in nobodies-collective/Humans#1064 — the assembly boundary makes the first a compile error and `[Section]` no longer exists to be missing), `HUM0022`/`HUM0023` (the per-section Notification and Event DbSet-write analyzers, subsumed by the universal `HUM0025`), `HUM0021`/`HUM0024` (retired in nobodies-collective/Humans#1278), `HUM0012`/`HUM0013`/`HUM0029` (all keyed on a `Humans.Application.*` namespace layout the section assemblies replaced), `HUM0040` (HUM0039's stale-baseline check, retired when that baseline emptied), and `HUM0032` (cross-section injection of a write-capable `I*Service`, retired with the `I<Section>ServiceRead` rule). **IDs are assigned at ship time from the next free slot in `AnalyzerReleases.Unshipped.md` — currently `HUM0055`.** The candidate headings below are deliberately *un-numbered*: several once carried provisional `HUM00xx` numbers that later shipped for unrelated rules, so do not pre-claim an id here. This file is the queue we draw from when adding the next analyzer; do not start writing one without checking here first.
 
 ## Framing
 
@@ -169,30 +169,25 @@ assertion families that are plausible analyzer candidates:
   C# carry no line mapping, so the text is the only way to report the view line.
 - Current coverage: `HUM0055`.
 
-### `TempData["SuccessMessage"]` / `["ErrorMessage"]` / `["InfoMessage"]` forbidden in controllers
+### HUM0072 — `TempData["SuccessMessage"]` / `["ErrorMessage"]` / `["InfoMessage"]` forbidden (SHIPPED)
 
-- Rule: in classes under `Humans.Web.Controllers`, an element-access
-  expression on `TempData` with one of the three magic-string keys is a
+- Rule: outside `HumansControllerBase`, an assignment through
+  `TempData` with one of the three message keys (literal or constant) is a
   violation. The reviewer should use `SetSuccess` / `SetError` / `SetInfo` on
   the controller base instead.
-- Source: [`memory/code/controller-base-conventions.md`](../../memory/code/controller-base-conventions.md)
-  ("Do not write direct `TempData[\"SuccessMessage\"]` … assignments").
 - Call-site shape: `IPropertyReferenceOperation` on `Controller.TempData`
   combined with a constant-string indexer argument. The three keys are a
   fixed allowlist of forbidden literals.
 - Why analyzer, not ratchet: tiny rule, finishes in one operation kind, and
   the diagnostic can include a fixer suggestion in the message body
   ("use SetSuccess(...) from HumansControllerBase"). No baseline — the
-  codebase is already clean per the atom.
-- Current coverage: none — convention-only today.
+  codebase is already clean.
+- Current coverage: `HUM0072` (any class but `HumansControllerBase`; writes only — reading a message key stays legal).
 
-### `System/` namespace shadows forbidden
+### HUM0073 — `System/` namespace shadows forbidden (SHIPPED)
 
 - Rule: no type may live in a namespace whose components include a segment
   literally named `System` (other than the BCL `System` root itself).
-- Source: [`memory/code/no-system-subfolder.md`](../../memory/code/no-system-subfolder.md)
-  (relative-then-absolute resolution shadows BCL `System.X` types, breaks
-  sibling files).
 - Call-site shape: every `INamedTypeSymbol` declared in compilation; walk
   `ContainingNamespace` ancestors and check for a segment named `System`
   that isn't the global root. Trivial.
@@ -200,8 +195,7 @@ assertion families that are plausible analyzer candidates:
   every sibling folder in the 2026-04-23 reorg. An analyzer would have fired
   on the first new file added under `Configurations/System/`, before the
   cascade.
-- Current coverage: none — caught by the resulting compile error far from
-  the cause.
+- Current coverage: `HUM0073` (namespace declarations; the leading segment may be `System`).
 
 ### HUM0015 / HUM0016 — `[SurfaceBudget(N)]` analyzer (SHIPPED)
 
@@ -247,13 +241,8 @@ assertion families that are plausible analyzer candidates:
 Rules that want analyzer enforcement but the analyzer project doesn't yet
 have the supporting machinery. Each notes the missing piece.
 
-- **`Razor boolean attribute foot-gun`** (`disabled="@bool"`, `checked="@bool"`,
-  etc., from [`docs/architecture/code-review-rules.md`](code-review-rules.md)
-  "8+ historical fixes"). Call-site is in Razor markup, not C#. Roslyn sees
-  the generated `WriteAttribute(...)` calls in the source-generated file,
-  but pattern-matching the boolean-attribute case in the generated output is
-  fragile across Razor compiler versions. **Needs:** a Razor-aware analyzer
-  shape, or an MSBuild task that walks `.cshtml` AST directly. Defer.
+- **`Razor boolean attribute foot-gun`**: built as HUM0071 (screen rule R87). A bool value is
+  safe, since Razor drops the attribute for `false`; it flags a string value that renders it either way.
 
 - **`Cross-domain .Include()` calls in Application services** (design-rules.md, *No cross-domain joins*). Call-site shape is clean
   (`IInvocationOperation` on `EntityFrameworkQueryableExtensions.Include`),
@@ -380,7 +369,7 @@ analyzer or a test. Listed once so the next sweep doesn't churn on them.
 - [`memory/architecture/burnername-is-the-display-name.md`](../../memory/architecture/burnername-is-the-display-name.md) — "use `<vc:human>` or `FullProfile.DisplayName`, not `User.DisplayName`". The call-site shape is clean (`PropertyReference` on `User.DisplayName`), but the legitimate fallback paths are everywhere in legacy code; would need a baseline framework + per-section sweep before turning into an analyzer. Tracked as a future Tier-2 candidate, not in scope today.
 - All `memory/process/*` atoms — git workflow, PR rules, issue triage, release notes — none of these touch source code mechanically.
 - [`memory/code/no-extensions-for-owned-classes.md`](../../memory/code/no-extensions-for-owned-classes.md) — "no extensions on types we own". The "we own this type" predicate is doable (assembly + namespace check), but the rule is directional and legitimate carve-outs (BCL helpers re-exposed as project-local extensions) are common enough to need judgment.
-- The date/time-format-string half of [`memory/architecture/datetime-format-single-home.md`](../../memory/architecture/datetime-format-single-home.md) **shipped** as `HUM0030` (custom `.ToString` format, interpolation format clause, NodaTime `*Pattern.Create` literal — all forbidden outside the single home `Humans.Base.Extensions.DateFormattingExtensions`; catalogued in [`code-analysis.md`](code-analysis.md), backed by [`memory/architecture/datetime-format-single-home.md`](../../memory/architecture/datetime-format-single-home.md)). Still review-only (not analyzer-enforced): `time-parsing-standardization` / `culture-and-language` / `csv-and-pagination-helpers` "use shared helpers", and the HUM0030 v1 gaps (`ParseExact` / composite `string.Format` strings and `.cshtml` Razor, which Roslyn analyzers don't see). Reconsider per-rule if any drift back into the codebase.
+- The date/time-format-string half of [`memory/architecture/datetime-format-single-home.md`](../../memory/architecture/datetime-format-single-home.md) **shipped** as `HUM0030` (custom `.ToString` format, interpolation format clause, NodaTime `*Pattern.Create` literal — all forbidden outside the single home `Humans.Base.Extensions.DateFormattingExtensions`; catalogued in [`code-analysis.md`](code-analysis.md), backed by [`memory/architecture/datetime-format-single-home.md`](../../memory/architecture/datetime-format-single-home.md)). Still review-only (not analyzer-enforced): `csv-and-pagination-helpers` "use shared helpers", and the HUM0030 v1 gaps (`ParseExact` / composite `string.Format` strings and `.cshtml` Razor, which Roslyn analyzers don't see). Reconsider per-rule if any drift back into the codebase.
 
 ---
 

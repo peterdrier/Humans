@@ -1,0 +1,15 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Everything is emphasised: bold text and coloured numbers compete, so nothing stands out.";
+    }
+}
+<div class="h5 mb-1">Ticket sales</div>
+<p class="mb-3 @(Model.Do ? "text-muted" : "fw-bold")">Sales for 2027 so far.</p>
+<div class="stats mb-3" style="--stats-cols: 2">
+    <partial name="_StatTile" model='new StatTileViewModel("Sold", "1,240", Severity: Model.Do ? TileSeverity.Normal : TileSeverity.Warning)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Left", "260", Severity: Model.Do ? TileSeverity.Normal : TileSeverity.Critical)' />
+</div>
+<button type="button" class="btn btn-primary">Open sales</button>

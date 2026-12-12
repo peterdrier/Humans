@@ -1,7 +1,6 @@
 using DnsClient;
 using Humans.Base.Extensions;
 using System.Globalization;
-using System.Security.Claims;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
@@ -33,6 +32,7 @@ using Microsoft.Extensions.Localization;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Users.Controllers;
 
 [assembly: Humans.Base.Demo.NoDemoStory("The demo cast is created through Users by Development's cast story.")]
@@ -126,6 +126,7 @@ public sealed class Section :
         services.AddScoped<IContactFieldService>(sp => sp.GetRequiredService<ContactFieldService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<ContactFieldService>());
 
+        services.AddScoped<UsersCaller>();
         services.AddScoped<UserEmailService>();
         services.AddScoped<IUserEmailService>(sp => sp.GetRequiredService<UserEmailService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<UserEmailService>());
@@ -143,7 +144,7 @@ public sealed class Section :
         services.AddScoped<ErasedAddressService>();
         services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
 
-        services.AddSingleton<IAuthorizationHandler, UserEmailAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, UserEmailAuthorizationHandler>();
 
         services.AddScoped<ProfileService>();
         services.AddScoped<MedicalConditionsService>();
@@ -356,9 +357,9 @@ public sealed class Section :
     }
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId)
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
         {
             return [];
         }
@@ -460,9 +461,21 @@ public sealed class Section :
             "fa-solid fa-user", typeof(UserSearchResultViewComponent), SearchHumansAsync, Weight: 0),
     ];
 
-    // Public surface only: admin fields never reach /Search, whatever the viewer's role.
+    // The caller's view: the Users.Read roles also match emails, legal names and private contact fields, as the
+    // admin human list does; everyone else matches the public surface only.
     private static async Task<IReadOnlyList<SearchHit>> SearchHumansAsync(
-        IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<IUserService>().SearchUsersAsync(query, PersonSearchFields.PublicAll, int.MaxValue, ct))
+        IServiceProvider sp, string query, CancellationToken ct)
+    {
+        var fields = await CanSearchPrivateFieldsAsync(sp, ct) ? PersonSearchFields.AdminAll : PersonSearchFields.PublicAll;
+        return [.. (await sp.GetRequiredService<IUserService>().SearchUsersAsync(query, fields, int.MaxValue, ct))
             .Select(h => new SearchHit(h.UserId, h.BurnerName, h.Score, h.MatchField, h.MatchSnippet))];
+    }
+
+    private static async Task<bool> CanSearchPrivateFieldsAsync(IServiceProvider sp, CancellationToken ct)
+    {
+        if (sp.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
+            return false;
+        var roles = await sp.GetRequiredService<ISystemRoleService>().GetActiveForUserAsync(userId, ct);
+        return roles.Any(r => r.RoleName is UsersRoles.UsersAdmin or RoleNames.Board or RoleNames.Admin);
+    }
 }

@@ -243,6 +243,26 @@ public sealed class CachingSystemRoleServiceTests
             .Should().BeSameAs(provider.GetRequiredService<ISystemRoleManagement>());
     }
 
+    [HumansFact]
+    public async Task HasActiveRole_PastRoleDates_Reloads()
+    {
+        var now = Instant.FromUtc(2026, 5, 17, 12, 0);
+        var clock = new FakeClock(now);
+        var starting = Guid.NewGuid();
+        var ending = Guid.NewGuid();
+        var (service, _) = BuildService(
+            [Row(starting, "Board", now + Duration.FromDays(1), validTo: null),
+             Row(ending, "Board", now - Duration.FromDays(1), now + Duration.FromDays(1))],
+            clock);
+        (await service.HasActiveRoleAsync(starting, "Board")).Should().BeFalse();
+        (await service.HasActiveRoleAsync(ending, "Board")).Should().BeTrue();
+
+        clock.Advance(Duration.FromDays(1));
+
+        (await service.HasActiveRoleAsync(starting, "Board")).Should().BeTrue();
+        (await service.HasActiveRoleAsync(ending, "Board")).Should().BeFalse();
+    }
+
     private static (CachingSystemRoleService Service, ISystemRoleManagement Inner) BuildService(
         IReadOnlyList<SystemRoleSummarySnapshot> rows,
         IClock clock)

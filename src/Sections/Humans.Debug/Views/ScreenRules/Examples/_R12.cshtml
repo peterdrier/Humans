@@ -1,0 +1,20 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Save sits above the fields it saves.";
+    }
+}
+@if (!Model.Do)
+{
+    <div class="mb-3"><button type="button" class="btn btn-primary">Save changes</button></div>
+}
+<label class="form-label" for="@Model.Id("r12-name")">Team name</label>
+<input type="text" class="form-control mb-3" id="@Model.Id("r12-name")" value="Fire safety" />
+<label class="form-label" for="@Model.Id("r12-email")">Team email</label>
+<input type="email" class="form-control @(Model.Do ? "mb-3" : null)" id="@Model.Id("r12-email")" value="fire@example.org" />
+@if (Model.Do)
+{
+    <button type="button" class="btn btn-primary">Save changes</button>
+}

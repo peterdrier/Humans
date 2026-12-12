@@ -9,7 +9,6 @@ namespace Humans.Camps.Services;
 internal interface ICampManagement : ICampService, IEarlyEntryProvider
 {
     Task<CampWriteResult<Camp>> CreateCampAsync(
-        Guid createdByUserId,
         string name,
         string contactEmail,
         string contactPhone,
@@ -36,33 +35,33 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
         Guid? eventSettingsId = null,
         CancellationToken cancellationToken = default);
 
-    Task<CampWriteResult<CampSeason>> OptInToSeasonAsync(Guid campId, Guid eventSettingsId, Guid? actorUserId, CancellationToken cancellationToken = default);
+    Task<CampWriteResult<CampSeason>> OptInToSeasonAsync(Guid campId, Guid eventSettingsId, CancellationToken cancellationToken = default);
     /// <summary>Returns a refusal if the season does not belong to <paramref name="scopedCampId"/> — the id arrives from a lead-facing form.</summary>
-    Task<CampUpdateResult> UpdateSeasonAsync(Guid scopedCampId, Guid seasonId, CampSeasonData data, Guid actorUserId, CancellationToken cancellationToken = default);
-    Task<CampAdminMutationResult> ApproveSeasonAsync(Guid seasonId, Guid reviewedByUserId, string? notes, CancellationToken cancellationToken = default);
-    Task<CampAdminMutationResult> RejectSeasonAsync(Guid seasonId, Guid reviewedByUserId, string notes, CancellationToken cancellationToken = default);
+    Task<CampUpdateResult> UpdateSeasonAsync(Guid scopedCampId, Guid seasonId, CampSeasonData data, CancellationToken cancellationToken = default);
+    Task<CampAdminMutationResult> ApproveSeasonAsync(Guid seasonId, string? notes, CancellationToken cancellationToken = default);
+    Task<CampAdminMutationResult> RejectSeasonAsync(Guid seasonId, string notes, CancellationToken cancellationToken = default);
     /// <summary>Returns a refusal if the season does not belong to <paramref name="scopedCampId"/> — the id arrives from a lead-facing form.</summary>
-    Task<CampUpdateResult> WithdrawSeasonAsync(Guid scopedCampId, Guid seasonId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<CampUpdateResult> WithdrawSeasonAsync(Guid scopedCampId, Guid seasonId, CancellationToken cancellationToken = default);
     /// <summary>CampAdmin-only verb (unscoped by design — the dashboard is cross-camp).</summary>
-    Task<CampAdminMutationResult> ReactivateSeasonAsync(Guid seasonId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<CampAdminMutationResult> ReactivateSeasonAsync(Guid seasonId, CancellationToken cancellationToken = default);
     /// <summary>
     /// Camp lead or CampAdmin marks an Active season Full. The Full label does not block join requests.
     /// Returns a refusal for a non-Active season or one outside <paramref name="scopedCampId"/>, matching the
     /// scoping pattern used by ApproveCampMemberAsync/RejectCampMemberAsync/RemoveCampMemberAsync.
     /// </summary>
     Task<CampUpdateResult> MarkSeasonFullAsync(
-        Guid scopedCampId, Guid seasonId, Guid actorUserId, CancellationToken cancellationToken = default);
-    Task<CampUpdateResult> UpdateCampAsync(CampUpdateInput input, Guid actorUserId, CancellationToken cancellationToken = default);
-    Task<CampAdminMutationResult> DeleteCampAsync(Guid campId, Guid actorUserId, CancellationToken cancellationToken = default);
+        Guid scopedCampId, Guid seasonId, CancellationToken cancellationToken = default);
+    Task<CampUpdateResult> UpdateCampAsync(CampUpdateInput input, CancellationToken cancellationToken = default);
+    Task<CampAdminMutationResult> DeleteCampAsync(Guid campId, CancellationToken cancellationToken = default);
 
-    Task<CampUpdateResult> AddHistoricalNameAsync(Guid campId, string name, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<CampUpdateResult> AddHistoricalNameAsync(Guid campId, string name, CancellationToken cancellationToken = default);
     /// <summary>Returns a refusal if the name does not belong to <paramref name="scopedCampId"/> — the id arrives from a lead-facing form.</summary>
-    Task<CampUpdateResult> RemoveHistoricalNameAsync(Guid scopedCampId, Guid historicalNameId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<CampUpdateResult> RemoveHistoricalNameAsync(Guid scopedCampId, Guid historicalNameId, CancellationToken cancellationToken = default);
 
-    Task<CampUpdateResult> UploadImageAsync(Guid campId, Stream fileStream, string fileName, string contentType, long length, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<CampUpdateResult> UploadImageAsync(Guid campId, Stream fileStream, string fileName, string contentType, long length, CancellationToken cancellationToken = default);
     /// <summary>Returns a refusal if the image does not belong to <paramref name="scopedCampId"/> — the id arrives from a lead-facing form.</summary>
-    Task<CampUpdateResult> DeleteImageAsync(Guid scopedCampId, Guid imageId, Guid actorUserId, CancellationToken cancellationToken = default);
-    Task ReorderImagesAsync(Guid campId, List<Guid> imageIdsInOrder, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<CampUpdateResult> DeleteImageAsync(Guid scopedCampId, Guid imageId, CancellationToken cancellationToken = default);
+    Task ReorderImagesAsync(Guid campId, List<Guid> imageIdsInOrder, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Every non-deleted Settings event, latest gate opening first, with whether camp registration is open for it.
@@ -70,52 +69,47 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
     /// </summary>
     Task<IReadOnlyList<CampEventRegistration>> GetRegistrationByEventAsync(CancellationToken cancellationToken = default);
     /// <summary>Audited when it changes the event's registration state.</summary>
-    Task OpenSeasonAsync(Guid eventSettingsId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task OpenSeasonAsync(Guid eventSettingsId, CancellationToken cancellationToken = default);
     /// <inheritdoc cref="OpenSeasonAsync"/>
-    Task CloseSeasonAsync(Guid eventSettingsId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task CloseSeasonAsync(Guid eventSettingsId, CancellationToken cancellationToken = default);
 
     /// <summary>Blank clears it. Audited when the text changes.</summary>
     Task SetRegistrationInfoAsync(
-        Guid eventSettingsId, string? registrationInfo, Guid actorUserId, CancellationToken cancellationToken = default);
+        Guid eventSettingsId, string? registrationInfo, CancellationToken cancellationToken = default);
 
-    Task SetNameLockDateAsync(Guid eventSettingsId, LocalDate lockDate, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task SetNameLockDateAsync(Guid eventSettingsId, LocalDate lockDate, CancellationToken cancellationToken = default);
 
     /// <summary>Idempotent — returns existing row's id with an <c>Already*</c> outcome if one exists.</summary>
     Task<CampMemberRequestResult> RequestCampMembershipAsync(
-        Guid campId, Guid userId, CancellationToken cancellationToken = default);
+        Guid campId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns a refusal if the membership's season belongs to a different camp than <paramref name="scopedCampId"/>.</summary>
     Task<CampMembershipMutationResult> ApproveCampMemberAsync(
-        Guid scopedCampId, Guid campMemberId, Guid approvedByUserId,
-        CancellationToken cancellationToken = default);
+        Guid scopedCampId, Guid campMemberId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns a refusal if the membership's season belongs to a different camp than <paramref name="scopedCampId"/>.</summary>
     Task<CampMembershipMutationResult> RejectCampMemberAsync(
-        Guid scopedCampId, Guid campMemberId, Guid rejectedByUserId,
-        CancellationToken cancellationToken = default);
+        Guid scopedCampId, Guid campMemberId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns a refusal if the membership's season belongs to a different camp than <paramref name="scopedCampId"/>.</summary>
     Task<CampMembershipMutationResult> RemoveCampMemberAsync(
-        Guid scopedCampId, Guid campMemberId, Guid removedByUserId,
-        CancellationToken cancellationToken = default);
+        Guid scopedCampId, Guid campMemberId, CancellationToken cancellationToken = default);
 
     /// <summary>Bypasses the request/approve flow for the selected event's open season (the active event by default). Idempotent. Caller authorizes.</summary>
     Task<AddCampMemberOutcome> AddCampMemberToActiveSeasonAsync(
-        Guid campId, Guid userId, Guid actorUserId,
-        CancellationToken cancellationToken = default, Guid? eventSettingsId = null);
+        Guid campId, Guid userId, CancellationToken cancellationToken = default, Guid? eventSettingsId = null);
 
     /// <summary>Idempotent add as an active member, then the role assignment, in one operation. Caller authorizes.</summary>
     Task<AssignCampRoleOutcome> AddMemberWithRoleAsync(
-        Guid campId, Guid roleDefinitionId, Guid userId, Guid actorUserId,
-        CancellationToken cancellationToken = default, Guid? eventSettingsId = null);
+        Guid campId, Guid roleDefinitionId, Guid userId, CancellationToken cancellationToken = default, Guid? eventSettingsId = null);
 
     /// <summary>Returns a CampsResource refusal key if the row is missing, belongs to another user, or is not Pending.</summary>
     Task<CampMembershipMutationResult> WithdrawCampMembershipRequestAsync(
-        Guid campMemberId, Guid userId, CancellationToken cancellationToken = default);
+        Guid campMemberId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns a CampsResource error key if the row is missing, belongs to another user, or is not Active.</summary>
     Task<CampMembershipMutationResult> LeaveCampAsync(
-        Guid campMemberId, Guid userId, CancellationToken cancellationToken = default);
+        Guid campMemberId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the EE slot cap for a given camp season. CampAdmin/Admin only.
@@ -123,8 +117,7 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
     /// but no new grants can be issued until the granted-count falls back under the cap.
     /// </summary>
     Task<CampAdminMutationResult> SetCampSeasonEeSlotCountAsync(
-        Guid campSeasonId, int slotCount, Guid actorUserId,
-        CancellationToken cancellationToken = default);
+        Guid campSeasonId, int slotCount, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Grants or revokes Early Entry for a CampMember. Camp lead, CoLead, CampAdmin,
@@ -136,8 +129,7 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
     /// Idempotent: writes no audit row when the value is already at the requested state.
     /// </summary>
     Task<SetEarlyEntryOutcome> SetEarlyEntryAsync(
-        Guid scopedCampId, Guid campMemberId, bool granted, Guid actorUserId,
-        CancellationToken cancellationToken = default);
+        Guid scopedCampId, Guid campMemberId, bool granted, CancellationToken cancellationToken = default);
 
     // GDPR: IUserDataContributor is carried by CachingCampService (erasure empties cached
     // rosters); these two are how it reaches the inner service.

@@ -33,8 +33,7 @@ public sealed class PrivateUploadMiddlewareTests
         var (context, served, issues) = await RunAsync($"/uploads/issues/{IssueId}/screenshot.png", "Volunteer", allowed);
         served.Should().Be(allowed);
         context.Response.StatusCode.Should().Be(allowed ? 200 : 404);
-        await issues.Received(1).GetIssueByIdAsync(IssueId,
-            Arg.Is<IssueViewer>(viewer => viewer.UserId == UserId && viewer.Roles.Contains("Volunteer")), Arg.Any<CancellationToken>());
+        await issues.Received(1).GetIssueByIdAsync(IssueId, Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -90,7 +89,7 @@ public sealed class PrivateUploadMiddlewareTests
             role is null ? AuthenticateResult.NoResult() : AuthenticateResult.Success(new AuthenticationTicket(principal, "cookie")));
         var issues = Substitute.For<IIssueTriage>();
         if (issueAllowed)
-            issues.GetIssueByIdAsync(IssueId, Arg.Any<IssueViewer>(), Arg.Any<CancellationToken>()).Returns(
+            issues.GetIssueByIdAsync(IssueId, Arg.Any<CancellationToken>()).Returns(
                 new IssueDetail(IssueId, IssueStatus.Open, IssueCategory.Bug, null, "Title", "Description",
                     null, null, null, $"uploads/issues/{IssueId}/screenshot.png", UserId,
                     null, null, null, null, default, default, null, 0));

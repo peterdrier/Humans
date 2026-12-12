@@ -10,7 +10,8 @@ internal interface ISyncSettingsService : IApplicationService
 
     Task<SyncMode> GetModeAsync(SyncServiceType serviceType, CancellationToken ct = default);
 
-    Task UpdateModeAsync(SyncServiceType serviceType, SyncMode mode, Guid actorUserId, CancellationToken ct = default);
+    /// <summary>Admin only.</summary>
+    Task UpdateModeAsync(SyncServiceType serviceType, SyncMode mode, CancellationToken ct = default);
 }
 
 internal sealed record SyncServiceSettingsInfo(

@@ -1,0 +1,30 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@using Humans.Base.Enums
+@functions {
+    private sealed record Email(string Subject, string Team, EmailOutboxStatus Status);
+
+    private static readonly Email[] Emails =
+    [
+        new("Shift reminder", "Kitchen", EmailOutboxStatus.Sent),
+        new("Build week plan", "Gate", EmailOutboxStatus.Queued),
+    ];
+}
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Teams coloured like states: amber now means both a team and needs attention.";
+    }
+    Func<Email, IHtmlContent> team = @<span class="badge @(item.Team == "Gate" ? "bg-warning" : "bg-success")">@item.Team</span>;
+    var builder = TableModel.For(Emails).Column("Email", e => e.Subject, c => c.NoSort());
+    if (Model.Do)
+    {
+        builder.Column("Team", e => e.Team, c => c.NoSort());
+    }
+    else
+    {
+        builder.Template("Team", team, c => c.NoSort());
+    }
+    builder.Column("Status", e => e.Status, c => c.NoSort().EnumBadge());
+}
+<partial name="_Table" model="builder.Build()" />
