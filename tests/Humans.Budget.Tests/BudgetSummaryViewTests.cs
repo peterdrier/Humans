@@ -192,6 +192,53 @@ public class BudgetSummaryViewTests
     }
 
     [HumansFact]
+    public async Task CategoryDetail_Editor_KeepsRowForms()
+    {
+        var item = new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Power", -12.34m,
+            null, null, "Keep this note", new NodaTime.LocalDate(2027, 3, 1), 21, false, false, 0);
+        var html = await RenderAsync("CategoryDetail", new CategoryDetailViewModel
+        {
+            Category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 100m,
+                ExpenditureType.OpEx, null, 0, null, [item]),
+            CanEdit = true, Teams = [],
+        });
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+        var table = document.QuerySelector("table")!;
+        table.Should().NotBeNull();
+        table.ClassList.Contains("table-cards").Should().BeTrue();
+        var update = table.QuerySelector("tr[data-table-detail] form")!;
+        update.GetAttribute("action").Should().EndWith($"/UpdateLineItem/{item.Id}");
+        update.QuerySelector("input[name=description]")!.GetAttribute("value").Should().Be(item.Description);
+        update.QuerySelector("input[name=amount]")!.GetAttribute("value").Should().Be("-12.34");
+        update.QuerySelector("input[name=notes]")!.GetAttribute("value").Should().Be(item.Notes);
+        update.QuerySelector("input[name=expectedDate]")!.GetAttribute("value").Should().Be("2027-03-01");
+        update.QuerySelector("select[name=vatRate] option[selected]")!.GetAttribute("value").Should().Be("21");
+        var delete = table.QuerySelector("td[data-phone=action] form")!;
+        delete.GetAttribute("action").Should().EndWith($"/DeleteLineItem/{item.Id}");
+        foreach (var form in new[] { update, delete })
+            form.QuerySelector("input[name=__RequestVerificationToken]").Should().NotBeNull();
+    }
+
+    [HumansFact]
+    public async Task CategoryDetail_Reader_ShowsNoMutationControls()
+    {
+        var html = await RenderAsync("CategoryDetail", new CategoryDetailViewModel
+        {
+            Category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 100m,
+                ExpenditureType.OpEx, null, 0, null,
+                [new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Power", 25m, null, null, null, null, 0, false, false, 0)]),
+            Teams = [],
+        });
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+        var table = document.QuerySelector("table")!;
+
+        table.Should().NotBeNull();
+        table.ClassList.Contains("table-cards").Should().BeTrue();
+        table.QuerySelector("td[data-phone=primary]")!.TextContent.Should().Contain("Power");
+        table.QuerySelectorAll("form, button[data-bs-toggle=collapse]").Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task Index_GroupToggle_UsesNativeButton()
     {
         var yearId = Guid.NewGuid();
@@ -257,7 +304,12 @@ public class BudgetSummaryViewTests
             .AddApplicationPart(typeof(BudgetResource).Assembly)
             .AddApplicationPart(typeof(HumanViewComponent).Assembly);
         var url = Substitute.For<IUrlHelper>();
-        url.Action(Arg.Any<UrlActionContext>()).Returns("/");
+        url.Action(Arg.Any<UrlActionContext>()).Returns(call =>
+        {
+            var target = call.Arg<UrlActionContext>();
+            var values = new RouteValueDictionary(target.Values);
+            return $"/{target.Controller ?? controller}/{target.Action}/{values.GetValueOrDefault("id")}";
+        });
         var urls = Substitute.For<IUrlHelperFactory>();
         urls.GetUrlHelper(Arg.Any<ActionContext>()).Returns(url);
         builder.Services.AddSingleton(urls);
