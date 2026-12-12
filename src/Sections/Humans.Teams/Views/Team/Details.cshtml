@@ -167,7 +167,7 @@
                     {
                         @if (Model.IsAuthenticated)
                         {
-                            <h6 class="text-muted mb-3">@Localizer["Teams_TeamDetail_TeamCoordinators"]</h6>
+                            <h2 class="h6 text-muted mb-3">@Localizer["Teams_TeamDetail_TeamCoordinators"]</h2>
                         }
                         <div class="row g-3 mb-4">
                             @foreach (var member in coordinators)
@@ -197,7 +197,7 @@
                     {
                         @if (coordinators.Any())
                         {
-                            <h6 class="text-muted mb-3">@SharedLocalizer["Teams_Member"]</h6>
+                            <h2 class="h6 text-muted mb-3">@SharedLocalizer["Teams_Member"]</h2>
                         }
                         <div class="row g-3">
                             @foreach (var member in regularMembers)

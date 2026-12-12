@@ -158,8 +158,11 @@
                     {
                         if (clientSort && col.ClientSortable)
                         {
-                            <th scope="col" class="@col.HeaderCssClass" role="@Role("columnheader")" data-sort data-sort-type="@col.SortType">
-                                @col.Header <span class="sort-indicator" aria-hidden="true"></span>
+                            var isActive = Model.SortBy is not null && string.Equals(Model.SortBy, col.SortKey, StringComparison.OrdinalIgnoreCase);
+                            <th scope="col" class="@col.HeaderCssClass @(isActive ? (Model.SortDesc ? "sort-desc" : "sort-asc") : null)" role="@Role("columnheader")" data-sort data-sort-type="@col.SortType"
+                                @(isActive ? new HtmlString($"data-sort-dir=\"{(Model.SortDesc ? "desc" : "asc")}\"") : HtmlString.Empty)
+                                aria-sort="@(isActive ? (Model.SortDesc ? "descending" : "ascending") : null)">
+                                @col.Header <span class="sort-indicator" aria-hidden="true">@(isActive ? (Model.SortDesc ? " ▼" : " ▲") : null)</span>
                             </th>
                         }
                         else if (Model.Mode == TableMode.Server && !Model.NoHeader && col.SortKey is not null)
@@ -260,7 +263,8 @@
                 }
                 @if (Model.RowCount == 0)
                 {
-                    <tr role="@Role("row")"><td colspan="@colspan" class="text-muted text-center" role="@Role("cell")">@Model.EmptyMessage</td></tr>
+                    var emptyMessage = string.IsNullOrEmpty(Model.EmptyMessage) ? Localizer["Common_TableEmpty"].Value : Model.EmptyMessage;
+                    <tr role="@Role("row")"><td colspan="@colspan" class="text-muted text-center" role="@Role("cell")">@emptyMessage</td></tr>
                 }
             </tbody>
             @if (Model.FooterRows.Count > 0)

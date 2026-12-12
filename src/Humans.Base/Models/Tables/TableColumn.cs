@@ -27,7 +27,7 @@ public sealed class TableColumnOptions
     internal PhonePriority? PhoneValue { get; private set; }
 
     /// <summary>
-    /// Server mode: make this column sortable under the given sortBy key.
+    /// Identifies this column for an initial client sort, or makes it server-sortable under the given sortBy key.
     /// <paramref name="descendingFirst"/> makes the first click sort descending —
     /// the convention for date/amount/count columns (newest/largest first).
     /// </summary>

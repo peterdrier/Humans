@@ -60,56 +60,35 @@
 </page-header>
 
 
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">Total Income</h6>
-                <h3 class="card-title mb-0 text-success">@Model.TotalIncome.ToEuro()</h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">Total Expenses</h6>
-                <h3 class="card-title mb-0 text-danger">@Math.Abs(Model.TotalExpenses).ToEuro()</h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">Net Balance</h6>
-                <h3 class="card-title mb-0 @(Model.NetBalance >= 0 ? "text-success" : "text-danger")">
-                    @Model.NetBalance.ToEuro()
-                </h3>
-            </div>
-        </div>
-    </div>
+<div class="stats" style="--stats-cols: 3">
+    <partial name="_StatTile" model="@(new StatTileViewModel("Total Income", Model.TotalIncome.ToEuro()))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Total Expenses", Math.Abs(Model.TotalExpenses).ToEuro(), Severity: Humans.Base.Interfaces.TileSeverity.Critical))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Net Balance", Model.NetBalance.ToEuro(), Severity: Model.NetBalance < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
 </div>
 
 @if (Model.IncomeSlices.Any() || Model.ExpenseSlices.Any())
 {
     <div class="card mb-4">
-        <div class="card-header" role="button" data-bs-toggle="collapse" data-bs-target="#summaryCharts">
-            <i class="fa-solid fa-chart-pie me-1"></i>Budget Summary Charts
-            <small class="text-muted ms-2">(includes restricted groups)</small>
-        </div>
+        <h2 class="h6 mb-0">
+            <button type="button" class="card-header w-100 text-start border-0 border-bottom" data-bs-toggle="collapse" data-bs-target="#summaryCharts" aria-controls="summaryCharts" aria-expanded="false">
+                <i class="fa-solid fa-chart-pie me-1"></i>Budget Summary Charts
+                <small class="text-muted ms-2">(includes restricted groups)</small>
+            </button>
+        </h2>
         <div id="summaryCharts" class="collapse">
             <div class="card-body">
                 <div class="row">
                     @if (Model.IncomeSlices.Any())
                     {
                         <div class="col-lg-6 mb-3">
-                            <h6 class="text-success"><i class="fa-solid fa-arrow-trend-up me-1"></i>Income</h6>
+                            <h3 class="h6 text-success"><i class="fa-solid fa-arrow-trend-up me-1"></i>Income</h3>
                             <canvas id="financeIncomeChart" style="max-height: 250px;"></canvas>
                         </div>
                     }
                     @if (Model.ExpenseSlices.Any())
                     {
                         <div class="col-lg-6 mb-3">
-                            <h6 class="text-danger"><i class="fa-solid fa-arrow-trend-down me-1"></i>Expenses</h6>
+                            <h3 class="h6 text-danger"><i class="fa-solid fa-arrow-trend-down me-1"></i>Expenses</h3>
                             <canvas id="financeExpenseChart" style="max-height: 250px;"></canvas>
                         </div>
                     }
@@ -190,9 +169,9 @@
                     var totalTickets = (int)(ViewBag.TotalTickets ?? 0);
                     <div class="p-3 bg-light border-bottom">
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <strong role="button" data-bs-toggle="collapse" data-bs-target="#@projCollapseId">
+                            <button type="button" class="btn btn-link text-reset text-decoration-none p-0" data-bs-toggle="collapse" data-bs-target="#@projCollapseId" aria-controls="@projCollapseId" aria-expanded="false">
                                 <i class="fa-solid fa-chart-line me-1"></i>Projection Parameters
-                            </strong>
+                            </button>
                             @if (year.Status == BudgetYearStatus.Active)
                             {
                                 <form authorize-policy="@FinancePolicies.Manage" asp-action="SyncTicketingBudget" asp-route-yearId="@year.Id" method="post" class="d-inline">
@@ -392,7 +371,7 @@
                         var holded = Model.HoldedActualsByCategory.GetValueOrDefault(cat.Id);
 
                         <div class="accordion-item border-0 border-bottom">
-                            <h2 class="accordion-header">
+                            <h3 class="accordion-header">
                                 <button class="accordion-button collapsed py-2 ps-4" type="button" data-bs-toggle="collapse" data-bs-target="#cat-@catId">
                                     <div class="budget-row me-3">
                                         <span>
@@ -408,7 +387,7 @@
                                         <span class="budget-num budget-figure-holded">@(holded is null ? "–" : Amount(Math.Abs(holded.Actual)))</span>
                                     </div>
                                 </button>
-                            </h2>
+                            </h3>
                             <div id="cat-@catId" class="accordion-collapse collapse">
                                 <div class="accordion-body p-0">
                                     @{

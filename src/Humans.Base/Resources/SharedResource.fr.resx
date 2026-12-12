@@ -1577,4 +1577,5 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architectes de la collaboration. Ils organisent les groupes de travail, mettent les ressources à disposition et veillent à ce que chaque équipe ait ce qu'il lui faut pour s'épanouir.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Ils font surgir les billets des API du prestataire, associent les achats aux humans et vérifient que les comptes tombent juste avant l'ouverture des portes.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Les gardiens de l'annuaire des humans. Ils gèrent les profils, les attributions de rôles et la création des comptes Workspace. Si vous existez dans ce système, ils y sont sans doute pour quelque chose.</value></data>
+  <data name="Common_TableEmpty" xml:space="preserve"><value>Aucune donnée à afficher.</value></data>
 </root>

@@ -262,11 +262,3 @@ inbox:
     id: CENTRAL-114
     what: "src/Sections/Humans.Tickets: the 2027 ticketing types keep the TicketCheckout prefix (TicketCheckoutOrder, TicketCheckoutTicket, TicketCheckoutRefund, TicketCheckoutOrderEvent, TicketCheckoutService, TicketCheckoutRepository, ITicketCheckoutService, ITicketCheckoutRepository, TicketCheckoutConfiguration and their siblings) because TicketTailor's TicketOrder holds the plain name; the glossary words are order, ticket, refund (CONTEXT.md, Ticketing). Peter chose (2026-11-22) to rename them when the TicketTailor code retires, about January 2027. Table names stay through EF mapping."
     review: standard
-  - added: 2026-12-11
-    id: CENTRAL-122
-    what: "docs/README.md: the section index calls Debug's pages admin-only; Board reads every Debug page and only the POSTs are Admin (src/Sections/Humans.Debug/Docs/Debug.md). Found by the Debug section-doctor run."
-    review: light
-  - added: 2026-12-11
-    id: CENTRAL-123
-    what: "src/Humans.Base/Interfaces/IClientStatsTracker.cs: the summary names the /Admin/ClientStats screen; the page is /Debug/ClientStats. Found by the Debug section-doctor run."
-    review: light

@@ -22,6 +22,16 @@ namespace Humans.Camps.Tests;
 
 public class CampAdminViewTests
 {
+    [HumansFact]
+    public async Task DirectorySearch_Label_TargetsSearchInput()
+    {
+        var html = await RenderAsync("Index", new CampIndexViewModel(), "Camp");
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+        var search = document.QuerySelector("input[type=search]")!;
+
+        document.QuerySelector($"label[for='{search.Id}']").Should().NotBeNull();
+    }
+
     [HumansTheory]
     [Xunit.InlineData(false, false)]
     [Xunit.InlineData(false, true)]
