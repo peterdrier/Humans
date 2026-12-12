@@ -1116,6 +1116,12 @@ body.page-wide .main-content {
     --bs-table-hover-bg: var(--h-vellum);
 }
 
+/* An empty header cell is a td (it labels nothing), but the header rule still runs under it. */
+.table > thead > tr:first-child > td {
+    border-bottom-width: 2px;
+    border-color: var(--h-border);
+}
+
 .table th {
     font-family: var(--h-font-body);
     font-weight: 700;
