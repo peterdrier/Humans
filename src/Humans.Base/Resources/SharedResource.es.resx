@@ -193,7 +193,7 @@
     <value>No proporcionado</value>
   </data>
   <data name="Common_Error" xml:space="preserve">
-    <value>Algo salió mal. Por favor, inténtalo de nuevo más tarde.</value>
+    <value>Ha habido un error. Inténtalo de nuevo más tarde.</value>
   </data>
   <data name="Common_ActInPlaceUnknown" xml:space="preserve">
     <value>No pudimos confirmar si funcionó, así que se ha recargado la página. Comprueba el estado actual.</value>
@@ -446,10 +446,10 @@
   </data>
   <data name="Login_SetupFailed" xml:space="preserve"><value>No hemos podido terminar de configurar tu cuenta. Inténtalo de nuevo.</value></data>
   <data name="Login_SignInFailed" xml:space="preserve">
-    <value>Error de inicio de sesión. Por favor, inténtalo de nuevo.</value>
+    <value>No se pudo iniciar sesión. Inténtalo de nuevo.</value>
   </data>
   <data name="Login_Cancelled" xml:space="preserve"><value>El inicio de sesión se canceló en el proveedor de inicio de sesión.</value></data>
-  <data name="Login_CookieMissing" xml:space="preserve"><value>Error de inicio de sesión: tu navegador no devolvió su cookie de inicio de sesión al volver del proveedor de inicio de sesión. Por favor, inténtalo de nuevo.</value></data>
+  <data name="Login_CookieMissing" xml:space="preserve"><value>Tu navegador no devolvió la cookie de inicio de sesión. Vuelve a iniciar sesión.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Esta cuenta está bloqueada. Contacta con un administrador si necesitas ayuda para iniciar sesión.</value></data>
   <data name="Login_AddressErased" xml:space="preserve"><value>Esta dirección se eliminó de nuestro sistema. Contacta con la Junta si quieres volver.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
@@ -462,7 +462,7 @@
     <value>Error</value>
   </data>
   <data name="Error_Oops" xml:space="preserve">
-    <value>¡Vaya!</value>
+    <value>La solicitud ha fallado</value>
   </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Algo salió mal</value>
@@ -471,7 +471,7 @@
     <value>Error {0} · Referencia {1}</value>
   </data>
   <data name="Error_TryAgainLater" xml:space="preserve">
-    <value>Se ha producido un error al procesar su solicitud. Por favor, inténtelo de nuevo más tarde.</value>
+    <value>No hemos podido procesar tu solicitud. Inténtalo de nuevo más tarde.</value>
   </data>
   <data name="Error404_Title" xml:space="preserve">
     <value>Página no encontrada</value>
@@ -672,7 +672,7 @@
     <value>miembro con voto</value>
   </data>
   <data name="Profile_Updated" xml:space="preserve">
-    <value>Perfil actualizado correctamente.</value>
+    <value>Perfil actualizado.</value>
   </data>
   <data name="ApplicationStatus_Submitted" xml:space="preserve">
     <value>Enviada</value>
@@ -685,21 +685,6 @@
   </data>
   <data name="ApplicationStatus_Withdrawn" xml:space="preserve">
     <value>Retirada</value>
-  </data>
-  <data name="Admin_ApplicationStats" xml:space="preserve">
-    <value>Estadísticas de solicitudes</value>
-  </data>
-  <data name="Admin_StatsTotal" xml:space="preserve">
-    <value>Total</value>
-  </data>
-  <data name="Admin_StatsApproved" xml:space="preserve">
-    <value>Aprobadas</value>
-  </data>
-  <data name="Admin_StatsRejected" xml:space="preserve">
-    <value>Rechazadas</value>
-  </data>
-  <data name="Admin_StatsPending" xml:space="preserve">
-    <value>Pendientes</value>
   </data>
   <data name="Teams_Title" xml:space="preserve">
     <value>Equipos</value>
@@ -716,17 +701,11 @@
   <data name="MyTeams_View" xml:space="preserve">
     <value>Ver</value>
   </data>
-  <data name="Admin_ProvideRejectionReason" xml:space="preserve">
-    <value>Por favor, indique un motivo para el rechazo.</value>
-  </data>
   <data name="Admin_MemberSuspended" xml:space="preserve">
     <value>El human ha sido suspendido.</value>
   </data>
   <data name="Admin_MemberUnsuspended" xml:space="preserve">
     <value>Se ha levantado la suspensión del human.</value>
-  </data>
-  <data name="Admin_VolunteerApproved" xml:space="preserve">
-    <value>El human ha sido aprobado.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
     <value>Equipo “{0}” creado correctamente.</value>
@@ -756,75 +735,12 @@
     <value>Rol “{0}” finalizado para {1}.</value>
     <comment>{0} = role name, {1} = user display name</comment>
   </data>
-  <data name="Admin_GoogleSyncSuccess" xml:space="preserve">
-    <value>Recursos de Google sincronizados correctamente.</value>
-  </data>
-  <data name="Admin_GoogleSyncFailed" xml:space="preserve">
-    <value>La sincronización ha fallado. Consulte los registros para más detalles.</value>
-  </data>
-  <data name="Admin_TotalMembers" xml:space="preserve">
-    <value>Humans en total</value>
-  </data>
-  <data name="Admin_ActiveMembers" xml:space="preserve">
-    <value>Humans activos</value>
-  </data>
-  <data name="Admin_PendingVolunteers" xml:space="preserve">
-    <value>Voluntarios pendientes</value>
-  </data>
-  <data name="Admin_PendingApplications" xml:space="preserve">
-    <value>Solicitudes pendientes</value>
-  </data>
-  <data name="Admin_PendingConsents" xml:space="preserve">
-    <value>Acuerdos pendientes</value>
-  </data>
-  <data name="Admin_QuickActions" xml:space="preserve">
-    <value>Acciones rápidas</value>
-  </data>
-  <data name="Admin_ReviewPendingVolunteers" xml:space="preserve">
-    <value>Revisar voluntarios pendientes</value>
-  </data>
-  <data name="Admin_ReviewApplications" xml:space="preserve">
-    <value>Revisar solicitudes</value>
-  </data>
-  <data name="Admin_ManageMembers" xml:space="preserve">
-    <value>Gestionar Humans</value>
-  </data>
-  <data name="Admin_ManageTeams" xml:space="preserve">
-    <value>Gestionar equipos</value>
-  </data>
-  <data name="Admin_ManageRoles" xml:space="preserve">
-    <value>Gestionar roles</value>
-  </data>
-  <data name="Admin_GoogleSyncStatus" xml:space="preserve">
-    <value>Estado de sincronización con Google</value>
-  </data>
-  <data name="Admin_BackgroundJobs" xml:space="preserve">
-    <value>Tareas en segundo plano</value>
-  </data>
-  <data name="Admin_SystemHealth" xml:space="preserve">
-    <value>Estado del sistema</value>
-  </data>
-  <data name="Admin_DatabaseConnection" xml:space="preserve">
-    <value>Conexión a base de datos</value>
-  </data>
-  <data name="Admin_ViewHealthCheck" xml:space="preserve">
-    <value>Ver estado de salud</value>
-  </data>
-  <data name="Admin_RecentActivity" xml:space="preserve">
-    <value>Actividad reciente</value>
-  </data>
-  <data name="Admin_NoRecentActivity" xml:space="preserve">
-    <value>No se ha registrado actividad reciente.</value>
-  </data>
   <data name="Admin_TotalCount" xml:space="preserve">
     <value>{0} en total</value>
     <comment>{0} = count</comment>
   </data>
   <data name="Admin_SearchPlaceholder" xml:space="preserve">
     <value>Buscar por correo o nombre...</value>
-  </data>
-  <data name="Admin_Search" xml:space="preserve">
-    <value>Buscar</value>
   </data>
   <data name="Admin_Clear" xml:space="preserve">
     <value>Limpiar</value>
@@ -840,9 +756,6 @@
   </data>
   <data name="Admin_Never" xml:space="preserve">
     <value>Nunca</value>
-  </data>
-  <data name="Admin_NoProfile" xml:space="preserve">
-    <value>Sin perfil</value>
   </data>
   <data name="AdminHuman_Approved" xml:space="preserve">
     <value>Aprobado</value>
@@ -897,7 +810,7 @@
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpiresSoon" xml:space="preserve">
-    <value>Tu mandato expira el {0}. Por favor, envía una solicitud de renovación para continuar.</value>
+    <value>Tu mandato termina el {0}. Puedes solicitar la renovación.</value>
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpired" xml:space="preserve">
@@ -989,7 +902,7 @@
     <value>Lee nuestra política de privacidad</value>
   </data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve">
-    <value>Por favor, rellena tu nombre burner y tu nombre y apellidos legales.</value>
+    <value>Introduce tu nombre burner y tu nombre y apellidos legales.</value>
   </data>
   <data name="CompleteSignup_Submit" xml:space="preserve">
     <value>Crear cuenta</value>
@@ -1272,7 +1185,6 @@
   </data>
   <data name="Todo_DietaryMedical_Title" xml:space="preserve"><value>Cuéntanos sobre tu alimentación</value></data>
   <data name="Todo_DietaryMedical_Pending" xml:space="preserve"><value>Lo necesitamos para planificar las comidas de la cantina</value></data>
-  <data name="Todo_DietaryMedical_Done" xml:space="preserve"><value>Gracias — ya tenemos lo necesario</value></data>
   <data name="Todo_DietaryMedical_Action" xml:space="preserve"><value>Rellenar</value></data>
   <data name="Todo_DietaryMedical_NoShift_Pending" xml:space="preserve"><value>Cuéntanos tus necesidades alimentarias para estar listos cuando te apuntes.</value></data>
   <data name="Common_Optional" xml:space="preserve"><value>Opcional</value></data>
@@ -1454,7 +1366,6 @@
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Nombre legal</value></data>
   <data name="Onboarding_LegalLastNameLabel" xml:space="preserve"><value>Apellidos legales</value></data>
-  <data name="Nav_Votes" xml:space="preserve"><value>Votaciones</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Emite tu voto</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>«{0}» está abierta a votación.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Votar</value></data>

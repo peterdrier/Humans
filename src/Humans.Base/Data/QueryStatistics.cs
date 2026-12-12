@@ -36,19 +36,14 @@ public sealed class QueryStatEntry(string operation, string table, long count, d
 {
     public string Operation { get; } = operation;
     public string Table { get; } = table;
-    public long Count { get; private set; } = count;
-    public double TotalMilliseconds { get; private set; } = totalMs;
-    public double MaxMilliseconds { get; private set; } = maxMs;
+    public long Count { get; } = count;
+    public double TotalMilliseconds { get; } = totalMs;
+    public double MaxMilliseconds { get; } = maxMs;
 
     public double AverageMilliseconds => Count > 0 ? TotalMilliseconds / Count : 0;
 
-    internal QueryStatEntry Add(double elapsedMs)
-    {
-        // ConcurrentDictionary.AddOrUpdate serializes calls per key, so this is safe
-        Count++;
-        TotalMilliseconds += elapsedMs;
-        if (elapsedMs > MaxMilliseconds)
-            MaxMilliseconds = elapsedMs;
-        return this;
-    }
+    // AddOrUpdate can retry. Published entries must also stay stable for readers.
+    internal QueryStatEntry Add(double elapsedMs) =>
+        new(Operation, Table, Count + 1, TotalMilliseconds + elapsedMs,
+            elapsedMs > MaxMilliseconds ? elapsedMs : MaxMilliseconds);
 }

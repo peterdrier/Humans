@@ -444,12 +444,12 @@
   <data name="Login_SignInWithProvider" xml:space="preserve">
     <value>Inloggen met {0}</value>
   </data>
-  <data name="Login_SetupFailed" xml:space="preserve"><value>We konden je account niet helemaal instellen. Probeer het opnieuw.</value></data>
+  <data name="Login_SetupFailed" xml:space="preserve"><value>We konden je account niet volledig instellen. Probeer het opnieuw.</value></data>
   <data name="Login_SignInFailed" xml:space="preserve">
     <value>Inloggen mislukt. Probeer het opnieuw.</value>
   </data>
   <data name="Login_Cancelled" xml:space="preserve"><value>Het inloggen is bij de inlogprovider geannuleerd.</value></data>
-  <data name="Login_CookieMissing" xml:space="preserve"><value>Inloggen mislukt: je browser stuurde zijn inlogcookie niet mee toen de inlogprovider je hierheen terugstuurde. Probeer het opnieuw.</value></data>
+  <data name="Login_CookieMissing" xml:space="preserve"><value>Je browser heeft de inlogcookie niet teruggestuurd. Log opnieuw in.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Dit account is geblokkeerd. Neem contact op met een beheerder als je hulp nodig hebt bij het inloggen.</value></data>
   <data name="Login_AddressErased" xml:space="preserve"><value>Dit adres is uit ons systeem verwijderd. Neem contact op met het bestuur als je terug wilt komen.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
@@ -462,7 +462,7 @@
     <value>Fout</value>
   </data>
   <data name="Error_Oops" xml:space="preserve">
-    <value>Oeps!</value>
+    <value>Verzoek mislukt</value>
   </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Er is iets misgegaan</value>
@@ -471,7 +471,7 @@
     <value>Fout {0} · Referentie {1}</value>
   </data>
   <data name="Error_TryAgainLater" xml:space="preserve">
-    <value>Er is een fout opgetreden bij het verwerken van je verzoek. Probeer het later opnieuw.</value>
+    <value>We konden je verzoek niet verwerken. Probeer het later opnieuw.</value>
   </data>
   <data name="Error404_Title" xml:space="preserve">
     <value>Pagina niet gevonden</value>
@@ -686,21 +686,6 @@
   <data name="ApplicationStatus_Withdrawn" xml:space="preserve">
     <value>Ingetrokken</value>
   </data>
-  <data name="Admin_ApplicationStats" xml:space="preserve">
-    <value>Aanvraagstatistieken</value>
-  </data>
-  <data name="Admin_StatsTotal" xml:space="preserve">
-    <value>Totaal</value>
-  </data>
-  <data name="Admin_StatsApproved" xml:space="preserve">
-    <value>Goedgekeurd</value>
-  </data>
-  <data name="Admin_StatsRejected" xml:space="preserve">
-    <value>Afgewezen</value>
-  </data>
-  <data name="Admin_StatsPending" xml:space="preserve">
-    <value>In afwachting</value>
-  </data>
   <data name="Teams_Title" xml:space="preserve">
     <value>Teams</value>
   </data>
@@ -716,17 +701,11 @@
   <data name="MyTeams_View" xml:space="preserve">
     <value>Bekijken</value>
   </data>
-  <data name="Admin_ProvideRejectionReason" xml:space="preserve">
-    <value>Geef een reden voor de afwijzing op.</value>
-  </data>
   <data name="Admin_MemberSuspended" xml:space="preserve">
     <value>Human is geschorst.</value>
   </data>
   <data name="Admin_MemberUnsuspended" xml:space="preserve">
     <value>De schorsing van de human is opgeheven.</value>
-  </data>
-  <data name="Admin_VolunteerApproved" xml:space="preserve">
-    <value>Human is goedgekeurd.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
     <value>Team "{0}" is aangemaakt.</value>
@@ -756,75 +735,12 @@
     <value>Rol '{0}' beëindigd voor {1}.</value>
     <comment>{0} = role name, {1} = user display name</comment>
   </data>
-  <data name="Admin_GoogleSyncSuccess" xml:space="preserve">
-    <value>Google-resources zijn gesynchroniseerd.</value>
-  </data>
-  <data name="Admin_GoogleSyncFailed" xml:space="preserve">
-    <value>Synchronisatie mislukt. Bekijk de logs voor details.</value>
-  </data>
-  <data name="Admin_TotalMembers" xml:space="preserve">
-    <value>Totaal aantal humans</value>
-  </data>
-  <data name="Admin_ActiveMembers" xml:space="preserve">
-    <value>Actieve humans</value>
-  </data>
-  <data name="Admin_PendingVolunteers" xml:space="preserve">
-    <value>Vrijwilligers in afwachting</value>
-  </data>
-  <data name="Admin_PendingApplications" xml:space="preserve">
-    <value>Aanvragen in afwachting</value>
-  </data>
-  <data name="Admin_PendingConsents" xml:space="preserve">
-    <value>Overeenkomsten in afwachting</value>
-  </data>
-  <data name="Admin_QuickActions" xml:space="preserve">
-    <value>Snelle acties</value>
-  </data>
-  <data name="Admin_ReviewPendingVolunteers" xml:space="preserve">
-    <value>Vrijwilligers in afwachting beoordelen</value>
-  </data>
-  <data name="Admin_ReviewApplications" xml:space="preserve">
-    <value>Aanvragen beoordelen</value>
-  </data>
-  <data name="Admin_ManageMembers" xml:space="preserve">
-    <value>Humans beheren</value>
-  </data>
-  <data name="Admin_ManageTeams" xml:space="preserve">
-    <value>Teams beheren</value>
-  </data>
-  <data name="Admin_ManageRoles" xml:space="preserve">
-    <value>Rollen beheren</value>
-  </data>
-  <data name="Admin_GoogleSyncStatus" xml:space="preserve">
-    <value>Status Google-synchronisatie</value>
-  </data>
-  <data name="Admin_BackgroundJobs" xml:space="preserve">
-    <value>Achtergrondtaken</value>
-  </data>
-  <data name="Admin_SystemHealth" xml:space="preserve">
-    <value>Systeemstatus</value>
-  </data>
-  <data name="Admin_DatabaseConnection" xml:space="preserve">
-    <value>Databaseverbinding</value>
-  </data>
-  <data name="Admin_ViewHealthCheck" xml:space="preserve">
-    <value>Statuscontrole bekijken</value>
-  </data>
-  <data name="Admin_RecentActivity" xml:space="preserve">
-    <value>Recente activiteit</value>
-  </data>
-  <data name="Admin_NoRecentActivity" xml:space="preserve">
-    <value>Geen recente activiteit vastgelegd.</value>
-  </data>
   <data name="Admin_TotalCount" xml:space="preserve">
     <value>{0} in totaal</value>
     <comment>{0} = count</comment>
   </data>
   <data name="Admin_SearchPlaceholder" xml:space="preserve">
     <value>Zoek op e-mailadres of naam...</value>
-  </data>
-  <data name="Admin_Search" xml:space="preserve">
-    <value>Zoeken</value>
   </data>
   <data name="Admin_Clear" xml:space="preserve">
     <value>Wissen</value>
@@ -840,9 +756,6 @@
   </data>
   <data name="Admin_Never" xml:space="preserve">
     <value>Nooit</value>
-  </data>
-  <data name="Admin_NoProfile" xml:space="preserve">
-    <value>Geen profiel</value>
   </data>
   <data name="AdminHuman_Approved" xml:space="preserve">
     <value>Goedgekeurd</value>
@@ -897,7 +810,7 @@
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpiresSoon" xml:space="preserve">
-    <value>Je lidmaatschapstermijn verloopt op {0}. Dien een verlengingsaanvraag in om lid te blijven.</value>
+    <value>Je huidige termijn eindigt op {0}. Je kunt verlenging aanvragen.</value>
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpired" xml:space="preserve">
@@ -1272,7 +1185,6 @@
   </data>
   <data name="Todo_DietaryMedical_Title" xml:space="preserve"><value>Vertel ons over je dieetwensen</value></data>
   <data name="Todo_DietaryMedical_Pending" xml:space="preserve"><value>We hebben dit nodig om de maaltijden in de cantina te plannen</value></data>
-  <data name="Todo_DietaryMedical_Done" xml:space="preserve"><value>Bedankt — we hebben het ontvangen</value></data>
   <data name="Todo_DietaryMedical_Action" xml:space="preserve"><value>Invullen</value></data>
   <data name="Todo_DietaryMedical_NoShift_Pending" xml:space="preserve"><value>Vertel ons over je dieetwensen, zodat we voorbereid zijn wanneer je je aanmeldt.</value></data>
   <data name="Common_Optional" xml:space="preserve"><value>Optioneel</value></data>
@@ -1454,7 +1366,6 @@
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burnernaam</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Officiële voornaam</value></data>
   <data name="Onboarding_LegalLastNameLabel" xml:space="preserve"><value>Officiële achternaam of -namen</value></data>
-  <data name="Nav_Votes" xml:space="preserve"><value>Stemmingen</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Breng je stem uit</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>"{0}" staat open voor stemming.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Stemmen</value></data>

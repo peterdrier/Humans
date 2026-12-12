@@ -13,12 +13,16 @@ namespace Humans.Base.Tests.ViewComponents;
 public class ThingsToDoViewComponentTests
 {
     [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task ThingsToDo_ContributorFails_PreservesHealthyEntries(bool deferred)
+    [Xunit.InlineData(false, false)]
+    [Xunit.InlineData(true, false)]
+    [Xunit.InlineData(false, true)]
+    [Xunit.InlineData(true, true)]
+    public async Task ThingsToDo_ContributorFails_PreservesHealthyEntries(bool deferred, bool cancelled)
     {
         var contributor = Substitute.For<ISectionThingsToDo>();
-        Exception failure = new IOException("Contributor unavailable");
+        Exception failure = cancelled
+            ? new TaskCanceledException("Timed out")
+            : new IOException("Contributor unavailable");
         contributor.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<CancellationToken>())
             .Returns(deferred
                 ? ValueTask.FromResult(PartialEntries(failure))
@@ -34,9 +38,7 @@ public class ThingsToDoViewComponentTests
                 ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
             },
         };
-        var load = () => component.InvokeAsync();
-
-        var model = (await load()).Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model
+        var model = (await component.InvokeAsync()).Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model
             .Should().BeOfType<ThingsToDoViewModel>().Which;
         model.Items.Should().ContainSingle().Which.Title.Should().Be("Pending");
         await contributor.Received(1).EntriesAsync(Arg.Any<IServiceProvider>());
@@ -47,26 +49,4 @@ public class ThingsToDoViewComponentTests
         yield return new ThingsToDoEntry("partial", "Partial", "icon", RawHref: "/");
         throw failure;
     }
-
-    [HumansFact]
-    public async Task ThingsToDo_IsolatesCancellationNotCausedByTheRequest()
-    {
-        var contributor = Substitute.For<ISectionThingsToDo>();
-        contributor.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<CancellationToken>())
-            .Returns(ValueTask.FromException<IEnumerable<ThingsToDoEntry>>(new TaskCanceledException("Timed out")));
-        var healthy = Substitute.For<ISectionThingsToDo>();
-        healthy.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { new ThingsToDoEntry("pending", "Pending", "icon", RawHref: "/") });
-        var component = new ThingsToDoViewComponent([contributor, healthy], Substitute.For<IServiceProvider>(),
-            NullLogger<ThingsToDoViewComponent>.Instance)
-        {
-            ViewComponentContext = new ViewComponentContext
-            {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
-            },
-        };
-
-        (await component.InvokeAsync()).Should().BeOfType<ViewViewComponentResult>();
-    }
-
 }

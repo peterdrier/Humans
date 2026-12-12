@@ -4,10 +4,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Humans.Base.Demo;
 
-/// <summary>
-/// Registers demo pieces outside Production only, failing closed: <c>ISection.Register</c> gets no
-/// <see cref="IHostEnvironment"/>, so an environment name configuration doesn't carry registers nothing.
-/// </summary>
+/// <summary>Demo services require an explicit non-production environment name.</summary>
 public static class DemoRegistration
 {
     public static bool IsDemoEnvironment(IConfiguration configuration)

@@ -193,7 +193,7 @@
     <value>No proporcionat</value>
   </data>
   <data name="Common_Error" xml:space="preserve">
-    <value>Alguna cosa ha anat malament. Si us plau, torna-ho a provar més tard.</value>
+    <value>Hi ha hagut un error. Torna-ho a provar més tard.</value>
   </data>
   <data name="Common_ActInPlaceUnknown" xml:space="preserve">
     <value>No hem pogut confirmar si ha funcionat, així que s'ha tornat a carregar la pàgina. Comprova l'estat actual.</value>
@@ -446,10 +446,10 @@
   </data>
   <data name="Login_SetupFailed" xml:space="preserve"><value>No hem pogut acabar de configurar el teu compte. Torna-ho a provar.</value></data>
   <data name="Login_SignInFailed" xml:space="preserve">
-    <value>Error d'inici de sessió. Si us plau, torna-ho a provar.</value>
+    <value>No s’ha pogut iniciar la sessió. Torna-ho a provar.</value>
   </data>
   <data name="Login_Cancelled" xml:space="preserve"><value>L'inici de sessió es va cancel·lar al proveïdor d'inici de sessió.</value></data>
-  <data name="Login_CookieMissing" xml:space="preserve"><value>Error d'inici de sessió: el teu navegador no ha retornat la galeta d'inici de sessió en tornar del proveïdor d'inici de sessió. Si us plau, torna-ho a provar.</value></data>
+  <data name="Login_CookieMissing" xml:space="preserve"><value>El navegador no ha retornat la galeta d’inici de sessió. Torna a iniciar la sessió.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Aquest compte està bloquejat. Contacta amb un administrador si necessites ajuda per iniciar sessió.</value></data>
   <data name="Login_AddressErased" xml:space="preserve"><value>Aquesta adreça es va eliminar del nostre sistema. Contacta amb la Junta si vols tornar.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
@@ -462,7 +462,7 @@
     <value>Error</value>
   </data>
   <data name="Error_Oops" xml:space="preserve">
-    <value>Ui!</value>
+    <value>La sol·licitud ha fallat</value>
   </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Alguna cosa ha anat malament</value>
@@ -471,7 +471,7 @@
     <value>Error {0} · Referència {1}</value>
   </data>
   <data name="Error_TryAgainLater" xml:space="preserve">
-    <value>S'ha produït un error en processar la teva sol·licitud. Si us plau, torna-ho a provar més tard.</value>
+    <value>No hem pogut processar la teva sol·licitud. Torna-ho a provar més tard.</value>
   </data>
   <data name="Error404_Title" xml:space="preserve">
     <value>Pàgina no trobada</value>
@@ -672,7 +672,7 @@
     <value>membre amb vot</value>
   </data>
   <data name="Profile_Updated" xml:space="preserve">
-    <value>Perfil actualitzat correctament.</value>
+    <value>Perfil actualitzat.</value>
   </data>
   <data name="ApplicationStatus_Submitted" xml:space="preserve">
     <value>Enviada</value>
@@ -685,21 +685,6 @@
   </data>
   <data name="ApplicationStatus_Withdrawn" xml:space="preserve">
     <value>Retirada</value>
-  </data>
-  <data name="Admin_ApplicationStats" xml:space="preserve">
-    <value>Estadístiques de sol·licituds</value>
-  </data>
-  <data name="Admin_StatsTotal" xml:space="preserve">
-    <value>Total</value>
-  </data>
-  <data name="Admin_StatsApproved" xml:space="preserve">
-    <value>Aprovades</value>
-  </data>
-  <data name="Admin_StatsRejected" xml:space="preserve">
-    <value>Rebutjades</value>
-  </data>
-  <data name="Admin_StatsPending" xml:space="preserve">
-    <value>Pendents</value>
   </data>
   <data name="Teams_Title" xml:space="preserve">
     <value>Equips</value>
@@ -716,17 +701,11 @@
   <data name="MyTeams_View" xml:space="preserve">
     <value>Veure</value>
   </data>
-  <data name="Admin_ProvideRejectionReason" xml:space="preserve">
-    <value>Si us plau, indica un motiu per al rebuig.</value>
-  </data>
   <data name="Admin_MemberSuspended" xml:space="preserve">
     <value>Aquest human ha estat suspès.</value>
   </data>
   <data name="Admin_MemberUnsuspended" xml:space="preserve">
     <value>S'ha aixecat la suspensió del human.</value>
-  </data>
-  <data name="Admin_VolunteerApproved" xml:space="preserve">
-    <value>El human ha estat aprovat.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
     <value>Equip “{0}” creat correctament.</value>
@@ -756,75 +735,12 @@
     <value>Rol “{0}” finalitzat per a {1}.</value>
     <comment>{0} = role name, {1} = user display name</comment>
   </data>
-  <data name="Admin_GoogleSyncSuccess" xml:space="preserve">
-    <value>Recursos de Google sincronitzats correctament.</value>
-  </data>
-  <data name="Admin_GoogleSyncFailed" xml:space="preserve">
-    <value>La sincronització ha fallat. Consulta els registres per a més detalls.</value>
-  </data>
-  <data name="Admin_TotalMembers" xml:space="preserve">
-    <value>Humans en total</value>
-  </data>
-  <data name="Admin_ActiveMembers" xml:space="preserve">
-    <value>Humans actius</value>
-  </data>
-  <data name="Admin_PendingVolunteers" xml:space="preserve">
-    <value>Voluntaris pendents</value>
-  </data>
-  <data name="Admin_PendingApplications" xml:space="preserve">
-    <value>Sol·licituds pendents</value>
-  </data>
-  <data name="Admin_PendingConsents" xml:space="preserve">
-    <value>Acords pendents</value>
-  </data>
-  <data name="Admin_QuickActions" xml:space="preserve">
-    <value>Accions ràpides</value>
-  </data>
-  <data name="Admin_ReviewPendingVolunteers" xml:space="preserve">
-    <value>Revisar voluntaris pendents</value>
-  </data>
-  <data name="Admin_ReviewApplications" xml:space="preserve">
-    <value>Revisar sol·licituds</value>
-  </data>
-  <data name="Admin_ManageMembers" xml:space="preserve">
-    <value>Gestiona Humans</value>
-  </data>
-  <data name="Admin_ManageTeams" xml:space="preserve">
-    <value>Gestiona equips</value>
-  </data>
-  <data name="Admin_ManageRoles" xml:space="preserve">
-    <value>Gestiona rols</value>
-  </data>
-  <data name="Admin_GoogleSyncStatus" xml:space="preserve">
-    <value>Estat de sincronització amb Google</value>
-  </data>
-  <data name="Admin_BackgroundJobs" xml:space="preserve">
-    <value>Tasques en segon pla</value>
-  </data>
-  <data name="Admin_SystemHealth" xml:space="preserve">
-    <value>Estat del sistema</value>
-  </data>
-  <data name="Admin_DatabaseConnection" xml:space="preserve">
-    <value>Connexió a base de dades</value>
-  </data>
-  <data name="Admin_ViewHealthCheck" xml:space="preserve">
-    <value>Veure estat de salut</value>
-  </data>
-  <data name="Admin_RecentActivity" xml:space="preserve">
-    <value>Activitat recent</value>
-  </data>
-  <data name="Admin_NoRecentActivity" xml:space="preserve">
-    <value>No s'ha registrat activitat recent.</value>
-  </data>
   <data name="Admin_TotalCount" xml:space="preserve">
     <value>{0} en total</value>
     <comment>{0} = count</comment>
   </data>
   <data name="Admin_SearchPlaceholder" xml:space="preserve">
     <value>Cerca per correu o nom...</value>
-  </data>
-  <data name="Admin_Search" xml:space="preserve">
-    <value>Cerca</value>
   </data>
   <data name="Admin_Clear" xml:space="preserve">
     <value>Neteja</value>
@@ -840,9 +756,6 @@
   </data>
   <data name="Admin_Never" xml:space="preserve">
     <value>Mai</value>
-  </data>
-  <data name="Admin_NoProfile" xml:space="preserve">
-    <value>Sense perfil</value>
   </data>
   <data name="AdminHuman_Approved" xml:space="preserve">
     <value>Aprovat</value>
@@ -897,7 +810,7 @@
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpiresSoon" xml:space="preserve">
-    <value>El teu mandat expira el {0}. Si us plau, envia una sol·licitud de renovació per continuar.</value>
+    <value>El teu mandat acaba el {0}. Pots sol·licitar la renovació.</value>
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpired" xml:space="preserve">
@@ -989,7 +902,7 @@
     <value>Llegeix la nostra política de privacitat</value>
   </data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve">
-    <value>Si us plau, omple el teu nom burner i el teu nom i cognoms legals.</value>
+    <value>Introdueix el teu nom burner i el teu nom i cognoms legals.</value>
   </data>
   <data name="CompleteSignup_Submit" xml:space="preserve">
     <value>Crea un compte</value>
@@ -1272,7 +1185,6 @@
   </data>
   <data name="Todo_DietaryMedical_Title" xml:space="preserve"><value>Explica’ns les teves necessitats alimentàries</value></data>
   <data name="Todo_DietaryMedical_Pending" xml:space="preserve"><value>Ho necessitem per planificar els àpats de la cantina</value></data>
-  <data name="Todo_DietaryMedical_Done" xml:space="preserve"><value>Gràcies — ja tenim la informació</value></data>
   <data name="Todo_DietaryMedical_Action" xml:space="preserve"><value>Emplena</value></data>
   <data name="Todo_DietaryMedical_NoShift_Pending" xml:space="preserve"><value>Explica’ns les teves necessitats alimentàries perquè estiguem a punt quan t’hi apuntis.</value></data>
   <data name="Common_Optional" xml:space="preserve"><value>Opcional</value></data>
@@ -1454,7 +1366,6 @@
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Nom burner</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Nom legal</value></data>
   <data name="Onboarding_LegalLastNameLabel" xml:space="preserve"><value>Cognoms legals</value></data>
-  <data name="Nav_Votes" xml:space="preserve"><value>Votacions</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Emet el teu vot</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>«{0}» està oberta a votació.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Votar</value></data>

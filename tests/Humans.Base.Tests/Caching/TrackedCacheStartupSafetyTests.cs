@@ -42,7 +42,7 @@ public class TrackedCacheStartupSafetyTests
         await sut.WarmFromOutsideAsync(CancellationToken.None);
 
         sut.WarmAttempts.Should().Be(2, "subsequent read must re-trigger warm");
-        sut.IsWarmedUpExposed.Should().BeTrue("recovery warm succeeded");
+        sut.IsWarmedUp.Should().BeTrue("recovery warm succeeded");
     }
 
     [HumansTheory]
@@ -152,7 +152,6 @@ public class TrackedCacheStartupSafetyTests
         public Dictionary<Guid, string> Source { get; } = new() { [Guid.NewGuid()] = "partial row" };
         public int WarmAttempts;
         public bool ShouldThrow = true;
-        public bool IsWarmedUpExposed => IsWarmedUp;
 
         public Task WarmFromOutsideAsync(CancellationToken ct) => EnsureWarmedAsync(ct);
 

@@ -47,7 +47,7 @@ public class AdminNavCompositionTests
         var nav = new Nav(new AdminNavGroup("Issues", [new("Issues", "Issues", "Index", null, null, "icon", itemPolicy)]));
         var endpoint = new Endpoint(null, new EndpointMetadataCollection(new AuthorizeAttribute { Policy = PolicyNames.AppAccess }), null);
         var authorization = Substitute.For<IAuthorizationService>();
-        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
+        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), itemPolicy)
             .Returns(authorized ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         var route = new RouteValueDictionary { ["controller"] = "Issues", ["action"] = "Index" };
         return AdminNavComposition.IsShellPageAsync([nav], endpoint, route, authorization, new ClaimsPrincipal());

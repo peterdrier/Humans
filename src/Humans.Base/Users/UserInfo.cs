@@ -201,10 +201,6 @@ public sealed record UserInfo(
 
     public bool HasProfile => Profile is not null;
 
-    /// <summary>
-    /// Non-blank BurnerName, FirstName and LastName. Gates Stub→Active, the review queue, consents, transfers and
-    /// signup. Ignores State, so legacy null-State rows behave like Active ones.
-    /// </summary>
     public bool HasRequiredNameFields =>
         Profile is not null
         && !string.IsNullOrWhiteSpace(BurnerName)
