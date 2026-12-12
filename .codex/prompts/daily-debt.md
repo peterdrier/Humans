@@ -124,10 +124,11 @@ Commit locally as you go and stop there. Never run `git push`, never run
 `gh pr create`, and never use `gh` for anything that writes (comments,
 labels, merges — nothing). This holds even though this repo's own rules
 tell agents to open their own PRs: those rules are for interactive sessions,
-not for you. The wrapper only pushes and opens a PR after *it* has run
-build and test against your final commit and both passed. If you push or
-open a PR yourself, you can publish a red or broken branch before that gate
-ever runs — exactly what this whole setup exists to prevent.
+not for you. The wrapper validates the final commit. A ready PR requires both
+build and test to pass and an unblocked goal. Only the wrapper handles the
+existing draft paths for a blocked goal or exhausted gate repairs. Recovery
+requires its original report and recorded validation for the exact remote head.
+Never publish or reconstruct that evidence yourself.
 
 You also stay on the branch and checkout you were handed. Never switch
 branches, never `git checkout -b`, never create a worktree, never commit
