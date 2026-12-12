@@ -648,8 +648,11 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
         var previous = (await _repo.GetCampingPlansAsync(eventSettingsId, userId, ct)).SingleOrDefault();
         var plan = new CampingPlan
         {
-            Id = previous?.Id ?? Guid.NewGuid(), EventSettingsId = eventSettingsId, UserId = userId,
-            Choice = choice, Visibility = choice == CampingChoice.Decline ? CampingVisibility.Private : visibility
+            Id = previous?.Id ?? Guid.NewGuid(),
+            EventSettingsId = eventSettingsId,
+            UserId = userId,
+            Choice = choice,
+            Visibility = choice == CampingChoice.Decline ? CampingVisibility.Private : visibility
         };
         if (choice == CampingChoice.Named)
         {

@@ -343,12 +343,19 @@ public sealed class CampRepositoryTests : IDisposable
         var member = await SeedMemberAsync(season.Id, user, CampMemberStatus.Active);
         var plan = new CampingPlan
         {
-            Id = Guid.NewGuid(), EventSettingsId = eventId, UserId = user, Choice = CampingChoice.Free
+            Id = Guid.NewGuid(),
+            EventSettingsId = eventId,
+            UserId = user,
+            Choice = CampingChoice.Free
         };
         var replacement = new CampingPlan
         {
-            Id = Guid.NewGuid(), EventSettingsId = eventId, UserId = user,
-            Choice = CampingChoice.Named, Visibility = CampingVisibility.Group, CampMemberId = member.Id
+            Id = Guid.NewGuid(),
+            EventSettingsId = eventId,
+            UserId = user,
+            Choice = CampingChoice.Named,
+            Visibility = CampingVisibility.Group,
+            CampMemberId = member.Id
         };
 
         (await _repo.SaveCampingPlanAsync(plan)).Should().BeTrue();
@@ -357,8 +364,12 @@ public sealed class CampRepositoryTests : IDisposable
 
         (await _repo.GetCampingPlansAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(new CampingPlan
         {
-            Id = plan.Id, EventSettingsId = eventId, UserId = user,
-            Choice = CampingChoice.Named, Visibility = CampingVisibility.Group, CampMemberId = member.Id
+            Id = plan.Id,
+            EventSettingsId = eventId,
+            UserId = user,
+            Choice = CampingChoice.Named,
+            Visibility = CampingVisibility.Group,
+            CampMemberId = member.Id
         });
     }
 
@@ -373,7 +384,10 @@ public sealed class CampRepositoryTests : IDisposable
         var otherEventPlan = new CampingPlan { EventSettingsId = Guid.NewGuid(), UserId = user, Choice = CampingChoice.Free };
         _dbContext.CampingPlans.AddRange(otherEventPlan, new CampingPlan
         {
-            EventSettingsId = eventId, UserId = user, Choice = CampingChoice.Named, CampMemberId = member.Id
+            EventSettingsId = eventId,
+            UserId = user,
+            Choice = CampingChoice.Named,
+            CampMemberId = member.Id
         });
         await _dbContext.SaveChangesAsync();
 
@@ -394,7 +408,10 @@ public sealed class CampRepositoryTests : IDisposable
         var currentMember = await SeedMemberAsync(season.Id, user, CampMemberStatus.Active);
         var plan = new CampingPlan
         {
-            EventSettingsId = eventId, UserId = user, Choice = CampingChoice.Named, CampMemberId = currentMember.Id
+            EventSettingsId = eventId,
+            UserId = user,
+            Choice = CampingChoice.Named,
+            CampMemberId = currentMember.Id
         };
         _dbContext.CampingPlans.Add(plan);
         await _dbContext.SaveChangesAsync();
@@ -429,7 +446,9 @@ public sealed class CampRepositoryTests : IDisposable
         var target = Guid.NewGuid();
         _dbContext.CampingPlans.Add(new CampingPlan
         {
-            EventSettingsId = Guid.NewGuid(), UserId = source, Choice = CampingChoice.Free,
+            EventSettingsId = Guid.NewGuid(),
+            UserId = source,
+            Choice = CampingChoice.Free,
             Visibility = CampingVisibility.Everyone
         });
         await _dbContext.SaveChangesAsync();
@@ -471,8 +490,11 @@ public sealed class CampRepositoryTests : IDisposable
         var survivor = await SeedMemberAsync(season.Id, target, CampMemberStatus.Pending);
         _dbContext.CampingPlans.Add(new CampingPlan
         {
-            EventSettingsId = eventId, UserId = source,
-            Choice = CampingChoice.Named, CampMemberId = original.Id, Visibility = CampingVisibility.Group
+            EventSettingsId = eventId,
+            UserId = source,
+            Choice = CampingChoice.Named,
+            CampMemberId = original.Id,
+            Visibility = CampingVisibility.Group
         });
         await _dbContext.SaveChangesAsync();
 

@@ -3489,8 +3489,10 @@ public sealed class CampServiceTests : CampsTestHarness
         var camper = Guid.NewGuid();
         var plan = new CampingPlan
         {
-            EventSettingsId = EventId(2026), UserId = camper,
-            Choice = CampingChoice.Free, Visibility = CampingVisibility.Everyone
+            EventSettingsId = EventId(2026),
+            UserId = camper,
+            Choice = CampingChoice.Free,
+            Visibility = CampingVisibility.Everyone
         };
         CampService.FilterPlans(EventId(2026), null, false, false, [plan], [], [MakeTicket(camper)])
             .Should().BeEmpty();
@@ -3507,7 +3509,10 @@ public sealed class CampServiceTests : CampsTestHarness
         var eventId = EventId(2026);
         CampingPlan MakeFreePlan(Guid user, CampingVisibility visibility) => new()
         {
-            EventSettingsId = eventId, UserId = user, Choice = CampingChoice.Free, Visibility = visibility
+            EventSettingsId = eventId,
+            UserId = user,
+            Choice = CampingChoice.Free,
+            Visibility = visibility
         };
         var shared = MakeFreePlan(peer, CampingVisibility.Group);
         var unrestricted = MakeFreePlan(open, CampingVisibility.Everyone);
@@ -3533,7 +3538,9 @@ public sealed class CampServiceTests : CampsTestHarness
         var mine = new CampingPlan { EventSettingsId = EventId(2026), UserId = viewer, Choice = CampingChoice.Free };
         var shared = new CampingPlan
         {
-            EventSettingsId = EventId(2026), UserId = camper, Choice = CampingChoice.Free,
+            EventSettingsId = EventId(2026),
+            UserId = camper,
+            Choice = CampingChoice.Free,
             Visibility = CampingVisibility.Group
         };
 
@@ -3550,8 +3557,11 @@ public sealed class CampServiceTests : CampsTestHarness
         var member = season.Members.Single();
         var plan = new CampingPlan
         {
-            EventSettingsId = EventId(2026), UserId = camper, Choice = CampingChoice.Named,
-            CampMemberId = member.Id, Visibility = CampingVisibility.Group
+            EventSettingsId = EventId(2026),
+            UserId = camper,
+            Choice = CampingChoice.Named,
+            CampMemberId = member.Id,
+            Visibility = CampingVisibility.Group
         };
         var pending = new CampSeasonMemberInfo(Guid.NewGuid(), viewer, CampMemberStatus.Pending, default, false);
         var active = pending with { Status = CampMemberStatus.Active };
@@ -3569,10 +3579,13 @@ public sealed class CampServiceTests : CampsTestHarness
         var lead = Guid.NewGuid();
         var camper = Guid.NewGuid();
         var season = MakeCampWithMember(2026, camper, CampMemberStatus.Active, []).Seasons.Single()
-            with { LeadUserIds = [lead] };
+            with
+        { LeadUserIds = [lead] };
         var plan = new CampingPlan
         {
-            EventSettingsId = EventId(2026), UserId = camper, Choice = CampingChoice.Named,
+            EventSettingsId = EventId(2026),
+            UserId = camper,
+            Choice = CampingChoice.Named,
             CampMemberId = season.Members.Single().Id
         };
         CampService.FilterPlans(EventId(2026), lead, false, false, [plan], [season], [MakeTicket(camper)])
@@ -3591,8 +3604,11 @@ public sealed class CampServiceTests : CampsTestHarness
         var season = MakeCampWithMember(2026, camper, CampMemberStatus.Pending, []).Seasons.Single();
         var plan = new CampingPlan
         {
-            EventSettingsId = EventId(2026), UserId = camper, Choice = CampingChoice.Named,
-            CampMemberId = season.Members.Single().Id, Visibility = CampingVisibility.Everyone
+            EventSettingsId = EventId(2026),
+            UserId = camper,
+            Choice = CampingChoice.Named,
+            CampMemberId = season.Members.Single().Id,
+            Visibility = CampingVisibility.Everyone
         };
         CampService.FilterPlans(EventId(2026), viewer, false, false, [plan], [season], [MakeTicket(camper)])
             .Should().BeEmpty();

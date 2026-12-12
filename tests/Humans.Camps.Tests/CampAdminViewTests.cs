@@ -186,7 +186,8 @@ public class CampAdminViewTests
         var campId = Guid.NewGuid();
         var camp = CampService.CreateCampInfo(new Camp
         {
-            Id = campId, Slug = "autumn",
+            Id = campId,
+            Slug = "autumn",
             Seasons = [new CampSeason
             {
                 CampId = campId, EventSettingsId = eventId, Name = "Autumn Camp", Year = 2026,
