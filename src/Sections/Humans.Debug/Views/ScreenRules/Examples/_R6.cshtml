@@ -1,0 +1,21 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Four sizes, a bold line posing as a heading, and the secondary line is not muted.";
+    }
+}
+<div class="h5 mb-1">Fire safety</div>
+<p class="mb-3 @(Model.Do ? "text-muted" : null)">24 members, 3 open shifts</p>
+@if (Model.Do)
+{
+    <div class="h6 mb-2">Next shift</div>
+    <p class="mb-0">Saturday, 14:00 to 18:00</p>
+}
+else
+{
+    <div class="h6 mb-2">Next shift</div>
+    <p class="fw-bold mb-1">Where to meet</p>
+    <p class="small mb-0">Saturday, 14:00 to 18:00</p>
+}

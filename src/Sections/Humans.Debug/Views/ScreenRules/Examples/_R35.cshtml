@@ -1,0 +1,18 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "An asterisk marks the required field; nothing says in words that the phone may be left empty.";
+    }
+}
+<label class="form-label" for="@Model.Id("r35-name")">
+    Burner name
+    @if (!Model.Do)
+    {
+        <span class="text-danger">*</span>
+    }
+</label>
+<input type="text" class="form-control mb-3" id="@Model.Id("r35-name")" value="Sparkle" />
+<label class="form-label" for="@Model.Id("r35-phone")">Phone@(Model.Do ? " (optional)" : null)</label>
+<input type="tel" class="form-control" id="@Model.Id("r35-phone")" />

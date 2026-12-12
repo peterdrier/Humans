@@ -1,0 +1,19 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@functions {
+    private sealed record Shift(string Team, string When);
+}
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "\"No results\" says nothing about what belongs here or how to add it.";
+    }
+    var builder = TableModel.For(new List<Shift>())
+        .Column("Team", s => s.Team, c => c.NoSort())
+        .Column("When", s => s.When, c => c.NoSort());
+    if (Model.Do)
+    {
+        builder.Empty("No shifts yet. Add the first one with Add shift.");
+    }
+}
+<partial name="_Table" model="builder.Build()" />

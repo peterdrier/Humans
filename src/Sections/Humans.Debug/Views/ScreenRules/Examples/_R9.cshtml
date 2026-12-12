@@ -1,0 +1,20 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Key numbers in a sentence joined by dots: none of them can be scanned.";
+    }
+}
+@if (Model.Do)
+{
+    <div class="stats" style="--stats-cols: 3">
+        <partial name="_StatTile" model='new StatTileViewModel("Members", "86")' />
+        <partial name="_StatTile" model='new StatTileViewModel("Open shifts", "12")' />
+        <partial name="_StatTile" model='new StatTileViewModel("Pending", "3")' />
+    </div>
+}
+else
+{
+    <p class="mb-0">86 members · 12 open shifts · 3 pending</p>
+}
