@@ -320,7 +320,7 @@ Rules that are this app's own, with where each is written down:
 | R72 | [`datetime-format-single-home`](../../memory/architecture/datetime-format-single-home.md), [`machine-text-is-invariant`](../../memory/code/machine-text-is-invariant.md) |
 | R73 | [`no-recomputing-a-pure-function-in-a-view`](../../memory/code/no-recomputing-a-pure-function-in-a-view.md), [`no-hallucinated-content`](../../memory/code/no-hallucinated-content.md) |
 | R76 | [`no-one-off-styling-in-views`](../../memory/code/no-one-off-styling-in-views.md) |
-| R85, R86, R87 | [`icons-fa6-only`](../../memory/code/icons-fa6-only.md), `.claude/razor-lint.sh` |
+| R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055), `.claude/razor-lint.sh` |
 | R88, R90 | How the rules are used: plan first, and feed findings back into this file |
 | R91 | Previews are cloned from QA and show real members |
 
