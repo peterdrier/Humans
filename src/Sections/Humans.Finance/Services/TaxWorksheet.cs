@@ -46,21 +46,19 @@ internal static class TaxWorksheet
                         salesVat.Add((day.Month, line.AccountNum));
                 }
             }
-            if (!entry.Any(l => IsTax(l.AccountNum)))
+            if (entry.Sum(l => l.Debit - l.Credit) != 0m)
             {
-                if (entry.Sum(l => l.Debit - l.Credit) != 0m)
-                {
-                    warnings.Add($"Entry {number} is out of balance. Check for missing tax or other lines.");
-                    invalidVat.Add(quarter);
-                    invalidWithholding.Add(quarter);
-                }
-                continue;
+                // A missing line may be the only VAT or withholding posting in the entry.
+                warnings.Add($"Entry {number} is out of balance. Check for missing lines. Q{quarter} VAT and withholding totals are unavailable.");
+                invalidVat.Add(quarter);
+                invalidWithholding.Add(quarter);
             }
-            if (entry.Sum(l => l.Debit - l.Credit) != 0m || entry.Any(l => l.Debit != 0 && l.Credit != 0) ||
+            if (!entry.Any(l => IsTax(l.AccountNum))) continue;
+            if (entry.Any(l => l.Debit != 0 && l.Credit != 0) ||
                 entry.Select(l => l.Line).Distinct().Count() != entry.Count ||
                 entry.Select(l => l.EntryId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any())
             {
-                warnings.Add($"Check entry {number}. Missing or conflicting legs make the quarter totals unreliable.");
+                warnings.Add($"Check entry {number}. Conflicting lines make the quarter totals unreliable.");
                 if (entry.Any(l => l.AccountNum / 100000 is 472 or 477)) invalidVat.Add(quarter);
                 if (entry.Any(l => l.AccountNum / 10000 == 4751)) invalidWithholding.Add(quarter);
             }

@@ -3,6 +3,7 @@ using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
 using NodaTime;
+using Xunit;
 
 namespace Humans.Finance.Tests;
 
@@ -171,6 +172,23 @@ public class TaxWorksheetTests
 
         report.Boxes.Should().OnlyContain(b => b.Amount == null);
         report.Warnings.Should().Contain(w => w.Contains("out of balance", StringComparison.Ordinal));
+    }
+
+    [HumansTheory]
+    [InlineData(47510000)]
+    [InlineData(47200000)]
+    public void Build_MissingTaxLeg_WithholdsBothReturns(int missingAccount)
+    {
+        Post(1, (62300000, 100), (47200000, 21), (47510000, -15), (57200001, -106));
+        _journal.RemoveAll(l => l.AccountNum == missingAccount);
+
+        var report = Build();
+
+        report.Boxes.Should().OnlyContain(b => b.Amount == null);
+        report.Quarters.Single().Result.Should().BeNull();
+        report.Quarters.Single().Retained.Should().BeNull();
+        report.Breakdown.Should().ContainSingle();
+        report.Warnings.Should().Contain(w => w.Contains("Entry 1 is out of balance", StringComparison.Ordinal));
     }
 
     [HumansFact]
