@@ -203,7 +203,7 @@ A **notice** is a personal outcome. Preserve independent email and audit paths.
 | Owner | Live work and personal alerts | Prompt key | Leaves work when |
 | --- | --- | --- | --- |
 | Teams | Join request and prompt for its coordinators. Admin fallback when none are eligible. Applicant gets a decision notice. | Request ID | Decided, withdrawn or team closed |
-| Shifts | Upcoming shift below minimum for coordinators. High-priority prompt when a cancellation opens a gap. Further losses update the shortfall. | Shift ID | Filled, cancelled or started |
+| Shifts | Upcoming shift below minimum for coordinators. High-priority prompt when a cancellation opens a gap. Further losses update the shortfall. Copied rotas send coordinators a one-time informational notice with the review link. | Shift ID | Filled, cancelled or started |
 | Issues | Unassigned work goes to its routed queue with Admin fallback only for queues without an owning role. Assigned work follows the eligible assignee. Prompt on assignment by someone else. A reporter reply raises the item's priority for that handler or the unassigned queue. | Issue ID | Reassigned, transferred, access lost or closed. Reopening restores eligible work |
 | Consent | Required signature and prompt for the affected human. Review work for Consent Admins. Other authorized reviewers retain dashboard access. | Document version ID | Signed, superseded or no longer required. Reviews leave on decision |
 | Users | Show account status. Offer recovery through the outstanding consent when that is the remedy. Avoid a second prompt for the same signature. | Via Consent | Restored or no longer applicable |

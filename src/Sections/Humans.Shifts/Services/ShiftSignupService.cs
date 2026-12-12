@@ -1,3 +1,4 @@
+using Humans.Shifts.Services.Dtos;
 using System.Globalization;
 using System.Resources;
 using Humans.Base.Extensions;
@@ -503,7 +504,6 @@ internal sealed class ShiftSignupService(
         foreach (var signup in group)
             await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupBailed, group, signup, actorUserId, reason);
 
-
         foreach (var signup in confirmed)
             await NotifyCoverageGapAsync(signup, signup.Shift);
         return null;
@@ -806,11 +806,17 @@ internal sealed class ShiftSignupService(
             var confirmedCount = shift.ShiftSignups.Count(s => s.Status == SignupStatus.Confirmed);
             if (confirmedCount != shift.MinVolunteers - 1) return;
 
+            var date = calendar.GateOpeningDate.PlusDays(shift.DayOffset);
+
             await SendCoordinatorNoticeAsync(shift.Rota.TeamId, ShiftsNotificationSources.ShiftCoverageGap,
-                NotificationClass.Actionable, NotificationPriority.High, culture => (
-                    string.Format(culture, NoticeResources.GetString("Shifts_Notification_CoverageGapTitle", culture)!, shift.Rota.Name, shift.DayOffset),
-                    string.Format(culture, NoticeResources.GetString("Shifts_Notification_CoverageGapBody", culture)!, confirmedCount, shift.MinVolunteers),
-                    NoticeResources.GetString("Shifts_Notification_FindCover", culture)!), ShiftsNotificationSources.Key(shift.Id));
+                NotificationClass.Actionable, NotificationPriority.High, culture =>
+                {
+                    using var recipientCulture = new CultureScope(culture.Name);
+                    return (
+                        string.Format(culture, NoticeResources.GetString("Shifts_Notification_CoverageGapTitle", culture)!, shift.Rota.Name, date.ToWeekdayDayMonth()),
+                        string.Format(culture, NoticeResources.GetString("Shifts_Notification_CoverageGapBody", culture)!, confirmedCount, shift.MinVolunteers),
+                        NoticeResources.GetString("Shifts_Notification_FindCover", culture)!);
+                }, ShiftsNotificationSources.Key(shift.Id));
         }
         catch (Exception ex)
         {
@@ -833,9 +839,30 @@ internal sealed class ShiftSignupService(
         }
     }
 
+    public async Task NotifyShiftsReadyAsync(IReadOnlyList<TeamCopyOutcome> copied, string eventName)
+    {
+        foreach (var team in copied)
+        {
+            try
+            {
+                await SendCoordinatorNoticeAsync(team.TeamId, ShiftsNotificationSources.ShiftsReady,
+                    NotificationClass.Informational, NotificationPriority.Normal, culture => (
+                        string.Format(culture, NoticeResources.GetString("Shifts_Notification_ShiftsReadyTitle", culture)!, eventName),
+                        NoticeResources.GetString("Shifts_Notification_ShiftsReadyBody", culture)!,
+                        NoticeResources.GetString("Shifts_Notification_ReviewShifts", culture)!),
+                    actionUrl: $"/Teams/{team.TeamSlug}/Shifts");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to send ShiftsReady notification for team {TeamId}", team.TeamId);
+            }
+        }
+    }
+
     private async Task SendCoordinatorNoticeAsync(
         Guid teamId, NotificationSourceDefinition source, NotificationClass notificationClass,
-        NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy, string sourceKey)
+        NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy,
+        string? sourceKey = null, string? actionUrl = null)
     {
         var team = await TeamService.GetTeamAsync(teamId);
         var coordinatorIds = new HashSet<Guid>();
@@ -862,7 +889,7 @@ internal sealed class ShiftSignupService(
             {
                 var (title, body, actionLabel) = createCopy(culture);
                 await notificationService.SendAsync(source, notificationClass, priority, title, recipients,
-                    body: body, actionUrl: $"/Shifts?departmentId={teamId}", actionLabel: actionLabel, sourceKey: sourceKey);
+                    body: body, actionUrl: actionUrl ?? $"/Shifts?departmentId={teamId}", actionLabel: actionLabel, sourceKey: sourceKey);
             }
             catch (Exception ex)
             {

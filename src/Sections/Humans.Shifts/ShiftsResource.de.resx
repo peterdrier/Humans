@@ -1272,17 +1272,17 @@
   </data>
   <data name="Shifts_StatusReasonTooLong" xml:space="preserve"><value>Die Begründung darf höchstens 1000 Zeichen lang sein.</value></data>
   <data name="Shifts_Bail_NotActive" xml:space="preserve"><value>Diese Anmeldung ist nicht mehr aktiv und kann nicht mehr abgesagt werden.</value></data>
-  <data name="Shifts_Notification_CoverageGapTitle" xml:space="preserve"><value>Unbesetzte Schichten: {0} Tag {1}</value></data>
+  <data name="Shifts_Notification_CoverageGapTitle" xml:space="preserve"><value>Unbesetzte Schichten: {0} am {1}</value></data>
   <data name="Shifts_Notification_CoverageGapBody" xml:space="preserve"><value>Nur {0}/{1} humans bestätigt.</value></data>
   <data name="Shifts_Notification_FindCover" xml:space="preserve"><value>Ersatz finden →</value></data>
   <data name="Shifts_Notification_SignupChangeTitle" xml:space="preserve"><value>Geänderte Schichtanmeldung: {0}</value></data>
   <data name="Shifts_Notification_View" xml:space="preserve"><value>Anzeigen →</value></data>
-  <data name="Shifts_Notification_ChangeConfirmed" xml:space="preserve"><value>Neue bestätigte Anmeldung für '{0}' an Tag {1}.</value></data>
-  <data name="Shifts_Notification_ChangeApproved" xml:space="preserve"><value>Anmeldung für '{0}' an Tag {1} genehmigt.</value></data>
-  <data name="Shifts_Notification_ChangeRefused" xml:space="preserve"><value>Anmeldung für '{0}' an Tag {1} abgelehnt.</value></data>
-  <data name="Shifts_Notification_ChangeBailed" xml:space="preserve"><value>Ein human hat die Anmeldung für '{0}' an Tag {1} abgesagt.</value></data>
-  <data name="Shifts_Notification_ChangeAssigned" xml:space="preserve"><value>Für '{0}' an Tag {1} eingeteilt.</value></data>
-  <data name="Shifts_Notification_ChangeRemoved" xml:space="preserve"><value>Aus '{0}' an Tag {1} entfernt.</value></data>
+  <data name="Shifts_Notification_ChangeConfirmed" xml:space="preserve"><value>Neue bestätigte Anmeldung für '{0}' am {1}.</value></data>
+  <data name="Shifts_Notification_ChangeApproved" xml:space="preserve"><value>Anmeldung für '{0}' am {1} genehmigt.</value></data>
+  <data name="Shifts_Notification_ChangeRefused" xml:space="preserve"><value>Anmeldung für '{0}' am {1} abgelehnt.</value></data>
+  <data name="Shifts_Notification_ChangeBailed" xml:space="preserve"><value>Ein human hat die Anmeldung für '{0}' am {1} abgesagt.</value></data>
+  <data name="Shifts_Notification_ChangeAssigned" xml:space="preserve"><value>Für '{0}' am {1} eingeteilt.</value></data>
+  <data name="Shifts_Notification_ChangeRemoved" xml:space="preserve"><value>Aus '{0}' am {1} entfernt.</value></data>
   <data name="Shifts_Notification_ChangeAssignedRange" xml:space="preserve"><value>Für '{0}' eingeteilt ({1} Schichten).</value></data>
   <data name="Shifts_Notification_ChangeConfirmedRange" xml:space="preserve"><value>Anmeldung für mehrere Schichten von '{0}' ({1} Schichten, bestätigt).</value></data>
   <data name="Shifts_Notification_ChangeApprovedRange" xml:space="preserve"><value>Mehrere Schichten für '{0}' genehmigt ({1} Schichten).</value></data>
@@ -1325,4 +1325,7 @@
   <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Anmeldungen für die Schichten des Teams freigeben, ablehnen und Freiwillige einteilen.</value></data>
   <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Besetzung für {0} finden</value></data>
   <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Teamkoordination</value></data>
+  <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Deine Schichten für {0} sind bereit zur Durchsicht</value></data>
+  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Deine Schichtpläne wurden von der letzten Veranstaltung kopiert und sind für Freiwillige verborgen. Passe sie an und zeige dann jeden Schichtplan mit dem Augen-Button den Freiwilligen an.</value></data>
+  <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Schichten prüfen →</value></data>
 </root>

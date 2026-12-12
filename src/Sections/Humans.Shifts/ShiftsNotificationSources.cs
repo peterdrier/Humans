@@ -11,6 +11,9 @@ internal sealed class ShiftsNotificationSources : NotificationSourceContributor
     /// <summary>Confirm, bail or cancel.</summary>
     public static readonly NotificationSourceDefinition ShiftSignupChange = new("ShiftSignupChange", MessageCategory.VolunteerUpdates, NotificationInboxGroup.Shifts, Retired: true);
 
+    /// <summary>A team's rotas were copied from a past event and wait for its coordinators to publish them.</summary>
+    public static readonly NotificationSourceDefinition ShiftsReady = new("ShiftsReady", MessageCategory.VolunteerUpdates, NotificationInboxGroup.Shifts);
+
     /// <summary>Enrolled (voluntold) by a coordinator.</summary>
     public static readonly NotificationSourceDefinition ShiftAssigned = new("ShiftAssigned", MessageCategory.VolunteerUpdates);
 

@@ -183,6 +183,24 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         await ctx.SaveChangesAsync(ct);
     }
 
+    public async Task AddRotasAsync(
+        IReadOnlyList<(Rota Rota, IReadOnlyList<Guid> TagIds)> rotas, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var tagIds = rotas.SelectMany(r => r.TagIds).Distinct().ToList();
+        var tags = await ctx.ShiftTags.Where(t => tagIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
+        foreach (var (rota, rotaTagIds) in rotas)
+        {
+            foreach (var tagId in rotaTagIds)
+            {
+                if (tags.TryGetValue(tagId, out var tag))
+                    rota.Tags.Add(tag);
+            }
+            ctx.Rotas.Add(rota);
+        }
+        await ctx.SaveChangesAsync(ct);
+    }
+
     public async Task<Shift?> GetShiftAsync(Guid shiftId, ShiftReadShape shape, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
