@@ -55,6 +55,19 @@
     </form>
 </div>
 
+<h2 class="h5 mt-4">Real people's contact details</h2>
+<p class="mb-2">
+    Blanks the contact fields and emergency contact of every account that is not a persona or demo cast member.
+    Accounts, names and sign-in emails stay.
+</p>
+<form method="post" action="/dev/seed/scrub-contacts" class="m-0"
+      data-confirm="Blank the contact fields and emergency contact of every real account on this host? This cannot be undone.">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn-outline-danger">
+        <i class="fa-solid fa-eraser me-1"></i>Blank real contact details
+    </button>
+</form>
+
 <p class="text-muted small mt-4 mb-0">
     Reset ends the demo's own rows through normal actions and builds a fresh copy. It never touches rows real people made.
 </p>

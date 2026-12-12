@@ -34,6 +34,18 @@ public class DevSeedControllerTests
         BuildSut().Index().Should().BeOfType<NotFoundResult>();
     }
 
+    [HumansTheory]
+    [Xunit.InlineData("Production", true)]
+    [Xunit.InlineData("Staging", false)]
+    public async Task ScrubContacts_DevSeedGateClosed_ReturnsNotFound(string environment, bool devAuthEnabled)
+    {
+        _environment.EnvironmentName.Returns(environment);
+        SetDevAuthEnabled(devAuthEnabled);
+
+        (await BuildSut().ScrubContacts(default)).Should().BeOfType<NotFoundResult>();
+        _serviceProvider.DidNotReceiveWithAnyArgs().GetService(default!);
+    }
+
     [HumansFact]
     public void Index_DevSeedGateOpen_RendersSeedPage()
     {

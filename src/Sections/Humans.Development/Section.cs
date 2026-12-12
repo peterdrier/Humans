@@ -1,3 +1,4 @@
+using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Base.Demo;
@@ -26,6 +27,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs
 
         services.AddScoped<DevelopmentCampRoleSeeder>();
         services.AddScoped<DevPersonaSeeder>();
+        services.AddScoped<ContactScrubber>();
+        services.AddSingleton<IAuditActionContributor, DevelopmentAuditActions>();
 
         // Outside Production only, like everything above: the demo ledger's table never exists there.
         services.AddSectionDbContext<DevelopmentDbContext>(sentinelTable: "demo_ledger");

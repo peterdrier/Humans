@@ -107,6 +107,28 @@ internal sealed class DevSeedController(
         return RedirectToAction("Index", "Admin");
     }
 
+    /// <summary>Blanks the contact details real people left on this host. Accounts, names and sign-in stay.</summary>
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    [HttpPost("scrub-contacts")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ScrubContacts(CancellationToken ct)
+    {
+        if (!IsDevSeedEnabled())
+        {
+            return NotFound();
+        }
+
+        if (GetCurrentUserId() is not { } userId)
+        {
+            return NotFound();
+        }
+
+        var scrubber = serviceProvider.GetRequiredService<ContactScrubber>();
+        SetSuccess(await scrubber.ScrubAsync(userId, ct));
+
+        return RedirectToAction(nameof(Index));
+    }
+
     private bool IsDevSeedEnabled()
     {
         if (environment.IsProduction())
