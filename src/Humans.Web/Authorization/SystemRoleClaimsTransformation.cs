@@ -1,6 +1,7 @@
 using Humans.Auth.Contracts;
 using System.Security.Claims;
 using Humans.Base.Authorization;
+using Humans.Base.Extensions;
 using Microsoft.AspNetCore.Authentication;
 using Humans.Users.Contracts;
 
@@ -35,8 +36,7 @@ public class SystemRoleClaimsTransformation(
             return principal;
         }
 
-        var userIdClaim = principal.FindFirst(ClaimTypes.NameIdentifier);
-        if (userIdClaim is null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        if (principal.GetUserId() is not { } userId)
         {
             return principal;
         }

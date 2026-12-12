@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http.Extensions;
@@ -81,13 +81,6 @@ public sealed class ClientStatsMiddleware(RequestDelegate next, IClientStatsTrac
     /// </summary>
     internal static ClientErrorEntry BuildEntry(HttpContext context, int statusCode)
     {
-        Guid? userId = null;
-        if (context.User.FindFirst(ClaimTypes.NameIdentifier) is { } claim
-            && Guid.TryParse(claim.Value, out var id))
-        {
-            userId = id;
-        }
-
         // Unhandled exceptions are recorded during UseExceptionHandler's re-execute
         // at /Home/Error; the feature carries the failing request's real path.
         var url = context.Features.Get<IExceptionHandlerPathFeature>() is { } exceptionFeature
@@ -100,7 +93,7 @@ public sealed class ClientStatsMiddleware(RequestDelegate next, IClientStatsTrac
             Method: context.Request.Method,
             Url: url,
             IpAddress: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            UserId: userId,
+            UserId: context.User.GetUserId(),
             UserAgent: context.Request.Headers.UserAgent.ToString());
     }
 }
