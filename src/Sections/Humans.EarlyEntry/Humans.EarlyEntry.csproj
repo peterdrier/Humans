@@ -27,6 +27,8 @@
       via the framework reference Sdk.Razor adds.
     -->
     <PackageReference Include="NodaTime" />
+    <!-- ClosedXML: the roster XLSX download. -->
+    <PackageReference Include="ClosedXML" />
   </ItemGroup>
 
   <ItemGroup>

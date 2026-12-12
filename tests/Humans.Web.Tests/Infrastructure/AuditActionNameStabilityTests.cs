@@ -37,7 +37,7 @@ public sealed class AuditActionNameStabilityTests
         "ConsentCheckFlagged", "ContactCreated", "ContainerCreated", "ContainerDeleted",
         "ContainerPlacementCleared", "ContainerPlacementNotesUpdated", "ContainerPlacementSaved",
         "ContainerUpdated", "CoordinatorRotaMessageSent", "CoordinatorTeamRotasMessageSent",
-        "DataMigrationApplied", "DuplicateAccountFlagged", "EarlyEntryGranted", "EarlyEntryRevoked",
+        "DataMigrationApplied", "DuplicateAccountFlagged", "EarlyEntryGranted", "EarlyEntryRevoked", "EarlyEntryRosterExported",
         "EarlyEntryUpdated", "EmailComposerSelfTestSent", "EmailDailySendCountsBackfilled", "EmailOutboxDiscarded",
         "EmailOutboxRetried", "EmailSendingPaused", "EmailSendingResumed", "ErasedAddressRemoved", "EventGuideExported",
         "EventSettingsUpdated", "ExpenseApprove", "ExpenseAttachmentRemoved", "ExpenseAttachmentUploaded",

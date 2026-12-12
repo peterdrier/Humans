@@ -50,6 +50,13 @@ sections' own data.
 `/Shifts/Admin/EarlyEntry` — the cross-source roster. The URL predates the section and is kept
 verbatim; the nav entry is the section's own "Early Entry" group. The route is no ownership claim.
 
+- `GET /Shifts/Admin/EarlyEntry?from=&to=` — the roster plus **arrivals by day**: per entry date, how many arrive
+  and how many are on site by then. Both dates are optional and inclusive, and filter on each human's earliest entry date.
+- `GET /Shifts/Admin/EarlyEntry/Xlsx?from=&to=` — the same range as a workbook: an "Arrivals by day" sheet and a
+  "Roster" sheet (entry date, burner name, sources). Legal names stay on the page: a downloaded file travels beyond
+  Humans and nobody planning arrivals needs them. Every download writes an
+  `EarlyEntryRosterExported` audit row naming the actor, row count and range.
+
 ## Actors & Roles
 
 | Actor | Capabilities |
@@ -57,12 +64,13 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
 | Any authenticated human | Sees their own EE date on their own profile sidebar (`EarlyEntryCardViewComponent`, an `IUserPart` on `UserPartSlots.ProfileSidebar`), ticket or not, and on ticket-stub surfaces (homepage strip, holdings, my-tickets page). The stub and holdings view components answer for the user they are invoked with; an admin profile view shows the profiled user's. |
 | Gate / Scanner staff | Sees the *scanned attendee's* EE on the gate card (`ScannerController`, `GateService`). |
 | `EarlyEntryPolicies.Roster` (Admin, Board, EarlyEntryAdmin) | Reads the full cross-source roster at `/Shifts/Admin/EarlyEntry`. |
-| `EarlyEntryAdmin` | The grantable role this section declares (`EarlyEntryRoles`): grants, edits and revokes early-entry grants on any team with early entry enabled. Also reads the roster, reached from the admin shell's Early Entry group; confers nothing else here. |
+| `EarlyEntryPolicies.Manage` (Admin, EarlyEntryAdmin) | Downloads the roster spreadsheet. Board membership alone grants no export access. |
+| `EarlyEntryAdmin` | The grantable role this section declares (`EarlyEntryRoles`): grants, edits and revokes early-entry grants on any team with early entry enabled. Also reads and downloads the roster from the admin shell's Early Entry group. |
 
 ## Invariants
 
 - The section owns no tables and injects no repository; the orchestrator's only dependency is
-  the provider fan-out.
+  the provider fan-out. Its one write is the export audit row, through the Audit crosscut.
 - The fan-out is sequential — a simplicity choice, not a thread-safety requirement
   (design-rules.md, *Crosscuts, orchestrators and fan-out*); each provider reads through its own section.
 - **Nothing outlives the request.** The scoped service fans out over the providers once per
@@ -70,6 +78,9 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
   on the next request and no section has to tell this one about its writes
   (`EarlyEntryServiceTests.GetForUserAsync_SameScope_GathersOnce`,
   `EarlyEntryArchitectureTests.Section_RegistersOrchestratorPerRequest`).
+- An arrival day's **on site** count runs over the whole roster, so a range that starts mid-way still
+  counts the people who arrived before it (`EarlyEntryRosterControllerTests.Index_DateRange_OnSiteCountsEarlierArrivals`).
+  It assumes nobody leaves before the gate opens.
 - Per human: earliest date wins, sources are distinct and ordinal-compared in provider order,
   and `HasMultiple` is `Sources.Count > 1`.
 - The roster is gated by the section's own `EarlyEntryPolicies.Roster`. Early entry references no Shifts project.
