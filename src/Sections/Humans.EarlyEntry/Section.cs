@@ -2,6 +2,7 @@ using Humans.Base.Constants;
 using Humans.Base.Interfaces;
 using Humans.EarlyEntry.Contracts;
 using Humans.EarlyEntry.Services;
+using Humans.EarlyEntry.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +10,7 @@ using Humans.EarlyEntry.Controllers;
 
 namespace Humans.EarlyEntry;
 
-public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies
+public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, IUserPart
 {
     public override string DisplayName => "Early Entry";
 
@@ -36,5 +37,10 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         AdminGroup([
             AdminLink<EarlyEntryRosterController>("Early entry", nameof(EarlyEntryRosterController.Index), "fa-solid fa-door-open", EarlyEntryPolicies.Roster)
         ])
+    ];
+
+    IEnumerable<UserPart> IUserPart.Parts() =>
+    [
+        new(UserPartSlots.ProfileSidebar, typeof(EarlyEntryCardViewComponent)),
     ];
 }

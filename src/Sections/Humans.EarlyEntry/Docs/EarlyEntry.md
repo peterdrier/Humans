@@ -54,7 +54,7 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any authenticated human | Sees their own EE date on ticket-stub surfaces (homepage strip, holdings, my-tickets page). The stub and holdings view components answer for the user they are invoked with; an admin profile view shows the profiled user's. |
+| Any authenticated human | Sees their own EE date on their own profile sidebar (`EarlyEntryCardViewComponent`, an `IUserPart` on `UserPartSlots.ProfileSidebar`), ticket or not, and on ticket-stub surfaces (homepage strip, holdings, my-tickets page). The stub and holdings view components answer for the user they are invoked with; an admin profile view shows the profiled user's. |
 | Gate / Scanner staff | Sees the *scanned attendee's* EE on the gate card (`ScannerController`, `GateService`). |
 | `EarlyEntryPolicies.Roster` (Admin, Board, EarlyEntryAdmin) | Reads the full cross-source roster at `/Shifts/Admin/EarlyEntry`. |
 | `EarlyEntryAdmin` | The grantable role this section declares (`EarlyEntryRoles`): grants, edits and revokes early-entry grants on any team with early entry enabled. Also reads the roster, reached from the admin shell's Early Entry group; confers nothing else here. |
@@ -73,11 +73,14 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
 - Per human: earliest date wins, sources are distinct and ordinal-compared in provider order,
   and `HasMultiple` is `Sources.Count > 1`.
 - The roster is gated by the section's own `EarlyEntryPolicies.Roster`. Early entry references no Shifts project.
-- No `Resources/` folder: the roster is an admin page with inline English
-  ([`localization-admin-exempt`](../../../../memory/code/localization-admin-exempt.md)).
+- The roster is an admin page with inline English
+  ([`localization-admin-exempt`](../../../../memory/code/localization-admin-exempt.md)). The member-facing
+  profile card is localized through `EarlyEntryResource` in all seven cultures.
 
 ## Negative Access Rules
 
+- The profile card renders only for `ProfileCardViewMode.Self`; any other viewer gets nothing, even if a
+  host page puts it in front of them (`EarlyEntryCardViewComponentTests.InvokeAsync_OtherViewer_RendersNothing`).
 - The stub and holdings view
   components answer for the user they are invoked with, so who may see another member's EE
   there is the invoking page's gate, not this section's. The gate card is the deliberate
