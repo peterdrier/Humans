@@ -21,7 +21,7 @@ One repo word you will see everywhere: a **section**. A section is one self-cont
 | Thing | Notes |
 |---|---|
 | A server | CPU: 2 cores minimum, 4 recommended. RAM: 8 GB minimum, 16 GB recommended |
-| PostgreSQL | Version 16 or newer. The included compose file runs `postgres:16` for you |
+| PostgreSQL | Version 16 or newer. The included compose file runs `postgres:18` for you |
 | A domain name | With HTTPS, usually through a reverse proxy (a web server that sits in front of the app and handles HTTPS for it) |
 | Sign-in | Email magic links work on their own. Google sign-in is optional (see below) |
 | SMTP email | An outgoing mail account, for sign-in links, notifications and reminders |

@@ -7,8 +7,8 @@ WORKDIR /app
 # postgresql-client-18 provides the pg_dump the pre-migration snapshot shells out to
 # (nobodies-collective/Humans#845). The client major must be >= the *server* major:
 # pg_dump refuses outright to dump a server newer than itself, and production runs
-# Postgres 18. It reads older servers fine, so this one client covers the postgres:16
-# in docker-compose.yml too — pin it to production's major, never to compose's.
+# Postgres 18. It reads older servers fine, so pin it to production's major, never to
+# docker-compose.yml's.
 # Noble's own archive stops at 16, so the client comes from PGDG.
 # Swap to nl.archive.ubuntu.com — geographically closer and avoids archive.ubuntu.com flakiness
 RUN sed -i 's|archive\.ubuntu\.com|nl.archive.ubuntu.com|g; s|security\.ubuntu\.com|nl.archive.ubuntu.com|g' /etc/apt/sources.list.d/ubuntu.sources \

@@ -35,7 +35,7 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:16
+    image: postgres:18
     environment:
       POSTGRES_USER: humans
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
@@ -43,7 +43,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     networks:
       - humans-net
     healthcheck:
