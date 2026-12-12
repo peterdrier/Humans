@@ -111,7 +111,7 @@ else if (Model.IsShiftBrowsingOpen && Model.IsVolunteerMember)
                     Action = "Index",
                     Title = SharedLocalizer["Nav_Shifts"].Value,
                     Description = Localizer["Shifts_Dashboard_ShiftsDescription"].Value,
-                    IconCssClass = "fa-solid fa-calendar-alt fa-lg",
+                    IconCssClass = "fa-solid fa-calendar-alt",
                     ColumnClass = "col-sm-4"
                 })
                 @await Html.PartialAsync("_DashboardActionCard", new DashboardActionCardViewModel
@@ -120,7 +120,7 @@ else if (Model.IsShiftBrowsingOpen && Model.IsVolunteerMember)
                     Action = "Index",
                     Title = SharedLocalizer["Nav_Teams"].Value,
                     Description = Localizer["Shifts_Dashboard_TeamsDescription"].Value,
-                    IconCssClass = "fa-solid fa-people-group fa-lg",
+                    IconCssClass = "fa-solid fa-people-group",
                     ColumnClass = "col-sm-4"
                 })
                 @await Html.PartialAsync("_DashboardActionCard", new DashboardActionCardViewModel
@@ -129,7 +129,7 @@ else if (Model.IsShiftBrowsingOpen && Model.IsVolunteerMember)
                     Action = "Index",
                     Title = SharedLocalizer["Camp_Plural"].Value,
                     Description = Localizer["Shifts_Dashboard_CampsDescription"].Value,
-                    IconCssClass = "fa-solid fa-campground fa-lg",
+                    IconCssClass = "fa-solid fa-campground",
                     ColumnClass = "col-sm-4"
                 })
             </div>
