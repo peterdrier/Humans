@@ -195,7 +195,7 @@
     @if (Model.CanEdit)
     {
         <div class="card-footer bg-light">
-            <h6 class="mb-2">@Localizer["Budget_AddLineItem"]</h6>
+            <h2 class="mb-2">@Localizer["Budget_AddLineItem"]</h2>
             <form asp-action="CreateLineItem" method="post" class="row g-2 align-items-end">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="budgetCategoryId" value="@category.Id" />

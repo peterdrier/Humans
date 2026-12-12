@@ -224,7 +224,7 @@
         </div>
     }
     <div class="card-footer bg-light">
-        <h6 class="mb-2">Add Line Item</h6>
+        <h2 class="mb-2">Add Line Item</h2>
         <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="CreateLineItem" method="post" class="row g-2 align-items-end">
             @Html.AntiForgeryToken()
             <input type="hidden" name="budgetCategoryId" value="@Model.Id" />

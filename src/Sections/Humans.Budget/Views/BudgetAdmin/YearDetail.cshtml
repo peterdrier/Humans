@@ -69,24 +69,26 @@
 @if (Model.IncomeSlices.Any() || Model.ExpenseSlices.Any())
 {
     <div class="card mb-4">
-        <button type="button" class="card-header w-100 text-start border-0 border-bottom" data-bs-toggle="collapse" data-bs-target="#summaryCharts" aria-controls="summaryCharts" aria-expanded="false">
-            <i class="fa-solid fa-chart-pie me-1"></i>Budget Summary Charts
-            <small class="text-muted ms-2">(includes restricted groups)</small>
-        </button>
+        <h2 class="mb-0">
+            <button type="button" class="card-header w-100 text-start border-0 border-bottom" data-bs-toggle="collapse" data-bs-target="#summaryCharts" aria-controls="summaryCharts" aria-expanded="false">
+                <i class="fa-solid fa-chart-pie me-1"></i>Budget Summary Charts
+                <small class="text-muted ms-2">(includes restricted groups)</small>
+            </button>
+        </h2>
         <div id="summaryCharts" class="collapse">
             <div class="card-body">
                 <div class="row">
                     @if (Model.IncomeSlices.Any())
                     {
                         <div class="col-lg-6 mb-3">
-                            <h6 class="text-success"><i class="fa-solid fa-arrow-trend-up me-1"></i>Income</h6>
+                            <h3 class="text-success"><i class="fa-solid fa-arrow-trend-up me-1"></i>Income</h3>
                             <canvas id="financeIncomeChart" style="max-height: 250px;"></canvas>
                         </div>
                     }
                     @if (Model.ExpenseSlices.Any())
                     {
                         <div class="col-lg-6 mb-3">
-                            <h6 class="text-danger"><i class="fa-solid fa-arrow-trend-down me-1"></i>Expenses</h6>
+                            <h3 class="text-danger"><i class="fa-solid fa-arrow-trend-down me-1"></i>Expenses</h3>
                             <canvas id="financeExpenseChart" style="max-height: 250px;"></canvas>
                         </div>
                     }
@@ -369,7 +371,7 @@
                         var holded = Model.HoldedActualsByCategory.GetValueOrDefault(cat.Id);
 
                         <div class="accordion-item border-0 border-bottom">
-                            <h2 class="accordion-header">
+                            <h3 class="accordion-header">
                                 <button class="accordion-button collapsed py-2 ps-4" type="button" data-bs-toggle="collapse" data-bs-target="#cat-@catId">
                                     <div class="budget-row me-3">
                                         <span>
@@ -385,7 +387,7 @@
                                         <span class="budget-num budget-figure-holded">@(holded is null ? "–" : Amount(Math.Abs(holded.Actual)))</span>
                                     </div>
                                 </button>
-                            </h2>
+                            </h3>
                             <div id="cat-@catId" class="accordion-collapse collapse">
                                 <div class="accordion-body p-0">
                                     @{

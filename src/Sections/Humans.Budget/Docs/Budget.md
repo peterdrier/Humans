@@ -248,6 +248,7 @@ Stored as string via `HasConversion<string>()`.
   editing a valid line note (up to 2000 characters) cannot fail because its audit is longer.
 - `/Budget/Admin/Changes` renders `<vc:audit-log include-targets>` keyed on the chosen year, or on every year for "All Years", newest 500.
 - "Sync Departments" creates a category for each department that does not already have one in the selected year.
+- Budget page sections start at heading level two; admin year groups and category/chart subsections nest below their parent. Add-line-item forms are sections, while no-data/no-active-year notices are body content.
 - Member and admin budget totals use shared statistic tiles. Labels and amounts are body content, not document headings; negative available/net balances retain critical emphasis.
 - Category line items use the shared table and phone cards in saved sort order. Editors expand the row’s Details to edit, or use its Delete action; readers get neither control. The edit form keeps the existing posted fields and row identity.
 - On `/Budget`, category names link to the same detail page as View/Manage. Restricted category names stay plain text for non-finance viewers; FinanceAdmin/Admin can follow them.
