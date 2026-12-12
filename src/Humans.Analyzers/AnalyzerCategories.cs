@@ -10,6 +10,6 @@ internal static class AnalyzerCategories
     /// <summary>Code-shape rules that hold for production and tests alike (HUM0046); runs on test projects like <see cref="Naming"/>.</summary>
     public const string Structure = "Humans.Structure";
 
-    /// <summary>The screen rules a machine can check (HUM0057-HUM0070): suggestions, one category so one switch raises them all.</summary>
+    /// <summary>The screen rules a machine can check (HUM0058-HUM0071): suggestions, one category so one switch raises them all.</summary>
     public const string ScreenRules = "Humans.ScreenRules";
 }

@@ -21,47 +21,47 @@ namespace Humans.Analyzers;
 public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
 {
     public static readonly DiagnosticDescriptor OneOffStyle = ScreenRule.Create(
-        "HUM0057", "R76", "Hand-picked styling in a view",
+        "HUM0058", "R76", "Hand-picked styling in a view",
         "{0}: use a Bootstrap utility, a shared component or a --h-* token");
 
     public static readonly DiagnosticDescriptor RawBadge = ScreenRule.Create(
-        "HUM0058", "R59", "Raw Bootstrap badge in a view",
+        "HUM0059", "R59", "Raw Bootstrap badge in a view",
         "a raw coloured badge: show a state with <status-badge value=\"@...\" />, and leave a count or category uncoloured");
 
     public static readonly DiagnosticDescriptor HandWrittenTable = ScreenRule.Create(
-        "HUM0059", "R53", "Hand-written table in a view",
+        "HUM0060", "R53", "Hand-written table in a view",
         "a hand-written <table>: build the list with TableModel.For(...) and the _Table partial");
 
     public static readonly DiagnosticDescriptor PageTitle = ScreenRule.Create(
-        "HUM0060", "R11", "Bare h1 in a view",
+        "HUM0061", "R11", "Bare h1 in a view",
         "a bare <h1>: give the page its title with <page-header>, which renders its one <h1>");
 
     public static readonly DiagnosticDescriptor HandRolledBreadcrumb = ScreenRule.Create(
-        "HUM0061", "R19", "Hand-rolled breadcrumb",
+        "HUM0062", "R19", "Hand-rolled breadcrumb",
         "a hand-rolled breadcrumb: fill @section Crumbs and let the layout's Breadcrumb component draw it");
 
     public static readonly DiagnosticDescriptor AsteriskMark = ScreenRule.Create(
-        "HUM0062", "R35", "Field marked by an asterisk alone",
+        "HUM0063", "R35", "Field marked by an asterisk alone",
         "an asterisk alone marks this field: write \"(optional)\" after the label of a field that may be left empty");
 
     public static readonly DiagnosticDescriptor AlertWithoutRole = ScreenRule.Create(
-        "HUM0063", "R45", "Alert without a role",
+        "HUM0064", "R45", "Alert without a role",
         "an alert with no role: add role=\"alert\" to an error, role=\"status\" to anything else");
 
     public static readonly DiagnosticDescriptor NestedConfirm = ScreenRule.Create(
-        "HUM0065", "R49", "A confirm question that is never asked",
+        "HUM0066", "R49", "A confirm question that is never asked",
         "data-confirm inside a <form> that has its own is never asked: only the form asks. Keep one.");
 
     public static readonly DiagnosticDescriptor PoliteFiller = ScreenRule.Create(
-        "HUM0066", "R69", "Filler word in screen text",
+        "HUM0067", "R69", "Filler word in screen text",
         "\"{0}\" in {1}: say what happened, plainly (\"Team saved\")");
 
     public static readonly DiagnosticDescriptor NoTextAlternative = ScreenRule.Create(
-        "HUM0068", "R82", "Image or icon button without a text alternative",
+        "HUM0069", "R82", "Image or icon button without a text alternative",
         "{0}");
 
     public static readonly DiagnosticDescriptor InlineEventHandler = ScreenRule.Create(
-        "HUM0069", "R86", "Inline event handler",
+        "HUM0070", "R86", "Inline event handler",
         "'{0}' is blocked by the content security policy, so the control does nothing: use a data-* attribute and addEventListener in a script");
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);

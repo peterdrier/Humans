@@ -14,16 +14,16 @@
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"
                       PrivateAssets="all" />
-    <!-- The screen rules read the neutral resx text (R69, HUM0066). Views arrive from the Razor SDK. -->
+    <!-- The screen rules read the neutral resx text (R69, HUM0067). Views arrive from the Razor SDK. -->
     <AdditionalFiles Include="**/*.resx" Exclude="**/*.??.resx;**/*.??-??.resx;bin/**;obj/**" />
   </ItemGroup>
 
   <!--
-    The screen rules (HUM0057-HUM0070) are suggestions. -p:ScreenRulesAsWarnings=true lists them as
+    The screen rules (HUM0058-HUM0071) are suggestions. -p:ScreenRulesAsWarnings=true lists them as
     warnings in the build output, without failing it: docs/architecture/code-analysis.md, "Screen rules".
   -->
   <PropertyGroup Condition="'$(ScreenRulesAsWarnings)' == 'true'">
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);HUM0057;HUM0058;HUM0059;HUM0060;HUM0061;HUM0062;HUM0063;HUM0064;HUM0065;HUM0066;HUM0067;HUM0068;HUM0069;HUM0070</WarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);HUM0058;HUM0059;HUM0060;HUM0061;HUM0062;HUM0063;HUM0064;HUM0065;HUM0066;HUM0067;HUM0068;HUM0069;HUM0070;HUM0071</WarningsNotAsErrors>
   </PropertyGroup>
   <ItemGroup Condition="'$(ScreenRulesAsWarnings)' == 'true'">
     <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)ScreenRulesAsWarnings.globalconfig" />
