@@ -247,7 +247,7 @@ assertion families that are plausible analyzer candidates:
 Rules that want analyzer enforcement but the analyzer project doesn't yet
 have the supporting machinery. Each notes the missing piece.
 
-- **`Razor boolean attribute foot-gun`**: built as HUM0070 (screen rule R87). A bool value is
+- **`Razor boolean attribute foot-gun`**: built as HUM0071 (screen rule R87). A bool value is
   safe, since Razor drops the attribute for `false`; it flags a string value that renders it either way.
 
 - **`Cross-domain .Include()` calls in Application services** (design-rules.md, *No cross-domain joins*). Call-site shape is clean

@@ -97,20 +97,20 @@ HUM0047 | A view writes a `decimal`, `double`, `float` or date/time value (BCL o
 HUM0048 | A field, property, parameter or return type is `DateTime`, `DateTimeOffset`, `DateOnly` or `TimeOnly` (also inside a generic or array). Use NodaTime. Allowed: locals, members implementing or overriding a library member outside Humans, and expression-bodied members converting to or from NodaTime. No baseline. See `memory/code/nodatime-for-dates.md` | Error
 HUM0055 | A view uses a Bootstrap Icons class (`bi bi-*`). Only Font Awesome 6 is loaded, so the icon renders as nothing. Reads the `.cshtml` text, which the Razor SDK passes to the compilation as an additional file | Error
 HUM0056 | A view calls `Markdig.Markdown.ToHtml` or constructs `HtmlSanitizer` instead of rendering through `@Html.SanitizedMarkdown(...)`. Analyzes Razor-generated code mapped to a `.cshtml` line | Error
-HUM0057 | Screen rule R76: hand-picked styling in a view: `style=` (a `--custom-property`, or a `width`/`height` that is a Razor value, excepted), `fs-*`, `fa-2x` and up, `display-*` off a heading, a hard colour (`text-white`, `bg-dark`, `bg-white`, `bg-light`, `text-bg-*`, `*-subtle`), a hex colour declared in a view's `<style>` | Info
-HUM0058 | Screen rule R59: a badge in a toned colour (`bg-success`, `text-bg-warning`, …) instead of `<status-badge>`. `bg-secondary` and `bg-light` are the plain badge, right for a count or category | Info
-HUM0059 | Screen rule R53: a hand-written `<table>`. A matrix (its `<thead>` loops) is not a list of rows | Info
-HUM0060 | Screen rule R11: a bare `<h1>` instead of `<page-header>`. A tab hub's `visually-hidden` one is fine | Info
-HUM0061 | Screen rule R19: a hand-rolled breadcrumb (`class="breadcrumb"`) outside the Breadcrumb component | Info
-HUM0062 | Screen rule R35: a field marked by an asterisk alone (`<span class="text-danger">*</span>`) | Info
-HUM0063 | Screen rule R45: an `alert alert-*` element with no `role` | Info
-HUM0064 | Screen rule R47: a `TableModel.For(...)` builder never given `.Empty(...)`. Fixed rows, and a table inside an `if` testing the same rows' `Count`/`Any`, are fine. Razor-generated code mapped to a `.cshtml` line | Info
-HUM0065 | Screen rule R49: `data-confirm` on a control inside a `<form>` that has its own. `site.js` asks only the form's question, so the control's is never shown, and a control that does not submit the form asks nothing | Info
-HUM0066 | Screen rule R69: "successfully", "please", "oops" or "sorry" in a neutral `.resx` value. `*_Email_*` keys are emails, not screens | Info
-HUM0067 | Screen rule R72: a number formatted with the currency specifier (`ToString("C")`, `{x:C2}`) instead of `ToEuro()` | Info
-HUM0068 | Screen rule R82: an `<img>` with no `alt`; a `<button>` or `a.btn` holding only an icon, or nothing, with no `aria-label` or `title` | Info
-HUM0069 | Screen rule R86: an inline event handler attribute (`onclick=` and the like) | Info
-HUM0070 | Screen rule R87: a boolean attribute (`disabled`, `checked`, …) given a string that renders it either way (`c ? "x" : ""`, `flag.ToString()`). A bool is safe: Razor drops the attribute for `false` | Info
+HUM0058 | Screen rule R76: hand-picked styling in a view: `style=` (a `--custom-property`, or a `width`/`height` that is a Razor value, excepted), `fs-*`, `fa-2x` and up, `display-*` off a heading, a hard colour (`text-white`, `bg-dark`, `bg-white`, `bg-light`, `text-bg-*`, `*-subtle`), a hex colour declared in a view's `<style>` | Info
+HUM0059 | Screen rule R59: a badge in a toned colour (`bg-success`, `text-bg-warning`, …) instead of `<status-badge>`. `bg-secondary` and `bg-light` are the plain badge, right for a count or category | Info
+HUM0060 | Screen rule R53: a hand-written `<table>`. A matrix (its `<thead>` loops) is not a list of rows | Info
+HUM0061 | Screen rule R11: a bare `<h1>` instead of `<page-header>`. A tab hub's `visually-hidden` one is fine | Info
+HUM0062 | Screen rule R19: a hand-rolled breadcrumb (`class="breadcrumb"`) outside the Breadcrumb component | Info
+HUM0063 | Screen rule R35: a field marked by an asterisk alone (`<span class="text-danger">*</span>`) | Info
+HUM0064 | Screen rule R45: an `alert alert-*` element with no `role` | Info
+HUM0065 | Screen rule R47: a `TableModel.For(...)` builder never given `.Empty(...)`. Fixed rows, and a table inside an `if` testing the same rows' `Count`/`Any`, are fine. Razor-generated code mapped to a `.cshtml` line | Info
+HUM0066 | Screen rule R49: `data-confirm` on a control inside a `<form>` that has its own. `site.js` asks only the form's question, so the control's is never shown, and a control that does not submit the form asks nothing | Info
+HUM0067 | Screen rule R69: "successfully", "please", "oops" or "sorry" in a neutral `.resx` value. `*_Email_*` keys are emails, not screens | Info
+HUM0068 | Screen rule R72: a number formatted with the currency specifier (`ToString("C")`, `{x:C2}`) instead of `ToEuro()` | Info
+HUM0069 | Screen rule R82: an `<img>` with no `alt`; a `<button>` or `a.btn` holding only an icon, or nothing, with no `aria-label` or `title` | Info
+HUM0070 | Screen rule R86: an inline event handler attribute (`onclick=` and the like) | Info
+HUM0071 | Screen rule R87: a boolean attribute (`disabled`, `checked`, …) given a string that renders it either way (`c ? "x" : ""`, `flag.ToString()`). A bool is safe: Razor drops the attribute for `false` | Info
 
 > The next free id is **HUM0071** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040 unused — all retired, not reassigned: 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `memory/architecture/section-public-contract.md`), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
 
@@ -132,7 +132,7 @@ reaches `Microsoft.EntityFrameworkCore.DbContext`. That means every
 contexts cannot silently switch these rules off; production-only scoping comes
 from the build (see *How it ships*), not from where the context lives.
 
-### Screen rules (HUM0057-HUM0070)
+### Screen rules (HUM0058-HUM0071)
 
 The checks a machine can make for [`docs/design/screen-rules.md`](../design/screen-rules.md), named in each message
 ("Screen rule R76: …"). They are **suggestions** (Info): the IDE shows them, `dotnet build` does not, and the build

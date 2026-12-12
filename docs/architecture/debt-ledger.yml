@@ -231,8 +231,8 @@ themes:
       counts on the issue. AccessToDisposedClosure is off under tests/ only
       (Peter, 2026-12-11); every other rule stays on.
   - id: screen-rules-suggestions
-    title: "Screen-rule suggestions HUM0057-HUM0070, warnings from 2027-01-22 (peterdrier/Humans#3092)"
-    detect: "dotnet build Humans.slnx -v quiet --no-incremental -p:ScreenRulesAsWarnings=true 2>&1 | grep -E ': warning HUM00(5[7-9]|6[0-9]|70):' | sed 's/ \\[.*//' | sort -u | wc -l"
+    title: "Screen-rule suggestions HUM0058-HUM0071, warnings from 2027-01-22 (peterdrier/Humans#3092)"
+    detect: "dotnet build Humans.slnx -v quiet --no-incremental -p:ScreenRulesAsWarnings=true 2>&1 | grep -E ': warning HUM00(5[89]|6[0-9]|7[01]):' | sed 's/ \\[.*//' | sort -u | wc -l"
     review: panel
     last_swept: never
     remaining: 1528

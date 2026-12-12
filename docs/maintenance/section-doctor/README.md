@@ -89,7 +89,7 @@ around.
 
 - Business functionality does not change.
 - **Chaff (`SLOP*`) warnings:** a run may burn down its section's and never adds one. Chaff is new: treat each warning as a hypothesis — verify it before fixing, and file a false positive on `peterdrier/chaff` instead of bending the code or suppressing it.
-- **Screen-rule suggestions (HUM0057-HUM0070):** a run burns down its section's, within the cap and kinds in `threads/screen-rules.md`, and never adds one.
+- **Screen-rule suggestions (HUM0058-HUM0071):** a run burns down its section's, within the cap and kinds in `threads/screen-rules.md`, and never adds one.
 - No EF migrations, schema changes or data backfills — queue them. No analyzer suppressions.
   Never touch `[DontFix]`.
 - Public-surface additions need Peter; dead-surface deletion is the job (reviewer-gated).
@@ -245,7 +245,7 @@ not run `surface-score` or InspectCode locally.
 | History | `doctor-reader` (opus low) | main (light mode) | `threads/history.md`, over `doctor.py history <Section>` |
 | Comments | `doctor-reader` (opus low) | main (light mode) | `threads/comments.md`, over `doctor.py comments <Section>` |
 | Inbox | fetch on main + `doctor-reader` (opus low) | fetch on main; dispatch only if issues found | `threads/inbox.md` |
-| Screen rules | main (needs the SDK) | main (needs the SDK) | `threads/screen-rules.md`: lists the section's HUM0057-HUM0070 suggestions, then strikes them in Phase 4 |
+| Screen rules | main (needs the SDK) | main (needs the SDK) | `threads/screen-rules.md`: lists the section's HUM0058-HUM0071 suggestions, then strikes them in Phase 4 |
 
 **Cache bypass, part of Behavior & bugs in every section with a `Caching*` decorator.** Nothing may
 go around the cache ([design-rules.md](../../architecture/design-rules.md) *Service ownership*);

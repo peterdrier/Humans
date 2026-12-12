@@ -18,15 +18,15 @@ namespace Humans.Analyzers;
 public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
 {
     public static readonly DiagnosticDescriptor TableWithoutEmptyMessage = ScreenRule.Create(
-        "HUM0064", "R47", "Table without an empty message",
+        "HUM0065", "R47", "Table without an empty message",
         "this table has no .Empty(\"...\"): say what belongs there and what to do next, or who can fill it");
 
     public static readonly DiagnosticDescriptor CurrencyFormat = ScreenRule.Create(
-        "HUM0067", "R72", "Money formatted with the currency specifier",
+        "HUM0068", "R72", "Money formatted with the currency specifier",
         "\"{0}\" formats money in the server's currency and layout: use ToEuro()");
 
     public static readonly DiagnosticDescriptor BooleanAttributeString = ScreenRule.Create(
-        "HUM0070", "R87", "Boolean attribute given a string",
+        "HUM0071", "R87", "Boolean attribute given a string",
         "{0}=\"...\" gets a string, and any string turns it on (\"False\" and \"\" too): give it a bool, or a string that is null when off");
 
     private static readonly Regex CurrencySpecifier = new(@"^[Cc]\d{0,2}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));

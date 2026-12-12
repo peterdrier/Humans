@@ -1,6 +1,6 @@
 # Screen rules
 
-Runs on main: it needs a build. The section's screen-rule suggestions (HUM0057-HUM0070,
+Runs on main: it needs a build. The section's screen-rule suggestions (HUM0058-HUM0071,
 [`docs/design/screen-rules.md`](../../../design/screen-rules.md)) are old debt this routine burns
 down until they become warnings on 2027-01-22 (peterdrier/Humans#3092). This thread cleans up; it never redesigns.
 
@@ -9,7 +9,7 @@ kept to the section's own paths (the build also lists every project it reference
 
 ```bash
 dotnet build src/Sections/Humans.<X>/Humans.<X>.csproj -v quiet --no-incremental -p:ScreenRulesAsWarnings=true \
-  | grep -E ': warning HUM00(5[7-9]|6[0-9]|70):' | sed -E 's/ \[[^]]*\]$//' | sort -u \
+  | grep -E ': warning HUM00(5[89]|6[0-9]|7[01]):' | sed -E 's/ \[[^]]*\]$//' | sort -u \
   | grep -E 'src[/\\]Sections[/\\]Humans\.<X>[/\\]' > "$RUNDIR/assessment/screen-rules.txt"
 ```
 
@@ -19,20 +19,20 @@ No SDK: the thread does not run. `## Threads` says `skipped (no SDK)`, `## Skipp
 
 | Rule | Kind | Fix |
 |---|---|---|
-| HUM0063 R45 alert role | a | `role="alert"` on `alert-danger`, `role="status"` on the rest |
-| HUM0065 R49 confirm twice | a | drop the control's `data-confirm`, keep the form's |
-| HUM0064 R47 table `.Empty` | b | `.Empty(...)`: what belongs here, what to do next |
-| HUM0066 R69 resx wording | b | rewrite the value plainly, and its translation in every culture |
-| HUM0068 R82 accessible name | b | `aria-label` or `alt` |
-| HUM0057 R76 one-off styling | c | a Bootstrap utility, a shared component or a `--h-*` token |
-| HUM0058 R59 coloured badge | c | `<status-badge>` for a state, the plain badge for a count or category |
-| HUM0059 R53 hand-written table | c | `TableModel.For(...)` and `_Table` |
-| HUM0060 R11 bare `<h1>` | c | `<page-header>` |
-| HUM0061 R19 hand-rolled breadcrumb | c | `@section Crumbs` |
-| HUM0062 R35 asterisk alone | c | "(optional)" on the fields that may be empty; needs words too |
-| HUM0067 R72 currency specifier | c | `ToEuro()` |
-| HUM0069 R86 inline handler | c | the handler in the page's script; exercise it in a browser |
-| HUM0070 R87 string boolean | bug | the attribute is on whatever the value: a Behavior & bugs finding, never a cleanup strike |
+| HUM0064 R45 alert role | a | `role="alert"` on `alert-danger`, `role="status"` on the rest |
+| HUM0066 R49 confirm twice | a | drop the control's `data-confirm`, keep the form's |
+| HUM0065 R47 table `.Empty` | b | `.Empty(...)`: what belongs here, what to do next |
+| HUM0067 R69 resx wording | b | rewrite the value plainly, and its translation in every culture |
+| HUM0069 R82 accessible name | b | `aria-label` or `alt` |
+| HUM0058 R76 one-off styling | c | a Bootstrap utility, a shared component or a `--h-*` token |
+| HUM0059 R59 coloured badge | c | `<status-badge>` for a state, the plain badge for a count or category |
+| HUM0060 R53 hand-written table | c | `TableModel.For(...)` and `_Table` |
+| HUM0061 R11 bare `<h1>` | c | `<page-header>` |
+| HUM0062 R19 hand-rolled breadcrumb | c | `@section Crumbs` |
+| HUM0063 R35 asterisk alone | c | "(optional)" on the fields that may be empty; needs words too |
+| HUM0068 R72 currency specifier | c | `ToEuro()` |
+| HUM0070 R86 inline handler | c | the handler in the page's script; exercise it in a browser |
+| HUM0071 R87 string boolean | bug | the attribute is on whatever the value: a Behavior & bugs finding, never a cleanup strike |
 
 - **a**, pure markup: no words, no visible change. The build and `.claude/razor-lint.sh` verify it.
 - **b**, needs words: on a member page, a resx key in every supported culture (XML tooling); on an

@@ -29,7 +29,7 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 ## Razor Boolean Attributes *(8+ historical fixes)*
 
 - **Give a boolean attribute a `bool`, never a string.** HTML boolean attributes are on when *present*, whatever the value. Razor knows this for a `bool`: `disabled="@isLocked"` renders nothing when false or null and `disabled="disabled"` when true. A string is written as it is, so `disabled="@isLocked.ToString()"` renders `disabled="False"` and `disabled="@(isLocked ? "disabled" : "")"` renders `disabled=""`: both disable the element. A string that is `null` when off (`: null`) is also fine.
-- **Same for `checked`, `selected`, `readonly`, `multiple`, `required`, `hidden`, `open`.** HUM0070 (screen rule R87) flags a ternary between two strings and a `bool` turned into text.
+- **Same for `checked`, `selected`, `readonly`, `multiple`, `required`, `hidden`, `open`.** HUM0071 (screen rule R87) flags a ternary between two strings and a `bool` turned into text.
 
 ## Authorization Gaps *(8+ historical fixes)*
 
