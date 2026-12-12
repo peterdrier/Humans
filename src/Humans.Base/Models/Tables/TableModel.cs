@@ -183,7 +183,20 @@ public sealed class TableModelBuilder<TRow> where TRow : class
         return this;
     }
 
-    public ITableModel Build() => new BuiltTableModel(this);
+    /// <summary>
+    /// Builds the table. In client mode, <paramref name="sortBy"/> names the already-sorted column's
+    /// <see cref="TableColumnOptions.Sort"/> key; <paramref name="sortDesc"/> declares its direction.
+    /// Rows stay in the caller's order. Server mode keeps the state supplied to <see cref="ServerMode"/>.
+    /// </summary>
+    public ITableModel Build(string? sortBy = null, bool sortDesc = false)
+    {
+        if (_mode == TableMode.Client)
+        {
+            _sortBy = sortBy;
+            _sortDesc = sortDesc;
+        }
+        return new BuiltTableModel(this);
+    }
 
     private sealed class BuiltTableModel(TableModelBuilder<TRow> b) : ITableModel
     {

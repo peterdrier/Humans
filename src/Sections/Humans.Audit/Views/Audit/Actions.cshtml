@@ -3,10 +3,10 @@
 @{
     ViewData["Title"] = "Audit actions";
     var table = TableModel.For(Model)
-        .Column("Action", a => a.Name, c => c.Code())
+        .Column("Action", a => a.Name, c => c.Code().Sort("action"))
         .Column("Kept", a => a.Kept == AuditKept.Forever ? "Forever" : "Retention period")
         .Column("Verb", a => a.Verb ?? string.Empty)
-        .Build();
+        .Build("action");
 }
 
 @* Admin-only, so not localized. *@

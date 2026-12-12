@@ -28,7 +28,7 @@ public interface ITableModel
     string? SearchValue { get; }
     string SearchPlaceholder { get; }
 
-    /// <summary>Server mode: current sort state, echoed as hidden form fields and toggled by header links.</summary>
+    /// <summary>Current sort state: client mode marks the caller-sorted column; server mode also echoes it as hidden form fields and toggles header links.</summary>
     string? SortBy { get; }
     bool SortDesc { get; }
 
@@ -76,7 +76,7 @@ public interface ITableColumn
     string Header { get; }
     CellFormat Format { get; }
 
-    /// <summary>Server mode: the sortBy query value for this column; null = not server-sortable.</summary>
+    /// <summary>Sort key: identifies the initial client sort or the server sortBy query value; null = not server-sortable.</summary>
     string? SortKey { get; }
 
     /// <summary>Server mode: first click on an inactive column sorts descending (date/amount convention).</summary>

@@ -38,6 +38,37 @@ public sealed class TableViewTests
         Assert.DoesNotContain("Keine Daten zum Anzeigen.", rendered, StringComparison.Ordinal);
     }
 
+    [HumansTheory]
+    [InlineData(false, "asc", "ascending", " ▲")]
+    [InlineData(true, "desc", "descending", " ▼")]
+    public async Task ClientTable_InitialSort_RendersDirection(bool descending, string direction, string aria, string arrow)
+    {
+        var table = TableModel.For(new[] { "Beta", "Alpha" })
+            .Column("Name", row => row, c => c.Sort("name"))
+            .Column("Other", row => row)
+            .Build("name", sortDesc: descending);
+
+        var rendered = await RenderAsync(table);
+
+        Assert.Contains($"data-sort-dir=\"{direction}\"", rendered, StringComparison.Ordinal);
+        Assert.Contains($"aria-sort=\"{aria}\"", rendered, StringComparison.Ordinal);
+        Assert.Contains(HtmlEncoder.Default.Encode(arrow), rendered, StringComparison.Ordinal);
+        Assert.Equal(1, rendered.Split("aria-sort=", StringSplitOptions.None).Length - 1);
+        Assert.True(rendered.IndexOf("Beta", StringComparison.Ordinal) < rendered.IndexOf("Alpha", StringComparison.Ordinal));
+    }
+
+    [HumansFact]
+    public async Task ClientTable_UnspecifiedOrder_ShowsNoDirection()
+    {
+        var table = TableModel.For(new[] { "Beta", "Alpha" })
+            .Column("Name", row => row).Build();
+
+        var rendered = await RenderAsync(table);
+
+        Assert.DoesNotContain("aria-sort=", rendered, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-sort-dir=", rendered, StringComparison.Ordinal);
+    }
+
     private static async Task<string> RenderAsync(ITableModel model)
     {
         var item = new RazorCompiledItemLoader().LoadItems(typeof(ITableModel).Assembly)
