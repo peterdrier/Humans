@@ -1,5 +1,6 @@
 using Humans.Base.Interfaces;
 using Humans.Issues.Contracts;
+using Humans.Web.Hosting;
 using Microsoft.AspNetCore.Authentication;
 
 namespace Humans.Web.Middleware;
@@ -9,7 +10,7 @@ internal sealed class PrivateUploadMiddleware(RequestDelegate next, IClientStats
 {
     public async Task InvokeAsync(HttpContext context)
     {
-        var path = NormalizePath(context.Request.Path);
+        var path = GatedUploadsFileProvider.NormalizePath(context.Request.Path.Value ?? string.Empty);
         // Feedback is removed; its historical screenshots are never served.
         if (path.StartsWithSegments("/uploads/profile-pictures", StringComparison.OrdinalIgnoreCase)
             || path.StartsWithSegments("/uploads/feedback", StringComparison.OrdinalIgnoreCase))
@@ -53,20 +54,5 @@ internal sealed class PrivateUploadMiddleware(RequestDelegate next, IClientStats
         {
             Url = "/uploads/[private]"
         });
-    }
-
-    private static PathString NormalizePath(PathString path)
-    {
-        var segments = new List<string>();
-        foreach (var segment in (path.Value ?? string.Empty).Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (string.Equals(segment, ".", StringComparison.Ordinal)) continue;
-            if (string.Equals(segment, "..", StringComparison.Ordinal))
-            {
-                if (segments.Count > 0) segments.RemoveAt(segments.Count - 1);
-            }
-            else segments.Add(segment);
-        }
-        return new PathString("/" + string.Join('/', segments));
     }
 }

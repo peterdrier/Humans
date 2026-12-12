@@ -57,6 +57,8 @@ public sealed class PrivateUploadMiddlewareTests
 
     [HumansTheory]
     [InlineData("/uploads/profile-pictures/p.png", false)]
+    [InlineData(@"/../uploads\camps\..//profile-pictures/p.png", false)]
+    [InlineData("/uploads/issues-public/p.png", true)]
     [InlineData("/uploads/camps/p.png", true)]
     [InlineData("/css/site.css", true)]
     public async Task OtherStaticPaths_KeepTheirExistingAccess(string path, bool allowed)
