@@ -34,6 +34,8 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Feature 21: Email Outbox](../src/Sections/Humans.Email/Docs/features/email-outbox.md) | Outbox pattern for reliable transactional email delivery with retry and crash recovery |
 | [`[ExpiresOn]` — Hard removal deadlines](features/global/expires-on-deadline.md) | Analyzer-enforced removal deadlines that escalate deprecation warnings to errors on a fixed date |
 | [Expense Reimbursement Process](../src/Sections/Humans.Finance/Docs/expense-reimbursement-process.md) | End-to-end business process for an expense: submission, coordinator endorsement, Finance approval, Holded booking and SEPA payout |
+| [Financial statements](../src/Sections/Humans.Finance/Docs/features/financial-statements.md) | Review the four statements, trace balances to the ledger and compare standard and Spanish reporting formats |
+| [Spanish tax comparisons](../src/Sections/Humans.Finance/Docs/features/tax-forms.md) | Compare a period with the accountant's figures and check the sources and limits of each worksheet |
 | [SEPA Payout of Creditor Balances](../src/Sections/Humans.Finance/Docs/features/sepa-payout.md) | `/Finance/Creditors` and `/Finance/Sepa`: generate a pain.001.001.09 SEPA Credit Transfer file for member creditor balances and book settled transfers back into Holded |
 | [Administration](features/global/administration.md) | Admin dashboards and management screens for members, applications, teams, and organizational compliance |
 | [Background Jobs](features/global/background-jobs.md) | Cron-run automated operations for syncing, reminders, compliance enforcement, and system team maintenance |
