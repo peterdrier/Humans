@@ -94,15 +94,17 @@ public static class SectionHelpContent
         their communication preferences. Messages are capped at 2000 characters.
 
         **Q: How do I find a specific person?**
-        Use the magnifying glass in the top nav, or go to /Search, and type at least two characters.
-        For people it matches the display name plus whatever they have chosen to make public — city,
-        bio, what they'd like to contribute, pronouns, and contact details set to "all active
-        profiles" visibility — so a city name does work as a search term. It does not search
-        languages, and it never matches anything someone has kept private. A common first name is
-        still hard to pin down: if the person has shared little, you may get many matches or none.
-        Search does not look people up by id — if you have their profile id, go straight to
-        /Profile/<id> instead. /Teams lists people you share a team with, and the community channels
-        linked in the footer at https://nobodies.team/ are the way to reach someone otherwise.
+        Use the magnifying glass in the top navigation or go to /Search. Enter at least two
+        characters, or paste the full profile ID. If the person merged accounts, an old ID can still
+        find the current profile. You can also open /Profile/<id> directly.
+
+        Search matches burner names and public profile details such as city, bio, pronouns,
+        contribution interests and contact details shared with all active profiles. It skips
+        languages. People with the Users Admin, Board or Admin role can also search legal names,
+        verified email addresses and private contact details.
+
+        If a common name gives too many matches, check /Teams for people you work with or try the
+        community channels linked in the footer at https://nobodies.team/.
 
         ## Account & privacy
 
