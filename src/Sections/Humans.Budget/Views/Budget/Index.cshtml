@@ -51,7 +51,7 @@
     var collapseId = $"group-{group.Id.ToString("N")}";
 
     <div class="card mb-3">
-        <button type="button" class="card-header d-flex justify-content-between align-items-center w-100 text-start border-0 border-bottom" aria-controls="@collapseId" aria-expanded="true" data-bs-toggle="collapse" data-bs-target="#@collapseId">
+        <button type="button" class="card-header d-flex flex-wrap gap-2 align-items-center w-100 text-start border-0 border-bottom" aria-controls="@collapseId" aria-expanded="true" data-bs-toggle="collapse" data-bs-target="#@collapseId">
             <span>
                 <strong>@group.Name</strong>
                 <span class="text-muted ms-2">@Localizer["Budget_CategoryCount", group.Categories.Count]</span>
@@ -64,7 +64,7 @@
                     <span class="badge bg-secondary ms-1"><i class="fa-solid fa-lock me-1"></i>@Localizer["Budget_Restricted"]</span>
                 }
             </span>
-            <span class="text-muted">@groupAllocated.ToEuro()</span>
+            <span class="text-muted text-nowrap ms-auto">@groupAllocated.ToEuro()</span>
         </button>
         <div id="@collapseId" class="collapse show">
             <div class="card-body p-0">
@@ -77,7 +77,7 @@
                         }
                         else
                         {
-                            <a asp-action="CategoryDetail" asp-route-id="@item.Id">@item.Name</a>
+                            <a asp-action="CategoryDetail" asp-route-id="@item.Id" class="d-inline-block py-2 py-md-0">@item.Name</a>
                         }
                         @if (item.TeamId.HasValue && Model.EditableTeamIds.Contains(item.TeamId.Value))
                         {
