@@ -129,6 +129,8 @@ named by `SectionMigrationsHistory.TableFor`.
 
 ## Invariants
 
+- **Writes read the signed-in member themselves** and refuse system and anonymous
+  callers. Settings sits below Auth, so the Admin check stays on the route.
 - **At most one `Active` row in `settings_events`; zero is legal** (a cycle ends
   by deactivation). An admin save is refused while another row is active
   (`AnyOtherActiveEventSettingsAsync(excludingId)`); this is the only home of the

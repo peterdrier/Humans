@@ -96,12 +96,10 @@ internal sealed class UsersAdminAccountMergesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Merge(Guid survivorUserId, Guid archivedUserId, string? notes)
     {
-        if (GetCurrentUserId() is not { } adminId) return NotFound();
-
-        var result = await mergeService.MergeAsync(survivorUserId, archivedUserId, adminId, notes);
+        var result = await mergeService.AdminMergeAsync(survivorUserId, archivedUserId, notes);
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Merge refused for {Survivor} <- {Archived} by {AdminId}: {Reason}", survivorUserId, archivedUserId, adminId, refusal);
+            logger.LogWarning("Merge refused for {Survivor} <- {Archived} by {AdminId}: {Reason}", survivorUserId, archivedUserId, GetCurrentUserId(), refusal);
             SetError($"Merge failed: {refusal}");
         }
         else

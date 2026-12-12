@@ -3,6 +3,7 @@ using Humans.Base.Attributes;
 using Humans.Base.Interfaces;
 using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
+using Humans.Store.Authorization;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
 using Humans.Store.Domain;
@@ -22,17 +23,25 @@ internal sealed class InvoiceService(
     IStripeService stripeService,
     IFinanceService finance,
     Service orders,
+    StoreCaller storeCaller,
     ILogger<InvoiceService> logger) : IApplicationService
 {
 
     /// <summary>Issues and approves the invoice, then books the order's money onto it in Holded at once. A refused
     /// issuance books nothing; a booking that waits or stops leaves the invoice issued, with the reason on the order.</summary>
     [ExternalWrite]
-    public async Task<AdminMutationResult> IssueInvoiceAsync(Guid orderId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<AdminMutationResult> IssueInvoiceAsync(Guid orderId, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
         var result = await IssueInvoiceCoreAsync(orderId, actorUserId, ct);
-        if (result.Succeeded) await BookAsync(orderId, actorUserId, CancellationToken.None);
+        if (result.Succeeded) await BookCoreAsync(orderId, actorUserId, CancellationToken.None);
         return result;
+    }
+
+    private async Task<Guid> RequireAsync(Guid orderId, OrderOperationRequirement op, CancellationToken ct)
+    {
+        var order = await repo.GetOrderByIdAsync(orderId, ct);
+        return await storeCaller.RequireAsync(order is null ? null : OrderAccess.Of(order), op, ct);
     }
 
     /// <summary>What issuing would invoice, and why it may not yet; null for an order that can't be invoiced at all.</summary>
@@ -53,8 +62,9 @@ internal sealed class InvoiceService(
         (await repo.GetInvoicesForOrdersAsync([orderId], ct)).SingleOrDefault();
 
     [ExternalWrite]
-    public async Task<AdminMutationResult> ResendInvoiceAsync(Guid orderId, Guid actorUserId)
+    public async Task<AdminMutationResult> ResendInvoiceAsync(Guid orderId)
     {
+        var actorUserId = await RequireAsync(orderId, OrderOperationRequirement.RecordFinancePayment, CancellationToken.None);
         var order = await repo.GetOrderByIdAsync(orderId, CancellationToken.None);
         var invoice = await GetInvoiceAsync(orderId, CancellationToken.None);
         if (order is null || invoice is null) return AdminMutationResult.Refused("This order has no invoice yet.");
@@ -95,6 +105,7 @@ internal sealed class InvoiceService(
             return Refuse(orderId, actorUserId, "Order not found.");
         if (order.TeamId is not null)
             return Refuse(orderId, actorUserId, "Team orders are non-billable.");
+        await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.IssueInvoice, ct);
 
         // Before any Holded call, so a double-submit can't create a second document.
         if (order.IssuedInvoiceId is not null || order.State != OrderState.Open)
@@ -431,7 +442,13 @@ internal sealed class InvoiceService(
 
     /// <summary>Not the request token from here on: every step writes to Holded.</summary>
     [ExternalWrite]
-    public async Task<InvoiceBookingState> BookAsync(Guid orderId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<InvoiceBookingState> BookAsync(Guid orderId, CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(orderId, OrderOperationRequirement.RecordFinancePayment, ct);
+        return await BookCoreAsync(orderId, actorUserId, ct);
+    }
+
+    private async Task<InvoiceBookingState> BookCoreAsync(Guid orderId, Guid actorUserId, CancellationToken ct)
     {
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         var invoice = order?.IssuedInvoiceId is null ? null

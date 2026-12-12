@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Containers;
 using Humans.Base;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
@@ -11,7 +12,6 @@ using Humans.Audit.Contracts;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Camps.Contracts;
-using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Controllers;
 using Humans.CityPlanning.Data;
 using Humans.CityPlanning.Domain;
@@ -26,7 +26,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using NodaTime;
@@ -69,10 +68,8 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
             .Returns(new Dictionary<Guid, TeamInfo>());
 
         _service = new CityPlanningService(
-            new CityPlanningRepository(CityPlanningDbFactory), Clock,
-            Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }),
-            _campService, _teamService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), _settings, _containers);
-        _authorization = MapAdminAuthorization(_service);
+            new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), _settings, NewCaller(_teamService));
+        _authorization = MapAdminAuthorization(_teamService);
     }
 
     private CityPlanningApiController CreateController(params string[] roles)
@@ -82,8 +79,8 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var hubContext = Substitute.For<IHubContext<CityPlanningHub>>();
         hubContext.Clients.Returns(hubClients);
 
-        var claims = roles.Select(r => new Claim(ClaimTypes.Role, r))
-            .Append(new Claim(ClaimTypes.NameIdentifier, _userId.ToString()));
+        ActAs(_userId, roles);
+        var claims = new[] { new Claim(ClaimTypes.NameIdentifier, _userId.ToString()) };
         var controller = new CityPlanningApiController(
             _service, _campService, _containers, _containersLocalizer,
             _authorization, hubContext, _users,
@@ -131,48 +128,6 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         ClearPlacement
     }
 
-    [HumansTheory]
-    [InlineData(false, true)]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    public async Task ContainerExport_Caller_GetsOnlyOwnCamps(bool isAdmin, bool isLead)
-    {
-        var camps = Enumerable.Range(0, 4).Select(index =>
-        {
-            var campId = Guid.NewGuid();
-            var season = new CampSeasonInfo(Guid.NewGuid(), campId, index == 3 ? 2025 : 2026,
-                null, "Camp", "", "", [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No,
-                AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
-            { LeadUserIds = isLead && index != 2 ? [_userId] : [], EventSettingsId = index == 3 ? EventIdOf(2025) : Event2026 };
-            return new CampInfo(campId, $"camp-{index}", "", "", false, 0, [season]);
-        }).ToArray();
-        _campService.GetCampsForEventAsync(Event2026, Arg.Any<CancellationToken>()).Returns(camps);
-        var containers = camps.Select(camp => new ContainerDto(Guid.NewGuid(), camp.Id, camp.Slug,
-            null, [])).ToArray();
-        _containers.GetAllAsync(Arg.Any<CancellationToken>()).Returns(containers);
-        _containers.GetPlacementsForEventAsync(Event2026, Arg.Any<CancellationToken>()).Returns(
-            containers.Select(container => new ContainerPlacementDto(container.Id, Event2026,
-                "{\"type\":\"Feature\",\"geometry\":null,\"properties\":{}}", null, null, null,
-                Instant.MinValue)).ToArray());
-
-        var result = await CreateController(isAdmin ? [CampsRoles.CampsAdmin] : [])
-            .ExportContainersGeoJson(Event2026);
-
-        if (!isAdmin && !isLead)
-        {
-            result.Should().BeOfType<ForbidResult>();
-            await _containers.DidNotReceiveWithAnyArgs().GetAllAsync();
-            await _containers.DidNotReceiveWithAnyArgs().GetPlacementsForEventAsync(default);
-            return;
-        }
-
-        var file = result.Should().BeOfType<FileContentResult>().Which;
-        using var json = JsonDocument.Parse(file.FileContents);
-        var exportedIds = json.RootElement.GetProperty("features").EnumerateArray()
-            .Select(feature => feature.GetProperty("properties").GetProperty("containerId").GetGuid());
-        exportedIds.Should().BeEquivalentTo((isAdmin ? containers : containers.Take(2)).Select(container => container.Id));
-    }
-
     [HumansFact]
     public async Task InvalidContainerPlacement_ReturnsTheOwnersLocalizedError()
     {
@@ -185,7 +140,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var id = Guid.NewGuid();
         _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
             new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
-        _containers.SavePlacementAsync(id, Event2026, "{}", _userId, Arg.Any<CancellationToken>())
+        _containers.SavePlacementAsync(id, Event2026, "{}", Arg.Any<CancellationToken>())
             .Returns(new ContainerMutationResult<ContainerPlacementDto>(null, "Containers_Error_InvalidPlacementGeoJson"));
 
         var result = await CreateController().SaveContainerPlacement(
@@ -205,7 +160,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var id = Guid.NewGuid();
         _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
             new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
-        _containers.SavePlacementAsync(id, Event2026, "{}", _userId, Arg.Any<CancellationToken>())
+        _containers.SavePlacementAsync(id, Event2026, "{}", Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException(diagnostic));
 
         var act = () => CreateController().SaveContainerPlacement(
@@ -231,7 +186,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var notes = overlongNotes ? new string('x', 5001) : null;
         var key = overlongNotes ? "Containers_Error_PlacementNotesLength" : "Containers_Error_PlacementNotFound";
         object[] args = overlongNotes ? [5000] : [];
-        var operation = _containers.UpdatePlacementNotesAsync(id, Event2026, notes, null, false, _userId, Arg.Any<CancellationToken>());
+        var operation = _containers.UpdatePlacementNotesAsync(id, Event2026, notes, null, false, Arg.Any<CancellationToken>());
         if (dependencyFailure)
             operation.ThrowsAsync(new InvalidOperationException("Private database diagnostic"));
         else
@@ -245,33 +200,6 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         else
             (await act()).Should().BeOfType<UnprocessableEntityObjectResult>().Which.Value.Should()
                 .Be(_containersLocalizer[key, args].Value);
-    }
-
-    [HumansTheory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    public async Task ContainerPlacementMutations_Denied_WriteNothing(int operation)
-    {
-        var id = Guid.NewGuid();
-        var eventId = EventIdOf(2025);
-        _containers.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(
-            new ContainerDto(id, Guid.NewGuid(), "Container", null, []));
-        _authorization = Substitute.For<IAuthorizationService>();
-        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(call => call.ArgAt<object>(1) is ContainerAuthorizationTarget t && t.EventSettingsId == eventId
-                ? AuthorizationResult.Failed() : AuthorizationResult.Success());
-        var controller = CreateController();
-
-        var result = operation switch
-        {
-            0 => await controller.SaveContainerPlacement(id, eventId, new SaveContainerPlacementRequest("{}")),
-            1 => await controller.UpdateContainerPlacementNotes(id, eventId, new UpdateContainerPlacementNotesRequest()),
-            _ => await controller.ClearContainerPlacement(id, eventId),
-        };
-
-        result.Should().BeOfType<ForbidResult>();
-        _containers.ReceivedCalls().Should().ContainSingle();
     }
 
     [HumansFact]
@@ -304,12 +232,12 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [HumansFact]
     public async Task RestoreCampPolygon_NotMapAdmin_IsForbidden()
     {
-        await _service.SaveCampPolygonAsync(_campSeasonId, Square, 10, Guid.NewGuid());
+        await AsAdmin(_service).SaveCampPolygonAsync(_campSeasonId, Square, 10);
         var historyId = (await CityPlanningDb.CampPolygonHistories.SingleAsync()).Id;
 
-        var result = await CreateController().RestoreCampPolygon(_campSeasonId, historyId);
+        var act = () => CreateController().RestoreCampPolygon(_campSeasonId, historyId);
 
-        result.Should().BeOfType<ForbidResult>();
+        await act.Should().ThrowAsync<AccessDeniedException>();
         (await CityPlanningDb.CampPolygonHistories.CountAsync()).Should().Be(1);
     }
 
@@ -326,7 +254,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
                 IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
                 Members: [new(Guid.NewGuid(), _userId, string.Empty, null, TeamMemberRole.Member, Instant.MinValue)]),
         });
-        await _service.SaveCampPolygonAsync(_campSeasonId, Square, 10, Guid.NewGuid());
+        await AsAdmin(_service).SaveCampPolygonAsync(_campSeasonId, Square, 10);
         var historyId = (await CityPlanningDb.CampPolygonHistories.SingleAsync()).Id;
 
         var result = await CreateController().RestoreCampPolygon(_campSeasonId, historyId);
@@ -349,7 +277,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         });
         var otherSeason = (await _campService.GetCampSeasonByIdAsync(_campSeasonId))! with { Id = Guid.NewGuid() };
         _campService.GetCampSeasonByIdAsync(otherSeason.Id, Arg.Any<CancellationToken>()).Returns(otherSeason);
-        await _service.SaveCampPolygonAsync(otherSeason.Id, Square, 10, Guid.NewGuid());
+        await AsAdmin(_service).SaveCampPolygonAsync(otherSeason.Id, Square, 10);
         var otherSeasonHistoryId = (await CityPlanningDb.CampPolygonHistories.SingleAsync()).Id;
 
         var result = await CreateController().RestoreCampPolygon(_campSeasonId, otherSeasonHistoryId);
@@ -441,11 +369,9 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [HumansFact]
     public async Task SaveCampPolygon_MayNotEdit_IsForbidden()
     {
+        var act = () => CreateController().SaveCampPolygon(_campSeasonId, new SaveCampPolygonRequest(Square, 10));
 
-        var result = await CreateController().SaveCampPolygon(
-            _campSeasonId, new SaveCampPolygonRequest(Square, 10));
-
-        result.Should().BeOfType<ForbidResult>();
+        await act.Should().ThrowAsync<AccessDeniedException>();
         (await CityPlanningDb.CampPolygonHistories.CountAsync()).Should().Be(0);
         _allClients.ReceivedCalls().Should().BeEmpty();
     }
@@ -538,7 +464,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         Guid historyId = default;
         if (restore)
         {
-            await _service.SaveCampPolygonAsync(_campSeasonId, Square, 10, _userId);
+            await AsAdmin(_service).SaveCampPolygonAsync(_campSeasonId, Square, 10);
             historyId = (await CityPlanningDb.CampPolygonHistories.SingleAsync()).Id;
         }
         _campService.GetCampSeasonByIdAsync(_campSeasonId, Arg.Any<CancellationToken>())
@@ -563,7 +489,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         Guid historyId = default;
         if (restore)
         {
-            await _service.SaveCampPolygonAsync(_campSeasonId, Square, 10, _userId);
+            await AsAdmin(_service).SaveCampPolygonAsync(_campSeasonId, Square, 10);
             historyId = (await CityPlanningDb.CampPolygonHistories.SingleAsync()).Id;
         }
         var season = await _campService.GetCampSeasonByIdAsync(_campSeasonId);
@@ -592,9 +518,8 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         repo.SavePolygonAsync(default, default!, default, default, default!, default)
             .ThrowsAsyncForAnyArgs(failure);
         repo.GetHistoryEntryAsync(default, default).ThrowsAsyncForAnyArgs(failure);
-        _service = new CityPlanningService(repo, Clock,
-            Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }),
-            _campService, _teamService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), _settings, _containers);
+        _service = new CityPlanningService(
+            repo, Clock, _campService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), _settings, NewCaller(_teamService));
         var controller = CreateController(CampsRoles.CampsAdmin);
         Func<Task> act = async () =>
         {

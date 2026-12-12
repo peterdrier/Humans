@@ -322,7 +322,7 @@ public class AccountProvisioningServiceTests
         _userEmailService.FindByAddressAsync(
                 Arg.Any<string>(), true, Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(call => _userEmailFake.FindByAddressAsync(call.ArgAt<string>(0), call.ArgAt<bool>(2)));
-        _userEmailService.DeleteEmailAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _userEmailService.DeletePlainEmailAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(async call => new DeleteEmailResult(await _userEmailFake.DeleteAsync(call.ArgAt<Guid>(0), call.ArgAt<Guid>(1))));
         _userEmailService.AddProvisionedEmailAsync(
                 Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -480,7 +480,7 @@ public class AccountProvisioningServiceTests
         await act.Should().ThrowAsync<InvalidOperationException>();
         _userEmailFake.All.Should().Contain(row);
         _userEmailFake.All.Should().HaveCount(string.Equals(change, "Ambiguous", StringComparison.Ordinal) ? 2 : 1);
-        await _userEmailService.DidNotReceiveWithAnyArgs().DeleteEmailAsync(default, default);
+        await _userEmailService.DidNotReceiveWithAnyArgs().DeletePlainEmailAsync(default, default);
         await _userManager.DidNotReceiveWithAnyArgs().CreateAsync(default!);
     }
 

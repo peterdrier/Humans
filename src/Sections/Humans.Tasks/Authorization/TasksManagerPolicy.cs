@@ -21,7 +21,7 @@ internal sealed class TasksManagerHandler(IPermissionService permissions) : Auth
         if (context.User.GetUserId() is not { } userId)
             return;
 
-        var managed = await permissions.GetOwnersAsync(userId, TasksPermissions.Manage);
+        var managed = await permissions.GetOwnersAsync(TasksPermissions.Manage);
         if (managed.Any(o => string.Equals(o.Kind, TeamOwner.Kind, StringComparison.Ordinal)))
             context.Succeed(requirement);
     }

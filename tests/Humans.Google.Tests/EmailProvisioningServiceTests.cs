@@ -13,6 +13,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 using Humans.Google.Contracts;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
+using Humans.Permissions.Contracts;
 
 namespace Humans.Google.Tests;
 
@@ -122,12 +125,41 @@ public class EmailProvisioningServiceTests
         var userId = Guid.NewGuid();
         StubTargetUser(f, userId);
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "bad@name", userId);
+        var result = await f.As(userId).ProvisionNobodiesEmailAsync(userId, "bad@name");
 
         result.Success.Should().BeFalse();
         f.WorkspaceUserService.ReceivedCalls().Should().BeEmpty();
         f.UserEmailService.ReceivedCalls().Should().BeEmpty();
         f.Audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansTheory]
+    [InlineData("nobody")]
+    [InlineData("not-admin")]
+    [InlineData("not-team-manager")]
+    public async Task ProvisionNobodiesEmailAsync_CallerWithoutRight_Throws(string callerKind)
+    {
+        var f = BuildFixture();
+        var callerId = Guid.NewGuid();
+        Guid? teamId = null;
+        if (string.Equals(callerKind, "nobody", StringComparison.Ordinal))
+            f.Caller.AsNobody();
+        else
+            f.Caller.AsUser(callerId);
+        if (string.Equals(callerKind, "not-admin", StringComparison.Ordinal))
+            f.SystemRoles.IsUserAdminAsync(callerId, Arg.Any<CancellationToken>()).Returns(false);
+        if (string.Equals(callerKind, "not-team-manager", StringComparison.Ordinal))
+        {
+            teamId = Guid.NewGuid();
+            f.Permissions.RequireAsync(TeamsPermissions.Manage, TeamOwner.Of(teamId.Value), Arg.Any<CancellationToken>())
+                .Returns(Task.FromException(new AccessDeniedException()));
+        }
+
+        var act = () => f.Service.ProvisionNobodiesEmailAsync(Guid.NewGuid(), "person", teamId);
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        f.WorkspaceUserService.ReceivedCalls().Should().BeEmpty();
+        f.UserService.ReceivedCalls().Should().BeEmpty();
     }
 
     // Provisioning must reject a prefix another human already uses before calling Workspace or writing.
@@ -141,7 +173,17 @@ public class EmailProvisioningServiceTests
         INotificationEmitter Notifications,
         IEmailService Emails,
         IAuditLogService Audit,
-        IWorkspaceIdentityManagement Identities);
+        IWorkspaceIdentityManagement Identities,
+        FakeCurrentUserContext Caller,
+        ISystemRoleService SystemRoles,
+        IPermissionService Permissions)
+    {
+        public EmailProvisioningService As(Guid userId)
+        {
+            Caller.AsUser(userId);
+            return Service;
+        }
+    }
 
     private static ProvisioningFixture BuildFixture()
     {
@@ -156,15 +198,20 @@ public class EmailProvisioningServiceTests
         var notify = Substitute.For<INotificationEmitter>();
         var audit = Substitute.For<IAuditLogService>();
         var identities = Substitute.For<IWorkspaceIdentityManagement>();
+        var caller = new FakeCurrentUserContext();
+        // Callers here are Admins unless a test says otherwise.
+        var systemRoles = Substitute.For<ISystemRoleService>();
+        systemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        var permissions = Substitute.For<IPermissionService>();
 
         var service = new EmailProvisioningService(
             userService, workspace, userEmail, identities, teamService,
-            email, emailMessages, notify, audit,
+            email, emailMessages, notify, audit, permissions, systemRoles, caller,
             NullLogger<EmailProvisioningService>.Instance);
 
         return new ProvisioningFixture(
             service, userService, workspace, userEmail,
-            teamService, notify, email, audit, identities);
+            teamService, notify, email, audit, identities, caller, systemRoles, permissions);
     }
 
     private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile, string language = "en", string? email = null,
@@ -204,7 +251,7 @@ public class EmailProvisioningServiceTests
                 [new TeamMemberInfo(Guid.NewGuid(), Guid.NewGuid(), "Other", null, TeamMemberRole.Member, Instant.MinValue)]));
         f.TeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "person", Guid.NewGuid(), teamId);
+        var result = await f.As(Guid.NewGuid()).ProvisionNobodiesEmailAsync(userId, "person", teamId);
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("That human is not a member of this team.");
@@ -230,7 +277,7 @@ public class EmailProvisioningServiceTests
         f.UserEmailService.GetUserEmailsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmailEditDto>());
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "person", userId);
+        var result = await f.As(userId).ProvisionNobodiesEmailAsync(userId, "person");
 
         result.Success.Should().BeFalse();
         await f.UserEmailService.Received(1).AddVerifiedEmailAsync(userId, "person@nobodies.team", Arg.Any<CancellationToken>());
@@ -265,7 +312,7 @@ public class EmailProvisioningServiceTests
                 Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(Task.FromException(new InvalidOperationException("Audit unavailable")));
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "person", userId);
+        var result = await f.As(userId).ProvisionNobodiesEmailAsync(userId, "person");
 
         result.Success.Should().BeTrue();
         issuedPassword.Should().NotBeNullOrEmpty();
@@ -292,7 +339,7 @@ public class EmailProvisioningServiceTests
         f.Emails.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("Queue unavailable")));
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "person", userId);
+        var result = await f.As(userId).ProvisionNobodiesEmailAsync(userId, "person");
 
         result.Success.Should().BeTrue();
         result.FullEmail.Should().Be("person@nobodies.team");
@@ -326,7 +373,7 @@ public class EmailProvisioningServiceTests
         f.WorkspaceUserService.GetAccountAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((WorkspaceUserAccount?)null);
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "person", userId);
+        var result = await f.As(userId).ProvisionNobodiesEmailAsync(userId, "person");
 
         result.Success.Should().BeTrue();
         result.RecoveryEmail.Should().Be(recoveryEmail);
@@ -352,7 +399,7 @@ public class EmailProvisioningServiceTests
                 "alice@nobodies.team", false, false, Arg.Any<CancellationToken>())
             .Returns([UserEmailFixtures.Row(ownerId, "alice@nobodies.team")]);
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(targetId, "alice", targetId);
+        var result = await f.As(targetId).ProvisionNobodiesEmailAsync(targetId, "alice");
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("already in use by another human");
@@ -385,7 +432,7 @@ public class EmailProvisioningServiceTests
         f.TeamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo> { [teamId] = teamInfo });
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "comms", userId);
+        var result = await f.As(userId).ProvisionNobodiesEmailAsync(userId, "comms");
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Google Group");
@@ -442,7 +489,7 @@ public class EmailProvisioningServiceTests
                 Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "bob", userId);
+        var result = await f.As(userId).ProvisionNobodiesEmailAsync(userId, "bob");
 
         result.Success.Should().BeTrue();
         result.FullEmail.Should().Be("bob@nobodies.team");
@@ -486,7 +533,7 @@ public class EmailProvisioningServiceTests
         f.UserService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(WrapInUserInfo(userId, UserFixtures.Profile(), firstName: "Person", lastName: "Test"));
 
-        // Pre-existing UNVERIFIED row before AdminMarkVerifiedAsync runs;
+        // Pre-existing UNVERIFIED row before MarkVerifiedAsync runs;
         // post-verification the row reads back verified; the workspace identity
         // does not resolve to it yet, so SetAsync designates it.
         var unverifiedRow = new UserEmailEditDto(
@@ -503,7 +550,7 @@ public class EmailProvisioningServiceTests
             {
                 callCount++;
                 // Calls: (1) ResolveRecoveryEmailAsync before provisioning,
-                // (2) post-AddVerifiedEmailAsync row lookup, (3) post-AdminMarkVerifiedAsync re-read.
+                // (2) post-AddVerifiedEmailAsync row lookup, (3) post-MarkVerifiedAsync re-read.
                 return callCount switch
                 {
                     1 => new List<UserEmailEditDto> { unverifiedRow },
@@ -520,12 +567,12 @@ public class EmailProvisioningServiceTests
                 Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "bob", userId, teamId);
+        var result = await f.As(userId).ProvisionNobodiesEmailAsync(userId, "bob", teamId);
 
         result.Success.Should().BeTrue();
 
         // The unverified row must be promoted to verified via the service surface.
-        await f.UserEmailService.Received(1).AdminMarkVerifiedAsync(
+        await f.UserEmailService.Received(1).MarkVerifiedAsync(
             userId, existingRowId, userId, Arg.Any<CancellationToken>());
 
         // And then designated as the workspace identity.
@@ -546,7 +593,7 @@ public class EmailProvisioningServiceTests
         f.UserService.GetUserInfoAsync(mergedAwayId, Arg.Any<CancellationToken>())
             .Returns(WrapInUserInfo(survivorId, UserFixtures.Profile(), firstName: "Survivor", lastName: "Two"));
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(mergedAwayId, "bob", mergedAwayId);
+        var result = await f.As(mergedAwayId).ProvisionNobodiesEmailAsync(mergedAwayId, "bob");
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("User not found.");
@@ -580,7 +627,7 @@ public class EmailProvisioningServiceTests
         f.UserService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(tombstone);
 
-        var result = await f.Service.ProvisionNobodiesEmailAsync(userId, "bob", userId);
+        var result = await f.As(userId).ProvisionNobodiesEmailAsync(userId, "bob");
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("User not found.");

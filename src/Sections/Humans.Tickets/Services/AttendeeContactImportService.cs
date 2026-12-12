@@ -19,6 +19,7 @@ internal sealed class AttendeeContactImportService(
     ISettingsService settingsService,
     IAuditLogService audit,
     IClock clock,
+    TicketsCaller ticketsCaller,
     ILogger<AttendeeContactImportService> logger) : IAttendeeContactImportService
 {
     public async Task<AttendeeImportPlan> BuildPlanAsync(CancellationToken ct = default)
@@ -59,9 +60,9 @@ internal sealed class AttendeeContactImportService(
     public async Task<AttendeeImportResult> ApplyAsync(
         AttendeeImportPlan plan,
         IReadOnlySet<Guid> selectedAttendeeIds,
-        Guid actorUserId,
         CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         var start = clock.GetCurrentInstant();
 
         var eventId = await RequireActiveVendorEventIdAsync(ct);

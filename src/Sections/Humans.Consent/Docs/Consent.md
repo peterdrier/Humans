@@ -194,7 +194,7 @@ Document archival uses the shared `data-confirm` handler: each click prompts onc
 - The admin GitHub-folder preview renders pasted URL parts as text. It preserves the full URL until the server validates the configured repository and branch and normalizes the folder path.
 - The admin legal-document controller orders the document list by team name, then document name, using ordinal comparison. The version editor orders language badges ordinally. The service returns document and version-language data without display ordering.
 
-- Legal-document create, edit, archive, manual sync and version-summary actions resolve their actor through Users before mutation. Merged sessions use the surviving account for audit attribution; missing accounts receive Unauthorized.
+- Legal-document create, edit, archive, manual sync and version-summary writes, and the review queue's clear, bulk clear and flag, read their caller through `ConsentCaller` before mutation: Board or Admin for documents, Consent Admin, Board or Admin for the queue. Merged sessions use the surviving account for audit attribution; anyone else, a missing account or a system caller is denied.
 
 - Legal-document forms require explicit required/active flags and grace-period days; omission redisplays field errors before any write and cannot reactivate a document, change its consent requirement or reset its grace period. Explicit false flags remain valid.
 

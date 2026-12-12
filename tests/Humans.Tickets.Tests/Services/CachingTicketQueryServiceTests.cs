@@ -235,11 +235,11 @@ public sealed class CachingTicketQueryServiceTests
         var plan = new AttendeeImportPlan([], 0);
         if (throws)
         {
-            _import.ApplyAsync(plan, Arg.Any<IReadOnlySet<Guid>>(), UserC, Arg.Any<CancellationToken>())
+            _import.ApplyAsync(plan, Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException<AttendeeImportResult>(new InvalidOperationException("participation failed")));
         }
 
-        var apply = () => _decorator.ApplyAsync(plan, new HashSet<Guid>(), UserC);
+        var apply = () => _decorator.ApplyAsync(plan, new HashSet<Guid>());
         if (throws) await apply.Should().ThrowAsync<InvalidOperationException>();
         else await apply();
 
@@ -274,9 +274,9 @@ public sealed class CachingTicketQueryServiceTests
     {
         await PrimeAsync(UserA, UserB);
 
-        await _decorator.SetPostEventHoldDaysAsync(60, UserC);
+        await _decorator.SetPostEventHoldDaysAsync(60);
 
-        await _sync.Received(1).SetPostEventHoldDaysAsync(60, UserC, Arg.Any<CancellationToken>());
+        await _sync.Received(1).SetPostEventHoldDaysAsync(60, Arg.Any<CancellationToken>());
         await AssertReloadedAsync(orders: false, reloaded: [UserA, UserB], kept: []);
     }
 

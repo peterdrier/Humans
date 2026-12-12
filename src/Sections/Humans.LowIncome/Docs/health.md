@@ -21,42 +21,44 @@ Income program in Grants yet, the Admin is told where to create one.
 | Shape | Members | What the caller is asking |
 |---|---|---|
 | **Show the page** | `LowIncomeAdminController.Index`, `Views/LowIncomeAdmin/Index.cshtml` | "Let me pick a person and act." |
-| **Decide who qualifies** | `LowIncomeAdminController.Grant`, `LowIncomeAdminController.Remove` | "This person is in, or out, of Low Income." Both forward to `IGrantWrite` under `Section.SourceKey`. |
+| **Decide who qualifies** | `LowIncomeAdminController.Grant` / `Remove`, `LowIncomeService.GiveAsync` / `RemoveAsync` | "This person is in, or out, of Low Income." The service checks Admin and forwards to `IGrantWrite` under `Section.SourceKey`. |
 | **Be findable** | `Section` (`ISectionAdminNav`) | "Where in the Admin sidebar does this live?" |
 
 ## 3. Structure
 
 ```
-Section.cs                               the source key + the Admin sidebar entry; registers nothing
+Section.cs                               the source key + the Admin sidebar entry; registers LowIncomeService
+Services/LowIncomeService.cs             checks the caller is an Admin, then calls IGrantWrite
 Controllers/LowIncomeAdminController.cs  the page and its two POSTs; one shared ActAsync pipeline
 Views/LowIncomeAdmin/Index.cshtml        person picker + two forms that copy the picked id on submit
 Docs/                                    LowIncome.md (invariants), authorization.md, health.md (this)
 ```
 
-- One pipeline (`ActAsync`) resolves the actor, refuses an empty pick, runs the Grants call and
+- One pipeline (`ActAsync`) refuses an empty pick, runs the service call and
   turns its answer into a flash message. Grant and Remove differ only in the call and the words.
 
 ## 4. Invariants
 
 - Admin only, on the class and on each POST:
-  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:14`,
-  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:29`,
-  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:39`; the class policy is pinned by
+  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:15`,
+  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:30`,
+  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:40`; the class policy is pinned by
   `EndpointAuthorizationTests.CriticalEndpointPolicies`.
-- Every write goes through `IGrantWrite` with `Section.SourceKey`:
-  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:34`,
-  `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:44`.
+- The service checks Admin again before any write: `src/Sections/Humans.LowIncome/Services/LowIncomeService.cs`;
+  pinned by `LowIncomeAdminControllerTests.Grant_NonAdmin_IsDenied`.
+- Every write goes through `IGrantWrite` with `Section.SourceKey` and the Admin as actor:
+  `src/Sections/Humans.LowIncome/Services/LowIncomeService.cs`.
 - No person picked means Grants is never called:
   `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:61`; pinned by
   `LowIncomeAdminControllerTests.NoPersonPicked_CallsNothing`.
 - A Grants refusal becomes an error message and a Warning without a stack trace, never an
-  exception: `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:49`,
+  exception: `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:50`,
   `src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs:72`; pinned by
   `LowIncomeAdminControllerTests.Refuse_TooLongReason_ShowsError`.
 - Any other Grants failure propagates untouched: pinned by
   `LowIncomeAdminControllerTests.Refuse_SourceFails_Propagates`.
-- The section registers nothing and owns no tables: `src/Sections/Humans.LowIncome/Section.cs:22`
-  has an empty body, and the `.csproj` references no data project.
+- The section owns no tables: `Section.cs` registers only `LowIncomeService`, and the `.csproj`
+  references no data project.
 
 ## 5. Seams
 
@@ -65,7 +67,7 @@ Docs/                                    LowIncome.md (invariants), authorizatio
 
 ## 6. Deliberately not done
 
-- **No service, repository or `ILowIncomeService`.** One page forwarding to Grants needs none.
+- **No repository or `ILowIncomeService`.** One internal service checking Admin before Grants is enough.
 - **No localization.** Admin-only page (`memory/code/localization-admin-exempt.md`).
 - **No list of current holders.** Grants' program page already shows them.
 

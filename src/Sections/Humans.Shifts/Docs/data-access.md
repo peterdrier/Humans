@@ -54,7 +54,7 @@ Repository: `IShiftManagementRepository`.
 | ShiftTags | R/W |
 | VolunteerTagPreferences | R/W |
 
-Cross-section calls via `IAuditLogService`, `IAdminAuthorizationService`,
+Cross-section calls via `IAuditLogService`,
 plus `IServiceProvider` for cycle-breaking, which
 lazy-resolves the read surfaces `ITeamService`, `IUserService`,
 `ICampService`, `ISystemRoleService`, and
@@ -88,7 +88,7 @@ Repositories: `IShiftManagementRepository`, `IVolunteerTrackingRepository`.
 
 Cross-section calls via `IShiftManagement`, `ISettingsService` (via
 `EventCalendarResolver`, nobodies-collective/Humans#1630),
-`IAuditLogService`, `INotificationEmitter`, `IAdminAuthorizationService`,
+`IAuditLogService`, `INotificationEmitter`,
 `IUserService` (user lookups), plus `IServiceProvider`
 (lazy-resolves `ITeamService` for coordinator/team-name lookups).
 Holds the GDPR export and erasure that `CachingShiftService` exposes as `IUserDataContributor`. Implements `IUserMerge`, `ICalendarFeedContributor`

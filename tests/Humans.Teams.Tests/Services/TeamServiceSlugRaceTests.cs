@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Auth.Contracts;
 using Humans.Google.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Teams.Data;
@@ -106,8 +105,7 @@ public class TeamServiceSlugRaceTests
             repo,
             Substitute.For<IAuditLogService>(),
             Substitute.For<INotificationEmitter>(),
-            Substitute.For<IAdminAuthorizationService>(),
-            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(),
+                        Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(),
             new ServiceLocatorBuilder()
                 .With<IGoogleSyncOutboxService>()
                 .Build(),

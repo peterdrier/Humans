@@ -64,6 +64,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         services.AddScoped<MailerLiteGdprContributor>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<MailerLiteGdprContributor>());
 
+        services.AddScoped<MailerLiteCaller>();
         services.AddScoped<IMailerLiteImportService, MailerLiteImportService>();
 
         // MailingList owns who is in each audience; this section only maps each one to its group.

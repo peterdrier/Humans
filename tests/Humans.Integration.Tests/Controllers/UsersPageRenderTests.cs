@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Camps.Contracts;
 using Humans.Base.Enums;
@@ -9,6 +10,7 @@ using Humans.Tickets.Contracts;
 using Humans.Tickets.Data;
 using Humans.Tickets.Domain;
 using Humans.Tickets.Services.Stores;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 
@@ -321,6 +323,11 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
 
         // The Events decorator has no blanket invalidator; submit and moderate reload its approved-event projection.
         using var scope = Factory.Services.CreateScope();
+        // Events reads the caller itself; the event is moderated as the signed-in Admin, as the page would.
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+        };
         var events = scope.ServiceProvider.GetRequiredService<IEventManagement>();
         var now = SystemClock.Instance.GetCurrentInstant();
 
@@ -362,7 +369,7 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
         };
         await events.SubmitEventAsync(guideEvent, lifecycleActionUrl: null, ct);
         await events.ApplyModerationAsync(
-            guideEvent.Id, userId, EventModerationActionType.Approved, reason: null, ct: ct);
+            guideEvent.Id, EventModerationActionType.Approved, reason: null, ct: ct);
     }
 
     private static void AssertRenderedCleanly(string html, string what)

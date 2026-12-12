@@ -262,6 +262,7 @@ Adding a favourite requires a currently approved event. A supplied day on a recu
 ## Negative Access Rules
 
 - Non-moderators **cannot** approve, reject, or request edits on any event.
+- `ApplyModerationAsync`, `ModeratorWithdrawAsync`, `AdminUpdateAsync` and the guide CSV export read the signed-in caller through `EventsCaller` and refuse anyone but Events Admin or Admin, including system callers; the caller is the recorded actor.
 - Non-moderators **cannot** create, edit, or delete event categories or shared venues, or modify guide settings.
 - A submitter **cannot** moderate their own event.
 - The public API (`/api/events/events`, `/api/events/barrios`, `/api/events/categories`) **cannot** return unapproved events.

@@ -1,0 +1,11 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Sonnet",
+  "version": "5.5",
+  "effort": "xhigh",
+  "brief": "v1",
+  "notes": {
+    "en": "Aimed for a calm engraved study on Leonardo's frame: a bold gold silhouette with the two poses stacked (raised arms and spread legs behind, horizontal arms and together legs in front, ink contours keeping them apart), then three etch tiers over it: contours, muscle groups and hair, then fingers, toes, face and hatching. Hands are separate gold fingers with ink halos so they read as hands, not forks; the feet stand on the square and the circle. Still weak: the shoulders are flat and the arms a little slender, the spread legs are less muscular than the front pair, feet and toes are stylised, and at 64 to 96px the etch makes the body murky before it clears at 38px."
+  }
+}

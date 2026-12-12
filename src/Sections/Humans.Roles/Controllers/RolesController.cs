@@ -108,7 +108,7 @@ internal sealed class RolesController(
             return BadRequest(ModelState);
         }
 
-        var result = await roles.CreateAsync(owner.Owner, form.ToInput(), userId);
+        var result = await roles.CreateAsync(owner.Owner, form.ToInput());
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -135,7 +135,7 @@ internal sealed class RolesController(
             return BadRequest(ModelState);
         }
 
-        var result = await roles.UpdateAsync(role.Id, form.ToInput(), userId);
+        var result = await roles.UpdateAsync(role.Id, form.ToInput());
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -150,22 +150,21 @@ internal sealed class RolesController(
     [HttpPost("{kind}/{key}/{slug}/Assign")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Assign(string kind, string key, string slug, Guid userId) =>
-        ChangeAsync(kind, key, slug, (role, actor) => roles.AssignAsync(role.Id, userId, actor), "Roles_Assigned");
+        ChangeAsync(kind, key, slug, role => roles.AssignAsync(role.Id, userId), "Roles_Assigned");
 
     [HttpPost("{kind}/{key}/{slug}/Unassign")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Unassign(string kind, string key, string slug, Guid userId) =>
-        ChangeAsync(kind, key, slug, (role, actor) => roles.UnassignAsync(role.Id, userId, actor), "Roles_Unassigned");
+        ChangeAsync(kind, key, slug, role => roles.UnassignAsync(role.Id, userId), "Roles_Unassigned");
 
     [HttpPost("{kind}/{key}/{slug}/Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string kind, string key, string slug)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
         if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
 
-        var result = await roles.DeleteAsync(role.Id, userId);
+        var result = await roles.DeleteAsync(role.Id);
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -178,13 +177,12 @@ internal sealed class RolesController(
 
     private async Task<IActionResult> ChangeAsync(
         string kind, string key, string slug,
-         Func<RoleInfo, Guid, Task<RoleResult>> change, string successKey)
+        Func<RoleInfo, Task<RoleResult>> change, string successKey)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
         if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
 
-        var result = await change(role, userId);
+        var result = await change(role);
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);

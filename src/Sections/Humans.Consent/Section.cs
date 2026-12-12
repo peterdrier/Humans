@@ -1,7 +1,5 @@
-using System.Security.Claims;
 using Humans.Base;
 using Humans.Base.Authorization;
-using Humans.Base.Extensions;
 using Humans.Base.Models.Tables;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
@@ -75,6 +73,7 @@ public sealed class Section :
         services.AddSectionDbContext<LegalDbContext>(sentinelTable: "legal_documents");
 
         services.AddSingleton<ILegalDocumentRepository, LegalDocumentRepository>();
+        services.AddScoped<ConsentCaller>();
         services.AddScoped<IGitHubLegalDocumentConnector, GitHubLegalDocumentConnector>();
 
         // LegalDocumentSyncService is the sole writer and serves IAdminLegalDocumentService from the same keyed
@@ -237,9 +236,9 @@ public sealed class Section :
         [new(ChromeSlots.MemberDashboard, typeof(PendingConsentsAlertViewComponent), Weight: 5)];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId)
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
         {
             return [];
         }

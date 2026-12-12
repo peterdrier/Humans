@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Humans.Pretix.Controllers;
 using Humans.Tickets.Contracts;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -11,12 +12,14 @@ namespace Humans.Pretix.Tests;
 public class PretixWebhookControllerTests
 {
     private readonly ITicketingPlatformEvents _events = Substitute.For<ITicketingPlatformEvents>();
+    private readonly TestCallerContext _caller = new(new HttpContextAccessor());
 
     private PretixWebhookController Controller(string secret = "s3cret")
     {
         var settings = PretixTestHost.Settings();
         settings.WebhookSecret = secret;
-        return new PretixWebhookController(_events, Options.Create(settings), NullLogger<PretixWebhookController>.Instance);
+        return new PretixWebhookController(
+            _events, _caller, Options.Create(settings), NullLogger<PretixWebhookController>.Instance);
     }
 
     private static PretixWebhookController.PretixNotification Paid(string organizer = "nobodies") =>
@@ -29,6 +32,18 @@ public class PretixWebhookControllerTests
 
         result.Should().BeOfType<OkResult>();
         await _events.Received(1).PlatformOrderChangedAsync("pretix", "nowhere2027/ABC23", Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Receive_MatchingSecret_NudgesAsSystem()
+    {
+        string? seen = null;
+        _events.When(e => e.PlatformOrderChangedAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()))
+            .Do(_ => seen = _caller.SystemName);
+
+        await Controller().Receive("s3cret", Paid());
+
+        seen.Should().Be(nameof(PretixWebhookController));
     }
 
     [HumansFact]

@@ -20,10 +20,10 @@ Authorization is policy-based end to end; `IAuthorizationService` is the single 
 - **Resource-scoped auth** ("can this user edit *this* category?"):
   `AuthorizeAsync(User, resource, requirement)` with a registered requirement + handler pair; pattern in
   [`design-rules.md`, *Authorization*](../../docs/architecture/design-rules.md#authorization).
-- **Services are auth-free.** No `isPrivileged` parameters; authorization happens before the call.
-  One exception: full-Admin destructive deletes may add
-  `IAdminAuthorizationService.RequireCurrentUserIsAdminAsync` inside the service as belt and braces; the
-  route still carries `AdminOnly`.
+- **Services check their own caller.** No `isPrivileged` or actor parameters: the service reads
+  `ICurrentUserContext` and asks `ISystemRoleService` / `IPermissionService`, throwing
+  `AccessDeniedException` on a refusal ([`design-rules.md`, *Authorization*](../../docs/architecture/design-rules.md#authorization)).
+  The route may still carry its policy so the page link hides.
 - **Roles are already claims.** `SystemRoleClaimsTransformation` turns active role assignments into
   claims on every request from memory; don't query the DB for them.
 

@@ -12,7 +12,7 @@ internal interface ITicketSyncService : IApplicationService
     /// <summary>Whether the recurring sync job runs; the admin sync buttons ignore it.</summary>
     Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default);
 
-    Task SetScheduledSyncEnabledAsync(bool enabled, Guid actorUserId, CancellationToken ct = default);
+    Task SetScheduledSyncEnabledAsync(bool enabled, CancellationToken ct = default);
 
     /// <summary>
     /// Days after an event's strike that a ticket holder's deletion waits, and after which each platform erases the
@@ -20,7 +20,7 @@ internal interface ITicketSyncService : IApplicationService
     /// </summary>
     Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default);
 
-    Task SetPostEventHoldDaysAsync(int days, Guid actorUserId, CancellationToken ct = default);
+    Task SetPostEventHoldDaysAsync(int days, CancellationToken ct = default);
 
     Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct);
 }

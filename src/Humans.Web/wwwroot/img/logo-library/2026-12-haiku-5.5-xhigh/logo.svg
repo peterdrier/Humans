@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 244 244" role="img" aria-label="Vitruvian Man">
+  <defs>
+    <g id="spread-r">
+      <path fill="#c9a96e" stroke="#3d2b1f" stroke-width="2" stroke-linejoin="round" d="M139.7 141.3L163.8 189.7Q169.6 201 172.8 214.8L177 219.5Q178 222.5 177.5 224.5L171 225.5L167.2 217.2L160.4 205.9L156.2 194.3L124.3 150.7L124 141Z"/>
+      <path fill="none" stroke="#3d2b1f" stroke-width="1.4" stroke-linecap="round" d="M137 154Q146 168 152 182"/>
+      <path fill="none" stroke="#3d2b1f" stroke-width="0.9" stroke-linecap="round" d="M157 192Q161 190 164 193"/>
+    </g>
+    <g id="closed-r">
+      <path fill="#c9a96e" stroke="#3d2b1f" stroke-width="2" stroke-linejoin="round" d="M118.5 138L138 138Q139 150 136 162Q131 176 129 190Q130 200 131 212Q130 224 127 233L133 239.5L118.5 239.5Z"/>
+      <path fill="none" stroke="#3d2b1f" stroke-width="1.4" stroke-linecap="round" d="M129 152Q127 170 128 186M124 202Q127 212 125 226"/>
+      <path fill="none" stroke="#3d2b1f" stroke-width="0.9" stroke-linecap="round" d="M122.5 188Q126 192 130 189M126 236Q128 237.5 131 236.5M134 152L130 156M135.5 158.5L131.5 162.5"/>
+    </g>
+    <g id="arm-h-r">
+      <path fill="#c9a96e" stroke="#3d2b1f" stroke-width="2" stroke-linejoin="round" d="M138 88L158 89.5L172 91L190 92.5L202 92L210 90.5L216 93Q217.5 94.5 217.5 96Q217.5 98 216 99L210 101.5L202 100.5L190 99.5L173 101.5L158 103L140 105Z"/>
+      <path fill="none" stroke="#3d2b1f" stroke-width="1.4" stroke-linecap="round" d="M150 90.5Q156 96 152 103"/>
+      <path fill="none" stroke="#3d2b1f" stroke-width="0.9" stroke-linecap="round" d="M206 91.5Q205 96 206 100.5M200 100.5Q206 104 212 101M174 92.5V100.5"/>
+    </g>
+    <g id="arm-v-r">
+      <path fill="#c9a96e" stroke="#3d2b1f" stroke-width="2" stroke-linejoin="round" d="M142.7 88.9L171.2 59.4L179.2 31.5L177.8 22Q177.6 17.5 181 16.8Q184.4 17.5 184.2 22L185.2 33L177.3 63.5L149.3 95.1Z"/>
+      <path fill="none" stroke="#3d2b1f" stroke-width="1.4" stroke-linecap="round" d="M151 85Q160 78 167 73"/>
+      <path fill="none" stroke="#3d2b1f" stroke-width="0.9" stroke-linecap="round" d="M180.5 21V26"/>
+    </g>
+    <g id="torso-r" fill="none" stroke="#3d2b1f" stroke-linecap="round">
+      <path stroke-width="1.4" d="M123 93Q135 88 143 97Q139 106 124 106"/>
+      <path stroke-width="1.4" d="M139 126Q132 132 130 142"/>
+      <path stroke-width="0.9" d="M121 118Q127 117 132 119M121 127Q127 126 133 129M141 106L137.5 109.5M139.5 111.5L136 115M138.5 117L135.5 120"/>
+    </g>
+  </defs>
+
+  <g fill="none" stroke="#c9a96e" stroke-width="2.4">
+    <circle cx="120" cy="120" r="120"/>
+    <rect x="23" y="46" width="194" height="194"/>
+  </g>
+  <path fill="none" stroke="#c9a96e" stroke-width="0.7" opacity="0.4" d="M120 -2V242M23 120H217"/>
+
+  <use href="#spread-r"/>
+  <use href="#spread-r" transform="matrix(-1 0 0 1 240 0)"/>
+  <use href="#closed-r"/>
+  <use href="#closed-r" transform="matrix(-1 0 0 1 240 0)"/>
+  <use href="#arm-h-r"/>
+  <use href="#arm-h-r" transform="matrix(-1 0 0 1 240 0)"/>
+  <use href="#arm-v-r"/>
+  <use href="#arm-v-r" transform="matrix(-1 0 0 1 240 0)"/>
+
+  <path fill="#c9a96e" stroke="#3d2b1f" stroke-width="2" stroke-linejoin="round" d="M115 66L125 66L126 86L114 86Z"/>
+  <path fill="#c9a96e" stroke="#3d2b1f" stroke-width="2" stroke-linejoin="round" d="M114 84L126 84Q135 85 144 90Q148 96 146 104Q140 114 137 122Q139 132 141 140Q135 146 120 147Q105 146 99 140Q101 132 103 122Q100 114 94 104Q92 96 96 90Q105 85 114 84Z"/>
+  <use href="#torso-r"/>
+  <use href="#torso-r" transform="matrix(-1 0 0 1 240 0)"/>
+  <path fill="none" stroke="#3d2b1f" stroke-width="0.9" stroke-linecap="round" d="M120 104V116M120 124V138"/>
+  <circle cx="120" cy="120" r="1.4" fill="none" stroke="#3d2b1f" stroke-width="0.9"/>
+
+  <ellipse cx="120" cy="58" rx="10.5" ry="12" fill="#c9a96e" stroke="#3d2b1f" stroke-width="2"/>
+  <path fill="none" stroke="#3d2b1f" stroke-width="1.4" stroke-linecap="round" d="M111.5 51Q113.5 46.5 120 46.2Q126.5 46.5 128.5 51"/>
+  <path fill="none" stroke="#3d2b1f" stroke-width="0.9" stroke-linecap="round" d="M114.5 57Q116.5 55.2 118.5 57Q116.5 58.6 114.5 57ZM121.5 57Q123.5 55.2 125.5 57Q123.5 58.6 121.5 57ZM120 57.5Q121.2 61 119.8 62.6M117.5 66.5H122.5M130 54Q133 58 130 63M110 54Q107 58 110 63"/>
+</svg>

@@ -63,12 +63,9 @@ Written fresh, not as today's layout with fixes.
   the Surveys Admin verbs carry `SurveysPolicies.Manage` and the Board's read pages
   `SurveysPolicies.Read`; the index is scoped to what the viewer authored.
   The service, not the view, decides who sees which surveys.
-- **A resource handler holds the per-survey rules, and the service holds them again.** The handler
-  is the browser's copy — it decides whether to render a button; the service is the enforcing copy
-  and refuses regardless. Neither is redundant: one is a view concern, one is the invariant. Submit
-  checks the author, Approve and Reject check Surveys Admin/Admin, the admin list scopes itself, and every
-  edit path — `UpdateCoreAsync`, translation pre-fill, ranked availability — takes a `SurveyViewer`
-  and compares it to `CreatedByUserId`, so an edit the handler refuses the service refuses too.
+- **The per-survey rules live once, in `SurveysCaller.CanAsync`.** The resource handler is an adapter
+  over it that decides whether to render a button; the services read the caller themselves and
+  enforce the same rule, so an action the handler refuses the service refuses too, whoever calls.
 - **One page flow.** Both entry paths differ only in how the session is keyed and where the
   redirects land; that difference is one small route record, and everything else is shared.
 - **Pure helpers hold the rules that can be decided without the database**: branch visibility,

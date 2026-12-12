@@ -121,11 +121,11 @@ public class BackdoorStoreControllerTests
     public async Task OrderHistory_WithYear_ProjectsEveryField()
     {
         (await _sut.OrderHistory(null)).Should().BeOfType<BadRequestObjectResult>();
-        await _store.DidNotReceive().GetOrderHistoryAsync(Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _store.DidNotReceive().GetOrderHistoryAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
 
         var orderId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
-        _store.GetOrderHistoryAsync(2026, KeyOwnerId, Arg.Any<CancellationToken>()).Returns([
+        _store.GetOrderHistoryAsync(2026, Arg.Any<CancellationToken>()).Returns([
             new AccountingOrderHistoryDto(
                 2026, orderId, OrderCounterpartyType.Camp, "Camp Alpha", Instant.FromUtc(2026, 6, 2, 8, 0),
                 "StoreLineRemoved", actorId, "Lead", "Removed 3 lines"),
@@ -152,6 +152,6 @@ public class BackdoorStoreControllerTests
         var result = await _sut.OrderHistory(2026);
 
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
-        await _store.DidNotReceive().GetOrderHistoryAsync(Arg.Any<int>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _store.DidNotReceive().GetOrderHistoryAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 }

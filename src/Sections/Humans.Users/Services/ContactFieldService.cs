@@ -8,6 +8,7 @@ using Humans.Users.Contracts;
 using Humans.Users.Data;
 using Humans.Base.Enums;
 using Humans.Teams.Contracts;
+using Humans.Consent.Contracts;
 
 namespace Humans.Users.Services;
 
@@ -16,6 +17,7 @@ internal sealed class ContactFieldService(
     IUserService userService,
     ITeamService teamService,
     ISystemRoleService systemRoleService,
+    UsersCaller usersCaller,
     IUserInfoSliceRefresher userInfoRefresher,
     IClock clock,
     ILogger<ContactFieldService> logger,
@@ -23,15 +25,13 @@ internal sealed class ContactFieldService(
 {
     public async Task<IReadOnlyList<ContactFieldDto>> GetVisibleContactFieldsAsync(
         Guid userId,
-        Guid viewerUserId,
         CancellationToken cancellationToken = default)
     {
         var info = await userService.GetUserInfoAsync(userId, cancellationToken);
         if (info?.Profile is null)
             return [];
 
-        var accessLevel = await GetViewerAccessLevelAsync(
-            info.Id, viewerUserId, cancellationToken);
+        var accessLevel = await GetViewerAccessLevelAsync(info.Id, cancellationToken);
         var allowedVisibilities = ContactFieldVisibilityRules.GetAllowedVisibilities(accessLevel);
 
         return info.Profile.ContactFields
@@ -161,13 +161,10 @@ internal sealed class ContactFieldService(
 
     public async Task<ContactFieldVisibility> GetViewerAccessLevelAsync(
         Guid ownerUserId,
-        Guid viewerUserId,
         CancellationToken cancellationToken = default)
     {
-        if (ownerUserId == viewerUserId)
-            return ContactFieldVisibility.BoardOnly;
-
-        if (await systemRoleService.IsUserBoardMemberAsync(viewerUserId, cancellationToken))
+        var viewerUserId = await usersCaller.RequireUserIdAsync(cancellationToken);
+        if (ownerUserId == viewerUserId || await SeesAllContactFieldsAsync(viewerUserId, cancellationToken))
             return ContactFieldVisibility.BoardOnly;
 
         // Permissions belong to this viewer, not to the scoped service instance.
@@ -195,6 +192,13 @@ internal sealed class ContactFieldService(
 
         return ContactFieldVisibility.AllActiveProfiles;
     }
+
+    // The roles that reach a profile in admin view: the profile page, Board voting and the consent review queue.
+    private async Task<bool> SeesAllContactFieldsAsync(Guid userId, CancellationToken ct) =>
+        await systemRoleService.IsUserBoardMemberAsync(userId, ct)
+        || await systemRoleService.IsUserAdminAsync(userId, ct)
+        || await systemRoleService.IsUserTeamsAdminAsync(userId, ct)
+        || await systemRoleService.HasActiveRoleAsync(userId, ConsentRoles.ConsentAdmin, ct);
 
     public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken cancellationToken)

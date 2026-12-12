@@ -1,7 +1,5 @@
 using Humans.Permissions.Contracts;
-using Humans.Base.Extensions;
 using System.Globalization;
-using System.Security.Claims;
 using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Audit.Contracts;
@@ -143,9 +141,9 @@ public sealed class Section :
         [new ChromeComponent(ChromeSlots.MemberDashboard, typeof(MyWorkgroupsViewComponent), Weight: 35)];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId)
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
             return [];
 
         var viewer = await services.GetRequiredService<IUserService>().GetUserInfoAsync(userId, ct);
