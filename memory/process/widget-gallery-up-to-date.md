@@ -1,6 +1,6 @@
 ---
 name: widget-gallery-up-to-date
-description: "Adding or removing a public TagHelper, ViewComponent or shared partial: update its card in the owning section's widget gallery component (`ChromeSlots.WidgetGallery`)."
+description: "When adding or removing a public TagHelper, ViewComponent or shared partial, update its section’s `/Development/Components` card (`ChromeSlots.WidgetGallery`)."
 ---
 
 `/Development/Components` shows every reusable widget against sample data, and **the cards live with their

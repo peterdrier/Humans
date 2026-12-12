@@ -1,9 +1,11 @@
 ---
 name: Questions for Peter go on the item, labelled, as a full card
-description: A run needs Peter's judgment: one full card as a comment on the issue or PR it concerns, plus the `question` label. First check it is a real question and still true.
+description: "A run needs Peter's judgment: one full card as a comment on the issue or PR it concerns, plus the `question` label. First check it is a real question and still true."
 ---
 
-A question for Peter is one comment, written as a card, on the issue or PR it concerns (file an issue if there is none), plus the `question` label. That label is the only queue: the morning thread ([`questions-for-peter.md`](../../docs/maintenance/questions-for-peter.md)) reads it and asks him. A PR whose body carries a non-empty `## Needs Peter` block gets the label too.
+The [morning query](../../docs/maintenance/questions-for-peter.md) reads open `peterdrier/Humans` issues and PRs labelled `question`. Keep one card comment per decision on the relevant open fork item. Link the original upstream case where applicable. When authorized, file a fork issue for a decision with no open fork item. A non-empty Needs Peter block needs the label and full card too. Read-only workers hand the card to their publisher.
+
+Before redirecting an older case, compare open and closed items, `needs-peter`, `question` and applicable local alerts. Preserve answers and link the existing decision instead of duplicating it. This procedure does not authorize moving or closing the old queues.
 
 **Why:** Peter, 2026-12-02: questions sat in run reports, PR bodies, per-run report issues and memory notes, and he stopped answering them: "I'm fishing for things in my own pond." They usually do need his judgment (the default is often wrong), so they stay, but in one place, with context. Working through the pile that day, most of it was not a question at all.
 

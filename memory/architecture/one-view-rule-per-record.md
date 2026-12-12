@@ -1,6 +1,6 @@
 ---
 name: Whoever may view a record sees all of it
-description: Deciding which parts of a record (e.g. an expense report) a viewer sees: no per-field splits by role. Only secrets like a full IBAN are held back; masked is fine.
+description: "Deciding which parts of a record (e.g. an expense report) a viewer sees: no per-field splits by role. Only secrets like a full IBAN are held back; masked is fine."
 ---
 
 Permission to view a record shows the whole record. Don't split its fields by who is looking (payment half for the submitter, push half for finance). Only a secret identifier such as a full IBAN stays restricted; its masked form is shown to every viewer.

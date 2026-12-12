@@ -1,6 +1,6 @@
 ---
 name: Pages never load images from another site
-description: Showing a member's picture or any image: serve it from Humans. Never link a Google (or other third-party) image during regular use; import it only when the member asks.
+description: "Showing a member's picture or any image: serve it from Humans. Never link a Google (or other third-party) image during regular use; import it only when the member asks."
 ---
 
 A page never loads an image from someone else's server during regular use. A member without an uploaded picture gets the initial circle from the shared Human component, not their Google photo.

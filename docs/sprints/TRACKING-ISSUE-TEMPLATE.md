@@ -14,7 +14,7 @@ Needs-Peter, one PR per batch. Deviate only with a reason.
 - **Repo:** `peterdrier/Humans` only. Upstream issues are mirrored in by `plan-sprint`
   (body **and** comments verbatim, per
   [`issue-fetch-protocol`](../../memory/process/issue-fetch-protocol.md)) with a
-  `nobodies-collective/Humans#N` backref. Closing the upstream original stays manual.
+  `nobodies-collective/Humans#N` backref, original author, capture time and approval evidence. Closing the upstream original stays manual.
 
 ## Body
 
@@ -80,4 +80,4 @@ fires after the item already has a commit, its commits are reverted before the r
 One PR per batch → `main` on `peterdrier/Humans`, branch `claude/sprint-<date>-batch-<n>`
 (the `claude/` prefix is always accepted; other names are checked against protection and
 others' commits). Tick the box on merge-ready, not on push. Sprint issue closes when every
-box is ticked or every remainder sits in Needs-Peter.
+box is ticked or every remainder sits in Needs-Peter. Link each unresolved decision to its [card on an open fork item](../../memory/process/questions-for-peter.md) before closing the tracker.

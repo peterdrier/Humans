@@ -70,7 +70,7 @@ For each new entity:
 
 ### 6. Snapshot Consistency
 
-After migration generation, **the owning context's model snapshot** — `<Context>ModelSnapshot.cs`, sitting in the same migrations folder and named for the context class resolved in §0 — should include all new entities and properties. If you deleted and regenerated a migration, verify the snapshot was properly reverted and regenerated (use `dotnet ef migrations remove --context <C>` before `dotnet ef migrations add --context <C>`). A diff touching a *different* context's snapshot than the one you're changing is a sign something ran without `--context` — stop and investigate (`memory/architecture/no-hand-edited-migrations.md`).
+After migration generation, **the owning context's model snapshot** — `<Context>ModelSnapshot.cs`, sitting in the same migrations folder and named for the context class resolved in §0 — should include all new entities and properties. If you deleted and regenerated a migration, verify the snapshot was properly reverted and regenerated (check the context, project, startup project and output directory against [the migration rules](../../memory/architecture/no-hand-edited-migrations.md). Only remove an unmerged branch tip. Use `/ef-regen` for interleaved main history). A diff touching a *different* context's snapshot than the one you're changing is a sign something ran without `--context` — stop and investigate (`memory/architecture/no-hand-edited-migrations.md`).
 
 ## Report Format
 

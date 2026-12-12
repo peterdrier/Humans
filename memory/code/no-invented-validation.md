@@ -1,6 +1,6 @@
 ---
 name: no-invented-validation
-description: Adding a guard, validation or fallback: only for a state the app can actually produce, checked once where it is owned — never per call site or for malformed admin settings.
+description: "Adding a guard, validation or fallback: only for a state the app can actually produce, checked once where it is owned — never per call site or for malformed admin settings."
 ---
 
 Guard a state only when something in the app can produce it, and check it once, in the code that owns it.

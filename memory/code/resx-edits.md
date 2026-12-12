@@ -1,6 +1,6 @@
 ---
 name: Edit resx files by exact string replacement
-description: Adding, removing or rewording a `.resx` entry: exact-string replacement, once per culture file. Never `sed`, never an XML round-trip.
+description: "Adding, removing or rewording a `.resx` entry: exact-string replacement, once per culture file. Never `sed`, never an XML round-trip."
 ---
 
 Every `.resx` change is a **targeted exact-string edit**, done once per culture file.

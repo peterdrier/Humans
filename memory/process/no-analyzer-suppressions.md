@@ -1,5 +1,5 @@
 ---
-name: Analyzer exceptions: fix the structure
+name: "Analyzer exceptions: fix the structure"
 description: "HARD RULE. An architecture analyzer (HUM*) fires: fix the structure, never suppress or allowlist it. `[DontFix]` is Peter-only."
 ---
 
