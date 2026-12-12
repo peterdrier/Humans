@@ -223,8 +223,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   `Humans.Finance → Humans.Stripe` stay acyclic.
 - Inbound: **Finance** injects `IStripeMirrorService` for the Stripe rows of /Finance's Cash on hand and for `/Finance/StripeRecon`. **Store** injects `IStripeService` for checkout creation, webhook parsing,
   reconciliation and refund read-back with dashboard links (`Service`, `StoreStripeWebhookController`), and for the
-  charge and refund reads that book an invoice (`InvoiceService`). **Tickets** injects it for
-  fee enrichment on `TicketOrder` (`TicketSyncService`). **Pretix**, **HiEvents** and **BoxOffice** inject it for their
+  charge and refund reads that book an invoice (`InvoiceService`). **Pretix**, **HiEvents** and **BoxOffice** inject it for their
   account reads (`PretixPlatform`, `HiEventsPlatform`, `BoxOfficePlatform`).
 
 ## Architecture

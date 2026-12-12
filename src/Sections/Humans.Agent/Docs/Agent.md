@@ -20,7 +20,7 @@ Section-doc, feature-spec and Community FAQ readers log expected GitHub API/tran
 
 - **Turn** — one question + one streamed assistant response (may include tool calls). A turn ends in an answer or in one of the outcomes in `AgentTurnOutcome`.
 - **Preload corpus** — cacheable markdown prefix containing the section *index* (one line per section: key + tagline), help glossaries, access matrix, and route map. Section invariant bodies are NOT preloaded; the model fetches them on demand via the `fetch_section_doc` tool. Help glossaries are keyed by help-widget page, so the corpus regroups them under the `fetch_section_doc` key that covers each one — the model treats any heading it sees here as a tool argument.
-- **One preload** — the index lists every key in `AgentSectionKeys.All`. Section bodies are fetched through tool calls, so the index is one tagline per section and stays far under Anthropic ITPM caps.
+- **One preload** — the index uses the reviewed summary stored with each canonical key in `AgentSectionKeys`. A section must still load successfully to appear. Document headings, comments and glossary links never supply the summary. Section bodies are fetched through tool calls.
 
 ## Data Model
 

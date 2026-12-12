@@ -1,6 +1,6 @@
 ---
 name: EF migrations are generated, never hand-written
-description: HARD RULE. Any schema change, `dotnet ef` command, or migration/snapshot file: EF generates every line and it is committed verbatim. This is the one migration rule.
+description: "HARD RULE. Any schema change, `dotnet ef` command, or migration/snapshot file: EF generates every line and it is committed verbatim. This is the one migration rule."
 ---
 
 **Only `dotnet ef migrations add` writes a migration.** Every migration `.cs`, `.Designer.cs` and `*DbContextModelSnapshot.cs` is committed exactly as EF generated it. Never write, edit, reorder, rename, comment or delete one by hand, and never restore a snapshot with `git checkout`. This covers `migrationBuilder.Sql(...)`, inserted `AddColumn`/`DropColumn`, changed timestamps and any snapshot edit "so the next regen comes out right". No exceptions, no "just this once".

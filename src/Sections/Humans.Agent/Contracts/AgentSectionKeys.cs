@@ -7,18 +7,37 @@ namespace Humans.Agent.Contracts;
 /// </summary>
 public static class AgentSectionKeys
 {
-    // A section left off this list is unreachable: the agent declines or answers from the Community FAQ with an
-    // "unofficial" disclaimer, even for a first-party feature. Operator-only sections stay off deliberately; add one
-    // when triage shows users asking about it.
-    private static readonly HashSet<string> Canonical =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            "Onboarding", "Teams", "Consent", "Governance", "Shifts",
-            "Tickets", "Users", "Auth", "Budget", "Camps",
-            "CityPlanning", "Campaigns", "Google",
-            "Events", "Guide", "Store", "Scanner", "Gate",
-            "Calendar", "Cantina", "Containers", "Issues"
-        };
+    // Only these sections are exposed to section lookup. Feature specs and the shared FAQ
+    // are separate. Keep operator-only keys out and review evidence of user need before adding one.
+    private static readonly Dictionary<string, string> Summaries = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Onboarding"] = "Set up a profile, sign required documents and get started.",
+        ["Teams"] = "Find departments, join teams and manage team pages and roles.",
+        ["Consent"] = "Read and sign agreements, review signatures and open My Data.",
+        ["Governance"] = "Apply for Colaborador or Asociado status and follow Board and assembly votes.",
+        ["Shifts"] = "Find shifts, sign up, manage a rota or check your commitments.",
+        ["Tickets"] = "Buy named tickets, find imported tickets, request a companion ticket or use resale.",
+        ["Users"] = "Edit your profile, manage email addresses and control account privacy.",
+        ["Auth"] = "Sign in, recover access and understand system roles.",
+        ["Budget"] = "Plan budgets and track changes to categories and line items.",
+        ["Camps"] = "Find a barrio, register a camp and manage its roster.",
+        ["CityPlanning"] = "Explore the site map and manage camp placements.",
+        ["Campaigns"] = "Distribute codes to eligible humans and follow delivery.",
+        ["Google"] = "Understand Workspace accounts, Groups and shared drive access.",
+        ["Events"] = "Submit, browse and manage events in the programme.",
+        ["Guide"] = "Find walkthroughs and answers to common questions.",
+        ["Store"] = "Order camp supplies and track payments and invoices.",
+        ["Scanner"] = "Read barcodes and look up tickets without checking anyone in.",
+        ["Gate"] = "Check tickets at the gate and record entry.",
+        ["Calendar"] = "Find team dates and manage recurring calendar events.",
+        ["Cantina"] = "Plan meals using on-site rosters and dietary needs.",
+        ["Containers"] = "Locate containers on the site and prepare delivery sheets.",
+        ["Issues"] = "Report problems, ask questions and follow replies.",
+    };
+
+    private static readonly HashSet<string> Canonical = new(Summaries.Keys, StringComparer.OrdinalIgnoreCase);
+
+    internal static string Summary(string key) => Summaries[key];
 
     // Names the model meets in its own preload corpus and in user jargon, mapped onto the section they are about.
     // Without them it names the right section in prose and still dead-ends the tool call. Every value must be a

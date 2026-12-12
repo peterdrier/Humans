@@ -1,6 +1,6 @@
 ---
 name: MCP token efficiency is the second requirement
-description: Any change to MCP tools: token cost comes second only to working. Fewest tools (one per audience per section, with an action parameter, never one per button), terse schemas, Markdown results, and measured before/after numbers in the PR.
+description: "MCP tools: function first, then token cost. One per audience per section, never per button. Use an action parameter, terse schemas and Markdown. Report before/after in the PR."
 ---
 
 Every MCP change is judged first on whether it works and second on how many tokens it costs the agent using it. Count them unprompted, every time.

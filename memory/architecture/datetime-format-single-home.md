@@ -1,6 +1,6 @@
 ---
 name: Date/time formatting lives in DateFormattingExtensions
-description: HARD RULE. Rendering, exporting or parsing a date/time: call a named method on `DateFormattingExtensions`; an inline format string is a build error.
+description: "HARD RULE. Rendering, exporting or parsing a date/time: call a named method on `DateFormattingExtensions`; an inline format string is a build error."
 ---
 
 Custom date/time format strings live only in `Humans.Base.Extensions.DateFormattingExtensions`. Anywhere else in production code a hand-rolled format string is a build error (the date-format analyzer, HUM0030).

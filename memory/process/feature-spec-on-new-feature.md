@@ -12,9 +12,9 @@ When implementing a non-trivial new feature, **create** a corresponding spec fil
 - Trigger: a new controller action, new entity, new workflow / state machine, or new significant cross-section integration. Bug fixes and small refinements don't need a spec.
 - Create the file in the section's `Docs/features/` folder using the same general shape as the specs already there:
   - **Business context** — why this exists; which stakeholder asked; what problem it solves.
-  - **User stories** with acceptance criteria.
-  - **Data model** — entities, fields, relationships introduced or modified.
-  - **Workflows / state machines** if applicable.
+  - **User stories** with acceptance criteria. Name the actor, triggering action and observable result. Work through a refusal, partial success or retry, including what was already saved. Context can carry across adjacent bullets.
+  - **Data model** — link to the owning invariant for fields, relationships and transitions. Keep the effect on the reader here.
+  - **Workflows** — cite the file path with the existing story ID or stable heading and link to a focused test when possible. A route or heading alone proves little. Check a meaningful outcome and the denied case where applicable.
   - **Related features** — cross-links to other spec docs and to the section's invariants doc (`Docs/<Section>.md`).
 - Commit the spec in the same PR as the implementation, not as a follow-up. Splitting them defeats the point — a feature without its spec immediately drifts.
 - If the change updates an *existing* feature, see [`post-fix-doc-check.md`](post-fix-doc-check.md) for the update-existing flow.

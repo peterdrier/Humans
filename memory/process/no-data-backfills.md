@@ -1,6 +1,6 @@
 ---
 name: Never put data backfills in EF migrations
-description: HARD RULE. No data-mutation SQL in EF migrations, no autonomous one-shot backfill runners. Bulk fixes go through an admin screen with a review → confirm UX. One exception: a retired handover, run by start-up on other deployments.
+description: "HARD RULE. No data SQL in EF migrations or autonomous backfills. Admins review and confirm bulk repairs. Only retired handovers run at startup on other deployments."
 ---
 
 Migrations are schema-only. Nothing that mutates data (`UPDATE`, `INSERT`, `DELETE`, "set this column from that one") goes in a migration, however small.

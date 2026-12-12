@@ -52,6 +52,47 @@ public class WordingCheckParserTests
     }
 
     [HumansFact]
+    public void Parse_SkippedQuestion_ReportsPartialCoverage()
+    {
+        const string json = """
+            {"questions":[{"number":3,"hears":"Why?","findings":[]},
+                          {"number":3,"hears":"Duplicate"},{"number":1,"hears":"Information"},
+                          {"number":99,"hears":"Unknown"}]}
+            """;
+
+        var result = WordingCheckParser.Parse(json, Survey());
+
+        result.Questions.Should().HaveCount(2);
+        result.Readings.Should().Be(1);
+        result.Questions.Single(q => q.Number == 3).Hears.Should().Be("Why?");
+    }
+
+    [HumansFact]
+    public void Parse_BlankReading_PreservesFindings()
+    {
+        const string json = """
+            {"questions":[{"number":2,"hears":"  ","offPurpose":"Check the topic."}]}
+            """;
+
+        var result = WordingCheckParser.Parse(json, Survey());
+
+        result.Readings.Should().Be(0);
+        result.Questions.Single(q => q.Number == 2).OffPurpose.Should().Be("Check the topic.");
+    }
+
+    [HumansFact]
+    public void Parse_AllQuestionsRead_ReportsCompleteCoverage()
+    {
+        const string json = """
+            {"questions":[{"number":2,"hears":"Choose."},{"number":3,"hears":"Explain."}]}
+            """;
+
+        var result = WordingCheckParser.Parse(json, Survey());
+
+        result.Readings.Should().Be(2);
+    }
+
+    [HumansFact]
     public void Parse_InformationItem_KeepsNumbering()
     {
         const string json = """{"questions":[{"number":3,"hears":"Why I chose red.","findings":[]}]}""";

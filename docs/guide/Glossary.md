@@ -16,9 +16,7 @@ application and a Board vote. 2-year term. See [Governance](Governance.md).
 
 ## Assembly vote
 
-A binding recorded vote of Asociados on a motion. The electorate is frozen
-when it opens and the tally remains embargoed until close. See
-[Governance](Governance.md).
+The official roster includes current Asociados and active Board members when voting opens. Ordinary results stay hidden until close. An Admin’s emergency Peek is recorded and disclosed with the results. See [Governance](Governance.md).
 
 ## Barrio
 
@@ -157,12 +155,8 @@ See [Teams](Teams.md).
 
 ## Volunteer
 
-The default membership tier — the standard human. Everyone lands here after
-completing signup, entering their legal name, and signing the required
-documents; admission is automatic. See [Onboarding](Onboarding.md).
+Your default membership tier. The Volunteers team is separate. Its scheduled sync checks names, required signatures and eligibility. See [Onboarding](Onboarding.md).
 
 ## Shifts Admin
 
-The role that runs shift management app-wide and acts as the facilitation
-contact for onboarding, with read-only access to the onboarding review queue. Distinct from the Consent Admin,
-who reviews consents. See [Onboarding](Onboarding.md).
+Runs shift management across the app and helps humans with onboarding. Shifts Admin alone cannot open the Consent review queue. See [Onboarding](Onboarding.md).

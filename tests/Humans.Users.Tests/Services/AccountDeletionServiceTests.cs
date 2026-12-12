@@ -130,6 +130,8 @@ public class AccountDeletionServiceTests
         result.Success.Should().BeTrue();
 
         var expectedScheduledFor = _clock.GetCurrentInstant().Plus(Duration.FromDays(DeletionGracePeriod.Days));
+        result.EffectiveDeletionDate.Should().Be(expectedScheduledFor);
+        result.IsHeldForTicket.Should().BeFalse();
         await _userService.Received(1).SetDeletionPendingAsync(
             userId, _clock.GetCurrentInstant(), expectedScheduledFor,
             Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
@@ -361,6 +363,7 @@ public class AccountDeletionServiceTests
 
     [HumansTheory]
     [Xunit.InlineData(10)]
+    [Xunit.InlineData(DeletionGracePeriod.Days)]
     [Xunit.InlineData(30)]
     [Xunit.InlineData(60)]
     public async Task RequestDeletionAsync_TicketHolder_ReportsLaterDate(int holdDays)
@@ -374,7 +377,6 @@ public class AccountDeletionServiceTests
             .Returns(new UserTicketHoldings(
                 1,
                 [],
-                HasCurrentEventTicket: true,
                 PostEventHoldDate: holdDate));
         _userEmailService.GetNotificationTargetEmailsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -412,6 +414,8 @@ public class AccountDeletionServiceTests
 
         result.Success.Should().BeTrue();
         await _userService.Received(1).ClearDeletionAsync(userId, Arg.Any<CancellationToken>());
+        _teamService.ReceivedCalls().Should().BeEmpty();
+        _systemRoleService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

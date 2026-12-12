@@ -293,10 +293,10 @@
     <value>Invitación cancelada. Tu entrada mantiene su lugar en la cola.</value>
   </data>
   <data name="Tickets_Resale_InQueue" xml:space="preserve">
-    <value>En la cola de reventa, posición {0}. Cuando se venda se te reembolsarán {1}.</value>
+    <value>Posición en la cola de reventa {0}. Posible reembolso de {1} tras la venta. El reembolso depende de las comprobaciones del pago.</value>
   </data>
   <data name="Tickets_Resale_QueueNote" xml:space="preserve">
-    <value>Tu entrada sigue siendo válida hasta que se venda. Si no se vende antes del evento, no hay reembolso, y aún puedes recuperarla y venir.</value>
+    <value>No puedes entrar mientras tu entrada esté en reventa. Si al cierre no se ha vendido, puedes volver a usarla y no hay reembolso.</value>
   </data>
   <data name="Tickets_Resale_Withdraw" xml:space="preserve">
     <value>Recuperarla</value>
@@ -314,13 +314,13 @@
     <value>Invitar a alguien</value>
   </data>
   <data name="Tickets_Resale_InviteHelp" xml:space="preserve">
-    <value>¿Conoces a alguien que quiera tu entrada? Invítale, o a varias personas: cada una recibe un enlace para comprarla antes que la cola, al precio actual y a su nombre. Se la queda quien compre primero, y a quien llegue después se le ofrece la siguiente entrada en reventa. Te devolvemos lo que pagaste. Entre vosotros no se mueve dinero. Hasta que alguien la compre, tu entrada sigue en la cola y puede venderse antes a otra persona.</value>
+    <value>¿Conoces a alguien que quiera tu entrada? Invítale, o a varias personas: cada una recibe un enlace para comprarla antes que la cola, al precio actual y a su nombre. Se la queda quien compre primero, y a quien llegue después se le ofrece la siguiente entrada en reventa. El reembolso depende de las comprobaciones del pago. Entre vosotros no se mueve dinero. Hasta que alguien la compre, tu entrada sigue en la cola y puede venderse antes a otra persona.</value>
   </data>
   <data name="Tickets_Resale_OfferHelp" xml:space="preserve">
-    <value>¿No puedes venir? Pon tu entrada en reventa. Cuando alguien la compre se te reembolsará lo que pagaste por la entrada (no las donaciones).</value>
+    <value>¿No puedes venir? Pon tu entrada en reventa. Tras la venta solo se puede reembolsar el precio de la entrada. Se excluyen los donativos. El reembolso depende de las comprobaciones del pago.</value>
   </data>
   <data name="Tickets_Resale_OfferWithChildren" xml:space="preserve">
-    <value>Las entradas infantiles asociadas van con ella y también se reembolsan.</value>
+    <value>Las entradas infantiles vinculadas se incluyen en la venta y en el posible reembolso.</value>
   </data>
   <data name="Tickets_Resale_Offer" xml:space="preserve">
     <value>Poner mi entrada en reventa</value>
@@ -410,7 +410,7 @@
     <value>Las entradas no se pueden ceder, regalar ni vender a otra persona. Una entrada comprada a otra persona o en una web de reventa no es válida.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Resale" xml:space="preserve">
-    <value>Si no puedes venir, pon tu entrada en reventa en Humans. Cuando otra persona la compre, el precio de la entrada se reembolsa a quien la pagó; las donaciones no se reembolsan.</value>
+    <value>Si no puedes venir, pon tu entrada en reventa en Humans. Tras la venta, si las comprobaciones de pago son favorables, solicitamos el reembolso del precio de la entrada al medio de pago original. Se excluyen los donativos.</value>
   </data>
   <data name="Tickets_Delivery_Rules_Private" xml:space="preserve">
     <value>El evento es un evento privado de la asociación Nobodies Collective. Al usar esta entrada aceptas sus condiciones.</value>
@@ -587,7 +587,7 @@
     <value>Hola {0}: otra persona ha comprado en reventa tu entrada para {1}, así que ya no te da acceso.</value>
   </data>
   <data name="Tickets_Email_ResaleSold_Refund" xml:space="preserve">
-    <value>Te devolveremos {0} en nuestra tanda de reembolsos de la tarde, cuando el pago del nuevo comprador se haya consolidado. Después, tu banco suele tardar unos días laborables.</value>
+    <value>Cuando hayan pasado al menos 12 horas desde la venta, comprobaremos los pagos en la revisión de la tarde. Si todo está en orden, solicitaremos el reembolso de {0} al medio de pago original. Un problema de pago puede retrasarlo o requerir la intervención del equipo de entradas. El banco puede tardar unos días más.</value>
   </data>
   <data name="Tickets_Email_ResaleUnsold_Subject" xml:space="preserve">
     <value>Tu entrada para {0} no se ha vendido en reventa</value>

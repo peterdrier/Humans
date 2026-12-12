@@ -8,9 +8,7 @@
 | Controller | Scope | Roles | Source |
 |---|---|---|---|
 | `TicketController` | Class | `TicketsAdmin, Admin, Board` | `TicketsPolicies.Read` (`Orders`, `Attendees`, `Codes`, `WhoHasntBought`, `SalesAggregates` all inherit) |
-| `TicketController.Sync` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` |
-| `TicketController.ScheduledSync` / `PostEventHold` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` (sync schedule toggle, post-event hold days) |
-| `TicketController.FullResync` | Action | `Admin` | `PolicyNames.AdminOnly` |
+| `TicketController.PostEventHold` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` |
 | `TicketController.ParticipationBackfill` (GET/POST) | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `TicketController.ExportAttendees` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` |
 | `TicketController.ExportOrders` | Action | `TicketsAdmin, Admin` | `TicketsPolicies.Manage` |

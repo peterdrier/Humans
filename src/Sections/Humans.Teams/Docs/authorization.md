@@ -35,6 +35,8 @@
 
 ## MCP
 
+`TeamsManagerPolicy` uses `TeamsManagerHandler` for `TeamsManagerRequirement` in [the policy source](../Authorization/TeamsManagerPolicy.cs). Discovery requires a user id and Admin, TeamsAdmin or a team owner with `Teams.Manage`. The target checks below still apply.
+
 - `teams` uses browser directory and detail visibility. `managed=true` returns the caller's readable teams with `Teams.Manage`.
 - `team_manage` is visible to Admin, TeamsAdmin or a holder of `Teams.Manage`. The add and edit actions require `TeamsPolicies.Manage`. The page action checks `Teams.Manage` for the target on every call. Board alone has no write access.
 

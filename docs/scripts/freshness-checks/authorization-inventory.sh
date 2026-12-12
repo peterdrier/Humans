@@ -59,14 +59,14 @@ for PATH_CTRL in $CONTROLLERS; do
   TOTAL_CTRL=$((TOTAL_CTRL + 1))
   CTRL=$(basename "$PATH_CTRL" .cs)
   MAP=$(owning_map "$PATH_CTRL")
-  if ! grep -qF "$CTRL" "$MAP" 2>/dev/null; then
+  if ! grep -qwF "$CTRL" "$MAP" 2>/dev/null; then
     MISSING_CTRL="${MISSING_CTRL}${CTRL} -> expected in ${MAP}
 "
     MISS_CTRL_COUNT=$((MISS_CTRL_COUNT + 1))
   fi
 done
 
-# 2. AuthorizationHandler subclasses.
+# 2. Direct AuthorizationHandler subclasses. A policy file can declare several types.
 #
 # Search only directories that exist. `grep -r` over a missing directory exits 2,
 # and under `set -o pipefail` that aborted the whole script before any check
@@ -78,27 +78,42 @@ HANDLER_DIRS=()
 for D in src/Humans.Web/Authorization/ src/Sections/*/Authorization/; do
   [ -d "$D" ] && HANDLER_DIRS+=("$D")
 done
+# Match the repository's C# declarations, including multiline constructors and
+# base lists. Ignore comments and references outside a class declaration.
 HANDLERS=""
 if [ ${#HANDLER_DIRS[@]} -gt 0 ]; then
-  if ! HANDLERS=$({ grep -rlE 'AuthorizationHandler<' "${HANDLER_DIRS[@]}" 2>/dev/null || [ "$?" -eq 1 ]; } | sort -u); then
-    echo "FAIL [authorization-inventory]: could not enumerate authorization handlers"
-    exit 1
-  fi
+  HANDLERS=$(find "${HANDLER_DIRS[@]}" -type f -name '*.cs' -exec awk '
+    function emit(    decl, name) {
+      gsub(/\/\*([^*]|\*+[^*/])*\*+\//, " ", buf)
+      while (match(buf, /(^|[^[:alnum:]_])class[[:space:]]+[[:alnum:]_]+[^{;]*/)) {
+        decl = substr(buf, RSTART, RLENGTH)
+        buf = substr(buf, RSTART + RLENGTH)
+        if (decl !~ /[:,][[:space:]]*([[:alnum:]_.]+\.)?AuthorizationHandler[[:space:]]*</) continue
+        sub(/^.*class[[:space:]]+/, "", decl)
+        name = decl
+        sub(/[^[:alnum:]_].*/, "", name)
+        print prev "|" name
+      }
+    }
+    FNR == 1 { emit(); buf = ""; prev = FILENAME }
+    { sub(/\/\/.*/, ""); buf = buf " " $0 }
+    END { emit() }
+  ' {} + | sort -u)
 fi
 
 MISSING_HND=""
 MISS_HND_COUNT=0
 TOTAL_HND=0
-for PATH_HND in $HANDLERS; do
+while IFS='|' read -r PATH_HND HND; do
+  [ -n "$HND" ] || continue
   TOTAL_HND=$((TOTAL_HND + 1))
-  HND=$(basename "$PATH_HND" .cs)
   MAP=$(owning_map "$PATH_HND")
-  if ! grep -qF "$HND" "$MAP" 2>/dev/null; then
-    MISSING_HND="${MISSING_HND}${HND} -> expected in ${MAP}
+  if ! grep -qwF "$HND" "$MAP" 2>/dev/null; then
+    MISSING_HND="${MISSING_HND}${HND} (${PATH_HND}) -> expected in ${MAP}
 "
     MISS_HND_COUNT=$((MISS_HND_COUNT + 1))
   fi
-done
+done <<< "$HANDLERS"
 
 # 3. Action-row floor: number of [Authorize ...] occurrences on action-level
 # attributes. We count ALL [Authorize occurrences (class + action) in src,

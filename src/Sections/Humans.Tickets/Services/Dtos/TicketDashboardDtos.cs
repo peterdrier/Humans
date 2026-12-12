@@ -2,7 +2,6 @@ using Humans.Governance.Contracts;
 using System.Text.Json.Serialization;
 using NodaTime;
 using Humans.Tickets.Contracts;
-using Humans.Tickets.Domain;
 
 namespace Humans.Tickets.Services.Dtos;
 
@@ -22,8 +21,6 @@ internal sealed class TicketDashboardStats
     public List<DailySales> DailySalesPoints { get; init; } = [];
     public List<RecentOrder> RecentOrders { get; init; } = [];
 
-    public TicketSyncStatus SyncStatus { get; init; }
-    public string? SyncError { get; init; }
     public Instant? LastSyncAt { get; init; }
 }
 
@@ -193,12 +190,6 @@ internal sealed class CodeDetailDto
     public string? RedeemedByName { get; init; }
     public string? RedeemedByEmail { get; init; }
     public string? RedeemedOrderVendorId { get; init; }
-}
-
-internal sealed class BreakEvenResult
-{
-    public int Target { get; init; }
-    public string? Detail { get; init; }
 }
 
 [method: JsonConstructor]
@@ -384,9 +375,3 @@ internal sealed record DonationExportRow(
     public const string VipTicket = "VIP ticket";
     public const string SeparateDonation = "Separate donation";
 }
-
-/// <summary>
-/// <see cref="ActiveEventSellsInHumans"/>: the active event has ticketing settings, so it sells through checkout and no
-/// Ticket Tailor order is current any more.
-/// </summary>
-internal sealed record CheckoutTicketOrders(IReadOnlyList<TicketOrderInfo> Orders, bool ActiveEventSellsInHumans);

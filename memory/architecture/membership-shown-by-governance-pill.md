@@ -1,6 +1,6 @@
 ---
 name: Membership shows through Governance's one pill
-description: Showing whether someone is a Colaborador or Asociado on any page: render Governance's membership pill view component. Other sections never read the tier to display it.
+description: "Showing whether someone is a Colaborador or Asociado on any page: render Governance's membership pill view component. Other sections never read the tier to display it."
 ---
 
 Every page that shows a person's membership renders Governance's membership pill view component. The component shows nothing when the person is not in the association, so the calling section never reads the tier and never branches on it.

@@ -691,10 +691,10 @@
   <data name="Users_Email_AccountDeletionRequested_Body" xml:space="preserve">
     <value>&lt;h2&gt;Sol·licitud d’eliminació de compte rebuda&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;Hem rebut la teva sol·licitud per eliminar el teu compte. El teu compte i totes les dades associades s’eliminaran permanentment el &lt;strong&gt;{1}&lt;/strong&gt;.&lt;/p&gt;
-&lt;p&gt;Si canvies d’opinió, pots cancel·lar aquesta sol·licitud abans de la data d’eliminació visitant:&lt;/p&gt;
+&lt;p&gt;L’eliminació està prevista per al &lt;strong&gt;{1}&lt;/strong&gt;. Si canvies d’opinió, cancel·la abans d’aquesta data. Una entrada pot endarrerir la data, encara que la rebis més tard.&lt;/p&gt;
+&lt;p&gt;En fer la sol·licitud vas perdre els teus rols i vas deixar de formar part dels equips. Cancel·lar la sol·licitud no et torna automàticament els rols ni et reincorpora als equips.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}/Gdpr/Deletion"&gt;Cancel·la la sol·licitud d’eliminació&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Després de l’eliminació, aquesta acció no es podrà desfer i totes les teves dades s’eliminaran permanentment.&lt;/p&gt;
+&lt;p&gt;Un cop eliminat, el compte no es podrà recuperar.&lt;/p&gt;
 &lt;p&gt;L’equip de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = formatted deletion date, {2} = base URL</comment>
   </data>
@@ -704,8 +704,8 @@
   <data name="Users_Email_AccountDeleted_Body" xml:space="preserve">
     <value>&lt;h2&gt;Compte eliminat&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;Tal com has sol·licitat, el teu compte de Humans ha estat eliminat permanentment. Totes les teves dades personals s’han eliminat dels nostres sistemes.&lt;/p&gt;
-&lt;p&gt;Gràcies per haver format part de la nostra comunitat. Si algun dia vols tornar, pots crear un compte nou.&lt;/p&gt;
+&lt;p&gt;Hem eliminat el teu compte de Humans tal com vas demanar. Es conserven alguns registres, com ara els de comptabilitat i auditoria.&lt;/p&gt;
+&lt;p&gt;Gràcies per haver format part de la nostra comunitat.&lt;/p&gt;
 &lt;p&gt;Una salutació,&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
     <comment>{0} = user name</comment>
   </data>

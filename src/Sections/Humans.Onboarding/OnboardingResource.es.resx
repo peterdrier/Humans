@@ -120,13 +120,13 @@
     <value>Crear mi perfil</value>
   </data>
   <data name="Onboarding_GuestDataDescription" xml:space="preserve">
-    <value>Descarga todo lo que tenemos sobre ti — es tuyo</value>
+    <value>Descarga los datos de tu cuenta. Algunos campos se muestran parcialmente.</value>
   </data>
   <data name="Onboarding_GuestDataTitle" xml:space="preserve">
     <value>Tus datos</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Solicita la eliminación de tu cuenta — {0} días para cambiar de opinión</value>
+    <value>La eliminación de tu cuenta puede empezar como mínimo {0} días después de tu solicitud. Una entrada puede retrasar la fecha, incluso si la recibes después.</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Desaparecer</value>
@@ -135,7 +135,7 @@
     <value>He cambiado de opinión</value>
   </data>
   <data name="Onboarding_GuestDeletionHeldUntil" xml:space="preserve">
-    <value>Lo borraremos todo después del {0} — esperando a que termine el evento.</value>
+    <value>La eliminación está prevista para el {0}. Si cambias de opinión, cancela antes de esa fecha. Esta fecha tiene en cuenta tu entrada.</value>
   </data>
   <data name="Onboarding_GuestDeletionPendingTitle" xml:space="preserve">
     <value>Vas de salida</value>
@@ -144,7 +144,7 @@
     <value>Solicitado el {0}.</value>
   </data>
   <data name="Onboarding_GuestDeletionScheduledFor" xml:space="preserve">
-    <value>Todo desaparece el {0}. En serio.</value>
+    <value>La eliminación está prevista para el {0}. Si cambias de opinión, cancela antes de esa fecha. Una entrada puede retrasar la fecha, incluso si la recibes después.</value>
   </data>
   <data name="Onboarding_GuestExplore" xml:space="preserve">
     <value>Echa un vistazo</value>
@@ -185,7 +185,7 @@
   <data name="Onboarding_GuestTeamsDescription" xml:space="preserve">
     <value>Los equipos que hacen que todo funcione — sonido, seguridad, construcción, todo</value>
   </data>
-  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>¿Seguro que quieres solicitar la eliminación de la cuenta? Puedes cancelarlo antes de la fecha de eliminación.</value></data>
+  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>¿Quieres solicitar la eliminación de tu cuenta? En cuanto solicites la eliminación, perderás tus roles y dejarás de formar parte de tus equipos. Cancelar la solicitud no restablece automáticamente tus roles ni tu pertenencia a los equipos. Consulta la fecha prevista después de solicitar la eliminación. Cancela antes de esa fecha.</value></data>
   <data name="Onboarding_Email_SignupRejected_Subject" xml:space="preserve">
     <value>Acerca de su registro</value>
   </data>

@@ -1,5 +1,7 @@
 # Copy last event's rotas and shifts into the new event
 
+> **Historical proposal · checked 2026-12-12.** The [Admin copy page](../../../src/Sections/Humans.Shifts/Controllers/ShiftCopyAdminController.cs) requires a source choice. See [Shifts](../../../src/Sections/Humans.Shifts/Docs/Shifts.md) for current exclusions and publication.
+
 Issue: nobodies-collective/Humans#1312
 
 ## Why

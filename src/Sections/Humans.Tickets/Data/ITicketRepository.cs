@@ -1,5 +1,4 @@
 using Humans.Tickets.Contracts;
-using NodaTime;
 using Humans.Base.Interfaces.Repositories;
 using Humans.Tickets.Domain;
 using Humans.Tickets.Services.Dtos;
@@ -12,19 +11,8 @@ namespace Humans.Tickets.Data;
 /// </summary>
 internal interface ITicketRepository : IRepository
 {
-    /// <summary>Null when the seed row is missing: a configuration error.</summary>
+    /// <summary>The archived vendor event and last sync details, when present.</summary>
     Task<TicketSyncState?> GetSyncStateAsync(CancellationToken ct = default);
-
-    /// <summary>Inserts the row when it doesn't exist yet.</summary>
-    Task PersistSyncStateAsync(TicketSyncState state, CancellationToken ct = default);
-
-    /// <summary>No-op when the row doesn't exist.</summary>
-    Task ResetSyncStateLastSyncAsync(CancellationToken ct = default);
-
-    Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default);
-
-    /// <summary>Inserts the settings row when it doesn't exist yet.</summary>
-    Task SetScheduledSyncEnabledAsync(bool enabled, CancellationToken ct = default);
 
     /// <summary>The post-event hold in days, the default when unset.</summary>
     Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default);
@@ -32,69 +20,24 @@ internal interface ITicketRepository : IRepository
     /// <summary>Inserts the settings row when it doesn't exist yet.</summary>
     Task SetPostEventHoldDaysAsync(int days, CancellationToken ct = default);
 
-    Task<IReadOnlyDictionary<string, TicketOrder>> GetOrdersByVendorIdsAsync(
-        IReadOnlyCollection<string> vendorOrderIds,
-        CancellationToken ct = default);
-
-    Task<IReadOnlyDictionary<string, TicketAttendee>> GetAttendeesByVendorIdsAsync(
-        IReadOnlyCollection<string> vendorTicketIds,
-        CancellationToken ct = default);
-
-    Task<IReadOnlyDictionary<string, Guid>> GetOrderIdsByVendorIdAsync(
-        CancellationToken ct = default);
-
-    Task<IReadOnlyList<TicketOrder>> GetOrdersNeedingStripeEnrichmentAsync(
-        CancellationToken ct = default);
-
     Task<IReadOnlyList<TicketOrder>> GetAllOrdersWithAttendeesAsync(
-        CancellationToken ct = default);
-
-    Task<IReadOnlyList<OrderDiscountCodeRow>> GetOrderDiscountCodesAsync(
         CancellationToken ct = default);
 
     /// <summary>As buyer or as matched attendee, so tickets transferred in are included.</summary>
     Task<IReadOnlyList<TicketAttendee>> GetAttendeesVisibleToUserAsync(Guid userId, CancellationToken ct = default);
 
-    Task<IReadOnlyList<MatchedAttendeeRow>> GetMatchedAttendeesForEventAsync(
-        string vendorEventId,
-        CancellationToken ct = default);
-
     Task UpsertOrdersAsync(IReadOnlyList<TicketOrder> orders, CancellationToken ct = default);
 
     Task UpsertAttendeesAsync(IReadOnlyList<TicketAttendee> attendees, CancellationToken ct = default);
-
-    /// <summary>
-    /// <see cref="TicketAttendee.CheckedInAt"/> is write-once (earliest scan wins, never cleared) and <c>Status</c> is
-    /// left alone. Check-ins for tickets not yet synced are skipped.
-    /// </summary>
-    Task ApplyCheckInsAsync(IReadOnlyList<VendorCheckInDto> checkIns, CancellationToken ct = default);
 
     /// <summary>Unmatched, unerased, <c>Valid</c> or <c>CheckedIn</c>, with a non-empty email.</summary>
     Task<IReadOnlyList<TicketAttendee>> GetUnmatchedActiveAttendeesAsync(
         string vendorEventId, CancellationToken ct = default);
 
-    /// <summary>Writes only <c>VatAmount</c>.</summary>
-    Task UpdateOrderVatAmountsAsync(
-        IReadOnlyList<(Guid OrderId, decimal VatAmount)> updates,
-        CancellationToken ct = default);
-
-    Task UpdateOrderStripeEnrichmentAsync(
-        IReadOnlyList<TicketOrder> orders,
-        CancellationToken ct = default);
-
     Task<int> CountValidAttendeesMatchedToUserAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>Attendees in <c>Valid</c> or <c>CheckedIn</c> state, nulls excluded.</summary>
     Task<IReadOnlyList<string>> GetValidAttendeeEmailsAsync(CancellationToken ct = default);
-
-    /// <summary>The set form of <see cref="HasEventTicketAsync"/>.</summary>
-    Task<IReadOnlyList<Guid>> GetEventTicketHolderUserIdsAsync(
-        string vendorEventId, CancellationToken ct = default);
-
-    /// <summary>
-    /// Matched to a <c>Valid</c> or <c>CheckedIn</c> attendee row for the event. A buyer-only match is not a holding.
-    /// </summary>
-    Task<bool> HasEventTicketAsync(Guid userId, string vendorEventId, CancellationToken ct = default);
 
     Task<IReadOnlyList<string>> GetDistinctTicketTypesAsync(CancellationToken ct = default);
 
@@ -146,12 +89,6 @@ internal interface ITicketRepository : IRepository
     Task<IReadOnlyList<AttendeeExportRow>> GetAttendeeExportDataAsync(CancellationToken ct = default);
 
     Task<IReadOnlyList<OrderExportRow>> GetOrderExportDataAsync(CancellationToken ct = default);
-
-    Task<TicketSyncState?> ResetStaleRunningStateAsync(
-        Instant olderThan,
-        Instant now,
-        string errorMessage,
-        CancellationToken ct = default);
 
     /// <summary>Plain re-FK: tickets are unique per purchase.</summary>
     Task ReassignToUserAsync(Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);

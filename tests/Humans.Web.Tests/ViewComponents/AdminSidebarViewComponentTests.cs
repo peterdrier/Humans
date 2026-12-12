@@ -34,8 +34,8 @@ public class AdminSidebarViewComponentTests
                 new("Logs",     "Debug", "Logs",    null, null, "icon", PolicyNames.AdminOnly),
                 new("DB stats", "Debug", "DbStats", null, null, "icon", PolicyNames.AdminOnly)
             ]),
-            new("Development", [
-                new("Seed data", "DevSeed", "Index", null, null, "icon", PolicyNames.AdminOnly,
+            new("Sandbox", [
+                new("Fixtures", "Sandbox", "Index", null, null, "icon", PolicyNames.AdminOnly,
                      EnvironmentGate: env => !env.IsProduction())
             ])
         ];
@@ -106,7 +106,7 @@ public class AdminSidebarViewComponentTests
         var sut = MakeSut(AlwaysAllow(), "Home", "Index");
         var result = await sut.InvokeAsync() as ViewViewComponentResult;
         var model = result!.ViewData!.Model as AdminSidebarViewModel;
-        model!.Groups.Select(g => g.Label).Should().Equal("Debug", "Development", "Tickets");
+        model!.Groups.Select(g => g.Label).Should().Equal("Debug", "Sandbox", "Tickets");
         model.Groups.Single(g => string.Equals(g.Label, "Debug", StringComparison.Ordinal)).First.Action.Should().Be("Logs");
     }
 
@@ -121,14 +121,14 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Invoke_Production_HidesDevelopmentGroup()
+    public async Task Invoke_Production_HidesEnvironmentGatedGroup()
     {
         var env = Substitute.For<IWebHostEnvironment>();
         env.EnvironmentName.Returns("Production");
         var sut = MakeSut(AlwaysAllow(), "Home", "Index", env);
         var result = await sut.InvokeAsync() as ViewViewComponentResult;
         var model = result!.ViewData!.Model as AdminSidebarViewModel;
-        model!.Groups.Should().NotContain(g => g.Label == "Development");
+        model!.Groups.Should().NotContain(g => g.Label == "Sandbox");
     }
 
     [HumansFact]
@@ -143,6 +143,28 @@ public class AdminSidebarViewComponentTests
 
         result = await MakeSut(AlwaysAllow(), "Ticket", "Index").InvokeAsync() as ViewViewComponentResult;
         (result!.ViewData!.Model as AdminSidebarViewModel)!.ShowDashboard.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task Invoke_DisabledFeature_OmitsGroupBeforeCounting()
+    {
+        var reads = 0;
+        var nav = Substitute.For<ISectionAdminNav>();
+        nav.Groups().Returns([
+            new AdminNavGroup("Example", [
+                new("Dashboard", "Example", "Index", null, null, "icon", PolicyNames.AnyAdminRole,
+                    PillCount: _ => ValueTask.FromResult<int?>(++reads)) { IsEnabled = _ => false }
+            ])
+        ]);
+        var auth = AlwaysAllow();
+        var sidebar = new AdminSidebarViewComponent(auth, MakeDevEnv(), new ServiceLocatorBuilder().Build(), [nav],
+            NullLogger<AdminSidebarViewComponent>.Instance)
+        { ViewComponentContext = MakeSut(auth, "Admin", "Index").ViewComponentContext };
+
+        var result = (ViewViewComponentResult)await sidebar.InvokeAsync();
+
+        ((AdminSidebarViewModel)result.ViewData!.Model!).Groups.Should().BeEmpty();
+        reads.Should().Be(0);
     }
 
     [HumansFact]

@@ -2,7 +2,6 @@ using NodaTime;
 
 namespace Humans.Tickets.Domain;
 
-/// <summary>The next ticket sync reconciles the local attendee rows after a manual decision.</summary>
 internal sealed class TicketTransferRequest
 {
     public Guid Id { get; init; }

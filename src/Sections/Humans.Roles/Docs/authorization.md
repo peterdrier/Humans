@@ -17,6 +17,8 @@ Every POST carries `[ValidateAntiForgeryToken]`.
 
 ## MCP
 
+`RolesManagerPolicy` uses `RolesManagerHandler` for `RolesManagerRequirement` in [the policy source](../Authorization/RolesManagerPolicy.cs). Discovery requires a user id and at least one managed owner. The target checks below still apply.
+
 | Tool | Discovery | Per-call checks |
 |---|---|---|
 | `roles` | Authenticated | `GetVisibleRolesAsync` excludes inactive owners. Private roles and hidden owners require owner management or Admin/RolesAdmin/Board. Hours require `CanManageAsync`, matching the browser edit form. |

@@ -17,11 +17,10 @@ internal sealed class TicketAttendee
 
     public string? AttendeeEmail { get; set; }
 
-    /// <summary>While set, sync must never write <see cref="AttendeeName"/> or <see cref="AttendeeEmail"/> again.</summary>
+    /// <summary>While set, an upsert must never restore <see cref="AttendeeName"/> or <see cref="AttendeeEmail"/> again.</summary>
     public Instant? PiiErasedAt { get; set; }
 
-    /// <summary>The scannable code on the ticket and its QR, distinct from <see cref="VendorTicketId"/>. The vendor has no
-    /// lookup by barcode, so every resolution runs against synced rows.</summary>
+    /// <summary>The scannable code on the ticket and its QR, distinct from <see cref="VendorTicketId"/>. Kept for historical reporting.</summary>
     public string? Barcode { get; set; }
 
     public Guid? MatchedUserId { get; set; }

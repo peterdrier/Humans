@@ -4,21 +4,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Base.Interfaces;
 
 /// <summary>
-/// A section's single DI entry point. Shell discovers implementations by walking the entry assembly's dependency
-/// graph rather than naming them, so a new section costs Shell no edit.
+/// The Shell discovers sections by assembly and constructs them with a parameterless constructor.
+/// Contributions share a singleton instance, so keep request state out of the section.
 /// </summary>
-/// <remarks>
-/// The one <c>public</c> type a section exposes outside <c>Contracts/</c>. Implementations
-/// are <c>public sealed class Section : SectionBase</c> at the section project's root — same
-/// name in every section, since nothing names it. Activated with <see cref="Activator"/>,
-/// so they must have a parameterless constructor and hold no state.
-/// </remarks>
 public interface ISection
 {
     /// <summary>
-    /// Whether this deployment runs the section. Every section assembly ships; a section opts out by overriding this,
-    /// and Shell then composes nothing it contributes: no registration, route, job, nav or migration. Deactivating
-    /// one that another active section consumes fails startup naming both.
+    /// The Shell skips an inactive section's contributions. It logs unmet dependencies at startup.
+    /// A request that reaches a missing service can still fail.
     /// </summary>
     bool IsActive => true;
 

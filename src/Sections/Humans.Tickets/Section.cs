@@ -32,7 +32,7 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Tickets.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: ticket data arrives through the ticket vendor sync.")]
+[assembly: Humans.Base.Demo.NoDemoStory("The vendor archive contains only historical orders.")]
 
 namespace Humans.Tickets;
 
@@ -81,18 +81,14 @@ public sealed class Section :
         services.AddSingleton<ITicketRepository, TicketRepository>();
         // Gate-terminal account management, provisioned from /Tickets/Admin/Gate.
         services.AddScoped<GateTerminalAccountSeeder>();
-        // Every service that writes cached ticket rows is a keyed inner behind the one Singleton decorator, which
-        // evicts on its own write pass-through; the unkeyed interfaces resolve to the decorator.
-        // interfaces (and the GDPR / merge fan-outs) resolve to the decorator.
+        // Route writes, including erasure and account merges, through the decorator so both caches are invalidated.
         services.AddKeyedScoped<ITicketManagement, TicketQueryService>(CachingTicketQueryService.InnerServiceKey);
-        services.AddKeyedScoped<ITicketSyncService, TicketSyncService>(CachingTicketQueryService.InnerServiceKey);
         services.AddKeyedScoped<IAttendeeContactImportService, AttendeeContactImportService>(
             CachingTicketQueryService.InnerServiceKey);
 
         services.AddSingleton<CachingTicketQueryService>();
         services.AddSingleton<ITicketManagement>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddSingleton<ITicketService>(sp => sp.GetRequiredService<CachingTicketQueryService>());
-        services.AddSingleton<ITicketSyncService>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddSingleton<IAttendeeContactImportService>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingTicketQueryService>());
@@ -161,7 +157,6 @@ public sealed class Section :
             [RefundState.ManualRequired] = "bg-danger",
         });
 
-        services.AddScoped<TicketSyncJob>();
 
         // The checkout lane: each ticketing platform is its own adapter section registering an ITicketingPlatform.
         services.AddSingleton<ITicketCheckoutRepository, TicketCheckoutRepository>();
@@ -204,7 +199,7 @@ public sealed class Section :
             Features =
             [
                 Of("View tickets & orders", ("Board", Allowed), ("TicketsAdmin", Allowed)),
-                Of("Sync operations", ("Board", Denied), ("TicketsAdmin", Allowed)),
+                Of("Post-event hold", ("Board", Denied), ("TicketsAdmin", Allowed)),
                 Of("Discount codes", ("Board", Allowed), ("TicketsAdmin", Allowed)),
             ]
         }
@@ -271,7 +266,6 @@ public sealed class Section :
     {
         configuration.GetOptionalSetting(registry, "TicketVendor:EventId", "Ticket Vendor");
         configuration.GetOptionalSetting(registry, "TicketVendor:Provider", "Ticket Vendor");
-        configuration.GetOptionalSetting(registry, "TicketVendor:SyncIntervalMinutes", "Ticket Vendor");
 
         registry.RegisterEnvironmentVariable("TICKET_VENDOR_API_KEY", "Ticket Vendor", isSensitive: true,
             importance: ConfigurationImportance.Recommended);
@@ -291,15 +285,6 @@ public sealed class Section :
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        var configuration = services.GetRequiredService<IConfiguration>();
-        var registry = services.GetRequiredService<ConfigurationRegistry>();
-        var syncIntervalMinutes = configuration.GetSettingValue(
-            registry, "TicketVendor:SyncIntervalMinutes", "Ticket Vendor", defaultValue: 15);
-
-        yield return new RecurringJobDescriptor(
-            "tickets-vendor-sync", typeof(TicketSyncJob), $"*/{syncIntervalMinutes} * * * *",
-            "Pulls ticket orders from the ticket vendor. Skipped while the scheduled sync is off on `/Settings#tickets`.");
-
         // Catches webhooks that never arrived; the webhook is only a nudge.
         yield return new RecurringJobDescriptor(
             "tickets-checkout-reconcile", typeof(TicketCheckoutReconcileJob), "*/5 * * * *",

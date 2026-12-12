@@ -43,7 +43,7 @@ Filename: kebab-case, descriptive enough to grep.
 ```yaml
 ---
 name: <human-readable name>
-description: <one sentence, ≤180 chars: the trigger — when to read this. Same text as the INDEX line.>
+description: "When to read this atom (≤180 characters, same text as the INDEX trigger)."
 ---
 ```
 
@@ -59,8 +59,8 @@ Optional: `**Exceptions:**`, `**Related:**` (`[[atom-name]]` links), `**Examples
 
 ## Adding, changing, removing
 
-1. Write the atom with frontmatter + Why + How to apply.
+1. Write the atom with frontmatter + Why + How to apply. Quote YAML strings containing punctuation such as `: `. Parse the header before copying the decoded description to INDEX.
 2. Add its INDEX line under the bucket, same commit: `` - [`<name>`](<bucket>/<name>.md) — <description> ``.
-3. Changing a trigger: update both the frontmatter and the INDEX line. Retiring a rule: delete the file and its INDEX line together.
+3. Changing a trigger: update both the frontmatter and the INDEX line. Retiring a rule: delete the file and its INDEX line together. Before rebuilding, review discrepancies for lost search terms. Keep one entry per file in its bucket and preserve non-entry prose. A second projection must be identical.
 
 A change confined to `memory/**` may go straight to `origin/main` ([`no-direct-to-main`](process/no-direct-to-main.md) has the carve-out).

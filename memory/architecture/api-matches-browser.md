@@ -1,6 +1,6 @@
 ---
 name: The API shows a person what the browser shows them
-description: Adding or changing an API or MCP read: it returns what the same person sees in the browser. A difference is a bug, except personal data may be held back from the API.
+description: "Adding or changing an API or MCP read: it returns what the same person sees in the browser. A difference is a bug, except personal data may be held back from the API."
 ---
 
 An API or MCP read gives a person the same data the browser gives them. If the two differ, that is a bug in one of them.

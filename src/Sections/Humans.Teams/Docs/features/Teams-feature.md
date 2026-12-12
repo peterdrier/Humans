@@ -29,6 +29,8 @@ Join an active open team directly and return to its page. Membership changes fee
 ### US-6.4: Request to Join Team
 Send an optional message to an approval-required team, follow the pending request in My Teams, or withdraw it. Invalid or refused submissions give localized feedback.
 
+With a pending request, the team page offers no second join. Once accepted into a manually managed team, the member can leave it. A saved link cannot expose a hidden team to a reader without visibility. They see a missing page. An inactive team offers no new join.
+
 ### US-6.5: Approve/Reject Join Requests
 A coordinator, manager or team administrator reviews requesters and their messages, then approves membership or rejects the request with feedback to the requester.
 

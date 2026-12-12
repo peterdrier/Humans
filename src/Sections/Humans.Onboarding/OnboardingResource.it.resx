@@ -120,13 +120,13 @@
     <value>Crea il mio profilo</value>
   </data>
   <data name="Onboarding_GuestDataDescription" xml:space="preserve">
-    <value>Scarica tutto quello che abbiamo su di te — è tuo</value>
+    <value>Scarica i dati del tuo account. Alcuni campi sono parzialmente oscurati.</value>
   </data>
   <data name="Onboarding_GuestDataTitle" xml:space="preserve">
     <value>I tuoi dati</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Richiedi la cancellazione dell'account — {0} giorni per cambiare idea</value>
+    <value>L’eliminazione dell’account può iniziare dopo almeno {0} giorni dalla richiesta. Un biglietto può posticipare la data, anche se lo ricevi in seguito.</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Sparire</value>
@@ -135,7 +135,7 @@
     <value>Ho cambiato idea</value>
   </data>
   <data name="Onboarding_GuestDeletionHeldUntil" xml:space="preserve">
-    <value>Cancelleremo tutto dopo il {0} — aspettiamo la fine dell'evento.</value>
+    <value>L’eliminazione è prevista per il {0}. Se cambi idea, annulla prima di quella data. Questa data tiene conto del tuo biglietto.</value>
   </data>
   <data name="Onboarding_GuestDeletionPendingTitle" xml:space="preserve">
     <value>Stai uscendo</value>
@@ -144,7 +144,7 @@
     <value>Richiesto il {0}.</value>
   </data>
   <data name="Onboarding_GuestDeletionScheduledFor" xml:space="preserve">
-    <value>Tutto sparisce il {0}. Sul serio.</value>
+    <value>L’eliminazione è prevista per il {0}. Se cambi idea, annulla prima di quella data. Un biglietto può posticipare la data, anche se lo ricevi in seguito.</value>
   </data>
   <data name="Onboarding_GuestExplore" xml:space="preserve">
     <value>Dai un'occhiata</value>
@@ -185,7 +185,7 @@
   <data name="Onboarding_GuestTeamsDescription" xml:space="preserve">
     <value>I team che fanno funzionare tutto — audio, sicurezza, costruzioni, tutto</value>
   </data>
-  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Vuoi davvero richiedere l'eliminazione dell'account? Puoi annullare prima della data di eliminazione.</value></data>
+  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Vuoi chiedere l’eliminazione dell’account? Appena chiedi l’eliminazione, perdi i tuoi ruoli ed esci dai team. L’annullamento non ripristina automaticamente i tuoi ruoli né la tua partecipazione ai team. Controlla la data prevista dopo la richiesta. Annulla prima di quella data.</value></data>
   <data name="Onboarding_Email_SignupRejected_Subject" xml:space="preserve">
     <value>Riguardo la Sua registrazione</value>
   </data>

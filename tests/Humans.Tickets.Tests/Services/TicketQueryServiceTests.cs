@@ -1,3 +1,7 @@
+using System.Transactions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Humans.Base.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Tickets.Services.Stores;
@@ -7,13 +11,11 @@ using Humans.Tickets.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using Xunit;
 using Humans.Tickets.Services.Dtos;
 using Humans.Audit.Contracts;
 using AwesomeAssertions;
-using Humans.Budget.Contracts;
 using Humans.Campaigns.Contracts;
 using Humans.Users.Contracts;
 using Humans.Tickets.Data;
@@ -38,7 +40,6 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
     private readonly TicketRepository _repo;
     private readonly ITicketTransferRepository _transferRepo = Substitute.For<ITicketTransferRepository>();
-    private readonly IBudgetService _budgetService = Substitute.For<IBudgetService>();
     private readonly ICampaignService _campaignService = Substitute.For<ICampaignService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly IUserEmailService _userEmailService = Substitute.For<IUserEmailService>();
@@ -59,7 +60,6 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         _service = new TicketQueryService(
             FixedOrgTimeZone.Madrid, _repo,
             _transferRepo,
-            _budgetService,
             _campaignService,
             _userService,
             _userEmailService,
@@ -92,17 +92,14 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task Dashboard_VendorTimeout_ShowsZeroCapacity()
+    public async Task Dashboard_ArchivedSales_ShowRevenue()
     {
         var repository = Substitute.For<ITicketRepository>();
         repository.GetDashboardTotalsAsync().Returns(new TicketDashboardTotals { TicketsSold = 1, GrossRevenue = 10m });
         repository.GetPaidOrderPaymentMethodsAsync().Returns(Array.Empty<PaidOrderPaymentMethodRow>());
         repository.GetOrderDateAttendeeCountsAsync().Returns(Array.Empty<OrderDateAndCount>());
         repository.GetRecentOrdersAsync(10).Returns(Array.Empty<RecentOrder>());
-        var vendor = Substitute.For<ITicketVendorService>();
-        vendor.GetEventSummaryAsync("event")
-            .Returns(Task.FromException<VendorEventSummaryDto>(new TaskCanceledException("Vendor timeout")));
-        var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _budgetService, _campaignService,
+        var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(),
             _shiftManagementService, _auditLog, Clock, _participations, _checkout, TestTicketsCaller.Create(Caller));
         var services = new ServiceCollection();
@@ -110,25 +107,61 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         await using var provider = services.BuildServiceProvider();
         var decorator = new CachingTicketQueryService(provider.GetRequiredService<IServiceScopeFactory>(),
             Clock, NullLogger<CachingTicketQueryService>.Instance);
-        var logger = new CapturingLogger<TicketDashboardPageBuilder>();
-        var dashboard = new TicketDashboardPageBuilder(vendor,
-            Options.Create(new TicketVendorSettings { EventId = "event", ApiKey = "key" }), decorator, logger);
-        var controller = new TicketController(decorator, Substitute.For<ITicketSyncService>(),
-            Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, null!, NullLogger<TicketController>.Instance)
+        var dashboard = new TicketDashboardPageBuilder(decorator);
+        var controller = new TicketController(decorator,
+            Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
         var load = () => controller.Index();
 
         var result = (await load()).Should().BeOfType<ViewResult>().Subject;
-        result.Model.Should().BeOfType<TicketDashboardViewModel>().Which.TotalCapacity.Should().Be(0);
-        logger.Entries.Should().ContainSingle();
+        result.Model.Should().BeOfType<TicketDashboardViewModel>().Which.Stats.Revenue.Should().Be(10m);
+    }
+
+    [HumansFact]
+    public async Task PostEventHold_AdminChange_IsAudited()
+    {
+        var actor = Guid.NewGuid();
+        await _service.As(Caller, actor).SetPostEventHoldDaysAsync(45);
+
+        (await _service.GetPostEventHoldDaysAsync()).Should().Be(45);
+        await _auditLog.Received(1).LogAsync(TicketsAuditActions.TicketPostEventHoldSet, "TicketSettings", Guid.Empty,
+            "Set the post-event hold to 45 day(s).", actor);
+    }
+
+    [HumansFact]
+    public async Task PostEventHold_MissingCaller_LeavesTheSettingAlone()
+    {
+        Caller.AsNobody();
+        var before = await _service.GetPostEventHoldDaysAsync();
+        Func<Task> change = () => _service.SetPostEventHoldDaysAsync(45);
+
+        await change.Should().ThrowAsync<AccessDeniedException>();
+        (await _service.GetPostEventHoldDaysAsync()).Should().Be(before);
+        _auditLog.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Holdings_ArchivedHolder_HasNoCurrentDeletionHold()
+    {
+        var user = Guid.NewGuid();
+        SetCurrentEvent("archive");
+        SeedOrder("ord_history", "archive", user, (user, TicketAttendeeStatus.Valid));
+        await SaveAllAsync();
+        _shiftManagementService.GetActiveEventSettings().Returns(new EventSettingsInfo(
+            Guid.NewGuid(), "Future event", 2027, "UTC", new LocalDate(2027, 7, 1),
+            -10, 5, 9, new Dictionary<int, int>(), null, null));
+
+        var holdings = await _service.GetUserTicketHoldingsAsync(user);
+
+        holdings.Tickets.Should().ContainSingle();
+        holdings.PostEventHoldDate.Should().BeNull();
     }
 
     [HumansTheory]
     [InlineData("matched")]
     [InlineData("emails")]
-    [InlineData("hold")]
     public async Task Holdings_Sources_PreserveResults(string boundary)
     {
         var userId = Guid.NewGuid();
@@ -136,22 +169,16 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         repository.GetOrdersMatchedToUserAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
         repository.GetAttendeesVisibleToUserAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
         repository.CountValidAttendeesMatchedToUserAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(boundary is "matched" or "hold" ? 1 : 0);
+            .Returns(boundary is "matched" ? 1 : 0);
         repository.GetValidAttendeeEmailsAsync(Arg.Any<CancellationToken>()).Returns(["fallback@example.org"]);
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<UserInfo>());
-        if (string.Equals(boundary, "hold", StringComparison.Ordinal))
-        {
-            repository.GetSyncStateAsync(Arg.Any<CancellationToken>()).Returns(new TicketSyncState { VendorEventId = "current" });
-            repository.HasEventTicketAsync(userId, "current", Arg.Any<CancellationToken>()).Returns(true);
-            _shiftManagementService.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
-        }
-        var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _budgetService, _campaignService,
+        var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService, _auditLog, Clock, _participations, _checkout, TestTicketsCaller.Create(Caller));
 
         var result = await service.GetUserTicketHoldingsAsync(userId);
 
-        result.TicketCount.Should().Be(boundary is "matched" or "hold" ? 1 : 0);
-        result.HasCurrentEventTicket.Should().Be(string.Equals(boundary, "hold", StringComparison.Ordinal));
+        result.TicketCount.Should().Be(boundary is "matched" ? 1 : 0);
+        result.PostEventHoldDate.Should().BeNull();
     }
 
     [HumansTheory]
@@ -171,7 +198,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         _shiftManagementService.GetEventSettingsByIdAsync(ticketing.EventSettingsId, Arg.Any<CancellationToken>())
             .Returns(new EventSettingsInfo(ticketing.EventSettingsId, "Nowhere", year, "Europe/Madrid",
                 new LocalDate(year, 7, 1), -10, 5, 9, new Dictionary<int, int>(), null, null));
-        var service = new TicketQueryService(FixedOrgTimeZone.Madrid, _repo, _transferRepo, _budgetService, _campaignService,
+        var service = new TicketQueryService(FixedOrgTimeZone.Madrid, _repo, _transferRepo, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService,
             _auditLog, Clock, _participations, _checkout, TestTicketsCaller.Create(Caller));
 
@@ -196,10 +223,9 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         _userService.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
         if (hasActor) Caller.AsUser(actor); else Caller.AsNobody();
-        var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
-            Options.Create(new TicketVendorSettings()), _service, NullLogger<TicketDashboardPageBuilder>.Instance);
-        var controller = new TicketController(_service, Substitute.For<ITicketSyncService>(),
-            Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, null!, NullLogger<TicketController>.Instance)
+        var dashboard = new TicketDashboardPageBuilder(_service);
+        var controller = new TicketController(_service,
+            Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -1041,6 +1067,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
         // Wire service dependencies — both users are Volunteers members with Profiles.
         WireWhoHasntBoughtDependencies(userWithTicket, userWithout);
+        SeedCheckoutSale(active: true, holderId: userWithTicket.Id);
 
         var result = await _service.GetWhoHasntBoughtAsync(null, null, null, null, 1, 25);
 
@@ -1060,6 +1087,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         await SaveAllAsync();
 
         WireWhoHasntBoughtDependencies(userWithTicket, userWithout);
+        SeedCheckoutSale(active: true, holderId: userWithTicket.Id);
 
         var notBought = await _service.GetWhoHasntBoughtAsync(null, null, null, "not_bought", 1, 25);
         notBought.TotalCount.Should().Be(1);
@@ -1068,6 +1096,21 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var bought = await _service.GetWhoHasntBoughtAsync(null, null, null, "bought", 1, 25);
         bought.TotalCount.Should().Be(1);
         bought.Humans.Single().UserId.Should().Be(userWithTicket.Id);
+    }
+
+    [HumansFact]
+    public async Task GetWhoHasntBought_RetiredVendor_ReturnsNoCurrentHolder()
+    {
+        var holder = CreateUser("Historical holder", "historic@example.com");
+        SetCurrentEvent("ev_test");
+        SeedOrder("old", "ev_test", null, (holder.Id, TicketAttendeeStatus.CheckedIn));
+        await SaveAllAsync();
+        WireWhoHasntBoughtDependencies(holder);
+
+        var result = await _service.GetWhoHasntBoughtAsync(null, null, null, null, 1, 25);
+
+        result.Humans.Should().ContainSingle().Which.HasTicket.Should().BeFalse();
+        (await _service.GetVendorTicketOrdersAsync()).Should().ContainSingle().Which.IsCurrentEvent.Should().BeFalse();
     }
 
     [HumansFact]
@@ -1323,7 +1366,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task GetTicketOrdersAsync_ActiveEventOnVendor_KeepsVendorCurrent()
+    public async Task GetTicketOrdersAsync_UnconfiguredCheckout_KeepsVendorHistorical()
     {
         SetCurrentEvent("ev_test");
         SeedOrder("ord_2026", "ev_test", buyerId: null, (Guid.NewGuid(), TicketAttendeeStatus.Valid));
@@ -1332,7 +1375,8 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
         var orders = await _service.GetTicketOrdersAsync();
 
-        orders.Single(o => !o.IsCheckout).IsCurrentEvent.Should().BeTrue();
+        orders.Single(o => !o.IsCheckout).IsCurrentEvent.Should().BeFalse();
+        orders.Should().HaveCount(2);
         orders.Single(o => o.IsCheckout).IsCurrentEvent.Should().BeFalse();
     }
 
@@ -1460,7 +1504,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
-    public async Task BarcodeLookup_Synced_UsesCurrentEvent()
+    public async Task BarcodeLookup_RetiredMirror_ReturnsNoTicket()
     {
         SetCurrentEvent("ev_test");
         var now = Instant.FromUtc(2026, 6, 1, 0, 0);
@@ -1476,7 +1520,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var hit = await _service.FindCurrentEventAttendeeByBarcodeAsync(
             " same-code ");
 
-        hit!.Id.Should().Be(current.Attendees.Single().Id);
+        hit.Should().BeNull();
     }
 
     [HumansFact]
@@ -1545,6 +1589,75 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         attendeeInfo.Barcode.Should().Be("BC-001");
         attendeeInfo.TransferredToName.Should().Be("Alice Smith");
         attendeeInfo.TransferredAt.Should().Be(decidedAt);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task ReassignAsync_Writes_ShareOneTransaction(bool failTransferWrite)
+    {
+        var from = Guid.NewGuid();
+        var to = Guid.NewGuid();
+        SeedOrder("ord_merge", "ev_old", from, (from, TicketAttendeeStatus.Valid));
+        await SaveAllAsync();
+        var probe = new MergeTransactionProbe();
+        var options = new DbContextOptionsBuilder<TicketsDbContext>(
+                (DbContextOptions<TicketsDbContext>)TicketsDb.GetService<IDbContextOptions>())
+            .AddInterceptors(probe).Options;
+        var transferRepository = Substitute.For<ITicketTransferRepository>();
+        transferRepository.ReassignUserAsync(from, to).Returns(_ =>
+        {
+            probe.Observe();
+            return failTransferWrite
+                ? Task.FromException(new IOException("transfer reassignment failed"))
+                : Task.CompletedTask;
+        });
+        var service = new TicketQueryService(FixedOrgTimeZone.Madrid,
+            new TicketRepository(new TestDbContextFactory<TicketsDbContext>(options), Clock),
+            transferRepository, _campaignService, _userService, _userEmailService, _teamService,
+            Substitute.For<IGovernanceService>(), _shiftManagementService, _auditLog, Clock,
+            _participations, _checkout, TestTicketsCaller.Create(Caller));
+
+        if (failTransferWrite)
+        {
+            Func<Task> merge = () => service.ReassignAsync(from, to, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
+            await merge.Should().ThrowAsync<IOException>();
+        }
+        else
+        {
+            await service.ReassignAsync(from, to, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
+            await using var read = await TicketsDbFactory.CreateDbContextAsync();
+            (await read.TicketOrders.SingleAsync()).MatchedUserId.Should().Be(to);
+            (await read.TicketAttendees.SingleAsync()).MatchedUserId.Should().Be(to);
+        }
+
+        probe.TransactionIds.Should().HaveCount(2).And.NotContainNulls();
+        probe.TransactionIds.Distinct(StringComparer.Ordinal).Should().ContainSingle();
+        probe.CompletedStatus.Should().Be(failTransferWrite ? TransactionStatus.Aborted : TransactionStatus.Committed);
+        Transaction.Current.Should().BeNull();
+        await transferRepository.Received(1).ReassignUserAsync(from, to);
+    }
+
+    private sealed class MergeTransactionProbe : SaveChangesInterceptor
+    {
+        public List<string?> TransactionIds { get; } = [];
+        public TransactionStatus? CompletedStatus { get; private set; }
+
+        public void Observe()
+        {
+            var transaction = Transaction.Current;
+            if (TransactionIds.Count == 0 && transaction is not null)
+                transaction.TransactionCompleted += (_, completed) =>
+                    CompletedStatus = completed.Transaction!.TransactionInformation.Status;
+            TransactionIds.Add(transaction?.TransactionInformation.LocalIdentifier);
+        }
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            Observe();
+            return ValueTask.FromResult(result);
+        }
     }
 
     private void SetCurrentEvent(string vendorEventId) =>

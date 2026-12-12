@@ -18,15 +18,17 @@ The restricted `/Shifts/Dashboard/VolunteerTracking` page lets operators find bu
 
 ## User Stories
 
-### US-47.1: VC identifies a volunteer with a schedule gap
+### US-47.1: A Board member, Admin or Shifts Admin identifies a schedule gap
 Scan the build heatmap and gap badges, hide rows without gaps or already marked for camp set-up, and inspect declared-but-unbooked volunteers separately. Open a cell to inspect its commitments and the available operator actions.
 
-### US-47.2: VC marks a volunteer as gone to camp set-up
+### US-47.2: An Admin or Shifts Admin marks the start of camp set-up
 Record the day a volunteer joins camp set-up so subsequent days stop appearing as gaps. Move or clear that marker when plans change. Mark or clear an individual day off where the controls permit it, with an optional reason.
 
 ## Export and Profile Journeys
 
-Export a workbook for a department, phase/sub-period or custom date range. Review the same volunteer's build strip on another member's profile when authorized, with additional per-day availability controls. Tracking-page access does not by itself grant export or annotation rights.
+A Board member can inspect the heatmap. Board alone cannot change a marker or export it. An Admin or Shifts Admin can export a department, phase, sub-period or custom range. Submitting an incomplete or invalid date range returns a bad request without generating a workbook. Correct the range and try again.
+
+On another human's profile, Admins, Shifts Admins and callers who can manage or approve shifts can see the build strip when data is available. The component omits it on one's own profile. The availability controls use the separate write policy.
 
 ## Functional Contract
 

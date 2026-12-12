@@ -259,10 +259,10 @@
                     <tbody>
                         <tr><td class="ps-3">Planned spend this month</td><td class="text-end pe-3">@rw.ThisMonth.ToEuro()</td></tr>
                         <tr><td class="ps-3">Planned spend next month</td><td class="text-end pe-3">@rw.NextMonth.ToEuro()</td></tr>
-                        <tr><td class="ps-3">Funds run out</td><td class="text-end pe-3 @(rw.FundsRunOut is null ? "" : "text-danger")">@(rw.FundsRunOut ?? "Not within the plan")</td></tr>
+                        <tr><td class="ps-3">Ticket funds run out</td><td class="text-end pe-3 @(rw.FundsRunOut is null ? "" : "text-danger")">@(rw.FundsRunOut ?? "Not within the plan")</td></tr>
                     </tbody>
                 </table>
-                <div class="card-footer small"><a asp-action="CashFlow">Cash flow</a></div>
+                <div class="card-footer small"><a class="text-body" asp-action="CashFlow">Cash forecast</a></div>
             }
         </div>
     </div>

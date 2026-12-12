@@ -26,7 +26,9 @@ public class SectionHelpTests
         var entry = Entry("Tickets");
 
         entry.Guide.Should().StartWith("## Tickets");
-        entry.Guide.Should().EndWith("- Ticket data syncs from TicketTailor on a regular schedule", "the file's trailing newline is framing, not content");
+        entry.Guide.Should().Contain("**Historical orders**");
+        entry.Guide.Should().NotContain("Ticket data syncs from TicketTailor");
+        entry.Guide.Should().EndWith("the ticketing team is told what does not balance", "the file's trailing newline is framing, not content");
         entry.Glossary.Should().StartWith("## Tickets Glossary");
         entry.Glossary.Should().Contain("| **Human** | A member of Nobodies Collective. We say \"humans\", not \"members\" or \"volunteers\". |");
     }

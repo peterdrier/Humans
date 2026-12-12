@@ -1,13 +1,13 @@
 ---
 name: Debug section — operational diagnostics at /Debug
-description: Operational diagnostics live under /Debug. Signed-in design reference pages live under /Development.
+description: "Operational diagnostics live under `/Debug`. Signed-in design reference pages live under `/Development`."
 metadata:
   type: project
 ---
 
 **Operational diagnostics live at `/Debug/*`.** Board and Admin can read them. Actions require Admin.
 
-**Design references live at `/Development`.** Anyone signed in can use them, including before onboarding. They stay out of site navigation. Dev login and seed tooling keep their own non-Production gates.
+**Design references live at `/Development`.** Anyone signed in can use them, including before onboarding. The admin sidebar links to the reference tabs. The member navigation omits them. **Seed data** is the last tab for Admins outside Production with `DevAuth:Enabled`. Dev login keeps its own gate.
 
 **Why:** Per [[no-admin-url-section]] there is no `/Admin/` section going forward. Diagnostics are cross-cutting — owned by no domain section — so they get their own `Debug` section. Peter (2026-05-22): *"Gut says Debug.. DebugController, /Debug/foo. that honestly holds logs/diagnostics/anything a developer wants. db/cache stats, etc."*
 

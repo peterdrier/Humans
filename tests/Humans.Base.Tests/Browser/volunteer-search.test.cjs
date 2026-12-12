@@ -11,7 +11,7 @@ function page() {
     let script = source.slice(source.indexOf('(function () {'));
     const serialized = {
         searchUrl: '/search', voluntellUrl: '/assign', assignButtonClass: 'btn-success',
-        dietaryPreferenceStyle: 'muted', noResultsText: 'No humans found.',
+        noResultsText: 'No humans found.',
         errorText: 'Search failed.', overlapLabel: 'Overlap',
     };
     script = script.replace(/@Html\.Raw\(System\.Text\.Json\.JsonSerializer\.Serialize\((\w+)\)\)/g,

@@ -1,6 +1,6 @@
 ---
 name: MCP exports a fixed set of a person's fields, whoever asks
-description: HARD RULE. An MCP tool or API returning anything about a person: only the export allowlist leaves, the same for every caller, Admin included. Never pass UserInfo through.
+description: "HARD RULE. An MCP tool or API returning anything about a person: only the export allowlist leaves, the same for every caller, Admin included. Never pass UserInfo through."
 ---
 
 Data about a person leaves through MCP or the API only from this list, the same for every caller, Admin and Peter included:

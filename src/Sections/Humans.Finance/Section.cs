@@ -108,7 +108,8 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<FinanceController>("Overview", nameof(FinanceController.Index), "fa-solid fa-landmark", FinancePolicies.Read),
-            AdminLink<FinanceController>("Cash flow", nameof(FinanceController.CashFlow), "fa-solid fa-chart-line", FinancePolicies.Read),
+            AdminLink<FinanceController>("Statements", nameof(FinanceController.Statements), "fa-solid fa-scale-balanced", FinancePolicies.Read),
+            AdminLink<FinanceController>("Cash forecast", nameof(FinanceController.CashFlow), "fa-solid fa-chart-line", FinancePolicies.Read),
             AdminLink<FinanceController>("Creditors", nameof(FinanceController.Creditors), "fa-solid fa-users", FinancePolicies.Read),
             AdminLink<FinanceController>("SEPA payouts", nameof(FinanceController.Sepa), "fa-solid fa-money-bill-transfer", FinancePolicies.Read),
             AdminLink<FinanceController>("Pleo reconcile", nameof(FinanceController.Pleo), "fa-solid fa-credit-card", FinancePolicies.Read),

@@ -1,3 +1,13 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Roles/Mcp/*.cs
+  src/Sections/Humans.Roles/Authorization/*.cs
+  src/Sections/Humans.Roles/Services/**/*.cs
+  tests/Humans.Roles.Tests/RolesMcpToolTests.cs
+-->
+<!-- freshness:flag-on-change
+  Check discovery, target permissions and what each planning action reads or changes.
+-->
+
 # Role planning through MCP
 
 ## Business context

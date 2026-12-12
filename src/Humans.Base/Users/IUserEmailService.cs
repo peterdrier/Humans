@@ -247,11 +247,7 @@ public record UserEmailMatch(
     bool IsVerified,
     Instant UpdatedAt);
 
-/// <summary>For the admin remediation screen.</summary>
-/// <param name="UserId">The user.</param>
-/// <param name="VerifiedCount">Verified rows.</param>
-/// <param name="VerifiedPrimaryCount">Verified primary rows; healthy is 1, or 0 with no verified rows.</param>
-/// <param name="HasPrimaryProblem">Verified rows exist and <see cref="VerifiedPrimaryCount"/> isn't 1.</param>
+/// <summary>When verified addresses exist, exactly one must be primary.</summary>
 public record UserEmailFlagViolation(
     Guid UserId,
     int VerifiedCount,

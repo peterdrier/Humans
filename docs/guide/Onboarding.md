@@ -21,14 +21,14 @@
   src/Humans.Web/Authorization/MembershipRequiredFilter.cs
 -->
 <!-- freshness:flag-on-change
-  Sign-up paths (Google OAuth, magic link), profile setup wizard, consent gate, Consent Admin clearance, and Volunteer activation. Review when onboarding services, account views, or membership filter change.
+  Sign-up paths (Google OAuth, magic link), profile setup wizard, consent gate, review annotations, app access and team sync. Review when onboarding services, account views, or membership filter change.
 -->
 
 # Onboarding
 
 ## What this section is for
 
-Onboarding is the path from signing up to becoming an active [Volunteer](Glossary.md#volunteer). It covers three things: creating your account, filling out your profile, and consenting to the required legal documents. Entering your legal name sets `UserState == Active`, which opens the app. Your legal name plus all required consents determine Volunteers-system-team provisioning for Google Workspace.
+Sign in, complete the names on your profile and sign the documents that apply to you. [Volunteer](Glossary.md#volunteer) is the default membership tier. Joining the Volunteers team is a separate step that happens automatically for eligible humans.
 
 Onboarding is about Volunteer access only. Applying for **Colaborador** or **Asociado** is a separate tier application that runs in parallel through [Board](Glossary.md#board) voting — it never blocks your Volunteer access, and is covered in the Governance guide.
 
@@ -97,14 +97,13 @@ A separate step (`/Shifts/ShiftInfo`) walks you through your skills, work-style 
 The guided flow's third step shows you each required document in turn. `/Consent` is the
 same set of documents in list form, and is where you go afterwards to re-read anything you
 signed or to sign something newly required. Signatures are append-only — they cannot be
-edited or deleted. You enter the Volunteers team once you have entered your legal name and
-signed all required documents.
+edited or deleted.
 
-### 4. Become an active Volunteer
+### 4. Check your access and team membership
 
-When you enter your legal name, your stored `UserState` becomes `Active` and the app opens. When you have a legal name and all required documents are signed, the scheduled system-team sync adds you to the Volunteers Google Workspace provisioning group. A rejected signup, a suspension, or letting a required document's grace period lapse removes you from the Volunteers team.
+For a new account, save your burner name and legal first and last names to open the main app. While you finish, normal app links return you to the name form. Some help and account pages are still available.
 
-Until you enter that name the app stays shut: every page sends you back to the name form. After it, nothing is gated on your signatures — but if you let a required document's grace period lapse you are suspended to the account-status page, where your account and profile pages, consents, issue filing, notifications, tier applications and any survey you're invited to still work.
+Once you have also signed all required documents, the scheduled sync adds you to the Volunteers team for Google Workspace provisioning. A rejected signup or suspension prevents membership. Missing the deadline to sign an updated document can suspend access. Follow the account status page to review outstanding consents. A pending deletion takes you to the deletion page instead.
 
 ## As a [Coordinator](Glossary.md#coordinator)
 
@@ -124,5 +123,5 @@ Roles do not bypass the `UserState` access gate. Staff roles authorize staff too
 
 - [Profiles](Profiles.md) — what you fill in during step 2, and how it is used afterwards.
 - [Legal and Consent](LegalAndConsent.md) — the documents you sign and the Consent Admin review flow.
-- [Teams](Teams.md) — the Volunteers system team that makes you an active human.
+- [Teams](Teams.md) — how system teams work.
 - [Getting Started](GettingStarted.md) — a first-time walkthrough.

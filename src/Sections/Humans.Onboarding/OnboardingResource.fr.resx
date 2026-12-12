@@ -120,13 +120,13 @@
     <value>Créer mon profil</value>
   </data>
   <data name="Onboarding_GuestDataDescription" xml:space="preserve">
-    <value>Télécharge tout ce qu'on a sur toi — c'est à toi</value>
+    <value>Télécharge les données de ton compte. Certains champs sont partiellement masqués.</value>
   </data>
   <data name="Onboarding_GuestDataTitle" xml:space="preserve">
     <value>Tes données</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Demande la suppression de ton compte — {0} jours pour changer d'avis</value>
+    <value>La suppression du compte peut commencer au plus tôt {0} jours après ta demande. Un billet peut repousser cette date, même si tu le reçois plus tard.</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Disparaître</value>
@@ -135,7 +135,7 @@
     <value>J'ai changé d'avis</value>
   </data>
   <data name="Onboarding_GuestDeletionHeldUntil" xml:space="preserve">
-    <value>On supprimera tout après le {0} — on attend la fin de l'événement.</value>
+    <value>La suppression est prévue le {0}. Si tu changes d’avis, annule avant cette date. Cette date tient compte de ton billet.</value>
   </data>
   <data name="Onboarding_GuestDeletionPendingTitle" xml:space="preserve">
     <value>Tu es sur le départ</value>
@@ -144,7 +144,7 @@
     <value>Demandé le {0}.</value>
   </data>
   <data name="Onboarding_GuestDeletionScheduledFor" xml:space="preserve">
-    <value>Tout disparaît le {0}. Pour de vrai.</value>
+    <value>La suppression est prévue le {0}. Si tu changes d’avis, annule avant cette date. Un billet peut repousser cette date, même si tu le reçois plus tard.</value>
   </data>
   <data name="Onboarding_GuestExplore" xml:space="preserve">
     <value>Jette un œil</value>
@@ -185,7 +185,7 @@
   <data name="Onboarding_GuestTeamsDescription" xml:space="preserve">
     <value>Les équipes qui font tourner la machine — son, sécurité, construction, tout</value>
   </data>
-  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Voulez-vous vraiment demander la suppression du compte ? Vous pouvez annuler avant la date de suppression.</value></data>
+  <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Demander la suppression du compte ? Dès ta demande de suppression, tu perds tes rôles et tu quittes tes équipes. L’annulation ne rétablit pas automatiquement tes rôles ni ta participation aux équipes. Vérifie la date prévue après ta demande. Annule avant cette date.</value></data>
   <data name="Onboarding_Email_SignupRejected_Subject" xml:space="preserve">
     <value>Concernant votre inscription</value>
   </data>

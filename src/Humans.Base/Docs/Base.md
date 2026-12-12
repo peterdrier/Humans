@@ -1,81 +1,73 @@
 <!-- freshness:triggers
   src/Humans.Base/**
+  src/Directory.Build.props
+  src/Sections/Humans.Audit/Services/AuditLogService.cs
+  src/Sections/Humans.Gdpr/Services/GdprService.cs
+  src/Sections/Humans.Users/Data/CachingUserService.cs
+  src/Sections/Humans.Users/Data/UsersDbContext.cs
+  src/Sections/Humans.Permissions/Section.cs
+  src/Sections/Humans.Permissions/Services/PermissionService.cs
+  src/Humans.Web/Authorization/MembershipRequiredFilter.cs
+  src/Humans.Web/Authorization/SystemRoleClaimsTransformation.cs
+  src/Humans.Web/Extensions/PersistenceServiceCollectionExtensions.cs
+  src/Humans.Web/Views/Shared/_Layout.cshtml
+  src/Humans.Web/Views/Shared/_AdminLayout.cshtml
+  src/Humans.Web/wwwroot/js/site.js
+  tests/Humans.Base.Tests/**
+  tests/Humans.Web.Tests/Architecture/**
 -->
 <!-- freshness:flag-on-change
-  What Humans.Base holds and why. Flag when a folder, marker, attribute or shared view-layer piece is added, moved or removed.
+  Base dependencies, section contracts, Users snapshot and membership boundaries, cache and persistence guarantees, and shared Razor contracts.
 -->
 
-# Humans.Base — the base
+# Humans.Base
 
-`src/Humans.Base` is the bottom of the dependency graph and the only project every section may reference. The rules it enforces live in [`design-rules.md`](../../../docs/architecture/design-rules.md); this doc says what the project holds and why.
+Base is the bottom of the application dependency graph and the only project every section may reference. It owns shared contracts and mechanisms. Sections own business rules and tables. The Shell assembles their contributions. See the [design rules](../../../docs/architecture/design-rules.md) and [Shell](../../Humans.Web/Docs/Shell.md).
 
-## Invariant
+## Dependencies and assembly
 
-`User.Email` and `UserInfo.Email` directly select a verified primary-preferred row, retaining the first source row on equal flags and the legacy Identity-column fallback when no verified row supplies an address.
+Base has no application project references. The compiler loads `Humans.Analyzers` through an analyzer-only reference. Base may use NuGet packages and shared frameworks it needs. Its `Microsoft.AspNetCore.App` framework reference flows transitively to consumers, including Contracts projects with a reference path to Base. See the [shared build properties](../../Directory.Build.props).
 
-**No `Humans.*` project reference.** Anything every section needs lives here; a type that needs another project's types does not belong here. External dependencies are unrestricted (Peter, 2026-08-15): the base may take any NuGet package or shared framework it needs, and today carries `Microsoft.AspNetCore.App`, EF Core + Npgsql (+ NodaTime provider), NodaTime, CsvHelper, Serilog, Octokit, HtmlSanitizer, Markdig and AngleSharp. Reason about placement from the reference rule and from whether a type is genuinely cross-section, never from package count. The csproj's header comment records which arrival forced each package.
+Most types use `Humans.Base` namespaces. The Audit, GDPR, Issues, Permissions and Users contracts use their section's `Humans.<Section>.Contracts` namespace and compile into the `Humans.Base` assembly. Razor binds tag helpers by assembly name using `@addTagHelper *, Humans.Base`. The Razor SDK compiles the shared MVC views. Moving Base's `Views/Shared/_ViewImports.cshtml` to `Views/` would collide with the Shell's generated root imports type because the Shell can see Base internals.
 
-## Namespaces
+## Section contracts
 
-Types live under `Humans.Base.<folder>`, folder-mirrored (`Humans.Base.Authorization.PolicyNames`, `Humans.Base.Extensions.DateTimeDisplayExtensions`). The section cores that moved down whole keep their section namespace: `Users/` is `Humans.Users.Contracts`, `Audit/`, `Gdpr/` and `Issues/` likewise. The assembly Razor binds by name is `Humans.Base`, which is what `@addTagHelper *, Humans.Base` names.
+- `Interfaces/` and `Attributes/` define architecture roles, section registration and contribution points. The Shell owns discovery and composition. `Demo/` gives sections the shared demo registration contract. See the [Shell contribution contracts](../../Humans.Web/Docs/Shell.md#seam-catalog).
+- `Permissions/` lets sections declare permissions, provide owner kinds and holdings, and check the current caller through `IPermissionService`. `PermissionRequirement` connects checks to ASP.NET authorization. The Permissions section evaluates grants. See [Permissions](../../Sections/Humans.Permissions/Docs/Permissions.md).
+- `IAuditLogService` is the audit append contract. Audit owns reads. `IUserDataContributor` lets sections contribute their own data for export and erasure. `IIssueQueueOwner` lets sections declare ownership of an issue queue.
 
-## What it holds
+## Current caller and Users snapshots
 
-| Folder | Holds |
-|---|---|
-| `Interfaces/` | The role markers (`IApplicationService`, `IRepository` under `Repositories/`, `IOrchestrator`, `IFanout`, `IInvalidator`, `ISection`, `IRecurringJob`); `SectionBase`, the base of every section's `Section`; the contribution seams (`ISectionContribution` and every `ISection*` seam, `IUserPart`, `ISearchContributor`, `IRetentionPeriodContributor`, with their slot name classes `ChromeSlots` and `UserPartSlots`); `ISectionCatalog`; `IEntityNameContributor`; `IFileStorage`; `IOrgTimeZone`; the stats and metering seams the Shell implements |
-| `Attributes/` | The architecture attributes the analyzers key on: `DontFixAttribute`, `SurfaceBudgetAttribute`, `ExternalWriteAttribute`, `ExpiresOnAttribute`, `ViewComponentSlotAttribute`, plus `AllowBeforeActiveMembershipAttribute` and `MarkdownContentAttribute` |
-| `Caching/` | `TrackedCache<TKey, TValue>`, the primitive every section caching decorator inherits or composes, and `CacheKeys` |
-| `Data/`, `Hosting/` | The per-section persistence seam: `SectionRepository<TContext>`, `AddSectionDbContext<TContext>` and `SectionDbContextRegistration`, `SectionDesignTimeDbContextFactory`, `SectionMigrationsHistory.TableFor<TContext>()`, `SectionMigrationRunner` and `DatabaseMigrationHostedService`, the query-monitoring interceptor, `PolledGaugeService` |
-| `Users/` | The Users core: the `User` and `UserEmail` entities (their tables and EF mapping stay in `Humans.Users`), `UserInfo`, `IUserService`, `IUserEmailService` and the enums they name. Naming `User` or `UserEmail` outside the base and Users is HUM0039 |
-| `Audit/` | The audit write face: `IAuditLogService` (`LogAsync` only), `AuditActionDefinition`, `IAuditActionContributor`, `AuditSubjectTypes`. Audit reads live in the Audit section |
-| `Gdpr/` | `IUserDataContributor` and `UserDataSlice`, the GDPR contributor seam |
-| `Issues/` | `IIssueQueueOwner`, a section's declaration that it owns an issue queue |
-| `Demo/` | The demo-story seam: `IDemoStory`, `DemoCast`, `DemoRegistration`, `NoDemoStoryAttribute` |
-| `Authorization/` | `PolicyNames` (the cross-section policies), `RoleChecks`, `IDescribedRequirement`, `Owner`; the caller context: `ICurrentUserContext` (the signed-in person, else the system caller's name), `ISystemCallerScope` (enters a named system caller for the current async flow) and `AccessDeniedException` (the Shell answers 403, MCP a protocol error) |
-| `Configuration/` | `ConfigurationRegistry`, the inventory `ISectionConfiguration` contributions feed |
-| `Controllers/` | `HumansControllerBase`, `ApiControllerBase` |
-| `Http/` | `ApiClientBase`, the shared vendor HTTP send and cursor-paging path; page-fetch delegates own request cancellation |
-| `Services/` | The GitHub content sources behind the guide and community FAQ — the one place Octokit is used. Both use the internal `GitHubMarkdownReader` for file/folder/tree reads, caller cancellation, missing-list results and truncated-tree reporting. Repository settings, tokens, product headers and the community source’s folder-only restriction stay with each source. |
-| `Csv/`, `Logging/`, `Metering/`, `Threading/`, `Diagnostics/`, `Helpers/`, `Extensions/`, `Constants/`, `Enums/` | Section-agnostic utilities: the single CSV seam, Serilog enrichers and the in-memory sink, meters, display extensions, reserved ids |
+`CurrentUserContext` reads the authenticated request's identity. Entering a named system scope hides the HTTP identity in that async flow and disposal restores the previous scope. `RequireUserId` throws `AccessDeniedException` when no person is available.
 
-## The shared view layer
+The MVC and API base controllers are authenticated by default. `GetCurrentUserId` reads the GUID from the principal's name-identifier claim and returns null for a missing or invalid claim. An action that needs the account record uses the Users read contract.
 
-The base builds with `Microsoft.NET.Sdk.Razor` + `AddRazorSupportForMvc` to host it.
+Users owns the tables, EF mapping and cache for `User` and `UserEmail`, whose entities and cross-section read contracts are declared in Base. `IUserService.GetUserInfoAsync` returns the living survivor for a merged ID and null for a missing or erased account. `GetRawUserInfoAsync` exposes the original row, including its tombstone. The batch read resolves merged IDs and retains erased rows for display. `User.Email` and `UserInfo.Email` prefer a verified primary address, keep the first tie in each getter's input order and fall back to the legacy Identity column when no verified row supplies an address. See [Users](../../Sections/Humans.Users/Docs/Users.md).
 
-- **Localization:** `SharedResource` and its satellite resx files in every supported culture. The member-facing section-help widget's tooltip, close label, tabs and feature header use it; contributed help content and access-matrix rows stay owned by their sections.
-- **Tag helpers** (`TagHelpers/`): `AuthorizeView`, `EmptyState`, `MarkdownEditor`, `Nonce`, `PageHeader`, `StatusBadge`.
-- **View components** (`ViewComponents/`): the section-agnostic ones — `Human`, `HumanSearch`, `TempDataAlerts`, `AccessMatrix`, `Breadcrumb` — and the composers that render section contributions: `SectionNav`, `ChromeSlot`, `ThingsToDo`, `UserParts`, `AdminSectionName` and `AdminNavComposition` (see [`Shell.md`](../../Humans.Web/Docs/Shell.md) for the seam catalog).
-- **Shared partials** (`Views/Shared/`): `_Table`, `_Pager`, `_StatTile`, `_DashboardActionCard`, `_EmailComposer`, `_EmailPreviewModal`, `_MarkdownHelp`, `_TabbedMarkdownDocuments`, `_ValidationScriptsPartial`, `_VolunteerSearchScript`, `_GitHubFolderPathScript`. The chrome (`_Layout`, `_AdminLayout`, `_LoginPartial`, `_LanguageChooser`, `_AuthorizationPill`, `_VersionInfo`, `_HighContrast`) is the Shell's.
-- **View models** (`Models/`): the generic table models (`Models/Tables/`), `PagerViewModel`, `PagedListViewModel`, the help and access-matrix models, the human-search picker models.
+The Shell stamps the stored state from the raw Users snapshot, so a merged account keeps its own state. `MembershipRequiredFilter` routes authenticated requests using that claim. Ordinary member actions require Active state. The filter handles public and pre-membership exceptions and sends deleted or merged accounts to the status page unless the route is public or explicitly allows terminal accounts.
 
-### Behavioural notes
+## Caching and persistence
 
-- Shared MVC/API current-user resolution guards treat missing and tombstoned account snapshots as unavailable, returning the helper's existing NotFound, Challenge or Unauthorized result. Live merge survivors resolve to their canonical account; lookup cancellation still propagates. Tombstone refusals log Warning with the account ID.
+- `TrackedCache` wraps service reads with section-owned loaders. An ordinary per-key miss forwards cancellation to the loader. A completed load may publish after cancellation if its mutation generation still matches.
+- Full warmups use the supplied publisher so overlapping mutations discard partial rows and retry under the same warmup lock. Cancellation, including after the loader returns, and loader failures discard the attempt and leave the cache cold. Startup failures warn and allow boot to continue. Host cancellation propagates.
+- `DeleteKey` preserves a warm snapshot after confirmed deletion. `Invalidate` marks a startup-warmed cache cold when it removes a present key. A missing key leaves its warmth unchanged. A failed, cancelled or superseded replacement evicts its key and marks startup-warmed caches cold even if the key was never cached. Detached committed-write refreshes use no caller cancellation.
+- `MemoryCacheExtensions.TryReserveAsync` gives one caller an exclusive reservation for a token or cooldown until expiry.
+- `AddSectionDbContext` supplies registration and query monitoring for section-owned contexts. Design-time and runtime configuration derive the migrations history table from the context name. The migration runner records a baseline without running it only when the history is empty and the section's sentinel table exists. The Shell wires startup migration and database diagnostics.
 
-- Memory-cache helpers cover exclusive token/cooldown reservations and camp-contact rate-limit invalidation.
+`ApiClientBase` supplies shared vendor HTTP send and cursor paging. The client owns its error types and the page-fetch delegate owns request cancellation. The Guide and community FAQ content sources share a GitHub Markdown reader for file, folder and tree reads. Each source owns its repository settings and access constraints.
 
-- Bulk cache warmups use a coordinator-supplied row publisher guarded by the existing mutation generation. A concurrent mutation during loading, publication or finalization discards the partial attempt and retries the complete snapshot and derived indexes under the existing warmup lock. Cancellation and loader failures discard all rows published by the aborted attempt and leave the cache cold, so a later successful snapshot cannot retain rows absent from its source. Cancellation is checked again after the loader returns, including when it did not throw. Startup load failures still warn and allow the host to boot.
+## Shared Razor behavior
 
-- Per-key cache misses forward cancellation to their loaders without an extra post-load check. A completed result may populate the cache after the caller stops waiting; mutation-generation checks still prevent stale publication. Warmups and committed-write replacement reloads keep their own token boundaries.
+Base supplies `SharedResource`, shared tag helpers, view components and partials. The section help widget localizes its common controls in Base and renders each section's own help content and access matrix. The Shell owns layouts and navigation composition.
 
-- Replacement cache reloads use the existing mutation generation to guard publication. Cancellation after the loader returns follows the failed-reload path: evict the affected row, mark warmed caches cold and propagate cancellation so the next read retries source. Detached committed-write refreshes remain non-cancellable. An intervening cache mutation discards the affected row and marks warmed caches cold, so a later read retries source instead of publishing an older value or deletion. Other rows remain cached.
+- Shared Markdown sanitizes rendered HTML and allows inputs only as disabled task-list checkboxes.
+- A client table with a declared matching sort key exposes the existing direction through `aria-sort`. The first click reverses that order. Grouped and headerless tables omit the initial client sort state. Server tables use `.ServerMode(...)`. Empty tables use a localized default unless the caller supplies a custom message, which Razor encodes.
+- The human-search picker keeps focus in the combobox, supports arrow keys and Enter, and ignores IME keystrokes while composing. Dismissal invalidates pending lookups. Each input rejects stale responses independently.
+- Only the latest preview for each email modal can update its frame, subject or error.
+- Shared dismiss controls use `Common_Close`. Both Shell layouts supply that accessible label to the toast helper.
 
-- Shared Markdown renders only disabled checkbox inputs for task lists. Authored hidden, text, submit and image inputs are removed so content cannot introduce active form controls; checked and unchecked task lists remain visible.
-
-- Client tables can declare their existing row order with `.Build(sortBy, sortDesc)` and a matching column `.Sort(key)`. The shared header displays the direction and exposes `aria-sort` before interaction; the first click reverses that order. This does not reorder rows on load. Unspecified, grouped and headerless tables receive no initial client-sort indicator. Server-mode state stays with `.ServerMode(...)`.
-
-- Shared tables use a localized, neutral empty message when the caller supplies no `.Empty(...)` text. Custom messages remain encoded caller-owned text.
-
-- Shared dismiss controls (member alerts, Markdown help, login errors, dynamically created toasts) use `Common_Close` for their accessible label; both Shell layouts supply it to the toast helper.
-- The human-search picker exposes combobox/listbox semantics, keeps focus in the input and supports arrow-key navigation with Enter selection. Native caret-editing keys remain available, and IME composition never selects a result. Escape and Tab dismiss results and cancel pending lookups; selecting a result updates the same submitted identity as mouse selection.
-
-- The human-search picker rejects stale searches: a lookup dismissed with Escape or an outside click is invalidated, timers and response versions belong to each input, and an older response never replaces a newer result.
-- The email composer preview is ordered per modal: only the latest preview can replace its frame, subject or error, and separate modal instances stay independent.
-
-- `CultureScope` leaves both ambient cultures unchanged for blank or unknown culture codes. When supplied a logger, an unknown culture emits a Warning with the rejected code and fallback, without an exception stack; valid scopes restore both prior cultures on disposal.
-- `SlugHelper.GenerateSlug` lowercases invariantly, replaces each run outside ASCII letters and digits with one hyphen, and trims edge hyphens. It does not transliterate diacritics; empty results and reserved names remain caller-owned decisions.
+`CultureScope` preserves both ambient cultures for blank or unknown codes and restores them on disposal for valid scopes. With a logger, an unknown code logs a warning containing the rejected code and fallback. `SlugHelper.GenerateSlug` lowercases invariantly and replaces each run outside ASCII letters and digits with a single hyphen before trimming edge hyphens. Callers handle empty and reserved results.
 
 ## Tests
 
-The architecture tests over the base and the section graph live in `tests/Humans.Web.Tests/Architecture/` (entity ownership per context, view component slot contracts, tag helper binding, the `IMemoryCache` allowlist); `TrackedCache` has its own unit tests in `tests/Humans.Base.Tests/Caching/`.
+[Base tests](../../../tests/Humans.Base.Tests) cover the shared behavior. [Shell architecture tests](../../../tests/Humans.Web.Tests/Architecture) cover entity ownership, Razor binding, view component slots and the memory-cache baseline.

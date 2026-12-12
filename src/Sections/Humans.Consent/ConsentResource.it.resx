@@ -184,7 +184,7 @@
     <value>Esporta i Suoi dati</value>
   </data>
   <data name="Consent_MyData_ExportDescription" xml:space="preserve">
-    <value>Scarichi una copia di tutti i Suoi dati personali in formato JSON. Include:</value>
+    <value>Scarica i dati del tuo account. Alcuni campi sono parzialmente oscurati. Il file JSON comprende le voci seguenti.</value>
   </data>
   <data name="Consent_MyData_ExportAccountInfo" xml:space="preserve">
     <value>Informazioni dell'account</value>
@@ -217,16 +217,16 @@
     <value>Richieda l'eliminazione del Suo account e dei Suoi dati personali.</value>
   </data>
   <data name="Consent_MyData_DeleteImmediateRevocation" xml:space="preserve">
-    <value>Le Sue appartenenze ai team, le assegnazioni di ruolo e l'accesso alle risorse condivise (Google Drive, Gruppi) verranno revocati immediatamente</value>
+    <value>Appena chiedi l’eliminazione, perdi i tuoi ruoli ed esci dai team. L’annullamento non ripristina automaticamente i tuoi ruoli né la tua partecipazione ai team.</value>
   </data>
   <data name="Consent_MyData_DeleteGracePeriod" xml:space="preserve">
-    <value>Un periodo di grazia di {0} giorni Le consente di annullare la richiesta</value>
+    <value>L’eliminazione dell’account può iniziare dopo almeno {0} giorni dalla richiesta. Controlla la data prevista dopo la richiesta. Annulla prima di quella data.</value>
   </data>
   <data name="Consent_MyData_DeleteAnonymized" xml:space="preserve">
-    <value>Dopo {0} giorni, le Sue informazioni personali verranno anonimizzate e l'accesso bloccato permanentemente</value>
+    <value>Un biglietto può ritardare l’anonimizzazione oltre i {0} giorni, anche se lo ricevi in seguito.</value>
   </data>
   <data name="Consent_MyData_DeleteRetained" xml:space="preserve">
-    <value>I dati anonimizzati vengono conservati per conformità legale e scopi di audit, ma non possono essere ricondotti alla Sua identità</value>
+    <value>Alcuni documenti vengono conservati, tra cui quelli contabili e di revisione.</value>
   </data>
   <data name="Consent_MyData_RequestDeletion" xml:space="preserve">
     <value>Richiedi eliminazione account</value>
@@ -239,7 +239,7 @@
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Consent_MyData_DeletionCancelInfo" xml:space="preserve">
-    <value>Può annullare questa richiesta prima della data di eliminazione, se cambia idea.</value>
+    <value>Un biglietto può posticipare la data, anche se lo ricevi in seguito. Annulla prima della data indicata.</value>
   </data>
   <data name="Consent_MyData_CancelDeletion" xml:space="preserve">
     <value>Annulla richiesta di eliminazione</value>
@@ -266,7 +266,7 @@
     <value>Le Sue appartenenze ai team e le assegnazioni di ruolo sono state revocate.</value>
   </data>
   <data name="Consent_MyData_CancelNoRestore" xml:space="preserve">
-    <value>L'annullamento non ripristinerà le Sue precedenti appartenenze ai team. Dovrà riunirsi ai team.</value>
+    <value>L’annullamento non ripristina automaticamente i tuoi ruoli né la tua partecipazione ai team.</value>
   </data>
   <data name="Consent_AccountStatus_ReasonLabel" xml:space="preserve"><value>Motivo:</value></data>
   <data name="Consent_Queue_Title" xml:space="preserve">

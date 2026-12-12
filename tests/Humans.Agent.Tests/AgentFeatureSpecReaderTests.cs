@@ -88,6 +88,8 @@ public class AgentFeatureSpecReaderTests
         // A second invariants doc that happens not to be named for its section — the old rule
         // served it by accident, the folder boundary does not.
         stems.Should().NotContain("Holded-connector");
+        stems.Should().Contain("checkout");
+        stems.Should().NotContain("checkout-design");
         // …while the specs one folder down are served, from a section project and from global.
         stems.Should().Contain("shift-management");
         stems.Should().Contain("gdpr-export");
