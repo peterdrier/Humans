@@ -18,7 +18,7 @@ skips its bump, so Last Run means the last run that left something behind.
 | Issue drain | 2026-12-11 | 2026-12-12 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-11: nightly E2E admin-tab matrix caught up with Governance and Finance (peterdrier/Humans#3032). |
 | Debt review | 2026-12-12 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: peterdrier/Humans#3118 (12 kept, 1 repaired, 2 reverted). |
 | Questions for Peter | 2026-12-08 | 2026-12-09 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-08: peterdrier/Humans#2957 drops approved, peterdrier/Humans#2869 closed. |
-| Debt sweep (Codex nightly) | 2026-12-09 | 2026-12-10 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
+| Debt sweep (Codex nightly) | 2026-12-12 | 2026-12-13 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
 | Prod triage (`/triage`) | 2026-07-13 | 2026-07-20 | Weekly | Own scheduled task (needs the prod API key). Logs + agent + in-app issues. Last findings → #926–#931. |
 
 ## Section Refactor History
