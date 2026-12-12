@@ -203,7 +203,8 @@ public class BudgetSummaryViewTests
         var html = await RenderAsync("Index", new DepartmentBudgetViewModel
         {
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
-            EditableTeamIds = [], IsFinanceAdmin = financeAdmin,
+            EditableTeamIds = [],
+            IsFinanceAdmin = financeAdmin,
         });
         var document = await new HtmlParser().ParseDocumentAsync(html);
         var nameLink = document.QuerySelector("td[data-phone=primary] a")!;
@@ -242,7 +243,8 @@ public class BudgetSummaryViewTests
         {
             Category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 100m,
                 ExpenditureType.OpEx, null, 0, null, [item]),
-            CanEdit = true, Teams = [],
+            CanEdit = true,
+            Teams = [],
         });
         var document = await new HtmlParser().ParseDocumentAsync(html);
         var table = document.QuerySelector("table")!;
@@ -312,7 +314,9 @@ public class BudgetSummaryViewTests
         var html = await RenderAsync("YearDetail", new FinanceOverviewViewModel
         {
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Draft, false, [group]),
-            AllYears = [], IncomeSlices = [new BudgetSliceResult { Name = "Income", Amount = 100 }], ExpenseSlices = [],
+            AllYears = [],
+            IncomeSlices = [new BudgetSliceResult { Name = "Income", Amount = 100 }],
+            ExpenseSlices = [],
         }, "BudgetAdmin");
 
         AssertToggle(html, "summaryCharts", false);
