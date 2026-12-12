@@ -40,10 +40,14 @@ orders' gross revenue for the runway). Injected by `FinanceController` only.
 Reads and replaces `finance_stripe_ledger_links` through `IFinanceRepository` (`GetStripeLedgerLinksAsync`,
 `ReplaceStripeLedgerLinksAsync`) for the Finance settings tab; no cache. Composes `/Finance` from the Holded ledger
 mirror through `IHoldedService` (`GetLedgerSyncedAtAsync`, `GetAccountBalancesAsync`, `GetChartAsync`,
-`GetLedgerLinesAsync` for the 472/477/4751 tax accounts), this section's own `IFinanceService`
+`GetLedgerLinesAsync` for the calendar’s 472/477/4751 accounts), this section's own `IFinanceService`
 (`ListCreditorAccountsAsync`, `GetExpenseReconAsync` and `GetActualsForYearAsync`),
 `IExpenseReportService.GetReviewQueueAsync`, `IBudgetService`, `CashFlowService` and
 `IPleoService.GetWalletBalanceAsync` (the Pleo card). Injected by `FinanceController` only.
+
+`/Finance/TaxForms` uses the same Holded contract to read lines for every mirrored account, including
+zero-net accounts. It checks each account against its mirror balance before selecting the Madrid period
+and grouping the complete entries. Counterpart accounts distinguish sales and purchases from settlements.
 
 ### PleoBooking (Scoped, section-internal) · PleoBookingState, PleoBookingRunner (Singleton)
 

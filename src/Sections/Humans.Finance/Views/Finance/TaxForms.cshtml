@@ -1,0 +1,265 @@
+@model TaxFormsVm
+@{
+    ViewData["Title"] = "Spanish tax forms";
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+    var yearView = Model.Quarter == 0;
+    var period = yearView ? $"{Model.Year} · Totals of quarterly returns" : $"Q{Model.Quarter} {Model.Year}";
+    var sync = Model.SyncedAt is { } time ? $"Holded ledger · Last sweep {time.ToDateTime()}" : "Holded ledger";
+    string Amount(decimal? amount) => amount?.ToEuro() ?? "—";
+
+    Func<TaxBreakdown, IHtmlContent> entries = @<ul class="list-unstyled mb-0">
+        @foreach (var line in item.Postings)
+        {
+            <li class="d-flex flex-wrap gap-2 justify-content-between">
+                <span>
+                    @line.Day.ToDate() ·
+                    <a class="text-body" href="/Holded/Entries/@line.Entry.ToString(invariant)">Entry @line.Entry</a> ·
+                    <a class="text-body" href="/Holded/Accounts/@line.Account.ToString(invariant)">@line.Account</a>
+                </span>
+                <span>
+                    @if (line.Basis is { } basis)
+                    {
+                        <span class="text-nowrap">Base @basis.ToEuro() · </span>
+                    }
+                    <span class="text-nowrap">Tax @line.Tax.ToEuro()</span>
+                </span>
+            </li>
+        }
+    </ul>;
+}
+<page-header title="Spanish tax forms" subtitle="@sync">
+    <a class="btn btn-outline-secondary" asp-action="Index" asp-fragment="tax-calendar">Back to Tax calendar</a>
+</page-header>
+
+<form method="get" asp-action="TaxForms" class="row gx-3 gy-2 align-items-start mb-4">
+    <div class="col-auto">
+        <label for="year" class="form-label">Year</label>
+        <input type="number" class="form-control" id="year" name="year" value="@Model.Year"
+               min="2026" max="@Model.CurrentYear" required />
+    </div>
+    <fieldset class="col-12 col-md-auto">
+        <legend class="form-label">Period</legend>
+        <div class="d-flex flex-wrap gap-3 pt-2">
+            @foreach (var q in new[] { 1, 2, 3, 4, 0 })
+            {
+                <label class="form-check">
+                    <input type="radio" class="form-check-input" name="quarter" value="@q" checked="@(Model.Quarter == q)" />
+                    @(q == 0 ? "Year" : $"Q{q}")
+                </label>
+            }
+        </div>
+    </fieldset>
+    <div class="col-auto align-self-end">
+        <button type="submit" class="btn btn-primary">Show figures</button>
+    </div>
+</form>
+
+<h2>@period</h2>
+@if (Model.Unavailable is { } reason)
+{
+    <div class="alert alert-warning pe-5" role="status">
+        @reason
+        <a class="alert-link text-nowrap" href="/Holded">Check Holded</a>
+        <div>You can still check the arithmetic on the accountant’s figures.</div>
+    </div>
+}
+else
+{
+    <p>Journal dates in Madrid · @Model.From.ToDate() – @Model.Through!.Value.ToDate()</p>
+}
+@if (Model.Warnings.Count > 0)
+{
+    <div class="alert alert-warning pe-5" role="status">
+        <details open="@(Model.Warnings.Count <= 3)">
+            <summary>Check ledger coverage (@Model.Warnings.Count)</summary>
+            <ul class="mb-1">
+                @foreach (var warning in Model.Warnings)
+                {
+                    <li>@warning</li>
+                }
+            </ul>
+        </details>
+    </div>
+}
+@if (yearView)
+{
+    <p class="pe-5 pe-md-0">For each 303 and 111 box, add the quarters covered and enter that total.
+        Use the results to review annual forms 390 and 190.</p>
+}
+<p class="pe-5 pe-md-0">For this draft, enter EUR as 1234,56 or 1234.56. Figures stay in this tab until you reload or change periods.
+    <br />Difference = <strong>books minus accountant</strong>. A dash means unavailable.</p>
+
+<section id="comparison" class="pe-5 pe-md-0" aria-label="Compare tax boxes">
+    @{
+        Func<TaxBox, IHtmlContent> label = @<label for="box-@item.Model-@item.Box">
+            <strong>@item.Model · @item.Box</strong> @item.Label
+        </label>;
+        Func<TaxBox, IHtmlContent> figure = @<input type="text" inputmode="decimal" autocomplete="off"
+            class="form-control text-end" id="box-@item.Model-@item.Box" aria-label="Accountant, Modelo @item.Model box @item.Box"
+            data-book="@item.Amount?.ToString("0.00", invariant)" aria-describedby="diff-box-@item.Model-@item.Box" />;
+        Func<TaxBox, IHtmlContent> difference = @<output id="diff-box-@item.Model-@item.Box" for="box-@item.Model-@item.Box">—</output>;
+        var comparison = TableModel.For(Model.Boxes)
+            .Template("Modelo · Box", label, o => o.NoSort().Phone(PhonePriority.Primary))
+            .Column("Books", b => Amount(b.Amount), o => o.NoSort().End().Css("text-nowrap"))
+            .Template("Accountant (optional)", figure, o => o.NoSort().End())
+            .Template("Difference", difference, o => o.NoSort().End())
+            .Css("align-middle")
+            .Empty("Choose a period to compare boxes.")
+            .Build();
+    }
+    <partial name="_Table" model="comparison" />
+    @if (!yearView)
+    {
+        <details class="mt-3">
+            <summary>Check VAT credits and withholding</summary>
+            <p class="mt-2">Use the accountant’s return. Exclude credits created this quarter from 87.
+                For an ordinary 111 enter zero for 29. For a supplementary return enter the previous result.</p>
+            <div class="row g-2">
+                @foreach (var (key, caption) in new[] {
+                    ("303-110", "303 · 110 Prior credits"), ("303-78", "303 · 78 Applied"), ("303-87", "303 · 87 Unused"),
+                    ("111-29", "111 · 29 Previous result"), ("111-30", "111 · 30 Result") })
+                {
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <label class="d-block mb-1" for="box-@key">@caption (optional)</label>
+                        <input type="text" inputmode="decimal" autocomplete="off" class="form-control text-end"
+                               id="box-@key" aria-describedby="diff-box-@key" />
+                        <output id="diff-box-@key" for="box-@key"></output>
+                    </div>
+                }
+            </div>
+        </details>
+    }
+    <div class="my-3">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="clear-tax" hidden>Clear figures</button>
+        <output class="d-block" role="status" id="vat-check" for="box-303-27 box-303-45 box-303-46"></output>
+        @if (!yearView)
+        {
+            <output class="d-block" role="status" id="credit-check" for="box-303-110 box-303-78 box-303-87"></output>
+            <output class="d-block" role="status" id="withholding-check" for="box-111-28 box-111-29 box-111-30"></output>
+        }
+    </div>
+</section>
+<p>Only eligible input VAT belongs in 45. Box 46 is the general VAT result, before prior credits and other adjustments to box 71.
+    For 111, check payments in the period and any previous declaration before comparing box 30.
+    Even a zero difference needs invoice and payment checks.</p>
+@if (yearView && Model.Quarters.Count > 0)
+{
+    var quarters = TableModel.For(Model.Quarters)
+        .Link("Quarter", q => $"Q{q.Quarter}", q => Url.Action("TaxForms", new { year = Model.Year, quarter = q.Quarter }),
+            o => o.Phone(PhonePriority.Primary))
+        .Column("303 · 27", q => Amount(q.Output), o => o.End().Css("text-nowrap"))
+        .Column("303 · 45", q => Amount(q.Input), o => o.End().Css("text-nowrap"))
+        .Column("303 · 46", q => Amount(q.Result), o => o.End().Css("text-nowrap"))
+        .Column("111 · 28", q => Amount(q.Retained), o => o.End().Css("text-nowrap"))
+        .Build();
+    <h3>Quarterly figures</h3>
+    <partial name="_Table" model="quarters" />
+}
+@if (Model.Unavailable is null)
+{
+    var table = TableModel.For(Model.Breakdown)
+        .Column("Possible boxes", r => r.Boxes)
+        .Column("Treatment to verify", r => r.Label, o => o.Phone(PhonePriority.Primary))
+        .Column("Postings", r => r.Postings.Count, o => o.End())
+        .Column("Estimated base", r => Amount(r.Basis), o => o.End().Css("text-nowrap"))
+        .Column("Booked tax", r => Amount(r.Tax), o => o.End().Css("text-nowrap"))
+        .GroupBy(r => r.Group)
+        .Detail(entries)
+        .Empty("No tax postings in this period. Check the registers and ledger coverage.")
+        .Build();
+    <h3>Journal breakdown</h3>
+    @if (Model.Breakdown.Count > 0)
+    {
+        <p>Expand a row to check each posting. A base appears only where the journal supports an estimate.
+            Excluded movements stay out of the comparison.</p>
+    }
+    <partial name="_Table" model="table" />
+}
+<details class="mt-3">
+    <summary>What to confirm with the accountant</summary>
+    <ul class="mt-2">
+        <li><a class="text-body" href="https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/iva/modelo-303-iva-autoliquidacion_/instrucciones-2026.html">303 · IVA</a>.
+            Check the 2026 box mapping for the chosen year. Verify invoice dates, rates, rectifications, deductible shares,
+            capital goods and imports. Match 477 to output and 472 to input. Check prior credits (110, 78 and 87)
+            against the previous return. Ticket and bus tax splits do not establish the taxable base.</li>
+        <li><a class="text-body" href="https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/pagos-cuenta/modelo-111-reten_____moniales-imputaciones-renta-autoliquidacion_/instrucciones.html">111 · IRPF</a>.
+            Compare 4751 to payroll and professional payments. Accruals may belong in a different period.
+            Verify recipients, gross amounts, benefits in kind and zero retentions. Check rent separately for
+            <a class="text-body" href="https://sede.agenciatributaria.gob.es/Sede/procedimientos/GH02.shtml">115</a>.</li>
+        <li><a class="text-body" href="https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/manual-iva-2026/capitulo-09-declaraciones-informativas-iva-379/declaracion-recapitulativa-operac-intracomunitarias-modelo-349/contenido-modelo-349.html">349 · EU transactions</a>.
+            Verify supplier VAT IDs, countries, service invoices and taxable bases, including Stripe fees.
+            Paired VAT alone cannot establish EU status.</li>
+        <li><a class="text-body" href="https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/manual-iva-2026/capitulo-09-declaraciones-informativas-iva-379/declaracion-resumen-anual-modelo-390/contenido-modelo-390.html">390 · Annual VAT</a> needs the full VAT registers and adjustments.
+            <a class="text-body" href="https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/folleto-actividades-economicas/7-otras-obligaciones-fiscales-retenciones/7_2-retenciones-ingresos-cuenta-rendimientos.html">190 · Annual withholding</a> needs recipient records including exempt income.
+            Confirm which returns apply. This page cannot file them.</li>
+    </ul>
+</details>
+
+<script>
+(() => {
+    const inputs = [...document.querySelectorAll('#comparison input')];
+    const clear = document.getElementById('clear-tax');
+    const euros = new Intl.NumberFormat(document.documentElement.lang || 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const symbol = new Intl.NumberFormat('es', { style: 'currency', currency: 'EUR' }).formatToParts(0)
+        .find(part => part.type === 'currency').value;
+    const display = cents => euros.format(cents / 100) + ' ' + symbol;
+    function cents(value) {
+        const match = /^([+-]?)(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(value.trim());
+        if (!match) return null;
+        return (match[1] === '-' ? -1 : 1) * (Number(match[2]) * 100 + Number((match[3] || '').padEnd(2, '0')));
+    }
+    function check(id, model, left, right, total, editing) {
+        const output = document.getElementById(id);
+        if (!output) return;
+        const amounts = [left, right, total].map(box => cents(document.getElementById('box-' + model + '-' + box).value));
+        const [a, b, result] = amounts;
+        let warning = '';
+        output.textContent = '';
+        output.className = 'd-block';
+        if (amounts.includes(null) || [left, right, total].some(box => editing === 'box-' + model + '-' + box)) return;
+        if (id === 'credit-check' && (amounts.some(x => x < 0) || b > a))
+            warning = 'Check prior credits. Use non-negative amounts and apply at most the available credit.';
+        else if (id === 'withholding-check' && (b < 0 || (b > 0 && result <= 0)))
+            warning = 'Check the previous result. A supplementary 111 must have a positive result.';
+        else if (a - b !== result)
+            warning = 'Check ' + model + ' box ' + total + '. Box ' + left + ' minus ' + right + ' gives ' + display(a - b) + '.';
+        output.className = warning ? 'd-block alert alert-warning my-2' : 'd-block alert alert-success my-2';
+        output.textContent = warning || model + ' arithmetic matches for boxes ' + left + ' − ' + right + ' = ' + total + '.';
+    }
+    function compare(event) {
+        const editing = event?.type === 'input' ? event.target.id : null;
+        clear.hidden = inputs.every(input => !input.value);
+        for (const input of inputs) {
+            const amount = cents(input.value);
+            const book = cents(input.dataset.book || '');
+            const output = document.getElementById('diff-' + input.id);
+            const invalid = input.id !== editing && input.value.trim() !== '' && amount === null;
+            input.setAttribute('aria-invalid', String(invalid));
+            const ready = book !== null && amount !== null;
+            output.setAttribute('role', invalid ? 'alert' : 'status');
+            output.classList.toggle('text-danger', invalid);
+            output.classList.toggle('fw-semibold', ready && book !== amount);
+            output.textContent = invalid ? 'Use 1234,56 or 1234.56' :
+                input.closest('details') ? '' : !ready ? '—' :
+                book === amount ? 'Match · ' + display(0) : 'Review · ' + display(book - amount);
+        }
+        check('vat-check', '303', '27', '45', '46', editing);
+        check('credit-check', '303', '110', '78', '87', editing);
+        check('withholding-check', '111', '28', '29', '30', editing);
+    }
+    for (const input of inputs) {
+        input.addEventListener('input', compare);
+        input.addEventListener('blur', compare);
+    }
+    window.addEventListener('beforeunload', event => {
+        if (inputs.every(input => !input.value)) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
+    clear.addEventListener('click', () => {
+        for (const input of inputs) input.value = '';
+        compare();
+        inputs[0].focus();
+    });
+})();
+</script>

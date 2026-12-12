@@ -409,6 +409,67 @@ public class FinanceOverviewServiceTests
             pleo, _stripe, Microsoft.Extensions.Options.Options.Create(sepa), _repo, _audit, TestFinanceCaller.Create(Caller),
             new FakeClock(Instant.FromUtc(2026, 12, 10, 12, 0)));
 
+    private FinanceOverviewService TaxService() =>
+        ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>());
+
+    [HumansFact]
+    public async Task TaxForms_Unswept_ShowsNoAmounts()
+    {
+        var service = TaxService();
+        _holded.GetLedgerSyncedAtAsync().Returns((Instant?)null);
+        var report = await service.GetTaxFormsAsync(null, null);
+
+        report.Quarter.Should().Be(3);
+        report.Unavailable.Should().Contain("No ledger sweep");
+        report.Boxes.Should().OnlyContain(b => b.Amount == null);
+        await _holded.DidNotReceive().GetAccountBalancesAsync();
+    }
+
+    [HumansFact]
+    public async Task TaxForms_IncompleteSweep_DeniesClosedQuarter()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 9, 30, 8, 0));
+        var report = await TaxService().GetTaxFormsAsync(2026, 3);
+
+        report.Unavailable.Should().Contain("does not cover");
+        report.Boxes.Should().OnlyContain(b => b.Amount == null);
+    }
+
+    [HumansFact]
+    public async Task TaxForms_StaleMirror_CutsOffInMadrid()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 10, 4, 12, 0));
+        var before = Instant.FromUtc(2026, 9, 30, 21, 59);
+        var after = before + Duration.FromMinutes(1);
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal> { [47700000] = -36m, [43000000] = 36m });
+        _holded.GetChartAsync().Returns([new HoldedChartAccountInfo(47200000, "VAT", null, false, 0m)]);
+        _holded.GetLedgerLinesAsync(47700000).Returns([
+            new(1, 1, 47700000, before, null, null, 0m, 21m), new(2, 1, 47700000, after, null, null, 0m, 15m)]);
+        _holded.GetLedgerLinesAsync(43000000).Returns([
+            new(1, 2, 43000000, before, null, null, 21m, 0m), new(2, 2, 43000000, after, null, null, 15m, 0m)]);
+
+        var report = await TaxService().GetTaxFormsAsync(2026, 3);
+
+        report.Unavailable.Should().BeNull();
+        report.Boxes.Select(b => b.Amount).Should().Equal(21m, 0m, 21m, null);
+        report.Warnings.Should().Contain(w => w.Contains("overdue", StringComparison.Ordinal));
+        report.Warnings.Should().Contain(w => w.Contains("47700000", StringComparison.Ordinal));
+    }
+
+    [HumansFact]
+    public async Task TaxForms_MissingLedgerLines_WithholdsTotals()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 12, 10, 12, 0));
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal> { [47200000] = 20m });
+        _holded.GetChartAsync().Returns([]);
+        _holded.GetLedgerLinesAsync(47200000).Returns([]);
+
+        var report = await TaxService().GetTaxFormsAsync(2026, 4);
+
+        report.Unavailable.Should().Contain("47200000");
+        report.Boxes.Should().OnlyContain(b => b.Amount == null);
+    }
+
     private static HoldedPurchaseDocInfo SupplierDoc(string id, string? contactId, decimal total, decimal? pending) =>
         new(id, id, "Vendor", contactId, null, new LocalDate(2026, 5, 1), total, true, null, [], null, "https://h/" + id,
             pending);

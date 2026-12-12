@@ -42,6 +42,17 @@ internal sealed class FinanceController(
         return View(await overview.GetAsync());
     }
 
+    [HttpGet("TaxForms")]
+    public async Task<IActionResult> TaxForms(int? year, int? quarter, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || year is < 2026 or > 9998 || quarter is < 0 or > 4)
+        {
+            SetError("Invalid tax period. Showing the default period. Choose a year from 2026 and a quarter or the whole year.");
+            return RedirectToAction(nameof(TaxForms));
+        }
+        return View(await overview.GetTaxFormsAsync(year, quarter, ct));
+    }
+
     [HttpGet("Pleo")]
     public async Task<IActionResult> Pleo()
     {
