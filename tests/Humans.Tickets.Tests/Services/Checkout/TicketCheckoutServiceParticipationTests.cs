@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Domain.Checkout;
-using Humans.Tickets.Services.Dtos;
 using Humans.Users.Contracts;
 using NSubstitute;
 
@@ -190,18 +189,15 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     }
 
     [HumansFact]
-    public async Task Sweep_InactiveEventVendorHolder_KeepsTicketed()
+    public async Task Sweep_NoCheckoutTickets_KeepsParticipation()
     {
-        _vendorSettings.EventId = "ev_2028";
-        _vendorSettings.ApiKey = "key";
-        _settings.GetActiveEventSettings().Returns(_event with { Id = Guid.NewGuid(), Year = 2028 });
-        var vendorOnly = Guid.NewGuid();
-        await _participations.RecordParticipationAsync(vendorOnly, _event.Id, ParticipationStatus.Ticketed, null);
+        var otherHolder = Guid.NewGuid();
+        await _participations.RecordParticipationAsync(otherHolder, _event.Id, ParticipationStatus.Ticketed, null);
         AddTicket(holder: _buyerId);
 
         await _service.ReconcileOpenOrdersAsync();
 
-        (await ParticipationOfAsync(vendorOnly)).Should().BeEquivalentTo(new
+        (await ParticipationOfAsync(otherHolder)).Should().BeEquivalentTo(new
         {
             Status = ParticipationStatus.Ticketed,
             Source = ParticipationSource.TicketSync,
@@ -209,17 +205,17 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     }
 
     [HumansFact]
-    public async Task Void_VendorTicketStillValid_KeepsTicketed()
+    public async Task Void_HistoricalVendorTicket_ClearsCheckoutParticipation()
     {
-        _vendorSettings.EventId = "ev_2027";
-        _vendorSettings.ApiKey = "key";
-        _vendorTickets.GetMatchedAttendeesForEventAsync("ev_2027", Arg.Any<CancellationToken>())
-            .Returns([new MatchedAttendeeRow(_buyerId, TicketAttendeeStatus.Valid, null)]);
+        _holdingsInner.GetUserTicketHoldingsAsync(_buyerId, Arg.Any<CancellationToken>())
+            .Returns(new UserTicketHoldings(0, [new UserTicketHoldingRow("Sparky", null, TicketAttendeeStatus.Valid)]));
+        (await _holdings.GetUserTicketHoldingsAsync(_buyerId)).Tickets.Should().ContainSingle();
+
         var adult = await PaidAdultAsync();
 
         await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Bought twice", 0);
         await _service.ReconcileOpenOrdersAsync();
 
-        (await ParticipationOfAsync(_buyerId))!.Status.Should().Be(ParticipationStatus.Ticketed);
+        (await ParticipationOfAsync(_buyerId)).Should().BeNull();
     }
 }

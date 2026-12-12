@@ -28,6 +28,22 @@ namespace Humans.Tickets.Tests.ViewComponents;
 
 public class TicketDashboardViewTests
 {
+    [HumansFact]
+    public async Task Index_RetiredVendor_RendersHistoricalReport()
+    {
+        var html = await RenderAsync("Index", new TicketDashboardViewModel
+        {
+            Stats = new TicketDashboardStats { TicketsSold = 1, Revenue = 120m }
+        });
+
+        Assert.Contains("All-event sales", html, StringComparison.Ordinal);
+        Assert.Contains("Gross Revenue", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Syncing...", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Full Re-sync", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sync Now", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ticket vendor not configured", html, StringComparison.Ordinal);
+    }
+
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -56,7 +72,6 @@ public class TicketDashboardViewTests
     {
         var html = await RenderAsync("Index", new TicketDashboardViewModel
         {
-            IsConfigured = true,
             Stats = new TicketDashboardStats
             {
                 FeesByPaymentMethod =
@@ -157,10 +172,6 @@ public class TicketDashboardViewTests
         var rate = $"{12.5m.ToString(ui)}%";
         var index = await RenderAsync("Index", new TicketDashboardViewModel
         {
-            IsConfigured = true,
-            TicketsRemaining = 1234,
-            TotalCapacity = 1234,
-            BreakEvenTarget = 1234,
             Stats = new TicketDashboardStats
             {
                 TicketsSold = 1234,

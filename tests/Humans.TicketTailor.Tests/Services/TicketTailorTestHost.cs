@@ -15,7 +15,6 @@ internal static class TicketTailorTestHost
         var settings = Options.Create(new TicketVendorSettings
         {
             EventId = "ev_test",
-            SyncIntervalMinutes = 15,
             ApiKey = apiKey
         });
 

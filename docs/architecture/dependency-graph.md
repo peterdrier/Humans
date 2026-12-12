@@ -146,19 +146,25 @@ graph LR
     Containers --> Settings
     Containers -.-> Camps
     Containers -.-> CityPlanning
+    Containers -.-> Teams
     Cron --> Auth
     Debug --> Consent
     Debug --> Email
+    Debug --> Governance
     Debug --> Settings
     Debug --> Shifts
+    Debug -.-> Camps
+    Debug -.-> Teams
     Debug -.-> Tickets
     Development --> Auth
     Development --> Budget
     Development --> Consent
+    Development --> Email
     Development --> Roles
     Development -.-> Camps
     Development -.-> CityPlanning
     Development -.-> Teams
+    Development -.-> Tickets
     Development -.-> Users
     Email --> Settings
     Email -.-> Users
@@ -309,7 +315,6 @@ graph LR
     TicketTailor --> Tickets
     Tickets --> Audit
     Tickets --> Auth
-    Tickets --> Budget
     Tickets --> Campaigns
     Tickets --> EarlyEntry
     Tickets --> Email
@@ -317,7 +322,6 @@ graph LR
     Tickets --> Governance
     Tickets --> Grants
     Tickets --> Settings
-    Tickets --> Stripe
     Tickets -.-> Camps
     Tickets -.-> Finance
     Tickets -.-> Teams

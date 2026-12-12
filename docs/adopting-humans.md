@@ -232,7 +232,7 @@ Every section ships in every build. If you do not set an optional one up, it sim
 
 **Shifts.** Event shifts, rotas, signups, build and strike date ranges, availability, and a volunteer's event profile (which can include medical details, kept restricted). Most burns will want this one. The section roles are `ShiftsAdmin`, for your volunteer coordinator, and for people who approve signups or assign volunteers to shifts.
 
-**Tickets.** Two flavours. Humans can sync from an outside ticket vendor (there is a TicketTailor adapter today, set with `TicketVendor:Provider`, `TicketVendor:EventId` and the `TICKET_VENDOR_API_KEY` key) and match tickets to members by email. Or you can sell through Humans using one of the ticketing platform sections: BoxOffice (Stripe direct), Pretix or HiEvents. A Grants section ties into price rules, for things like a cheaper ticket or early access. The section role is `TicketsAdmin`.
+**Tickets.** Humans sells tickets through Box Office (Stripe direct), pretix or Hi.Events. Grants can give members early access or a different price. If you use Ticket Tailor for campaign discount codes, configure `TicketVendor:EventId` and `TICKET_VENDOR_API_KEY` for the connector. The section role is `TicketsAdmin`.
 
 **Camps and city planning.** Themed camps (called "barrios" in the app) register each year and have leads. CityPlanning adds a shared aerial map where camp leads draw their own footprint, and there is a Containers section alongside it. The section role is `CampsAdmin`.
 

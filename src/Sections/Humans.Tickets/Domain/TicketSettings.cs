@@ -5,7 +5,7 @@ internal sealed class TicketSettings
 {
     public int Id { get; init; }
 
-    /// <summary>Off between sales seasons; the admin "Sync now" and full resync buttons run either way.</summary>
+    /// <summary>Stored legacy flag. No job consumes it.</summary>
     public bool IsScheduledSyncEnabled { get; set; }
 
     /// <summary>

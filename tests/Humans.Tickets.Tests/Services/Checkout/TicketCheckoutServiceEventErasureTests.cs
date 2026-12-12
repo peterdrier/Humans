@@ -37,7 +37,7 @@ public sealed class TicketCheckoutServiceEventErasureTests : CheckoutServiceFixt
     [HumansFact]
     public async Task EraseHeldEventData_ShorterHoldSetting_ErasesEarlier()
     {
-        _sync.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(5);
+        _holdingsInner.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(5);
         _clock.Reset(Instant.FromUtc(2027, 6, 15, 5, 0));
 
         (await _service.EraseHeldEventDataAsync()).Should().Be(1);

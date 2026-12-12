@@ -13,7 +13,6 @@
 | **Resale** | A holder who cannot come puts their ticket up for someone else to buy. They are refunded once it sells. |
 | **Ticketing platform** | The system that takes payment for an event's orders at the price Humans sets: Box Office, pretix or Hi.Events. |
 | **Ticketing settings** | One event's ticketing configuration: its ticketing platform, sales mode, waves, prices and switches. |
-| **Ticket Vendor** | TicketTailor, which sold tickets up to 2026. Its orders are synced into Humans and kept as history. |
-| **Sync** | The process of pulling TicketTailor's ticket data into the system. |
-| **Discount Code** | A TicketTailor code that took money off an order, minted for a campaign. |
-| **TicketsAdmin** | A role with access to ticket management, sync operations, and discount codes. |
+| **Ticket vendor** | Ticket Tailor. Its archived sales remain available in reports, and Campaigns can request discount codes from it. |
+| **Discount code** | A code a campaign can distribute for a discount at Ticket Tailor. |
+| **TicketsAdmin** | A role for managing tickets, post-event hold settings, historical contact import, and discount codes. |

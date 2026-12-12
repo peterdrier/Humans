@@ -4,7 +4,7 @@ using Humans.Users.Contracts;
 namespace Humans.Tickets.Services;
 
 /// <summary>
-/// A Ticket Tailor order's buyer or matched attendee address stays: the next vendor re-sync could un-match the ticket.
+/// Archived Ticket Tailor orders still lock the buyer and matched attendee addresses.
 /// Checkout orders and tickets name their account, never match by address, so they lock nothing.
 /// </summary>
 internal sealed class TicketEmailLock(ITicketService tickets) : IUserEmailLock

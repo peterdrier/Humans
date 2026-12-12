@@ -4,12 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace Humans.Tickets.ViewComponents;
 
 /// <summary><see cref="Section"/> gates the tab on TicketsPolicies.Manage, so every viewer who reaches it may edit.</summary>
-internal sealed class TicketsSettingsTabViewComponent(ITicketSyncService sync) : ViewComponent
+internal sealed class TicketsSettingsTabViewComponent(ITicketManagement tickets) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync() =>
         View(new TicketsSettingsTabModel(
-            await sync.IsScheduledSyncEnabledAsync(),
-            await sync.GetPostEventHoldDaysAsync()));
+            await tickets.GetPostEventHoldDaysAsync()));
 }
 
-internal sealed record TicketsSettingsTabModel(bool IsScheduledSyncEnabled, int PostEventHoldDays);
+internal sealed record TicketsSettingsTabModel(int PostEventHoldDays);

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
 using NodaTime;
+using Humans.Base.Interfaces;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Stores;
@@ -19,7 +20,7 @@ namespace Humans.Tickets.Tests.Architecture;
 public class TicketQueryArchitectureTests
 {
     /// <summary>
-    /// The services that write cached ticket rows (sync + merge fold, transfers, contact
+    /// The services that write cached ticket rows (merge fold, contact
     /// import, GDPR erasure) must resolve to the decorator, which evicts on its own write
     /// pass-through. A registration that bound one of them straight to its inner would
     /// write behind the cache with nothing left to evict it.
@@ -36,13 +37,26 @@ public class TicketQueryArchitectureTests
         using var scope = provider.CreateScope();
         var decorator = scope.ServiceProvider.GetRequiredService<CachingTicketQueryService>();
 
-        scope.ServiceProvider.GetRequiredService<ITicketSyncService>().Should().BeSameAs(decorator);
+        scope.ServiceProvider.GetRequiredService<ITicketManagement>().Should().BeSameAs(decorator);
         scope.ServiceProvider.GetRequiredService<IAttendeeContactImportService>().Should().BeSameAs(decorator);
 
         // The GDPR and merge fan-outs hold other sections' contributors too; invoke only
         // this section's forwarding factories.
         FanoutTargets<IUserDataContributor>(services, scope.ServiceProvider).Should().Contain(decorator);
         FanoutTargets<IUserMerge>(services, scope.ServiceProvider).Should().Contain(decorator);
+    }
+
+    [HumansFact]
+    public void RecurringJobs_IncludeCheckoutReconciliationWithoutVendorImports()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(Substitute.For<IClock>());
+        new Section().Register(services, new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+        var jobs = ((ISectionJobs)new Section()).Jobs(provider).Select(job => job.Id).ToArray();
+        jobs.Should().NotContain("tickets-vendor-sync");
+        jobs.Should().Contain("tickets-checkout-reconcile");
     }
 
     private static IEnumerable<object> FanoutTargets<T>(IServiceCollection services, IServiceProvider sp) =>

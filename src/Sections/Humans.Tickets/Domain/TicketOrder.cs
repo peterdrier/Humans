@@ -13,7 +13,7 @@ internal sealed class TicketOrder
 
     public string BuyerEmail { get; set; } = string.Empty;
 
-    /// <summary>While set, sync must never write <see cref="BuyerName"/> or <see cref="BuyerEmail"/> again.</summary>
+    /// <summary>While set, an upsert must never restore <see cref="BuyerName"/> or <see cref="BuyerEmail"/> again.</summary>
     public Instant? PiiErasedAt { get; set; }
 
     public Guid? MatchedUserId { get; set; }
