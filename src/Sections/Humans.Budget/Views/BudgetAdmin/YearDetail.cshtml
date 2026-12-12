@@ -92,10 +92,10 @@
 @if (Model.IncomeSlices.Any() || Model.ExpenseSlices.Any())
 {
     <div class="card mb-4">
-        <div class="card-header" role="button" data-bs-toggle="collapse" data-bs-target="#summaryCharts">
+        <button type="button" class="card-header w-100 text-start border-0 border-bottom" data-bs-toggle="collapse" data-bs-target="#summaryCharts" aria-controls="summaryCharts" aria-expanded="false">
             <i class="fa-solid fa-chart-pie me-1"></i>Budget Summary Charts
             <small class="text-muted ms-2">(includes restricted groups)</small>
-        </div>
+        </button>
         <div id="summaryCharts" class="collapse">
             <div class="card-body">
                 <div class="row">
@@ -190,9 +190,9 @@
                     var totalTickets = (int)(ViewBag.TotalTickets ?? 0);
                     <div class="p-3 bg-light border-bottom">
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <strong role="button" data-bs-toggle="collapse" data-bs-target="#@projCollapseId">
+                            <button type="button" class="btn btn-link text-reset text-decoration-none p-0" data-bs-toggle="collapse" data-bs-target="#@projCollapseId" aria-controls="@projCollapseId" aria-expanded="false">
                                 <i class="fa-solid fa-chart-line me-1"></i>Projection Parameters
-                            </strong>
+                            </button>
                             @if (year.Status == BudgetYearStatus.Active)
                             {
                                 <form authorize-policy="@FinancePolicies.Manage" asp-action="SyncTicketingBudget" asp-route-yearId="@year.Id" method="post" class="d-inline">

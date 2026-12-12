@@ -1,3 +1,4 @@
+using AngleSharp.Html.Parser;
 using System.Net;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
@@ -160,6 +161,55 @@ public class BudgetSummaryViewTests
         member.Should().Contain(vat);
         admin.Should().Contain(HtmlEncoder.Default.Encode("VAT Projections"));
         admin.Should().Contain(vat);
+    }
+
+    [HumansFact]
+    public async Task Index_GroupToggle_UsesNativeButton()
+    {
+        var yearId = Guid.NewGuid();
+        var group = new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, false, false, false, null, []);
+        var html = await RenderAsync("Index", new DepartmentBudgetViewModel
+        {
+            Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
+            EditableTeamIds = [],
+        });
+
+        AssertToggle(html, $"group-{group.Id:N}", true);
+    }
+
+    [HumansFact]
+    public async Task AdminCategory_EditToggle_UsesNativeButton()
+    {
+        var html = await RenderAsync("CategoryDetail", new BudgetCategorySnapshot(
+            Guid.NewGuid(), Guid.NewGuid(), "Category", 100m, ExpenditureType.OpEx, null, 0, null, []), "BudgetAdmin");
+
+        AssertToggle(html, "editCategory", false);
+    }
+
+    [HumansFact]
+    public async Task AdminYear_ChartProjectionToggles_UseNativeButtons()
+    {
+        var yearId = Guid.NewGuid();
+        var group = new BudgetGroupDetail(Guid.NewGuid(), yearId, "Tickets", 0, false, false, true,
+            new TicketingProjectionSnapshot(null, null, 0, 0, 0, 0, 0, 0, 0), []);
+        var html = await RenderAsync("YearDetail", new FinanceOverviewViewModel
+        {
+            Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Draft, false, [group]),
+            AllYears = [], IncomeSlices = [new BudgetSliceResult { Name = "Income", Amount = 100 }], ExpenseSlices = [],
+        }, "BudgetAdmin");
+
+        AssertToggle(html, "summaryCharts", false);
+        AssertToggle(html, $"proj-{group.Id:N}", false);
+    }
+
+    private static void AssertToggle(string html, string target, bool expanded)
+    {
+        var document = new HtmlParser().ParseDocument(html);
+        var toggle = document.QuerySelector($"[data-bs-target='#{target}']")!;
+        toggle.TagName.Should().Be("BUTTON");
+        toggle.GetAttribute("type").Should().Be("button");
+        toggle.GetAttribute("aria-controls").Should().Be(target);
+        toggle.GetAttribute("aria-expanded").Should().Be(expanded ? "true" : "false");
     }
 
     private static async Task<string> RenderAsync(string page, object model, string controller = "Budget")

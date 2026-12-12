@@ -58,9 +58,9 @@
 </div>
 
 <div class="card mb-4">
-    <div class="card-header" role="button" data-bs-toggle="collapse" data-bs-target="#editCategory">
+    <button type="button" class="card-header w-100 text-start border-0 border-bottom" data-bs-toggle="collapse" data-bs-target="#editCategory" aria-controls="editCategory" aria-expanded="false">
         <i class="fa-solid fa-pen me-1"></i>Edit Category
-    </div>
+    </button>
     <div id="editCategory" class="collapse">
         <div class="card-body">
             <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateCategory" asp-route-id="@Model.Id" method="post" class="row g-3 align-items-end">

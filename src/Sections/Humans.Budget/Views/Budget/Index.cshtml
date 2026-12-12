@@ -74,8 +74,8 @@
     var collapseId = $"group-{group.Id.ToString("N")}";
 
     <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center" role="button" data-bs-toggle="collapse" data-bs-target="#@collapseId">
-            <div>
+        <button type="button" class="card-header d-flex justify-content-between align-items-center w-100 text-start border-0 border-bottom" aria-controls="@collapseId" aria-expanded="true" data-bs-toggle="collapse" data-bs-target="#@collapseId">
+            <span>
                 <strong>@group.Name</strong>
                 <span class="text-muted ms-2">@Localizer["Budget_CategoryCount", group.Categories.Count]</span>
                 @if (group.IsDepartmentGroup)
@@ -86,9 +86,9 @@
                 {
                     <span class="badge bg-secondary ms-1"><i class="fa-solid fa-lock me-1"></i>@Localizer["Budget_Restricted"]</span>
                 }
-            </div>
+            </span>
             <span class="text-muted">@groupAllocated.ToEuro()</span>
-        </div>
+        </button>
         <div id="@collapseId" class="collapse show">
             <div class="card-body p-0">
                 @if (group.Categories.Any())
