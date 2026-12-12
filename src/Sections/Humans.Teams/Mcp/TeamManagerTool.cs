@@ -43,15 +43,15 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
         CancellationToken ct = default)
     {
         var user = context.User ?? throw new McpException("Sign in first.");
-        var actor = user.GetUserId() ?? throw new McpException("Sign in first.");
+        if (user.GetUserId() is null) throw new McpException("Sign in first.");
         if (action == TeamManageAction.Page)
         {
             if (name is not null || description is not null || parent is not null)
                 throw new McpException("Page accepts content and links only.");
             var found = await FindAsync(team, ct);
-            if (!await permissions.HasAsync(actor, TeamsPermissions.Manage, TeamOwner.Of(found.Id), ct))
+            if (!await permissions.HasAsync(TeamsPermissions.Manage, TeamOwner.Of(found.Id), ct))
                 throw new McpException("You may not manage this team.");
-            return await PageAsync(found, content, links, actor, ct);
+            return await PageAsync(found, content, links, ct);
         }
 
         if (!(await authorization.AuthorizeAsync(user, TeamsPolicies.Manage)).Succeeded)
@@ -65,7 +65,7 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
                 Validate(new CreateTeamViewModel { Name = name ?? "", Description = description });
                 var department = parent is null ? null : await FindAsync(parent, ct);
                 return await ChangedAsync(await teams.CreateTeamWithGoogleGroupAsync(name!, description, true,
-                    department?.Id, cancellationToken: ct), TeamsAuditActions.TeamCreated, actor);
+                    department?.Id, cancellationToken: ct), TeamsAuditActions.TeamCreated);
             case TeamManageAction.Edit:
                 if (parent is not null) throw new McpException("Parent is for add only.");
                 if (name is null && description is null) throw new McpException("Give name or description.");
@@ -75,13 +75,13 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
                 Validate(new EditTeamViewModel { Name = editedName, Description = editedDescription });
                 return await ChangedAsync(await teams.UpdateTeamAsync(current.Id, editedName, editedDescription,
                     current.RequiresApproval, current.IsActive, current.ParentTeamId, current.GoogleGroupPrefix,
-                    current.CustomSlug, cancellationToken: ct), TeamsAuditActions.TeamUpdated, actor);
+                    current.CustomSlug, cancellationToken: ct), TeamsAuditActions.TeamUpdated);
             default:
                 throw new McpException("Unknown action.");
         }
     }
 
-    private async Task<TeamChanged> PageAsync(TeamInfo team, string? content, List<TeamCallToAction>? links, Guid actor, CancellationToken ct)
+    private async Task<TeamChanged> PageAsync(TeamInfo team, string? content, List<TeamCallToAction>? links, CancellationToken ct)
     {
         if (content is null && links is null) throw new McpException("Give content or links.");
         if (links?.Any(link => link == null) == true) throw new McpException("Each link needs text and a URL.");
@@ -103,7 +103,7 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
         }
         var result = await teams.UpdateTeamPageContentAsync(team.Id, model.PageContent,
             model.CallsToAction.Select(c => new TeamPageCallToActionInput(c.Text, c.Url, c.Style)).ToList(),
-            model.IsPublicPage, model.ShowCoordinatorsOnPublicPage, actor, ct);
+            model.IsPublicPage, model.ShowCoordinatorsOnPublicPage, ct);
         if (!result.Succeeded) throw new McpException(result.ErrorMessage ?? "Page update failed.");
         return new(team.Id, team.Name, team.Slug);
     }
@@ -115,11 +115,11 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
             ?? throw new McpException("No such team.");
     }
 
-    private async Task<TeamChanged> ChangedAsync(TeamUpdateResult result, AuditActionDefinition action, Guid actor)
+    private async Task<TeamChanged> ChangedAsync(TeamUpdateResult result, AuditActionDefinition action)
     {
         if (!result.Succeeded) throw new McpException(result.ErrorMessage ?? $"Team update refused: {result.Conflict}.");
         var team = result.Team!;
-        await audit.LogAsync(action, nameof(Team), team.Id, $"Team {team.Name} saved through MCP.", actor);
+        await audit.LogAsync(action, nameof(Team), team.Id, $"Team {team.Name} saved through MCP.");
         return new(team.Id, team.Name, team.Slug, result.GroupWarning);
     }
 

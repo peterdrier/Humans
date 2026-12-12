@@ -82,6 +82,8 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 
 ## MCP
 
+MCP page reads, target permissions and writes use the signed-in caller context, matching browser services; tool audit entries resolve that same caller.
+
 `teams` reads the browser directory or a team page by slug/id. The page service owns hidden-team and profile visibility. The managed filter also includes accessible, non-promoted sub-teams. Member exports contain only ids, burner names and team roles.
 
 `team_manage` is discovered by TeamsAdmin, Admin and people holding `Teams.Manage` somewhere. Each page edit checks that permission on the target team. `page` updates Markdown and calls to action. Omitted values preserve existing content, links and public-page settings, and explicit empty values clear content or links. `add` and `edit` require the same TeamsAdmin/Admin policy as browser team settings. Add creates an approval-required department or sub-team without a Google Group. Edit changes only name/description. These actions neither assign people nor change permissions, visibility or hierarchy of existing teams. Successful writes record the real actor. See [department planning MCP](features/department-planning-mcp.md).
