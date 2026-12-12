@@ -42,10 +42,10 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 | `/Debug/Database` | GET | Board, Admin | Server version, size, connections, settings, extensions; per-table live row counts (pg_stat, no count(*)), sizes and activity; per-index size and scans |
 | `/Debug/DbStats` | GET | Board, Admin | Query statistics |
 | `/Debug/DbStats/Reset` | POST | Admin | Reset query statistics |
-| `/Debug/CacheStats` | GET | Board, Admin | Cache hit/miss/size statistics |
-| `/Debug/CacheStats/Reset` | POST | Admin | Reset cache statistics |
+| `/Debug/CacheStats` | GET | Board, Admin | Cache hit/miss counts and live entries by key type, including types with no lookups since reset |
+| `/Debug/CacheStats/Reset` | POST | Admin | Reset lookup counters while retaining cached entries |
 | `/Debug/ClientStats` | GET | Board, Admin | Browser/device/status-code telemetry |
-| `/Debug/Users` | GET | Board, Admin | All-users debug grid (`UsersDebugController`): flat paginated/sortable table of every user incl. tombstones, from `IUserService.GetAllRawUserInfosAsync` plus the consent, ticket and marketing reads; page size clamped 10-200, offsets past the end give an empty page |
+| `/Debug/Users` | GET | Board, Admin | All-users debug grid (`UsersDebugController`): flat paginated/sortable table of every user incl. tombstones, from `IUserService.GetAllRawUserInfosAsync` plus tickets, consent review clearance and recorded marketing opt-in. Marketing sorts by the value shown. A dash means no preference. Page size 10–200, offsets past the end give an empty page |
 | `/Debug/DataMigrations` | GET | Board, Admin | Every registered data migration, one tab per key: section, title, what it retires, pending count and every pending row |
 | `/Debug/DataMigrations/Apply` | POST | Admin | Run one migration (`key`) for the acting admin; `data-confirm`, antiforgery, audited `DataMigrationApplied`; redirects back to that migration's tab |
 | `/api/data-migrations` | GET | Anonymous | Data-migration progress JSON — keys, pending counts, done flags; never row data |
@@ -93,7 +93,7 @@ The anonymous `/api/client-metrics` beacon records only screen width and height,
 
 The HTTP-error buffer retains the latest 1000 entries, newest first. URLs are capped at 200 UTF-16 units and user agents at 150, without splitting surrogate pairs. Lifetime per-code counts survive buffer eviction and support the page's status filters. Entries include time, code, method, URL, IP, authenticated user and classified client label; raw user-agent text is available as a tooltip. These request details are separate from the anonymous resolution tallies.
 
-Aborted requests record as 499, except authenticated `/Profile/Picture` aborts caused by routine navigation. Status-code-page re-executions are skipped to avoid duplicates; exception-handler re-executions retain the original failing path. The rate limiter records 429s through its rejection callback before the middleware runs. Requests rejected by Kestrel before the pipeline do not reach this buffer, so its counts can differ from the status-code meter. These entries do not become Serilog warnings: bot floods must not evict real warnings from the log buffer.
+Aborted requests record as 499, except authenticated `/Profile/Picture` aborts caused by routine navigation. Status-code-page re-executions are skipped to avoid duplicates; exception-handler re-executions retain the original failing path. Before the tracker middleware runs, the rate limiter records 429s and the private upload gate records its 404s under `/uploads/[private]` without a filename or query. Requests rejected by Kestrel before the pipeline do not reach this buffer, so its counts can differ from the status-code meter. These entries do not become Serilog warnings: bot floods must not evict real warnings from the log buffer.
 
 ## Data migrations
 

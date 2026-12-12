@@ -7,7 +7,7 @@ internal sealed class ProblemsViewComponent(ProblemsProvider problems) : ViewCom
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var result = await problems.GetProblemsAsync(HttpContext.RequestAborted);
+        var result = await problems.GetProblemsAsync();
         return result.Problems.Count == 0 && !result.Incomplete ? Content(string.Empty) : View(result);
     }
 }

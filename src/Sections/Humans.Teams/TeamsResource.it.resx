@@ -41,17 +41,21 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
     <data name="Teams_MyTeams_Title" xml:space="preserve">
-    <value>I miei Team</value>
+    <value>I miei team</value>
   </data>
   <data name="Teams_JoinTeam_Title" xml:space="preserve">
     <value>Unisciti a {0}</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_CreateTeam" xml:space="preserve">
-    <value>Crea Team</value>
+    <value>Crea team</value>
+  </data>
+  <data name="Teams_MemberCountOne" xml:space="preserve">
+    <value>{0} human</value>
+    <comment>{0} = member count</comment>
   </data>
   <data name="Teams_MemberCount" xml:space="preserve">
-    <value>{0} human(s)</value>
+    <value>{0} humans</value>
     <comment>{0} = member count</comment>
   </data>
   <data name="Teams_RequiresApproval" xml:space="preserve">
@@ -87,7 +91,7 @@
     <comment>{0} = count</comment>
   </data>
   <data name="Teams_TeamDetail_ManageMembers" xml:space="preserve">
-    <value>Gestisci membri</value>
+    <value>Gestisci humans</value>
   </data>
   <data name="Teams_TeamDetail_NoMembers" xml:space="preserve">
     <value>Nessun human ancora.</value>
@@ -96,7 +100,7 @@
     <value>Richiedi di unirti</value>
   </data>
   <data name="Teams_TeamDetail_JoinTeam" xml:space="preserve">
-    <value>Unisciti al Team</value>
+    <value>Unisciti al team</value>
   </data>
   <data name="Teams_TeamDetail_PendingApproval" xml:space="preserve">
     <value>La Sua richiesta di adesione è in attesa di approvazione.</value>
@@ -105,13 +109,13 @@
     <value>Ritira richiesta</value>
   </data>
   <data name="Teams_TeamDetail_LeaveTeam" xml:space="preserve">
-    <value>Lascia il Team</value>
+    <value>Lascia il team</value>
   </data>
   <data name="Teams_TeamDetail_SystemMembership" xml:space="preserve">
     <value>L'appartenenza ai team di sistema è gestita automaticamente.</value>
   </data>
   <data name="Teams_TeamDetail_TeamManagement" xml:space="preserve">
-    <value>Gestione Team</value>
+    <value>Gestione team</value>
   </data>
   <data name="Teams_TeamDetail_EditTeam" xml:space="preserve">
     <value>Modifica team</value>
@@ -129,7 +133,7 @@
     <value>Documenti legali</value>
   </data>
   <data name="Teams_MyTeams_TeamMemberships" xml:space="preserve">
-    <value>Appartenenze ai Team</value>
+    <value>Appartenenze ai team</value>
   </data>
   <data name="Teams_MyTeams_Team" xml:space="preserve">
     <value>Team</value>
@@ -177,7 +181,7 @@
     <value>Può unirsi a questo team immediatamente senza approvazione.</value>
   </data>
   <data name="Teams_JoinTeam_JoinTeamButton" xml:space="preserve">
-    <value>Unisciti al Team</value>
+    <value>Unisciti al team</value>
   </data>
   <data name="Teams_Team_CannotJoinSystem" xml:space="preserve">
     <value>Non è possibile unirsi direttamente ai team di sistema.</value>
@@ -369,7 +373,7 @@
     <value>Informazioni</value>
   </data>
   <data name="Teams_TeamDetail_EditPage" xml:space="preserve">
-    <value>Modifica Pagina</value>
+    <value>Modifica pagina</value>
   </data>
   <data name="Teams_TeamDetail_LastUpdated" xml:space="preserve">
     <value>Ultimo aggiornamento</value>
@@ -378,7 +382,7 @@
     <value>Questo team non ha ancora una pagina. Aggiungi contenuti per raccontare agli humans di cosa si tratta.</value>
   </data>
   <data name="Teams_TeamDetail_AddPageContent" xml:space="preserve">
-    <value>Aggiungi Contenuto</value>
+    <value>Aggiungi contenuto</value>
   </data>
   <data name="Teams_TeamDetail_ChildTeamMembers" xml:space="preserve">
     <value>Humans tramite sottoteam ({0})</value>

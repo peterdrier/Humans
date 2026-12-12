@@ -774,20 +774,12 @@ internal sealed class ShiftManagementService(
             eventSettingsId, urgencyTeamIds, minDayOffset, maxDayOffset,
             includeRestricted ? ShiftEventQueryFlags.None : ShiftEventQueryFlags.ExcludeAdminOnly | ShiftEventQueryFlags.ExcludeHiddenRotas), ct);
 
-        var teamIds = shifts.Select(s => s.Rota.TeamId).Distinct().ToList();
-        var teamLookup = await GetTeamLookupWithParentsAsync(teamIds, ct);
+        var teamLookup = await GetTeamLookupWithParentsAsync(shifts.Select(s => s.Rota.TeamId), ct);
 
         var now = clock.GetCurrentInstant();
         var urgentShifts = shifts
             .Where(s => s.Shift.GetAbsoluteEnd(es) > now)
-            .Select(s =>
-            {
-                var confirmedCount = s.ConfirmedCount;
-                var score = ShiftUrgencyRanking.CalculateScore(s.Shift, s.Rota.Priority, confirmedCount, es, clock);
-                var remaining = Math.Max(0, s.Shift.MaxVolunteers - confirmedCount);
-                var teamName = teamLookup.TryGetValue(s.Rota.TeamId, out var t) ? t.Name : string.Empty;
-                return ToUrgentShiftInfo(s.Shift, s.Rota, es, score, confirmedCount, remaining, teamName, []);
-            })
+            .Select(s => ToUrgentShiftInfo(s, es, teamLookup))
             .Where(u => u.UrgencyScore > 0)
             .OrderByDescending(u => u.UrgencyScore)
             .ToList();
@@ -846,10 +838,7 @@ internal sealed class ShiftManagementService(
         return shifts
             .Select(s =>
             {
-                var confirmedCount = s.ConfirmedCount;
-                var score = ShiftUrgencyRanking.CalculateScore(s.Shift, s.Rota.Priority, confirmedCount, es, clock);
-                var remaining = Math.Max(0, s.Shift.MaxVolunteers - confirmedCount);
-                var teamName = teamLookup.TryGetValue(s.Rota.TeamId, out var t) ? t.Name : string.Empty;
+                var row = ToUrgentShiftInfo(s, es, teamLookup);
                 var signups = includeSignups
                     ? s.Signups
                         .Where(ss => ss.Status is SignupStatus.Confirmed or SignupStatus.Pending)
@@ -860,10 +849,8 @@ internal sealed class ShiftManagementService(
                             return new ShiftSignupInfo(ss.UserId, user?.BurnerName ?? string.Empty, ss.Status);
                         })
                         .ToList()
-                    : [];
-                return ToUrgentShiftInfo(s.Shift, s.Rota, es, score, confirmedCount, remaining, teamName, signups)
-                    with
-                { EarlyEntrySignupsClosed = lockedTeams.Contains(s.Rota.TeamId) };
+                    : row.Signups;
+                return row with { Signups = signups, EarlyEntrySignupsClosed = lockedTeams.Contains(s.Rota.TeamId) };
             })
             .ToList();
     }
@@ -908,9 +895,7 @@ internal sealed class ShiftManagementService(
         var dayOffsets = BuildDayOffsetList(period, subPeriod, es);
         if (dayOffsets.Count == 0) return ShiftStaffingSnapshot.Empty;
 
-        var departmentTeamIds = departmentId.HasValue
-            ? ShiftStaffingAggregation.ResolveDepartmentTeamIds(departmentId.Value, await TeamService.GetTeamsAsync(ct))
-            : null;
+        var departmentTeamIds = await ResolveDepartmentTeamIdsAsync(departmentId, ct);
         var shifts = await RotaRows.GetEventShiftsAsync(new ShiftEventQuery(
             eventSettingsId,
             departmentTeamIds), ct);
@@ -1001,10 +986,9 @@ internal sealed class ShiftManagementService(
         var allRotas = (await RotaRows.GetRotaRowsAsync(ct: ct))
             .Where(r => r.Rota.EventSettingsId == eventSettingsId)
             .ToList();
-        var teamIdsWithRotas = allRotas.Select(r => r.Rota.TeamId).Distinct().ToList();
-        if (teamIdsWithRotas.Count == 0) return [];
+        if (allRotas.Count == 0) return [];
 
-        var teamLookup = ShiftStaffingAggregation.IncludeParents(await TeamService.GetTeamsAsync(ct), teamIdsWithRotas);
+        var teamLookup = await GetTeamLookupWithParentsAsync(allRotas.Select(r => r.Rota.TeamId), ct);
 
         var pieTeams = teamLookup.Values.Where(IsInDirectory).ToList();
         var pieTeamIds = pieTeams.Select(t => t.Id).ToHashSet();
@@ -1117,12 +1101,7 @@ internal sealed class ShiftManagementService(
             .SelectMany(s => s.Signups)
             .Count(su => su.Status == SignupStatus.Pending && su.CreatedAt < staleThreshold);
 
-        var teamIdsOnRotas = shifts
-            .Select(s => s.Rota.TeamId)
-            .Distinct()
-            .ToList();
-        var teamsById = await TeamService.GetTeamsAsync(ct);
-        var teamLookup = ShiftStaffingAggregation.IncludeParents(teamsById, teamIdsOnRotas);
+        var teamLookup = await GetTeamLookupWithParentsAsync(shifts.Select(s => s.Rota.TeamId), ct);
 
         var departments = ShiftStaffingAggregation.BuildDepartmentRows(shifts, es, teamLookup);
 
@@ -1154,71 +1133,32 @@ internal sealed class ShiftManagementService(
         if (pendingCounts.Count == 0)
             return [];
 
-        var teamsById = await TeamService.GetTeamsAsync(ct);
-        var teamMeta = ShiftStaffingAggregation.IncludeParents(teamsById, pendingCounts.Keys);
-
-        var relevantTeamIds = new HashSet<Guid>(pendingCounts.Keys.Where(teamMeta.ContainsKey));
-        foreach (var id in relevantTeamIds.ToList())
-        {
-            var current = teamMeta.GetValueOrDefault(id);
-            while (current?.ParentTeamId is { } parentId && teamMeta.ContainsKey(parentId))
-            {
-                if (!relevantTeamIds.Add(parentId))
-                    break;
-                current = teamMeta[parentId];
-            }
-        }
-
-        var coordsRaw = relevantTeamIds
-            .Where(teamsById.ContainsKey)
-            .SelectMany(id => teamsById[id].Members
-                .Where(m => m.Role == TeamMemberRole.Coordinator)
-                .Select(m => (TeamId: id, m.UserId)))
-            .ToList();
-        var coordinatorUserIds = coordsRaw.Select(c => c.UserId);
-
-        var userLookup = await UserService.GetUserInfosAsync(coordinatorUserIds, ct);
-
-        var coordsByTeam = coordsRaw
-            .GroupBy(c => c.TeamId)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlyList<CoordinatorLogin>)g
-                    .Select(c =>
-                    {
-                        userLookup.TryGetValue(c.UserId, out var user);
-                        return new CoordinatorLogin(
-                            c.UserId,
-                            user?.LastSignInAt);
-                    })
-                    .ToList());
+        var teamMeta = await GetTeamLookupWithParentsAsync(pendingCounts.Keys, ct);
+        var coordinators = teamMeta.ToDictionary(
+            team => team.Key,
+            team => team.Value.Members.Where(m => m.Role == TeamMemberRole.Coordinator).Select(m => m.UserId).ToList());
+        var userLookup = await UserService.GetUserInfosAsync(coordinators.Values.SelectMany(ids => ids), ct);
 
         CoordinatorActivityRow BuildRow(Guid teamId)
         {
             var t = teamMeta[teamId];
             var ownPending = pendingCounts.GetValueOrDefault(teamId, 0);
-            var coords = coordsByTeam.GetValueOrDefault(teamId, []);
+            var coords = coordinators[teamId]
+                .Select(id => new CoordinatorLogin(id, userLookup.GetValueOrDefault(id)?.LastSignInAt))
+                .ToList();
 
-            var childIds = relevantTeamIds
-                .Where(id => teamMeta[id].ParentTeamId == teamId);
-
-            var subgroups = childIds
-                .Select(BuildRow)
+            var subgroups = teamMeta
+                .Where(team => team.Value.ParentTeamId == teamId)
+                .Select(team => BuildRow(team.Key))
                 .ToList();
 
             var aggregate = ownPending + subgroups.Sum(s => s.AggregatePendingCount);
             return new CoordinatorActivityRow(teamId, t.Name, coords, ownPending, aggregate, subgroups);
         }
 
-        var rootIds = relevantTeamIds
-            .Where(id =>
-            {
-                var t = teamMeta[id];
-                return !t.ParentTeamId.HasValue || !relevantTeamIds.Contains(t.ParentTeamId.Value);
-            });
-
-        return rootIds
-            .Select(BuildRow)
+        return teamMeta
+            .Where(team => team.Value.ParentTeamId is not { } parentId || !teamMeta.ContainsKey(parentId))
+            .Select(team => BuildRow(team.Key))
             .Where(r => r.AggregatePendingCount > 0)
             .ToList();
     }
@@ -1310,8 +1250,7 @@ internal sealed class ShiftManagementService(
             eventSettingsId,
             Flags: ShiftEventQueryFlags.ExcludeAdminOnly | ShiftEventQueryFlags.ExcludeHiddenRotas), ct);
 
-        var teamIdsOnRotas = shifts.Select(s => s.Rota.TeamId).Distinct().ToList();
-        var teamLookup = ShiftStaffingAggregation.IncludeParents(await TeamService.GetTeamsAsync(ct), teamIdsOnRotas);
+        var teamLookup = await GetTeamLookupWithParentsAsync(shifts.Select(s => s.Rota.TeamId), ct);
 
         (Guid Id, string Name) DeptOf(EventShift s)
         {
@@ -1374,8 +1313,7 @@ internal sealed class ShiftManagementService(
             Flags: ShiftEventQueryFlags.ExcludeAdminOnly | ShiftEventQueryFlags.ExcludeHiddenRotas), ct);
         if (allShifts.Count == 0) return empty;
 
-        var teamIds = allShifts.Select(s => s.Rota.TeamId).Distinct().ToList();
-        var teamLookup = ShiftStaffingAggregation.IncludeParents(await TeamService.GetTeamsAsync(ct), teamIds);
+        var teamLookup = await GetTeamLookupWithParentsAsync(allShifts.Select(s => s.Rota.TeamId), ct);
 
         var days = dayOffsets
             .Select(off =>
@@ -1594,8 +1532,7 @@ internal sealed class ShiftManagementService(
             eventSettingsId,
             Flags: ShiftEventQueryFlags.ExcludeAdminOnly | ShiftEventQueryFlags.ExcludeHiddenRotas), ct);
 
-        var teamIdsOnRotas = allShifts.Select(s => s.Rota.TeamId).Distinct().ToList();
-        var teamLookup = ShiftStaffingAggregation.IncludeParents(await TeamService.GetTeamsAsync(ct), teamIdsOnRotas);
+        var teamLookup = await GetTeamLookupWithParentsAsync(allShifts.Select(s => s.Rota.TeamId), ct);
 
         string DeptNameOf(Guid deptId) =>
             teamLookup.TryGetValue(deptId, out var t) ? t.Name : string.Empty;
@@ -1898,25 +1835,23 @@ internal sealed class ShiftManagementService(
     /// Resolves the event-relative scalars here, where the event is in scope, so no consumer fetches the burn to
     /// render a row.
     /// </summary>
-    private static UrgentShiftInfo ToUrgentShiftInfo(
-        ShiftInfo shift,
-        RotaInfo rota,
-        BurnSettingsInfo es,
-        double score,
-        int confirmedCount,
-        int remainingSlots,
-        string departmentName,
-        IReadOnlyList<ShiftSignupInfo> signups) =>
-        new(
+    private UrgentShiftInfo ToUrgentShiftInfo(
+        EventShift row, BurnSettingsInfo es, IReadOnlyDictionary<Guid, TeamInfo> teamLookup)
+    {
+        var shift = row.Shift;
+        var confirmed = row.ConfirmedCount;
+        var score = ShiftUrgencyRanking.CalculateScore(shift, row.Rota.Priority, confirmed, es, clock);
+        return new UrgentShiftInfo(
             shift,
-            rota,
-            departmentName,
+            row.Rota,
+            teamLookup.TryGetValue(row.Rota.TeamId, out var team) ? team.Name : string.Empty,
             es.GateOpeningDate.PlusDays(shift.DayOffset),
             shift.GetShiftPeriod(es),
             shift.GetAbsoluteStart(es),
             shift.GetAbsoluteEnd(es),
             score,
-            confirmedCount,
-            remainingSlots,
-            signups);
+            confirmed,
+            Math.Max(0, shift.MaxVolunteers - confirmed),
+            []);
+    }
 }

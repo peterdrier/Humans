@@ -50,8 +50,12 @@
   <data name="Teams_CreateTeam" xml:space="preserve">
     <value>Crear equipo</value>
   </data>
+  <data name="Teams_MemberCountOne" xml:space="preserve">
+    <value>{0} human</value>
+    <comment>{0} = member count</comment>
+  </data>
   <data name="Teams_MemberCount" xml:space="preserve">
-    <value>{0} human(s)</value>
+    <value>{0} humans</value>
     <comment>{0} = member count</comment>
   </data>
   <data name="Teams_RequiresApproval" xml:space="preserve">
@@ -87,7 +91,7 @@
     <comment>{0} = count</comment>
   </data>
   <data name="Teams_TeamDetail_ManageMembers" xml:space="preserve">
-    <value>Gestionar miembros</value>
+    <value>Gestionar humans</value>
   </data>
   <data name="Teams_TeamDetail_NoMembers" xml:space="preserve">
     <value>Aún no hay humans.</value>
@@ -369,7 +373,7 @@
     <value>Sobre</value>
   </data>
   <data name="Teams_TeamDetail_EditPage" xml:space="preserve">
-    <value>Editar Página</value>
+    <value>Editar página</value>
   </data>
   <data name="Teams_TeamDetail_LastUpdated" xml:space="preserve">
     <value>Última actualización</value>
@@ -378,14 +382,14 @@
     <value>Este equipo aún no tiene una página. Añade contenido para contar a los humans de qué se trata.</value>
   </data>
   <data name="Teams_TeamDetail_AddPageContent" xml:space="preserve">
-    <value>Añadir Contenido</value>
+    <value>Añadir contenido</value>
   </data>
   <data name="Teams_TeamDetail_ChildTeamMembers" xml:space="preserve">
     <value>Humans a través de subequipos ({0})</value>
     <comment>{0} = count</comment>
   </data>
   <data name="Teams_TeamDetail_ManageRoles" xml:space="preserve">
-    <value>Gestionar Roles</value>
+    <value>Gestionar roles</value>
   </data>
   <data name="Teams_TeamDetail_SubTeams" xml:space="preserve">
     <value>Subequipos</value>
@@ -397,7 +401,7 @@
     <value>Descubre los equipos que hacen que las cosas sucedan.</value>
   </data>
   <data name="Teams_LearnMore" xml:space="preserve">
-    <value>Más Info</value>
+    <value>Más info</value>
   </data>
   <data name="Teams_NoPublicTeams" xml:space="preserve">
     <value>Aún no hay páginas de equipos públicas.</value>

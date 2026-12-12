@@ -57,11 +57,11 @@ internal sealed class UsersDebugController(
             ["userId"] = (a, b) => a.UserId.CompareTo(b.UserId),
             ["hasProfile"] = (a, b) => a.HasProfile.CompareTo(b.HasProfile),
             ["hasTicket"] = (a, b) => a.HasTicket.CompareTo(b.HasTicket),
-            ["marketing"] = (a, b) => Nullable.Compare(a.MarketingOptedOut, b.MarketingOptedOut),
+            ["marketing"] = (a, b) => Nullable.Compare(a.MarketingOptedIn, b.MarketingOptedIn),
             ["burnerName"] = (a, b) => string.Compare(a.BurnerName, b.BurnerName, StringComparison.OrdinalIgnoreCase),
             ["legalName"] = (a, b) => string.Compare(a.LegalName, b.LegalName, StringComparison.OrdinalIgnoreCase),
             ["hasName"] = (a, b) => Nullable.Compare(a.HasName, b.HasName),
-            ["hasConsent"] = (a, b) => Nullable.Compare(a.HasConsent, b.HasConsent),
+            ["hasConsent"] = (a, b) => Nullable.Compare(a.ConsentReviewCleared, b.ConsentReviewCleared),
             ["createdAt"] = (a, b) => a.CreatedAt.CompareTo(b.CreatedAt),
             ["lastSignInAt"] = (a, b) => (a.LastSignInAt ?? Instant.MinValue).CompareTo(b.LastSignInAt ?? Instant.MinValue),
         };

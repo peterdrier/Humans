@@ -120,6 +120,7 @@
   <data name="Users_ProfileEdit_ContactValue" xml:space="preserve"><value>Value</value></data>
   <data name="Users_ProfileEdit_ContactValuePlaceholder" xml:space="preserve"><value>Enter contact info</value></data>
   <data name="Users_ProfileEdit_ContactVisibility" xml:space="preserve"><value>Visibility</value></data>
+  <data name="Users_ProfileEdit_CustomLabel" xml:space="preserve"><value>Custom label</value></data>
   <data name="Users_ProfileEdit_CustomLabelPlaceholder" xml:space="preserve"><value>e.g., Discord</value></data>
   <data name="Users_ProfileEdit_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Users_ProfileEdit_DescriptionPlaceholder" xml:space="preserve"><value>e.g., Gate Lead</value></data>

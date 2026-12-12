@@ -31,7 +31,7 @@ Operators enter through the existing Admin Shell; each owner narrows eligibility
 - Read contributors sequentially on dashboard reads, without polling or persistence.
 - Deduplicate by ordinal key, log duplicates, sort severity descending then key.
 - Omit invalid keys and nonlocal destinations; mark the result incomplete.
-- Propagate caller cancellation. Isolate other failures and keep unrelated rows usable.
+- The dashboard supplies no request token. Pass service tokens through to contributors and isolate unrelated failures.
 - Render encoded text. Hide the panel only when all checks succeed with no rows.
 
 ## Negative Access Rules
@@ -64,8 +64,8 @@ with the owner and must remain independent of the viewer.
 
 ## Tests
 
-`Humans.Problems.Tests`: failure isolation, deduplication, severity order, local links,
-cancellation and empty results. Owning sections test their authorization and conditions.
+`Humans.Problems.Tests`: failure isolation, deduplication, severity order, local links
+and empty results. Owning sections test their authorization and conditions.
 
 ## Architecture
 

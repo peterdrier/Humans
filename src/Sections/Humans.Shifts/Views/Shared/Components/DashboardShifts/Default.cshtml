@@ -10,7 +10,7 @@
                         <i class="fa-solid fa-mug-hot"></i>
                     </div>
                     <div>
-                        <h5 class="mb-0">@Localizer["Shifts_Dashboard_OffSeasonTitle"]</h5>
+                        <h2 class="h5 mb-0">@Localizer["Shifts_Dashboard_OffSeasonTitle"]</h2>
                         <small class="text-muted">@Localizer["Shifts_Dashboard_OffSeasonBody"]</small>
                     </div>
                 </div>
@@ -47,19 +47,19 @@ else if (Model.IsShiftBrowsingOpen && Model.IsVolunteerMember)
                     <div class="row g-3 my-4 justify-content-center">
                         <div class="col-sm-4">
                             <div class="rounded p-3 h-100 dashboard-callout-phase">
-                                <h6 class="dashboard-callout-accent">@Localizer["Shifts_GetInvolved_Phase_Setup"]</h6>
+                                <h3 class="h6 dashboard-callout-accent">@Localizer["Shifts_GetInvolved_Phase_Setup"]</h3>
                                 <small class="dashboard-callout-muted">@Localizer["Shifts_GetInvolved_Phase_Setup_Desc"]</small>
                             </div>
                         </div>
                         <div class="col-sm-4">
                             <div class="rounded p-3 h-100 dashboard-callout-phase">
-                                <h6 class="dashboard-callout-accent">@Localizer["Shifts_GetInvolved_Phase_Event"]</h6>
+                                <h3 class="h6 dashboard-callout-accent">@Localizer["Shifts_GetInvolved_Phase_Event"]</h3>
                                 <small class="dashboard-callout-muted">@Localizer["Shifts_GetInvolved_Phase_Event_Desc"]</small>
                             </div>
                         </div>
                         <div class="col-sm-4">
                             <div class="rounded p-3 h-100 dashboard-callout-phase">
-                                <h6 class="dashboard-callout-accent">@Localizer["Shifts_GetInvolved_Phase_Strike"]</h6>
+                                <h3 class="h6 dashboard-callout-accent">@Localizer["Shifts_GetInvolved_Phase_Strike"]</h3>
                                 <small class="dashboard-callout-muted">@Localizer["Shifts_GetInvolved_Phase_Strike_Desc"]</small>
                             </div>
                         </div>
@@ -68,7 +68,7 @@ else if (Model.IsShiftBrowsingOpen && Model.IsVolunteerMember)
                     @if (Model.UrgentShifts.Count > 0)
                     {
                         <div class="text-start mb-3 dashboard-callout-copy">
-                            <h6 class="dashboard-callout-accent"><i class="fa-solid fa-fire me-1"></i>@Localizer["Shifts_GetInvolved_UrgentShifts"]</h6>
+                            <h3 class="h6 dashboard-callout-accent"><i class="fa-solid fa-fire me-1"></i>@Localizer["Shifts_GetInvolved_UrgentShifts"]</h3>
                             <ul class="list-unstyled mb-0">
                                 @foreach (var item in Model.UrgentShifts)
                                 {
@@ -102,7 +102,7 @@ else if (Model.IsShiftBrowsingOpen && Model.IsVolunteerMember)
 {
     <div class="row justify-content-center mb-5">
         <div class="col-lg-8">
-            <h5 class="text-muted mb-1">@Localizer["Shifts_Dashboard_GetInvolved"]</h5>
+            <h2 class="h5 text-muted mb-1">@Localizer["Shifts_Dashboard_GetInvolved"]</h2>
             <p class="text-muted small mb-3 guest-section-sub">@Localizer["Shifts_Dashboard_GetInvolvedSubtitle"]</p>
             <div class="row g-3">
                 @await Html.PartialAsync("_DashboardActionCard", new DashboardActionCardViewModel

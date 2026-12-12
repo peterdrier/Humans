@@ -179,8 +179,10 @@ internal sealed class DebugController(
     [HttpGet("CacheStats")]
     public IActionResult CacheStats()
     {
-        var snapshot = cacheStatsProvider.GetSnapshot();
         var entryCounts = cacheStatsProvider.GetActiveEntryCounts();
+        // A reset clears lookups but leaves the cache populated.
+        var snapshot = cacheStatsProvider.GetSnapshot()
+            .UnionBy(entryCounts.Keys.Select(key => new CacheStatEntry(key, 0, 0)), e => e.KeyType, StringComparer.Ordinal);
 
         var model = new CacheStatsViewModel
         {

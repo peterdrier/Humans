@@ -1158,6 +1158,26 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         ticket.State.Should().Be(TicketCheckoutTicketState.Offered);
     }
 
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StartCheckoutAsync_InvitationForOthers_LeavesOfferOpen(bool forSelf)
+    {
+        var ticket = await OfferedTicketAsync();
+        const string other = "cy@example.com";
+        Human(other, "Cy", "Doe");
+        var link = new Uri("https://h.example/r/");
+        EmailMessage? sent = null;
+        await _email.SendAsync(Arg.Do<EmailMessage>(m => sent = m), Arg.Any<CancellationToken>());
+        await _service.InviteBuyersAsync(ticket.Id, _buyerId, ["bo@example.com"], link, "en");
+        var command = Buy(forSelf, others: [other]) with { DirectedToken = sent!.HtmlBody[link.ToString().Length..] };
+
+        var result = await _service.StartCheckoutAsync(command, _otherBuyerId);
+
+        result.Refusal.Should().Be("Tickets_Resale_InviteSelfOnly");
+        _repo.Offers.Single().State.Should().Be(TicketResaleOfferState.Open);
+    }
+
     [HumansFact]
     public async Task DirectedOffer_OtherEmail_CannotBuy()
     {

@@ -38,14 +38,14 @@ test.describe('Teams — Browsing (06-teams)', () => {
 });
 
 test.describe('Teams — Membership (06-teams)', () => {
-  test('US-6.4: approval-required team shows Request to Join to a non-member', async ({ page }) => {
+  test('US-6.4: approval-required team shows Request to join to a non-member', async ({ page }) => {
     await loginAs(page, 'volunteer');
     await page.goto(`/Teams/${DEPT_SLUG}`);
 
-    await expect(page.getByRole('link', { name: 'Request to Join' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Request to join' })).toBeVisible();
   });
 
-  test('US-6.6: My Teams page loads at /Teams/My', async ({ page }) => {
+  test('US-6.6: My teams page loads at /Teams/My', async ({ page }) => {
     await loginAs(page, 'volunteer');
     await page.goto('/Teams/My');
 
