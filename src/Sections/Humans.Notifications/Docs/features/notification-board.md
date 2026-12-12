@@ -29,13 +29,13 @@ close the app and come back tomorrow to find the same unfinished work.
 | **History** | What personal news have I seen? | Read outcomes stay until they expire. |
 | **Problems** · Admin dashboard | What needs operational intervention? | The condition disappears at its source. |
 
-A human asks to join a team. Each current coordinator receives one prompt. An Admin
+A human asks to join a team. Each eligible coordinator receives one prompt. An Admin
 who also coordinates the team receives it once. Reading it clears only that person's
 alert. The request stays in each coordinator's work list until someone decides it or
 the applicant withdraws. The applicant gets a personal decision notice if enabled.
 
-An active workgroup loses its last coordinator. That belongs in **Problems**. Nobody
-gets a notification, a Board task, or a reminder email about the missing coordinator.
+When an active workgroup loses its last coordinator, the gap appears in **Problems**.
+It generates no bell alert, Board task, machine inbox item or email.
 
 ## Reading and acting
 
@@ -89,15 +89,19 @@ in a single column.
 
 Start with one check. Workgroups reads its register and returns a row for each active
 group with no current coordinator, regardless of how it happened. The row names the
-group, explains the gap and links to the authorized coordinator controls. Restrict
-this check to `AdminOnly`. Board membership alone produces no row. Never expose a
-departed person's identity or the reason they left. Appointment or closure removes
-the row on the next read. Stop the Board send in `WorkgroupService.EraseForUserAsync`.
-Keep the erasure itself and the audit of any later coordinator appointment intact.
+group and links to its [existing controls](../../../Humans.Workgroups/Views/Workgroups/Details.cshtml)
+on `/Workgroups/{slug}`. Offer “Set coordinators” when the group has current members.
+If no one can be appointed, offer “Review group” so an Admin can review membership
+or close it. The panel never performs the action itself.
+
+Restrict this check to `AdminOnly`. Board membership alone produces no row.
+Never expose a departed person's identity or the reason they left. Appointment or
+closure removes the row on the next read. Stop the Board send in
+`WorkgroupService.EraseForUserAsync`. Preserve erasure and appointment audit behavior.
 
 **Proposed contract.** A tableless Problems section owns the following types in its
 `Contracts/`. Every participating section can reference that contract without referencing
-the Shell. Problems depends only on Base. No dependency on Notifications is needed.
+the Shell. Problems depends only on Base. It has no dependency on Notifications.
 
 | Proposed type | Responsibility |
 | --- | --- |
@@ -108,18 +112,21 @@ the Shell. Problems depends only on Base. No dependency on Notifications is need
   Forward the scoped service that already supplies the read. It checks the current
   caller's access before loading sensitive data, computes its own conditions and
   supplies its own copy and destination. The destination independently enforces access.
-- A scoped `IOrchestrator` reads `IEnumerable<IProblemsFanout>` sequentially, isolates
-  failures and merges results by key. Log duplicate keys and render one row. Propagate
-  cancellation. A failing check leaves the other results usable and shows a generic
-  incomplete status without revealing restricted details. Never report all clear on error.
+- A scoped `IOrchestrator` reads `IEnumerable<IProblemsFanout>` sequentially and
+  merges results by key. Log duplicate keys and render one row. Propagate caller
+  cancellation. Isolate other failures and show a generic incomplete status without
+  revealing restricted details. Never report all clear on error.
 - Problems contributes its view component through `ISectionChrome` in the existing
-  `AdminDashboard` slot. Give that slot first position ahead of summary statistics.
-  The Shell handles composition. No registry of participants, section switch or
-  direct calls from the Shell. Adding a check changes only its owner.
-- Existing admin tiles supply aggregate values. They lack per-condition links.
-  Notification meters represent someone's work. Problems needs neither recipients
-  nor storage, polling, acknowledgement, history, a new route or a dismissal workflow.
-  Re-evaluate only on dashboard reads. No check runs just because a bell is rendered.
+  `AdminDashboard` slot. Render the slot above the summary and give the panel the
+  earliest weight. Keep the existing `AnyAdminRole` page gate and each card's own
+  permissions. The Shell only composes the page. It holds no list of participants
+  and calls no individual section. Adding a check changes only its owner. Validate local
+  links and render text as text. Use a section prefix and an entity key, for example
+  `workgroups/no-coordinator/{workgroupId}`. Never key a problem by its message.
+- Admin tiles supply aggregate values and lack per-condition links. Notification
+  meters represent someone's work. A Problem exists only while its owner returns it.
+  Re-evaluate on dashboard reads only. No polling, persistence, alert delivery,
+  acknowledgement, dismissal or extra routes.
 
 ## Personal alerts and live work
 
@@ -157,7 +164,7 @@ contracts. A queue can group several actions with a link to the matching pending
 - A key identifies the target. An open delivery for the same recipient, source and key
   keeps its ID, creation time and `ReadAt` through retries. To start a new occurrence,
   the owner resolves the previous one before sending a fresh delivery. A → B → A
-  assignment alerts A again. A new withdrawal and reapplication gets a new request ID.
+  assignment alerts A again. Reapplying after withdrawal creates a new request ID.
   Rewording, another cancellation during one gap or a scheduled reminder cannot renew it.
 - Owners use `INotificationAutoResolve` after committed transitions. Resolve one voter's
   prompt on casting and all matching prompts on close. Include every completion path,
@@ -177,9 +184,9 @@ contracts. A queue can group several actions with a link to the matching pending
 
 ## Routing by owner
 
-Only a **prompt** adds work to the unread bell. Named owners receive one per action.
-General oversight and Admin fallback queues are work-only. A **notice** is a personal
-outcome. Preserve independent email and audit paths.
+The table marks which actions also generate a personal **prompt** on arrival.
+Admin fallback queues are work-only. General oversight stays on the dashboard.
+A **notice** is a personal outcome. Preserve independent email and audit paths.
 
 | Owner | Live work and personal alerts | Prompt key | Leaves work when |
 | --- | --- | --- | --- |
@@ -228,9 +235,10 @@ copy without titles, descriptions, comments or screenshots.
    Treat a missing selection as an error. Verify last-row refresh and mobile recovery.
 3. **Move work to its owners.** Verify every prompt source before switching reads.
    Remove `SendToRoleAsync` and shared delivery once Workgroups stops using them.
-   Preserve merge handling, source-driven resolution and existing schema. Retire
-   abandoned source names. For a source with mixed uses, preserve safe individual
-   outcomes and exclude old role broadcasts.
+   Preserve `IUserMerge`, source-driven resolution and the existing schema, including
+   resolver attribution. Retire `WorkgroupRegistrationPending`, including the former
+   coordinator-loss broadcast, and other abandoned source names. For sources with
+   mixed uses, preserve safe individual outcomes and exclude old role broadcasts.
 4. **Switch readers together.** Bell, inbox, [Backdoor and MCP](notification-api.md)
    share recipient scope and eligibility. Machine reads remain read-only. Preserve
    separate unread and work projections. Apply MCP filters and limits after authorization.
@@ -256,8 +264,9 @@ export and erasure for stored personal data. No manual resets, backfills or sche
   back to a prior owner, omitted keys, repeat reminders beyond retention and role loss.
 - An ineligible assignee is refused. No issue detail escapes through old notices,
   stale links or an export. A non-recipient cannot read, follow or mutate an alert.
-- An active group without a coordinator produces one Admin problem and no personal
-  or Board alert. Restoring a coordinator clears it. A failing contributor leaves
-  healthy rows usable. Adding or removing one requires no Shell or Notifications edit.
+- Losing the last coordinator produces one Admin problem, no Board-only visibility
+  and no alert. Test erasure and an already empty group. Reading cannot dismiss it.
+  Appointment or closure clears it. A failed check leaves unrelated rows usable.
+  Adding a contributor requires no Shell or Notifications edit.
 - Exercise phone and desktop, keyboard access, every supported culture, account merge,
   deletion, existing preferences, pre-active access and dashboard links.
