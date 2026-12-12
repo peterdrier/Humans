@@ -374,7 +374,6 @@ public class AccountDeletionServiceTests
             .Returns(new UserTicketHoldings(
                 1,
                 [],
-                HasCurrentEventTicket: true,
                 PostEventHoldDate: holdDate));
         _userEmailService.GetNotificationTargetEmailsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())

@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Budget.Contracts;
 using Humans.Campaigns.Contracts;
 using Humans.Governance.Contracts;
 using Humans.Teams.Contracts;
@@ -57,7 +56,7 @@ public sealed class EventParticipationServiceTests : IDisposable
             [.. Enumerable.Range(2023, 5).Select(y => BurnFixtures.Burn(id: E(y), eventName: $"Burn {y}", year: y))];
         _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns(events);
         _queries = new TicketQueryService(FixedOrgTimeZone.Madrid, Substitute.For<ITicketRepository>(),
-            Substitute.For<ITicketTransferRepository>(), Substitute.For<IBudgetService>(),
+            Substitute.For<ITicketTransferRepository>(),
             Substitute.For<ICampaignService>(), _users, Substitute.For<IUserEmailService>(),
             Substitute.For<ITeamService>(), Substitute.For<IGovernanceService>(),
             _settings, _audit, _clock, repo,

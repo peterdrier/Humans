@@ -1,7 +1,6 @@
 using Humans.Governance.Contracts;
 using Humans.Audit.Contracts;
 using AwesomeAssertions;
-using Humans.Budget.Contracts;
 using Humans.Campaigns.Contracts;
 using Humans.Users.Contracts;
 using Humans.Tickets.Data;
@@ -37,7 +36,6 @@ public sealed class TicketQueryServiceHoldingsTests
         _service = new TicketQueryService(
             FixedOrgTimeZone.Madrid, _ticketRepo,
             _transferRepo,
-            Substitute.For<IBudgetService>(),
             Substitute.For<ICampaignService>(),
             _users,
             Substitute.For<IUserEmailService>(),

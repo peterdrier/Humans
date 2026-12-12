@@ -20,7 +20,7 @@ namespace Humans.Tickets.Tests.Architecture;
 public class TicketQueryArchitectureTests
 {
     /// <summary>
-    /// The services that write cached ticket rows (sync + merge fold, transfers, contact
+    /// The services that write cached ticket rows (merge fold, contact
     /// import, GDPR erasure) must resolve to the decorator, which evicts on its own write
     /// pass-through. A registration that bound one of them straight to its inner would
     /// write behind the cache with nothing left to evict it.
@@ -37,7 +37,7 @@ public class TicketQueryArchitectureTests
         using var scope = provider.CreateScope();
         var decorator = scope.ServiceProvider.GetRequiredService<CachingTicketQueryService>();
 
-        scope.ServiceProvider.GetRequiredService<ITicketSyncService>().Should().BeSameAs(decorator);
+        scope.ServiceProvider.GetRequiredService<ITicketManagement>().Should().BeSameAs(decorator);
         scope.ServiceProvider.GetRequiredService<IAttendeeContactImportService>().Should().BeSameAs(decorator);
 
         // The GDPR and merge fan-outs hold other sections' contributors too; invoke only
@@ -47,7 +47,7 @@ public class TicketQueryArchitectureTests
     }
 
     [HumansFact]
-    public async Task Sync_ProductionRegistration_IsRetired()
+    public void RecurringJobs_IncludeCheckoutReconciliationWithoutVendorImports()
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -57,12 +57,6 @@ public class TicketQueryArchitectureTests
         var jobs = ((ISectionJobs)new Section()).Jobs(provider).Select(job => job.Id).ToArray();
         jobs.Should().NotContain("tickets-vendor-sync");
         jobs.Should().Contain("tickets-checkout-reconcile");
-        var sync = provider.GetRequiredService<ITicketSyncService>();
-
-        (await sync.SyncAsync()).Should().Be(new TicketSyncResult(0, 0, 0, 0, 0));
-        await sync.ResetSyncStateForFullResyncAsync();
-        await sync.SetScheduledSyncEnabledAsync(true);
-        (await sync.IsScheduledSyncEnabledAsync()).Should().BeFalse();
     }
 
     private static IEnumerable<object> FanoutTargets<T>(IServiceCollection services, IServiceProvider sp) =>

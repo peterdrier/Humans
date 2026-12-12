@@ -1,7 +1,6 @@
 using Humans.Settings.Contracts;
 using System.ComponentModel.DataAnnotations;
 using Humans.Tickets.Contracts;
-using Humans.Finance.Contracts;
 using CsvHelper;
 using Humans.Base.Csv;
 using Humans.Tickets.Services;
@@ -20,7 +19,6 @@ namespace Humans.Tickets.Controllers;
 [Route("Tickets")]
 internal sealed class TicketController(
     ITicketManagement ticketQueryService,
-    ITicketSyncService ticketSyncService,
     IUserParticipationBackfillService participationBackfillService,
     TicketDashboardPageBuilder dashboardPageBuilder,
     IUserService userService,
@@ -29,7 +27,7 @@ internal sealed class TicketController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        return View(await dashboardPageBuilder.BuildAsync(FinanceRoles.IsFinanceAdmin(User)));
+        return View(await dashboardPageBuilder.BuildAsync());
     }
 
     [HttpGet("Orders")]
@@ -165,25 +163,6 @@ internal sealed class TicketController(
         return View(model);
     }
 
-    [HttpPost("Sync")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = TicketsPolicies.Manage)]
-    public IActionResult Sync() => StatusCode(StatusCodes.Status410Gone);
-
-    [HttpPost("FullResync")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    public Task<IActionResult> FullResync() => Task.FromResult<IActionResult>(StatusCode(StatusCodes.Status410Gone));
-
-    [HttpPost("ScheduledSync")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = TicketsPolicies.Manage)]
-    public Task<IActionResult> ScheduledSync(bool enabled)
-    {
-        logger.LogDebug("Ignored obsolete Ticket Tailor schedule request with enabled={Enabled}", enabled);
-        return Task.FromResult<IActionResult>(StatusCode(StatusCodes.Status410Gone));
-    }
-
     [HttpPost("PostEventHold")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = TicketsPolicies.Manage)]
@@ -196,7 +175,7 @@ internal sealed class TicketController(
             return BadRequest(ModelState);
         }
 
-        await ticketSyncService.SetPostEventHoldDaysAsync(days);
+        await ticketQueryService.SetPostEventHoldDaysAsync(days);
         SetSuccess($"Post-event hold set to {days} day(s).");
         return Redirect("/Settings#tickets");
     }

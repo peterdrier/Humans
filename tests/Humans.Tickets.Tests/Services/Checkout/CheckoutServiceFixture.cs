@@ -49,7 +49,6 @@ public abstract class CheckoutServiceFixture
     private protected readonly HashSet<string> _admitted = new(StringComparer.Ordinal);
     private protected readonly FakeClock _clock = new(Now);
     private protected readonly ITicketManagement _holdingsInner = Substitute.For<ITicketManagement>();
-    private protected readonly ITicketSyncService _sync = Substitute.For<ITicketSyncService>();
     private protected readonly CachingTicketQueryService _holdings;
     private protected readonly Guid _otherBuyerId = Guid.NewGuid();
     private protected int _sessions;
@@ -59,8 +58,6 @@ public abstract class CheckoutServiceFixture
     private protected readonly TicketCheckoutService _service;
     private protected readonly EventParticipationService _participations;
     private protected readonly EventParticipationRepository _participationRepo;
-    private protected readonly ITicketRepository _vendorTickets = Substitute.For<ITicketRepository>();
-    private protected readonly TicketVendorSettings _vendorSettings = new();
     /// <summary>What <see cref="IUserService.GetUserInfosAsync"/> resolves: merged-away and erased ids.</summary>
     private protected readonly Dictionary<Guid, UserInfo> _resolved = [];
 
@@ -124,8 +121,7 @@ public abstract class CheckoutServiceFixture
             .Returns(ci => ci.Arg<IReadOnlyCollection<string>>().Where(_admitted.Contains).ToHashSet(StringComparer.Ordinal));
         var services = new ServiceCollection();
         services.AddKeyedScoped(CachingTicketQueryService.InnerServiceKey, (_, _) => _holdingsInner);
-        services.AddKeyedScoped(CachingTicketQueryService.InnerServiceKey, (_, _) => _sync);
-        _sync.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(30);
+        _holdingsInner.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(30);
         _holdings = new CachingTicketQueryService(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             _clock, NullLogger<CachingTicketQueryService>.Instance);
         _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([_event]);

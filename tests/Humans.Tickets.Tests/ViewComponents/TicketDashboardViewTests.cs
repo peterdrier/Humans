@@ -2,7 +2,6 @@ using Humans.Base.Enums;
 using System.Globalization;
 using Humans.Base.ViewComponents;
 using Humans.Base.Extensions;
-using Humans.Tickets.Domain;
 using Humans.Tickets.Domain.Checkout;
 using Humans.Tickets.Models;
 using Humans.Tickets.Services.Dtos;
@@ -34,8 +33,7 @@ public class TicketDashboardViewTests
     {
         var html = await RenderAsync("Index", new TicketDashboardViewModel
         {
-            IsConfigured = false,
-            Stats = new TicketDashboardStats { TicketsSold = 1, Revenue = 120m, SyncStatus = TicketSyncStatus.Running }
+            Stats = new TicketDashboardStats { TicketsSold = 1, Revenue = 120m }
         });
 
         Assert.Contains("All-event sales", html, StringComparison.Ordinal);
@@ -74,7 +72,6 @@ public class TicketDashboardViewTests
     {
         var html = await RenderAsync("Index", new TicketDashboardViewModel
         {
-            IsConfigured = true,
             Stats = new TicketDashboardStats
             {
                 FeesByPaymentMethod =
@@ -175,10 +172,6 @@ public class TicketDashboardViewTests
         var rate = $"{12.5m.ToString(ui)}%";
         var index = await RenderAsync("Index", new TicketDashboardViewModel
         {
-            IsConfigured = true,
-            TicketsRemaining = 1234,
-            TotalCapacity = 1234,
-            BreakEvenTarget = 1234,
             Stats = new TicketDashboardStats
             {
                 TicketsSold = 1234,

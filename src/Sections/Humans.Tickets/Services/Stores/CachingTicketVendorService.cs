@@ -6,10 +6,7 @@ using NodaTime;
 
 namespace Humans.Tickets.Services.Stores;
 
-/// <summary>
-/// Caches only <see cref="GetEventSummaryAsync"/>. An order pull for an event evicts that event's summary, so it is
-/// never older than the orders the sync last pulled.
-/// </summary>
+/// <summary>Caches the event summary for 15 minutes per event.</summary>
 internal sealed class CachingTicketVendorService : ITicketVendorService
 {
     private static readonly Duration EventSummaryCacheTtl = Duration.FromMinutes(15);
@@ -37,22 +34,6 @@ internal sealed class CachingTicketVendorService : ITicketVendorService
         return summary ?? throw new InvalidOperationException(
             $"Vendor event summary load for '{eventId}' returned no result.");
     }
-
-    public async Task<IReadOnlyList<VendorOrderDto>> GetOrdersAsync(
-        Instant? since, string eventId, CancellationToken ct = default)
-    {
-        var orders = await WithInnerAsync(inner => inner.GetOrdersAsync(since, eventId, ct));
-        _eventSummaries.DeleteKey(eventId);
-        return orders;
-    }
-
-    public Task<IReadOnlyList<VendorTicketDto>> GetIssuedTicketsAsync(
-        Instant? since, string eventId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetIssuedTicketsAsync(since, eventId, ct));
-
-    public Task<IReadOnlyList<VendorCheckInDto>> GetCheckInsAsync(
-        Instant? since, string eventId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetCheckInsAsync(since, eventId, ct));
 
     public Task<IReadOnlyList<string>> GenerateDiscountCodesAsync(
         DiscountCodeSpec spec, CancellationToken ct = default) =>

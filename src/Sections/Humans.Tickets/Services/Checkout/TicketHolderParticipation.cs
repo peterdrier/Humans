@@ -18,11 +18,6 @@ internal sealed class TicketHolderParticipation(
     ITicketService participationReads,
     ILogger<TicketHolderParticipation> logger)
 {
-    /// <summary>People holding a live checkout ticket for the event: the vendor sync must not clear them.</summary>
-    public static async Task<IReadOnlySet<Guid>> CheckoutHoldersAsync(
-        ITicketCheckoutRepository checkout, Guid eventSettingsId, CancellationToken ct = default) =>
-        HolderIds((await TicketsAsync(checkout, eventSettingsId, ct)).Where(t => t.IsHeld));
-
     private static async Task<List<TicketCheckoutTicket>> TicketsAsync(
         ITicketCheckoutRepository checkout, Guid eventSettingsId, CancellationToken ct)
     {

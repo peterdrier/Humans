@@ -56,7 +56,7 @@ public class SectionAccessMatrixTests
             .Select(f => $"{f.Name}: {string.Join(", ", f.RoleAccess.Select(kv => $"{kv.Key}={kv.Value}"))}")
             .Should().Equal(
                 "View tickets & orders: Board=Allowed, TicketsAdmin=Allowed",
-                "Sync operations: Board=Denied, TicketsAdmin=Allowed",
+                "Post-event hold: Board=Denied, TicketsAdmin=Allowed",
                 "Discount codes: Board=Allowed, TicketsAdmin=Allowed");
     }
 }

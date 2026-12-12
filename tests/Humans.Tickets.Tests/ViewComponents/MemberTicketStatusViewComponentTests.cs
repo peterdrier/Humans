@@ -92,7 +92,7 @@ public sealed class MemberTicketStatusViewComponentTests
                 .Returns<UserTicketHoldings>(_ => throw new InvalidOperationException("vendor down"));
         else
             _tickets.GetUserTicketHoldingsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-                .Returns(new UserTicketHoldings(1, [], true, 1));
+                .Returns(new UserTicketHoldings(1, [], TicketCount: 1));
 
         var result = await BuildSut(new TicketVendorSettings { EventId = "ev", ApiKey = "key" }).InvokeAsync();
 

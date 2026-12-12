@@ -21,7 +21,7 @@
 
 The Tickets section sells named tickets through Humans. Go to `/Tickets/Buy` for current sales and pay on the payment platform. Tickets also retains past orders, attendees and redeemed codes imported from Ticket Tailor.
 
-Ticket Tailor imports have ended. A ticket from a previous event cannot confirm a ticket for the current event.
+Current-event ticket status comes from Humans-issued tickets for that event.
 
 ## Key pages at a glance
 
@@ -39,15 +39,15 @@ Ticket Tailor imports have ended. A ticket from a previous event cannot confirm 
 
 ### See whether you have a ticket
 
-Your home dashboard (`/`) shows a Ticket Status card. If at least one valid attendee record is matched to you, it confirms you have a ticket and shows the count when you have more than one. If nothing is matched, it shows a buy button: to the Humans buy page (`/Tickets/Buy`) while an event is on sale in Humans, otherwise out to the vendor's purchase page (and a "Different email?" link to your profile emails). Tickets bought in Humans are listed with their QR codes at `/Tickets/Buy/Mine`, linked from the card. If ticketing is not configured at all, you see a warning instead, and if your ticket status can't be loaded the card says so rather than claiming you have no ticket. Between events, while the event is marked off season, the card is hidden.
+Check the Ticket Status card on your home dashboard (`/`). When sales are open, use `/Tickets/Buy`. To find the QR codes for tickets you hold in Humans, go to `/Tickets/Buy/Mine`. Between events the card can be hidden even though your past orders are still on record.
 
-Matching is by **attendee email**, not buyer email. The sync compares each attendee email against every **verified** email on every user, normalized so gmail/googlemail aliases collide. If you bought tickets for other people but not one for yourself, you do not count as having a ticket — buyer-only matches don't earn coverage.
+Imported tickets were matched by the **attendee email** against verified profile addresses. Buying tickets for other people does not make you a named holder.
 
 ![TODO: screenshot — Dashboard Ticket Status card in the "has ticket" state]
 
 ### Get your ticket matched
 
-If you have paid but your card still says you do not have a ticket, the attendee email on the order probably is not on your profile. Go to `/Profile/Me/Emails`, add the email you used at checkout, verify it, and the next sync picks it up. The Dashboard ticket card links to where you can buy when you do not already have one matched.
+For a ticket bought in Humans, check the named holder and the payment status on your order. For a past imported ticket, check the event and the attendee email on the order. You can verify that address at `/Profile/Me/Emails`. If the order is still missing, contact the ticket team.
 
 ### Buy a ticket
 
@@ -93,13 +93,13 @@ The gate laptop signs in with a shared, admin-free account and lands on the Gate
 
 ### Historical Ticket Tailor records
 
-The dashboard and reports retain past orders. The scheduled job and manual sync controls have been retired. The current-event scanner and holder list use Humans-issued tickets.
+The dashboard and all-event reports include past orders. The dashboard shows the date of the last Ticket Tailor import when available. Tickets Admin and Admin can use `/Tickets/Admin/Contacts` to review unmatched historical attendees and choose which contacts to import.
 
 Selecting a new event does not copy attendance from a previous one. Ask the ticket team to investigate any existing discrepancy before changing a historical record.
 
 ### Codes and sales reports
 
-`/Tickets/Codes` shows which discount codes have been used and ties them back to their campaigns. Code *generation* happens in the Campaigns section — open the relevant campaign at `/Campaigns/Admin/{id}` and use the generate-codes action there (Tickets Admin or Admin only). Board can view this page and the redemption table but cannot generate codes.
+`/Tickets/Codes` shows recorded discount-code redemptions and the campaigns they belong to. Code *generation* happens in the Campaigns section — open the relevant campaign at `/Campaigns/Admin/{id}` and use the generate-codes action there (Tickets Admin or Admin only). Board can view this page and the redemption table but cannot generate codes.
 
 `/Tickets/SalesAggregates` gives weekly (Monday–Sunday) and quarterly (calendar Q1–Q4, matching the Spanish tax convention) views of revenue, Donations, VIP Donations, VAT, and Net. Figures come from the VIP split logic, not the vendor's own tax line items. A Monthly Income for Accountant card buckets income by purchase month (Europe/Madrid) and has an **Export CSV** button for Tickets Admin and Admin; Admin alone also gets a **Ticketing Donations** button that downloads the donor list for the accountant (one row per VIP-ticket premium or separate donation on a paid order, with the buyer's name and email; every download is audited). A By Ticket Type card breaks down tickets sold and face value (the listed price, before discounts and donations) per ticket type. A Discount Codes by Campaign card shows codes granted, codes used, and the average and total discount per campaign, with codes that match no campaign grant grouped as vendor codes. All money columns are EUR — the currency is named in the column header rather than repeated in each cell, so the tables paste cleanly into a spreadsheet.
 
@@ -117,7 +117,7 @@ At `/Tickets/Admin/Contacts`, preview the historical attendees who do not yet ma
 
 ### Ticket settings
 
-The Tickets tab under `/Settings` lets Tickets Admin and Admin set the post-event hold in days. The hold applies after strike for account deletion and platform erasure. There is no Ticket Tailor schedule to enable.
+The Tickets tab under `/Settings` lets Tickets Admin and Admin set the post-event hold in days. The hold applies after strike for account deletion and platform erasure.
 
 ## Related sections
 

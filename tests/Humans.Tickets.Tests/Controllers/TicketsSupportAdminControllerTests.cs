@@ -24,7 +24,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
 using System.Reflection;
-using Humans.Tickets.Services;
 using Humans.Base.Extensions;
 using Microsoft.AspNetCore.Mvc.Routing;
 
@@ -127,20 +126,12 @@ public class TicketsSupportAdminControllerTests
     [InlineData("DecideCompanion", "bad", null)]
     [InlineData("DecideCompanion", "true", true)]
     [InlineData("DecideCompanion", "false", false)]
-    [InlineData("ScheduledSync", null, false)]
-    [InlineData("ScheduledSync", "bad", null)]
-    [InlineData("ScheduledSync", "true", true)]
-    [InlineData("ScheduledSync", "false", false)]
     public async Task Command_BooleanInput_DispatchesOnlyValidForms(string action, string? posted, bool? expected)
     {
         var actorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(actorId));
-        var sync = Substitute.For<ITicketSyncService>();
-        var scheduledSync = string.Equals(action, "ScheduledSync", StringComparison.Ordinal);
-        Controller controller = scheduledSync
-            ? new TicketController(null!, sync, null!, null!, users, NullLogger<TicketController>.Instance)
-            : new TicketsSupportAdminController(_checkout, Substitute.For<ISettingsService>(), SystemClock.Instance,
+        var controller = new TicketsSupportAdminController(_checkout, Substitute.For<ISettingsService>(), SystemClock.Instance,
                 users, NullLogger<TicketsSupportAdminController>.Instance);
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -168,16 +159,10 @@ public class TicketsSupportAdminControllerTests
 
         var result = await (Task<IActionResult>)method.Invoke(controller, [.. args])!;
 
-        if (scheduledSync)
-        {
-            result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status410Gone);
-            sync.ReceivedCalls().Should().BeEmpty();
-        }
-        else if (expected is not { } value)
+        if (expected is not { } value)
         {
             result.Should().BeOfType<BadRequestObjectResult>();
             _checkout.ReceivedCalls().Should().BeEmpty();
-            sync.ReceivedCalls().Should().BeEmpty();
         }
         else
         {

@@ -9,7 +9,7 @@ internal sealed class TicketSyncState
 
     public string VendorEventId { get; set; } = string.Empty;
 
-    /// <summary>The start of the last successful sync; the vendor resume cursor. Null forces a full resync.</summary>
+    /// <summary>The start of the last successful vendor import, when known.</summary>
     public Instant? LastSyncAt { get; set; }
 
     public TicketSyncStatus SyncStatus { get; set; }

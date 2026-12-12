@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -11,7 +10,6 @@ using Humans.Base.Http;
 using Humans.Tickets.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using NodaTime;
 
 namespace Humans.TicketTailor.Services;
 
@@ -19,7 +17,6 @@ namespace Humans.TicketTailor.Services;
 internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
 {
     private const string BaseUrl = "https://api.tickettailor.com/v1";
-    private const int PageSafetyCap = 500;
 
     private readonly ILogger<TicketTailorService> _logger;
 
@@ -58,131 +55,6 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
         new HttpRequestException(
             $"TicketTailor {caller}: {((int)response.StatusCode).ToString(CultureInfo.InvariantCulture)} {response.ReasonPhrase}",
             null, response.StatusCode);
-
-    public async Task<IReadOnlyList<VendorOrderDto>> GetOrdersAsync(
-        Instant? since, string eventId, CancellationToken ct = default)
-    {
-        var orders = new List<VendorOrderDto>();
-        await foreach (var page in FetchPagesAsync<TtOrder>(
-            "orders", "updated_at", since, eventId, static order => order.Id, ct))
-        {
-            foreach (var order in page)
-            {
-                var total = order.Total
-                    ?? throw new HttpRequestException($"TicketTailor order {order.Id} is missing required total.");
-                if (string.IsNullOrWhiteSpace(order.Status))
-                    throw new HttpRequestException($"TicketTailor order {order.Id} is missing required status.");
-                if (!string.Equals(order.Currency?.Code, "eur", StringComparison.OrdinalIgnoreCase))
-                    throw new HttpRequestException($"TicketTailor order {order.Id} does not declare EUR currency.");
-
-                var createdAt = order.CreatedAt
-                    ?? throw new HttpRequestException($"TicketTailor order {order.Id} is missing required created_at.");
-                var purchasedAt = ReadTimestamp(createdAt, $"order {order.Id} created_at");
-                var buyer = order.BuyerDetails;
-
-                var discountCode = ExtractDiscountCode(order.LineItems);
-                var discountAmount = ExtractDiscountAmount(order.LineItems);
-                var donationAmount = ExtractDonationAmount(order.LineItems);
-
-                orders.Add(new VendorOrderDto(
-                    VendorOrderId: order.Id,
-                    BuyerName: buyer?.Name ?? $"{buyer?.FirstName} {buyer?.LastName}".Trim(),
-                    BuyerEmail: buyer?.Email ?? string.Empty,
-                    TotalAmount: total / 100m, // TT stores amounts in cents
-                    Currency: "EUR",
-                    DiscountCode: discountCode,
-                    PaymentStatus: order.Status,
-                    VendorDashboardUrl: null, // TT doesn't expose dashboard URLs via API
-                    PurchasedAt: purchasedAt,
-                    StripePaymentIntentId: order.TxnId,
-                    DiscountAmount: discountAmount,
-                    DonationAmount: donationAmount));
-            }
-        }
-
-        _logger.LogInformation("Fetched {Count} orders from TicketTailor for event {EventId}",
-            orders.Count, eventId);
-        return orders;
-    }
-
-    public async Task<IReadOnlyList<VendorTicketDto>> GetIssuedTicketsAsync(
-        Instant? since, string eventId, CancellationToken ct = default)
-    {
-        var tickets = new List<VendorTicketDto>();
-        await foreach (var page in FetchPagesAsync<TtIssuedTicket>(
-            "issued_tickets", "updated_at", since, eventId, static ticket => ticket.Id, ct))
-        {
-            foreach (var ticket in page)
-            {
-                if (string.IsNullOrWhiteSpace(ticket.Status))
-                    throw new HttpRequestException($"TicketTailor ticket {ticket.Id} is missing required status.");
-                tickets.Add(ToVendorTicket(ticket, ticket.Status));
-            }
-        }
-
-        _logger.LogInformation("Fetched {Count} issued tickets from TicketTailor for event {EventId}",
-            tickets.Count, eventId);
-        return tickets;
-    }
-
-    public async Task<IReadOnlyList<VendorCheckInDto>> GetCheckInsAsync(
-        Instant? since, string eventId, CancellationToken ct = default)
-    {
-        var records = new List<TtCheckIn>();
-        // Offline scanners upload old check_in_at values; page by upload creation time.
-        await foreach (var page in FetchPagesAsync<TtCheckIn>(
-            "check_ins", "created_at", since, eventId, static checkIn => checkIn.Id, ct))
-            records.AddRange(page);
-
-        var checkIns = NetCheckIns(records);
-        _logger.LogInformation("Fetched {Count} check-ins from TicketTailor for event {EventId}",
-            checkIns.Count, eventId);
-        return checkIns;
-    }
-
-    private IAsyncEnumerable<IReadOnlyList<T>> FetchPagesAsync<T>(
-        string resource, string timestampField, Instant? since, string eventId,
-        Func<T, string> getId, CancellationToken ct,
-        [CallerMemberName] string operation = "")
-    {
-        var url = $"{BaseUrl}/{resource}?event_id={eventId}";
-        if (since.HasValue)
-            url += $"&{timestampField}.gte={since.Value.ToUnixTimeSeconds()}";
-        return GetPagesAsync($"{resource} pagination", cursor => FetchPageAsync(
-            cursor is null ? url : $"{url}&starting_after={cursor}", getId, operation, ct), PageSafetyCap);
-    }
-
-    private async Task<(IReadOnlyList<T> Page, string? Next)> FetchPageAsync<T>(
-        string url, Func<T, string> getId, string operation, CancellationToken ct)
-    {
-        // Time each request under its operation name, not the whole sync.
-        TtPaginatedResponse<T>? body;
-        using (_logger.TimeOperation(operation: operation))
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            using var response = await SendAsync(request, ct, operation);
-            try
-            {
-                body = await response.Content.ReadFromJsonAsync<TtPaginatedResponse<T>>(JsonOptions, ct);
-            }
-            catch (JsonException ex)
-            {
-                throw new HttpRequestException("TicketTailor pagination response could not be read.", ex);
-            }
-        }
-
-        if (body?.Data is null)
-            throw new HttpRequestException("TicketTailor pagination response is missing data.");
-        if (body.Links is null)
-            throw new HttpRequestException("TicketTailor pagination response is missing links.");
-        if (body.Data.Any(item => item is null || string.IsNullOrWhiteSpace(getId(item))))
-            throw new HttpRequestException("TicketTailor pagination response contains an item without an identity.");
-        if (body.Data.Count == 0 && body.Links.Next is not null)
-            throw new HttpRequestException("TicketTailor pagination returned an empty nonterminal page.");
-
-        // Every item's id was checked above, so a next page always has a cursor.
-        return (body.Data, body.Links.Next is not null ? getId(body.Data[^1]) : null);
-    }
 
     public async Task<VendorEventSummaryDto> GetEventSummaryAsync(
         string eventId, CancellationToken ct = default)
@@ -265,167 +137,7 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
         return codes;
     }
 
-    // /check_ins includes checkout/undo records (quantity -1). Report a check-in only when the net quantity per
-    // ticket is positive, or a checkout would mark the attendee onsite. Arrival is the earliest positive scan.
-    private static IReadOnlyList<VendorCheckInDto> NetCheckIns(IEnumerable<TtCheckIn> records)
-    {
-        var result = new List<VendorCheckInDto>();
-
-        foreach (var group in records
-                     .Where(r => r.IssuedTicketId is { Length: > 0 })
-                     .GroupBy(r => r.IssuedTicketId!, StringComparer.Ordinal))
-        {
-            if (group.Sum(r => r.Quantity ?? 1) <= 0)
-                continue;
-
-            var earliest = group
-                .Where(r => (r.Quantity ?? 1) > 0)
-                .Select(r => r.CheckInAt ?? r.CreatedAt)
-                .Where(e => e is > 0)
-                .Select(e => e!.Value)
-                .DefaultIfEmpty(0L)
-                .Min();
-
-            if (earliest > 0)
-                result.Add(new VendorCheckInDto(group.Key, ReadTimestamp(earliest, $"check-in for ticket {group.Key}")));
-        }
-
-        return result;
-    }
-
-    private static Instant ReadTimestamp(long seconds, string context)
-    {
-        try
-        {
-            return Instant.FromUnixTimeSeconds(seconds);
-        }
-        catch (ArgumentOutOfRangeException ex)
-        {
-            throw new HttpRequestException($"TicketTailor {context} has an out-of-range timestamp.", ex);
-        }
-    }
-
-    /// <summary>The code is in a gift_card line item's description, in parentheses: "NCA Contributor Discount (DISC25-OPGYT8-004)".</summary>
-    private static string? ExtractDiscountCode(List<TtLineItem>? lineItems)
-    {
-        var discountItem = lineItems?.FirstOrDefault(li =>
-            string.Equals(li.Type, "gift_card", StringComparison.OrdinalIgnoreCase));
-
-        if (discountItem?.Description is null) return null;
-
-        var openParen = discountItem.Description.LastIndexOf('(');
-        var closeParen = discountItem.Description.LastIndexOf(')');
-        if (openParen >= 0 && closeParen > openParen)
-            return discountItem.Description[(openParen + 1)..closeParen];
-
-        return discountItem.Description;
-    }
-
-    /// <summary>gift_card totals are negative in the API; null when no discount applied.</summary>
-    private static decimal? ExtractDiscountAmount(List<TtLineItem>? lineItems)
-    {
-        if (lineItems is null) return null;
-
-        var discountCents = lineItems
-            .Where(li => string.Equals(li.Type, "gift_card", StringComparison.OrdinalIgnoreCase))
-            .Sum(li => Math.Abs(li.Total ?? 0));
-
-        return discountCents > 0 ? discountCents / 100m : null;
-    }
-
-    /// <summary>Standalone "donation" line items (VAT-exempt add-ons).</summary>
-    private static decimal ExtractDonationAmount(List<TtLineItem>? lineItems)
-    {
-        if (lineItems is null) return 0m;
-
-        var donationCents = lineItems
-            .Where(li => string.Equals(li.Type, "donation", StringComparison.OrdinalIgnoreCase))
-            .Sum(li => li.Total ?? 0);
-
-        return donationCents > 0 ? donationCents / 100m : 0m;
-    }
-
-    private static VendorTicketDto ToVendorTicket(TtIssuedTicket ticket, string status) => new(
-        VendorTicketId: ticket.Id,
-        VendorOrderId: ticket.OrderId,
-        AttendeeName: ticket.FullName ?? $"{ticket.FirstName} {ticket.LastName}".Trim(),
-        AttendeeEmail: ResolveAttendeeEmail(ticket),
-        TicketTypeName: ticket.Description ?? "Unknown",
-        Price: (ticket.ListedPrice ?? 0) / 100m,
-        Status: status,
-        Barcode: ticket.Barcode);
-
-    // issued_ticket.email is the buyer's, copied onto every ticket. The attendee's comes from a custom
-    // checkout question whose text is exactly "Email"; fall back to the top-level field.
-    private static string? ResolveAttendeeEmail(TtIssuedTicket ticket)
-    {
-        var customEmail = ticket.CustomQuestions?
-            .FirstOrDefault(q =>
-                string.Equals(q.Question, "Email", StringComparison.Ordinal) &&
-                !string.IsNullOrWhiteSpace(q.Answer))
-            ?.Answer
-            ?.Trim();
-
-        return !string.IsNullOrEmpty(customEmail) ? customEmail : ticket.Email;
-    }
-
     // Internal, not private, for System.Text.Json.
-
-    internal sealed record TtPaginatedResponse<T>(
-        List<T> Data,
-        TtLinks? Links);
-
-    internal sealed record TtLinks(
-        [property: JsonRequired] string? Next);
-
-    internal sealed record TtOrder(
-        string Id,
-        TtBuyerDetails? BuyerDetails,
-        int? Total,
-        TtCurrency? Currency,
-        string? Status,
-        long? CreatedAt,
-        List<TtLineItem>? LineItems,
-        string? TxnId);
-
-    internal sealed record TtLineItem(
-        string? Description,
-        string? Type,
-        int? Total);
-
-    internal sealed record TtBuyerDetails(
-        string? FirstName,
-        string? LastName,
-        string? Email,
-        string? Name);
-
-    internal sealed record TtCurrency(
-        string? Code);
-
-    internal sealed record TtIssuedTicket(
-        string Id,
-        string? FirstName,
-        string? LastName,
-        string? FullName,
-        string? Email,
-        string? Description,
-        int? ListedPrice,
-        string? Status,
-        string? OrderId,
-        List<TtCustomQuestion>? CustomQuestions,
-        string? Barcode = null);
-
-    // check_in_at and created_at are epoch seconds.
-    internal sealed record TtCheckIn(
-        string Id,
-        string? IssuedTicketId,
-        long? CheckInAt,
-        long? CreatedAt,
-        int? Quantity);
-
-    internal sealed record TtCustomQuestion(
-        string? Question,
-        string? Answer);
 
     internal sealed record TtEvent(
         string? Name,
