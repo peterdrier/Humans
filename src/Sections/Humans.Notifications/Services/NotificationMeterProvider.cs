@@ -1,5 +1,6 @@
 using Humans.Base.Interfaces;
 using Humans.Notifications.Contracts;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Humans.Notifications.Services;
 
@@ -52,6 +53,5 @@ internal sealed class NotificationMeterProvider(
     }
 
     internal static bool IsLocal(string? url) =>
-        !string.IsNullOrEmpty(url) && url[0] == '/' && (url.Length == 1 || url[1] is not ('/' or '\\')) &&
-        !url.Any(char.IsControl);
+        url is not null && url.StartsWith('/') && RedirectHttpResult.IsLocalUrl(url);
 }

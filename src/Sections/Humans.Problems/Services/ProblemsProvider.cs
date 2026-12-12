@@ -1,10 +1,6 @@
 using Humans.Base.Interfaces;
 using Humans.Problems.Contracts;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Abstractions;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Logging;
 
 namespace Humans.Problems.Services;
@@ -17,7 +13,6 @@ internal sealed class ProblemsProvider(
     {
         var problems = new Dictionary<string, Problem>(StringComparer.Ordinal);
         var incomplete = false;
-        var urls = new UrlHelper(new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()));
         foreach (var contributor in contributors)
         {
             ct.ThrowIfCancellationRequested();
@@ -28,7 +23,7 @@ internal sealed class ProblemsProvider(
                 foreach (var problem in rows)
                 {
                     if (string.IsNullOrWhiteSpace(problem.Key) || !problem.Key.Contains("/", StringComparison.Ordinal)
-                        || !urls.IsLocalUrl(problem.ActionUrl))
+                        || !RedirectHttpResult.IsLocalUrl(problem.ActionUrl))
                     {
                         incomplete = true;
                         logger.LogWarning("Invalid problem from {Contributor}", contributor.GetType().Name);

@@ -72,8 +72,14 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
         var now = SystemClock.Instance.GetCurrentInstant();
         db.Workgroups.Add(new Workgroup
         {
-            Id = Guid.NewGuid(), Name = "Assembly logistics", Slug = "assembly-logistics",
-            Status = WorkgroupStatus.Active, AppliedAt = now, RegisteredAt = now, CreatedAt = now, UpdatedAt = now,
+            Id = Guid.NewGuid(),
+            Name = "Assembly logistics",
+            Slug = "assembly-logistics",
+            Status = WorkgroupStatus.Active,
+            AppliedAt = now,
+            RegisteredAt = now,
+            CreatedAt = now,
+            UpdatedAt = now,
         });
         await db.SaveChangesAsync();
 
@@ -95,10 +101,7 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
         html.Should().Contain("Mark results read").And.NotContain("Mark all as read");
         var token = ExtractAntiForgeryToken(html);
         token.Should().NotBeNullOrEmpty();
-        var ids = System.Text.RegularExpressions.Regex.Matches(html, "name=\"selectedIds\" value=\"(?<id>[a-f0-9-]+)\"",
-            System.Text.RegularExpressions.RegexOptions.NonBacktracking | System.Text.RegularExpressions.RegexOptions.ExplicitCapture);
-        ids.Count.Should().Be(1);
-        var id = ids[0].Groups["id"].Value;
+        var id = RenderedIds(html).Should().ContainSingle().Which;
         var get = await Client.GetAsync($"/Notifications/ClickThrough/{id}");
         get.IsSuccessStatusCode.Should().BeFalse();
         (await Client.GetStringAsync("/Notifications/Popup")).Should().Contain(id);
@@ -113,7 +116,31 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
         var popup = await Client.GetStringAsync("/Notifications/Popup");
         popup.Should().NotContain(id).And.Contain(InformationalTitle);
+        popup.Should().Contain("You were assigned the Admin system role", "the filter must leave unrelated personal news unread");
+        popup.Should().Contain("notificationPopupBadge").And.Contain("notification-badge-danger\">2</span>");
         (await Client.GetStringAsync("/Notifications?tab=history")).Should().Contain(id);
+    }
+
+    private static List<string> RenderedIds(string html) =>
+        System.Text.RegularExpressions.Regex.Matches(html, "name=\"selectedIds\" value=\"(?<id>[a-f0-9-]+)\"",
+            System.Text.RegularExpressions.RegexOptions.NonBacktracking | System.Text.RegularExpressions.RegexOptions.ExplicitCapture)
+            .Select(match => match.Groups["id"].Value).ToList();
+
+    [HumansFact(Timeout = 120000)]
+    public async Task MarkAllRead_AllRenderedItems_ClearsBell()
+    {
+        await SeedAdminInboxAsync();
+        var popup = await Client.GetStringAsync("/Notifications/Popup");
+        var fields = RenderedIds(popup).Select(id => new KeyValuePair<string, string>("selectedIds", id)).ToList();
+        fields.Should().NotBeEmpty();
+        fields.Add(new("__RequestVerificationToken", ExtractAntiForgeryToken(popup)!));
+        var response = await Client.PostAsync("/Notifications/MarkAllRead", new FormUrlEncodedContent(fields));
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+
+        var refreshed = await Client.GetStringAsync("/Notifications/Popup");
+        refreshed.Should().Contain("No unread notifications.").And.NotContain("notification-badge-danger");
+        var page = await Client.GetStringAsync("/Notifications");
+        page.Should().Contain("notificationBellBtn").And.NotContain("notification-badge-danger");
     }
 
     [HumansFact(Timeout = 120000)]

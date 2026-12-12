@@ -11,6 +11,7 @@ internal sealed class NotificationInboxRead(INotificationInboxService inbox) : I
             result.Unread.Select(n => new UnreadNotificationDto(
                 n.CreatedAt, n.Source, n.Title, n.ActionUrl, n.Priority, n.Class, true)).ToList(),
             result.Meters.Select(m => new NotificationMeterDto(m.Title, m.Count, m.ActionUrl)
-                { Priority = m.Priority }).ToList()) { Incomplete = result.Incomplete };
+            { Priority = m.Priority }).ToList())
+        { Incomplete = result.Incomplete };
     }
 }

@@ -55,8 +55,11 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         var eventId = Guid.NewGuid();
         Calendars[eventId] = new TestEventCalendar
         {
-            Id = eventId, EventName = "Coverage", TimeZoneId = "Europe/Madrid",
-            GateOpeningDate = new LocalDate(2026, 7, 1), IsActive = true,
+            Id = eventId,
+            EventName = "Coverage",
+            TimeZoneId = "Europe/Madrid",
+            GateOpeningDate = new LocalDate(2026, 7, 1),
+            IsActive = true,
         };
         if (notice == CanonicalNotice.Assignment)
             await _service.SendAssignmentNoticeAsync(source, Guid.NewGuid(), "Shifts_Notification_AssignedDay", "Rota", 1);

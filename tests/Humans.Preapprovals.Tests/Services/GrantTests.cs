@@ -50,8 +50,13 @@ public sealed class GrantTests : PreapprovalsTestHarness
         {
             var membership = await db.Managers.SingleAsync(m => m.ProgramId == program.Id);
             db.Managers.Remove(membership);
-            db.Managers.Add(new ProgramManager { ProgramId = program.Id, UserId = replacement,
-                AddedByUserId = replacement, AddedAt = Clock.GetCurrentInstant() });
+            db.Managers.Add(new ProgramManager
+            {
+                ProgramId = program.Id,
+                UserId = replacement,
+                AddedByUserId = replacement,
+                AddedAt = Clock.GetCurrentInstant()
+            });
             await db.SaveChangesAsync();
         }
         (await service.GetMetersAsync(manager)).Should().BeEmpty();

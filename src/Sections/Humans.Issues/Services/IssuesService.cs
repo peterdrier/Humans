@@ -784,7 +784,8 @@ internal sealed class IssuesService(
                 .FirstOrDefault()?.SenderUserId == issue.ReporterUserId;
             result.Add(new NotificationMeter
             {
-                Title = Notice(CultureInfo.CurrentUICulture, "Issue_Notice_Work"), Count = 1,
+                Title = Notice(CultureInfo.CurrentUICulture, "Issue_Notice_Work"),
+                Count = 1,
                 ActionUrl = $"/Issues/{issue.Id}",
                 Audience = Notice(CultureInfo.CurrentUICulture, assigned ? "Issue_Work_Assignee" : "Issue_Work_Queue"),
                 Priority = reporterReply ? 90 : 30,

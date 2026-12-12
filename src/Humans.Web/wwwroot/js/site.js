@@ -412,11 +412,15 @@ document.addEventListener('click', function (e) {
     var popupRequestVersion = 0;
 
     function openPopup() {
-        var requestVersion = ++popupRequestVersion;
         popup.hidden = false;
         if (closeBtn) closeBtn.focus();
         btn.setAttribute('aria-expanded', 'true');
         isOpen = true;
+        refreshPopup(false);
+    }
+
+    function refreshPopup(afterReceipt) {
+        var requestVersion = ++popupRequestVersion;
         var content = document.getElementById('notificationPopupContent');
         if (content) content.innerHTML = '<div class="text-center py-3 text-muted"><i class="fa-solid fa-spinner fa-spin"></i></div>';
         fetch('/Notifications/Popup', { redirect: 'error' })
@@ -425,8 +429,11 @@ document.addEventListener('click', function (e) {
                 return r.text();
             })
             .then(function (html) {
-                if (!isOpen || requestVersion !== popupRequestVersion) return;
-                if (content) content.innerHTML = html;
+                if (requestVersion !== popupRequestVersion || !content || (!isOpen && !afterReceipt)) return;
+                content.innerHTML = html;
+                var badge = document.getElementById('notificationBadge');
+                var update = document.getElementById('notificationPopupBadge');
+                if (badge && update) badge.replaceChildren(update.content);
                 bindReceipts(popup);
             })
             .catch(function () {
@@ -465,8 +472,9 @@ document.addEventListener('click', function (e) {
                 }).then(function (r) {
                     if (!r.ok) throw new Error(r.status);
                     // A newer arrival may still be unread. Only the server knows the new count.
-                    if (container === popup && isOpen && version !== popupRequestVersion) {
-                        openPopup();
+                    if (container === popup && (!document.getElementById('notificationInboxBody') || (isOpen && version !== popupRequestVersion))) {
+                        if (isOpen && version === popupRequestVersion && closeBtn) closeBtn.focus();
+                        refreshPopup(true);
                         return;
                     }
                     window.location.reload();

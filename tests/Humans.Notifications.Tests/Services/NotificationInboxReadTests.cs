@@ -16,7 +16,11 @@ public sealed class NotificationInboxReadTests
             TestSources.Approval.Name, NotificationClass.Actionable, Instant.FromUtc(2026, 4, 9, 9, 0), false);
         var work = new NotificationMeter
         {
-            Title = "Applications", Count = 7, ActionUrl = "/queue", Audience = "Admins", Priority = 4,
+            Title = "Applications",
+            Count = 7,
+            ActionUrl = "/queue",
+            Audience = "Admins",
+            Priority = 4,
         };
         inbox.GetInboxAsync().Returns(new NotificationInboxResult([row], [row with { Title = "Read" }], [work], false));
         var result = await new NotificationInboxRead(inbox).GetUnreadInboxAsync();

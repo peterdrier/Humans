@@ -28,16 +28,20 @@ internal sealed class WorkgroupNotificationMeters(
                 if (group.Status is WorkgroupStatus.Applied or WorkgroupStatus.Referred)
                     meters.Add(new NotificationMeter
                     {
-                        Title = localizer["Workgroups_Meter_Registration", group.Name], Count = 1,
-                        ActionUrl = "/Workgroups/Admin", Audience = localizer["Workgroups_Meter_Board"],
+                        Title = localizer["Workgroups_Meter_Registration", group.Name],
+                        Count = 1,
+                        ActionUrl = "/Workgroups/Admin",
+                        Audience = localizer["Workgroups_Meter_Board"],
                         Priority = group.IsRegistrationOverdue(now) ? 10 : 6,
                     });
                 var awaiting = group.AwaitingDisposition().Count();
                 if (awaiting > 0)
                     meters.Add(new NotificationMeter
                     {
-                        Title = localizer["Workgroups_Meter_Documents", group.Name], Count = awaiting,
-                        ActionUrl = "/Workgroups/Admin", Audience = localizer["Workgroups_Meter_Board"],
+                        Title = localizer["Workgroups_Meter_Documents", group.Name],
+                        Count = awaiting,
+                        ActionUrl = "/Workgroups/Admin",
+                        Audience = localizer["Workgroups_Meter_Board"],
                         Priority = group.HasOverdueDisposition(now) ? 10 : 6,
                     });
             }
@@ -46,14 +50,20 @@ internal sealed class WorkgroupNotificationMeters(
             if (pending > 0)
                 meters.Add(new NotificationMeter
                 {
-                    Title = localizer["Workgroups_Todo_MembershipRequests_Description", group.Name, pending], Count = pending,
-                    ActionUrl = url, Audience = localizer["Workgroups_Meter_Coordinator"], Priority = 6,
+                    Title = localizer["Workgroups_Todo_MembershipRequests_Description", group.Name, pending],
+                    Count = pending,
+                    ActionUrl = url,
+                    Audience = localizer["Workgroups_Meter_Coordinator"],
+                    Priority = 6,
                 });
             if (group.IsUpdateDue(now))
                 meters.Add(new NotificationMeter
                 {
-                    Title = localizer["Workgroups_Todo_UpdateDue_Description", group.Name], Count = 1,
-                    ActionUrl = url, Audience = localizer["Workgroups_Meter_Coordinator"], Priority = 4,
+                    Title = localizer["Workgroups_Todo_UpdateDue_Description", group.Name],
+                    Count = 1,
+                    ActionUrl = url,
+                    Audience = localizer["Workgroups_Meter_Coordinator"],
+                    Priority = 4,
                 });
         }
         return meters;

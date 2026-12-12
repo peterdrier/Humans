@@ -92,9 +92,16 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var viewer = Guid.NewGuid();
         var shift = new Shift
         {
-            Id = Guid.NewGuid(), RotaId = rota.Id, Rota = rota, DayOffset = 1,
-            StartTime = new LocalTime(10, 0), Duration = Duration.FromHours(4),
-            MinVolunteers = 2, MaxVolunteers = 5, CreatedAt = TestNow, UpdatedAt = TestNow
+            Id = Guid.NewGuid(),
+            RotaId = rota.Id,
+            Rota = rota,
+            DayOffset = 1,
+            StartTime = new LocalTime(10, 0),
+            Duration = Duration.FromHours(4),
+            MinVolunteers = 2,
+            MaxVolunteers = 5,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow
         };
         ShiftsDb.Shifts.Add(shift);
         await SaveAllAsync();

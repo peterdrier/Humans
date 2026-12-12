@@ -9,7 +9,7 @@ const script = source.slice(source.indexOf('// Notification bell popup'), source
 const flush = () => new Promise(done => setImmediate(done));
 
 function page(outcome) {
-    let reloaded = false;
+    let reloaded = false, badge = 2, unread = 2;
     let bellClick, markClick, completePost, requests = 0, badgeRemoved = false;
     const errors = [];
     const mark = {
@@ -31,6 +31,8 @@ function page(outcome) {
         notificationBellWrapper: { contains: () => true },
         notificationBellBtn: bell, notificationPopup: popup,
         notificationPopupContent: { innerHTML: '' },
+        notificationBadge: { replaceChildren(value) { badge = value; } },
+        notificationPopupBadge: { get content() { return unread; } },
     };
     vm.runInNewContext(script, {
         document: { getElementById: id => elements[id] ?? null, addEventListener() {} },
@@ -49,6 +51,7 @@ function page(outcome) {
     });
     return {
         mark, errors, popup, reloaded: () => reloaded,
+        count: () => badge, serverCount: value => { unread = value; },
         badgeRemoved: () => badgeRemoved, requests: () => requests,
         toggle: async () => { bellClick({ stopPropagation() {} }); await flush(); },
         markRead: async () => { markClick({ preventDefault() {} }); await flush(); },
@@ -71,9 +74,11 @@ for (const outcome of ['redirect', '503', 'offline']) {
 test('successful mark-all-read refreshes the count from the server', async () => {
     const ui = page('success');
     await ui.toggle();
+    ui.serverCount(1);
     await ui.markRead();
     assert.equal(ui.badgeRemoved(), false);
-    assert.equal(ui.reloaded(), true);
+    assert.equal(ui.reloaded(), false);
+    assert.equal(ui.count(), 1);
     assert.deepEqual(ui.errors, []);
     assert.equal(ui.mark.disabled, false);
 });
@@ -91,8 +96,22 @@ test('an earlier mark-all-read response does not close a reopened popup', async 
     await ui.markRead();
     await ui.toggle();
     await ui.toggle();
+    ui.serverCount(0);
     await ui.complete();
+    assert.equal(ui.count(), 0);
     assert.equal(ui.reloaded(), false);
     assert.equal(ui.badgeRemoved(), false);
     assert.equal(ui.popup.hidden, false);
+});
+
+test('completing a popup receipt on a form keeps the page and popup closed', async () => {
+    const ui = page('deferred');
+    await ui.toggle();
+    await ui.markRead();
+    await ui.toggle();
+    ui.serverCount(0);
+    await ui.complete();
+    assert.equal(ui.count(), 0);
+    assert.equal(ui.reloaded(), false);
+    assert.equal(ui.popup.hidden, true);
 });
