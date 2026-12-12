@@ -14,7 +14,7 @@ internal sealed class ContactScrubber(
     IProfileEditorService profileEditor,
     IAuditLogService auditLog)
 {
-    public async Task<string> ScrubAsync(Guid actorUserId, CancellationToken ct)
+    public async Task<string> ScrubAsync(Guid actorUserId, CancellationToken ct = default)
     {
         var scrubbed = 0;
         var refused = 0;

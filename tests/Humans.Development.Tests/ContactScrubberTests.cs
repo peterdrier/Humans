@@ -30,7 +30,7 @@ public class ContactScrubberTests
         var real = Person(profile: UserFixtures.Profile(contactFields: [Field(ContactFieldType.Phone), retiredEmail]));
         Returns(real);
 
-        var said = await Sut().ScrubAsync(Actor, default);
+        var said = await Sut().ScrubAsync(Actor);
 
         await _contactFields.Received(1).SaveContactFieldsAsync(
             real.Id,
@@ -50,7 +50,7 @@ public class ContactScrubberTests
             emergencyContactName: "Someone", emergencyContactPhone: "+34600000000", emergencyContactRelationship: "Sibling"));
         Returns(real);
 
-        await Sut().ScrubAsync(Actor, default);
+        await Sut().ScrubAsync(Actor);
 
         await _profileEditor.Received(1).SaveProfileAsync(
             real.Id,
@@ -75,7 +75,7 @@ public class ContactScrubberTests
             Person(profile: UserFixtures.Profile()),
             Person(profile: null));
 
-        var said = await Sut().ScrubAsync(Actor, default);
+        var said = await Sut().ScrubAsync(Actor);
 
         await _contactFields.DidNotReceiveWithAnyArgs().SaveContactFieldsAsync(default, default!, default, default);
         await _profileEditor.DidNotReceiveWithAnyArgs().SaveProfileAsync(default, default!, default, default, default, default);
@@ -89,7 +89,7 @@ public class ContactScrubberTests
         Returns(Person(profile: UserFixtures.Profile(contactFields: [Field(ContactFieldType.Telegram)])));
         _contactFields.SaveContactFieldsAsync(default, default!, default, default).ReturnsForAnyArgs(new ProfileEditResult(false));
 
-        var said = await Sut().ScrubAsync(Actor, default);
+        var said = await Sut().ScrubAsync(Actor);
 
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, Guid.Empty);
         said.Should().Be("Real accounts with contact details blanked: 0. Refused: 1, see the logs.");

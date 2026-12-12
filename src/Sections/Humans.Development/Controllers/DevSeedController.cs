@@ -111,7 +111,7 @@ internal sealed class DevSeedController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [HttpPost("scrub-contacts")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ScrubContacts(CancellationToken ct)
+    public async Task<IActionResult> ScrubContacts()
     {
         if (!IsDevSeedEnabled())
         {
@@ -124,7 +124,7 @@ internal sealed class DevSeedController(
         }
 
         var scrubber = serviceProvider.GetRequiredService<ContactScrubber>();
-        SetSuccess(await scrubber.ScrubAsync(userId, ct));
+        SetSuccess(await scrubber.ScrubAsync(userId));
 
         return RedirectToAction(nameof(Index));
     }

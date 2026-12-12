@@ -42,7 +42,7 @@ public class DevSeedControllerTests
         _environment.EnvironmentName.Returns(environment);
         SetDevAuthEnabled(devAuthEnabled);
 
-        (await BuildSut().ScrubContacts(default)).Should().BeOfType<NotFoundResult>();
+        (await BuildSut().ScrubContacts()).Should().BeOfType<NotFoundResult>();
         _serviceProvider.DidNotReceiveWithAnyArgs().GetService(default!);
     }
 
