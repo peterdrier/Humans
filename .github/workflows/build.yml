@@ -23,6 +23,15 @@ on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+    inputs:
+      fork_pr:
+        description: 'Fork PR number (run from main). Leave both fields blank for integration tests.'
+        type: string
+        required: false
+      fork_sha:
+        description: 'Full 40-character commit SHA reviewed on the fork PR'
+        type: string
+        required: false
 
 # Cancel superseded runs: agent-driven PRs push in bursts, and merges to main
 # come in batches. A newer push to the same PR, or a newer merge to main, cancels
@@ -363,7 +372,8 @@ jobs:
     needs: detect-migration-changes
     if: >-
       !cancelled() &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && inputs.fork_pr == '' && inputs.fork_sha == '') ||
        (needs.detect-migration-changes.result == 'success' &&
         needs.detect-migration-changes.outputs.image == 'true' &&
         (github.event_name == 'push' ||
@@ -716,20 +726,37 @@ jobs:
     # needs the cheap detect job (~8s) so docs-only changes skip entirely and the
     # EF chain verify checks only affected contexts instead of all 29.
     needs: detect-migration-changes
-    # Skipped on nightly integration runs and for changes touching only
-    # documentation no build or test reads.
-    if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.code == 'true'
-    runs-on: ${{ fromJSON((needs.detect-migration-changes.outputs.qa_verified != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    # A maintainer can test one reviewed commit without running the fork's workflow.
+    # Dispatch skips detection. Never route it through the private build runner.
+    if: >-
+      !cancelled() &&
+      ((github.event_name == 'workflow_dispatch' && (inputs.fork_pr != '' || inputs.fork_sha != '')) ||
+       (needs.detect-migration-changes.result == 'success' && needs.detect-migration-changes.outputs.code == 'true'))
+    runs-on: ${{ fromJSON((github.event_name != 'workflow_dispatch' && needs.detect-migration-changes.outputs.qa_verified != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    # A dispatch runs in main's cache scope. Only trusted jobs may populate it.
+    cache-mode: read
     permissions:
       contents: read
 
     steps:
-    - name: Verified on QA
-      if: needs.detect-migration-changes.outputs.qa_verified == 'true'
-      run: echo "build already passed on peterdrier/Humans for identical tree (${{ needs.detect-migration-changes.outputs.qa_sha }})."
+    - name: Verify build source
+      if: github.event_name == 'workflow_dispatch' || needs.detect-migration-changes.outputs.qa_verified == 'true'
+      env:
+        FORK_PR: ${{ inputs.fork_pr }}
+        FORK_SHA: ${{ inputs.fork_sha }}
+      run: |
+        if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+          echo "build already passed on peterdrier/Humans for identical tree (${{ needs.detect-migration-changes.outputs.qa_sha }})."
+        elif [[ "$GITHUB_REF" != refs/heads/main || ! "$FORK_PR" =~ ^[1-9][0-9]*$ || ! "$FORK_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::error::Run from main with the PR number and the full SHA of the reviewed commit."
+          exit 1
+        fi
 
     - uses: actions/checkout@v7
       if: needs.detect-migration-changes.outputs.qa_verified != 'true'
+      with:
+        ref: ${{ inputs.fork_pr && format('refs/pull/{0}/head', inputs.fork_pr) || '' }}
+        persist-credentials: false
 
     - name: Setup .NET
       if: needs.detect-migration-changes.outputs.qa_verified != 'true'
@@ -737,9 +764,9 @@ jobs:
       with:
         dotnet-version: ${{ env.DOTNET_VERSION }}
 
-    - name: Cache NuGet packages
-      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
-      uses: actions/cache@v6
+    - name: Restore NuGet cache
+      if: github.event_name != 'workflow_dispatch' && needs.detect-migration-changes.outputs.qa_verified != 'true'
+      uses: actions/cache/restore@v6
       with:
         path: ~/.nuget/packages
         key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
@@ -747,7 +774,14 @@ jobs:
 
     - name: Restore dependencies
       if: needs.detect-migration-changes.outputs.qa_verified != 'true'
-      run: dotnet restore Humans.slnx
+      env:
+        FORK_SHA: ${{ inputs.fork_sha }}
+      run: |
+        if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          [[ "$(git rev-parse HEAD)" == "$FORK_SHA" ]] || { echo "::error::PR head differs from reviewed commit. Review the new head before testing."; exit 1; }
+          echo "Testing reviewed commit $FORK_SHA"
+        fi
+        dotnet restore Humans.slnx
 
     - name: Build
       # Analyzers are off here to keep build+test off the critical path;
@@ -761,6 +795,7 @@ jobs:
       uses: actions/setup-node@v7
       with:
         node-version: '24'
+        package-manager-cache: false
 
     - name: Test section browser modules
       if: needs.detect-migration-changes.outputs.qa_verified != 'true'
@@ -810,7 +845,7 @@ jobs:
 
     - name: Upload test results
       uses: actions/upload-artifact@v7
-      if: always() && needs.detect-migration-changes.outputs.qa_verified != 'true'
+      if: always() && github.event_name != 'workflow_dispatch' && needs.detect-migration-changes.outputs.qa_verified != 'true'
       with:
         name: test-results
         path: '**/test-results.trx'
