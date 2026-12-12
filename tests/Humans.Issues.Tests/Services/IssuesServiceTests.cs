@@ -9,6 +9,7 @@ using Humans.Issues.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
 using Humans.Auth.Contracts;
 using AwesomeAssertions;
@@ -1863,6 +1864,37 @@ public sealed class IssuesServiceTests
 
     // Visibility predicate, against the real repository: in one of my sections OR reported
     // by me; Admin sees everything.
+
+    [HumansFact]
+    public async Task Tiles_TicketsAdmin_CountsOnlyVisibleNonterminalIssues()
+    {
+        var viewer = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        SeedUser(viewer, "Viewer").Email = "viewer@example.org";
+        SeedUser(other, "Other").Email = "other@example.org";
+        await _db.SaveChangesAsync();
+        await SeedIssueRowAsync(other, IssueStatus.InProgress, "Under investigation", "Tickets");
+        await SeedIssueRowAsync(viewer, IssueStatus.Triage, "My report", "Camps");
+        await SeedIssueRowAsync(other, IssueStatus.Open, "Different queue", "Camps");
+        await SeedIssueRowAsync(other, IssueStatus.Resolved, "Closed", "Tickets");
+        ActAs(new IssueViewer(viewer, [TicketsRoles.TicketsAdmin]));
+
+        using var services = new ServiceCollection().AddSingleton<IIssuesService>(_service).BuildServiceProvider();
+        var tile = ((ISectionAdminTiles)new Section()).Tiles().Single();
+        var value = await tile.Value!(services, TestContext.Current.CancellationToken);
+
+        value!.Display.Should().Be("2");
+    }
+
+    [HumansFact]
+    public void Tiles_OpenIssuesTool_LinksToOpenView()
+    {
+        var tool = ((ISectionAdminTiles)new Section()).Tiles().Single().Tools.Single();
+
+        (tool.Label, tool.Controller, tool.Action, tool.Policy).Should()
+            .Be(("Open issues", "Issues", "Index", PolicyNames.AnyAdminRole));
+        new RouteValueDictionary(tool.RouteValues)["view"].Should().Be(IssueViewMode.Open);
+    }
 
     [HumansFact]
     public async Task GetIssueListAsync_RoleHolder_SeesOwnSection()

@@ -5,7 +5,7 @@
 }
 <div class="card mb-4">
     <div class="card-header">
-        <i class="fa-solid fa-chart-pie"></i> User set membership
+        <h2 class="h5 mb-0"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> User set membership</h2>
         <small class="text-muted">
             @Model.TotalUsers total users ·
             @Model.ProfilesCount with profile (named) ·
@@ -15,9 +15,9 @@
         </small>
     </div>
     <div class="card-body">
-        <div class="row">
-            <div class="col-md-6">
-                <h6 class="text-center">Proportional Venn</h6>
+        <div class="row g-3">
+            <div class="col-xl-6">
+                <h3 class="h6 text-center">Proportional Venn</h3>
                 <div id="userVenn"
                      data-profile="@Model.ProfilesCount"
                      data-ticket="@Model.TicketsCount"
@@ -25,14 +25,11 @@
                      data-profile-ticket="@Model.ProfileTicketIntersection"
                      data-profile-shift="@Model.ProfileShiftIntersection"
                      data-ticket-shift="@Model.TicketShiftIntersection"
-                     data-all="@Model.ProfileTicketShiftIntersection"
-                     style="height: 500px; width: 100%;"></div>
+                     data-all="@Model.ProfileTicketShiftIntersection"></div>
             </div>
-            <div class="col-md-6">
-                <h6 class="text-center">UpSet plot</h6>
-                <div id="userUpset"
-                     data-buckets='@Html.Raw(bucketsJson)'
-                     style="height: 500px; width: 100%;"></div>
+            <div class="col-xl-6">
+                <h3 class="h6 text-center">UpSet plot</h3>
+                <div id="userUpset" data-buckets='@Html.Raw(bucketsJson)'></div>
             </div>
         </div>
         <p class="text-muted small mt-2 mb-0">
@@ -52,11 +49,22 @@
 <script src="~/lib/upsetjs/1.11.0/upsetjs.umd.production.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // The dashboard starts with these charts collapsed. Wait for a real width before drawing.
+        function fitChart(container, draw) {
+            let lastWidth = 0;
+            new ResizeObserver(function ([entry]) {
+                const width = Math.min(400, Math.floor(entry.contentRect.width));
+                if (!width || width === lastWidth) return;
+                lastWidth = width;
+                draw(width);
+            }).observe(container);
+        }
+
         // ---- Venn: 3 sets (Profile / Ticket / Shift), marginalized over Marketing ----
         var venn = document.getElementById('userVenn');
         if (venn && window.venn && window.d3) {
             var d = venn.dataset;
-            var sets = [
+            const vennSets = [
                 { sets: ['Profile'], size: +d.profile, label: 'Profile (' + d.profile + ')' },
                 { sets: ['Ticket'],  size: +d.ticket,  label: 'Ticket (' + d.ticket + ')' },
                 { sets: ['Shift'],   size: +d.shift,   label: 'Shift (' + d.shift + ')' },
@@ -65,8 +73,10 @@
                 { sets: ['Ticket', 'Shift'],   size: +d.ticketShift },
                 { sets: ['Profile', 'Ticket', 'Shift'], size: +d.all }
             ];
-            var chart = window.venn.VennDiagram().width(400).height(360);
-            window.d3.select('#userVenn').datum(sets).call(chart);
+            fitChart(venn, function (width) {
+                var chart = window.venn.VennDiagram().width(width).height(Math.min(width, 360)).padding(44);
+                window.d3.select(venn).datum(vennSets).call(chart);
+            });
         }
 
         var upset = document.getElementById('userUpset');
@@ -98,13 +108,17 @@
             var props = {
                 sets: sets,
                 combinations: combinations,
-                width: 400,
+                widthRatios: [0.2, 0.3, 0.5],
+                fontSizes: { setLabel: '12px', axisTick: '9px' },
                 height: 360,
                 selection: null
             };
             function rerender() { window.UpSetJS.render(upset, props); }
             props.onHover = function (s) { props.selection = s; rerender(); };
-            rerender();
+            fitChart(upset, function (width) {
+                props.width = width;
+                rerender();
+            });
         }
     });
 </script>

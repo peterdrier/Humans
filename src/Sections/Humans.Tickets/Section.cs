@@ -210,33 +210,43 @@ public sealed class Section :
         }
     ];
 
+    private static readonly AdminNavItem SalesLink =
+        AdminLink<TicketsSalesAdminController>("Sales", nameof(TicketsSalesAdminController.Index), "fa-solid fa-cash-register", TicketsPolicies.Read, weight: 40);
+
+    private static readonly AdminNavItem FindOrderLink =
+        AdminLink<TicketsSupportAdminController>("Find an order", nameof(TicketsSupportAdminController.Lookup), "fa-solid fa-magnifying-glass", TicketsPolicies.Read, weight: 50);
+
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
             AdminLink<TicketController>("Tickets", nameof(TicketController.Index), "fa-solid fa-ticket", TicketsPolicies.Read, weight: 0),
             AdminLink<TicketsContactsAdminController>("Attendee contacts", nameof(TicketsContactsAdminController.Index), "fa-solid fa-address-book", TicketsPolicies.Read, weight: 20),
             AdminLink<TicketsOnsiteAdminController>("Onsite roster", nameof(TicketsOnsiteAdminController.Index), "fa-solid fa-clipboard-list", PolicyNames.ScannerAccess, weight: 30),
-            AdminLink<TicketsSalesAdminController>("Sales", nameof(TicketsSalesAdminController.Index), "fa-solid fa-cash-register", TicketsPolicies.Read, weight: 40),
+            SalesLink,
             // Also places the support pages (report, refunds, resale queue, ticket) in the admin shell; they name Sales as their parent.
-            AdminLink<TicketsSupportAdminController>("Find an order", nameof(TicketsSupportAdminController.Lookup), "fa-solid fa-magnifying-glass", TicketsPolicies.Read, weight: 50)
+            FindOrderLink
         ])
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
-        [new AdminTile("tickets.holders", "Ticket holders", TicketHoldersAsync, Weight: 30)];
+    [
+        new AdminTile("tickets.holders", "Tickets", TicketHoldersAsync, TicketsPolicies.Read, Weight: 20)
+        {
+            Tools = [FindOrderLink, SalesLink]
+        }
+    ];
 
     private static async ValueTask<AdminTileValue?> TicketHoldersAsync(IServiceProvider sp, CancellationToken ct)
     {
         var activeEvent = sp.GetRequiredService<ISettingsService>().GetActiveEventSettings();
-        var count = 0;
-        if (activeEvent is not null)
-        {
-            var living = (await sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct))
-                .Select(u => u.Id).ToHashSet();
-            count = (await sp.GetRequiredService<ITicketService>().GetAllParticipationsAsync(ct))
-                .Count(p => p.EventSettingsId == activeEvent.Id && p.HasTicket && living.Contains(p.UserId));
-        }
-        return new AdminTileValue(count.ToString(CultureInfo.CurrentCulture), Summary: $"{count} with ticket");
+        if (activeEvent is null)
+            return new AdminTileValue("—", Detail: "no active event");
+
+        var living = (await sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct))
+            .Select(u => u.Id).ToHashSet();
+        var count = (await sp.GetRequiredService<ITicketService>().GetAllParticipationsAsync(ct))
+            .Count(p => p.EventSettingsId == activeEvent.Id && p.HasTicket && living.Contains(p.UserId));
+        return new AdminTileValue(count.ToString("N0", CultureInfo.CurrentCulture), Detail: "ticket holders");
     }
 
     internal const string EventIdsKey = "tickets.event-ids";

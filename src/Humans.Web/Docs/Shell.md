@@ -38,7 +38,7 @@ A section contributes to the Shell by implementing a seam on its `Section` class
 |---|---|---|
 | `ISectionNav` | Member top-nav links (and dropdown `Children`) | `SectionNavViewComponent` (base) |
 | `ISectionAdminNav` | Admin sidebar groups and items | `AdminNavComposition.Compose` (base) — merges contributions into shared groups by `AdminNavGroup.Label`; rendered by `AdminSidebarViewComponent`, `AdminTabsViewComponent` (Shell) and `AdminSectionNameViewComponent` (base) |
-| `ISectionAdminTiles` | Admin dashboard summary tiles | `AdminSummaryViewComponent` (Shell); a `null` tile value renders nothing, not a zero |
+| `ISectionAdminTiles` | Operations rows, shortcuts and supporting statistics | `AdminSummaryViewComponent` checks the row policy before reading it and authorizes each tool independently. A read returning null omits the row. |
 | `ISectionChrome` | Layout-embedded view components | `ChromeSlotViewComponent` (base), named slots in `ChromeSlots` |
 | `ISectionMemberDashboard` | Member-dashboard view components | `ChromeSlotViewComponent`, same slots |
 | `ISectionThingsToDo` | Member things-to-do entries | `ThingsToDoViewComponent` (base); returning nothing is the normal case |
@@ -70,6 +70,6 @@ Section-owned seams that are not Shell composition but follow the same discovery
 - The logo museum reads only its displayed run statistics: minutes, output tokens and cost.
 
 - Shared form validation is a Shell concern: `AddHumansInfrastructure` configures MVC's model-binding and numeric client-validation messages through `SharedResource` in all supported cultures, resolved at bind or render time so cached MVC metadata does not freeze the first request's culture. Section annotations use the same resource through the Shell's data-annotation localizer; section-specific business errors stay section-owned.
-- Shell UI fallbacks (admin-summary reads, navigation pill counts, bundled About statistics) log unexpected failures at Error with the original exception and keep their omission fallbacks; admin-summary request cancellation propagates through the failure-handler filter. About’s optional statistics fallback covers file lookup, opening and JSON parsing, including I/O and access failures.
+- Shell UI fallbacks log unexpected failures at Error with the original exception. Operations keeps a failed row's tools and marks its figure unavailable. Request cancellation propagates. Navigation omits failed pill counts. About omits optional statistics on file lookup, opening and JSON parsing failures, including I/O and access failures.
 - The filesystem store logs unexpected save, non-missing read and temporary-file cleanup failures at Error with their exceptions; cleanup preserves the original save failure or cancellation; a missing file or parent directory is a normal read miss. Other read failures propagate after logging rather than appearing to be missing files.
 - Upload inventories return an empty list only when the requested prefix is absent. Access, traversal and invalid-prefix failures are logged and propagate; the public file-statistics endpoint cannot report them as zero uploads.

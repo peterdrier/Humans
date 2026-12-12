@@ -139,7 +139,11 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Welcome back", "Admin/Index's summary component must render");
+        html.Should().Contain("Operations", "the dashboard must render the operations desk");
+        html.Should().Contain("Active users").And.Contain("Last 5 min").And.Contain("Last hour").And.Contain("Last 24h");
+        html.Should().Contain("Find an order").And.Contain("Open issues");
+        html.Should().Contain("href=\"/Scanner\"").And.Contain("href=\"/Gate/Report\"").And.Contain("href=\"/Barrios/Admin\"");
+        html.Should().Contain("sent in 24h").And.Contain("More statistics");
 
         // The tag helper strips the attribute from elements it lets through, so one that keeps it was never bound.
         html.Should().NotContain("authorize-policy", "an unbound authorize-policy leaves the element visible to everyone");

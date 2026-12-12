@@ -7,6 +7,8 @@ using Humans.Shifts.Services;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Shifts.Tests.Infrastructure;
+using Humans.Base.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 using Humans.Base.Enums;
 using Humans.Base.Extensions;
 using Humans.Shifts.Data;
@@ -923,6 +925,28 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         filled.Should().Be(7);
         total.Should().Be(10);
         ratio.Should().Be(0.7);
+    }
+
+    [HumansFact]
+    public async Task Tiles_NoShiftSlots_AvoidsReportingZeroCoverage()
+    {
+        using var services = new ServiceCollection().AddSingleton<IShiftManagement>(_service).BuildServiceProvider();
+        var tile = ((ISectionAdminTiles)new Section()).Tiles().Single();
+
+        var value = await tile.Value!(services, CancellationToken.None);
+
+        value!.Display.Should().Be("—");
+        value.Detail.Should().Be("no scheduled slots");
+    }
+
+    [HumansFact]
+    public void Tiles_ShiftTools_CarryTheirDestinationPolicies()
+    {
+        var tile = ((ISectionAdminTiles)new Section()).Tiles().Single();
+
+        tile.Tools.Select(tool => (tool.Label, tool.Controller, tool.Action, tool.Policy)).Should().Equal(
+            ("Coverage", "ShiftDashboard", "Index", ShiftsPolicies.DepartmentRead),
+            ("Workload", "ShiftWorkloadAdmin", "Index", ShiftsPolicies.Read));
     }
 
     [HumansFact]

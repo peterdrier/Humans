@@ -18,6 +18,9 @@ External ticket vendor sync (orders + attendees), Stripe-fee enrichment, auto-ma
 
 ## Purpose
 
+The Admin dashboard shows viewers with Tickets read access how many humans hold a ticket
+for the active event. With no active event the count is absent.
+
 Tickets answers who may come to the event, what they paid, and how the money reconciles. Up to 2026 the answer came from Ticket Tailor and this section mirrored it. From 2027 Humans sells the tickets itself: it decides who may buy which ticket at what price, owns the order and the named ticket, and lets a ticketing platform (Box Office on Stripe, pretix or Hi.Events) do nothing but take the money and refund it. The platforms are interchangeable behind one port, so the collective can switch platform without moving its rules.
 
 **What good looks like.** A member buys at their own price in a few clicks and gets a ticket with a QR code. Every ticket names a person, and the gate admits exactly the tickets Humans issued and still holds valid. The ticketing team can find any order, see its whole history, refund it and run the resale queue without opening the platform's dashboard. Every cent our side recorded matches what the platform says it charged, refunded, lost to chargebacks, kept as fees and paid out, per period, and a difference can be drilled into.

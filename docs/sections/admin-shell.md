@@ -28,7 +28,8 @@ Frame-only section. Provides the shared admin top bar, sidebar, tab strip, and d
 - The **Top bar** carries, after the Humans mark, the current page's **section name** and its **access pill**. The section name is the nav group the route resolves to (`AdminNavComposition.Locate`): an exact controller+action match, else the item named by `ViewData["AdminNavParent"]` (`"Action"` or `"Controller/Action"`), else the first item on the same controller; a route that resolves to no item shows its `ViewData["Title"]`. The pill lists who may open the page (`AuthorizationPillFilter`, from the action's or controller's `[Authorize]`), and is hidden below 768px. A page does not repeat the section name as its own title.
 - The **Tab strip** renders at the top of the page on every page of a group: one tab per visible item of the current group, with its own pill; a subpage lights the item it resolves to. It is hidden when the group has one visible item or fewer. A section's pages are tabs, never a second in-page nav.
 - There is **no breadcrumb** in the admin shell: the top bar names the section and the tabs name the page. `_AdminLayout` ignores a `Crumbs` section, which only the member layout renders (`Breadcrumb` view component, Base); a subpage that needs a link to its parent record puts it in its page header.
-- The **Dashboard skeleton** is the top-level `/Admin` landing page. It renders `AdminSummaryViewComponent` (the greeting/strapline plus a tile strip merged from every section's `ISectionAdminTiles` contribution, interleaved with Shell's own presence tiles) and a `chrome-slot` for the `admin-dashboard` slot, into which sections contribute cards (`ISectionChrome`). Summary tiles supply keys, labels, value delegates, visibility policies and ordering weights.
+- **Operations** at `/Admin` puts section shortcuts, the `admin-problems` slot and active users above the status table. Each queue links directly to a permitted tab with a positive count. The dashboard, sidebar and tabs share one authorized navigation read per request. Personal alerts and My work stay separate.
+- Sections contribute complete rows through `ISectionAdminTiles`. A value and tools form a row. Tools alone appear in the header. Figures without tools appear under More statistics with the `admin-dashboard` cards. The Shell never matches rows to sidebar labels.
 
 ## Data Model
 
@@ -70,7 +71,7 @@ Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budge
 - Sidebar items are filtered per-item by `IAuthorizationService.AuthorizeAsync`; an item the current user cannot access does not appear in the rendered HTML.
 - Sidebar groups whose entire visible-item list is empty do not render; the tab strip shows only the current group's visible items, under the same per-item gate.
 - The admin shell renders only on restricted pages: a page members share renders in the member layout for everyone. On a restricted page, a user outside `AnyAdminRole` who passed its gate gets the shell without the Dashboard row.
-- Dashboard tiles from active ISectionAdminTiles contributions and Shell presence tiles merge by weight then ordinal key. Each tile's policy is checked before its value is read; denied or null-valued tiles are omitted. A value-read failure is logged and that tile is skipped, while request cancellation propagates. The dashboard renders the resulting greeting/strapline and tiles plus the section-contributed admin-dashboard chrome slot, without a controller view model or direct service orchestration.
+- Dashboard contributions sort by weight then ordinal key. The Shell checks each policy before reading the value and applies the same policy, role and environment checks to each tool as to a navigation link. Denied rows and null results are omitted. A failed read is logged and shows as unavailable while its tools remain usable.
 - The admin shell adds no new authorization policies; it reuses existing `PolicyNames.*` constants defined in the Auth section.
 - The `body.admin-shell` CSS class scopes all admin-shell styles — no styles bleed into member-facing pages.
 
@@ -87,19 +88,22 @@ None — this section is a pure rendering surface with no DB writes and no side 
 
 None directly — since nobodies-collective/Humans#1091, the shell names no section. Nav groups (`ISectionAdminNav`), dashboard tiles (`ISectionAdminTiles`) and dashboard cards (`ISectionChrome`, `admin-dashboard` slot) are section-contributed and merged by Shell's composition/rendering code, which reaches no section service directly. The tiles and cards are owned by (and call the service interfaces of) their contributing sections:
 
-- **Users:** `users.total` / `users.profiles` tiles (`IUserService`); the "Preferred language" and "High contrast" cards.
-- **Tickets:** `tickets.holders` tile (`ITicketService` participations for the active event year, `ISettingsService`, `IUserService`).
-- **Shifts:** `shifts.coverage` tile and the "Staffing by department" card (`IShiftManagement`, section-internal).
+- **Users:** `users.total` and `users.profiles` (`IUserService`). Active profiles and accounts created in the last 24 hours require `UsersPolicies.Read`. Users also contributes the "Preferred language" and "High contrast" cards.
+- **Scanner**, **Gate** and **Camps** contribute shortcuts to Scanner, Arrivals and Barrios under their respective destination policies.
+- **Tickets:** `tickets.holders` for the active event, gated by `TicketsPolicies.Read`.
+- **Gate:** `gate.arrivals` uses the event's arrivals report and its `TicketsPolicies.Read` policy.
+- **Shifts:** `shifts.coverage` uses `IShiftManagement` and `ShiftsPolicies.DepartmentRead`.
+- **Issues:** `issues.open` counts nonterminal issues visible to the current viewer.
 - **Teams:** `teams.total` tile (`ITeamService`).
-- **Workgroups:** `workgroups.queue` tile, `BoardOrAdmin`.
+- **Workgroups:** `workgroups.queue` links Board and Admin to the register when registrations or dispositions are waiting.
 - **Audit:** `audit.total` tile (`AuditViewerService`, section-internal).
-- **Email:** `email.outbox` tile (`IEmailOutboxManagement`, section-internal).
+- **Email:** `email.outbox` shows Admins sends in 24 hours and the current queue or pause state (`IEmailOutboxManagement`).
 - **Store:** `store.orders` tile, gated to `StorePolicies.Read` (Store's internal `Service`).
 - **Expenses:** `expenses.reports` tile, gated to `FinancePolicies.Read` (`IExpenseReportManagement`, section-internal).
 - **Governance:** the "Tier applications" card (`IGovernanceManagement`, section-internal); also contributes the Voting tab pill's unvoted-application count.
 - **Debug:** the "User set membership" (Venn/UpSet) card.
 
-Shell's own contribution is the presence tiles (Online now / Active 1h / Active 24h, from `IUserActivityTracker`) in `AdminSummaryViewComponent`, plus the sign-in method card (`SignInMethodCardViewComponent`, `ShellChrome`). Every piece above lives in the section it names and reads only that section, so none of them crosses a section boundary to render. Users and Teams reach their data through their section's public read-side contract (`I<Section>Service` in `Contracts/`), which exists because something outside the section needs it; the rest resolve their own section's internal service (`IShiftManagement`, `IGovernanceManagement`, `IExpenseReportManagement`, `IEmailOutboxManagement`, Store's `Service`, `AuditViewerService`) — a section calling itself, not a violation. Either way the shell holds no repository and writes nothing.
+The Shell contributes Active users through `IUserActivityTracker` in `AdminSummaryViewComponent` and the sign-in method card through `SignInMethodCardViewComponent` in `ShellChrome`. Each section computes its own figures using its services and published contracts. The Shell holds no repository and writes nothing.
 
 ## Architecture
 

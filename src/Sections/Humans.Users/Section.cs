@@ -34,6 +34,7 @@ using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Users.Controllers;
+using NodaTime;
 
 [assembly: Humans.Base.Demo.NoDemoStory("The demo cast is created through Users by Development's cast story.")]
 
@@ -203,10 +204,13 @@ public sealed class Section :
         }
     ];
 
+    private static readonly AdminNavItem HumansLink =
+        AdminLink<UsersAdminController>("Humans", nameof(UsersAdminController.AdminList), "fa-solid fa-users", UsersPolicies.Read, weight: 0);
+
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<UsersAdminController>("Humans", nameof(UsersAdminController.AdminList), "fa-solid fa-users", UsersPolicies.Read, weight: 0),
+            HumansLink,
             AdminLink<UsersAdminAccountMergesController>("Account merges", nameof(UsersAdminAccountMergesController.Index), "fa-solid fa-code-merge", PolicyNames.AdminOnly, weight: 30),
             AdminLink<ProfileAdminController>("Email problems", nameof(ProfileAdminController.EmailProblems), "fa-solid fa-envelope-circle-check", PolicyNames.AdminOnly, weight: 40),
             AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly, weight: 45)
@@ -216,19 +220,30 @@ public sealed class Section :
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
         new AdminTile("users.total", "Total users", TotalAsync, Weight: 10),
-        new AdminTile("users.profiles", "Active (has profile)", ProfilesAsync, Weight: 20)
+        new AdminTile("users.profiles", "Humans", ProfilesAsync, UsersPolicies.Read, Weight: 30)
+        {
+            Tools =
+            [
+                HumansLink with { Label = "Find a human" },
+                new("Roles", "SystemRoles", "Roles", null, null, "fa-solid fa-id-badge", UsersPolicies.Read)
+            ]
+        }
     ];
 
     private static async ValueTask<AdminTileValue?> TotalAsync(IServiceProvider sp, CancellationToken ct)
     {
         var count = (await SnapshotAsync(sp, ct)).Count;
-        return new AdminTileValue(count.ToString(CultureInfo.CurrentCulture), Summary: $"{count} users");
+        return new AdminTileValue(count.ToString("N0", CultureInfo.CurrentCulture));
     }
 
     private static async ValueTask<AdminTileValue?> ProfilesAsync(IServiceProvider sp, CancellationToken ct)
     {
-        var count = (await SnapshotAsync(sp, ct)).Count(u => u.IsActive);
-        return new AdminTileValue(count.ToString(CultureInfo.CurrentCulture), Summary: $"{count} with profile");
+        var users = await SnapshotAsync(sp, ct);
+        var since = sp.GetRequiredService<IClock>().GetCurrentInstant() - Duration.FromHours(24);
+        var created = users.Count(u => u.CreatedAt >= since);
+        return new AdminTileValue(users.Count(u => u.IsActive).ToString("N0", CultureInfo.CurrentCulture),
+            Detail: "active profiles",
+            Secondary: string.Create(CultureInfo.CurrentCulture, $"{created:N0} new {(created == 1 ? "account" : "accounts")} in 24h"));
     }
 
     private static Task<IReadOnlyCollection<UserInfo>> SnapshotAsync(IServiceProvider sp, CancellationToken ct) =>

@@ -19,6 +19,7 @@ Developer/diagnostics section: operator pages (Board reads, Admin acts) exposing
 - It is the home for "any tool a developer wants." New developer/diagnostic pages live at `/Debug/*`, not under the `/Admin/*` shell route.
 - It also hosts the **design reference**: `/ColorPalette` (tokens, controls, typography), `/Debug/WidgetGallery` (every reusable widget rendered against sample data), `/Debug/ScreenRules` (a do and a don't for each screen rule a person checks by looking), `/Debug/FormatGallery` and `/Debug/Translations`.
 - The section owns no domain data. Most figures it shows come from process-local, in-memory trackers that reset on every restart/redeploy.
+- The User set membership charts under More statistics on `/Admin` draw once their containers have a visible width and resize with the available space.
 - It is the permanent home of **data migrations**: every section's operator-run copy from a legacy shape into its own (see [Data migrations](#data-migrations)).
 
 ## Data Model
