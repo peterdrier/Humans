@@ -24,11 +24,11 @@ public class TaxWorksheetTests
             Math.Max(0, leg.Debit), Math.Max(0, -leg.Debit))));
     }
 
-    private TaxFormsVm Build(bool annual = false)
+    private TaxFormsVm Build(bool annual = false, int year = 2026)
     {
-        var from = new LocalDate(2026, annual ? 1 : 7, 1);
-        var to = new LocalDate(2026, annual ? 12 : 9, annual ? 31 : 30);
-        return TaxWorksheet.Build(new(2026, annual ? 0 : 3, 2026, from, to, to, null, null, [], [], [], []),
+        var from = new LocalDate(year, annual ? 1 : 7, 1);
+        var to = new LocalDate(year, annual ? 12 : 9, annual ? 31 : 30);
+        return TaxWorksheet.Build(new(year, annual ? 0 : 3, year, from, to, to, null, null, [], [], [], []),
             _journal, [47700000, 47200000, 47510000], Madrid);
     }
 
@@ -78,6 +78,20 @@ public class TaxWorksheetTests
 
         report.Warnings.Should().Contain(w => w.Contains("72100001", StringComparison.Ordinal));
         report.Boxes[0].Amount.Should().Be(21m);
+    }
+
+    [HumansFact]
+    public void Build_LaterYear_ExplainsMissingSplitChecks()
+    {
+        var day = new LocalDate(2027, 8, 1);
+        Post(1, day, null, (44100001, 125), (72100001, -125));
+        Post(2, day, null, (43000000, 121), (70500000, -100), (47700000, -21));
+
+        var report = Build(year: 2027);
+
+        report.Boxes[0].Amount.Should().Be(21m);
+        report.Warnings.Should().Contain(w => w.Contains("2027", StringComparison.Ordinal)
+            && w.Contains("ticket and bus", StringComparison.OrdinalIgnoreCase));
     }
 
     [HumansFact]
@@ -181,6 +195,65 @@ public class TaxWorksheetTests
         report.Warnings.Should().Contain(w => w.Contains("entry 1", StringComparison.OrdinalIgnoreCase));
         report.Breakdown.Where(b => b.Group.StartsWith("Unresolved VAT", StringComparison.Ordinal))
             .SelectMany(b => b.Postings).Select(p => p.Entry).Should().OnlyContain(n => n == 1);
+    }
+
+    [HumansFact]
+    public void Build_MixedTaxPayment_WithholdsVat()
+    {
+        Post(1, (47700000, 2100), (47200000, -600), (47510000, 84), (57200001, -1584));
+
+        var report = Build();
+
+        report.Boxes.Should().OnlyContain(b => b.Amount == null);
+        report.Breakdown.Where(b => b.Group.StartsWith("Unresolved VAT", StringComparison.Ordinal))
+            .Select(b => b.Tax).Should().BeEquivalentTo([-2100m, -600m]);
+    }
+
+    [HumansTheory]
+    [InlineData(47700000, 41000001, 2100)]
+    [InlineData(47700000, 55500000, 2100)]
+    [InlineData(47200000, 55500000, -600)]
+    public void Build_VatReductionWithoutBase_RequiresReview(int vat, int other, int debit)
+    {
+        Post(1, (vat, debit), (other, -debit));
+
+        var report = Build();
+
+        report.Boxes.Select(b => b.Amount).Should().Equal(null, null, null, 0m);
+        report.Breakdown.Single().Group.Should().StartWith("Unresolved VAT");
+    }
+
+    [HumansFact]
+    public void Build_SettlementWithBankFee_RequiresReview()
+    {
+        Post(1, (47700000, 2100), (62600000, 1), (57200001, -2101));
+
+        var report = Build();
+
+        report.Boxes.Select(b => b.Amount).Should().Equal(null, null, null, 0m);
+        report.Warnings.Should().Contain(w => w.Contains("settlement", StringComparison.Ordinal));
+    }
+
+    [HumansFact]
+    public void Build_AssetCreditNote_ReducesInputVat()
+    {
+        Post(1, (21500000, -1000), (47200000, -210), (41000000, 1210));
+
+        var report = Build();
+
+        report.Boxes.Select(b => b.Amount).Should().Equal(0m, -210m, 210m, 0m);
+    }
+
+    [HumansFact]
+    public void Build_UnmarkedOpening_RequiresWithholdingReview()
+    {
+        Post(1, new LocalDate(2026, 1, 1), null, (12000000, 84), (47510000, -84));
+
+        var report = Build(annual: true);
+
+        report.Quarters[0].Retained.Should().BeNull();
+        report.Quarters[0].Result.Should().Be(0m);
+        report.Breakdown.Single().Group.Should().StartWith("Unresolved withholding");
     }
 
     [HumansFact]

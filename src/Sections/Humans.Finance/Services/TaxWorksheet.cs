@@ -8,6 +8,7 @@ namespace Humans.Finance.Services;
 /// They never determine whether a booked amount belongs in the return.</summary>
 internal static class TaxWorksheet
 {
+    private const int SplitYear = 2026;
     private enum Part { Output, Input, Withholding, PendingWithholding, PendingVat, Excluded }
     private sealed record Line(Part Part, string Boxes, string Label, TaxPosting Posting);
 
@@ -26,6 +27,8 @@ internal static class TaxWorksheet
         IEnumerable<int> chart, DateTimeZone zone)
     {
         var warnings = period.Warnings.ToList();
+        if (period.Year != SplitYear)
+            warnings.Add($"Confirm the {period.Year} form boxes and accounts with the accountant. Ticket and bus VAT split checks only cover {SplitYear}.");
         var rows = new List<Line>();
         var invalidVat = new HashSet<int>();
         var invalidWithholding = new HashSet<int>();
@@ -38,7 +41,7 @@ internal static class TaxWorksheet
             int quarter = Quarter(day);
             active.Add(quarter);
             var entry = group.ToList();
-            if (day.Year == 2026)
+            if (day.Year == SplitYear)
             {
                 foreach (var line in entry.Where(l => l.AccountNum is 72100001 or 75900001))
                 {
@@ -168,7 +171,7 @@ internal static class TaxWorksheet
                 else if (wages != professional && !rent && posted.Any(l => Bank(l) && l.Credit > l.Debit)
                     && !posted.Any(l => l.AccountNum / 100000 is 400 or 410 or 465))
                     Add(Part.Withholding, wages ? "02 / 03" : "08 / 09", wages ? "Payroll candidate" : "Professional fee candidate",
-                        taxes.Count(t => t.AccountNum / 10000 == 4751) == 1 ? Basis(posted, wages ? 640 : 623) : null);
+                        taxes.Count(t => t.AccountNum / 10000 == 4751) == 1 ? NetDebit(posted, wages ? 640 : 623) : null);
                 else
                     Add(Part.PendingWithholding, "28?", "Other or accrued · check payment date and form");
                 continue;
@@ -195,7 +198,7 @@ internal static class TaxWorksheet
             {
                 if (amount < 0)
                     Add(Part.Output, "14 / 15", "Output adjustment · verify credit note");
-                else if (day.Year == 2026 && posted.Any(l => l.AccountNum is 72100001 or 75900001 && l.Debit > l.Credit)
+                else if (day.Year == SplitYear && posted.Any(l => l.AccountNum is 72100001 or 75900001 && l.Debit > l.Credit)
                     && posted.All(l => l.AccountNum is 72100001 or 75900001 or 74700000 || l.AccountNum / 100000 == 477))
                     Add(Part.Output, "04 / 06", "Ticket or bus VAT split · expected 10%, verify base");
                 else
@@ -231,18 +234,25 @@ internal static class TaxWorksheet
         if (posted.Any(Clearing))
             return posted.All(l => IsVat(l.AccountNum) || Clearing(l))
                 ? (true, null) : (false, "Possible mixed VAT settlement");
-        if (posted.Any(Bank) && posted.All(l => IsVat(l.AccountNum) || Bank(l)))
+        if (posted.Any(Bank) && posted.All(l => IsTax(l.AccountNum) || Bank(l)))
             return (false, "Possible direct VAT settlement or refund");
         if (possibleBoundary)
             return (false, "Possible opening or closing balance");
         if (paired && posted.All(l => IsTax(l.AccountNum)))
             return (false, "Confirm VAT settlement or reverse charge");
+        // A payment through a creditor or suspense account can look like a credit note.
+        if ((NetDebit(posted, 477) > 0m || NetDebit(posted, 472) < 0m) && !posted.Any(ReversesBase))
+            return (false, "VAT reduction without a clear base reversal. Check for a settlement");
         return (false, null);
     }
 
+    private static bool ReversesBase(HoldedLedgerLineInfo line) =>
+        line.AccountNum / 10000000 == 7 && line.Debit > line.Credit ||
+        (line.AccountNum / 10000000 == 6 || line.AccountNum / 1000000 is >= 20 and <= 23) && line.Credit > line.Debit;
+
     private static bool Bank(HoldedLedgerLineInfo line) => line.AccountNum / 100000 is >= 570 and <= 576;
 
-    private static decimal Basis(IEnumerable<HoldedLedgerLineInfo> lines, int prefix) =>
+    private static decimal NetDebit(IEnumerable<HoldedLedgerLineInfo> lines, int prefix) =>
         lines.Where(l => l.AccountNum / 100000 == prefix).Sum(l => l.Debit - l.Credit);
 
     private static int? Rate(decimal basis, decimal tax)
