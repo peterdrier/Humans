@@ -1,3 +1,4 @@
+using Humans.Shifts.Services.Dtos;
 using System.Globalization;
 using System.Resources;
 using Humans.Base.Extensions;
@@ -143,14 +144,14 @@ internal sealed class ShiftSignupService(
         if (enrollment.Voluntold)
         {
             await DispatchSignupChangeNotificationAsync(signup, shift,
-                "Shifts_Notification_ChangeAssigned", shift.Rota.Name, shift.DayOffset);
+                "Shifts_Notification_ChangeAssigned", shift.Rota.Name, new ShiftDay(shift.DayOffset));
             if (shift.GetAbsoluteEnd(calendar) > now)
                 await SendAssignmentNoticeAsync(userId, signup.Id, "Shifts_Notification_AssignedDay", shift.Rota.Name, calendar.GateOpeningDate.PlusDays(shift.DayOffset));
         }
         else if (autoConfirm)
         {
             await DispatchSignupChangeNotificationAsync(signup, shift,
-                "Shifts_Notification_ChangeConfirmed", shift.Rota.Name, shift.DayOffset);
+                "Shifts_Notification_ChangeConfirmed", shift.Rota.Name, new ShiftDay(shift.DayOffset));
         }
 
         return SignupResult.Ok(signup.Id, warning);
@@ -247,7 +248,7 @@ internal sealed class ShiftSignupService(
         var lastSignup = created[^1].Signup;
         if (enrollment.Voluntold)
         {
-            await DispatchSignupChangeNotificationAsync(lastSignup, availableShifts[^1], rota,
+            await DispatchSignupChangeNotificationAsync(lastSignup, rota,
                 "Shifts_Notification_ChangeAssignedRange", rota.Name, availableShifts.Count);
             if (availableShifts.Any(s => s.GetAbsoluteEnd(calendar) > now))
             {
@@ -257,7 +258,7 @@ internal sealed class ShiftSignupService(
         }
         else if (autoConfirm)
         {
-            await DispatchSignupChangeNotificationAsync(lastSignup, availableShifts[^1], rota,
+            await DispatchSignupChangeNotificationAsync(lastSignup, rota,
                 "Shifts_Notification_ChangeConfirmedRange", rota.Name, availableShifts.Count);
         }
 
@@ -536,7 +537,7 @@ internal sealed class ShiftSignupService(
     {
         var first = changed[0];
         return changed.Count == 1
-            ? DispatchSignupChangeNotificationAsync(first, first.Shift, resourceKey, first.Shift.Rota.Name, first.Shift.DayOffset)
+            ? DispatchSignupChangeNotificationAsync(first, first.Shift, resourceKey, first.Shift.Rota.Name, new ShiftDay(first.Shift.DayOffset))
             : DispatchSignupChangeNotificationAsync(first, first.Shift, resourceKey + "Range", first.Shift.Rota.Name, changed.Count);
     }
 
@@ -594,7 +595,7 @@ internal sealed class ShiftSignupService(
             signup.UserId, AuditSubjectTypes.User);
 
         await DispatchSignupChangeNotificationAsync(signup, signup.Shift,
-            "Shifts_Notification_ChangeRemoved", signup.Shift.Rota.Name, signup.Shift.DayOffset);
+            "Shifts_Notification_ChangeRemoved", signup.Shift.Rota.Name, new ShiftDay(signup.Shift.DayOffset));
         await NotifyCoverageGapAsync(signup, signup.Shift);
 
         return SignupResult.Ok(signup.Id);
@@ -765,6 +766,9 @@ internal sealed class ShiftSignupService(
         await SendVolunteerNoticeAsync(ShiftsNotificationSources.ShiftSignupReviewed, first.UserId, first.Id, notice);
     }
 
+    /// <summary>A notice argument naming a shift's day; rendered as the recipient's date once the event calendar is known.</summary>
+    private readonly record struct ShiftDay(int Offset);
+
     private sealed record VolunteerNotice(
         string TitleKey, object[] Args, Func<CultureInfo, string?> Body, string ActionUrl, string ActionLabelKey);
 
@@ -816,11 +820,19 @@ internal sealed class ShiftSignupService(
             var confirmedCount = shift.ShiftSignups.Count(s => s.Status == SignupStatus.Confirmed);
             if (confirmedCount >= shift.MinVolunteers) return;
 
+            var calendar = await calendarResolver.GetByIdAsync(shift.Rota.EventSettingsId);
+            if (calendar is null) return;
+            var date = calendar.GateOpeningDate.PlusDays(shift.DayOffset);
+
             await SendCoordinatorNoticeAsync(shift.Rota.TeamId, ShiftsNotificationSources.ShiftCoverageGap,
-                NotificationClass.Actionable, NotificationPriority.High, culture => (
-                    string.Format(culture, NoticeResources.GetString("Shifts_Notification_CoverageGapTitle", culture)!, shift.Rota.Name, shift.DayOffset),
-                    string.Format(culture, NoticeResources.GetString("Shifts_Notification_CoverageGapBody", culture)!, confirmedCount, shift.MinVolunteers),
-                    NoticeResources.GetString("Shifts_Notification_FindCover", culture)!));
+                NotificationClass.Actionable, NotificationPriority.High, culture =>
+                {
+                    using var recipientCulture = new CultureScope(culture.Name);
+                    return (
+                        string.Format(culture, NoticeResources.GetString("Shifts_Notification_CoverageGapTitle", culture)!, shift.Rota.Name, date.ToWeekdayDayMonth()),
+                        string.Format(culture, NoticeResources.GetString("Shifts_Notification_CoverageGapBody", culture)!, confirmedCount, shift.MinVolunteers),
+                        NoticeResources.GetString("Shifts_Notification_FindCover", culture)!);
+                });
         }
         catch (Exception ex)
         {
@@ -830,10 +842,10 @@ internal sealed class ShiftSignupService(
 
     private Task DispatchSignupChangeNotificationAsync(
         ShiftSignup signup, Shift shift, string resourceKey, params object[] args) =>
-        DispatchSignupChangeNotificationAsync(signup, shift, shift.Rota, resourceKey, args);
+        DispatchSignupChangeNotificationAsync(signup, shift.Rota, resourceKey, args);
 
     private async Task DispatchSignupChangeNotificationAsync(
-        ShiftSignup signup, Shift shift, Rota rota, string resourceKey, params object[] args)
+        ShiftSignup signup, Rota rota, string resourceKey, params object[] args)
     {
         try
         {
@@ -845,11 +857,10 @@ internal sealed class ShiftSignupService(
                 NotificationClass.Informational, NotificationPriority.Normal, culture =>
                 {
                     using var recipientCulture = new CultureScope(culture.Name);
-                    var day = calendar.GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth();
-                    var description = string.Format(culture, NoticeResources.GetString(resourceKey, culture)!, args);
+                    var formatted = args.Select(a => a is ShiftDay day ? calendar.GateOpeningDate.PlusDays(day.Offset).ToWeekdayDayMonth() : a).ToArray();
                     return (
                         string.Format(culture, NoticeResources.GetString("Shifts_Notification_SignupChangeTitle", culture)!, rota.Name),
-                        $"{description} ({rota.Name}, {day})",
+                        string.Format(culture, NoticeResources.GetString(resourceKey, culture)!, formatted),
                         NoticeResources.GetString("Shifts_Notification_View", culture)!);
                 });
         }
@@ -859,9 +870,30 @@ internal sealed class ShiftSignupService(
         }
     }
 
+    public async Task NotifyShiftsReadyAsync(IReadOnlyList<TeamCopyOutcome> copied, string eventName)
+    {
+        foreach (var team in copied)
+        {
+            try
+            {
+                await SendCoordinatorNoticeAsync(team.TeamId, ShiftsNotificationSources.ShiftsReady,
+                    NotificationClass.Actionable, NotificationPriority.Normal, culture => (
+                        string.Format(culture, NoticeResources.GetString("Shifts_Notification_ShiftsReadyTitle", culture)!, eventName),
+                        NoticeResources.GetString("Shifts_Notification_ShiftsReadyBody", culture)!,
+                        NoticeResources.GetString("Shifts_Notification_ReviewShifts", culture)!),
+                    actionUrl: $"/Teams/{team.TeamSlug}/Shifts");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to send ShiftsReady notification for team {TeamId}", team.TeamId);
+            }
+        }
+    }
+
     private async Task SendCoordinatorNoticeAsync(
         Guid teamId, NotificationSourceDefinition source, NotificationClass notificationClass,
-        NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy)
+        NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy,
+        string? actionUrl = null)
     {
         var team = await TeamService.GetTeamAsync(teamId);
         var coordinatorIds = team?.Members
@@ -886,7 +918,7 @@ internal sealed class ShiftSignupService(
             {
                 var (title, body, actionLabel) = createCopy(culture);
                 await notificationService.SendAsync(source, notificationClass, priority, title, recipients,
-                    body: body, actionUrl: $"/Shifts?departmentId={teamId}", actionLabel: actionLabel);
+                    body: body, actionUrl: actionUrl ?? $"/Shifts?departmentId={teamId}", actionLabel: actionLabel);
             }
             catch (Exception ex)
             {

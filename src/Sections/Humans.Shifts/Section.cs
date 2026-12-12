@@ -206,6 +206,7 @@ public sealed class Section :
             AdminLink<VolunteerTrackingController>("Volunteer tracking", nameof(VolunteerTrackingController.Index), "fa-solid fa-user-clock", ShiftsPolicies.Read),
             AdminLink<ShiftWorkloadAdminController>("Workload", nameof(ShiftWorkloadAdminController.Index), "fa-solid fa-scale-unbalanced", ShiftsPolicies.Read),
             AdminLink<ShiftDashboardController>("Post-event stats", nameof(ShiftDashboardController.PostEventStats), "fa-solid fa-chart-bar", ShiftsPolicies.Read),
+            AdminLink<ShiftCopyAdminController>("Copy last event", nameof(ShiftCopyAdminController.Index), "fa-solid fa-copy", PolicyNames.AdminOnly),
         ])
     ];
 
