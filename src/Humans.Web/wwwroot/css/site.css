@@ -3359,6 +3359,20 @@ body.city-map-fullscreen main {
     font-variant-numeric: tabular-nums;
 }
 
+/* ── Heatmap cells (Volunteer Tracking, shift coverage): the soft state fills; a legend swatch takes the
+   same class. !important, like Bootstrap's bg-* utilities, because table cells paint their own background.
+   Strong states use Bootstrap's bg-success/-warning/-danger/-primary. ─────────────────── */
+
+.heat-quiet { background-color: var(--h-vellum) !important; }
+.heat-ok-soft { background-color: var(--h-alert-success-bg) !important; }
+.heat-warn-soft { background-color: var(--h-alert-warning-bg) !important; }
+
+/* A day off: striped grey, "known and not here" without competing with the strong states. */
+.heat-dayoff {
+    background-color: var(--h-muted-bg) !important;
+    background-image: repeating-linear-gradient(45deg, rgba(0, 0, 0, .18) 0 2px, transparent 2px 6px);
+}
+
 /* ── Stat tiles (_StatTile inside a .stats grid) ───────────────────────── */
 
 .stats {

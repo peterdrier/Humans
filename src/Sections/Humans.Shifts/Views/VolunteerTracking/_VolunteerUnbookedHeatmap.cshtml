@@ -17,10 +17,10 @@
     static string CellClass(VolunteerCellState s) => s switch
     {
         VolunteerCellState.AvailableUnbooked => "bg-warning",
-        VolunteerCellState.AvailableExpected => "bg-warning-subtle",
+        VolunteerCellState.AvailableExpected => "heat-warn-soft",
         VolunteerCellState.CampSetup => "bg-primary",
-        VolunteerCellState.NotAvailable => "bg-secondary-subtle",
-        _ => "bg-light",
+        VolunteerCellState.NotAvailable => "heat-quiet",
+        _ => "heat-quiet",
     };
 
     string CellAria(VolunteerCellState s) => s switch
