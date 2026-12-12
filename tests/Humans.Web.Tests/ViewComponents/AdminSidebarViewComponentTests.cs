@@ -165,9 +165,11 @@ public class AdminSidebarViewComponentTests
         var services = new ServiceLocatorBuilder().Build();
         var env = MakeDevEnv();
         var desk = new AdminSummaryViewComponent(auth, Substitute.For<IUserActivityTracker>(), services,
-            [], [nav], env, NullLogger<AdminSummaryViewComponent>.Instance) { ViewComponentContext = context };
+            [], [nav], env, NullLogger<AdminSummaryViewComponent>.Instance)
+        { ViewComponentContext = context };
         var sidebar = new AdminSidebarViewComponent(auth, env, services, [nav],
-            NullLogger<AdminSidebarViewComponent>.Instance) { ViewComponentContext = context };
+            NullLogger<AdminSidebarViewComponent>.Instance)
+        { ViewComponentContext = context };
 
         var view = (ViewViewComponentResult)await desk.InvokeAsync();
         await sidebar.InvokeAsync();
@@ -204,7 +206,8 @@ public class AdminSidebarViewComponentTests
         {
             reads++;
             return ValueTask.FromResult<AdminTileValue?>(new("1"));
-        }, PolicyNames.AdminOnly) { Tools = [link] };
+        }, PolicyNames.AdminOnly)
+        { Tools = [link] };
 
         var model = await OperationsAsync(auth, Substitute.For<IUserActivityTracker>(), tile);
 
