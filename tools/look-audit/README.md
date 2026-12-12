@@ -11,7 +11,7 @@ tools/look-audit/local.sh <outName> <persona> <name=/path>... [<persona> <name=/
 tools/look-audit/publish.sh <pr-number> <outName>
 ```
 
-Example: `tools/look-audit/local.sh pr-3070 volunteer home=/ teams=/Teams admin budget=/Budget`.
+Example: `tools/look-audit/local.sh pr-3070 volunteer home=/ teams=/Teams admin budget=/Budget`. The `screen-review` skill (`.claude/skills/screen-review/`) runs these as part of a review.
 
 `local.sh` (Git Bash or Linux; needs Docker, the .NET SDK and Node) starts a throwaway Postgres container and the app from this checkout on free ports, in Development; signs in as admin and seeds the demo world, an active demo event with shift browsing open, the budget and the camp roles; shoots the pages; then stops the app and removes the container, also on failure. It touches nothing it did not start. Personas are `/dev/login/<persona>` slugs (`admin`, `volunteer`, `board`, `coordinator`, ...) or `anon`. A run takes 3 to 6 minutes, most of it the seed. The app's log is `out/<outName>.app.log`.
 
