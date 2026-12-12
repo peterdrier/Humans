@@ -155,7 +155,6 @@
   <data name="Workgroups_MeetingDeleted" xml:space="preserve"><value>Vergadering verwijderd.</value></data>
   <data name="Workgroups_LogEntrySaved" xml:space="preserve"><value>Logboekvermelding opgeslagen.</value></data>
   <data name="Workgroups_LogEntryDeleted" xml:space="preserve"><value>Logboekvermelding verwijderd.</value></data>
-  <data name="Workgroups_SurveyLinked" xml:space="preserve"><value>Enquête gekoppeld.</value></data>
   <data name="Workgroups_MarkedDone" xml:space="preserve"><value>Groep gemarkeerd als afgerond.</value></data>
   <data name="Workgroups_DocumentSaved" xml:space="preserve"><value>Document opgeslagen.</value></data>
   <data name="Workgroups_DocumentPublished" xml:space="preserve"><value>Document gepubliceerd.</value></data>
@@ -227,9 +226,8 @@
   <data name="Workgroups_NewDocument" xml:space="preserve"><value>Nieuw document</value></data>
   <data name="Workgroups_NoDocuments" xml:space="preserve"><value>Nog geen documenten.</value></data>
   <data name="Workgroups_Surveys" xml:space="preserve"><value>Enquêtes</value></data>
-  <data name="Workgroups_SurveyIdPlaceholder" xml:space="preserve"><value>Enquête-ID</value></data>
-  <data name="Workgroups_LinkSurvey" xml:space="preserve"><value>Enquête koppelen</value></data>
   <data name="Workgroups_MySurveys" xml:space="preserve"><value>Mijn enquêtes</value></data>
+  <data name="Workgroups_NewSurvey" xml:space="preserve"><value>Nieuwe enquête</value></data>
   <data name="Workgroups_History" xml:space="preserve"><value>Geschiedenis</value></data>
   <data name="Workgroups_NewMeeting" xml:space="preserve"><value>Nieuwe vergadering</value></data>
   <data name="Workgroups_NewLogEntry" xml:space="preserve"><value>Nieuwe logboekvermelding</value></data>
@@ -291,9 +289,6 @@
   <data name="Workgroups_ViewRegister" xml:space="preserve"><value>Register bekijken</value></data>
   <data name="Workgroups_MyWorkgroups" xml:space="preserve"><value>Mijn werkgroepen</value></data>
   <data name="Workgroups_MyWorkgroupsEmpty" xml:space="preserve"><value>Je bent nog geen lid van een werkgroep.</value></data>
-  <data name="Workgroups_Error_SurveyNotYours" xml:space="preserve">
-    <value>Je kunt alleen een enquête koppelen die je zelf hebt gemaakt.</value>
-  </data>
   <data name="Workgroups_Error_TextTooLong" xml:space="preserve"><value>Gebruik maximaal {0} tekens.</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Greeting_Named" xml:space="preserve"><value>&lt;p&gt;Hoi {0},&lt;/p&gt;</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Greeting_Generic" xml:space="preserve"><value>&lt;p&gt;Hallo,&lt;/p&gt;</value></data>

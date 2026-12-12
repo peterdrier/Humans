@@ -66,7 +66,6 @@ internal sealed class SystemRoleService(
     {
         var userIds = assignments
             .Select(a => a.UserId)
-            .Concat(assignments.Select(a => a.CreatedByUserId))
             .Distinct()
             .ToList();
         var users = userIds.Count == 0
@@ -76,18 +75,15 @@ internal sealed class SystemRoleService(
         return assignments.Select(assignment =>
         {
             users.TryGetValue(assignment.UserId, out var user);
-            users.TryGetValue(assignment.CreatedByUserId, out var creator);
             return new SystemRoleSummarySnapshot(
             assignment.Id,
             assignment.UserId,
             user?.Email,
-            user?.BurnerName ?? "Unknown",
             catalog.Canonical(assignment.RoleName),
             assignment.ValidFrom,
             assignment.ValidTo,
             assignment.Notes,
-            assignment.CreatedByUserId,
-            creator?.BurnerName);
+            assignment.CreatedByUserId);
         }).ToList();
     }
 
@@ -292,13 +288,9 @@ internal sealed class SystemRoleService(
     public async Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default)
     {
         var stored = await repository.GetActiveCountsByRoleAsync(clock.GetCurrentInstant(), ct);
-        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var (name, count) in stored)
-        {
-            var current = catalog.Canonical(name);
-            counts[current] = counts.GetValueOrDefault(current) + count;
-        }
-        return counts;
+        return stored
+            .GroupBy(entry => catalog.Canonical(entry.Key), StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.Ordinal);
     }
 
     /// <summary>Rows the <c>auth.role-renames</c> data migration still has to rewrite.</summary>

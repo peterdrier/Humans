@@ -20,12 +20,15 @@ internal sealed class AssemblyVoteDetailViewModel
     /// </summary>
     public AssemblyBallotChoice? SelectedChoice { get; init; }
 
-    /// <summary>The next published item of the same assembly, linked once the viewer has a ballot here.</summary>
-    public GeneralAssemblyAgendaItem? NextItem { get; init; }
-
     /// <summary>The choice the radios render as checked: the rejected submission's, else the standing ballot's.</summary>
     public AssemblyBallotChoice? ChoiceToShow => SelectedChoice ?? Vote.OwnBallot?.Choice;
 }
+
+/// <summary>
+/// The ballot form partial: <paramref name="Flow"/> posts back into the assembly voting flow, with
+/// <paramref name="Submit"/> as its one large button.
+/// </summary>
+internal sealed record AssemblyBallotFormModel(AssemblyVoteDetailViewModel Detail, string Submit, bool Flow);
 
 /// <summary><see cref="Selection"/> is the rank chosen in this row, or null when left unranked.</summary>
 internal sealed class AssemblyRankedBallotOptionRow
@@ -53,6 +56,9 @@ internal sealed class AssemblyBallotFormViewModel
     public AssemblyBallotChoice? Choice { get; set; }
 
     public List<AssemblyRankedBallotOptionRow> RankedOptions { get; set; } = [];
+
+    /// <summary>Posted from the assembly voting flow: the answer goes to the flow's next screen.</summary>
+    public bool Flow { get; set; }
 
     /// <summary>
     /// True when a ranked submission gave two options the same rank. Projecting to keys would
@@ -112,24 +118,21 @@ internal sealed class AssemblyVoteDraftFormViewModel
     public IndicativeAudience IndicativeAudience { get; set; }
     [BindRequired]
     public BallotDisclosure BallotDisclosure { get; set; }
-    public DateTime? AssemblyDate { get; set; }
+    public LocalDate? AssemblyDate { get; set; }
 
     /// <summary>Posted as org-zone local time; converted to an <see cref="Instant"/> in <see cref="ToDraft"/>.</summary>
-    public DateTime ClosesAt { get; set; }
+    public LocalDateTime ClosesAt { get; set; }
 
     /// <summary>RankedChoice options only; ignored for a YesNo vote (fixed Yes/No/Abstain).</summary>
     public List<AssemblyVoteDraftOptionFormRow> Options { get; set; } = [];
 
-    /// <summary>The General Assembly whose agenda this vote is an item of; null for a standalone vote.</summary>
+    /// <summary>The General Assembly whose agenda this vote is an item of. Every vote has one.</summary>
     public Guid? GeneralAssemblyId { get; set; }
 
     public int? AgendaOrder { get; set; }
 
     /// <summary>The agenda-item form's one choice; when posted it decides <see cref="Kind"/> and <see cref="RequiredMajority"/>.</summary>
     public AgendaItemType? ItemType { get; set; }
-
-    /// <summary>Shows the reduced agenda-item form: everything about "when" comes from the assembly.</summary>
-    public bool IsAgendaItem => GeneralAssemblyId is not null;
 
     /// <summary>RankedChoice only: how many people the vote elects; blank means one.</summary>
     public int? Seats { get; set; }
@@ -183,8 +186,8 @@ internal sealed class AssemblyVoteDraftFormViewModel
             majority,
             IndicativeAudience,
             BallotDisclosure,
-            AssemblyDate is { } assemblyDate ? LocalDate.FromDateTime(assemblyDate) : null,
-            LocalDateTime.FromDateTime(ClosesAt).InZoneLeniently(orgZone).ToInstant(),
+            AssemblyDate,
+            ClosesAt.InZoneLeniently(orgZone).ToInstant(),
             Options
                 .Where(row => !row.IsBlank)
                 .Select((row, order) => new AssemblyVoteDraftOption(
@@ -209,8 +212,8 @@ internal sealed class AssemblyVoteDraftFormViewModel
             RequiredMajority = draft.RequiredMajority,
             IndicativeAudience = draft.IndicativeAudience,
             BallotDisclosure = draft.BallotDisclosure,
-            AssemblyDate = draft.AssemblyDate?.ToDateTimeUnspecified(),
-            ClosesAt = draft.ClosesAt.InZone(orgZone).ToDateTimeUnspecified(),
+            AssemblyDate = draft.AssemblyDate,
+            ClosesAt = draft.ClosesAt.InZone(orgZone).LocalDateTime,
             Options = draft.Options
                 .OrderBy(o => o.Order)
                 .Select(o => new AssemblyVoteDraftOptionFormRow
@@ -268,6 +271,10 @@ internal sealed class AssemblyVoteDraftOptionFormRow
 internal sealed class AssemblyVotePeekViewModel
 {
     public Guid VoteId { get; init; }
+
+    /// <summary>The assembly whose page the "Back" link returns to.</summary>
+    public Guid? AssemblyId { get; init; }
+
     public required AssemblyVoteResult Result { get; init; }
 
     /// <summary>Who the live count elects on a ranked vote, after the earlier items of its assembly.</summary>
@@ -282,30 +289,6 @@ internal sealed class AssemblyVotePeekViewModel
     /// <summary>The option's label, falling back to its key when the option is gone.</summary>
     public string LabelFor(string key) =>
         Options.FirstOrDefault(o => string.Equals(o.Key, key, StringComparison.Ordinal))?.Label ?? key;
-}
-
-/// <summary>Admin/Board ballots list on a closed vote.</summary>
-internal sealed class AssemblyVoteBallotsViewModel
-{
-    public Guid VoteId { get; init; }
-    public IReadOnlyList<AssemblyBallotDisclosureRow> Ballots { get; init; } = [];
-
-    /// <summary>The authored options, so a ranking prints the names voters saw rather than the keys.</summary>
-    public IReadOnlyList<AssemblyVoteOptionView> Options { get; init; } = [];
-
-    /// <summary>The option's label, falling back to its key when the option is gone.</summary>
-    public string LabelFor(string key) =>
-        Options.FirstOrDefault(o => string.Equals(o.Key, key, StringComparison.Ordinal))?.Label ?? key;
-}
-
-/// <summary>Posted Extend action: the new closing time, org-zone local.</summary>
-internal sealed class AssemblyVoteExtendFormModel
-{
-    public Guid VoteId { get; set; }
-    public DateTime NewClosesAt { get; set; }
-
-    public Instant ToInstant(DateTimeZone orgZone) =>
-        LocalDateTime.FromDateTime(NewClosesAt).InZoneLeniently(orgZone).ToInstant();
 }
 
 /// <summary>Posted Cancel action: a required reason (statutes Art. 8.2 exit).</summary>

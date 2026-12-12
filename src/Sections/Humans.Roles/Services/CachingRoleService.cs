@@ -27,10 +27,12 @@ internal sealed class CachingRoleService(
         return [.. AsReadOnlyDictionary.Values];
     }
 
-    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(Guid userId, CancellationToken ct = default) =>
+    public long Version => Generation;
+
+    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
         (await GetRolesAsync(ct))
-            .Where(r => r.Holders.Any(h => h.UserId == userId))
-            .Select(r => new Holding(r.Owner, r.IsCoordinator, r.PermissionKeys))
+            .SelectMany(r => r.Holders.Select(h =>
+                new Holding(h.UserId, r.Owner, r.IsCoordinator, r.PermissionKeys, $"Role: {r.Name}")))
             .ToList();
 
     public Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default) =>
@@ -38,6 +40,9 @@ internal sealed class CachingRoleService(
 
     public Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetOwnersAsync(ct));
+
+    public Task<IReadOnlyList<OwnerView>> GetManagedOwnersAsync(Guid userId, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetManagedOwnersAsync(userId, ct));
 
     public Task<IReadOnlyList<RoleInfo>> GetVisibleRolesAsync(Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetVisibleRolesAsync(userId, ct));
@@ -48,20 +53,20 @@ internal sealed class CachingRoleService(
     public Task<IReadOnlyList<Permission>> GetPermissionChoicesAsync(Owner owner, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetPermissionChoicesAsync(owner, ct));
 
-    public Task<RoleResult> CreateAsync(Owner owner, RoleInput input, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.CreateAsync(owner, input, actorUserId, ct));
+    public Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.CreateAsync(owner, input, ct));
 
-    public Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.UpdateAsync(roleId, input, actorUserId, ct));
+    public Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.UpdateAsync(roleId, input, ct));
 
-    public Task<RoleResult> DeleteAsync(Guid roleId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.DeleteAsync(roleId, actorUserId, ct));
+    public Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.DeleteAsync(roleId, ct));
 
-    public Task<RoleResult> AssignAsync(Guid roleId, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.AssignAsync(roleId, userId, actorUserId, ct));
+    public Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.AssignAsync(roleId, userId, ct));
 
-    public Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.UnassignAsync(roleId, userId, actorUserId, ct));
+    public Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.UnassignAsync(roleId, userId, ct));
 
     public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.RemoveAsync(owner, userId, actorUserId, ct));

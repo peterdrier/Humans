@@ -54,7 +54,7 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
         if (scheduled.Count > 0)
         {
             var isWeekly = string.Equals(period, "weekly", StringComparison.OrdinalIgnoreCase);
-            var grouped = isWeekly ? GroupByWeek(scheduled) : GroupByMonth(scheduled);
+            var grouped = GroupByPeriod(scheduled, isWeekly);
 
             decimal runningNet = 0;
             // Expense-only runway: gross ticket revenue minus expenses; income lines don't extend it.
@@ -137,44 +137,22 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
             .ToList();
     }
 
-    private static List<CashFlowPeriodGroup> GroupByWeek(List<CashFlowEntry> items)
+    private static List<CashFlowPeriodGroup> GroupByPeriod(List<CashFlowEntry> items, bool isWeekly)
     {
         return items
             .GroupBy(x =>
             {
                 var date = x.Date!.Value;
-                var dayOfWeek = date.DayOfWeek;
-                var monday = date.PlusDays(-(((int)dayOfWeek + 6) % 7));
-                return monday;
+                return isWeekly
+                    ? date.PlusDays(-(((int)date.DayOfWeek + 6) % 7))
+                    : new LocalDate(date.Year, date.Month, 1);
             })
-            .Select(g =>
-            {
-                var monday = g.Key;
-                var sunday = monday.PlusDays(6);
-                return new CashFlowPeriodGroup(
-                    $"{monday.ToDateTimeUnspecified().ToWeekdayDayMonth()} - {sunday.ToDate()}",
-                    monday,
-                    g.ToList());
-            })
-            .ToList();
-    }
-
-    private static List<CashFlowPeriodGroup> GroupByMonth(List<CashFlowEntry> items)
-    {
-        return items
-            .GroupBy(x =>
-            {
-                var date = x.Date!.Value;
-                return new { date.Year, date.Month };
-            })
-            .Select(g =>
-            {
-                var firstDay = new LocalDate(g.Key.Year, g.Key.Month, 1);
-                return new CashFlowPeriodGroup(
-                    firstDay.ToDateTimeUnspecified().ToMonthYear(),
-                    firstDay,
-                    g.ToList());
-            })
+            .Select(g => new CashFlowPeriodGroup(
+                isWeekly
+                    ? $"{g.Key.ToWeekdayDayMonth()} - {g.Key.PlusDays(6).ToDate()}"
+                    : g.Key.ToYearMonth().ToMonthYear(),
+                g.Key,
+                g.ToList()))
             .ToList();
     }
 

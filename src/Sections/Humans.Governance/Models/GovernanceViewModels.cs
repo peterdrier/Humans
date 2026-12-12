@@ -17,8 +17,8 @@ internal sealed class GovernanceIndexViewModel
     public bool HasApplication { get; set; }
     public ApplicationStatus? ApplicationStatus { get; set; }
     public MembershipTier? ApplicationTier { get; set; }
-    public DateTime? ApplicationSubmittedAt { get; set; }
-    public DateTime? ApplicationResolvedAt { get; set; }
+    public Instant? ApplicationSubmittedAt { get; set; }
+    public Instant? ApplicationResolvedAt { get; set; }
     public LocalDate? ApplicationTermExpiresAt { get; set; }
     public string? ApplicationStatusBadgeClass { get; set; }
     public bool CanApply { get; set; }
@@ -29,7 +29,7 @@ internal sealed class GovernanceIndexViewModel
     public bool IsBoardMember { get; set; }
 
     /// <summary>The earliest approved application or Board seat; null for non-members.</summary>
-    public DateTime? MemberSince { get; set; }
+    public Instant? MemberSince { get; set; }
 
     public int ColaboradorCount { get; set; }
     public int AsociadoCount { get; set; }
@@ -39,8 +39,14 @@ internal sealed class GovernanceIndexViewModel
     public IReadOnlyDictionary<Guid, BoardPosition> BoardPositions { get; set; } = new Dictionary<Guid, BoardPosition>();
     public IReadOnlyList<AssemblyVoteListItem> OpenVotes { get; set; } = [];
 
-    /// <summary>The upcoming General Assemblies this viewer may see, soonest first, one home card each.</summary>
-    public IReadOnlyList<GeneralAssemblyAgenda> UpcomingAssemblies { get; set; } = [];
+    /// <summary>The upcoming or still-voting General Assemblies this viewer may see, soonest first, one card each.</summary>
+    public IReadOnlyList<AssemblyVotingViewModel> UpcomingAssemblies { get; set; } = [];
+
+    /// <summary>Assemblies whose results came in within two weeks, newest first, one "Results are in" card each.</summary>
+    public IReadOnlyList<AssemblyResultsViewModel> NewResults { get; set; } = [];
+
+    /// <summary>Every other assembly that has started and has no item open, newest first.</summary>
+    public IReadOnlyList<PastAssembly> PastAssemblies { get; set; } = [];
     public int UnvotedApplicationCount { get; set; }
 
     /// <summary>The group and files of each body the viewer is in.</summary>
@@ -70,3 +76,32 @@ internal sealed class GovernanceBodyViewModel
 internal sealed record GovernanceBodyManageModel(string? GroupPrefix, IReadOnlyList<GovernanceBodyManageFile> Files);
 
 internal sealed record GovernanceBodyManageFile(Guid Id, string Name, string? Url, DrivePermissionLevel Level);
+
+/// <summary>
+/// A vote list grouped by assembly; <paramref name="AssemblyStarts"/> names each assembly in its
+/// group heading.
+/// </summary>
+internal sealed record AssemblyVoteListViewModel(
+    IReadOnlyList<AssemblyVoteListItem> Votes,
+    IReadOnlyDictionary<Guid, Instant> AssemblyStarts)
+{
+    /// <summary>
+    /// Agenda items under their assembly, assemblies by start time, items in agenda order;
+    /// votes outside any assembly last, latest closing first.
+    /// </summary>
+    public static AssemblyVoteListViewModel Grouped(
+        IEnumerable<AssemblyVoteListItem> votes, IEnumerable<GeneralAssemblyListItem> assemblies)
+    {
+        var starts = assemblies.ToDictionary(a => a.Id, a => a.StartsAt);
+        Instant? Start(AssemblyVoteListItem v) =>
+            v.GeneralAssemblyId is { } id && starts.TryGetValue(id, out var start) ? start : null;
+        return new(
+            [.. votes
+                .OrderBy(v => Start(v) is null)
+                .ThenBy(Start)
+                .ThenBy(v => v.GeneralAssemblyId)
+                .ThenBy(v => v.AgendaOrder)
+                .ThenByDescending(v => v.ClosesAt)],
+            starts);
+    }
+}

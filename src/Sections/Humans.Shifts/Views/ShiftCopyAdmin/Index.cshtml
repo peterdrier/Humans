@@ -8,7 +8,7 @@
     <page-header title="Copy last event's shifts">
         @if (Model.ActiveEventName is not null)
         {
-            <span class="badge bg-secondary fs-6">@Model.ActiveEventName</span>
+            <span class="badge bg-secondary">@Model.ActiveEventName</span>
         }
     </page-header>
 
@@ -36,7 +36,7 @@
             {
                 <div class="alert alert-success">
                     Copied @copied.Sum(t => t.Rotas) rotas and @copied.Sum(t => t.Shifts) shifts for @copied.Count teams.
-                    They are hidden from volunteers; each team's coordinators were notified.
+                    The copied rotas are hidden from volunteers until coordinators publish them.
                 </div>
             }
             if (skipped.Count > 0)

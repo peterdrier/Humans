@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Teams.Tests.Infrastructure;
 using Humans.Roles.Contracts;
 using Humans.Users.Contracts;
@@ -25,6 +26,7 @@ namespace Humans.Teams.Tests.Services;
 /// </summary>
 public sealed class TeamServiceEarlyEntryTests
 {
+    private readonly FakeCurrentUserContext _caller = new();
     private readonly ITeamRepository _repo = Substitute.For<ITeamRepository>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 1, 12, 0));
@@ -42,11 +44,13 @@ public sealed class TeamServiceEarlyEntryTests
         _settings.GetActiveEventSettings().Returns(settings);
         _settings.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => call.ArgAt<Guid>(0) == _eventId ? settings : null);
+        // Early entry is a Teams Admin's tool; every caller here holds it unless a test says otherwise.
+        _roles.IsUserTeamsAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _service = new TeamService(
             _repo,
             _audit,
             Substitute.For<INotificationEmitter>(),
-            Substitute.For<IAdminAuthorizationService>(),
+                        TestTeamPermissions.Create(_roles, () => _service!, _caller), _roles, _caller,
             new ServiceLocatorBuilder()
                 .With<IGoogleSyncOutboxService>()
                 .With<ITeamResourceService>()
@@ -54,7 +58,6 @@ public sealed class TeamServiceEarlyEntryTests
                 .With(_systemTeamSync)
                 .With<IRoleWrite>()
                 .With(_roles)
-                .With(TestTeamPermissions.Create(_roles, () => _service!))
                 .With(_settings)
                 .Build(),
             _clock,
@@ -97,8 +100,8 @@ public sealed class TeamServiceEarlyEntryTests
         _repo.FindForMutationAsync(team.Id, Arg.Any<CancellationToken>()).Returns(team);
         _repo.UpdateTeamAsync(team, Arg.Any<CancellationToken>()).Returns(TeamUpdateConflict.SlugTaken);
 
-        var result = await _service.UpdateTeamPageContentAsync(
-            team.Id, "New content", [], false, false, Guid.NewGuid());
+        var result = await _service.As(_caller, Guid.NewGuid()).UpdateTeamPageContentAsync(
+            team.Id, "New content", [], false, false);
 
         result.Succeeded.Should().BeFalse();
         _audit.ReceivedCalls().Should().BeEmpty();
@@ -225,8 +228,8 @@ public sealed class TeamServiceEarlyEntryTests
                     -10, 3, 5, new Dictionary<int, int>(), null, null, EventSettingsStatus.Deleted));
         var originalDate = grant.EntryDate;
         var result = edit
-            ? await _service.EditEarlyEntryGrantAsync(teamId, grant.Id, originalDate.PlusDays(1), "Changed", userId, eventId)
-            : await _service.AddEarlyEntryGrantAsync(teamId, userId, originalDate, "New", userId, eventId);
+            ? await _service.As(_caller, userId).EditEarlyEntryGrantAsync(teamId, grant.Id, originalDate.PlusDays(1), "Changed", eventId)
+            : await _service.As(_caller, userId).AddEarlyEntryGrantAsync(teamId, userId, originalDate, "New", eventId);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("event");
@@ -263,7 +266,7 @@ public sealed class TeamServiceEarlyEntryTests
         _repo.GetByIdAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(new Team { Id = teamId, Name = "Art", Slug = "art", EarlyEntryEnabled = true });
 
-        var result = await _service.AddEarlyEntryGrantAsync(teamId, userId, date, "  Trimmed Project  ", actor, eventId);
+        var result = await _service.As(_caller, actor).AddEarlyEntryGrantAsync(teamId, userId, date, "  Trimmed Project  ", eventId);
         result.Succeeded.Should().BeTrue();
 
         await _repo.Received(1).AddEarlyEntryGrantAsync(
@@ -285,7 +288,6 @@ public sealed class TeamServiceEarlyEntryTests
     [Xunit.InlineData("missing")]
     [Xunit.InlineData("deleted")]
     [Xunit.InlineData("merged")]
-    [Xunit.InlineData("erased")]
     public async Task AddEarlyEntryGrantAsync_UnavailablePerson_DoesNotWriteOrAudit(string unavailable)
     {
         var teamId = Guid.NewGuid();
@@ -296,13 +298,12 @@ public sealed class TeamServiceEarlyEntryTests
         {
             "deleted" => UserInfo.Create(new User { Id = userId, State = UserState.Deleted }, [], [], null),
             "merged" => UserInfo.Create(new User { Id = userId, State = UserState.Merged }, [], [], null),
-            "erased" => UserInfo.Create(new User { Id = userId }, [], [], null) with { IsGdprAnonymized = true },
             _ => null
         };
         _users.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(person);
 
-        var result = await _service.AddEarlyEntryGrantAsync(teamId, userId, new LocalDate(2026, 7, 6),
-            "Project", Guid.NewGuid(), _eventId);
+        var result = await _service.As(_caller, Guid.NewGuid()).AddEarlyEntryGrantAsync(teamId, userId, new LocalDate(2026, 7, 6),
+            "Project", _eventId);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain(unavailable switch
@@ -322,8 +323,8 @@ public sealed class TeamServiceEarlyEntryTests
         _repo.GetByIdAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(new Team { Id = teamId, Name = "No EE", Slug = "no-ee", EarlyEntryEnabled = false });
 
-        var result = await _service.AddEarlyEntryGrantAsync(
-            teamId, Guid.NewGuid(), new LocalDate(2026, 7, 6), "x", Guid.NewGuid(), _eventId);
+        var result = await _service.As(_caller, Guid.NewGuid()).AddEarlyEntryGrantAsync(
+            teamId, Guid.NewGuid(), new LocalDate(2026, 7, 6), "x", _eventId);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("not enabled");
@@ -337,8 +338,8 @@ public sealed class TeamServiceEarlyEntryTests
         _repo.GetByIdAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(new Team { Id = teamId, Name = "Art", Slug = "art", EarlyEntryEnabled = true });
 
-        var result = await _service.AddEarlyEntryGrantAsync(
-            teamId, Guid.Empty, new LocalDate(2026, 7, 6), "x", Guid.NewGuid(), _eventId);
+        var result = await _service.As(_caller, Guid.NewGuid()).AddEarlyEntryGrantAsync(
+            teamId, Guid.Empty, new LocalDate(2026, 7, 6), "x", _eventId);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("non-empty GUID");
@@ -350,8 +351,8 @@ public sealed class TeamServiceEarlyEntryTests
     {
         _repo.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Team?)null);
 
-        var result = await _service.AddEarlyEntryGrantAsync(
-            Guid.NewGuid(), Guid.NewGuid(), new LocalDate(2026, 7, 6), "x", Guid.NewGuid(), _eventId);
+        var result = await _service.As(_caller, Guid.NewGuid()).AddEarlyEntryGrantAsync(
+            Guid.NewGuid(), Guid.NewGuid(), new LocalDate(2026, 7, 6), "x", _eventId);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("not found");
@@ -373,9 +374,8 @@ public sealed class TeamServiceEarlyEntryTests
         var originalDate = grant.EntryDate;
 
         var result = remove
-            ? await _service.RemoveEarlyEntryGrantAsync(teamId, grant.Id, Guid.NewGuid())
-            : await _service.EditEarlyEntryGrantAsync(teamId, grant.Id, originalDate.PlusDays(1), "Changed",
-                Guid.NewGuid(), _eventId);
+            ? await _service.As(_caller, Guid.NewGuid()).RemoveEarlyEntryGrantAsync(teamId, grant.Id)
+            : await _service.As(_caller, Guid.NewGuid()).EditEarlyEntryGrantAsync(teamId, grant.Id, originalDate.PlusDays(1), "Changed", _eventId);
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain(missingTeam ? "not found" : "not enabled");
 
@@ -398,7 +398,7 @@ public sealed class TeamServiceEarlyEntryTests
         grant.EventSettingsId = null;
         _repo.FindEarlyEntryGrantForMutationAsync(grant.Id, Arg.Any<CancellationToken>()).Returns(grant);
 
-        var result = await _service.EditEarlyEntryGrantAsync(teamId, grant.Id, new LocalDate(2026, 7, 8), "  New Name ", actor, _eventId);
+        var result = await _service.As(_caller, actor).EditEarlyEntryGrantAsync(teamId, grant.Id, new LocalDate(2026, 7, 8), "  New Name ", _eventId);
         result.Succeeded.Should().BeTrue();
 
         grant.EntryDate.Should().Be(new LocalDate(2026, 7, 8));
@@ -417,8 +417,8 @@ public sealed class TeamServiceEarlyEntryTests
         _repo.FindEarlyEntryGrantForMutationAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((TeamEarlyEntryGrant?)null);
 
-        var result = await _service.EditEarlyEntryGrantAsync(
-            Guid.NewGuid(), Guid.NewGuid(), new LocalDate(2026, 7, 8), "x", Guid.NewGuid(), _eventId);
+        var result = await _service.As(_caller, Guid.NewGuid()).EditEarlyEntryGrantAsync(
+            Guid.NewGuid(), Guid.NewGuid(), new LocalDate(2026, 7, 8), "x", _eventId);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("not found");
@@ -430,8 +430,8 @@ public sealed class TeamServiceEarlyEntryTests
         var grant = Grant(Guid.NewGuid(), Guid.NewGuid(), "Old");
         _repo.FindEarlyEntryGrantForMutationAsync(grant.Id, Arg.Any<CancellationToken>()).Returns(grant);
 
-        var result = await _service.EditEarlyEntryGrantAsync(
-            Guid.NewGuid(), grant.Id, new LocalDate(2026, 7, 8), "x", Guid.NewGuid(), _eventId);
+        var result = await _service.As(_caller, Guid.NewGuid()).EditEarlyEntryGrantAsync(
+            Guid.NewGuid(), grant.Id, new LocalDate(2026, 7, 8), "x", _eventId);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("not found");
@@ -452,7 +452,7 @@ public sealed class TeamServiceEarlyEntryTests
         var grant = Grant(teamId, userId);
         _repo.FindEarlyEntryGrantForMutationAsync(grant.Id, Arg.Any<CancellationToken>()).Returns(grant);
 
-        await _service.RemoveEarlyEntryGrantAsync(teamId, grant.Id, actor);
+        await _service.As(_caller, actor).RemoveEarlyEntryGrantAsync(teamId, grant.Id);
 
         await _repo.Received(1).RemoveEarlyEntryGrantAsync(grant.Id, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
@@ -466,7 +466,7 @@ public sealed class TeamServiceEarlyEntryTests
         _repo.FindEarlyEntryGrantForMutationAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((TeamEarlyEntryGrant?)null);
 
-        await _service.RemoveEarlyEntryGrantAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        await _service.As(_caller, Guid.NewGuid()).RemoveEarlyEntryGrantAsync(Guid.NewGuid(), Guid.NewGuid());
 
         await _repo.DidNotReceive().RemoveEarlyEntryGrantAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _audit.DidNotReceive().LogAsync(
@@ -480,7 +480,7 @@ public sealed class TeamServiceEarlyEntryTests
         var grant = Grant(Guid.NewGuid(), Guid.NewGuid());
         _repo.FindEarlyEntryGrantForMutationAsync(grant.Id, Arg.Any<CancellationToken>()).Returns(grant);
 
-        await _service.RemoveEarlyEntryGrantAsync(Guid.NewGuid(), grant.Id, Guid.NewGuid());
+        await _service.As(_caller, Guid.NewGuid()).RemoveEarlyEntryGrantAsync(Guid.NewGuid(), grant.Id);
 
         await _repo.DidNotReceive().RemoveEarlyEntryGrantAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _audit.DidNotReceive().LogAsync(
@@ -604,5 +604,18 @@ public sealed class TeamServiceEarlyEntryTests
         json.Should().Contain($"\"EventSettingsId\":\"{_eventId}\"");
         json.Should().Contain("\"ProjectName\":\"Big Burn\"");
         json.Should().Contain("\"EntryDate\":\"2026-07-09\"");
+    }
+
+    [HumansFact]
+    public async Task AddEarlyEntryGrantAsync_CallerWithoutPermission_Throws()
+    {
+        var outsider = Guid.NewGuid();
+        _roles.IsUserTeamsAdminAsync(outsider, Arg.Any<CancellationToken>()).Returns(false);
+
+        var act = () => _service.As(_caller, outsider).AddEarlyEntryGrantAsync(
+            Guid.NewGuid(), Guid.NewGuid(), new LocalDate(2026, 7, 6), "Project", _eventId);
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        await _repo.DidNotReceiveWithAnyArgs().AddEarlyEntryGrantAsync(default!, default);
     }
 }

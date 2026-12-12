@@ -1,7 +1,9 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Data;
+using Humans.Permissions.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Base.Enums;
@@ -42,7 +44,7 @@ public class CachingShiftServiceTests
         (await rows.GetRotaRowsAsync()).Single().Shifts.Should().HaveCount(2);
 
         await using (var scope = provider.CreateAsyncScope())
-            await scope.ServiceProvider.GetRequiredService<IShiftManagement>().DeleteShiftAsync(deleted.Id, Guid.NewGuid());
+            await scope.ServiceProvider.GetRequiredService<IShiftManagement>().DeleteShiftAsync(deleted.Id);
         (await rows.GetRotaRowsAsync()).Single().Shifts.Select(s => s.Shift.Id).Should().Equal(kept.Id);
 
         await using (var scope = provider.CreateAsyncScope())
@@ -91,13 +93,16 @@ public class CachingShiftServiceTests
         {
             services.AddSingleton(settings);
             services.AddSingleton(teams);
+            var roles = Substitute.For<ISystemRoleService>();
+            roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+            services.AddSingleton(roles);
         });
         await provider.GetRequiredService<IShiftRotaRows>().GetRotaRowsAsync();
 
         async Task CopyAsync()
         {
             await using var scope = provider.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<IShiftManagement>().CopyEventRotasAsync(source.Id, Guid.NewGuid());
+            await scope.ServiceProvider.GetRequiredService<IShiftManagement>().CopyEventRotasAsync(source.Id);
         }
         await Task.WhenAll(Task.Run(CopyAsync), Task.Run(CopyAsync));
 
@@ -126,8 +131,16 @@ public class CachingShiftServiceTests
         services.AddSingleton(Substitute.For<IClock>());
         services.AddSingleton(Substitute.For<ISettingsService>());
         services.AddSingleton(Substitute.For<IAuditLogService>());
-        services.AddSingleton(Substitute.For<IAdminAuthorizationService>());
-        services.AddSingleton(Substitute.For<IUserService>());
+        services.AddSingleton(Substitute.For<IPermissionLookup>());
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
+        services.AddSingleton(users);
+        services.AddSingleton<ICurrentUserContext>(new FakeCurrentUserContext().AsUser(Guid.NewGuid()));
+        var permissions = Substitute.For<IPermissionService>();
+        permissions.HasAsync(Arg.Any<string>(), Arg.Any<Owner>(), Arg.Any<CancellationToken>()).Returns(true);
+        services.AddSingleton(permissions);
+        services.AddSingleton(Substitute.For<ISystemRoleService>());
         services.AddSingleton(Substitute.For<ITicketService>());
         services.AddSingleton(Substitute.For<IHostEnvironment>());
         services.AddSingleton<QueryStatistics>();

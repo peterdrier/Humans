@@ -447,6 +447,46 @@ if name == "gh":
         if scenario == "comment-failure":
             sys.exit(1)
     sys.exit()
+if name == "reforge":
+    if args[0] == "stop":
+        if scenario == "score-stop-hangs":
+            time.sleep(30)
+        sys.exit()
+    assert args[:3] == ["surface-score", "--solution", "Humans.slnx"]
+    end = "--baseline" in args
+    if scenario == "score-litters-then-fails":
+        pathlib.Path("reforge-cache.tmp").write_text("left behind")
+    if scenario in ("score-failure", "score-litters-then-fails") or (end and scenario == "score-end-failure"):
+        sys.exit(2)
+    if scenario == "score-slow":
+        time.sleep(30)
+    if scenario == "score-garbage":
+        print("not json")
+        sys.exit()
+    if scenario == "score-litters" or (end and scenario == "score-end-litters"):
+        pathlib.Path("reforge-cache.tmp").write_text("left behind")
+    # The score is a function of the checked-out tree: 150 points off per fix file the
+    # worker committed. Scoring the same commit twice can never show a drop.
+    smell = 100 if scenario == "score-floor" else 2000
+    drop = min(smell, 150 * len(list(pathlib.Path("src").glob("Fix*.cs"))))
+    report = {"scoringVersion": 6, "total": 80000 - drop, "surfaceTotal": smell - drop,
+              "implementationShapeTotal": 80000 - smell,
+              "build": {"degraded": scenario == "score-degraded"},
+              "byRule": {"methodCount": 80000 - smell, "booleanParameter": smell - drop}}
+    if end and scenario != "score-no-comparison":
+        base = json.loads(pathlib.Path(args[args.index("--baseline") + 1]).read_text())
+        report["baseline"] = {
+            "verdict": "improved", "lowConfidence": True if scenario == "score-low-confidence" else None,
+            "surface": {"base": base["surfaceTotal"], "now": report["surfaceTotal"],
+                        "delta": report["surfaceTotal"] - base["surfaceTotal"]},
+            "implementationShape": {"base": base["implementationShapeTotal"],
+                                    "now": report["implementationShapeTotal"], "delta": 0}}
+        if scenario == "score-suspicious":
+            report["suspiciousImprovements"] = [{"scope": "Tickets", "message": "surface fell, shape rose"}]
+    if end and scenario == "score-version-changed":
+        report["scoringVersion"] = 7
+    print(json.dumps(report))
+    sys.exit()
 if name == "dotnet":
     assert os.environ["VSTestTestCaseFilter"] == "FullyQualifiedName!~Humans.Integration.Tests"
     if args[0] == "test":
@@ -485,6 +525,12 @@ def emit(method, params):
     print(json.dumps({"method": method, "params": dict(threadId=thread, **params)}), flush=True)
 
 def commit(turn):
+    if scenario == "start-file-edited" and turn == 1:
+        for start in pathlib.Path(os.environ["LOG_DIR"]).glob("score-start-*.json"):
+            start.write_text(start.read_text().replace("80000", "90000"))
+    if scenario == "config-changed" and turn == 1:
+        pathlib.Path("reforge.surface-score.json").write_text("{}")
+        subprocess.run(["git", "add", "reforge.surface-score.json"], check=True, stdout=sys.stderr)
     if scenario in ("drained-tests-shrink", "drained-tests-grow"):
         tests = pathlib.Path("tests/FixtureTests.cs")
         lines = tests.read_text().splitlines(keepends=True)
@@ -499,7 +545,9 @@ def commit(turn):
         ledger = pathlib.Path("docs/architecture/debt-ledger.yml")
         ledger.write_text(ledger.read_text().replace("  - id: CENTRAL-2\\n", ""))
         subprocess.run(["git", "add", str(ledger)], check=True, stdout=sys.stderr)
-    subprocess.run(["git", "commit", "-qm", "Fix " + str(turn)], check=True, stdout=sys.stderr)
+    subprocess.run(["git", "commit", "-qm", "Fix " + str(turn),
+                    *(["-m", "Score: booleanParameter — flag split"] if turn == 2 else [])],
+                   check=True, stdout=sys.stderr)
     if scenario in ("dirty", "blocked-dirty"):
         path.write_text("unfinished")
 
@@ -631,7 +679,7 @@ for line in sys.stdin:
         emit("turn/completed", {"turn": {"status": "completed"}})
 ''')
         script.chmod(0o755)
-        for name in ("codex", "gh", "dotnet", "date"):
+        for name in ("codex", "gh", "dotnet", "date", "reforge"):
             (binary / name).symlink_to(script)
         calculator = self.root / "spend.py"
         calculator.write_text("import sys\nprint('Agent cost for ' + sys.argv[1])\n")
@@ -639,7 +687,9 @@ for line in sys.stdin:
                         FIXTURE=str(self.root), REPO_URL=str(self.remote),
                         WORK_DIR=str(self.clone), LOG_DIR=str(self.root / "logs"),
                         TIME_BUDGET="90s", CODEX_DANGEROUS="1",
-                        GATE_REPAIR_ATTEMPTS="0", IGNORE_QUOTA_CUTOFF="1")
+                        GATE_REPAIR_ATTEMPTS="0", IGNORE_QUOTA_CUTOFF="1",
+                        # Scoring is opt-in per test: most scenarios run without reforge.
+                        REFORGE_BIN=str(self.root / "reforge-not-installed"))
 
     @staticmethod
     def git(cwd, *args):
@@ -653,6 +703,144 @@ for line in sys.stdin:
         calls = [json.loads(x) for x in self.calls.read_text().splitlines()] if self.calls.exists() else []
         published = [x for x in calls if x[:3] == ["gh", "pr", "create"]]
         return result, calls, published
+
+    def first_prompt(self):
+        requests = [json.loads(x) for x in (self.root / "requests.jsonl").read_text().splitlines()]
+        return next(x for x in requests if x["method"] == "turn/start")["params"]["input"][0]["text"]
+
+    def test_score_is_measured_from_the_same_base_and_reported(self):
+        self.env["REFORGE_BIN"] = "reforge"
+        result, calls, published = self.run_scenario("score-hit")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(len(published), 1)
+        self.assertNotIn("--draft", published[0])
+        self.assertIn("tool: reforge ->", result.stdout)
+        prompt = self.first_prompt()
+        self.assertIn("## Tonight's score target", prompt)
+        self.assertIn("total **80,000** points", prompt)
+        self.assertIn("Target: **200 points**", prompt)
+        self.assertIn("at most **400 points**", prompt)
+        self.assertIn("score-start-", prompt)
+        body = (self.root / "pr-body").read_text()
+        self.assertIn("## Surface score", body)
+        self.assertIn("- Total: 80,000 → 79,700 (-300).", body)
+        self.assertIn("- Target: −200 (0.25%): **hit**.", body)
+        self.assertIn("- Smell rules: 2,000 → 1,700 (floor 750).", body)
+        self.assertIn("| booleanParameter | 2,000 | 1,700 | -300 |", body)
+        self.assertNotIn("| methodCount |", body)
+        self.assertIn("Score-motivated commits (a `Score:` line): 1.", body)
+        self.assertIn("- Reforge gate for the whole night: improved (surface -300, implementation shape +0).", body)
+        scores = [x for x in calls if x[:2] == ["reforge", "surface-score"]]
+        self.assertEqual(["--baseline" in x for x in scores], [False, True])
+        self.assertTrue(all("--all" in x for x in scores))
+        start = next((self.root / "logs").glob("score-start-*.json"))
+        self.assertEqual(scores[1][scores[1].index("--baseline") + 1], str(start))
+        # The start score is the base commit's and the end score the pushed commit's.
+        self.assertEqual(json.loads(start.read_text())["total"], 80000)
+        self.assertEqual(json.loads(next((self.root / "logs").glob("score-end-*.json")).read_text())["total"], 79700)
+        self.assertEqual(self.git(self.clone, "status", "--porcelain"), "")
+        # Scored before the work window opens and again only after the gate passed.
+        self.assertEqual([x[1] for x in calls if x[0] == "dotnet"], ["restore", "build", "test", "restore"])
+
+    def test_missed_target_is_reported_and_still_publishes_ready(self):
+        self.env.update(REFORGE_BIN="reforge", SCORE_TARGET_PERCENT="1", SCORE_CEILING_PERCENT="2")
+        result, _, published = self.run_scenario("score-hit")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(len(published), 1)
+        self.assertNotIn("--draft", published[0])
+        self.assertIn("Target: **800 points**", self.first_prompt())
+        self.assertIn("- Target: −800 (1%): **missed** (reported, not a failure).", (self.root / "pr-body").read_text())
+
+    def test_smell_floor_switches_the_target_off(self):
+        self.env["REFORGE_BIN"] = "reforge"
+        result, _, published = self.run_scenario("score-floor")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(len(published), 1)
+        prompt = self.first_prompt()
+        self.assertIn("No points target tonight", prompt)
+        self.assertNotIn("Target: **", prompt)
+        body = (self.root / "pr-body").read_text()
+        self.assertIn("- Target: off. Smell rules started at 100, below the floor of 750.", body)
+        self.assertNotIn("missed", body)
+
+    def test_no_start_score_means_no_target_and_still_publishes(self):
+        for scenario in ("not-installed", "score-failure", "score-degraded", "score-garbage", "score-slow",
+                         "score-stop-hangs", "score-litters", "score-litters-then-fails", "restore-failure",
+                         "bad-setting", "zero-timeout"):
+            with self.subTest(scenario=scenario):
+                if scenario != "not-installed":
+                    self.setUp()
+                    self.env["REFORGE_BIN"] = "reforge"
+                if scenario in ("score-slow", "score-stop-hangs"):
+                    self.env["SCORE_TIMEOUT"] = "1s"
+                if scenario == "bad-setting":
+                    self.env["SCORE_SMELL_FLOOR"] = "lots"
+                if scenario == "zero-timeout":
+                    self.env["SCORE_TIMEOUT"] = "0"
+                result, calls, published = self.run_scenario(scenario)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(len(published), 1)
+                self.assertNotIn("--draft", published[0])
+                self.assertIn("exit_reason=pushed", result.stdout)
+                body = (self.root / "pr-body").read_text()
+                self.assertIn("## Surface score\n\nNot measured: there is no start score", body)
+                self.assertNotIn("Target: −", body)
+                self.assertIn("Cumulative fixes: 2", body)
+                self.assertIn("Off tonight", self.first_prompt())
+                self.assertIn("Skip rung 14", self.first_prompt())
+                # No second measurement without a start score to compare against.
+                self.assertLessEqual(sum(x[:2] == ["reforge", "surface-score"] for x in calls), 1)
+                self.assertEqual(self.git(self.clone, "status", "--porcelain"), "")
+
+    def test_incomparable_end_score_never_claims_a_hit_or_miss(self):
+        for scenario, reason in (("score-end-failure", "reforge failed or timed out on the final commit"),
+                                 ("score-end-litters", "reforge failed or timed out on the final commit"),
+                                 ("score-no-comparison", "did not return a comparison"),
+                                 ("score-low-confidence", "did not return a comparison"),
+                                 ("score-version-changed", "did not return a comparison"),
+                                 ("start-file-edited", "the start score file changed during the run"),
+                                 ("config-changed", "this run changed reforge.surface-score.json")):
+            with self.subTest(scenario=scenario):
+                if scenario != "score-end-failure":
+                    self.setUp()
+                self.env["REFORGE_BIN"] = "reforge"
+                result, _, published = self.run_scenario(scenario)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(len(published), 1)
+                self.assertNotIn("--draft", published[0])
+                self.assertIn("Target: **200 points**", self.first_prompt())
+                body = (self.root / "pr-body").read_text()
+                self.assertIn("## Surface score\n\nNot measured: ", body)
+                self.assertIn(reason, body)
+                self.assertNotIn("**hit**", body)
+                self.assertNotIn("**missed**", body)
+                self.assertIn("Cumulative fixes: 2", body)
+
+    def test_zero_target_switches_score_work_off_without_blaming_the_floor(self):
+        self.env.update(REFORGE_BIN="reforge", SCORE_TARGET_PERCENT="0")
+        result, _, published = self.run_scenario("score-hit")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(len(published), 1)
+        self.assertIn("Off: `SCORE_TARGET_PERCENT` is 0. Skip rung 14.", self.first_prompt())
+        body = (self.root / "pr-body").read_text()
+        self.assertIn("- Target: off (`SCORE_TARGET_PERCENT` is 0).", body)
+        self.assertIn("- Total: 80,000 → 79,700 (-300).", body)
+        self.assertNotIn("below the floor", body)
+
+    def test_suspicious_improvements_are_printed_in_the_pr(self):
+        self.env["REFORGE_BIN"] = "reforge"
+        result, _, _ = self.run_scenario("score-suspicious")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("**Suspicious improvement**, Tickets: surface fell, shape rose",
+                      (self.root / "pr-body").read_text())
+
+    def test_gate_failed_draft_says_why_the_score_is_missing(self):
+        self.env["REFORGE_BIN"] = "reforge"
+        result, calls, published = self.run_scenario("test-failure")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--draft", published[0])
+        self.assertIn("## Surface score\n\nNot measured: the final test gate failed.", (self.root / "pr-body").read_text())
+        self.assertEqual(sum(x[:2] == ["reforge", "surface-score"] for x in calls), 1)
 
     def test_quota_stop_publishes_committed_work_before_deadline(self):
         self.env["IGNORE_QUOTA_CUTOFF"] = "0"

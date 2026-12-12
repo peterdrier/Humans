@@ -155,7 +155,6 @@
   <data name="Workgroups_MeetingDeleted" xml:space="preserve"><value>Réunion supprimée.</value></data>
   <data name="Workgroups_LogEntrySaved" xml:space="preserve"><value>Entrée de l'historique enregistrée.</value></data>
   <data name="Workgroups_LogEntryDeleted" xml:space="preserve"><value>Entrée de l'historique supprimée.</value></data>
-  <data name="Workgroups_SurveyLinked" xml:space="preserve"><value>Sondage lié.</value></data>
   <data name="Workgroups_MarkedDone" xml:space="preserve"><value>Groupe marqué comme terminé.</value></data>
   <data name="Workgroups_DocumentSaved" xml:space="preserve"><value>Document enregistré.</value></data>
   <data name="Workgroups_DocumentPublished" xml:space="preserve"><value>Document publié.</value></data>
@@ -227,9 +226,8 @@
   <data name="Workgroups_NewDocument" xml:space="preserve"><value>Nouveau document</value></data>
   <data name="Workgroups_NoDocuments" xml:space="preserve"><value>Aucun document pour le moment.</value></data>
   <data name="Workgroups_Surveys" xml:space="preserve"><value>Sondages</value></data>
-  <data name="Workgroups_SurveyIdPlaceholder" xml:space="preserve"><value>Identifiant du sondage</value></data>
-  <data name="Workgroups_LinkSurvey" xml:space="preserve"><value>Lier un sondage</value></data>
   <data name="Workgroups_MySurveys" xml:space="preserve"><value>Mes sondages</value></data>
+  <data name="Workgroups_NewSurvey" xml:space="preserve"><value>Nouveau sondage</value></data>
   <data name="Workgroups_History" xml:space="preserve"><value>Historique</value></data>
   <data name="Workgroups_NewMeeting" xml:space="preserve"><value>Nouvelle réunion</value></data>
   <data name="Workgroups_NewLogEntry" xml:space="preserve"><value>Nouvelle entrée</value></data>
@@ -291,9 +289,6 @@
   <data name="Workgroups_ViewRegister" xml:space="preserve"><value>Voir le registre</value></data>
   <data name="Workgroups_MyWorkgroups" xml:space="preserve"><value>Mes groupes de travail</value></data>
   <data name="Workgroups_MyWorkgroupsEmpty" xml:space="preserve"><value>Vous n'avez encore rejoint aucun groupe de travail.</value></data>
-  <data name="Workgroups_Error_SurveyNotYours" xml:space="preserve">
-    <value>Vous ne pouvez lier qu’un questionnaire que vous avez créé vous-même.</value>
-  </data>
   <data name="Workgroups_Error_TextTooLong" xml:space="preserve"><value>Utilisez au maximum {0} caractères.</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Greeting_Named" xml:space="preserve"><value>&lt;p&gt;Bonjour {0},&lt;/p&gt;</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Greeting_Generic" xml:space="preserve"><value>&lt;p&gt;Bonjour,&lt;/p&gt;</value></data>

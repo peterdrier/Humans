@@ -54,6 +54,7 @@ public sealed class Section :
         services.AddSectionDbContext<CityPlanningDbContext>(sentinelTable: "city_planning_settings");
 
         services.AddSingleton<ICityPlanningRepository, CityPlanningRepository>();
+        services.AddScoped<CityPlanningCaller>();
         services.AddScoped<CityPlanningService>();
         services.AddScoped<ICampDeletionListener>(sp => sp.GetRequiredService<CityPlanningService>());
         services.AddScoped<ICityPlanningService>(sp => sp.GetRequiredService<CityPlanningService>());

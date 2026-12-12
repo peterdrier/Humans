@@ -22,6 +22,8 @@ public class SyncSettingsServiceTests : IDisposable
     private readonly SyncSettingsService _service;
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
 
+    private FakeCurrentUserContext Caller { get; } = new();
+
     public SyncSettingsServiceTests()
     {
         var options = TestDbOptions.InMemory<GoogleIntegrationDbContext>();
@@ -31,7 +33,7 @@ public class SyncSettingsServiceTests : IDisposable
         _clock = new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0));
 
         var repository = new SyncSettingsRepository(_factory);
-        _service = new SyncSettingsService(repository, _clock, _audit);
+        _service = new SyncSettingsService(repository, _clock, _audit, TestGoogleCaller.Create(Caller));
     }
 
     public void Dispose()
@@ -75,6 +77,7 @@ public class SyncSettingsServiceTests : IDisposable
     public async Task UpdateModeAsync_Changed_TracksActor()
     {
         var actorId = Guid.NewGuid();
+        Caller.AsUser(actorId);
         _seedContext.SyncServiceSettings.Add(new SyncServiceSettings
         {
             Id = Guid.NewGuid(),
@@ -84,7 +87,7 @@ public class SyncSettingsServiceTests : IDisposable
         });
         await _seedContext.SaveChangesAsync();
 
-        await _service.UpdateModeAsync(SyncServiceType.GoogleGroups, SyncMode.AddAndRemove, actorId);
+        await _service.UpdateModeAsync(SyncServiceType.GoogleGroups, SyncMode.AddAndRemove);
 
         await using var verify = await _factory.CreateDbContextAsync();
         var updated = await verify.SyncServiceSettings
@@ -104,9 +107,9 @@ public class SyncSettingsServiceTests : IDisposable
     public async Task UpdateModeAsync_Throws_WhenServiceTypeHasNoRow()
     {
         var actorId = Guid.NewGuid();
+        Caller.AsUser(actorId);
 
-        var act = () => _service.UpdateModeAsync(
-            SyncServiceType.Discord, SyncMode.AddAndRemove, actorId);
+        var act = () => _service.UpdateModeAsync(SyncServiceType.Discord, SyncMode.AddAndRemove);
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*Discord*");
@@ -144,7 +147,8 @@ public class SyncSettingsServiceTests : IDisposable
         (await cache.GetModeAsync(SyncServiceType.GoogleDrive)).Should().Be(SyncMode.None);
         inner.Reads.Should().Be(1);
 
-        await cache.UpdateModeAsync(SyncServiceType.GoogleGroups, SyncMode.AddAndRemove, Guid.NewGuid());
+        Caller.AsUser(Guid.NewGuid());
+        await cache.UpdateModeAsync(SyncServiceType.GoogleGroups, SyncMode.AddAndRemove);
 
         (await cache.GetModeAsync(SyncServiceType.GoogleGroups)).Should().Be(SyncMode.AddAndRemove);
     }
@@ -166,8 +170,8 @@ public class SyncSettingsServiceTests : IDisposable
         }
 
         public Task UpdateModeAsync(
-            SyncServiceType serviceType, SyncMode mode, Guid actorUserId, CancellationToken ct = default) =>
-            real.UpdateModeAsync(serviceType, mode, actorUserId, ct);
+            SyncServiceType serviceType, SyncMode mode, CancellationToken ct = default) =>
+            real.UpdateModeAsync(serviceType, mode, ct);
     }
 
     private void SeedSettings(int count)

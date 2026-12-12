@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using NodaTime;
 using Serilog.Core;
 using Serilog.Events;
 
@@ -28,7 +29,7 @@ public sealed class InMemoryLogSink(int warningCapacity = 1000, int errorCapacit
     private readonly Lock _errorsLock = new();
 
     /// <summary>UTC timestamp captured when the sink (and process) started.</summary>
-    public DateTimeOffset StartedAt { get; } = DateTimeOffset.UtcNow;
+    public Instant StartedAt { get; } = SystemClock.Instance.GetCurrentInstant();
 
     /// <summary>Total events emitted since startup, summed across all log levels.</summary>
     public long TotalEvents => _lifetimeCounts.Values.Sum();

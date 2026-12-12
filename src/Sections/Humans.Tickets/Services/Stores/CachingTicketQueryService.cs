@@ -13,6 +13,7 @@ namespace Humans.Tickets.Services.Stores;
 /// <summary>
 /// The cached rows' writers (sync, contact import, GDPR erasure, merge fold) all go through this decorator:
 /// each write delegates to its keyed inner and evicts in a <c>finally</c>. Nothing else evicts the slices.
+/// Only Ticket Tailor's orders are cached; checkout's are read live on every order read, since checkout writes them.
 /// </summary>
 internal sealed class CachingTicketQueryService
     : ITicketManagement, ITicketSyncService, IAttendeeContactImportService,
@@ -33,7 +34,7 @@ internal sealed class CachingTicketQueryService
     {
         _scopeFactory = scopeFactory;
         _orders = new OrdersCache(
-            async ct => await WithInnerAsync(inner => inner.GetTicketOrdersAsync(ct)),
+            async ct => await WithInnerAsync(inner => inner.GetVendorTicketOrdersAsync(ct)),
             logger);
         _userHoldings = new UserHoldingsCache(
             (userId, ct) => WithInnerAsync(inner => inner.GetUserTicketHoldingsAsync(userId, ct)),
@@ -49,11 +50,17 @@ internal sealed class CachingTicketQueryService
     /// </summary>
     internal void InvalidateHoldings(Guid userId) => _userHoldings.Invalidate(userId);
 
-    public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) =>
+        TicketQueryService.MergeOrders(await GetVendorTicketOrdersAsync(ct), await GetCheckoutTicketOrdersAsync(ct));
+
+    public async Task<IReadOnlyList<TicketOrderInfo>> GetVendorTicketOrdersAsync(CancellationToken ct = default)
     {
         await _orders.EnsureWarmedForReadAsync(ct);
         return _orders.AsReadOnlyDictionary.Values.ToList();
     }
+
+    public Task<CheckoutTicketOrders> GetCheckoutTicketOrdersAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetCheckoutTicketOrdersAsync(ct));
 
     public async Task<TicketAttendeeInfo?> FindCurrentEventAttendeeByBarcodeAsync(
         string? barcode, CancellationToken ct = default)
@@ -117,14 +124,14 @@ internal sealed class CachingTicketQueryService
         WithInnerAsync(inner => inner.GetWhoHasntBoughtAsync(
             search, filterTeam, filterTier, filterTicketStatus, page, pageSize, ct));
 
-    public Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(Guid actorUserId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetAttendeeExportDataAsync(actorUserId, ct));
+    public Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetAttendeeExportDataAsync(ct));
 
-    public Task<List<OrderExportRow>> GetOrderExportDataAsync(Guid actorUserId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetOrderExportDataAsync(actorUserId, ct));
+    public Task<List<OrderExportRow>> GetOrderExportDataAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetOrderExportDataAsync(ct));
 
-    public Task<List<DonationExportRow>> GetDonationExportDataAsync(Guid actorUserId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetDonationExportDataAsync(actorUserId, ct));
+    public Task<List<DonationExportRow>> GetDonationExportDataAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetDonationExportDataAsync(ct));
 
     // Static table: the erasure-coverage architecture test reads it from an
     // uninitialized instance.
@@ -142,24 +149,21 @@ internal sealed class CachingTicketQueryService
     public Task<TicketSyncResult> SyncAsync(CancellationToken ct = default) =>
         MutateAsync<ITicketSyncService, TicketSyncResult>(inner => inner.SyncAsync(ct), ClearAll);
 
-    public Task<bool> IsInErrorStateAsync(CancellationToken ct = default) =>
-        WithInnerAsync<ITicketSyncService, bool>(inner => inner.IsInErrorStateAsync(ct));
-
     public Task ResetSyncStateForFullResyncAsync() =>
         WithInnerAsync<ITicketSyncService>(inner => inner.ResetSyncStateForFullResyncAsync());
 
     public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) =>
         WithInnerAsync<ITicketSyncService, bool>(inner => inner.IsScheduledSyncEnabledAsync(ct));
 
-    public Task SetScheduledSyncEnabledAsync(bool enabled, Guid actorUserId, CancellationToken ct = default) =>
-        WithInnerAsync<ITicketSyncService>(inner => inner.SetScheduledSyncEnabledAsync(enabled, actorUserId, ct));
+    public Task SetScheduledSyncEnabledAsync(bool enabled, CancellationToken ct = default) =>
+        WithInnerAsync<ITicketSyncService>(inner => inner.SetScheduledSyncEnabledAsync(enabled, ct));
 
     public Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default) =>
         WithInnerAsync<ITicketSyncService, int>(inner => inner.GetPostEventHoldDaysAsync(ct));
 
     // Account deletion reads the hold date from cached holdings as its last guard, so a new length must evict them.
-    public Task SetPostEventHoldDaysAsync(int days, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync<ITicketSyncService>(inner => inner.SetPostEventHoldDaysAsync(days, actorUserId, ct), _userHoldings.Clear);
+    public Task SetPostEventHoldDaysAsync(int days, CancellationToken ct = default) =>
+        MutateAsync<ITicketSyncService>(inner => inner.SetPostEventHoldDaysAsync(days, ct), _userHoldings.Clear);
 
     // Both users' holdings move with the fold; without the per-user eviction a merged
     // user's tickets card lags up to the holdings TTL behind it.
@@ -178,9 +182,9 @@ internal sealed class CachingTicketQueryService
 
     // Matches land on attendee rows across many users, so both slices clear.
     public Task<AttendeeImportResult> ApplyAsync(
-        AttendeeImportPlan plan, IReadOnlySet<Guid> selectedAttendeeIds, Guid actorUserId, CancellationToken ct = default) =>
+        AttendeeImportPlan plan, IReadOnlySet<Guid> selectedAttendeeIds, CancellationToken ct = default) =>
         MutateAsync<IAttendeeContactImportService, AttendeeImportResult>(
-            inner => inner.ApplyAsync(plan, selectedAttendeeIds, actorUserId, ct), ClearAll);
+            inner => inner.ApplyAsync(plan, selectedAttendeeIds, ct), ClearAll);
 
     async Task IHostedService.StartAsync(CancellationToken ct)
     {

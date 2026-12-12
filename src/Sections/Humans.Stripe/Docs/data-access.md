@@ -11,10 +11,8 @@ through their own sections (Store, Tickets).
 
 ### StripeService (Scoped)
 
-Wraps the Stripe SDK using the keys in `IOptions<StripeSettings>`:
-`CreateCheckoutSessionAsync`, `GetPaymentDetailsAsync`,
-`ListStoreCheckoutSessionsAsync`, and `ParseStoreCheckoutEvent`, which verifies
-the webhook signature against `StoreWebhookSecret`. Holds no cache.
+Wraps the Stripe SDK using the keys in `IOptions<StripeSettings>`; its calls are
+`Contracts/IStripeService.cs`. Persists nothing and holds no cache.
 
 ### StripeMirrorService (Scoped, implements `IStripeMirrorAdminService` and the public `IStripeMirrorService`)
 
@@ -27,8 +25,9 @@ Repository: `IStripeMirrorRepository`.
 | StripeBalances | R/W (replaced per account) |
 | StripeSyncStates | R/W (one row per account) |
 
-No cross-section service calls. Its only outbound is `IStripeMirrorClient`
-(`StripeMirrorClient`): read-only list/retrieve calls through Stripe.net.
+Cross-section: `IUserService.GetUserInfoAsync` (Base) for the GDPR export's verified
+addresses. Stripe calls go through `IStripeMirrorClient` (`StripeMirrorClient`):
+read-only list/retrieve calls through Stripe.net.
 
 ### StripeStartupSmokeService (IHostedService)
 

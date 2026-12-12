@@ -36,7 +36,7 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 - **Every controller action that modifies data must carry an explicit policy (`[Authorize(Policy = …)]`) or a resource-based check.** Every endpoint is authenticated by default (fallback policy; `HumansControllerBase` and `ApiControllerBase` carry `[Authorize]`), so a POST/PUT/DELETE action with no policy is open to every signed-in account — a security hole unless that is the stated intent. `[AllowAnonymous]` on a mutating action is a reject without a stated reason. Don't rely on a controller-level policy alone if individual actions need different requirements.
 - **Every POST action must have `[ValidateAntiForgeryToken]`.** No exceptions.
 - **Admin actions must check admin roles, not just `[Authorize]`.** Bare `[Authorize]` only checks authentication, not authorization. Actions in Admin/TeamAdmin/ShiftAdmin/CampAdmin controllers need role-based authorization.
-- **Manual role checks in method bodies should be attributes — policy attributes.** Replace `if (!User.IsInRole("Admin"))` with `[Authorize(Policy = PolicyNames.AdminOnly)]` on the action. **Never `[Authorize(Roles = "...")]`**: raw role strings are forbidden by `design-rules.md`, *Authorization* and there are zero of them in `src/` — flagging a reviewer toward one would reintroduce the pattern. For a check that depends on the *resource* (this team, this camp, this expense report), the attribute is not enough: use the section's resource-based handler via `IAuthorizationService.AuthorizeAsync(User, resource, requirement)`.
+- **Manual role checks in method bodies should be attributes — policy attributes.** Replace `if (!User.IsInRole("Admin"))` with `[Authorize(Policy = PolicyNames.AdminOnly)]` on the action. **Never `[Authorize(Roles = "...")]`**: raw role strings are forbidden by `design-rules.md`, *Authorization* and there are zero of them in `src/` — flagging a reviewer toward one would reintroduce the pattern. For a check that depends on the *resource* (this team, this camp, this expense report), the attribute is not enough: the service's `Require…` holds the check (`design-rules.md`, *Authorization*). Unmigrated code still calls the section's handler via `IAuthorizationService.AuthorizeAsync`; that is debt, not a pattern to copy.
 
 ## Missing .Include() *(6+ historical fixes)*
 
@@ -101,6 +101,10 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 
 - **No lossy casts in display logic.** `(int)duration.TotalHours` silently drops fractional hours. Use `PlusMinutes((int)duration.TotalMinutes)` or equivalent. Applies to any numeric conversion where precision matters for display.
 - **JS array indices for model binding must be contiguous.** ASP.NET MVC model binding breaks on gaps (e.g., `[0], [2]` after removing `[1]`). When removing dynamic form rows, reindex remaining elements.
+
+## One-Off Styling in Views
+
+- **No hand-picked styling in `.cshtml`, and no page-local class to hide it.** Reject `style=` that sets a real property (`style="--custom-prop: …"` is fine), `display-*` on a non-heading, `fa-2x`+/`fa-lg`, `fs-*`, `text-white`, `bg-white`/`bg-dark`/`bg-light`, `*-subtle`, `text-bg-*`. Also reject a new `site.css` class used by one view. The fix is a shared component or a standard utility — see `memory/code/no-one-off-styling-in-views.md`.
 
 ## Content Security Policy
 

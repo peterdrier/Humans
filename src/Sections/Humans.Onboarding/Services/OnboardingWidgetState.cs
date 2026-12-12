@@ -1,5 +1,4 @@
 using Humans.Consent.Contracts;
-using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Base.Constants;
 using Humans.Users.Contracts;
@@ -9,7 +8,6 @@ namespace Humans.Onboarding.Services;
 internal sealed class OnboardingWidgetState(
     IUserService users,
     IShiftView shiftView,
-    ISettingsService settingsService,
     IConsentService consents,
     IOnboardingWidgetSessionState session) : IOnboardingWidgetState
 {
@@ -31,15 +29,9 @@ internal sealed class OnboardingWidgetState(
 
         var hasSkip = session.ShiftSkipActive;
 
-        var activeEvent = settingsService.GetActiveEventSettings();
-        var hasCurrentEventSignup = false;
-        if (activeEvent is not null)
-        {
-            var shifts = await shiftView.GetUserAsync(userId, ct);
-            hasCurrentEventSignup = shifts.HasShift;
-        }
+        var shifts = await shiftView.GetUserAsync(userId, ct);
 
-        return (hasSkip || hasCurrentEventSignup)
+        return (hasSkip || shifts.HasShift)
             ? OnboardingWidgetStep.Consents
             : OnboardingWidgetStep.Shifts;
     }

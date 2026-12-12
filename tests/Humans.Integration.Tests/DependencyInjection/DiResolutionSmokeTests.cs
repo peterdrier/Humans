@@ -1,4 +1,5 @@
 using System.Text;
+using Humans.Base.Interfaces;
 using Humans.Email.Services;
 using Humans.Integration.Tests.Infrastructure;
 using Humans.Web.Extensions;
@@ -63,13 +64,14 @@ public class DiResolutionSmokeTests(HumansTestDatabase database) : IntegrationTe
 
     /// <summary>
     /// The converse of the test above: every recurring job sections contribute through <c>ISectionJobs</c> can be built
-    /// when Hangfire asks. A scheduled but unregistered job throws on every tick and silently never runs, and that has
+    /// when Cron asks. A scheduled but unregistered job throws on every tick and silently never runs, and that has
     /// shipped before.
     /// </summary>
     [HumansFact(Timeout = 60000)]
     public async Task RecurringJobs_AppScope_AllResolve()
     {
-        var contributedJobs = RecurringJobExtensions.ContributedJobs(Factory.Services).ToList();
+        var contributedJobs = SectionDiscoveryExtensions.DiscoverImplementations<ISectionJobs>()
+            .SelectMany(contributor => contributor.Jobs(Factory.Services)).ToList();
 
         Assert.NotEmpty(contributedJobs);
 

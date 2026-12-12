@@ -31,6 +31,19 @@ public sealed class GitHubPullRequestSourceTests
     public void ParsePullRequestUrl_OtherUrl_ReturnsNull(string? url) =>
         GitHubPullRequestSource.ParsePullRequestUrl(url).Should().BeNull();
 
+    private static readonly string[] StatuteFiles =
+        ["Estatutos/ESTATUTOS.md", "Estatutos/ESTATUTOS-EN.md", "Estatutos/ESTATUTOS-FR.md", "README.md"];
+
+    [HumansTheory]
+    [InlineData("Estatutos/ESTATUTOS-EN.md", "en", true)]
+    [InlineData("Estatutos/ESTATUTOS-FR.md", "en", false)]
+    [InlineData("Estatutos/ESTATUTOS.md", "en", false)]
+    [InlineData("Estatutos/ESTATUTOS.md", "es", true)]
+    [InlineData("Estatutos/ESTATUTOS.md", "nl", true)]
+    [InlineData("README.md", "en", true)]
+    public void IsInReaderLanguage_StatuteFiles_ShowsReaderTranslationOnly(string fileName, string culture, bool shown) =>
+        GitHubPullRequestSource.IsInReaderLanguage(fileName, StatuteFiles, culture).Should().Be(shown);
+
     [HumansFact]
     public async Task FindAsync_GitHubUnreachable_ReturnsNull()
     {

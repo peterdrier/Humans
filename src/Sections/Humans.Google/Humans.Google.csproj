@@ -77,7 +77,6 @@
     <PackageReference Include="Google.Apis.Drive.v3" PrivateAssets="compile" />
     <PackageReference Include="Google.Apis.DriveActivity.v2" PrivateAssets="compile" />
     <PackageReference Include="Google.Apis.Groupssettings.v1" PrivateAssets="compile" />
-    <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />

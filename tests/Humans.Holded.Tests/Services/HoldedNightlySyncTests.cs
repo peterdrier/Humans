@@ -14,7 +14,7 @@ namespace Humans.Holded.Tests.Services;
 /// <summary>
 /// The nightly Holded sync must no-op when no API key is configured (PR-preview / local dev),
 /// and run the purchase-document sync and the ledger sweep when a key is present.
-/// A sweep the gate refuses is reported, never silent. The Hangfire target
+/// A sweep the gate refuses is reported, never silent. The Cron job
 /// <c>HoldedSyncJob</c> is a shim over this — see <see cref="IHoldedNightlySync"/>.
 /// </summary>
 public class HoldedNightlySyncTests
@@ -77,7 +77,7 @@ public class HoldedNightlySyncTests
         var action = () => MakeSync(holded, "k").RunAsync();
         var error = await action.Should().ThrowAsync<AggregateException>();
         error.Which.InnerExceptions.Should().Equal(ledgerFails ? [docs, contacts, ledger] : [docs, contacts]);
-        await holded.Received(1).SyncLedgerAsync(false);
+        await holded.Received(1).SyncLedgerAsync();
     }
 
     [HumansTheory]

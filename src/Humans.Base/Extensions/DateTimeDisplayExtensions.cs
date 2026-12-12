@@ -57,11 +57,11 @@ public static class DateTimeDisplayExtensions
 
 
     public static string ToTime(this Instant value) =>
-        value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToTime();
+        value.InZone(GetCurrentUserTimeZone()).LocalDateTime.ToTime();
     public static string? ToTime(this Instant? value) => value?.ToTime();
 
     public static string ToMonthDayTime(this Instant value) =>
-        value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToMonthDayTime();
+        value.InZone(GetCurrentUserTimeZone()).LocalDateTime.ToMonthDayTime();
     public static string? ToMonthDayTime(this Instant? value) => value?.ToMonthDayTime();
 
     public static string ToWeekdayDayMonth(this Instant value) =>
@@ -73,10 +73,10 @@ public static class DateTimeDisplayExtensions
     public static string? ToDate(this Instant? value) => value?.ToDate();
 
     public static string ToDateTime(this Instant value) =>
-        value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToDateTime();
+        value.InZone(GetCurrentUserTimeZone()).LocalDateTime.ToDateTime();
     public static string? ToDateTime(this Instant? value) => value?.ToDateTime();
 
     public static string ToMonthYear(this Instant value) =>
-        value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToMonthYear();
+        value.InZone(GetCurrentUserTimeZone()).Date.ToYearMonth().ToMonthYear();
     public static string? ToMonthYear(this Instant? value) => value?.ToMonthYear();
 }

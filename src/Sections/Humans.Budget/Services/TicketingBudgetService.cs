@@ -12,7 +12,7 @@ internal sealed class TicketingBudgetService(
     ILogger<TicketingBudgetService> logger) : ITicketingBudgetService
 {
     public async Task<int> SyncActualsAsync(
-        Guid budgetYearId, Guid? actorUserId, CancellationToken ct = default)
+        Guid budgetYearId, CancellationToken ct = default)
     {
         var activeYear = await budgetService.GetActiveYearAsync(ct);
         if (activeYear is null || activeYear.Id != budgetYearId)
@@ -34,7 +34,7 @@ internal sealed class TicketingBudgetService(
             }
 
             var today = clock.GetCurrentInstant().InUtc().Date;
-            var currentWeekMonday = GetIsoMonday(today);
+            var currentWeekMonday = today.With(DateAdjusters.PreviousOrSame(IsoDayOfWeek.Monday));
 
             // Canonical English descriptions whatever the operator's UI language: BudgetRepository matches existing
             // actuals rows by description.
@@ -43,7 +43,7 @@ internal sealed class TicketingBudgetService(
             {
                 weeklyActuals = orders
                     .Where(o => o.IsForEvent(activeYear.PlatformEventId, paidOnly: true))
-                    .GroupBy(o => GetIsoMonday(o.PurchasedAt.InUtc().Date))
+                    .GroupBy(o => o.PurchasedAt.InUtc().Date.With(DateAdjusters.PreviousOrSame(IsoDayOfWeek.Monday)))
                     .Where(g => g.Key < currentWeekMonday)
                     .OrderBy(g => g.Key)
                     .Select(g =>
@@ -68,7 +68,7 @@ internal sealed class TicketingBudgetService(
             }
 
             return await budgetService.SyncTicketingActualsAsync(
-                budgetYearId, weeklyActuals, actorUserId, ct);
+                budgetYearId, weeklyActuals, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -84,7 +84,6 @@ internal sealed class TicketingBudgetService(
 
     public async Task<TicketingProjectionSaveResult?> UpdateProjectionAsync(
         TicketingProjectionUpdateCommand command,
-        Guid actorUserId,
         CancellationToken ct = default)
     {
         var year = await budgetService.GetYearByIdAsync(command.BudgetYearId, ct);
@@ -106,15 +105,8 @@ internal sealed class TicketingBudgetService(
             command.StripeFeePercent,
             command.StripeFeeFixed,
             command.PlatformFeePercent,
-            actorUserId,
             refreshProjections: true,
             ct);
-    }
-
-    private static LocalDate GetIsoMonday(LocalDate date)
-    {
-        var dayOfWeek = (int)date.DayOfWeek;
-        return date.PlusDays(-(dayOfWeek - 1));
     }
 
 }

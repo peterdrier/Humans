@@ -9,17 +9,17 @@ namespace Humans.Shifts.Services;
 /// Scoped, so its per-id cache lives for one request; callers needing a calendar twice should share one resolver.
 /// Each resolved calendar combines Settings' dates with Shifts' own build sub-periods and browsing switch.
 /// </summary>
-internal sealed class EventCalendarResolver(ISettingsService settingsService, IShiftManagementRepository repo)
+internal sealed class EventCalendarResolver(ISettingsService settingsService, IShiftManagementRepository repo) : IBurnSettingsService
 {
     private readonly Dictionary<Guid, BurnSettingsInfo?> _byId = [];
     private BurnSettingsInfo? _active;
     private bool _activeLoaded;
 
-    public async Task<BurnSettingsInfo?> GetAsync(Guid eventSettingsId, CancellationToken ct = default)
+    public async Task<BurnSettingsInfo?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        if (_byId.TryGetValue(eventSettingsId, out var cached)) return cached;
-        var calendar = await WithSubPeriodsAsync(await settingsService.GetEventSettingsByIdAsync(eventSettingsId, ct), ct);
-        _byId[eventSettingsId] = calendar;
+        if (_byId.TryGetValue(id, out var cached)) return cached;
+        var calendar = await WithSubPeriodsAsync(await settingsService.GetEventSettingsByIdAsync(id, ct), ct);
+        _byId[id] = calendar;
         return calendar;
     }
 

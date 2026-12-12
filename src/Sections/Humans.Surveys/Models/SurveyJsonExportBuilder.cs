@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Humans.Base.Extensions;
@@ -45,7 +44,7 @@ internal static class SurveyJsonExportBuilder
             }).ToList(),
         };
 
-        return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(compact, Options));
+        return JsonSerializer.SerializeToUtf8Bytes(compact, Options);
     }
 
 }

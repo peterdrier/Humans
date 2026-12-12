@@ -1,3 +1,4 @@
+using Humans.Base.Interfaces;
 using Humans.Governance.Services;
 
 namespace Humans.Governance.Jobs;
@@ -9,7 +10,7 @@ namespace Humans.Governance.Jobs;
 /// </summary>
 internal sealed class AssemblyVoteLapseJob(
     IAssemblyVoteService votes,
-    ILogger<AssemblyVoteLapseJob> logger)
+    ILogger<AssemblyVoteLapseJob> logger) : IRecurringJob
 {
     public async Task ExecuteAsync(CancellationToken ct = default)
     {

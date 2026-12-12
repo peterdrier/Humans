@@ -4,9 +4,9 @@ using Humans.Base.Configuration;
 using Humans.Budget.Contracts;
 using Humans.Development.Services;
 using Humans.Base.Controllers;
+using Humans.Base.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Hangfire;
 using Humans.Development.Jobs;
 using Humans.Development.Services.Demo;
 
@@ -24,7 +24,7 @@ internal sealed class DevSeedController(
     IConfiguration configuration,
     ConfigurationRegistry configRegistry,
     IServiceProvider serviceProvider,
-    IBackgroundJobClient backgroundJobs,
+    ICronRunNow cron,
     IUserService userService) : HumansControllerBase(userService)
 {
     // The admin nav's landing page for the seed buttons below: the seeds are POST-only.
@@ -63,7 +63,7 @@ internal sealed class DevSeedController(
         else
         {
             var actorId = userId;
-            backgroundJobs.Enqueue<DemoWorldJob>(job => job.ExecuteAsync(reset, actorId, CancellationToken.None));
+            cron.Run<DemoWorldJob>(DemoWorldJob.JobId, (job, ct) => job.ExecuteAsync(reset, actorId, ct));
             SetSuccess(reset ? "Demo reset started." : "Demo build started.");
         }
 
@@ -80,13 +80,8 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return NotFound();
-        }
-
         var seeder = serviceProvider.GetRequiredService<IBudgetDemoSeeder>();
-        SetSuccess(await seeder.SeedAsync(userId));
+        SetSuccess(await seeder.SeedAsync());
 
         return RedirectToAction("Index", "Admin");
     }

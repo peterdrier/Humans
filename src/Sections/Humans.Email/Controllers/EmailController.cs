@@ -1,9 +1,7 @@
-using Humans.Email.Contracts;
 using Humans.Email.Services;
 using Humans.Base.Configuration;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
-using Humans.Base.Extensions;
 using Humans.Email.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -52,9 +50,7 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BackfillDailyCounts()
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
-        var added = await outboxService.BackfillDailySendCountsAsync(userId);
+        var added = await outboxService.BackfillDailySendCountsAsync();
         logger.LogInformation("Admin {AdminId} backfilled {Count} daily send count row(s)", User.Identity?.Name, added);
 
         SetSuccess($"Backfilled {added} daily send count row(s) from outbox history.");
@@ -66,9 +62,7 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PauseEmailSending()
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
-        await outboxService.SetEmailPausedAsync(true, userId);
+        await outboxService.SetEmailPausedAsync(true);
         logger.LogInformation("Admin {AdminId} paused email sending", User.Identity?.Name);
         SetSuccess("Email sending paused.");
         return Redirect("/Settings#email");
@@ -79,9 +73,7 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResumeEmailSending()
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
-        await outboxService.SetEmailPausedAsync(false, userId);
+        await outboxService.SetEmailPausedAsync(false);
         logger.LogInformation("Admin {AdminId} resumed email sending", User.Identity?.Name);
         SetSuccess("Email sending resumed.");
         return Redirect("/Settings#email");
@@ -91,9 +83,7 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RetryEmailOutboxMessage(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
-        var recipient = await outboxService.RetryMessageAsync(id, userId);
+        var recipient = await outboxService.RetryMessageAsync(id);
         if (recipient is null) return NotFound();
 
         SetSuccess($"Message to {recipient} queued for retry.");
@@ -104,48 +94,16 @@ internal sealed class EmailController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DiscardEmailOutboxMessage(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
-        var recipient = await outboxService.DiscardMessageAsync(id, userId);
+        var recipient = await outboxService.DiscardMessageAsync(id);
         if (recipient is null) return NotFound();
 
         SetSuccess($"Message to {recipient} discarded.");
         return RedirectToAction(nameof(EmailOutbox));
     }
 
-    private static readonly Dictionary<string, (string Name, string Email)> Personas = new(StringComparer.Ordinal)
-    {
-        ["en"] = ("Sally Smith", "sally@example.com"),
-        ["es"] = ("María García", "maria@example.com"),
-        ["de"] = ("Frieda Fischer", "frieda@example.com"),
-        ["fr"] = ("François Dupont", "francois@example.com"),
-        ["it"] = ("Giulia Rossi", "giulia@example.com"),
-        ["ca"] = ("Jordi Puig", "jordi@example.com"),
-        ["nl"] = ("Sanne de Vries", "sanne@example.com"),
-    };
-
     [HttpGet("EmailPreview")]
-    public IActionResult EmailPreview(
-        [FromServices] IEmailBodyComposer bodyComposer,
-        [FromServices] IEnumerable<IEmailPreviewContributor> contributors)
+    public IActionResult EmailPreview([FromServices] IEmailPreviewManagement previews)
     {
-        var contributorList = contributors.ToList();
-        var previews = new Dictionary<string, List<EmailPreviewSample>>(StringComparer.Ordinal);
-
-        foreach (var culture in CultureCatalog.SupportedCultureCodes)
-        {
-            var (name, email) = Personas[culture];
-
-            previews[culture] = contributorList
-                .SelectMany(c => c.Samples(new EmailPreviewPersona(culture, name, email)))
-                .OrderBy(item => item.Id, StringComparer.Ordinal)
-                .Select(item => item with
-                {
-                    Message = item.Message with { HtmlBody = bodyComposer.Compose(item.Message.HtmlBody).HtmlBody }
-                })
-                .ToList();
-        }
-
-        return View(new EmailPreviewViewModel { Previews = previews, FromAddress = emailSettings.Value.FromAddress });
+        return View(new EmailPreviewViewModel { Previews = previews.RenderGallery(), FromAddress = emailSettings.Value.FromAddress });
     }
 }

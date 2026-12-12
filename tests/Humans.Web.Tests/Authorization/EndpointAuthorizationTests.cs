@@ -57,7 +57,7 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Debug.Controllers.DebugController"), "Configuration", "BoardOrAdmin" },
         { SectionType("Humans.Debug.Controllers.DebugController"), "DbStats", "BoardOrAdmin" },
         { SectionType("Humans.Debug.Controllers.DebugController"), "CacheStats", "BoardOrAdmin" },
-        { typeof(UsersAdminController), "Audience", "AdminOnly" },
+        { SectionType("Humans.MailingList.Controllers.MailingListAdminController"), null, "AdminOnly" },
         { typeof(UsersAdminAccountMergesController), null, "AdminOnly" },
         { typeof(UsersAdminErasedAddressesController), null, "AdminOnly" },
         { SectionType("Humans.Email.Controllers.EmailController"), null, "AdminOnly" },
@@ -96,6 +96,9 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "SendInvites", SurveysPolicies.Manage },
         { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "RankedAvailability", SurveysPolicies.Manage },
         { SectionType("Humans.Finance.Controllers.FinanceController"), null, FinancePolicies.Read },
+        { SectionType("Humans.Finance.Controllers.FinanceController"), "SupplierRecon", FinancePolicies.Read },
+        { SectionType("Humans.Finance.Controllers.FinanceController"), "StripeRecon", FinancePolicies.Read },
+        { SectionType("Humans.Finance.Controllers.FinanceController"), "RunCreditorLinkCheck", FinancePolicies.Manage },
         { SectionType("Humans.Finance.Controllers.PaymentDetailsAdminController"), null, "AdminOnly" },
     };
 
@@ -320,6 +323,8 @@ public class EndpointAuthorizationTests
             "TicketBuyController.Index",
             "TicketBuyController.Public",
             "TicketBuyController.SendLink",
+            // What a browser sees at the MCP address: instructions only, no data.
+            "BackdoorController.McpAddress",
         };
 
         var controllerTypes = AllControllerTypes(includeApiControllers: true)

@@ -418,7 +418,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
                 IsRejected = true,
                 Status = ConsentCheckStatus.Flagged,
                 RejectionReason = "dup",
-                RejectedAt = Earlier.ToDateTimeUtc(),
+                RejectedAt = Earlier,
                 RejectedByUserId = reviewer.Id,
             });
     }

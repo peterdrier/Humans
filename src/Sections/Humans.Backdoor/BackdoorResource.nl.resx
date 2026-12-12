@@ -73,9 +73,8 @@
   <data name="Backdoor_Connections_Revoked" xml:space="preserve"><value>Koppeling ingetrokken.</value></data>
   <data name="Backdoor_Connections_Error_NotFound" xml:space="preserve"><value>Die koppeling bestaat niet meer.</value></data>
   <data name="Backdoor_Connect_Title" xml:space="preserve"><value>Claude koppelen</value></data>
-  <data name="Backdoor_Connect_Steps" xml:space="preserve"><value>Voeg in Claude een aangepaste connector toe met dit adres. Vul onder Geavanceerde instellingen de OAuth-client-ID hieronder in. Claude opent dan Humans, waar je inlogt en toestemming geeft.</value></data>
+  <data name="Backdoor_Connect_Steps" xml:space="preserve"><value>Voeg in Claude een aangepaste connector toe met dit adres. Claude opent dan Humans, waar je inlogt en toestemming geeft.</value></data>
   <data name="Backdoor_Connect_Address" xml:space="preserve"><value>Adres</value></data>
-  <data name="Backdoor_Connect_ClientId" xml:space="preserve"><value>OAuth-client-ID</value></data>
   <data name="Backdoor_Authorize_Title" xml:space="preserve"><value>{0} toestaan Humans namens jou te gebruiken?</value></data>
   <data name="Backdoor_Authorize_Body" xml:space="preserve"><value>{0} kan de Humans-tools gebruiken die jij mag gebruiken, namens jou, totdat je het intrekt op je API-sleutelpagina of er 30 dagen voorbij zijn.</value></data>
   <data name="Backdoor_Authorize_ReturnsTo" xml:space="preserve"><value>Nadat je toestemming geeft, word je teruggestuurd naar:</value></data>
@@ -85,4 +84,12 @@
   <data name="Backdoor_Connection_Notification_Title" xml:space="preserve"><value>{0} is gekoppeld aan je Humans-account</value></data>
   <data name="Backdoor_Connection_Notification_Body" xml:space="preserve"><value>Was jij dit niet? Trek het in op je API-sleutelpagina.</value></data>
   <data name="Backdoor_Connection_Notification_Action" xml:space="preserve"><value>Bekijken</value></data>
+  <data name="Backdoor_Mcp_Title" xml:space="preserve"><value>Dit is een MCP-server, geen webpagina</value></data>
+  <data name="Backdoor_Mcp_Intro" xml:space="preserve"><value>Dit adres is bedoeld voor AI-apps, niet voor een browser. Voeg het toe aan je AI-app en die regelt de rest.</value></data>
+  <data name="Backdoor_Mcp_Copy" xml:space="preserve"><value>Kopiëren</value></data>
+  <data name="Backdoor_Mcp_Copied" xml:space="preserve"><value>Adres gekopieerd</value></data>
+  <data name="Backdoor_Mcp_Claude" xml:space="preserve"><value>Voeg in Claude (claude.ai of de desktop-app) een aangepaste connector toe met dit adres. Claude opent dan Humans, waar je inlogt en toestemming geeft.</value></data>
+  <data name="Backdoor_Mcp_Other" xml:space="preserve"><value>Andere apps</value></data>
+  <data name="Backdoor_Mcp_OtherBody" xml:space="preserve"><value>Voeg met dit adres een externe MCP-server toe (streamable HTTP, inloggen met OAuth), zoals de documentatie van je app beschrijft. Apps die alleen automatische clientregistratie (DCR) bieden, kunnen nog niet verbinden.</value></data>
+  <data name="Backdoor_Mcp_Manage" xml:space="preserve"><value>Om je verbindingen te bekijken of te beëindigen, open</value></data>
 </root>

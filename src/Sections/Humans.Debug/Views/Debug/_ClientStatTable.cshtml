@@ -11,18 +11,14 @@
         }
         else
         {
-            <table class="table table-sm table-hover mb-0">
-                <tbody>
-                    @foreach (var row in Model.Rows)
-                    {
-                        <tr>
-                            <td>@row.Label</td>
-                            <td class="text-end font-monospace">@row.Count.ToString("N0")</td>
-                            <td class="text-end text-muted small" style="width:4.5rem;">@row.Percent.ToString("F1", System.Globalization.CultureInfo.CurrentCulture)%</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            var statTable = TableModel.For(Model.Rows)
+                .Column("Value", r => r.Label)
+                .Column("Count", r => r.Count.ToString("N0"), c => c.End().Css("font-monospace"))
+                .Column("Share", r => r.Percent.ToString("F1", System.Globalization.CultureInfo.CurrentCulture) + "%",
+                    c => c.End().Css("text-muted small"))
+                .NoHeader()
+                .Build();
+            <partial name="_Table" model="statTable" />
         }
     </div>
 </div>

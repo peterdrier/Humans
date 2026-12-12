@@ -9,7 +9,7 @@ namespace Humans.Web.Tests.Views;
 /// </summary>
 public class SharedJsHelpersTests
 {
-    private const string ChartJsUrl = "cdn.jsdelivr.net/npm/chart.js@";
+    private const string ChartJsUrl = "lib/chart.js/";
 
     [HumansTheory]
     [InlineData("csrfToken")]

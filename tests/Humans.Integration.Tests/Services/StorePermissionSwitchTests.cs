@@ -28,7 +28,7 @@ public class StorePermissionSwitchTests(HumansTestDatabase database) : Integrati
 
         using var scope = Factory.Services.CreateScope();
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
-        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionService>();
+        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionLookup>();
         var departments = (await teams.GetTeamsAsync()).Values
             .Where(t => t.IsActive && !t.IsSystemTeam && t.ParentTeamId is null)
             .ToList();
@@ -41,7 +41,7 @@ public class StorePermissionSwitchTests(HumansTestDatabase database) : Integrati
                 var manages = team.ManagementRoleHolderUserIds?.Contains(userId) == true
                     || await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId);
                 checkedHolding |= manages;
-                (await permissions.HasAsync(userId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, team.Id)))
+                (await permissions.HoldsAsync(userId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, team.Id)))
                     .Should().Be(manages, $"Store.TeamOrders on {team.Name}");
             }
         }

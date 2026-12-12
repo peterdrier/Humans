@@ -105,31 +105,20 @@
             </form>
         </div>
     </div>
-    <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Kind</th><th>Status</th><th>Last run</th><th class="text-end">Count</th><th>Last error</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (o.SyncStates.Count == 0)
-                {
-                    <tr><td colspan="5" class="text-muted">Never synced.</td></tr>
-                }
-                @foreach (var s in o.SyncStates)
-                {
-                    <tr>
-                        <td>@s.Kind</td>
-                        <td><span class="badge @StatusBadge(s.Status)">@s.Status</span></td>
-                        <td class="text-nowrap">@Stamp(s.LastSyncAt)</td>
-                        <td class="text-end">@N(s.LastCount)</td>
-                        <td class="small text-muted">@s.LastError</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    @{
+        Func<HoldedSyncStateRow, IHtmlContent> statusCell =
+            @<text><span class="badge @StatusBadge(item.Status)">@item.Status</span></text>;
+        var syncTable = TableModel.For(o.SyncStates)
+            .Column("Kind", s => s.Kind)
+            .Template("Status", statusCell, sortBy: s => s.Status)
+            .Template("Last run", s => new HtmlContentBuilder().Append(Stamp(s.LastSyncAt)), c => c.Css("text-nowrap"), sortBy: s => s.LastSyncAt ?? Instant.MinValue)
+            .Template("Count", s => new HtmlContentBuilder().Append(N(s.LastCount)), c => c.End(), sortBy: s => s.LastCount)
+            .Column("Last error", s => s.LastError ?? "", c => c.Css("small text-muted"))
+            .Empty("Never synced.")
+            .Css("align-middle")
+            .Build();
+    }
+    <partial name="_Table" model="syncTable" />
     <div class="card-footer text-muted small">
         <strong>Sync now</strong> re-reads the purchase-document list (a few calls, plus up to 50 for
         missing notes), sweeps the last 45 days of the ledger (one or two calls), refreshes the chart and

@@ -22,7 +22,7 @@ public sealed class WorkgroupDriveAccessSourceTests : WorkgroupsTestHarness
     public async Task WithdrawnGroup_ClaimsAnEmptyRosterToRevokeExistingGrants()
     {
         var group = await SeedWorkgroupAsync(driveFolderId: "withdrawn-folder");
-        await NewService().WithdrawAsync(group.Id, SeedUser(), "Closed by the Board");
+        await NewService().As(Caller, SeedUser()).WithdrawAsync(group.Id, "Closed by the Board");
 
         var access = await NewSource().GetExpectedAccessAsync("withdrawn-folder");
 

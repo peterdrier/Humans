@@ -1,6 +1,8 @@
 using Humans.Base.Caching;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Budget.Contracts;
 using Humans.Email.Contracts;
 using Humans.Expenses.Contracts;
@@ -26,6 +28,8 @@ namespace Humans.Finance.Tests;
 /// </summary>
 public class SepaWithdrawTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+    private readonly ISystemRoleService _callerRoles = Substitute.For<ISystemRoleService>();
     private static readonly Instant FixedNow = Instant.FromUtc(2026, 10, 18, 14, 0);
     private static readonly Instant GeneratedAt = Instant.FromUtc(2026, 10, 18, 12, 11);
     private static readonly Guid TransferId = Guid.NewGuid();
@@ -40,17 +44,18 @@ public class SepaWithdrawTests
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), TestContacts.Holded(), Substitute.For<IHoldedWrite>(),
         Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(FixedNow),
-        _audit, _users, _emailService, TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
+        _audit, Substitute.For<IAuditViewerService>(), _users, _emailService, TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
+        Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller, _callerRoles), NullLogger<Service>.Instance);
 
     public SepaWithdrawTests()
     {
+        _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [UserId] = new(
-                    Id: UserId, BurnerName: "Paul", IsGdprAnonymized: false, PreferredLanguage: "fr",
+                    Id: UserId, BurnerName: "Paul", PreferredLanguage: "fr",
                     CreatedAt: FixedNow, LastSignInAt: null,
                     DeletionRequestedAt: null, DeletionScheduledFor: null,
                     DeletionEligibleAfter: null,
@@ -92,7 +97,7 @@ public class SepaWithdrawTests
     {
         Seed();
 
-        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor);
+        var result = await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId);
 
         result.Succeeded.Should().BeTrue(result.Message);
         result.Message.Should().Contain("4800.00 EUR").And.Contain("payable again");
@@ -127,7 +132,7 @@ public class SepaWithdrawTests
             paymentRefs: string.Equals(state, "payments", StringComparison.Ordinal) ? "pay-1" : null,
             withdrawnAt: string.Equals(state, "withdrawn", StringComparison.Ordinal) ? FixedNow : null);
 
-        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor);
+        var result = await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId);
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Contain(state switch
@@ -143,9 +148,40 @@ public class SepaWithdrawTests
     }
 
     [HumansFact]
+    public async Task Withdraw_NobodyCaller_IsDenied()
+    {
+        Seed();
+
+        await FluentActions.Awaiting(() => MakeService().WithdrawSepaTransferAsync(TransferId))
+            .Should().ThrowAsync<AccessDeniedException>();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Withdraw_PlainMember_IsDenied()
+    {
+        Seed();
+        _callerRoles.IsUserAdminAsync(Actor, Arg.Any<CancellationToken>()).Returns(false);
+
+        await FluentActions.Awaiting(() => MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId))
+            .Should().ThrowAsync<AccessDeniedException>();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Withdraw_FinanceAdmin_IsAllowed()
+    {
+        Seed();
+        _callerRoles.IsUserAdminAsync(Actor, Arg.Any<CancellationToken>()).Returns(false);
+        _callerRoles.HasActiveRoleAsync(Actor, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>()).Returns(true);
+
+        (await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId)).Succeeded.Should().BeTrue();
+    }
+
+    [HumansFact]
     public async Task Withdraw_UnknownTransfer_IsRefused()
     {
-        var result = await MakeService().WithdrawSepaTransferAsync(Guid.NewGuid(), Actor);
+        var result = await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Contain("no longer exists");
@@ -161,7 +197,7 @@ public class SepaWithdrawTests
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [UserId] = members[UserId] with { State = state } });
 
-        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor);
+        var result = await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId);
 
         result.Succeeded.Should().BeTrue();
         await _repo.Received(1).SaveSepaTransfersWithdrawnAsync(
@@ -179,7 +215,7 @@ public class SepaWithdrawTests
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [UserId] = members[UserId] with { IdentityEmailColumn = null } });
 
-        var result = await MakeService().WithdrawSepaTransferAsync(TransferId, Actor);
+        var result = await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId);
 
         result.Succeeded.Should().BeTrue();
         await _repo.Received(1).SaveSepaTransfersWithdrawnAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == TransferId), FixedNow, Actor, Arg.Any<CancellationToken>());
@@ -200,7 +236,7 @@ public class SepaWithdrawTests
         _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<SepaPayoutTransferRow> { a, b, alreadyOut, FileRow(Guid.NewGuid(), 7m) });
 
-        var result = await MakeService().CancelSepaFileAsync(fileId, Actor);
+        var result = await MakeService().As(Caller, Actor).CancelSepaFileAsync(fileId);
 
         result.Succeeded.Should().BeTrue(result.Message);
         result.Message.Should().Contain("2 transfers").And.Contain("1250.00 EUR");
@@ -232,7 +268,7 @@ public class SepaWithdrawTests
         file.SummaryTransferCount.Should().Be(2);
         file.SummaryTotal.Should().Be(1250m);
 
-        var result = await MakeService().CancelSepaFileAsync(fileId, Actor);
+        var result = await MakeService().As(Caller, Actor).CancelSepaFileAsync(fileId);
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Contain(booked ? "is booked in Holded" : "already cancelled");

@@ -44,12 +44,12 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var service = NewService(new WorkgroupRepository(new TestDbContextFactory<WorkgroupsDbContext>(options)));
         Func<Task> mutate = action switch
         {
-            "publish" => () => service.PublishDocumentAsync(document.Id, actor),
-            "open" => () => service.OpenCommentsAsync(document.Id, actor,
+            "publish" => () => service.As(Caller, actor).PublishDocumentAsync(document.Id),
+            "open" => () => service.As(Caller, actor).OpenCommentsAsync(document.Id,
                 new WorkgroupCommentWindow(now, now + Duration.FromDays(1), ["Timeline"])),
-            "close" => () => service.CloseCommentsAsync(document.Id, actor),
-            "deliver" => () => service.DeliverDocumentAsync(document.Id, actor),
-            _ => () => service.RecordDispositionAsync(document.Id, actor, WorkgroupDisposition.Accepted, "Agreed")
+            "close" => () => service.As(Caller, actor).CloseCommentsAsync(document.Id),
+            "deliver" => () => service.As(Caller, actor).DeliverDocumentAsync(document.Id),
+            _ => () => service.As(Caller, actor).RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, "Agreed")
         };
 
         await mutate.Should().ThrowAsync<IOException>();
@@ -135,13 +135,13 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var service = NewService(repository);
         Func<Task> mutate = action switch
         {
-            "publish" => () => service.PublishDocumentAsync(document.Id, actor, cancellation.Token),
-            "open" => () => service.OpenCommentsAsync(document.Id, actor,
+            "publish" => () => service.As(Caller, actor).PublishDocumentAsync(document.Id, cancellation.Token),
+            "open" => () => service.As(Caller, actor).OpenCommentsAsync(document.Id,
                 new WorkgroupCommentWindow(now, now + Duration.FromDays(1), ["Scope"]), cancellation.Token),
-            "close" => () => service.CloseCommentsAsync(document.Id, actor, cancellation.Token),
-            "deliver" => () => service.DeliverDocumentAsync(document.Id, actor, cancellation.Token),
-            "comment" => () => service.RespondToCommentAsync(comment.Id, actor, WorkgroupCommentDisposition.Accepted, "Agreed", cancellation.Token),
-            _ => () => service.RespondToCategoryAsync(document.Id, actor, "Scope", WorkgroupCommentDisposition.Accepted, "Agreed", cancellation.Token)
+            "close" => () => service.As(Caller, actor).CloseCommentsAsync(document.Id, cancellation.Token),
+            "deliver" => () => service.As(Caller, actor).DeliverDocumentAsync(document.Id, cancellation.Token),
+            "comment" => () => service.As(Caller, actor).RespondToCommentAsync(comment.Id, WorkgroupCommentDisposition.Accepted, "Agreed", cancellation.Token),
+            _ => () => service.As(Caller, actor).RespondToCategoryAsync(document.Id, "Scope", WorkgroupCommentDisposition.Accepted, "Agreed", cancellation.Token)
         };
 
         await mutate.Should().NotThrowAsync();
@@ -179,7 +179,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var group = await SeedWorkgroupAsync(coordinatorUserId: coordinator);
         var document = await AddDocumentAsync(group.Id);
 
-        await NewService().PublishDocumentAsync(document.Id, coordinator);
+        await NewService().As(Caller, coordinator).PublishDocumentAsync(document.Id);
 
         var call = NotificationCalls().Single(c => string.Equals(c.GetMethodInfo().Name, "SendAsync", StringComparison.Ordinal));
         call.GetArguments()[3].Should().Be($"{title}: {group.Name}");
@@ -195,12 +195,12 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var service = NewService();
         var actor = SeedUser();
 
-        await service.RecordDispositionAsync(document.Id, actor, WorkgroupDisposition.Deferred, "Next meeting");
+        await service.As(Caller, actor).RecordDispositionAsync(document.Id, WorkgroupDisposition.Deferred, "Next meeting");
         var info = (await service.GetByIdAsync(group.Id))!;
         info.AwaitingDisposition().Should().ContainSingle(d => d.Id == document.Id);
         info.HasOverdueDisposition(Clock.GetCurrentInstant()).Should().BeTrue();
 
-        await service.RecordDispositionAsync(document.Id, actor, WorkgroupDisposition.Accepted, "Agreed");
+        await service.As(Caller, actor).RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, "Agreed");
         (await service.GetByIdAsync(group.Id))!.AwaitingDisposition().Should().BeEmpty();
     }
 
@@ -211,7 +211,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var member = workgroup.Members.Single().UserId;
         var document = await AddDocumentAsync(workgroup.Id, body: "Something to publish");
 
-        await NewService().PublishDocumentAsync(document.Id, member);
+        await NewService().As(Caller, member).PublishDocumentAsync(document.Id);
 
         await using var ctx = OpenContext();
         (await ctx.Documents.SingleAsync(d => d.Id == document.Id)).Status
@@ -225,7 +225,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var member = workgroup.Members.Single().UserId;
         var document = await AddDocumentAsync(workgroup.Id, body: "");
 
-        var act = () => NewService().PublishDocumentAsync(document.Id, member);
+        var act = () => NewService().As(Caller, member).PublishDocumentAsync(document.Id);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.BodyRequired);
@@ -238,7 +238,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var member = workgroup.Members.Single().UserId;
         var document = await AddDocumentAsync(workgroup.Id, WorkgroupDocumentStatus.Published, body: "Body");
 
-        var act = () => NewService().PublishDocumentAsync(document.Id, member);
+        var act = () => NewService().As(Caller, member).PublishDocumentAsync(document.Id);
 
         (await act()).Refusal.Should().NotBeNull();
     }
@@ -251,8 +251,8 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var document = await AddDocumentAsync(workgroup.Id);
         var now = Clock.GetCurrentInstant();
 
-        var act = () => NewService().OpenCommentsAsync(
-            document.Id, member, new WorkgroupCommentWindow(now, now.Plus(Duration.FromDays(1)), ["Scope"]));
+        var act = () => NewService().As(Caller, member).OpenCommentsAsync(
+            document.Id, new WorkgroupCommentWindow(now, now.Plus(Duration.FromDays(1)), ["Scope"]));
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.NotPublished);
@@ -266,8 +266,8 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var document = await AddDocumentAsync(workgroup.Id, WorkgroupDocumentStatus.Published, body: "Body");
         var now = Clock.GetCurrentInstant();
 
-        var act = () => NewService().OpenCommentsAsync(
-            document.Id, member, new WorkgroupCommentWindow(now, now.Plus(Duration.FromDays(1)), []));
+        var act = () => NewService().As(Caller, member).OpenCommentsAsync(
+            document.Id, new WorkgroupCommentWindow(now, now.Plus(Duration.FromDays(1)), []));
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.CategoriesRequired);
@@ -283,8 +283,8 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var document = await AddDocumentAsync(workgroup.Id, WorkgroupDocumentStatus.Published, body: "Body");
         var now = Clock.GetCurrentInstant();
 
-        var act = () => NewService().OpenCommentsAsync(
-            document.Id, member,
+        var act = () => NewService().As(Caller, member).OpenCommentsAsync(
+            document.Id,
             new WorkgroupCommentWindow(now, now.Plus(Duration.FromDays(1)), [new string('c', 101)]));
 
         (await act()).Refusal!.Key
@@ -299,8 +299,8 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var document = await AddDocumentAsync(workgroup.Id, WorkgroupDocumentStatus.Published, body: "Body");
         var now = Clock.GetCurrentInstant();
 
-        var act = () => NewService().OpenCommentsAsync(
-            document.Id, member, new WorkgroupCommentWindow(now, now, ["Scope"]));
+        var act = () => NewService().As(Caller, member).OpenCommentsAsync(
+            document.Id, new WorkgroupCommentWindow(now, now, ["Scope"]));
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.WindowInvalid);
@@ -314,8 +314,8 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var document = await AddDocumentAsync(workgroup.Id, WorkgroupDocumentStatus.Published, body: "Body");
         var now = Clock.GetCurrentInstant();
 
-        await NewService().OpenCommentsAsync(
-            document.Id, member,
+        await NewService().As(Caller, member).OpenCommentsAsync(
+            document.Id,
             new WorkgroupCommentWindow(now, now.Plus(Duration.FromDays(7)), ["Scope", "Wording"]));
 
         await using var ctx = OpenContext();
@@ -331,10 +331,10 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var member = workgroup.Members.Single().UserId;
         var document = await AddDocumentAsync(workgroup.Id, WorkgroupDocumentStatus.Published, body: "Body");
 
-        await NewService().DeliverDocumentAsync(document.Id, member);
+        await NewService().As(Caller, member).DeliverDocumentAsync(document.Id);
 
-        var act = () => NewService().UpdateDocumentAsync(
-            document.Id, member, new WorkgroupDocumentSave("New title", WorkgroupDocumentKind.Deliverable, "Edited"));
+        var act = () => NewService().As(Caller, member).UpdateDocumentAsync(
+            document.Id, new WorkgroupDocumentSave("New title", WorkgroupDocumentKind.Deliverable, "Edited"));
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.DocumentFrozen);
@@ -347,7 +347,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var member = workgroup.Members.Single().UserId;
         var document = await AddDocumentAsync(workgroup.Id);
 
-        var act = () => NewService().DeliverDocumentAsync(document.Id, member);
+        var act = () => NewService().As(Caller, member).DeliverDocumentAsync(document.Id);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.NotPublished);
@@ -365,7 +365,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
             workgroup.Id, WorkgroupDocumentStatus.Published, body: "Body",
             categories: ["Scope"], opensAt: now, closesAt: now + Duration.FromDays(7));
 
-        var act = () => NewService().DeliverDocumentAsync(document.Id, member);
+        var act = () => NewService().As(Caller, member).DeliverDocumentAsync(document.Id);
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.CommentsStillOpen);
@@ -381,7 +381,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
             workgroup.Id, WorkgroupDocumentStatus.Published, body: "Body",
             categories: ["Scope"], opensAt: now - Duration.FromDays(7), closesAt: now - Duration.FromHours(1));
 
-        await NewService().DeliverDocumentAsync(document.Id, member);
+        await NewService().As(Caller, member).DeliverDocumentAsync(document.Id);
 
         await using var ctx = OpenContext();
         (await ctx.Documents.SingleAsync(d => d.Id == document.Id))
@@ -394,8 +394,8 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         var document = await AddDocumentAsync(workgroup.Id, WorkgroupDocumentStatus.Published, body: "Body");
 
-        var act = () => NewService().RecordDispositionAsync(
-            document.Id, SeedUser(), WorkgroupDisposition.Accepted, "Great work");
+        var act = () => NewService().As(Caller, SeedUser()).RecordDispositionAsync(
+            document.Id, WorkgroupDisposition.Accepted, "Great work");
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.NotDelivered);
@@ -410,8 +410,8 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var document = await AddDocumentAsync(
             workgroup.Id, WorkgroupDocumentStatus.Delivered, deliveredAt: Clock.GetCurrentInstant());
 
-        await NewService().RecordDispositionAsync(
-            document.Id, SeedUser(), WorkgroupDisposition.Accepted, "Great work");
+        await NewService().As(Caller, SeedUser()).RecordDispositionAsync(
+            document.Id, WorkgroupDisposition.Accepted, "Great work");
 
         await using var ctx = OpenContext();
         var reloaded = await ctx.Documents.SingleAsync(d => d.Id == document.Id);
@@ -426,8 +426,8 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var document = await AddDocumentAsync(
             workgroup.Id, WorkgroupDocumentStatus.Delivered, deliveredAt: Clock.GetCurrentInstant());
 
-        var act = () => NewService().RecordDispositionAsync(
-            document.Id, SeedUser(), WorkgroupDisposition.Accepted, " ");
+        var act = () => NewService().As(Caller, SeedUser()).RecordDispositionAsync(
+            document.Id, WorkgroupDisposition.Accepted, " ");
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.ReasonsRequired);
@@ -442,7 +442,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
             workgroup.Id, WorkgroupDocumentStatus.Published, categories: ["Scope"],
             opensAt: now.Minus(Duration.FromHours(1)), closesAt: now.Plus(Duration.FromDays(1)));
 
-        var act = () => NewService().AddCommentAsync(document.Id, SeedUser(), "Not-a-category", "Body");
+        var act = () => NewService().As(Caller, SeedUser()).AddCommentAsync(document.Id, "Not-a-category", "Body");
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.UnknownCategory);
@@ -460,7 +460,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
             opensAt: now.Plus(Duration.FromDays(openOffsetDays)),
             closesAt: now.Plus(Duration.FromDays(closeOffsetDays)));
 
-        var act = () => NewService().AddCommentAsync(document.Id, SeedUser(), "Scope", "Body");
+        var act = () => NewService().As(Caller, SeedUser()).AddCommentAsync(document.Id, "Scope", "Body");
 
         (await act()).Refusal!.Key
             .Should().Be(WorkgroupErrorKeys.CommentsClosed);
@@ -475,8 +475,8 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
             workgroup.Id, WorkgroupDocumentStatus.Published, categories: ["Scope"],
             opensAt: now - Duration.FromHours(1), closesAt: now + Duration.FromHours(1));
 
-        var outsider = await NewService().AddCommentAsync(document.Id, SeedUser(), "Scope", "Body");
-        var member = await NewService().AddCommentAsync(document.Id, workgroup.Members.Single().UserId, "Scope", "Body");
+        var outsider = await NewService().As(Caller, SeedUser()).AddCommentAsync(document.Id, "Scope", "Body");
+        var member = await NewService().As(Caller, workgroup.Members.Single().UserId).AddCommentAsync(document.Id, "Scope", "Body");
 
         outsider.Refusal!.Key.Should().Be(WorkgroupErrorKeys.MembersOnly);
         member.Refusal.Should().BeNull();
@@ -491,7 +491,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
             workgroup.Id, WorkgroupDocumentStatus.Published, categories: ["Scope"],
             opensAt: now.Minus(Duration.FromHours(1)), closesAt: now.Plus(Duration.FromDays(1)));
 
-        var id = (await NewService().AddCommentAsync(document.Id, SeedUser(), "Scope", "Looks good")).Value;
+        var id = (await NewService().As(Caller, SeedUser()).AddCommentAsync(document.Id, "Scope", "Looks good")).Value;
 
         await using var ctx = OpenContext();
         (await ctx.Comments.SingleAsync(c => c.Id == id)).Disposition
@@ -510,8 +510,8 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var pendingScope = await AddCommentAsync(document.Id, category: "Scope");
         var pendingOtherCategory = await AddCommentAsync(document.Id, category: "Wording");
 
-        await NewService().RespondToCategoryAsync(
-            document.Id, member, "Scope", WorkgroupCommentDisposition.Accepted, "Thanks all");
+        await NewService().As(Caller, member).RespondToCategoryAsync(
+            document.Id, "Scope", WorkgroupCommentDisposition.Accepted, "Thanks all");
 
         await using var ctx = OpenContext();
         (await ctx.Comments.SingleAsync(c => c.Id == alreadyAnswered.Id)).Disposition
@@ -530,10 +530,10 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var document = await AddDocumentAsync(
             workgroup.Id, WorkgroupDocumentStatus.Published, categories: ["Scope"]);
         var hidden = await AddCommentAsync(document.Id, category: "Scope");
-        await NewService().HideCommentAsync(hidden.Id, member, "Off-topic");
+        await NewService().As(Caller, member).HideCommentAsync(hidden.Id, "Off-topic");
 
-        await NewService().RespondToCategoryAsync(
-            document.Id, member, "Scope", WorkgroupCommentDisposition.Accepted, "Thanks");
+        await NewService().As(Caller, member).RespondToCategoryAsync(
+            document.Id, "Scope", WorkgroupCommentDisposition.Accepted, "Thanks");
 
         await using var ctx = OpenContext();
         (await ctx.Comments.SingleAsync(c => c.Id == hidden.Id)).Disposition
@@ -548,7 +548,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         var document = await AddDocumentAsync(workgroup.Id, WorkgroupDocumentStatus.Published, categories: ["Scope"]);
         var comment = await AddCommentAsync(document.Id, category: "Scope");
 
-        await NewService().HideCommentAsync(comment.Id, member, "Off-topic");
+        await NewService().As(Caller, member).HideCommentAsync(comment.Id, "Off-topic");
 
         await AuditLog.Received(1).LogAsync(
             WorkgroupsAuditActions.WorkgroupCommentHidden, WorkgroupsAuditSubjectTypes.WorkgroupComment, comment.Id,
@@ -567,7 +567,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
             opensAt: now.Minus(Duration.FromDays(1)), closesAt: now.Plus(Duration.FromDays(1)));
         var comment = await AddCommentAsync(document.Id, category: "Scope");
 
-        await NewService().CloseCommentsAsync(document.Id, member);
+        await NewService().As(Caller, member).CloseCommentsAsync(document.Id);
 
         await using var ctx = OpenContext();
         (await ctx.Documents.SingleAsync(d => d.Id == document.Id)).CommentsCloseAt.Should().Be(now);

@@ -237,7 +237,7 @@ public class SectionRulesAnalyzerTests
     [HumansFact]
     public async Task Analyze_JobSuffixedTypeUnderJobs_IsSilent()
     {
-        // Enqueue-style Hangfire jobs don't implement
+        // Jobs with no schedule don't implement
         // IRecurringJob — only the *Job naming convention marks them.
         var source = SectionEntryPoint + """
 

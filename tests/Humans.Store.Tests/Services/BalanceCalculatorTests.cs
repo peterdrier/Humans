@@ -75,8 +75,8 @@ public class BalanceCalculatorTests
             },
             Payments = new List<Payment>
             {
-                new() { AmountEur = 50m, Method = PaymentMethod.Stripe },
-                new() { AmountEur = -10m, Method = PaymentMethod.Manual }
+                new() { AmountEur = 50m, MethodName = PaymentMethod.Stripe },
+                new() { AmountEur = -10m, MethodName = PaymentMethod.Manual }
             }
         };
 
@@ -100,14 +100,14 @@ public class BalanceCalculatorTests
             },
             Payments = new List<Payment>
             {
-                new() { AmountEur = 150m, Method = PaymentMethod.Stripe },
-                new() { AmountEur = 30m, Method = PaymentMethod.DepositReturn }
+                new() { AmountEur = 150m, MethodName = PaymentMethod.Stripe },
+                new() { AmountEur = 30m, MethodName = PaymentMethod.DepositReturn }
             }
         };
 
         BalanceCalculator.Compute(order).BalanceEur.Should().Be(-30m);
 
-        order.Payments.Add(new Payment { AmountEur = -30m, Method = PaymentMethod.Refund });
+        order.Payments.Add(new Payment { AmountEur = -30m, MethodName = PaymentMethod.Refund });
 
         BalanceCalculator.Compute(order).BalanceEur.Should().Be(0m);
     }
@@ -123,9 +123,9 @@ public class BalanceCalculatorTests
             Lines = [new() { Id = Guid.NewGuid(), Qty = 1, UnitPriceSnapshot = 100m, VatRateSnapshot = 0m }],
             Payments =
             [
-                new() { AmountEur = 700m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid },
-                new() { AmountEur = -600m, Method = PaymentMethod.Refund, Status = PaymentStatus.Pending },
-                new() { AmountEur = -600m, Method = PaymentMethod.Refund, Status = PaymentStatus.Failed },
+                new() { AmountEur = 700m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid },
+                new() { AmountEur = -600m, MethodName = PaymentMethod.Refund, Status = PaymentStatus.Pending },
+                new() { AmountEur = -600m, MethodName = PaymentMethod.Refund, Status = PaymentStatus.Failed },
             ],
         };
 
@@ -144,16 +144,16 @@ public class BalanceCalculatorTests
             },
             Payments = new List<Payment>
             {
-                new() { AmountEur = 40m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid },
-                new() { AmountEur = 30m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Pending },
-                new() { AmountEur = 25m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Failed }
+                new() { AmountEur = 40m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid },
+                new() { AmountEur = 30m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Pending },
+                new() { AmountEur = 25m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Failed }
             }
         };
 
         var r = BalanceCalculator.Compute(order);
 
-        r.PaymentsTotalEur.Should().Be(40m);   // only the Paid row
-        r.BalanceEur.Should().Be(60m);          // 100 due − 40 cleared
+        r.PaymentsTotalEur.Should().Be(40m);
+        r.BalanceEur.Should().Be(60m);
     }
 
     [HumansFact]
@@ -168,14 +168,14 @@ public class BalanceCalculatorTests
             },
             Payments = new List<Payment>
             {
-                new() { AmountEur = 50m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Pending }
+                new() { AmountEur = 50m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Pending }
             }
         };
 
         var r = BalanceCalculator.Compute(order);
 
         r.PaymentsTotalEur.Should().Be(0m);
-        r.BalanceEur.Should().Be(50m); // mandate ≠ payment — still fully owed
+        r.BalanceEur.Should().Be(50m);
     }
 
     // Open orders are a running tab: totals track the *current* catalog price.
@@ -262,7 +262,7 @@ public class BalanceCalculatorTests
             },
             Payments = new List<Payment>
             {
-                new() { AmountEur = 100m, Method = PaymentMethod.Stripe }
+                new() { AmountEur = 100m, MethodName = PaymentMethod.Stripe }
             }
         };
         var current = Prices((productId, 60m, 0m, null));

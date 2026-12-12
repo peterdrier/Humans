@@ -488,7 +488,7 @@ public sealed class GoogleGroupSyncServiceTests
         var result = await service.ReconcileAllAsync(SyncAction.Execute);
 
         result.ErrorCount.Should().Be(0);
-        await _provisioningClient.DidNotReceiveWithAnyArgs().CreateGroupAsync(default!, default!, default!, default);
+        await _provisioningClient.DidNotReceiveWithAnyArgs().CreateGroupAsync(default!, default!, default!);
     }
 
     [HumansFact]

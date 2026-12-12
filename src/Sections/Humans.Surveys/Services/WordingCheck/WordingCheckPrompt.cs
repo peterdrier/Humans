@@ -322,7 +322,9 @@ internal static class WordingCheckPrompt
                 : "No public link.",
             ["teamsTheRecipientsBelongTo"] = Count(facts.RecipientTeamCount),
             ["anonymity"] = facts.Anonymity,
-            ["whoReadsNamedAnswers"] = facts.AuthorReadsAfterClose
+            ["whoReadsNamedAnswers"] = facts.WorkGroupCoordinatorsReadAfterClose
+                ? $"{facts.NamedAnswerReaders} people who oversee all surveys (survey admins, system admins, the Board), while the survey is open and after; and the coordinators of the work group it was made for, once it closes."
+                : facts.AuthorReadsAfterClose
                 ? $"{facts.NamedAnswerReaders} people who oversee all surveys (survey admins, system admins, the Board), while the survey is open and after; and the author, once it closes."
                 : $"{facts.NamedAnswerReaders} people who oversee all surveys (survey admins, system admins, the Board), the author among them.",
             ["recipientsTheAuthorCoordinates"] = Count(facts.RecipientsCoordinatedByAuthor),

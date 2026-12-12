@@ -6,6 +6,8 @@ using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models.Tables;
 using Humans.Gdpr.Contracts;
 using Humans.Permissions.Contracts;
+using Humans.Roles.Authorization;
+using Humans.Roles.Mcp;
 using Humans.Roles.Contracts;
 using Humans.Roles.Data;
 using Humans.Roles.Services;
@@ -34,8 +36,12 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
         [AdminGroup([AdminLink<RolesController>("Roles", nameof(RolesController.Admin), "fa-solid fa-user-tag", RolesPolicies.Read)])];
 
-    void ISectionPolicies.AddPolicies(AuthorizationOptions options) =>
+    void ISectionPolicies.AddPolicies(AuthorizationOptions options)
+    {
         options.AddPolicy(RolesPolicies.Read, policy => policy.RequireRole(RolesSystemRoles.RolesAdmin, RoleNames.Board, RoleNames.Admin));
+        options.AddPolicy(RolesManagerPolicy.Name, policy =>
+            policy.RequireAuthenticatedUser().AddRequirements(new RolesManagerRequirement()));
+    }
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -51,6 +57,9 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
             [RolePeriod.Event] = "bg-success",
             [RolePeriod.Strike] = "bg-secondary",
         });
+
+        services.AddScoped<IAuthorizationHandler, RolesManagerHandler>();
+        services.AddMcpServer().WithTools<RolesTool>().WithTools<RoleManagerTool>();
 
         services.AddSingleton<IAuditActionContributor, RolesAuditActions>();
         services.AddSectionDbContext<RolesDbContext>(sentinelTable: "role_definitions");

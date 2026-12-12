@@ -31,7 +31,7 @@ When a person is erased under GDPR, their MailerLite subscriber goes with them.
 | 2 | What would pulling the website list into Humans do? | `Import` (GET) |
 | 3 | Do it. | `Import/Commit` (POST) |
 | 4 | Who belongs on list X, who is on it, what changes? | `Audiences/{key}/Debug` (GET) |
-| 5 | Push list X / push them all. | `Audiences/{key}/Sync` (POST), `SyncAll` (POST), the opt-in Hangfire job |
+| 5 | Push list X / push them all. | `Audiences/{key}/Sync` (POST), `SyncAll` (POST), the opt-in Cron job |
 | 6 | Forget this person at the processor. | `MailerLiteGdprContributor.EraseForUserAsync` |
 
 Shapes 1–5 are one admin screen apiece or a button on one; shape 6 is a fan-out target with
@@ -41,7 +41,7 @@ no UI. Nothing outside the section asks MailerLite anything.
 
 The layout those shapes imply:
 
-- **No cross-section surface.** The section is a leaf: it consumes Users, Tickets, Shifts,
+- **No cross-section surface.** The section is a leaf: it consumes Users, MailingList,
   Audit and the GDPR fan-out, and nothing calls into it. Its only public types are the ones
   the host discovers by convention (the `Section` entry point and its siblings).
 - **One port to the remote** — `IMailerLiteService` / `MailerLiteClient`: paged reads held in a
@@ -73,8 +73,8 @@ ones the target leans on are enforced.
   The sync refuses a mis-prefixed audience before any write, because its per-write catches
   would otherwise turn the client's refusal into an error count —
   `MailerLiteAudienceSyncService.cs:74`.
-- Every list drops people who explicitly said no to marketing —
-  `MailerLiteAudienceBase.cs:28`.
+- Every list drops people who explicitly said no to marketing — MailingList's
+  `AudienceBase.cs`, upstream of this section.
 - A subscriber MailerLite reports as unsubscribed, bounced or spam-flagged is never added to a
   list — `MailerLiteAudienceSyncService.cs:113`, reading `MailerLiteSubscriber.cs:29`.
 - The import reads only the `Website` list and refuses to run without it —

@@ -1,5 +1,8 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
+using Humans.Base.Constants;
 using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Settings.Contracts;
@@ -75,6 +78,15 @@ public class GateServiceTests
     private readonly IAuditLogService _auditLog = Substitute.For<IAuditLogService>();
     private readonly ITicketWrite _users = Substitute.For<ITicketWrite>();
     private readonly IUserService _people = Substitute.For<IUserService>();
+    private readonly FakeCurrentUserContext _caller = new FakeCurrentUserContext().AsUser(AgentId);
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+
+    /// <summary>The agent is a Tickets Admin, who may admit at the gate and undo from the report.</summary>
+    private GateCaller NewCaller()
+    {
+        _roles.HasActiveRoleAsync(AgentId, TicketsRoles.TicketsAdmin, Arg.Any<CancellationToken>()).Returns(true);
+        return new GateCaller(_caller, _people, _roles);
+    }
     private readonly IConfiguration _config = new ConfigurationBuilder().AddInMemoryCollection().Build();
     private const string SupervisorPin = "2468";
     private readonly GateService _svc;
@@ -89,7 +101,7 @@ public class GateServiceTests
         _earlyEntry.GetForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((EarlyEntryRosterRow?)null);
         _svc = new GateService(new GateRepository(_gateDbFactory), _tickets, _earlyEntry, _burn, _users,
-            _issued, _auditLog, new GatePinThrottle(new MemoryCache(new MemoryCacheOptions()), _clock), _config, NullLogger<GateService>.Instance, _clock, _people);
+            _issued, _auditLog, new GatePinThrottle(new MemoryCache(new MemoryCacheOptions()), _clock), _config, NullLogger<GateService>.Instance, _clock, _people, NewCaller());
 
         // Baseline: a past cutoff, so general entry is open; without one every scan fails safe to
         // AMBER. Seeded sync (the ctor can't await) into the store the repository's factory shares.
@@ -101,7 +113,7 @@ public class GateServiceTests
         _gateDb.SaveChanges();
     }
 
-    private TicketOrderInfo StubTicket(
+    private void StubTicket(
         TicketAttendeeStatus status = TicketAttendeeStatus.Valid,
         Guid? matchedUserId = null,
         string barcode = Barcode,
@@ -131,14 +143,12 @@ public class GateServiceTests
 
         _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TicketOrderInfo> { order });
-        return order;
     }
 
     private Task<GateDecisionResult> RecordAsync(bool idConfirmed, bool child = false, bool overrideEarly = false, string? pin = null) =>
         _svc.RecordDecisionAsync(
             new GateDecisionInput(Barcode, idConfirmed, child, LaneId: "L1", ClientScanAt: null, Note: null,
-                OverrideEarly: overrideEarly, SupervisorPin: pin),
-            AgentId);
+                OverrideEarly: overrideEarly, SupervisorPin: pin));
 
     [HumansTheory]
     [Xunit.InlineData(null, "2468", (int)GateOverrideFailure.NotConfigured)]
@@ -160,6 +170,31 @@ public class GateServiceTests
         await _tickets.DidNotReceive().GetTicketOrdersAsync(Arg.Any<CancellationToken>());
         await _users.DidNotReceive().RecordParticipationAsync(
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ParticipationStatus>(), Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Writes_NonAdmitter_AreDenied()
+    {
+        StubTicket();
+        _caller.AsUser(Guid.NewGuid());
+
+        await FluentActions.Awaiting(() => RecordAsync(true)).Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => _svc.UndoAdmitAtGateAsync(Barcode, SupervisorPin))
+            .Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => _svc.UndoAdmitAsync(Guid.NewGuid(), "Wrong band"))
+            .Should().ThrowAsync<AccessDeniedException>();
+        _gateDb.GateScanEvents.AsNoTracking().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task RecordDecision_GateTerminal_IsTheScanner()
+    {
+        StubTicket();
+        _caller.AsUser(SystemUserIds.GateTerminal);
+
+        await RecordAsync(true);
+
+        (await _gateDb.GateScanEvents.AsNoTracking().SingleAsync()).ScannedByUserId.Should().Be(SystemUserIds.GateTerminal);
     }
 
     [HumansFact]
@@ -257,7 +292,7 @@ public class GateServiceTests
             field is "lane" ? text : "L1", null, field is "note" ? text : null);
         StubTicket(barcode: input.Barcode);
 
-        var result = await _svc.RecordDecisionAsync(input, AgentId);
+        var result = await _svc.RecordDecisionAsync(input);
 
         result.InputTooLong.Should().BeTrue();
         result.Verdict.Should().Be(GateVerdict.Unresolved);
@@ -277,7 +312,7 @@ public class GateServiceTests
         StubTicket(barcode: barcode);
 
         var result = await _svc.RecordDecisionAsync(new GateDecisionInput("  " + barcode + "  ", true, false,
-            lane, null, note), AgentId);
+            lane, null, note));
 
         result.Verdict.Should().Be(GateVerdict.Admitted);
         var saved = await _gateDb.GateScanEvents.SingleAsync();
@@ -566,8 +601,7 @@ public class GateServiceTests
         // A device clock claiming a post-cutoff scan cannot admit early: server time decides.
         var r = await _svc.RecordDecisionAsync(
             new GateDecisionInput(Barcode, IdConfirmed: true, ChildWithAdult: false, LaneId: "L1",
-                ClientScanAt: _clock.GetCurrentInstant().Plus(Duration.FromHours(12)), Note: null),
-            AgentId);
+                ClientScanAt: _clock.GetCurrentInstant().Plus(Duration.FromHours(12)), Note: null));
 
         r.Verdict.Should().Be(GateVerdict.RejectedTooEarly);
     }
@@ -611,7 +645,7 @@ public class GateServiceTests
     {
         StubTicket(matchedUserId: GuestId);
         await RecordAsync(idConfirmed: true, overrideEarly: true, pin: SupervisorPin);
-        (await _svc.UndoAdmitAtGateAsync(Barcode, SupervisorPin, AgentId)).Outcome.Should().Be(GateUndoOutcome.Undone);
+        (await _svc.UndoAdmitAtGateAsync(Barcode, SupervisorPin)).Outcome.Should().Be(GateUndoOutcome.Undone);
         var survivor = Guid.NewGuid();
 
         await _svc.ReassignAsync(AgentId, survivor, actorUserId: Guid.NewGuid(), _clock.GetCurrentInstant(), default);
@@ -655,8 +689,7 @@ public class GateServiceTests
 
     private Task<GateDecisionResult> RecordIssuedAsync() =>
         _svc.RecordDecisionAsync(
-            new GateDecisionInput(IssuedBarcode.ToLowerInvariant(), IdConfirmed: true, ChildWithAdult: false, "L1", null, null),
-            AgentId);
+            new GateDecisionInput(IssuedBarcode.ToLowerInvariant(), IdConfirmed: true, ChildWithAdult: false, "L1", null, null));
 
     [HumansFact]
     public async Task IssuedTicket_ActiveEvent_AdmitsWithOneRecord()
@@ -678,6 +711,26 @@ public class GateServiceTests
             GuestId, _activeEvent.Id, ParticipationStatus.Attended, Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
 
         (await _svc.EvaluateAsync(IssuedBarcode)).Outcome.Should().Be(GatePreCheckOutcome.Duplicate);
+    }
+
+    [HumansFact]
+    public async Task IssuedTicket_InOrderList_ReadsAsCheckoutTicket()
+    {
+        var ticket = StubIssued(holder: GuestId);
+        var attendee = new TicketAttendeeInfo(ticket.Id, "Ana Ruiz", null, "Wave 1", TicketAttendeeStatus.Valid,
+            GuestId, Barcode: IssuedBarcode);
+        _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>()).Returns(new List<TicketOrderInfo>
+        {
+            new(Guid.NewGuid(), "ana@example.com", 225m, TicketPaymentStatus.Paid, _activeEvent.Id.ToString(),
+                _clock.GetCurrentInstant(), GuestId, IsCurrentEvent: true, [attendee], IsCheckout: true),
+        });
+
+        var result = await RecordIssuedAsync();
+
+        result.Verdict.Should().Be(GateVerdict.Admitted);
+        var row = await _gateDb.GateScanEvents.AsNoTracking().SingleAsync();
+        row.CheckoutTicketId.Should().Be(ticket.Id);
+        row.TicketAttendeeId.Should().BeNull();
     }
 
     [HumansTheory]
@@ -740,7 +793,7 @@ public class GateServiceTests
         StubIssued(holder: GuestId);
         await RecordIssuedAsync();
 
-        var result = await _svc.UndoAdmitAtGateAsync(IssuedBarcode, "0000", AgentId);
+        var result = await _svc.UndoAdmitAtGateAsync(IssuedBarcode, "0000");
 
         result.Outcome.Should().Be(GateUndoOutcome.PinRefused);
         result.PinFailure.Should().Be(GateOverrideFailure.InvalidPin);
@@ -754,7 +807,7 @@ public class GateServiceTests
         StubIssued(holder: GuestId);
         await RecordIssuedAsync();
 
-        var result = await _svc.UndoAdmitAtGateAsync(IssuedBarcode.ToLowerInvariant(), SupervisorPin, AgentId);
+        var result = await _svc.UndoAdmitAtGateAsync(IssuedBarcode.ToLowerInvariant(), SupervisorPin);
 
         result.Outcome.Should().Be(GateUndoOutcome.Undone);
         var row = await _gateDb.GateScanEvents.AsNoTracking().SingleAsync();
@@ -770,7 +823,7 @@ public class GateServiceTests
 
         (await _svc.EvaluateAsync(IssuedBarcode)).Outcome.Should().Be(GatePreCheckOutcome.NeedsIdCheck);
         (await RecordIssuedAsync()).Verdict.Should().Be(GateVerdict.Admitted);
-        (await _svc.UndoAdmitAtGateAsync("H-UNKNOWN", SupervisorPin, AgentId)).Outcome.Should().Be(GateUndoOutcome.NotAdmitted);
+        (await _svc.UndoAdmitAtGateAsync("H-UNKNOWN", SupervisorPin)).Outcome.Should().Be(GateUndoOutcome.NotAdmitted);
     }
 
     [HumansFact]
@@ -780,11 +833,11 @@ public class GateServiceTests
         await RecordIssuedAsync();
         var scanId = (await _gateDb.GateScanEvents.AsNoTracking().SingleAsync()).Id;
 
-        (await _svc.UndoAdmitAsync(scanId, "  ", AgentId)).Outcome.Should().Be(GateUndoOutcome.ReasonRequired);
-        (await _svc.UndoAdmitAsync(scanId, new string('x', GateScanEvent.NoteMaxLength + 1), AgentId))
+        (await _svc.UndoAdmitAsync(scanId, "  ")).Outcome.Should().Be(GateUndoOutcome.ReasonRequired);
+        (await _svc.UndoAdmitAsync(scanId, new string('x', GateScanEvent.NoteMaxLength + 1)))
             .Outcome.Should().Be(GateUndoOutcome.ReasonRequired);
-        (await _svc.UndoAdmitAsync(scanId, "Scanned the wrong wristband", AgentId)).Outcome.Should().Be(GateUndoOutcome.Undone);
-        (await _svc.UndoAdmitAsync(scanId, "Again", AgentId)).Outcome.Should().Be(GateUndoOutcome.NotAdmitted);
+        (await _svc.UndoAdmitAsync(scanId, "Scanned the wrong wristband")).Outcome.Should().Be(GateUndoOutcome.Undone);
+        (await _svc.UndoAdmitAsync(scanId, "Again")).Outcome.Should().Be(GateUndoOutcome.NotAdmitted);
 
         (await _gateDb.GateScanEvents.AsNoTracking().SingleAsync()).UndoReason.Should().Be("Scanned the wrong wristband");
         await _users.Received(1).UndoCheckInAsync(GuestId, _activeEvent.Id, Arg.Any<CancellationToken>());
@@ -810,7 +863,7 @@ public class GateServiceTests
         });
         await _gateDb.SaveChangesAsync();
 
-        (await _svc.UndoAdmitAtGateAsync(IssuedBarcode, SupervisorPin, AgentId)).Outcome.Should().Be(GateUndoOutcome.Undone);
+        (await _svc.UndoAdmitAtGateAsync(IssuedBarcode, SupervisorPin)).Outcome.Should().Be(GateUndoOutcome.Undone);
 
         await _users.Received(reverts ? 1 : 0).UndoCheckInAsync(GuestId, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
@@ -828,7 +881,7 @@ public class GateServiceTests
         if (vendorCheckedIn)
             StubTicket(matchedUserId: GuestId, attendeeId: attendeeId, checkedInAt: _clock.GetCurrentInstant());
 
-        var result = await _svc.UndoAdmitAtGateAsync(Barcode, SupervisorPin, AgentId);
+        var result = await _svc.UndoAdmitAtGateAsync(Barcode, SupervisorPin);
 
         result.Outcome.Should().Be(expected);
         (await _gateDb.GateScanEvents.AsNoTracking().SingleAsync()).IsLiveAdmit.Should().Be(expected != GateUndoOutcome.Undone);
@@ -912,7 +965,7 @@ public class GateServiceTests
 
         await RecordIssuedAsync();
         await RecordIssuedAsync();
-        await _svc.RecordDecisionAsync(new GateDecisionInput("UNKNOWN-1", true, false, "L1", null, null), AgentId);
+        await _svc.RecordDecisionAsync(new GateDecisionInput("UNKNOWN-1", true, false, "L1", null, null));
 
         var report = await _svc.GetArrivalsReportAsync();
 
@@ -922,7 +975,7 @@ public class GateServiceTests
         (day.Admitted, day.Refused, day.Undone).Should().Be((1, 1, 0));
         report.Arrivals.Should().ContainSingle(a => a.Name == "Ana Ruiz" && a.TicketLabel == "Wave 1");
 
-        await _svc.UndoAdmitAtGateAsync(IssuedBarcode, SupervisorPin, AgentId);
+        await _svc.UndoAdmitAtGateAsync(IssuedBarcode, SupervisorPin);
         var after = await _svc.GetArrivalsReportAsync();
         after!.Arrived.Should().Be(0);
         after.Days.Single().Undone.Should().Be(1);

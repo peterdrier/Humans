@@ -14,3 +14,4 @@ Daily unattended pass over the open issues on peterdrier/Humans. Read CLAUDE.md 
 
    End every GitHub comment with the Claude Code attribution footer.
 4. **Report** in at most 10 lines: each issue, its disposition and a link, with no questions in it: those are on the issues.
+5. **Update your row** in `docs/architecture/maintenance-log.md` (Last Run, Next Due, one-line note). The bump rides a fix PR if the run opened one; otherwise skip it.

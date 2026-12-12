@@ -58,7 +58,7 @@ internal sealed class WorkgroupsController(
 
         return await FormAsync(model, async () =>
         {
-            var mutation = await workgroups.ApplyAsync(userId, model.ToApplication());
+            var mutation = await workgroups.ApplyAsync(model.ToApplication());
             if (mutation.Refusal is not null) return (mutation, null);
             var id = mutation.Value;
             var created = await workgroups.GetByIdAsync(id);
@@ -99,35 +99,35 @@ internal sealed class WorkgroupsController(
     [HttpPost("{slug}/Join")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Join(string slug) =>
-        ActAsync(slug, (id, userId) => workgroups.JoinAsync(id, userId), "Workgroups_Joined",
+        ActAsync(slug, (id, userId) => workgroups.JoinAsync(id), "Workgroups_Joined",
              memberOnly: false);
 
     [HttpPost("{slug}/Leave")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Leave(string slug, Guid? replacementCoordinatorUserId) =>
         ActAsync(slug,
-            (id, userId) => workgroups.LeaveAsync(id, userId, replacementCoordinatorUserId),
+            (id, userId) => workgroups.LeaveAsync(id, replacementCoordinatorUserId),
             "Workgroups_Left", memberOnly: false);
 
     [HttpPost("{slug}/RequestStatus")]
     [Authorize(Policy = PolicyNames.BoardOrAdmin)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> RequestStatus(string slug, string? question) =>
-        ActAsync(slug, (id, userId) => workgroups.RequestStatusAsync(id, userId, question),
+        ActAsync(slug, (id, userId) => workgroups.RequestStatusAsync(id, question),
             "Workgroups_StatusRequested", memberOnly: false);
 
     [HttpPost("{slug}/Members/{userId:guid}/Approve")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> ApproveMember(string slug, Guid userId) =>
         ManageMembersAsync(slug,
-            (id, actorId) => workgroups.ApproveMemberAsync(id, actorId, userId),
+            (id, actorId) => workgroups.ApproveMemberAsync(id, userId),
             "Workgroups_MemberApproved");
 
     [HttpPost("{slug}/Members/{userId:guid}/Decline")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> DeclineMember(string slug, Guid userId) =>
         ManageMembersAsync(slug,
-            (id, actorId) => workgroups.DeclineMemberAsync(id, actorId, userId),
+            (id, actorId) => workgroups.DeclineMemberAsync(id, userId),
             "Workgroups_MemberDeclined");
 
     [HttpPost("{slug}/Members/Add")]
@@ -135,7 +135,7 @@ internal sealed class WorkgroupsController(
     public Task<IActionResult> AddMember(string slug, Guid? userId) =>
         ManageMembersAsync(slug,
             (id, actorId) => userId is { } added
-                ? workgroups.AddMemberAsync(id, actorId, added)
+                ? workgroups.AddMemberAsync(id, added)
                 : Task.FromResult(new WorkgroupMutationResult(new WorkgroupRefusal(WorkgroupErrorKeys.NotFound))),
             "Workgroups_MemberAdded");
 
@@ -162,7 +162,7 @@ internal sealed class WorkgroupsController(
 
         return await FormAsync(model, async () =>
         {
-            var mutation = await workgroups.EditRegisterAsync(workgroup.Id, userId, model.ToEdit());
+            var mutation = await workgroups.EditRegisterAsync(workgroup.Id, model.ToEdit());
             if (mutation.Refusal is not null) return (mutation, null);
             // The name may have re-slugged the group, so the redirect asks by id.
             var saved = await workgroups.GetByIdAsync(workgroup.Id);
@@ -174,7 +174,7 @@ internal sealed class WorkgroupsController(
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Coordinators(string slug, Guid?[] coordinatorUserIds) =>
         ActAsync(slug,
-            (id, userId) => workgroups.SetCoordinatorsAsync(id, userId, coordinatorUserIds.OfType<Guid>().ToArray()),
+            (id, userId) => workgroups.SetCoordinatorsAsync(id, coordinatorUserIds.OfType<Guid>().ToArray()),
             "Workgroups_CoordinatorsSaved");
 
     [HttpGet("{slug}/Meetings/Create")]
@@ -214,9 +214,9 @@ internal sealed class WorkgroupsController(
         {
             WorkgroupMutationResult mutation;
             if (model.Id is { } id)
-                mutation = await workgroups.UpdateMeetingAsync(id, userId, model.ToSave(times));
+                mutation = await workgroups.UpdateMeetingAsync(id, model.ToSave(times));
             else
-                mutation = await workgroups.CreateMeetingAsync(workgroup.Id, userId, model.ToSave(times));
+                mutation = await workgroups.CreateMeetingAsync(workgroup.Id, model.ToSave(times));
             return (mutation, RedirectToAction(nameof(Details), new { slug = workgroup.Slug }));
         }, "Workgroups_MeetingSaved", MeetingForm);
     }
@@ -224,7 +224,7 @@ internal sealed class WorkgroupsController(
     [HttpPost("{slug}/Meetings/{id:guid}/Delete")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> DeleteMeeting(string slug, Guid id) =>
-        ActAsync(slug, (_, userId) => workgroups.DeleteMeetingAsync(id, userId),
+        ActAsync(slug, (_, userId) => workgroups.DeleteMeetingAsync(id),
             "Workgroups_MeetingDeleted", owns: w => w.Meetings.Any(m => m.Id == id));
 
     /// <summary>With <paramref name="meetingId"/>, starts meeting notes for its occurrence on <paramref name="on"/>.</summary>
@@ -258,9 +258,9 @@ internal sealed class WorkgroupsController(
         {
             WorkgroupMutationResult mutation;
             if (model.Id is { } id)
-                mutation = await workgroups.UpdateLogEntryAsync(id, userId, model.ToSave());
+                mutation = await workgroups.UpdateLogEntryAsync(id, model.ToSave());
             else
-                mutation = await workgroups.AddLogEntryAsync(workgroup.Id, userId, model.ToSave());
+                mutation = await workgroups.AddLogEntryAsync(workgroup.Id, model.ToSave());
             return (mutation, RedirectToAction(nameof(Details), new { slug = workgroup.Slug }));
         }, "Workgroups_LogEntrySaved", LogEntryForm);
     }
@@ -268,19 +268,13 @@ internal sealed class WorkgroupsController(
     [HttpPost("{slug}/Log/{id:guid}/Delete")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> DeleteLogEntry(string slug, Guid id) =>
-        ActAsync(slug, (_, userId) => workgroups.DeleteLogEntryAsync(id, userId),
+        ActAsync(slug, (_, userId) => workgroups.DeleteLogEntryAsync(id),
             "Workgroups_LogEntryDeleted", owns: w => w.LogEntries.Any(e => e.Id == id));
-
-    [HttpPost("{slug}/Surveys/Link")]
-    [ValidateAntiForgeryToken]
-    public Task<IActionResult> LinkSurvey(string slug, Guid surveyId) =>
-        ActAsync(slug, (id, userId) => workgroups.LinkSurveyAsync(id, userId, surveyId),
-            "Workgroups_SurveyLinked");
 
     [HttpPost("{slug}/Done")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Done(string slug, [BindRequired] WorkgroupDormantReason reason) =>
-        ActAsync(slug, (id, userId) => workgroups.MarkDoneAsync(id, userId, reason),
+        ActAsync(slug, (id, userId) => workgroups.MarkDoneAsync(id, reason),
             "Workgroups_MarkedDone");
 
     [HttpGet("{slug}/Documents/{id:guid}")]
@@ -332,10 +326,10 @@ internal sealed class WorkgroupsController(
             var id = model.Id;
             WorkgroupMutationResult mutation;
             if (id is { } existing)
-                mutation = await workgroups.UpdateDocumentAsync(existing, userId, model.ToSave());
+                mutation = await workgroups.UpdateDocumentAsync(existing, model.ToSave());
             else
             {
-                var created = await workgroups.CreateDocumentAsync(workgroup.Id, userId, model.ToSave());
+                var created = await workgroups.CreateDocumentAsync(workgroup.Id, model.ToSave());
                 mutation = created;
                 id = created.Value;
             }
@@ -346,34 +340,34 @@ internal sealed class WorkgroupsController(
     [HttpPost("{slug}/Documents/{id:guid}/Publish")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> PublishDocument(string slug, Guid id) =>
-        ActAsync(slug, (_, userId) => workgroups.PublishDocumentAsync(id, userId),
+        ActAsync(slug, (_, userId) => workgroups.PublishDocumentAsync(id),
             "Workgroups_DocumentPublished", documentId: id, owns: OwnsDocument(id));
 
     [HttpPost("{slug}/Documents/{id:guid}/OpenComments")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> OpenComments(
         string slug, Guid id, Instant opensAt, Instant closesAt, string? categories) =>
-        ActAsync(slug, (_, userId) => workgroups.OpenCommentsAsync(id, userId,
+        ActAsync(slug, (_, userId) => workgroups.OpenCommentsAsync(id,
                 new WorkgroupCommentWindow(opensAt, closesAt, SplitCategories(categories))),
             "Workgroups_CommentsOpened", documentId: id, owns: OwnsDocument(id));
 
     [HttpPost("{slug}/Documents/{id:guid}/CloseComments")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> CloseComments(string slug, Guid id) =>
-        ActAsync(slug, (_, userId) => workgroups.CloseCommentsAsync(id, userId),
+        ActAsync(slug, (_, userId) => workgroups.CloseCommentsAsync(id),
             "Workgroups_CommentsClosed", documentId: id, owns: OwnsDocument(id));
 
     [HttpPost("{slug}/Documents/{id:guid}/Deliver")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> DeliverDocument(string slug, Guid id) =>
-        ActAsync(slug, (_, userId) => workgroups.DeliverDocumentAsync(id, userId),
+        ActAsync(slug, (_, userId) => workgroups.DeliverDocumentAsync(id),
             "Workgroups_DocumentDelivered", documentId: id, owns: OwnsDocument(id));
 
     [HttpPost("{slug}/Documents/{id:guid}/Comments")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> AddComment(
         string slug, Guid id, string? category, string? body) =>
-        ActAsync(slug, (_, userId) => workgroups.AddCommentAsync(id, userId, category ?? string.Empty, body ?? string.Empty),
+        ActAsync(slug, (_, userId) => workgroups.AddCommentAsync(id, category ?? string.Empty, body ?? string.Empty),
             "Workgroups_CommentAdded", documentId: id, memberOnly: false, owns: OwnsDocument(id));
 
     [HttpPost("{slug}/Documents/{id:guid}/Comments/RespondCategory")]
@@ -385,7 +379,7 @@ internal sealed class WorkgroupsController(
         [BindRequired] WorkgroupCommentDisposition disposition,
         string? response) =>
         ActAsync(slug,
-            (_, userId) => workgroups.RespondToCategoryAsync(id, userId, category ?? string.Empty, disposition, response),
+            (_, userId) => workgroups.RespondToCategoryAsync(id, category ?? string.Empty, disposition, response),
             "Workgroups_CommentsAnswered", documentId: id, owns: OwnsDocument(id));
 
     [HttpPost("{slug}/Comments/{id:guid}/Respond")]
@@ -396,14 +390,14 @@ internal sealed class WorkgroupsController(
         Guid documentId,
         [BindRequired] WorkgroupCommentDisposition disposition,
         string? response) =>
-        ActAsync(slug, (_, userId) => workgroups.RespondToCommentAsync(id, userId, disposition, response),
+        ActAsync(slug, (_, userId) => workgroups.RespondToCommentAsync(id, disposition, response),
             "Workgroups_CommentAnswered", documentId: documentId, owns: OwnsComment(documentId, id));
 
     [HttpPost("{slug}/Comments/{id:guid}/Hide")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> HideComment(
         string slug, Guid id, Guid documentId, string? reason) =>
-        ActAsync(slug, (_, userId) => workgroups.HideCommentAsync(id, userId, reason ?? string.Empty),
+        ActAsync(slug, (_, userId) => workgroups.HideCommentAsync(id, reason ?? string.Empty),
             "Workgroups_CommentHidden", documentId: documentId, owns: OwnsComment(documentId, id));
 
     /// <summary>Also answers to the group's id, so a link from before a rename still lands.</summary>

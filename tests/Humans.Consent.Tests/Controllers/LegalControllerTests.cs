@@ -16,11 +16,13 @@ public sealed class LegalControllerTests
     {
         var documents = Substitute.For<ILegalDocumentService>();
         documents.GetAvailableDocuments().Returns(
-            new[] { new LegalDocumentDefinition("statutes", "Statutes", "Estatutos", "ESTATUTOS") });
+            new[] { new LegalDocumentDefinition("statutes", "Estatutos", "ESTATUTOS") });
         documents.GetDocumentContentAsync("statutes", Arg.Any<CancellationToken>()).Returns(new Dictionary<string, string>(StringComparer.Ordinal));
         var localizer = Substitute.For<IStringLocalizer<ConsentResource>>().AddFormatting();
         localizer["Consent_Review_ContentNotAvailable"].Returns(
             new LocalizedString("Consent_Review_ContentNotAvailable", "Contenido no disponible."));
+        localizer["Consent_LegalDocument_Estatutos"].Returns(
+            new LocalizedString("Consent_LegalDocument_Estatutos", "Estatutos"));
         var controller = new LegalController(documents, localizer)
         {
             ControllerContext = new ControllerContext
@@ -33,6 +35,7 @@ public sealed class LegalControllerTests
         var model = Assert.IsType<LegalPageViewModel>(result.Model);
 
         Assert.Equal("Contenido no disponible.", model.DocumentContent.EmptyMessage);
+        Assert.Equal("Estatutos", model.CurrentDocumentName);
         await documents.Received(1).GetDocumentContentAsync("statutes", Arg.Any<CancellationToken>());
     }
 }

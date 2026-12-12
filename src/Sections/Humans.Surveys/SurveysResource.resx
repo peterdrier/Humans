@@ -327,7 +327,7 @@
   <data name="Surveys_PreviewEmailQueued" xml:space="preserve"><value>Survey preview email queued for {0}.</value></data>
   <data name="Surveys_PreviewNotFound" xml:space="preserve"><value>Survey not found.</value></data>
   <data name="Surveys_PreviewFailed" xml:space="preserve"><value>Could not load the email preview. Please try again.</value></data>
-  <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Only the survey’s author may submit it for approval.</value></data>
+  <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Only the people running the survey may submit it for approval.</value></data>
   <data name="Surveys_SubmitNotDraft" xml:space="preserve"><value>Only a draft survey can be submitted for approval.</value></data>
   <data name="Surveys_SubmitFailed" xml:space="preserve"><value>Could not submit the survey for approval. Please try again.</value></data>
   <data name="Surveys_PreviewNoEmail" xml:space="preserve"><value>Your account has no notification email.</value></data>
@@ -380,7 +380,7 @@
   <data name="Surveys_Validation_ImageFileNameLength" xml:space="preserve"><value>Image filenames must be {0} characters or fewer.</value></data>
   <data name="Surveys_Validation_SlugLength" xml:space="preserve"><value>The public link slug must be no longer than {0} characters.</value></data>
   <data name="Surveys_Validation_SlugReserved" xml:space="preserve"><value>The public link slug “{0}” is reserved.</value></data>
-  <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Only the survey’s author may edit it.</value></data>
+  <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Only the people running the survey may edit it.</value></data>
   <data name="Surveys_Validation_VoteReadOnly" xml:space="preserve"><value>An Asociado vote cannot be edited after it has opened.</value></data>
   <data name="Surveys_Validation_VoteModeFrozen" xml:space="preserve"><value>Asociado vote mode cannot change after the survey has opened.</value></data>
   <data name="Surveys_Validation_SaveFailed" xml:space="preserve"><value>Could not save the survey. Please try again.</value></data>
@@ -466,4 +466,17 @@
   <data name="Surveys_Translate_Option" xml:space="preserve"><value>Option</value></data>
   <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Nothing to translate yet. Write the survey first.</value></data>
   <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Write the survey in {0} and check it before translating. Changing a text in {0} clears its translations, so they never describe words that are gone. A language left blank shows the {0} text.</value></data>
+  <data name="Surveys_Permission_Run_Title" xml:space="preserve"><value>Run the work group's surveys</value></data>
+  <data name="Surveys_Permission_Run_Blurb" xml:space="preserve"><value>Make, edit and submit surveys made for this work group.</value></data>
+  <data name="Surveys_Permission_Results_Title" xml:space="preserve"><value>See the work group's survey results</value></data>
+  <data name="Surveys_Permission_Results_Blurb" xml:space="preserve"><value>Read and export the results of this work group's surveys once they close.</value></data>
+  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Only a member of the work group may make a survey for it.</value></data>
+  <data name="Surveys_Validation_MadeForRemove" xml:space="preserve"><value>Only a Surveys Admin may take a survey out of its work group.</value></data>
+  <data name="Surveys_Admin_Builder_MadeFor" xml:space="preserve"><value>Made for</value></data>
+  <data name="Surveys_Admin_Builder_MadeForNone" xml:space="preserve"><value>No work group</value></data>
+  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>The work group owns the survey: its members can edit it and its coordinators see the results.</value></data>
+  <data name="Surveys_Admin_Builder_ShareResults" xml:space="preserve"><value>Share results publicly once complete</value></data>
+  <data name="Surveys_Admin_Builder_ShareResultsHelp" xml:space="preserve"><value>After the survey closes, anyone can see the totals. Written answers and names stay hidden.</value></data>
+  <data name="Surveys_Admin_Index_ColumnMadeFor" xml:space="preserve"><value>Made for</value></data>
+  <data name="Surveys_Admin_Results_SharedNote" xml:space="preserve"><value>Shared results: totals only. Written answers and names are hidden.</value></data>
 </root>

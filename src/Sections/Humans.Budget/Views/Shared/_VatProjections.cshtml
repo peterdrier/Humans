@@ -1,4 +1,6 @@
 @model (IReadOnlyList<VatProjection> Projections, bool Localize)
+@using Humans.Base.Models.Tables
+@using Microsoft.AspNetCore.Html
 
 @if (Model.Projections.Any())
 {
@@ -6,44 +8,32 @@
         <div class="card-header">
             <i class="fa-solid fa-receipt me-1"></i>@(Model.Localize ? Localizer["Budget_VatProjections"].Value : "VAT Projections")
         </div>
-        <div class="table-responsive">
-            <table class="table table-sm mb-0">
-                <thead>
-                    <tr>
-                        <th>@(Model.Localize ? Localizer["Budget_Source"].Value : "Source")</th>
-                        <th class="text-end">@(Model.Localize ? Localizer["Budget_VatAmount"].Value : "VAT Amount")</th>
-                        <th>@(Model.Localize ? Localizer["Budget_Rate"].Value : "Rate")</th>
-                        <th>@(Model.Localize ? Localizer["Budget_Direction"].Value : "Direction")</th>
-                        <th>@(Model.Localize ? Localizer["Budget_SettlementDate"].Value : "Settlement Date")</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var vat in Model.Projections)
-                    {
-                        <tr class="fst-italic text-muted">
-                            <td>
-                                <i class="fa-solid fa-receipt me-1"></i>
-                                @(Model.Localize ? Localizer["Budget_VatOn", vat.SourceDescription].Value : $"VAT on {vat.SourceDescription}")
-                            </td>
-                            <td class="text-end @(vat.IsExpense ? "text-danger" : "text-success")">
-                                @(vat.IsExpense ? "-" : "+")@vat.VatAmount.ToEuro()
-                            </td>
-                            <td><span class="badge bg-warning text-dark">@vat.VatRate%</span></td>
-                            <td>
-                                @if (vat.IsExpense)
-                                {
-                                    <span class="badge bg-danger">@(Model.Localize ? Localizer["Budget_VatLiability"].Value : "VAT Liability")</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-success">@(Model.Localize ? Localizer["Budget_VatCredit"].Value : "VAT Credit")</span>
-                                }
-                            </td>
-                            <td>@vat.SettlementDate.ToDate()</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+        @{
+            Func<VatProjection, IHtmlContent> sourceCell =
+                @<text><i class="fa-solid fa-receipt me-1"></i>
+                @(Model.Localize ? Localizer["Budget_VatOn", item.SourceDescription].Value : $"VAT on {item.SourceDescription}")</text>;
+            Func<VatProjection, IHtmlContent> amountCell =
+                @<text><span class="@(item.IsExpense ? "text-danger" : "text-success")">@(item.IsExpense ? "-" : "+")@item.VatAmount.ToEuro()</span></text>;
+            Func<VatProjection, IHtmlContent> rateCell =
+                @<text><span class="badge bg-warning text-dark">@item.VatRate%</span></text>;
+            Func<VatProjection, IHtmlContent> directionCell =
+                @<text>@if (item.IsExpense)
+                {
+                    <span class="badge bg-danger">@(Model.Localize ? Localizer["Budget_VatLiability"].Value : "VAT Liability")</span>
+                }
+                else
+                {
+                    <span class="badge bg-success">@(Model.Localize ? Localizer["Budget_VatCredit"].Value : "VAT Credit")</span>
+                }</text>;
+            var vatTable = TableModel.For(Model.Projections)
+                .Template(Model.Localize ? Localizer["Budget_Source"].Value : "Source", sourceCell, sortBy: v => v.SourceDescription)
+                .Template(Model.Localize ? Localizer["Budget_VatAmount"].Value : "VAT Amount", amountCell, c => c.End(), sortBy: v => v.IsExpense ? -v.VatAmount : v.VatAmount)
+                .Template(Model.Localize ? Localizer["Budget_Rate"].Value : "Rate", rateCell, sortBy: v => v.VatRate)
+                .Template(Model.Localize ? Localizer["Budget_Direction"].Value : "Direction", directionCell, sortBy: v => v.IsExpense ? 1 : 0)
+                .Template(Model.Localize ? Localizer["Budget_SettlementDate"].Value : "Settlement Date", v => new HtmlContentBuilder().Append(v.SettlementDate.ToDate()), sortBy: v => v.SettlementDate)
+                .RowCss(_ => "fst-italic text-muted")
+                .Build();
+        }
+        <partial name="_Table" model="vatTable" />
     </div>
 }

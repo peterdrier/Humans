@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 using MemberApplication = Humans.Governance.Domain.Application;
 using Humans.Governance.Data;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
@@ -452,6 +453,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
         using var provider = services.BuildServiceProvider();
         using var sut = new GovernanceMetricsService(
             provider.GetRequiredService<IServiceScopeFactory>(),
+            new TestCallerContext(new HttpContextAccessor()),
             NullLogger<GovernanceMetricsService>.Instance);
         var refresh = typeof(GovernanceMetricsService).GetMethod(
             "RefreshAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;

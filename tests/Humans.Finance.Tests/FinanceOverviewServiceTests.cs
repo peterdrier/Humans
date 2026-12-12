@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Humans.Holded.Contracts;
 using Humans.Stripe.Contracts;
 using NodaTime;
+using NodaTime.Testing;
 using NSubstitute;
 using Xunit;
 
@@ -20,6 +21,7 @@ namespace Humans.Finance.Tests;
 
 public class FinanceOverviewServiceTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
     [HumansFact]
     public void TaxFiling_BeforeDeadline_ShowsLastQuarter()
     {
@@ -64,7 +66,7 @@ public class FinanceOverviewServiceTests
         var sources = FinanceOverviewService.StripeSources([44100003, 44100004, 44100005], links,
             [new StripeAccountBalance("acct_store", 2000m, 500m, at)]);
 
-        sources[44100003].Should().Be(new FinanceAccountSourceVm(2500m, "/Stripe", ReadAt: at, Pending: 500m));
+        sources[44100003].Should().Be(new FinanceAccountSourceVm(2500m, "/Finance/StripeRecon", ReadAt: at, Pending: 500m));
         sources[44100004].Balance.Should().BeNull();
         sources[44100004].Unknown.Should().Contain("acct_unswept");
         sources[44100005].Balance.Should().BeNull();
@@ -103,7 +105,7 @@ public class FinanceOverviewServiceTests
             Substitute.For<IFinanceAdminService>(), Substitute.For<Humans.Expenses.Contracts.IExpenseReportService>(),
             Substitute.For<IBudgetService>(), null!, Substitute.For<IPleoService>(),
             _stripe, Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
-            _repo, _audit, SystemClock.Instance);
+            _repo, _audit, TestFinanceCaller.Create(Caller), SystemClock.Instance);
     }
 
     [HumansFact]
@@ -120,15 +122,15 @@ public class FinanceOverviewServiceTests
         var service = LinkService();
         var actor = Guid.NewGuid();
 
-        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100004] = "acct_store" }, actor))
+        (await service.As(Caller, actor).SaveStripeLinksAsync(new Dictionary<int, string?> { [44100004] = "acct_store" }))
             .Should().NotBeNull();
-        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100001] = "acct_typo" }, actor))
+        (await service.As(Caller, actor).SaveStripeLinksAsync(new Dictionary<int, string?> { [44100001] = "acct_typo" }))
             .Should().NotBeNull();
         await _repo.DidNotReceive().ReplaceStripeLedgerLinksAsync(
             Arg.Any<IReadOnlyDictionary<int, string>>(), Arg.Any<CancellationToken>());
 
-        (await service.SaveStripeLinksAsync(new Dictionary<int, string?>
-        { [44100001] = "acct_store", [44100002] = "", [44100003] = "acct_old" }, actor)).Should().BeNull();
+        (await service.As(Caller, actor).SaveStripeLinksAsync(new Dictionary<int, string?>
+        { [44100001] = "acct_store", [44100002] = "", [44100003] = "acct_old" })).Should().BeNull();
 
         await _repo.Received(1).ReplaceStripeLedgerLinksAsync(
             Arg.Is<IReadOnlyDictionary<int, string>>(d =>
@@ -152,7 +154,7 @@ public class FinanceOverviewServiceTests
         var links = new Dictionary<int, string?> { [0] = account, [44100001] = "acct_store" };
         if (includeOtherInvalid) links[44100004] = "acct_store";
 
-        var refusal = await service.SaveStripeLinksAsync(links, Guid.NewGuid());
+        var refusal = await service.As(Caller, Guid.NewGuid()).SaveStripeLinksAsync(links);
 
         refusal.Should().NotBeNull();
         await _repo.DidNotReceive().ReplaceStripeLedgerLinksAsync(
@@ -203,7 +205,7 @@ public class FinanceOverviewServiceTests
         ]);
         _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new FinanceSettings());
         var pleo = new PleoBooking(FixedOrgTimeZone.Madrid, Substitute.For<IPleoService>(), _holded,
-            Substitute.For<IHoldedWrite>(), _repo, _audit, new PleoBookingState(), SystemClock.Instance,
+            Substitute.For<IHoldedWrite>(), _repo, _audit, new PleoBookingState(), TestFinanceCaller.Create(Caller), SystemClock.Instance,
             NullLogger<PleoBooking>.Instance);
         var component = new FinanceSettingsTabViewComponent(overview, pleo)
         {
@@ -401,4 +403,82 @@ public class FinanceOverviewServiceTests
 
     private static BudgetCategoryDetail Category(string name, decimal allocated) =>
         new(Guid.NewGuid(), name, allocated, ExpenditureType.OpEx, null, 0, []);
+    private FinanceOverviewService ReconService(SepaOptions sepa, IFinanceAdminService admin, IPleoService pleo) =>
+        new(FixedOrgTimeZone.Madrid, _holded, Substitute.For<IFinanceService>(), admin,
+            Substitute.For<Humans.Expenses.Contracts.IExpenseReportService>(), Substitute.For<IBudgetService>(), null!,
+            pleo, _stripe, Microsoft.Extensions.Options.Options.Create(sepa), _repo, _audit, TestFinanceCaller.Create(Caller),
+            new FakeClock(Instant.FromUtc(2026, 12, 10, 12, 0)));
+
+    private static HoldedPurchaseDocInfo SupplierDoc(string id, string? contactId, decimal total, decimal? pending) =>
+        new(id, id, "Vendor", contactId, null, new LocalDate(2026, 5, 1), total, true, null, [], null, "https://h/" + id,
+            pending);
+
+    [HumansFact]
+    public async Task SupplierRecon_NoTreasuryAccount_SaysWhy()
+    {
+        _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedPurchaseDocMirror(
+            Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 3, null,
+            [SupplierDoc("a", "v", 10m, 0m), SupplierDoc("b", "v", 10m, 10m), SupplierDoc("m", "member", 10m, 10m)]));
+        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([]));
+        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>())
+            .Returns([new HoldedCreditorContact { HoldedContactId = "member" }]);
+
+        var vm = await ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>())
+            .GetSupplierReconAsync(null);
+
+        vm.Year.Should().Be(2026);
+        vm.FeedUnavailable.Should().Contain("Sepa:TreasuryAccountId");
+        vm.BankLines.Should().BeEmpty();
+        vm.Duplicates.Should().ContainSingle().Which.Docs.Select(d => d.Id).Should().BeEquivalentTo(["a", "b"]);
+        await _holded.DidNotReceiveWithAnyArgs().SyncBankMovementsAsync(default!, default, default);
+    }
+
+    [HumansFact]
+    public async Task SupplierRecon_SepaPairedLine_NotSupplierWork()
+    {
+        _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedPurchaseDocMirror(
+            Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 1, null, [SupplierDoc("open", "v", 80m, 80m)]));
+        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([]));
+        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _holded.GetBankMovementsAsync("sabadell", new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 10),
+                Arg.Any<CancellationToken>())
+            .Returns(new HoldedBankMovementMirror(Instant.FromUtc(2026, 12, 10, 0, 0),
+            [
+                new HoldedBankMovementDto { Id = "m1", Date = new LocalDate(2026, 5, 2), Amount = -30m, Status = "pending" },
+                new HoldedBankMovementDto { Id = "m2", Date = new LocalDate(2026, 5, 3), Amount = -80m, Status = "pending" },
+            ]));
+        var admin = Substitute.For<IFinanceAdminService>();
+        var booked = new SepaPayoutTransferRow(
+            Guid.NewGuid(), Guid.NewGuid(), "f.xml", Instant.FromUtc(2026, 5, 1, 9, 0), Guid.NewGuid(), Guid.NewGuid(),
+            40000002, null, "Ana", "ES**1234", 30m, Instant.FromUtc(2026, 5, 2, 9, 0), null, "m1", null, null, null, null);
+        admin.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(([booked], null, [], null, null));
+        var pleo = Substitute.For<IPleoService>();
+        pleo.GetSettledEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>()).Returns([]);
+
+        var vm = await ReconService(new SepaOptions { TreasuryAccountId = "sabadell" }, admin, pleo)
+            .GetSupplierReconAsync(2026);
+
+        vm.BankLines.ToDictionary(l => l.MovementId, l => l.Kind, StringComparer.Ordinal).Should().BeEquivalentTo(
+            new Dictionary<string, SupplierBankLineKind>(StringComparer.Ordinal)
+            {
+                ["m1"] = SupplierBankLineKind.SepaPayout,
+                ["m2"] = SupplierBankLineKind.Outgoing,
+            });
+        vm.BankLines.Single(l => string.Equals(l.MovementId, "m2", StringComparison.Ordinal)).Candidates.Should().ContainSingle(d => string.Equals(d.Id, "open", StringComparison.Ordinal));
+        vm.FeedFrom.Should().Be(new LocalDate(2026, 5, 2));
+    }
+
+    [HumansFact]
+    public async Task StripeRecon_Accounts_ShownOrLinked()
+    {
+        var service = LinkService();
+        _holded.GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        _stripe.GetAccountActivityAsync(Arg.Any<CancellationToken>()).Returns([]);
+
+        var vm = await service.GetStripeReconAsync(2026);
+
+        vm.Accounts.Select(a => a.AccountNum).Should().Equal(44100001, 44100002, 44100003);
+        vm.Accounts.Single(a => a.AccountNum == 44100003).StripeAccountId.Should().Be("acct_old");
+        vm.FeedUnavailable.Should().NotBeNull();
+    }
 }

@@ -24,12 +24,12 @@ internal sealed class BackdoorNotificationsController(INotificationInboxRead inb
     [HttpGet]
     public async Task<IActionResult> Get()
     {
-        var snapshot = await inbox.GetUnreadInboxAsync(User);
+        var snapshot = await inbox.GetUnreadInboxAsync();
         return Ok(new
         {
             notifications = snapshot.Notifications.OrderByDescending(n => n.CreatedAt).Select(n => new
             {
-                date = n.CreatedAt,
+                date = n.CreatedAt.ToDateTimeUtc(),
                 source = n.Source,
                 subject = n.Title,
                 link = n.ActionUrl,

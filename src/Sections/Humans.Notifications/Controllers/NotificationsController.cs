@@ -20,13 +20,13 @@ internal sealed class NotificationsController(
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(
-        string? search, string filter = "all", string tab = "unread")
+        string? search, string? filter = "all", string? tab = "unread")
     {
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
         var result = await inboxService.GetInboxAsync(userId, search, filter, tab);
 
-        var meters = await meterProvider.GetMetersForUserAsync(User, resolvedUserId: userId);
+        var meters = await meterProvider.GetMetersAsync();
 
         return View(new NotificationInboxViewModel
         {
@@ -39,7 +39,7 @@ internal sealed class NotificationsController(
             Meters = meters.OrderByDescending(m => m.Priority).ToList(),
             UnreadCount = result.UnreadCount,
             SearchTerm = search,
-            ActiveFilter = filter,
+            ActiveFilter = filter ?? "all",
             ActiveTab = result.EffectiveTab,
         });
     }
@@ -51,7 +51,7 @@ internal sealed class NotificationsController(
 
         var result = await inboxService.GetPopupAsync(userId);
 
-        var meters = await meterProvider.GetMetersForUserAsync(User, resolvedUserId: userId);
+        var meters = await meterProvider.GetMetersAsync();
 
         return PartialView("_NotificationPopup", new NotificationPopupViewModel
         {

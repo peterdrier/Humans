@@ -129,7 +129,7 @@ internal sealed class OnboardingWidgetController(
     public async Task<IActionResult> SignUp(Guid shiftId)
     {
         var userId = CurrentUserId();
-        var result = await signupService.SignUpAsync(userId, shiftId);
+        var result = await signupService.SignUpAsync(shiftId);
         return SignupResponse(result, "Onboarding_ShiftsSignUpFailed");
     }
 
@@ -144,7 +144,7 @@ internal sealed class OnboardingWidgetController(
             return BadRequest(ModelState);
         }
 
-        var result = await signupService.SignUpRangeAsync(userId, rotaId, startDayOffset, endDayOffset);
+        var result = await signupService.SignUpRangeAsync(rotaId, startDayOffset, endDayOffset);
         return SignupResponse(result, "Onboarding_ShiftsSignUpRangeFailed");
     }
 
@@ -173,9 +173,13 @@ internal sealed class OnboardingWidgetController(
     {
         var userId = CurrentUserId();
 
-        // ConsentService refuses a nameless signer.
-        if (await IsNameMissingAsync(userId))
-            return RedirectToNamesForStub();
+        var info = await _userService.GetUserInfoAsync(userId);
+        // HasRequiredNameFields, not State == Stub: catches Active profiles with blank names.
+        if (info is null || !info.HasRequiredNameFields)
+        {
+            SetInfo(localizer["Onboarding_StubProfile_AddName"].Value);
+            return RedirectToAction(nameof(Names));
+        }
 
         var step = await onboardingService.GetNextUnsignedConsentAsync(userId);
         if (step.Outcome is NextConsentStepOutcome.NothingLeftToSign)
@@ -196,18 +200,5 @@ internal sealed class OnboardingWidgetController(
             CurrentIndex = step.CurrentIndex,
             TotalRequired = step.TotalRequired,
         });
-    }
-
-    // HasRequiredNameFields, not State == Stub: catches Active profiles with blank names.
-    private async Task<bool> IsNameMissingAsync(Guid userId)
-    {
-        var info = await _userService.GetUserInfoAsync(userId);
-        return info is null || !info.HasRequiredNameFields;
-    }
-
-    private IActionResult RedirectToNamesForStub()
-    {
-        SetInfo(localizer["Onboarding_StubProfile_AddName"].Value);
-        return RedirectToAction(nameof(Names));
     }
 }

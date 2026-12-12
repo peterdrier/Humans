@@ -10,7 +10,8 @@
   src/Sections/Humans.Google/Contracts/IGoogleGroupMembershipSource.cs
   src/Sections/Humans.Google/Contracts/IGoogleGroupSync.cs
   src/Sections/Humans.Calendar/Contracts/ICalendarFeedContributor.cs
-  src/Sections/Humans.Surveys/Contracts/ISurveyAnalysisRead.cs
+  src/Sections/Humans.Surveys/Contracts/SurveysPermissions.cs
+  src/Sections/Humans.Permissions/Contracts/IPermissionSource.cs
   src/Sections/Humans.Settings/Contracts/ISettingsService.cs
 -->
 <!-- freshness:flag-on-change
@@ -197,10 +198,8 @@ StatusRequested, Note, MeetingNotes.
 stored as a string and a group bootstrapped with a backdated `RegisteredAt` may already
 carry rows the old daily job wrote; dropping it would break reading those.
 
-**Linking a survey writes a trusted record, so the id is checked first.** `LinkSurveyAsync`
-reads the posted survey through `ISurveyAnalysisRead.GetSummariesAsync` and rejects
-(`Workgroups_Error_SurveyNotYours`) unless it exists and the actor authored it — otherwise the
-log could name somebody else's survey, or none at all.
+`SurveySubmitted` and `SurveySent` are no longer written: a survey now names the group it was made for, so
+the old link step is gone. The members stay so rows written before can still be read.
 
 ### WorkgroupDocument — `workgroup_documents`
 
@@ -278,7 +277,6 @@ a clear error while unset.
 | `/Workgroups/{slug}/Meetings/*`, `/Log/*` | Meetings and log entries |
 | `/Workgroups/{slug}/Documents/*`, `/Comments/*` | Documents and comments |
 | `/Workgroups/{slug}/Done` | Member ends the group: Dormant/Delivered or Dormant/Abandoned |
-| `/Workgroups/{slug}/Surveys/Link` | Attach an authored survey |
 | `/Workgroups/Admin/*` | Secretary/Board overview queue and decision POSTs; `BoardOrAdmin`, localization-exempt. The queue is read-only except Register and Record disposition; the other decisions are forms on the group's Details page (the hardcoded-English Board/Admin panel, like Budget) that post here with the group's slug |
 | `/Workgroups/Admin/{id}/Budget` | Set, change or clear the budget; `BoardOrAdmin` |
 
@@ -299,7 +297,8 @@ Settings and Register an existing group on first setup or after clearing the que
 ## Invariants
 
 - Meeting saves require explicit recurrence and public-visibility values. Omitted flags redisplay field errors before any create/update call, with a Warning after member authorization; explicit false choices remain valid. Meetings stay timed-only.
-- Approving, declining and directly adding members use the same `ManageMembership` resource authorization in the controller and form visibility: active-group coordinators or Board/Admin. The services trust the authorized caller, accept no privilege flag, and require an existing Active group before request/target validation or mutation. Board/Admin authorization does not bypass that Active requirement.
+- Approving, declining and directly adding members use the same `ManageMembership` resource authorization in the controller and form visibility: active-group coordinators or Board/Admin. The service checks the same rule again from its own caller, accepts no privilege flag, and requires an existing Active group before request/target validation or mutation. Board/Admin authorization does not bypass that Active requirement.
+- `WorkgroupService` reads the caller itself (`ICurrentUserContext`); no write takes an actor id. Board or Admin runs the lifecycle (register, refer, refuse, withdraw, close, reactivate, register existing), budgets, email groups, Drive root, coordinator appointment and dispositions. Current members, or Board/Admin, do member work (register edits, meetings, log, documents, comment responses, marking done, coordinator handover). Coordinators, or Board/Admin, decide membership. Any signed-in person may apply, join, leave, request status and comment. Anyone else, including nobody and a system caller, gets `AccessDeniedException`. `ReassignAsync` (account merge) keeps its actor argument.
 - Register edits, member forms and member mutations share one controller resolver: resolve the actor, find the group, then check member-work permission before nested IDs or submitted values. Join, leave, status requests and commenting retain their existing exceptions to the member-work check and their route policies.
 
 - The roster shows each member's association badge through `UserPartSlots.NameBadge`; Workgroups never reads the tier.
@@ -371,6 +370,8 @@ Settings and Register an existing group on first setup or after clearing the que
   category, and must end before the document is Delivered (`OpenCommentsAsync`). Each
   category has to fit the 100 characters a comment's own `Category` column holds, or the
   window would accept comments that could never be saved.
+- Document forms permit an empty body and normalize a blank submission to an empty string.
+  Publishing still requires a non-blank body (`PublishDocumentAsync`).
 - Delivered freezes a document's body (`UpdateDocumentAsync` refuses further edits); a
   disposition may only be recorded on a Delivered document. Deferred remains in the
   awaiting-disposition queue until a final reply is recorded.
@@ -460,7 +461,7 @@ Caller cancellation still propagates.
 
 ## Daily Rhythm (design §13)
 
-One Hangfire job (`workgroups-rhythm`, 06:00 daily), calling
+One Cron job (`workgroups-rhythm`, 06:00 daily), calling
 `IWorkgroupService.RunDailyRhythmAsync`. **It never registers, closes, or refuses
 anything — every action here is a notice, a flag, or a record; a human still has to act.**
 
@@ -504,8 +505,12 @@ should end is the Board's decision, taken on the register in front of them.
   Clearing the prefix stops the claim and leaves the Google group's members as they are. A group another source
   also claims is a collision: Google skips and audits it.
 - **Settings**: `ISettingsService` — legacy root-folder read fallback until the admin saves section-owned settings.
-- **Surveys**: `ISurveyAnalysisRead` — `LinkSurveyAsync` reads the posted survey to check the
-  actor authored it before writing the log entry. One-way: Surveys never references Workgroups.
+- **Surveys, through Permissions**: `CachingWorkgroupService` is the `Workgroup` owner kind (`IOwnerKind`), its
+  permission source (`IPermissionSource`) and its name contributor (`IEntityNameContributor`). Owners are the
+  Board-registered groups only (Active, and Dormant once finished), flat. Every current member holds `Surveys.Run`
+  on their group; coordinators hold every key on it, so they also read survey results (`Surveys.Results`). The
+  group page's "New survey" link opens the builder with the group prefilled. One-way: Surveys never references
+  Workgroups, and spells the kind `"Workgroup"` itself (`SurveysPermissions.WorkgroupKind`).
 - **Notifications, Email, Audit**: crosscuts, per Triggers above. `WorkgroupService` owns recipient lookup, culture grouping, Board delivery and independent best-effort sends. Lifecycle, document, membership, GDPR and rhythm paths invoke it after their existing state/audit steps; group lifecycle transitions remain in `WorkgroupService`; Drive provisioning and sync requests belong to `WorkgroupService`; document/comment transitions belong to `WorkgroupService`, and rhythm timing belongs to `WorkgroupService`. Member notifications
   use existing localized labels, grouped by supported recipient language (English fallback); authored content is unchanged.
   Member notification requests and lifecycle/Board emails exclude missing or tombstoned accounts while continuing to live recipients. Rhythm nudge audits count only available canonical recipients submitted for dispatch; no success audit is written when none remain. Committed group changes remain intact.
@@ -576,7 +581,7 @@ should end is the Board's decision, taken on the register in front of them.
 - **Cross-section calls** — `IUserService`,
   `ISystemRoleService`, `ISettingsService`, `IGoogleSyncService`, `IGoogleSyncWrite`, `IGoogleGroupSync`,
   `INotificationService`, `INotificationEmitter`, `IEmailService`, `IAuditLogService`,
-  `ISurveyAnalysisRead`, `IClock`, `IFinanceWrite`, `IHoldedService`.
+  `IClock`, `IFinanceWrite`, `IHoldedService`.
   `WorkgroupDriveAccessSource` reads the root's Board readers through `ISystemRoleService`.
   `IGovernanceService` is used by `WorkgroupsController` only.
 - **Email** — Workgroups owns the working-group notice: `WorkgroupsEmails` (internal)

@@ -41,13 +41,13 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             .With(_teamService)
             .With(_teamService)
             .With(systemRoleService)
-            .With<IPermissionService>()
             .Build();
 
         var shiftRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
         var shiftMgmt = new ShiftManagementService(
             shiftRepo,
             AuditLog,
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -57,7 +57,6 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         _service = new ShiftSignupService(
             signupRepo,
             Substitute.For<IVolunteerTrackingRepository>(),
-            shiftMgmt,
             NewCalendarResolver(),
             AuditLog,
             _notificationService,
@@ -65,6 +64,8 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             Clock,
             NullLogger<ShiftSignupService>.Instance,
             _users,
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
+            Substitute.For<IPermissionLookup>(),
             Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting());
     }
 
@@ -84,7 +85,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         var signup = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
         signup.Shift.DayOffset.Should().Be(1);
 
-        var result = await _service.RemoveSignupAsync(signup.Id, Guid.NewGuid(), reason: null);
+        var result = await _service.As(Caller, Guid.NewGuid()).RemoveSignupAsync(signup.Id, reason: null);
 
         result.Success.Should().BeTrue();
         var notices = _notificationService.ReceivedCalls().Select(call => call.GetArguments()).ToList();
@@ -133,7 +134,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         await SaveAllAsync();
         var signup = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
 
-        var result = await _service.RemoveSignupAsync(signup.Id, Guid.NewGuid(), reason: null);
+        var result = await _service.As(Caller, Guid.NewGuid()).RemoveSignupAsync(signup.Id, reason: null);
 
         result.Success.Should().BeTrue();
         var notices = _notificationService.ReceivedCalls().Select(call => call.GetArguments()).ToList();
@@ -203,7 +204,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
         if (range)
         {
-            var result = await _service.BailRangeAsync(signup.SignupBlockId.Value, userA);
+            var result = await _service.As(Caller, userA).BailRangeAsync(signup.SignupBlockId.Value);
             result.ErrorKey.Should().BeNull();
         }
         else
@@ -272,7 +273,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
         var signupA = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
 
-        var result = await _service.RemoveSignupAsync(signupA.Id, Guid.NewGuid(), reason: null);
+        var result = await _service.As(Caller, Guid.NewGuid()).RemoveSignupAsync(signupA.Id, reason: null);
         result.Success.Should().BeTrue();
 
         await _notificationService.Received(1).SendAsync(

@@ -87,23 +87,23 @@ internal sealed class MailerLiteAdminController(
         string key,
         [FromQuery(Name = "exp.page")] int expectedPage = 1,
         [FromQuery(Name = "exp.size")] int expectedSize = 20,
-        [FromQuery(Name = "exp.sort")] string expectedSort = "name",
+        [FromQuery(Name = "exp.sort")] string? expectedSort = "name",
         [FromQuery(Name = "exp.desc")] bool expectedDesc = false,
         [FromQuery(Name = "ml.page")] int mlPage = 1,
         [FromQuery(Name = "ml.size")] int mlSize = 20,
-        [FromQuery(Name = "ml.sort")] string mlSort = "name",
+        [FromQuery(Name = "ml.sort")] string? mlSort = "name",
         [FromQuery(Name = "ml.desc")] bool mlDesc = false,
         [FromQuery(Name = "add.page")] int addPage = 1,
         [FromQuery(Name = "add.size")] int addSize = 20,
-        [FromQuery(Name = "add.sort")] string addSort = "name",
+        [FromQuery(Name = "add.sort")] string? addSort = "name",
         [FromQuery(Name = "add.desc")] bool addDesc = false,
         [FromQuery(Name = "rem.page")] int removePage = 1,
         [FromQuery(Name = "rem.size")] int removeSize = 20,
-        [FromQuery(Name = "rem.sort")] string removeSort = "name",
+        [FromQuery(Name = "rem.sort")] string? removeSort = "name",
         [FromQuery(Name = "rem.desc")] bool removeDesc = false,
         [FromQuery(Name = "np.page")] int nonPrimaryPage = 1,
         [FromQuery(Name = "np.size")] int nonPrimarySize = 20,
-        [FromQuery(Name = "np.sort")] string nonPrimarySort = "name",
+        [FromQuery(Name = "np.sort")] string? nonPrimarySort = "name",
         [FromQuery(Name = "np.desc")] bool nonPrimaryDesc = false)
     {
         var audience = _audiences.FirstOrDefault(a => string.Equals(a.Key, key, StringComparison.Ordinal));
@@ -148,7 +148,7 @@ internal sealed class MailerLiteAdminController(
         return View("~/Views/MailerLite/Admin/Debug.cshtml", vm);
     }
 
-    private static DebugSortColumn ParseSort(string raw) => raw?.ToLowerInvariant() switch
+    private static DebugSortColumn ParseSort(string? raw) => raw?.ToLowerInvariant() switch
     {
         "email" => DebugSortColumn.Email,
         "since" => DebugSortColumn.InMlSince,
@@ -162,11 +162,9 @@ internal sealed class MailerLiteAdminController(
         var audience = _audiences.FirstOrDefault(a => string.Equals(a.Key, key, StringComparison.Ordinal));
         if (audience is null) return NotFound();
 
-        var actorId = GetCurrentUserId();
-
         try
         {
-            var result = await audienceSync.SyncAsync(audience, actorId);
+            var result = await audienceSync.SyncAsync(audience);
             TempData["Banner"] = $"{audience.DisplayName}: {result.FormatSummary()}";
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
@@ -186,11 +184,9 @@ internal sealed class MailerLiteAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SyncAll()
     {
-        var actorId = GetCurrentUserId();
-
         try
         {
-            var results = await audienceSync.SyncAllAsync(actorId);
+            var results = await audienceSync.SyncAllAsync();
 
             var failed = _audiences.Count - results.Count;
 
@@ -248,8 +244,6 @@ internal sealed class MailerLiteAdminController(
             return BadRequest(ModelState);
         }
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         var fresh = await import.BuildPlanAsync();
 
         if (TempData["PlanCountsSnapshot"] is string snapshotJson)
@@ -264,7 +258,7 @@ internal sealed class MailerLiteAdminController(
 
         // The plan build may be abandoned; the apply writes to MailerLite and must not be torn in half by the
         // admin navigating away.
-        var result = await import.ApplyAsync(fresh, userId, maxPerOutcome);
+        var result = await import.ApplyAsync(fresh, maxPerOutcome);
         TempData["Banner"] = result.FormatSummary();
         return RedirectToAction(nameof(Index));
     }

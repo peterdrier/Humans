@@ -1,3 +1,4 @@
+using Humans.Permissions.Contracts;
 using Humans.Shifts.Data;
 using Humans.Shifts.Domain;
 using Humans.Teams.Domain;
@@ -24,7 +25,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 {
     public enum EnqueueFailure { Fault, Cancellation }
     public enum MessageScope { Rota, Team }
-    public enum RecipientAccount { Deleted, Merged, Legacy }
+    public enum RecipientAccount { Deleted, Merged }
 
     private readonly IShiftManagementRepository _repo = Substitute.For<IShiftManagementRepository>();
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
@@ -52,6 +53,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         rowsRepo.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>())
             .Returns(ci => StubbedRotasAsync(ci.Arg<IReadOnlyCollection<Guid>?>()));
         IShiftRotaRows rows = new ShiftManagementService(rowsRepo, _auditLog,
+            TestShiftsCaller.Create(new FakeCurrentUserContext(), Substitute.For<IPermissionLookup>()),
             Substitute.For<IServiceProvider>(), resolver, _clock, NullLogger<ShiftManagementService>.Instance);
         return new(rows, _teamService, _userService, _emailService, _emailMessages, _auditLog, resolver, _clock,
             logger ?? NullLogger<RotaCoordinatorMessageService>.Instance);
@@ -71,10 +73,8 @@ public sealed class RotaCoordinatorMessageServiceTests
     [HumansTheory]
     [Xunit.InlineData(MessageScope.Rota, RecipientAccount.Deleted)]
     [Xunit.InlineData(MessageScope.Rota, RecipientAccount.Merged)]
-    [Xunit.InlineData(MessageScope.Rota, RecipientAccount.Legacy)]
     [Xunit.InlineData(MessageScope.Team, RecipientAccount.Deleted)]
     [Xunit.InlineData(MessageScope.Team, RecipientAccount.Merged)]
-    [Xunit.InlineData(MessageScope.Team, RecipientAccount.Legacy)]
     public async Task Dispatch_TombstoneRecipient_SkipsEmail(MessageScope scope, RecipientAccount account)
     {
         var teamId = StubTeam();
@@ -91,8 +91,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         recipient = account switch
         {
             RecipientAccount.Deleted => recipient with { State = UserState.Deleted },
-            RecipientAccount.Merged => recipient with { State = UserState.Merged },
-            _ => recipient with { IdentityEmailColumn = "archived@deleted.local" }
+            _ => recipient with { State = UserState.Merged }
         };
         _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(recipientId)))
             .Returns(new Dictionary<Guid, UserInfo> { [recipientId] = recipient });

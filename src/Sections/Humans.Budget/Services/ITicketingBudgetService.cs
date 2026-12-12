@@ -6,8 +6,8 @@ namespace Humans.Budget.Services;
 internal interface ITicketingBudgetService : IOrchestrator
 {
     /// <summary>
-    /// Syncs completed weeks, then refreshes projections. Returns line items touched. A null <paramref name="actorUserId"/> is
-    /// the nightly job, audited as automation.
+    /// Syncs completed weeks, then refreshes projections. Returns line items touched. Finance Admin, or the nightly job,
+    /// audited as automation.
     /// </summary>
-    Task<int> SyncActualsAsync(Guid budgetYearId, Guid? actorUserId, CancellationToken ct = default);
+    Task<int> SyncActualsAsync(Guid budgetYearId, CancellationToken ct = default);
 }

@@ -62,6 +62,7 @@
   <data name="Common_Filter" xml:space="preserve"><value>Filteren</value></data>
   <data name="Common_FilterColumn" xml:space="preserve"><value>{0} filteren</value></data>
   <data name="Common_All" xml:space="preserve"><value>Alle</value></data>
+  <data name="Common_Details" xml:space="preserve"><value>Details</value></data>
   <data name="SectionHelp_Title" xml:space="preserve"><value>Hulp bij dit onderdeel</value></data>
   <data name="SectionHelp_Guide" xml:space="preserve"><value>Handleiding</value></data>
   <data name="SectionHelp_Glossary" xml:space="preserve"><value>Woordenlijst</value></data>
@@ -193,6 +194,9 @@
   </data>
   <data name="Common_Error" xml:space="preserve">
     <value>Er is iets misgegaan. Probeer het later opnieuw.</value>
+  </data>
+  <data name="Common_ActInPlaceUnknown" xml:space="preserve">
+    <value>We konden niet bevestigen of dat gelukt is, dus de pagina is opnieuw geladen. Controleer de huidige stand.</value>
   </data>
   <data name="Common_Unknown" xml:space="preserve">
     <value>Onbekend</value>
@@ -1307,7 +1311,6 @@
   <data name="About_DotNetDesc" xml:space="preserve"><value>ASP.NET Core MVC met Razor-views, Identity en de hele Microsoft-stack. Het raamwerk dat alles bij elkaar houdt.</value></data>
   <data name="About_FrontendHeading" xml:space="preserve"><value>Frontend-/CDN-afhankelijkheden</value></data>
   <data name="About_GoogleDesc" xml:space="preserve"><value>Admin Directory, Drive en Groups — maakt gedeelde drives, mappen en mailinglijsten aan, zodat niemand dat met de hand hoeft te doen.</value></data>
-  <data name="About_HangfireDesc" xml:space="preserve"><value>Achtergrondtaken voor synchronisatie, afstemming en alles wat een HTTP-verzoek niet mag blokkeren. Met PostgreSQL als opslag en een dashboard erbij.</value></data>
   <data name="About_IngredientsHeading" xml:space="preserve"><value>De ingrediënten</value></data>
   <data name="About_IngredientsIntro" xml:space="preserve"><value>Elke werkplaats heeft materialen nodig. Hiermee is Humans gebouwd:</value></data>
   <data name="About_Intro" xml:space="preserve"><value>Humans is het ledensysteem dat Nobodies Collective draaiende houdt — onboarding van humans, provisioning van teams, het bijhouden van governance en al het loodgieterswerk waarmee een Spaanse non-profit kan functioneren met het organisatiegeheugen van iets dat tien keer zo groot is. Met zorg gebouwd, met koppigheid onderhouden en uitgerold terwijl we duimden.</value></data>
@@ -1317,11 +1320,9 @@
   <data name="About_License_ISC" xml:space="preserve"><value>permissief, functioneel gelijkwaardig aan BSD-2-Clause; auteursrechtvermelding vereist.</value></data>
   <data name="About_License_AGPL30" xml:space="preserve"><value>dezelfde licentie als Humans zelf; de volledige broncode van Humans is openbaar, waarmee eraan is voldaan.</value></data>
   <data name="About_License_CCBY40" xml:space="preserve"><value>naamsvermelding vereist; deze pagina voldoet aan die verplichting.</value></data>
-  <data name="About_License_LGPL30" xml:space="preserve"><value>de bibliotheek moet door de eindgebruiker vervangen kunnen worden. Wordt gebruikt als ongewijzigde NuGet-pakketten (dynamisch gekoppeld), waarmee aan de LGPL-verplichtingen wordt voldaan.</value></data>
   <data name="About_License_MIT" xml:space="preserve"><value>vereist een auteursrechtvermelding; deze pagina voldoet aan die verplichting.</value></data>
   <data name="About_License_PostgreSQL" xml:space="preserve"><value>permissief, vergelijkbaar met MIT; auteursrechtvermelding vereist.</value></data>
   <data name="About_License_SILOFL" xml:space="preserve"><value>vrij te gebruiken en te verspreiden; lettertypen mogen niet los worden verkocht.</value></data>
-  <data name="About_License_SourceAvailableAt" xml:space="preserve"><value>Broncode beschikbaar op</value></data>
   <data name="About_LicenseBody" xml:space="preserve"><value>Humans is vrije software, uitgebracht onder de</value></data>
   <data name="About_LicenseComplianceHeading" xml:space="preserve"><value>Overzicht van licentienaleving</value></data>
   <data name="About_LicenseComplianceSummary" xml:space="preserve"><value>Alle productieafhankelijkheden gebruiken permissieve, zwak-copyleft- of AGPL-compatibele licenties. Geen overtredingen gevonden.</value></data>
@@ -1558,4 +1559,22 @@
   <data name="Validation_Format_Date" xml:space="preserve"><value>Gebruik jaar-maand-dag, bijvoorbeeld 2026-06-05.</value></data>
   <data name="Validation_Format_DateTime" xml:space="preserve"><value>Gebruik jaar-maand-dag en de 24-uursnotatie, bijvoorbeeld 2026-06-05T14:30.</value></data>
   <data name="Validation_Format_Time" xml:space="preserve"><value>Gebruik de 24-uursnotatie, bijvoorbeeld 14:30.</value></data>
+  <data name="About_Staff_Blurb_Board" xml:space="preserve"><value>De gekozen hoeders van het collectief. Ze bepalen de strategie, keuren niveau-aanvragen goed en nemen de grote beslissingen, zodat de rest zich kan richten op dingen voor elkaar krijgen.</value></data>
+  <data name="About_Staff_Blurb_Admin" xml:space="preserve"><value>Degenen die de lichten aan houden. Volledige toegang tot het systeem, alle sleutels, alle verantwoordelijkheid. Gaat er om 3 uur 's nachts iets stuk, dan zijn dit de humans die het repareren.</value></data>
+  <data name="About_Staff_Blurb_CampsAdmin" xml:space="preserve"><value>Meesters van het barrio-universum. Ze beoordelen aanmeldingen, beheren de instellingen en houden het barrio-ecosysteem seizoen na seizoen soepel draaiende.</value></data>
+  <data name="About_Staff_Blurb_CantinaAdmin" xml:space="preserve"><value>De maaltijdplanners. Ze lezen het weekrooster, het dieetoverzicht en de allergiesamenvattingen, zodat de keuken kookt voor de mensen die echt op het terrein zijn.</value></data>
+  <data name="About_Staff_Blurb_ConsentAdmin" xml:space="preserve"><value>Hoeders van vertrouwen en veiligheid. Ze beoordelen het toestemmingstraject van elke nieuwe human en zorgen dat onze communityregels vanaf dag één worden begrepen en nageleefd.</value></data>
+  <data name="About_Staff_Blurb_EarlyEntryAdmin" xml:space="preserve"><value>Poortwachters vóór de poort. Ze verlenen, wijzigen en trekken early-entry-passen in voor elk team dat eerder begint, zodat de opbouwploegen aankomen wanneer het plan dat zegt.</value></data>
+  <data name="About_Staff_Blurb_EventsAdmin" xml:space="preserve"><value>De smaakmakers van het programma. Ze beoordelen inzendingen voor de evenementengids, vragen om aanpassingen en loodsen het programma van ruwe versie naar klaar voor publicatie.</value></data>
+  <data name="About_Staff_Blurb_FinanceAdmin" xml:space="preserve"><value>Hoeders van de kas. Ze beheren budgetten, volgen uitgaven en zorgen dat elke euro wordt verantwoord met de transparantie die een vereniging zonder winstoogmerk verdient.</value></data>
+  <data name="About_Staff_Blurb_GrantsAdmin" xml:space="preserve"><value>Eigenaars van de toekenningsprogramma's. Ze maken programma's aan, wijzen per programma de beheerders aan en kunnen in elk programma toekenningen uitgeven, intrekken en opnieuw versturen.</value></data>
+  <data name="About_Staff_Blurb_RideshareAdmin" xml:space="preserve"><value>De wegkapiteins. Ze stellen de bestemming van het evenement en de reisperiodes in, houden de seizoenscijfers in de gaten en beheren het dagoverzicht van ritten en meerijders.</value></data>
+  <data name="About_Staff_Blurb_RolesAdmin" xml:space="preserve"><value>Richt per team de coördinatorrol in en bepaalt wie die vervult, en kan de rollen van elk team beheren. Heeft zelf geen rechten.</value></data>
+  <data name="About_Staff_Blurb_ShiftsAdmin" xml:space="preserve"><value>Het welkomstcomité en de roosterbewakers. Ze begeleiden nieuwe humans door de onboarding, regelen het shiftbeheer voor het hele systeem en zorgen dat niemand onderweg verdwaalt.</value></data>
+  <data name="About_Staff_Blurb_StoreAdmin" xml:space="preserve"><value>De kwartiermeesters van de winkel van het collectief. Ze verzorgen de catalogus, houden de bestellingen in de gaten, sluiten de betalingen aan en houden de kas gelijk.</value></data>
+  <data name="About_Staff_Blurb_SurveysAdmin" xml:space="preserve"><value>De beheerders van de enquêtes. Ze keuren ingediende enquêtes goed of af, kunnen elke enquête bewerken, openen en sluiten ze, versturen de uitnodigingen en lezen alle resultaten.</value></data>
+  <data name="About_Staff_Blurb_TasksAdmin" xml:space="preserve"><value>Beheert de taken van alle teams en kan de beheerpagina voor taken bekijken. Teams beheren hun eigen taken ook zonder deze rol.</value></data>
+  <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architecten van samenwerking. Ze organiseren de werkgroepen, regelen middelen en zorgen dat elk team heeft wat het nodig heeft om te bloeien.</value></data>
+  <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Ze toveren tickets uit de API's van de leverancier, koppelen aankopen aan humans en zorgen dat de cijfers kloppen voordat de poorten opengaan.</value></data>
+  <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>De hoeders van het humans-register. Ze beheren profielen, regelen roltoewijzingen en maken Workspace-accounts aan. Besta je in dit systeem, dan hebben zij waarschijnlijk geholpen.</value></data>
 </root>

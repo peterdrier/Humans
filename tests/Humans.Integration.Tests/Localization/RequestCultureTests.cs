@@ -78,7 +78,8 @@ public sealed class RequestCultureTests(HumansTestDatabase database) : Integrati
     private async Task<string> SendAsync(HttpMethod method, string url, string culture,
         HttpContent? body = null)
     {
-        using var request = new HttpRequestMessage(method, url) { Content = body };
+        using var request = new HttpRequestMessage(method, url);
+        request.Content = body;
         request.Headers.AcceptLanguage.ParseAdd(culture);
         using var response = await Client.SendAsync(request);
         response.EnsureSuccessStatusCode();

@@ -2,7 +2,7 @@
 
 @foreach (var alert in Model)
 {
-    <div class="alert alert-@alert.CssClass alert-dismissible fade show" role="alert">
+    <div class="alert alert-@alert.CssClass alert-dismissible fade show" role="alert" data-temp-data-alert>
         @alert.Message
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Localizer["Common_Close"]"></button>
     </div>

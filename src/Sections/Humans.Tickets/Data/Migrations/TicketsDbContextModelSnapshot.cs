@@ -250,6 +250,9 @@ namespace Humans.Tickets.Data.Migrations
                     b.Property<Instant>("IssuedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Instant?>("JoinInvitationDueAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)

@@ -128,17 +128,20 @@ internal sealed class CachingShiftService(
         WriteAsync(() => MgmtAsync(m => m.UpdateRotaAsync(input)), () => [input.RotaId]);
 
     public async Task<RotaCopyResult> CopyEventRotasAsync(
-        Guid sourceEventId, Guid actorUserId, CancellationToken ct = default)
+        Guid sourceEventId, CancellationToken ct = default)
     {
         using var _ = await _copyLock.AcquireAsync(logger, ct);
         RotaCopyResult? result = null;
         return await WriteAsync(
-            async () => result = await MgmtAsync(m => m.CopyEventRotasAsync(sourceEventId, actorUserId, ct)),
+            async () => result = await MgmtAsync(m => m.CopyEventRotasAsync(sourceEventId, ct)),
             () => result?.CreatedRotaIds ?? []);
     }
 
     public Task<RotaMoveResult> MoveRotaToTeamAsync(MoveRotaInput input) =>
         WriteAsync(() => MgmtAsync(m => m.MoveRotaToTeamAsync(input)), () => [input.RotaId]);
+
+    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId) =>
+        WriteAsync(() => MgmtAsync(m => m.DeleteRotaAsync(rotaId)), () => [rotaId]);
 
     public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId) =>
         WriteAsync(() => MgmtAsync(m => m.DeleteRotaAsync(rotaId, actorUserId)), () => [rotaId]);
@@ -155,10 +158,16 @@ internal sealed class CachingShiftService(
     public Task<ShiftMutationResult> UpdateShiftAsync(UpdateShiftInput input) =>
         WriteAsync(() => MgmtAsync(m => m.UpdateShiftAsync(input)), () => RotaOfShift(input.ShiftId));
 
-    public Task<ShiftDeletionResult> DeleteShiftAsync(Guid shiftId, Guid actorUserId) =>
-        WriteAsync(() => MgmtAsync(m => m.DeleteShiftAsync(shiftId, actorUserId)), () => RotaOfShift(shiftId));
+    public Task<ShiftDeletionResult> DeleteShiftAsync(Guid shiftId) =>
+        WriteAsync(() => MgmtAsync(m => m.DeleteShiftAsync(shiftId)), () => RotaOfShift(shiftId));
 
     // ── Signup writes ───────────────────────────────────────────────────
+
+    public Task<SignupResult> SignUpAsync(Guid shiftId) =>
+        WriteAsync(() => SignupsAsync(s => s.SignUpAsync(shiftId)), () => RotaOfShift(shiftId));
+
+    public Task<SignupResult> SignUpRangeAsync(Guid rotaId, int startDayOffset, int endDayOffset) =>
+        WriteAsync(() => SignupsAsync(s => s.SignUpRangeAsync(rotaId, startDayOffset, endDayOffset)), () => [rotaId]);
 
     public Task<SignupResult> SignUpAsync(
         Guid userId, Guid shiftId, Guid? actorUserId = null,
@@ -187,35 +196,35 @@ internal sealed class CachingShiftService(
             () => SignupsAsync(s => s.ToggleDayAsync(userId, shiftId, eventSettingsId, privileged, ct)),
             () => RotaOfShift(shiftId));
 
-    public Task<SignupResult> ApproveAsync(Guid signupId, Guid reviewerUserId) =>
-        WriteAsync(() => SignupsAsync(s => s.ApproveAsync(signupId, reviewerUserId)), () => RotaOfSignup(signupId));
+    public Task<SignupResult> ApproveAsync(Guid signupId) =>
+        WriteAsync(() => SignupsAsync(s => s.ApproveAsync(signupId)), () => RotaOfSignup(signupId));
+
+    public Task<SignupResult> RefuseAsync(Guid signupId, string? reason) =>
+        WriteAsync(() => SignupsAsync(s => s.RefuseAsync(signupId, reason)), () => RotaOfSignup(signupId));
 
     public Task<SignupResult> RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason) =>
         WriteAsync(() => SignupsAsync(s => s.RefuseAsync(signupId, reviewerUserId, reason)), () => RotaOfSignup(signupId));
 
+    public Task<SignupResult> BailAsync(Guid signupId, string? reason) =>
+        WriteAsync(() => SignupsAsync(s => s.BailAsync(signupId, reason)), () => RotaOfSignup(signupId));
+
     public Task<SignupResult> BailAsync(Guid signupId, Guid actorUserId, string? reason) =>
         WriteAsync(() => SignupsAsync(s => s.BailAsync(signupId, actorUserId, reason)), () => RotaOfSignup(signupId));
 
-    public Task<SignupResult> MarkNoShowAsync(Guid signupId, Guid reviewerUserId) =>
-        WriteAsync(() => SignupsAsync(s => s.MarkNoShowAsync(signupId, reviewerUserId)), () => RotaOfSignup(signupId));
+    public Task<SignupResult> MarkNoShowAsync(Guid signupId) =>
+        WriteAsync(() => SignupsAsync(s => s.MarkNoShowAsync(signupId)), () => RotaOfSignup(signupId));
 
-    public Task<SignupResult> RemoveSignupAsync(Guid signupId, Guid removedByUserId, string? reason) =>
-        WriteAsync(
-            () => SignupsAsync(s => s.RemoveSignupAsync(signupId, removedByUserId, reason)),
-            () => RotaOfSignup(signupId));
+    public Task<SignupResult> RemoveSignupAsync(Guid signupId, string? reason) =>
+        WriteAsync(() => SignupsAsync(s => s.RemoveSignupAsync(signupId, reason)), () => RotaOfSignup(signupId));
 
-    public Task<SignupResult> ApproveRangeAsync(Guid signupBlockId, Guid reviewerUserId) =>
-        WriteAsync(() => SignupsAsync(s => s.ApproveRangeAsync(signupBlockId, reviewerUserId)), () => RotaOfBlock(signupBlockId));
+    public Task<SignupResult> ApproveRangeAsync(Guid signupBlockId) =>
+        WriteAsync(() => SignupsAsync(s => s.ApproveRangeAsync(signupBlockId)), () => RotaOfBlock(signupBlockId));
 
-    public Task<SignupResult> RefuseRangeAsync(Guid signupBlockId, Guid reviewerUserId, string? reason) =>
-        WriteAsync(
-            () => SignupsAsync(s => s.RefuseRangeAsync(signupBlockId, reviewerUserId, reason)),
-            () => RotaOfBlock(signupBlockId));
+    public Task<SignupResult> RefuseRangeAsync(Guid signupBlockId, string? reason) =>
+        WriteAsync(() => SignupsAsync(s => s.RefuseRangeAsync(signupBlockId, reason)), () => RotaOfBlock(signupBlockId));
 
-    public Task<BailRangeResult> BailRangeAsync(Guid signupBlockId, Guid actorUserId, string? reason = null) =>
-        WriteAsync(
-            () => SignupsAsync(s => s.BailRangeAsync(signupBlockId, actorUserId, reason)),
-            () => RotaOfBlock(signupBlockId));
+    public Task<BailRangeResult> BailRangeAsync(Guid signupBlockId, string? reason = null) =>
+        WriteAsync(() => SignupsAsync(s => s.BailRangeAsync(signupBlockId, reason)), () => RotaOfBlock(signupBlockId));
 
     // User-wide writes are rare, so they reload every rota rather than track which ones a user touches.
     public Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
@@ -236,9 +245,8 @@ internal sealed class CachingShiftService(
 
     // ── Writes that don't change rotas, shifts or signups ───────────────
 
-    public Task SaveKnobsAsync(
-        Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods, Guid actorUserId) =>
-        MgmtAsync(m => m.SaveKnobsAsync(eventSettingsId, isShiftBrowsingOpen, subPeriods, actorUserId));
+    public Task SaveKnobsAsync(Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods) =>
+        MgmtAsync(m => m.SaveKnobsAsync(eventSettingsId, isShiftBrowsingOpen, subPeriods));
 
     public Task SetShiftBrowsingOpenAsync(Guid eventSettingsId, bool isOpen) =>
         MgmtAsync(m => m.SetShiftBrowsingOpenAsync(eventSettingsId, isOpen));
@@ -274,11 +282,11 @@ internal sealed class CachingShiftService(
 
     // ── Reads, passed through until each moves onto the rows ────────────
 
-    public Task<bool> CanApproveSignupsAsync(Guid userId, Guid departmentTeamId, CancellationToken ct = default) =>
-        MgmtAsync(m => m.CanApproveSignupsAsync(userId, departmentTeamId, ct));
+    public Task<bool> CanApproveSignupsAsync(Guid departmentTeamId, CancellationToken ct = default) =>
+        MgmtAsync(m => m.CanApproveSignupsAsync(departmentTeamId, ct));
 
-    public Task<bool> CanManageOrApproveAnyShiftsAsync(Guid userId, CancellationToken ct = default) =>
-        MgmtAsync(m => m.CanManageOrApproveAnyShiftsAsync(userId, ct));
+    public Task<bool> CanManageOrApproveAnyShiftsAsync(CancellationToken ct = default) =>
+        MgmtAsync(m => m.CanManageOrApproveAnyShiftsAsync(ct));
 
     public Task<IReadOnlyList<RotaSearchHit>> SearchAsync(
         string query, int max, CancellationToken cancellationToken = default) =>

@@ -81,7 +81,8 @@ mirror for actuals, the unmatched queue and expense recon),
 `IHoldedWrite` (Holded's write face: creditor contacts, expense accounts, purchase documents,
 `PayPurchaseDocumentAsync`, bank reconcile, journal entries), `IExpenseHoldedBookingService`
 (Expenses — linked expense lines, DTOs only), `IPaymentDetailsManagement` (IBAN), `IAuditLogService`
-(one entry per SEPA credit transfer generated, and one per transfer booked), and
+(one entry per SEPA credit transfer generated, and one per transfer booked), `IAuditViewerService` (the
+member's last `HoldedCreditorDriftDetected` entry, so an unchanged drift is audited once), and
 `IUserService` / `IEmailService` (the payout-generated and
 payout-withdrawn notification to each creditor, through the section's `FinanceEmails` builder).
 Implements the public `IFinanceService` and `IFinanceWrite` (their IBAN members delegate to
@@ -126,7 +127,7 @@ deletes through `IHoldedWrite.DeletePurchaseDocumentByIdAsync` / `DeleteContactA
 
 `RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: books every unbooked
 transfer whose Sabadell line has appeared, and retries the reconcile for every booked-but-unreconciled
-one. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Hangfire shim, registered in `Section.cs`, cron
+one. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Cron job, registered in `Section.cs`, cron
 `17 */2 * * *`.
 
 ### PaymentDetailsService (Scoped)

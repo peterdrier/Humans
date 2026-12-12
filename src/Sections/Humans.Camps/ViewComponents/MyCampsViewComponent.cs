@@ -38,7 +38,12 @@ public sealed class MyCampsViewComponent(ICampService campService, ILogger<MyCam
                     .OrderBy(m => m.CampName, StringComparer.OrdinalIgnoreCase)
                     .ToList();
                 if (memberships.Count > 0)
-                    groups.Add(new MyCampsEventGroup { EventName = campEvent.EventName, Memberships = memberships });
+                    groups.Add(new MyCampsEventGroup
+                    {
+                        EventSettingsId = campEvent.EventSettingsId,
+                        EventName = campEvent.EventName,
+                        Memberships = memberships
+                    });
             }
 
             if (groups.Count == 0)

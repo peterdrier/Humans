@@ -2,7 +2,9 @@ namespace Humans.LLMs.Contracts;
 
 /// <summary>
 /// One call to a model. <c>Caller</c> names the calling feature as <c>/LLMs</c> lists it, e.g. <c>Agent</c>. A null
-/// <c>Model</c> uses the default model set on <c>/LLMs</c>. <c>JsonOutputSchema</c>, when set, makes the model answer
+/// <c>Model</c> uses the default model and effort set on <c>/LLMs</c>. <c>Effort</c> (<c>low</c> to <c>max</c>) is sent only
+/// to a model that accepts it; null on the default model uses the default effort, null on any other model sends none.
+/// <c>JsonOutputSchema</c>, when set, makes the model answer
 /// with one JSON object matching that schema, as the text of the response.
 /// <c>DisallowToolUse</c> is sent as tool_choice "none" so the model must answer in text from the tool results already
 /// in Messages; tools stay defined because the API rejects a history with tool_use blocks and no tool definitions.
@@ -15,7 +17,8 @@ public sealed record LLMRequest(
     IReadOnlyList<LLMToolDefinition> Tools,
     int MaxOutputTokens,
     bool DisallowToolUse = false,
-    string? JsonOutputSchema = null);
+    string? JsonOutputSchema = null,
+    string? Effort = null);
 
 /// <summary>
 /// One turn sent to the model; <c>Role</c> is <c>user</c>, <c>assistant</c> or <c>tool</c>. <c>AssistantContent</c>,

@@ -3,6 +3,7 @@
   src/Humans.Web/Services/ClientStatsTracker.cs
   src/Humans.Web/Middleware/ClientStatsMiddleware.cs
   src/Humans.Web/Program.cs
+  src/Humans.Web/Services/UserAgentClassifier.cs
   src/Sections/Humans.Debug/**
 -->
 <!-- freshness:flag-on-change

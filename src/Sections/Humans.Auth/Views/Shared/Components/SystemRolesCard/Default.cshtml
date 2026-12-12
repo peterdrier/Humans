@@ -23,10 +23,10 @@
                         }
                         <br />
                         <small class="text-muted">
-                            @Localizer["Auth_Roles_From"] @role.Assignment.ValidFrom.ToDateTimeUtc().ToDate()
+                            @Localizer["Auth_Roles_From"] @role.Assignment.ValidFrom.ToDate()
                             @if (role.Assignment.ValidTo.HasValue)
                             {
-                                <text> @Localizer["Auth_Roles_To"] @role.Assignment.ValidTo.Value.ToDateTimeUtc().ToDate()</text>
+                                <text> @Localizer["Auth_Roles_To"] @role.Assignment.ValidTo.Value.ToDate()</text>
                             }
                             @if (!string.IsNullOrEmpty(role.Assignment.Notes))
                             {

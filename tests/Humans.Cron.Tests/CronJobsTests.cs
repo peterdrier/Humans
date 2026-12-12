@@ -16,11 +16,11 @@ public sealed class CronJobsTests
         CronJobs.Describe("Test", new RecurringJobDescriptor(id, type, cron, ""));
 
     [HumansFact]
-    public void Describe_IdNotMoved_LeftToHangfire() =>
-        Describe("some-hangfire-job", typeof(Job), "0 * * * *").State.Should().Be(CronJobState.Hangfire);
+    public void Describe_NoScheduleNotRecurring_Off() =>
+        Describe("cron-runs-prune", typeof(string), "").State.Should().Be(CronJobState.Off);
 
     [HumansFact]
-    public void Describe_MovedWithCron_Scheduled() =>
+    public void Describe_WithCron_Scheduled() =>
         Describe("cron-runs-prune", typeof(Job), "50 3 * * *").State.Should().Be(CronJobState.Scheduled);
 
     [HumansFact]
@@ -49,7 +49,7 @@ public sealed class CronJobsTests
     private static readonly Instant Wednesday = Instant.FromUtc(2026, 12, 2, 12, 0);
 
     private static CronTiming Timing(string cron) =>
-        Describe("some-hangfire-job", typeof(Job), cron).Timing(Wednesday, FixedOrgTimeZone.Madrid.Zone);
+        Describe("cron-runs-prune", typeof(Job), cron).Timing(Wednesday, FixedOrgTimeZone.Madrid.Zone);
 
     [HumansFact]
     public void Timing_OnceADay_DailyAtMadridTime()

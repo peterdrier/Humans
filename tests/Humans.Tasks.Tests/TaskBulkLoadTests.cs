@@ -14,6 +14,14 @@ public sealed class TaskBulkLoadTests
 {
     private readonly TaskTestKit _kit = new();
 
+    /// <summary>Signed in as someone who manages every team, so these tests reach the rules.</summary>
+    public TaskBulkLoadTests()
+    {
+        _kit.Caller.AsUser(_kit.Actor);
+        _kit.Permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
+            .Returns([.. new[] { Production, Art, HiddenTeam, Everyone, Retired }.Select(TeamOwner.Of)]);
+    }
+
     private static BulkLoadTask Item(
         string key,
         Guid? team = null,
@@ -24,7 +32,7 @@ public sealed class TaskBulkLoadTests
         params string[] dependsOn) => new(key, team ?? Production, title, EventId: eventId, Start: start, Due: due, DependsOn: dependsOn);
 
     private Task<BulkLoadResult> LoadAsync(bool dryRun, params BulkLoadTask[] tasks) =>
-        _kit.Service.BulkLoadAsync(new BulkLoadRequest(tasks, dryRun), _kit.Actor);
+        _kit.Service.BulkLoadAsync(new BulkLoadRequest(tasks, dryRun));
 
     private Task<BulkLoadResult> LoadAsync(params BulkLoadTask[] tasks) => LoadAsync(false, tasks);
 
@@ -72,14 +80,14 @@ public sealed class TaskBulkLoadTests
         result.Tasks.Should().BeEmpty();
         (await StoredAsync()).Should().BeEmpty();
         await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid), default, default);
+            default!, default!, default, default!, default(Guid));
     }
 
     [HumansFact]
     public async Task Load_ListsEveryProblemNotJustTheFirst()
     {
         var result = await LoadAsync(
-            Item("a", team: Guid.NewGuid(), title: ""),
+            Item("a", team: Guid.Empty, title: ""),
             Item("a", team: Retired),
             Item("c", due: new(Day: 3), dependsOn: ["ghost", "c"]),
             Item("", title: new string('x', 201)));
@@ -118,13 +126,13 @@ public sealed class TaskBulkLoadTests
         result.Tasks.Should().HaveCount(2).And.OnlyContain(t => t.Id == null);
         (await StoredAsync()).Should().BeEmpty();
         await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid), default, default);
+            default!, default!, default, default!, default(Guid));
     }
 
     [HumansFact]
     public async Task DryRun_StillListsEveryProblem()
     {
-        var result = await LoadAsync(true, Item("a", team: Guid.NewGuid()), Item("b", title: ""));
+        var result = await LoadAsync(true, Item("a", team: Guid.Empty), Item("b", title: ""));
 
         result.Succeeded.Should().BeFalse();
         Fields(result).Should().BeEquivalentTo("team", "title");
@@ -293,7 +301,7 @@ public sealed class TaskBulkLoadTests
     {
         var result = await LoadAsync(true, Item("a", eventId: Spring, start: new(Day: day)), Item("b", eventId: Spring, due: new(Day: day)));
 
-        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new (string?, string)[] { ("a", "start"), ("b", "due") });
+        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new[] { ("a", "start"), ("b", "due") });
     }
 
     [HumansFact]
@@ -332,7 +340,7 @@ public sealed class TaskBulkLoadTests
             Item("active", team: Art),
             Item("retired", team: Retired),
             Item("system", team: Everyone),
-            Item("unknown", team: Guid.NewGuid()),
+            Item("unknown", team: Guid.Empty),
             Item("none", team: Guid.Empty));
 
         result.Problems.Select(p => p.Key).Should().Equal("retired", "system", "unknown", "none");
@@ -348,7 +356,7 @@ public sealed class TaskBulkLoadTests
             new BulkLoadTask("c", Production, "T", Description: new string('d', 4001)),
             new BulkLoadTask("d", Production, "T", Priority: (SlotPriority)99));
 
-        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new (string?, string)[]
+        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new[]
         {
             ("a", "slotCount"), ("b", "approvalReason"), ("c", "description"), ("d", "priority"),
         });

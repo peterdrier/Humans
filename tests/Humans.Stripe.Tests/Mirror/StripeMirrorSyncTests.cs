@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Stripe.Contracts;
 using Humans.Stripe.Data;
 using Humans.Stripe.Domain;
 using Humans.Stripe.Services;
@@ -363,6 +364,44 @@ public sealed class StripeMirrorSyncTests
     }
 
     [HumansFact]
+    public async Task AccountActivity_EurRows_SumToMonthlyNet()
+    {
+        var charge = Txn("c", "acct_t", 970);
+        charge.Amount = 1000;
+        charge.Fee = 30;
+        var hold = Txn("h", "acct_t", -300, StripeLedger.RiskReserve);
+        hold.AvailableOn = Instant.FromUtc(2026, 7, 9, 0, 0);
+        var refund = Txn("r", "acct_t", -100, "refund");
+        var adjustment = Txn("a", "acct_t", -5, "adjustment");
+        var payout = Txn("p", "acct_t", -500, "payout");
+        payout.Created = Instant.FromUtc(2026, 8, 2, 10, 0);
+        var usd = Txn("u", "acct_t", 999);
+        usd.Currency = "USD";
+        _client.FetchAsync(Tickets, Arg.Any<CancellationToken>()).Returns(new StripeAccountFetch(
+            [charge, hold, refund, adjustment, payout, usd],
+            [
+                new StripePayout { Id = "po_1", AccountId = "acct_t", Amount = 500, Currency = "EUR", Status = "paid",
+                    Automatic = false, ArrivalDate = Instant.FromUtc(2026, 8, 3, 0, 0) },
+                new StripePayout { Id = "po_usd", AccountId = "acct_t", Amount = 1, Currency = "USD", Status = "paid" },
+            ],
+            [new StripeBalance { AccountId = "acct_t", Currency = "EUR", Available = 65 }]));
+        Returns(Store);
+        await _service.SyncAsync();
+
+        var tickets = (await _service.GetAccountActivityAsync()).Single(a => string.Equals(a.AccountId, "acct_t", StringComparison.Ordinal));
+
+        var july = tickets.Months.Single(m => m.Month == 7);
+        july.Should().Be(new StripeMonthActivity(2026, 7, 10.00m, 0.30m, -1.00m, -3.00m, 0m, -0.05m));
+        july.Net.Should().Be(5.65m, "the month's rows net to 9.70 − 3.00 − 1.00 − 0.05");
+        tickets.Months.Single(m => m.Month == 8).Payouts.Should().Be(-5.00m);
+        tickets.ReserveHeldEur.Should().Be(3.00m);
+        tickets.Payouts.Should().ContainSingle()
+            .Which.Should().Be(new StripePayoutInfo("po_1", 5.00m, "paid", false, new LocalDate(2026, 8, 3)));
+        (await _service.GetAccountActivityAsync()).Should().NotContain(a => string.Equals(a.AccountId, "acct_s", StringComparison.Ordinal),
+            "an account with no EUR row is absent");
+    }
+
+    [HumansFact]
     public async Task Sweep_Cancelled_ClearsRunningState()
     {
         using var cts = new CancellationTokenSource();
@@ -386,7 +425,7 @@ public sealed class StripeMirrorSyncTests
     {
         var userId = Guid.NewGuid();
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new UserInfo(
-            userId, "Ana", false, "en", Instant.MinValue, null, null, null, null, null, null, null, null, null,
+            userId, "Ana", "en", Instant.MinValue, null, null, null, null, null, null, null, null, null,
             [Email("Ana@Example.org", verified: true), Email("other@example.org", verified: false)], [], null));
         Returns(Tickets,
             Txn("mine", "acct_t", 100, email: "ana@example.org"),

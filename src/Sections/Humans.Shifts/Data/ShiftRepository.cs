@@ -26,8 +26,8 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         _clock = clock;
     }
 
-    public async Task<EventSettings?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EventSettings
+    public Task<EventSettings?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EventSettings
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == id, ct), ct);
 
@@ -342,9 +342,9 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<VolunteerEventProfile?> GetVolunteerEventProfileAsync(
+    public Task<VolunteerEventProfile?> GetVolunteerEventProfileAsync(
         Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.VolunteerEventProfiles
+        RunAsync(ctx => ctx.VolunteerEventProfiles
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.UserId == userId, ct), ct);
 
@@ -359,9 +359,9 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
             .ToListAsync(ct);
     }
 
-    public async Task AddVolunteerEventProfileAsync(
+    public Task AddVolunteerEventProfileAsync(
         VolunteerEventProfile profile, CancellationToken ct = default) =>
-        await InsertAsync(profile, ct);
+        InsertAsync(profile, ct);
 
     public async Task UpdateVolunteerEventProfileAsync(
         VolunteerEventProfile profile, CancellationToken ct = default)

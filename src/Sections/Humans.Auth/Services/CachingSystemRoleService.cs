@@ -8,47 +8,39 @@ using Humans.Teams.Contracts;
 namespace Humans.Auth.Services;
 
 /// <summary>
-/// Caches every <c>auth_role_assignments</c> row. <c>SystemRoleService</c> clears it right after each repository
-/// write (merge and erasure included, which bypass this decorator), because the Board team sync inside
-/// Assign/Revoke must read the new rows. This decorator also evicts after successful or uncertain writes;
-/// explicit refusals and zero-row revocations preserve the warmed snapshot.
+/// Caches each person's active roles under their user id, so a role check is one lookup; ended and future rows are
+/// not held. <c>SystemRoleService</c> clears it right after each repository write (merge and erasure included, which
+/// bypass this decorator), because the Board team sync inside Assign/Revoke must read the new rows. This decorator also
+/// evicts after successful or uncertain writes; explicit refusals and zero-row revocations preserve the warmed snapshot.
+/// A role also starts or ends on its date with no write, so a read past the next such date reloads.
 /// </summary>
 internal sealed class CachingSystemRoleService
-    : TrackedCache<Guid, SystemRoleRow>,
+    : TrackedCache<Guid, HeldRoles>,
       ISystemRoleManagement
 {
     public const string InnerServiceKey = "system-role-inner";
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IClock _clock;
+    private Instant? _nextChange;
 
     public CachingSystemRoleService(
         IServiceScopeFactory scopeFactory,
         IClock clock,
         ILogger<CachingSystemRoleService> logger)
-        : base("Auth.SystemRoleRow", warmOnStartup: true, logger)
+        : base("Auth.HeldRoles", warmOnStartup: true, logger)
     {
         _scopeFactory = scopeFactory;
         _clock = clock;
     }
 
-    public async Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default)
-    {
-        await EnsureWarmedAsync(ct);
-        var now = _clock.GetCurrentInstant();
-        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var row in AsReadOnlyDictionary.Values)
-        {
-            if (row.IsActiveAt(now))
-            {
-                counts.TryGetValue(row.RoleName, out var c);
-                counts[row.RoleName] = c + 1;
-            }
-        }
-        return counts;
-    }
+    public async Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default) =>
+        (await HeldAsync(ct))
+            .SelectMany(held => held.Roles)
+            .GroupBy(role => role.RoleName, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
 
-    protected override async Task WarmAllAsync(Action<Guid, SystemRoleRow> publish, CancellationToken ct)
+    protected override async Task WarmAllAsync(Action<Guid, HeldRoles> publish, CancellationToken ct)
     {
         var now = _clock.GetCurrentInstant();
         var (items, _) = await WithInnerAsync(inner => inner.GetFilteredAsync(
@@ -59,16 +51,14 @@ internal sealed class CachingSystemRoleService
             now: now,
             ct: ct));
 
-        foreach (var item in items)
-        {
-            var row = new SystemRoleRow(
-                item.Id,
-                item.UserId,
-                item.RoleName,
-                item.ValidFrom,
-                item.ValidTo);
-            publish(row.Id, row);
-        }
+        var active = items.Where(item => item.IsActive(now)).ToList();
+        _nextChange = items.Where(item => item.ValidFrom > now).Select(item => (Instant?)item.ValidFrom)
+            .Concat(active.Select(item => item.ValidTo))
+            .Where(at => at is not null)
+            .Min();
+
+        foreach (var person in active.GroupBy(item => item.UserId))
+            publish(person.Key, new HeldRoles(person.Select(item => new SystemRoleSnapshot(item.RoleName, item.ValidTo)).ToList()));
     }
 
     public Task<(IReadOnlyList<SystemRoleSummarySnapshot> Items, int TotalCount)> GetFilteredAsync(
@@ -102,41 +92,46 @@ internal sealed class CachingSystemRoleService
         HasActiveRoleAsync(userId, TeamsRoles.TeamsAdmin, cancellationToken);
 
     public async Task<bool> HasActiveRoleAsync(Guid userId, string roleName, CancellationToken cancellationToken = default) =>
-        (await ActiveRowsAsync(cancellationToken)).Any(row =>
-            row.UserId == userId && string.Equals(row.RoleName, roleName, StringComparison.Ordinal));
+        (await ForUserAsync(userId, cancellationToken)).Has(roleName);
 
     public async Task<bool> HasAnyActiveAssignmentAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        (await ActiveRowsAsync(cancellationToken)).Any(row => row.UserId == userId);
+        (await ForUserAsync(userId, cancellationToken)).Roles.Count > 0;
 
-    public async Task<IReadOnlyList<Guid>> GetUserIdsWithActiveAssignmentsAsync(CancellationToken cancellationToken = default) =>
-        (await ActiveRowsAsync(cancellationToken)).Select(row => row.UserId).Distinct().ToList();
+    public async Task<IReadOnlyList<Guid>> GetUserIdsWithActiveAssignmentsAsync(CancellationToken cancellationToken = default)
+    {
+        await HeldAsync(cancellationToken);
+        return AsReadOnlyDictionary.Keys.ToList();
+    }
 
     public Task<int> RevokeAllActiveAsync(Guid userId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.RevokeAllActiveAsync(userId, ct), static count => count > 0);
 
-    public async Task<IReadOnlyList<Guid>> GetActiveUserIdsInRoleAsync(string roleName, CancellationToken ct = default) =>
-        (await ActiveRowsAsync(ct))
-            .Where(row => string.Equals(row.RoleName, roleName, StringComparison.Ordinal))
-            .Select(row => row.UserId)
-            .Distinct()
-            .ToList();
-
-    public async Task<IReadOnlyList<SystemRoleSnapshot>> GetActiveForUserAsync(Guid userId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Guid>> GetActiveUserIdsInRoleAsync(string roleName, CancellationToken ct = default)
     {
-        await EnsureWarmedAsync(ct);
-        var now = _clock.GetCurrentInstant();
-        return AsReadOnlyDictionary.Values
-            .Where(row => row.UserId == userId && row.IsActiveAt(now))
-            .Select(row => new SystemRoleSnapshot(row.RoleName, row.ValidTo))
-            .ToList();
+        await HeldAsync(ct);
+        return AsReadOnlyDictionary.Where(pair => pair.Value.Has(roleName)).Select(pair => pair.Key).ToList();
     }
 
+    public async Task<IReadOnlyList<SystemRoleSnapshot>> GetActiveForUserAsync(Guid userId, CancellationToken ct = default) =>
+        (await ForUserAsync(userId, ct)).Roles;
+
     /// <summary>Rows carry canonical role names, so callers pass a role's current name.</summary>
-    private async Task<IEnumerable<SystemRoleRow>> ActiveRowsAsync(CancellationToken ct)
+    private async Task<HeldRoles> ForUserAsync(Guid userId, CancellationToken ct)
+    {
+        await HeldAsync(ct);
+        return TryGet(userId, out var held) ? held : HeldRoles.None;
+    }
+
+    private async Task<ICollection<HeldRoles>> HeldAsync(CancellationToken ct)
     {
         await EnsureWarmedAsync(ct);
-        var now = _clock.GetCurrentInstant();
-        return AsReadOnlyDictionary.Values.Where(row => row.IsActiveAt(now));
+        if (_nextChange is { } next && next <= _clock.GetCurrentInstant())
+        {
+            Clear();
+            await EnsureWarmedAsync(ct);
+        }
+
+        return Values;
     }
 
     private async Task<TResult> MutateAsync<TResult>(

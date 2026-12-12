@@ -58,37 +58,12 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task MergedSubmitter_ListRestoresMaskedPayeeWithoutLoadingPushState()
-    {
-        var survivor = Guid.NewGuid();
-        var archived = Guid.NewGuid();
-        SetPrincipal(survivor);
-        SetFinanceAdmin(false);
-        var viewer = UserInfo.Create(new User { Id = survivor }, [], [], null) with { MergedUserIds = [archived] };
-        _users.GetUserInfoAsync(survivor, Arg.Any<CancellationToken>()).Returns(viewer);
-        var report = Report(submitterUserId: archived);
-        SetCanView(true, report);
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-
-        var json = Emitted(await _sut.ExpenseReports(null, null));
-
-        json.Should().Contain(@"""payeeName"":""Ana Torres""").And.Contain(@"""payeeIbanMasked"":""ES79****789""");
-        json.Should().Contain(@"""syncState"":null").And.Contain(@"""holdedContactId"":null");
-        json.Should().NotContain("ES7921000813610123456789");
-        await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
-        await _users.Received(1).GetUserInfoAsync(survivor, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task ExpenseReports_Candidates_AreAuthorizedFirst()
     {
         var userId = Guid.NewGuid();
-        var archived = Guid.NewGuid();
         SetPrincipal(userId);
         SetFinanceAdmin(false);
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = userId }, [], [], null) with { MergedUserIds = [archived] });
-        var allowed = Report(submitterUserId: archived);
+        var allowed = Report(submitterUserId: userId);
         var current = Report();
         var historical = Report();
         var managed = Report() with { BudgetCategoryId = null, BudgetYearId = null, PreapprovalGrantId = Guid.NewGuid() };
@@ -106,20 +81,6 @@ public class BackdoorFinanceControllerTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.Intersect(new[] { denied.SubmitterUserId, historical.SubmitterUserId }).Any()),
             Arg.Any<CancellationToken>());
         await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
-    }
-
-    [HumansFact]
-    public async Task ExpenseReports_MissingViewerReceivesNoCandidates()
-    {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(false);
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
-        var report = Report(submitterUserId: userId);
-        SetCanView(true, report);
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-
-        Emitted(await _sut.ExpenseReports(null, null)).Should().Be("[]");
     }
     private void SetPrincipal(Guid? userId)
     {
@@ -569,7 +530,6 @@ public class BackdoorFinanceControllerTests
         var orphan = Guid.NewGuid();
         var newerOrphan = Guid.NewGuid();
         _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns((
-            (IReadOnlyList<CreditorAccountRow>)
             [
                 new CreditorAccountRow(40000060, "Ana Torres", -50m, 50m,
                     [
@@ -580,7 +540,6 @@ public class BackdoorFinanceControllerTests
                     ],
                     "ES79****789"),
             ],
-            (IReadOnlyList<CreditorContactBinding>)
             [
                 new CreditorContactBinding(newerOrphan, "c-newer", null, CreditorContactSource.Auto)
                     { CreatedAt = Instant.FromUtc(2026, 2, 1, 0, 0) },
@@ -680,7 +639,6 @@ public class BackdoorFinanceControllerTests
         // route, so there is nothing to assert against here.
         var maskedIban = IbanFormatter.Mask("ES7921000813610123456789");
         _finance.GetSepaTransfersAsync(Arg.Any<CancellationToken>()).Returns((
-            (IReadOnlyList<SepaPayoutTransferRow>)
             [
                 new SepaPayoutTransferRow(
                     Guid.NewGuid(), Guid.NewGuid(), "batch.xml", Instant.FromUtc(2026, 6, 1, 9, 0),
@@ -845,12 +803,10 @@ public class BackdoorFinanceControllerTests
         _expenses.TryReadAttachmentAsync(report, attachmentId, Arg.Any<CancellationToken>())
             .Returns(new ExpenseAttachmentDownload([1, 2, 3], "application/pdf", CompactIban + ".pdf"));
         _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns((
-            (IReadOnlyList<CreditorAccountRow>)
             [
                 new CreditorAccountRow(40000060, Tainted, -50m, 50m,
                     [new CreditorContactBinding(userId, Tainted, 40000060, CreditorContactSource.Auto)], Tainted),
             ],
-            (IReadOnlyList<CreditorContactBinding>)
             [
                 new CreditorContactBinding(userId, Tainted, null, CreditorContactSource.Auto),
             ],
@@ -876,7 +832,6 @@ public class BackdoorFinanceControllerTests
                 Instant.FromUtc(2026, 6, 1, 0, 0)),
         ]);
         _finance.GetSepaTransfersAsync(Arg.Any<CancellationToken>()).Returns((
-            (IReadOnlyList<SepaPayoutTransferRow>)
             [
                 new SepaPayoutTransferRow(
                     Guid.NewGuid(), Guid.NewGuid(), Tainted, Instant.FromUtc(2026, 6, 1, 9, 0),

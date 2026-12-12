@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
@@ -7,7 +6,6 @@ using Humans.Shifts.Models;
 using Humans.Shifts.Services;
 using Humans.Shifts.Services.Dtos;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 using NSubstitute;
@@ -21,7 +19,6 @@ public sealed class ShiftCopyAdminControllerTests
     private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly ShiftCopyAdminController _controller;
     private readonly BurnSettingsInfo _active;
-    private readonly Guid _actorId = Guid.NewGuid();
 
     public ShiftCopyAdminControllerTests()
     {
@@ -52,17 +49,7 @@ public sealed class ShiftCopyAdminControllerTests
         _shiftMgmt.GetDepartmentsWithRotasAsync(_active.Id, Arg.Any<CancellationToken>())
             .Returns(new List<(Guid TeamId, string TeamName)>());
 
-        _controller = new ShiftCopyAdminController(Substitute.For<IUserService>(), _shiftMgmt, _burnSettings, _settings)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, _actorId.ToString())], "test")),
-                },
-            },
-        };
+        _controller = new ShiftCopyAdminController(Substitute.For<IUserService>(), _shiftMgmt, _burnSettings, _settings);
     }
 
     [HumansFact]
@@ -92,7 +79,7 @@ public sealed class ShiftCopyAdminControllerTests
     {
         var sourceId = Guid.NewGuid();
         var result = new RotaCopyResult(null, [], [new DroppedShift("Bar", "Rota", 5)], []);
-        _shiftMgmt.CopyEventRotasAsync(sourceId, _actorId, Arg.Any<CancellationToken>()).Returns(result);
+        _shiftMgmt.CopyEventRotasAsync(sourceId, Arg.Any<CancellationToken>()).Returns(result);
 
         var model = Model(await _controller.Copy(sourceId));
 

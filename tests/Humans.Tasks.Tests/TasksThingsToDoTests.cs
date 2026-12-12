@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
@@ -22,18 +21,20 @@ public sealed class TasksThingsToDoTests
 
     private async Task<IReadOnlyList<ThingsToDoEntry>> EntriesAsync(Guid? userId, params Guid[] managedTeams)
     {
-        _permissions.GetOwnersAsync(Arg.Any<Guid>(), TasksPermissions.Manage, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
             .Returns(managedTeams.Select(t => new Owner(TeamOwner.Kind, t)).ToList());
+        if (userId is { } signedIn)
+            _kit.SignIn(signedIn, managedTeams);
         using var services = new ServiceCollection()
             .AddSingleton(_permissions)
-            .AddSingleton<Humans.Tasks.Services.ITaskService>(_kit.Service)
-            .AddSingleton<IStringLocalizer<TasksResource>>(new TaskTestKit.ResourceLocalizer())
+            .AddSingleton<Services.ITaskService>(_kit.Service)
+            .AddSingleton<IStringLocalizer<TasksResource>>(new ResourceLocalizer())
+            .AddSingleton<ICurrentUserContext>(userId is { } id
+                ? new FakeCurrentUserContext().AsUser(id)
+                : new FakeCurrentUserContext().AsNobody())
             .BuildServiceProvider();
-        var principal = userId is { } id
-            ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "test"))
-            : new ClaimsPrincipal(new ClaimsIdentity());
 
-        return (await ((ISectionThingsToDo)new Section()).EntriesAsync(services, principal)).ToList();
+        return (await ((ISectionThingsToDo)new Section()).EntriesAsync(services)).ToList();
     }
 
     private async Task<Guid> RequestAsync(Guid team, string title, bool hidden = false)
@@ -92,7 +93,7 @@ public sealed class TasksThingsToDoTests
         await RequestAsync(Production, "Bar");
 
         (await EntriesAsync(userId: null, Production)).Should().BeEmpty();
-        await _permissions.DidNotReceiveWithAnyArgs().GetOwnersAsync(default, default!, default);
+        await _permissions.DidNotReceiveWithAnyArgs().GetOwnersAsync(default!, default);
     }
 
     [HumansFact]
@@ -118,7 +119,7 @@ public sealed class TasksThingsToDoTests
     public async Task Requests_OnDoneTask_StillCounted()
     {
         var done = await RequestAsync(Production, "Old");
-        await _kit.SetStatusAsync(done, Humans.Tasks.Domain.TaskItemStatus.Done);
+        await _kit.SetStatusAsync(done, Domain.TaskItemStatus.Done);
 
         (await EntriesAsync(_manager, Production)).Should().ContainSingle();
     }

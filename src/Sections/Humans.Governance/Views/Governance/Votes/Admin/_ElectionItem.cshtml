@@ -43,11 +43,13 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2">
-                <label asp-for="Seats" class="form-label small">Seats</label>
-                <input asp-for="Seats" type="number" min="1" class="form-control form-control-sm" placeholder="1" />
+            <div class="col-md-3">
+                <label for="electionSeats" class="form-label small fw-semibold">Seats to fill</label>
+                <input id="electionSeats" name="Seats" value="@(Model.Seats ?? 1)" type="number" min="1" required
+                       class="form-control" data-off-when-hidden />
+                <div class="form-text">How many people this election elects. Members see it on the ballot.</div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-5">
                 <label for="electionInfoUrl" class="form-label small">Link to the candidates page (optional)</label>
                 <input id="electionInfoUrl" name="InfoUrl" value="@Model.InfoUrl" type="url" class="form-control form-control-sm"
                        maxlength="2000" placeholder="https://…" data-off-when-hidden />

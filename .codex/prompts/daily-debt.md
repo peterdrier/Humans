@@ -69,12 +69,14 @@ substantive fixes. Test work that shrinks the suite (rungs 9 and 10) is.
 There is no fix-count quota; never use a count to decide when to stop. Do not
 manufacture work, weaken validation, or make cosmetic edits to inflate the report.
 
-**What is worth a commit.** A change earns its place in one of four ways:
+**What is worth a commit.** A change earns its place in one of five ways:
 1. it closes a ledger row or an open issue;
 2. it fixes something a member or admin actually hits today: you can name who, what they do, and what goes
    wrong (`Scenario:` in the commit);
 3. it deletes or merges code with no change in behaviour (rung 13), or puts a rule back in the section that owns it;
-4. it shrinks the test suite without losing a rule (rungs 9 and 10).
+4. it shrinks the test suite without losing a rule (rungs 9 and 10);
+5. it removes a smell reforge prices and passes rung 14's bar: a named rule, a drop reforge measured on the
+   changed symbols, and a change worth making with the score switched off (`Score:` in the commit).
 
 Everything else is made up, however correct. Out of 610 changes in seven sweep PRs (2026-11-10 to 11-25),
 about 25 closed a ledger row and about 30 deleted code; most of the rest were these shapes, and none of them
@@ -88,10 +90,17 @@ counts as a fix:
   audience failures through shutdown"). About 40. A write that must finish is the one exception.
 - **Moving code around with nothing to show for it:** splitting, isolating or re-ordering code where the
   result is no shorter and no rule moves to its owner ("Separate event browse and schedule page composition").
-  About 150.
+  About 150. A lower score alone is still nothing to show; only rung 14's whole bar is.
 - **Tests that prove 2 + 2 = 4:** a test that only checks what the compiler, the framework or another test
   already proves: a value passed straight through, a token reaching a call, one row per enum value or culture,
   a mock called with the arguments the test just gave it.
+
+**The score target is a target, not a quota.** The wrapper appends **Tonight's score target** to this
+prompt: the `reforge surface-score` total it measured on the base commit, and the points it hopes the night
+takes off. Rung 14 works toward it, from the sources it names and no others. A miss is reported by the wrapper
+and is never a failure, never a reason to make up work, and never a reason to touch healthy code. Ledger fixes
+and rung-13 removals that lower the score count toward the target; only rung 14's own commits count against
+its ceiling. The wrapper measures the night itself, from the same base, and prints the result in the PR.
 
 Do not sleep to consume the window. A rule-prescribed contract change is
 pre-approved (policy D1) and `internal` types are never public surface (D2) —
@@ -214,8 +223,8 @@ D6–D9): tests that merely pin behaviour or inventory missing tests;
 analyzer/inventory proposals for judgment calls; admin-timed operational
 races and slow-but-working admin pages; destructive schema work (column
 drops, FK removals — a GH issue). Integration-test flakiness is a GH issue.
-Just do it (D13): Hangfire jobs re-register at startup — never write a
-Hangfire compat shim, type remap or migration; delete any such shim on sight.
+Just do it (D13): Cron stores no job state and jobs register at startup —
+never write a job compat shim, type remap or migration; delete any on sight.
 
 Tests support a production-code fix; they are never the objective of this
 sweep. Do not select missing coverage, controller-policy pins, test scaffolding,
@@ -345,7 +354,8 @@ down it.
    descend to substantive work regardless of remaining stale rows. Hygiene
    shrinks the ledger but never counts as a fix and never ends a run.
 3. Work the open ledger rows: oldest `added:` first, using the rungs' order
-   and mechanics when several are workable. Validate and commit each fix or
+   and mechanics when several are workable; a row whose fix also removes a smell
+   rung 14 names goes ahead of its neighbours. Validate and commit each fix or
    simple batch, delete the closed rows in the same commit, then finish the
    round for the wrapper quota check.
    Skip a row only when it needs a decision no rule answers (list it under
@@ -355,15 +365,17 @@ down it.
    question (D5): code gone; duplicate of a theme/row; the row is itself a
    CI/check/gate proposal; perf concern with no budget at this scale;
    Contracts-folder-vs-leaf preference. Merge symptom rows under `root:`.
-4. Only when no ledger row is actionable, read tonight's rung-12 section, then work the
+4. Only when no ledger row is actionable, work rung 14 (score hotspots) until tonight's
+   target is met, one of its limits is reached, or it is drained.
+5. Then read tonight's rung-12 section and work the
    rungs' Finds commands top-down, with rung 13 (delete or merge) last. One available item
    is not a reason to stop for the night.
-5. When no ledger row is actionable and the Finds return nothing workable,
+6. When no ledger row is actionable and the Finds return nothing workable,
    stop: complete the goal with the line `Stop: ledger drained` in the report.
-6. A rung's **Done-check** is the local validation gate. Run it once per
+7. A rung's **Done-check** is the local validation gate. Run it once per
    completed batch or individual fix before committing and finishing the round. The
    wrapper runs the final full gate once before publishing the single PR.
-7. Apply the timed goal's stopping conditions during batch discovery and
+8. Apply the timed goal's stopping conditions during batch discovery and
    after every commit. Do not repeatedly recheck unchanged ledger rows or idle
    until the deadline.
 
@@ -376,7 +388,10 @@ validation, and commit. Explain what changed in production code and why;
 do not present coverage additions as debt fixes. List hygiene separately,
 excluded from the substantive fix count. Include total work time, the actual substantive fix count
 (reporting only), and skipped candidates with reasons. There is no target
-count to reach. Name the **Discovery section** (rung 12) and the **Removal section** (the last section rung 13
+count to reach. For each rung-14 commit give its `Score:` rule, the symbols changed with their entry before
+and after, the smell removed and the drop reforge measured against the commit's parent; list batches you
+reverted because they failed the bar, with what reforge said.
+State no nightly score total and no hit or miss: the wrapper measures both. Name the **Discovery section** (rung 12) and the **Removal section** (the last section rung 13
 reached) on lines of their own, so the next night continues from there. Do not include an unfilled PR template or JSON wrapper.
 
 Never replace the cumulative report with only the last turn's progress.

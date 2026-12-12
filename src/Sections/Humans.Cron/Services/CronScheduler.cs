@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Cron.Domain;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -13,6 +14,7 @@ internal sealed class CronScheduler(
     CronJobs jobs,
     CronRunner runner,
     IServiceScopeFactory scopes,
+    ISystemCallerScope systemCaller,
     IClock clock,
     ILogger<CronScheduler> logger) : BackgroundService
 {
@@ -21,6 +23,7 @@ internal sealed class CronScheduler(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        using var caller = systemCaller.Enter(nameof(CronScheduler));
         // One cutoff for catch-up and the schedule, so a due time during start-up falls to exactly one of them.
         var cutoff = clock.GetCurrentInstant();
         await StartUpAsync(cutoff, stoppingToken);

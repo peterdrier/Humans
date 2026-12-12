@@ -16,7 +16,7 @@ namespace Humans.Base.Tests.ViewComponents;
 public class HumanNameLocalizationTests
 {
     [HumansFact]
-    public async Task Picture_NoUpload_IgnoresStoredGoogleUrl()
+    public async Task Picture_NoUpload_IsNull()
     {
         var users = Substitute.For<IUserService>();
         var userId = Guid.NewGuid();
@@ -24,7 +24,6 @@ public class HumanNameLocalizationTests
         {
             Id = userId,
             BurnerName = "Sparkle",
-            ProfilePictureUrl = "https://lh3.googleusercontent.com/a/avatar.jpg",
         }, [], [], null);
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(info);
         var component = new HumanViewComponent(users, Substitute.For<IUrlHelperFactory>(),

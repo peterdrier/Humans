@@ -42,7 +42,6 @@ public class RankedChoiceCounterTests
         var result = RankedChoiceCounter.CountRankedPairs(Candidates, matrix);
 
         result.Winner.Should().Be("A");
-        result.Locks.Should().ContainEquivalentOf(new RankedPairsLock("C", "A"));
     }
 
     [HumansFact]
@@ -57,10 +56,7 @@ public class RankedChoiceCounterTests
 
         var result = RankedChoiceCounter.CountRankedPairs(Candidates, matrix);
 
-        result.Locks.Select(item => (item.Winner, item.Loser)).Should().Equal(
-            ("A", "B"),
-            ("B", "C"),
-            ("C", "A"));
+        result.Winner.Should().Be("A");
         result.TieBreakUsed.Should().BeTrue();
     }
 

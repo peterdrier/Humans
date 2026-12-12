@@ -1,3 +1,4 @@
+using Humans.Base.ModelBinding;
 using Humans.Governance.Contracts;
 using Humans.Base.Extensions;
 using AwesomeAssertions;
@@ -46,7 +47,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         Delete,
         Open,
         Stop,
-        Extend,
         Cancel,
         Peek,
         Ballots
@@ -65,10 +65,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
     public void Dispose() => _fx.Dispose();
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task VoteLists_ApplyTheirDisplayOrder(bool admin)
+    [HumansFact]
+    public async Task VoteList_AppliesItsDisplayOrder()
     {
         var userId = Guid.NewGuid();
         _fx.Users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
@@ -76,13 +74,13 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var now = Instant.FromUtc(2026, 10, 1, 0, 0);
         AssemblyVoteListItem Item(AssemblyVoteStatus status, int days) =>
             new(Guid.NewGuid(), "Vote", status, AssemblyVoteKind.YesNo, now + Duration.FromDays(days),
-                null, false, false, false, new(0, 0, 0, 0, 0, 0, null));
+                null, false, false, new(0, 0, 0, 0, 0, 0, null));
         var closed = Item(AssemblyVoteStatus.Closed, 3);
         var early = Item(AssemblyVoteStatus.Open, 1);
         var late = Item(AssemblyVoteStatus.Open, 2);
         var votes = Substitute.For<IAssemblyVoteService>();
         votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>()).Returns([closed, early, late]);
-        votes.GetAllForAdminAsync(Arg.Any<CancellationToken>()).Returns([early, closed, late]);
+        votes.GetAssembliesAsync(Arg.Any<CancellationToken>()).Returns([]);
         var context = new ControllerContext
         {
             HttpContext = new DefaultHttpContext
@@ -90,28 +88,14 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
             }
         };
-        IReadOnlyList<AssemblyVoteListItem> ordered;
-        if (admin)
-        {
-            var controller = new GovernanceVotesAdminController(_fx.Users, votes, FixedOrgTimeZone.Madrid,
-                Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
-            { ControllerContext = context };
-            var view = (await controller.Index())
-                .Should().BeOfType<ViewResult>().Subject;
-            ordered = view.Model.Should().BeAssignableTo<IReadOnlyList<AssemblyVoteListItem>>().Subject;
-        }
-        else
-        {
-            var controller = new GovernanceVotesController(_fx.Users, votes,
-                Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting(),
-                NullLogger<GovernanceVotesController>.Instance)
-            { ControllerContext = context };
-            var view = (await controller.Index())
-                .Should().BeOfType<ViewResult>().Subject;
-            ordered = view.Model.Should().BeAssignableTo<IReadOnlyList<AssemblyVoteListItem>>().Subject;
-        }
-        ordered.Select(v => v.Id).Should().Equal(admin
-            ? [closed.Id, late.Id, early.Id] : new[] { late.Id, early.Id, closed.Id });
+        var controller = new GovernanceVotesController(_fx.Users, votes,
+            Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting(),
+            NullLogger<GovernanceVotesController>.Instance)
+        { ControllerContext = context };
+        var view = (await controller.Index())
+            .Should().BeOfType<ViewResult>().Subject;
+        var ordered = view.Model.Should().BeOfType<AssemblyVoteListViewModel>().Subject.Votes;
+        ordered.Select(v => v.Id).Should().Equal(closed.Id, late.Id, early.Id);
     }
 
 
@@ -511,8 +495,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         // Long enough ago that no request could still be finishing this close.
         _fx.Clock.AdvanceMinutes(10);
 
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, userId, viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results.Should().NotBeNull("a process that died between the two writes must not leave the page blank forever");
         (await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id)).ResultJson.Should().NotBeNull();
@@ -529,8 +512,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.Db.ChangeTracker.Clear();
         _fx.Clock.AdvanceMinutes(10);
 
-        await _fx.Service.GetResultsAsync(
-            vote.Id, adminId, viewerIsBoardOrAdmin: false);
+        await _fx.Service.GetResultsAsync(vote.Id);
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyVoteStopped, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
@@ -664,6 +646,25 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         outcome.Should().Be(BallotSubmissionOutcome.InvalidBallot);
     }
 
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CastBallotAsync_OneCandidate_StoresYesNoAsRanking(bool yes)
+    {
+        var choice = yes ? AssemblyBallotChoice.Yes : AssemblyBallotChoice.No;
+        string[] ranking = yes ? ["a"] : [];
+        var vote = await _fx.AddVoteAsync(kind: AssemblyVoteKind.RankedChoice, options: [("a", 0)]);
+        var userId = Guid.NewGuid();
+        await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
+
+        var outcome = await _fx.Service.CastBallotAsync(vote.Id, userId, choice, null);
+
+        outcome.Should().Be(BallotSubmissionOutcome.Recorded);
+        var ballot = await _fx.Db.AssemblyBallots.AsNoTracking().SingleAsync();
+        ballot.Choice.Should().Be(AssemblyBallotChoice.Ranked);
+        ballot.Ranking.Should().Equal(ranking);
+    }
+
     [HumansFact]
     public async Task CastBallotAsync_RankedVote_PartialRanking_IsAccepted()
     {
@@ -779,12 +780,32 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ExtendAsync_AlreadyClosed_ReturnsWrongState()
+    public async Task ChangeSeatsAsync_OpenElection_CountsCastBallotsForNewSeats()
     {
-        var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Closed);
+        var vote = await _fx.AddVoteAsync(
+            kind: AssemblyVoteKind.RankedChoice,
+            options: [("a", 0), ("b", 1), ("c", 2)]);
+        for (var i = 0; i < 3; i++)
+        {
+            var voter = Guid.NewGuid();
+            await _fx.AddRosterRowAsync(vote.Id, voter, isOfficial: true);
+            await _fx.Service.CastBallotAsync(vote.Id, voter, AssemblyBallotChoice.Ranked, ["a", "b"]);
+        }
+        _fx.Db.ChangeTracker.Clear();
 
-        var result = await _fx.Service.ExtendAsync(
-            vote.Id, _fx.Clock.GetCurrentInstant() + Duration.FromDays(2), Guid.NewGuid());
+        (await _fx.Service.ChangeSeatsAsync(vote.Id, 2, Guid.NewGuid())).Should().Be(AssemblyVoteActionResult.Ok);
+        _fx.Db.ChangeTracker.Clear();
+
+        var (_, elections, _) = await _fx.Service.PeekAsync(vote.Id, Guid.NewGuid());
+        elections!.Official.Branches.Single().Count.Elected.Should().BeEquivalentTo(["a", "b"]);
+    }
+
+    [HumansFact]
+    public async Task ChangeSeatsAsync_DraftVote_ReturnsWrongState()
+    {
+        var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice);
+
+        var result = await _fx.Service.ChangeSeatsAsync(vote.Id, 2, Guid.NewGuid());
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
     }
@@ -975,14 +996,14 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             RequiredMajority = majority,
             IndicativeAudience = audience,
             BallotDisclosure = disclosure,
-            ClosesAt = new DateTime(2026, 9, 2, 15, 0, 0),
+            ClosesAt = new LocalDateTime(2026, 9, 2, 15, 0),
             Options = [new() { Key = "a", Label = new(StringComparer.Ordinal) { ["en"] = "A", ["es"] = "A" } },
                 new() { Key = "b", Label = new(StringComparer.Ordinal) { ["en"] = "B", ["es"] = "B" } }]
         };
         var voteId = edit ? (await _fx.Service.CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone), actor)).VoteId : null;
         if (edit) voteId.Should().NotBeNull();
         var registrations = new ServiceCollection().AddLogging();
-        registrations.AddControllers();
+        registrations.AddControllers(options => options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider()));
         using var services = registrations.BuildServiceProvider();
         var http = new DefaultHttpContext
         {
@@ -1032,7 +1053,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", model);
         model.Title.Should().ContainKey("en").WhoseValue.Should().Be("Changed");
         model.OfficialText.Should().ContainKey("es").WhoseValue.Should().Be("Moción");
-        model.ClosesAt.Should().Be(new DateTime(2026, 9, 2, 15, 0, 0));
+        model.ClosesAt.Should().Be(new LocalDateTime(2026, 9, 2, 15, 0));
         if (omitted.Length == 0) controller.ModelState.IsValid.Should().BeTrue();
         _fx.Audit.ClearReceivedCalls();
 
@@ -1130,8 +1151,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         _fx.Clock.AdvanceMinutes(10);
 
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, userId, viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results!.Result.ComputedAt.Should().NotBe(Instant.MinValue,
             "an Instant needs NodaTime's converters — the default ones silently read back MinValue");
@@ -1482,7 +1502,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync(
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));
 
-        // What an Admin's Extend or Cancel form would be holding: the vote as it was Open.
+        // What an Admin's Cancel form would be holding: the vote as it was Open.
         var stale = await _fx.Repository.GetByIdAsync(
             vote.Id);
         _fx.Db.ChangeTracker.Clear();
@@ -1500,35 +1520,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         stored.Status.Should().Be(AssemblyVoteStatus.Closed,
             "a closed vote never reopens, whatever an earlier read was holding");
         stored.ResultJson.Should().NotBeNull("and its stored tally is not blanked either");
-    }
-
-    [HumansFact]
-    public async Task UpdateAsync_WithALapseCloseReadBeforeAnExtend_WritesNothing()
-    {
-        var closesAt = _fx.Clock.GetCurrentInstant() + Duration.FromHours(1);
-        var vote = await _fx.AddVoteAsync(closesAt: closesAt);
-
-        var stale = await _fx.Repository.GetByIdAsync(
-            vote.Id);
-        _fx.Db.ChangeTracker.Clear();
-
-        await _fx.Service.ExtendAsync(
-            vote.Id, closesAt + Duration.FromHours(4), Guid.NewGuid());
-        _fx.Db.ChangeTracker.Clear();
-
-        // The lapse sweep decided from the deadline it read, which the Extend has since moved.
-        stale!.Status = AssemblyVoteStatus.Closed;
-        stale.ClosedAt = closesAt;
-        stale.ClosedByUserId = null;
-
-        var written = await _fx.Repository.UpdateAsync(
-            stale, AssemblyVoteStatus.Open);
-
-        written.Should().BeFalse();
-        var stored = await _fx.Db.AssemblyVotes.AsNoTracking()
-            .SingleAsync(v => v.Id == vote.Id);
-        stored.Status.Should().Be(AssemblyVoteStatus.Open,
-            "the extension is the newer fact, and the electorate was told the vote is still open");
     }
 
     [HumansFact]
@@ -1708,8 +1699,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             _fx.Email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>()).Returns(_ => FailAsync());
         if (boundary == AssemblyShutdownBoundary.Stamp)
         {
-            repo.StampNotifiedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Instant>(), vote.ClosesAt, Arg.Any<CancellationToken>()).Returns(_ => FailAsync());
-            repo.StampReminderSentAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Instant>(), vote.ClosesAt, Arg.Any<CancellationToken>()).Returns(_ => FailAsync());
+            repo.StampNotifiedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>()).Returns(_ => FailAsync());
+            repo.StampReminderSentAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>()).Returns(_ => FailAsync());
         }
         var effects = new AssemblyVoteService(repo, _fx.Applications, _fx.SystemRoles, _fx.Teams, _fx.Users,
             _fx.Email, _fx.Messages, _fx.Notifications, _fx.NotificationResolve, _fx.Audit, _fx.Translation, _fx.Clock, FixedOrgTimeZone.Madrid,
@@ -2030,54 +2021,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ExtendAsync_OnAVoteAlreadyRemindedOnce_ArmsTheReminderAgain()
-    {
-        var vote = await _fx.AddVoteAsync(
-            closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));
-        var roster = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: true);
-        await _fx.Repository.StampReminderSentAsync(
-            [roster.Id], _fx.Clock.GetCurrentInstant(), vote.ClosesAt);
-        _fx.Db.ChangeTracker.Clear();
-
-        (await _fx.Service.ExtendAsync(
-                vote.Id, _fx.Clock.GetCurrentInstant() + Duration.FromDays(7), Guid.NewGuid()))
-            .Should().Be(AssemblyVoteActionResult.Ok);
-        _fx.Db.ChangeTracker.Clear();
-
-        var pending = await _fx.Repository.GetRosterNeedingReminderAsync(
-            vote.Id);
-
-        pending.Select(r => r.Id).Should().Equal([roster.Id],
-            "the stamp meant 'told about the old deadline', and the new one decides whether "
-            + "their ballot counts");
-    }
-
-    [HumansFact]
-    public async Task ClearReminderStampsAsync_LeavesAStampWrittenAfterTheExtension()
-    {
-        var vote = await _fx.AddVoteAsync(
-            closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));
-        var roster = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: true);
-        var extendedAt = _fx.Clock.GetCurrentInstant();
-
-        // A sweep still running when the extension commits reads the new deadline per
-        // recipient and announces that one. Re-arming its stamp would mail the same member
-        // the same deadline twice.
-        _fx.Clock.AdvanceMinutes(1);
-        await _fx.Repository.StampReminderSentAsync(
-            [roster.Id], _fx.Clock.GetCurrentInstant(), vote.ClosesAt);
-        _fx.Db.ChangeTracker.Clear();
-
-        await _fx.Repository.ClearReminderStampsAsync(
-            vote.Id, extendedAt);
-        _fx.Db.ChangeTracker.Clear();
-
-        (await _fx.Repository.GetRosterNeedingReminderAsync(
-                vote.Id))
-            .Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task OpenAsync_WhenTheDeadlinePassesRightAfterTheAlert_ResolvesIt()
     {
         var vote = await _fx.AddVoteAsync(
@@ -2106,60 +2049,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         await _fx.NotificationResolve.Received().ResolveBySourceKeyAsync(
             GovernanceNotificationSources.AssemblyVoteOpened, vote.Id.ToString(), null,
             Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task ExtendAsync_BuiltFromADeadlineSomebodyElseAlreadyExtended_IsRefused()
-    {
-        var vote = await _fx.AddVoteAsync(
-            closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));
-        var longer = _fx.Clock.GetCurrentInstant() + Duration.FromDays(7);
-        var shorter = _fx.Clock.GetCurrentInstant() + Duration.FromDays(1);
-
-        // Both admins read the vote at its original deadline; the longer extension commits.
-        (await _fx.Service.ExtendAsync(
-                vote.Id, longer, Guid.NewGuid()))
-            .Should().Be(AssemblyVoteActionResult.Ok);
-        _fx.Db.ChangeTracker.Clear();
-
-        var result = await _fx.Service.ExtendAsync(
-            vote.Id, shorter, Guid.NewGuid());
-
-        result.Should().Be(AssemblyVoteActionResult.Invalid,
-            "the second admin's extension is shorter than the deadline now in force");
-
-        var stored = await _fx.Db.AssemblyVotes.AsNoTracking()
-            .SingleAsync(v => v.Id == vote.Id);
-        stored.ClosesAt.Should().Be(longer, "an extension never moves the deadline backwards");
-    }
-
-    [HumansFact]
-    public async Task UpdateAsync_WithADeadlineEarlierThanThePersistedOne_WritesNothing()
-    {
-        var vote = await _fx.AddVoteAsync(
-            closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));
-        var stale = await _fx.Repository.GetByIdAsync(
-            vote.Id);
-        _fx.Db.ChangeTracker.Clear();
-
-        var longer = _fx.Clock.GetCurrentInstant() + Duration.FromDays(7);
-        (await _fx.Service.ExtendAsync(
-                vote.Id, longer, Guid.NewGuid()))
-            .Should().Be(AssemblyVoteActionResult.Ok);
-        _fx.Db.ChangeTracker.Clear();
-
-        // The second admin's write was built before that landed and is still longer than the
-        // deadline it read, so the service validated it: only the persisted comparison under
-        // the row lock stops it taking the deadline back.
-        stale!.ClosesAt = _fx.Clock.GetCurrentInstant() + Duration.FromDays(3);
-        var written = await _fx.Repository.UpdateAsync(
-            stale,
-            AssemblyVoteStatus.Open);
-
-        written.Should().BeFalse();
-        var stored = await _fx.Db.AssemblyVotes.AsNoTracking()
-            .SingleAsync(v => v.Id == vote.Id);
-        stored.ClosesAt.Should().Be(longer);
     }
 
 
@@ -2491,93 +2380,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             "both ballots stay where they were cast");
     }
 
-    [HumansFact]
-    public async Task StampNotifiedAsync_ForADeadlineTheVoteNoLongerHas_WritesNothing()
-    {
-        var vote = await _fx.AddVoteAsync(
-            status: AssemblyVoteStatus.Open,
-            closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(30));
-        var row = await _fx.AddRosterRowAsync(
-            vote.Id, Guid.NewGuid(), isOfficial: true, notified: false);
-        var announced = vote.ClosesAt;
-
-        // The extension commits between the opening email going out and its stamp landing.
-        (await _fx.Service.ExtendAsync(
-                vote.Id, announced + Duration.FromDays(3), Guid.NewGuid()))
-            .Should().Be(AssemblyVoteActionResult.Ok);
-        _fx.Db.ChangeTracker.Clear();
-
-        await _fx.Repository.StampNotifiedAsync(
-            [row.Id], _fx.Clock.GetCurrentInstant(), announced);
-        _fx.Db.ChangeTracker.Clear();
-
-        var stored = await _fx.Db.AssemblyVoteRosterEntries.AsNoTracking()
-            .FirstAsync(r => r.Id == row.Id);
-        stored.NotifiedAt.Should().BeNull(
-            "the stamp excludes the row from the retry sweep, so it must never stand for a "
-            + "deadline this member was not told");
-    }
-
-    [HumansFact]
-    public async Task StampReminderSentAsync_ForADeadlineTheVoteNoLongerHas_WritesNothing()
-    {
-        var vote = await _fx.AddVoteAsync(
-            closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));
-        var roster = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: true);
-        var announced = vote.ClosesAt;
-
-        (await _fx.Service.ExtendAsync(
-                vote.Id, announced + Duration.FromDays(2), Guid.NewGuid()))
-            .Should().Be(AssemblyVoteActionResult.Ok);
-        _fx.Db.ChangeTracker.Clear();
-
-        // The send was already in flight and announced the deadline it read. Stamping it now
-        // would leave the row standing for a deadline this member was never told, and the
-        // extension's own stamp-clearing has already run.
-        await _fx.Repository.StampReminderSentAsync(
-            [roster.Id], _fx.Clock.GetCurrentInstant(), announced);
-        _fx.Db.ChangeTracker.Clear();
-
-        (await _fx.Repository.GetRosterNeedingReminderAsync(
-                vote.Id))
-            .Select(r => r.Id)
-            .Should().Equal([roster.Id],
-                "the next sweep tells them the deadline now in force");
-    }
-
-
-    [HumansFact]
-    public async Task StopAsync_BuiltBeforeAnExtensionCommitted_KeepsTheExtendedDeadline()
-    {
-        var vote = await _fx.AddVoteAsync(
-            status: AssemblyVoteStatus.Open,
-            closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(2));
-        var extended = _fx.Clock.GetCurrentInstant() + Duration.FromDays(7);
-
-        // The Stop snapshot was read at the old deadline; the extension commits before the
-        // write takes the row's lock. The announced deadline is part of the legal record, so
-        // the newer fact wins and the terminal write still goes through.
-        var stale = await _fx.Db.AssemblyVotes.AsNoTracking()
-            .FirstAsync(v => v.Id == vote.Id);
-        var live = await _fx.Db.AssemblyVotes.FirstAsync(
-            v => v.Id == vote.Id);
-        live.ClosesAt = extended;
-        await _fx.Db.SaveChangesAsync();
-        _fx.Db.ChangeTracker.Clear();
-
-        stale.Status = AssemblyVoteStatus.Closed;
-        stale.ClosedAt = _fx.Clock.GetCurrentInstant();
-        stale.ClosedByUserId = Guid.NewGuid();
-
-        var written = await _fx.Repository.UpdateAsync(
-            stale, AssemblyVoteStatus.Open);
-
-        written.Should().BeTrue("a Stop is legitimate whatever the deadline did");
-        var persisted = await _fx.Db.AssemblyVotes.AsNoTracking()
-            .FirstAsync(v => v.Id == vote.Id);
-        persisted.Status.Should().Be(AssemblyVoteStatus.Closed);
-        persisted.ClosesAt.Should().Be(extended, "the extension is the newer fact");
-    }
 
     [HumansTheory]
     [InlineData(true)]
@@ -2669,16 +2471,16 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         if (opening)
         {
             await repo.Received(1).StampNotifiedAsync(
-                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(reachedRow.Id)), now, vote.ClosesAt, CancellationToken.None);
+                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(reachedRow.Id)), now, CancellationToken.None);
             await repo.DidNotReceive().StampNotifiedAsync(
-                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(failedRow.Id)), Arg.Any<Instant>(), Arg.Any<Instant>(), CancellationToken.None);
+                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(failedRow.Id)), Arg.Any<Instant>(), CancellationToken.None);
         }
         else
         {
             await repo.Received(1).StampReminderSentAsync(
-                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(reachedRow.Id)), now, vote.ClosesAt, CancellationToken.None);
+                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(reachedRow.Id)), now, CancellationToken.None);
             await repo.DidNotReceive().StampReminderSentAsync(
-                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(failedRow.Id)), Arg.Any<Instant>(), Arg.Any<Instant>(), CancellationToken.None);
+                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(failedRow.Id)), Arg.Any<Instant>(), CancellationToken.None);
         }
     }
 
@@ -2790,7 +2592,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AssemblyEmailRetries_ReuseDeliveryIdentity_AndExtensionRearmsReminders(bool reminder)
+    public async Task AssemblyEmailRetries_ReuseDeliveryIdentity(bool reminder)
     {
         var vote = await _fx.AddVoteAsync(
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(reminder ? 12 : 120));
@@ -2816,18 +2618,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         deliveries[0].TemplateName.Should().Be(reminder ? "assembly_vote_reminder" : "assembly_vote_opened");
         deliveries[0].DeliveryId.Should().NotBeNull();
         deliveries[1].DeliveryId.Should().Be(deliveries[0].DeliveryId);
-
-        if (reminder)
-        {
-            _fx.Clock.Advance(Duration.FromMinutes(1));
-            (await _fx.Service.ExtendAsync(vote.Id, vote.ClosesAt + Duration.FromHours(6), Guid.NewGuid()))
-                .Should().Be(AssemblyVoteActionResult.Ok);
-
-            await _fx.Service.RunSweepAsync();
-
-            deliveries.Should().HaveCount(3);
-            deliveries[2].DeliveryId.Should().NotBeNull().And.NotBe(deliveries[0].DeliveryId!.Value);
-        }
     }
 
     [HumansFact]
@@ -3038,29 +2828,5 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         (await _fx.Db.AssemblyVotePeeks.AsNoTracking()
             .AnyAsync(p => p.VoteId == vote.Id))
             .Should().BeFalse("the results page publishes peeks, and nobody looked early");
-    }
-
-    [HumansFact]
-    public async Task Read_WhenTheLapseCloseLosesToAnExtend_ReturnsTheVoteAsStillOpen()
-    {
-        var closesAt = _fx.Clock.GetCurrentInstant() + Duration.FromHours(1);
-        var vote = await _fx.AddVoteAsync(closesAt: closesAt);
-        var member = Guid.NewGuid();
-        await _fx.AddRosterRowAsync(vote.Id, member, isOfficial: true);
-
-        // Past the deadline this read knows about, but an Extend has already moved it.
-        _fx.Clock.AdvanceMinutes(90);
-        var extended = _fx.Clock.GetCurrentInstant() + Duration.FromHours(5);
-        var stored = await _fx.Db.AssemblyVotes
-            .SingleAsync(v => v.Id == vote.Id);
-        stored.ClosesAt = extended;
-        await _fx.Db.SaveChangesAsync();
-        _fx.Db.ChangeTracker.Clear();
-
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, member, AssemblyBallotChoice.Yes, null);
-
-        outcome.Should().Be(BallotSubmissionOutcome.Recorded,
-            "the vote is open until the extended deadline, whatever this request read first");
     }
 }

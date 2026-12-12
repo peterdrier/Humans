@@ -19,8 +19,14 @@ internal interface IShiftSignupService : IShiftSignupSeeding, IApplicationServic
     Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
         Guid userId, string reason, CancellationToken ct = default);
 
-    /// <summary>Re-validates invariants.</summary>
-    Task<SignupResult> ApproveAsync(Guid signupId, Guid reviewerUserId);
+    /// <summary>The caller approves the signup's department. Re-validates invariants.</summary>
+    Task<SignupResult> ApproveAsync(Guid signupId);
+
+    /// <summary>The caller approves the signup's department.</summary>
+    Task<SignupResult> RefuseAsync(Guid signupId, string? reason);
+
+    /// <summary>The caller owns the signup or approves its department.</summary>
+    Task<SignupResult> BailAsync(Guid signupId, string? reason);
 
     /// <summary>Tells each team's coordinators its copied rotas are ready to review; a failure for one team doesn't stop the rest.</summary>
     Task NotifyShiftsReadyAsync(IReadOnlyList<TeamCopyOutcome> copied, string eventName);
@@ -31,16 +37,20 @@ internal interface IShiftSignupService : IShiftSignupSeeding, IApplicationServic
     /// </summary>
     Task<SignupResult> VoluntellRangeAsync(Guid userId, Guid rotaId, int startDayOffset, int endDayOffset, Guid enrollerUserId);
 
-    /// <summary>Fails before the shift has ended.</summary>
-    Task<SignupResult> MarkNoShowAsync(Guid signupId, Guid reviewerUserId);
+    /// <summary>The caller approves the signup's department. Fails before the shift has ended.</summary>
+    Task<SignupResult> MarkNoShowAsync(Guid signupId);
 
-    Task<SignupResult> RemoveSignupAsync(Guid signupId, Guid removedByUserId, string? reason);
+    /// <summary>The caller approves the signup's department.</summary>
+    Task<SignupResult> RemoveSignupAsync(Guid signupId, string? reason);
 
-    Task<SignupResult> ApproveRangeAsync(Guid signupBlockId, Guid reviewerUserId);
+    /// <summary>The caller approves the block's department.</summary>
+    Task<SignupResult> ApproveRangeAsync(Guid signupBlockId);
 
-    Task<SignupResult> RefuseRangeAsync(Guid signupBlockId, Guid reviewerUserId, string? reason);
+    /// <summary>The caller approves the block's department.</summary>
+    Task<SignupResult> RefuseRangeAsync(Guid signupBlockId, string? reason);
 
-    Task<BailRangeResult> BailRangeAsync(Guid signupBlockId, Guid actorUserId, string? reason = null);
+    /// <summary>The caller owns the block or approves its department.</summary>
+    Task<BailRangeResult> BailRangeAsync(Guid signupBlockId, string? reason = null);
 
     /// <summary>
     /// Each resolved against its own event's calendar; signups whose shift, rota or calendar is missing are dropped.

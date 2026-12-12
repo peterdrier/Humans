@@ -34,13 +34,13 @@
     <!-- Permissions: declares Store.TeamOrders, and checks it on departments. -->
     <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
     <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />
+    <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <!-- StoreAdmin/CatalogEdit.cshtml renders <vc:audit-log>, owned by the AuditLog section. -->
     <!--
       Checkout Session creation, webhook signature verification and payment
       reconciliation, through Humans.Stripe.Contracts. A direct section reference rather
       than a .Contracts leaf: Humans.Stripe references no section, so the edge is
-      acyclic (design 2026-08-14 — a section depending on another section's project is
-      sanctioned). Stripe.net does not cross the seam.
+      acyclic. Stripe.net does not cross the seam.
     -->
     <ProjectReference Include="..\Humans.Stripe\Humans.Stripe.csproj" />
   </ItemGroup>

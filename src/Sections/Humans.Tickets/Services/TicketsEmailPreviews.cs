@@ -26,6 +26,10 @@ internal sealed class TicketsEmailPreviews(TicketsEmails emails, TicketCodeImage
                         "boxoffice payments and payouts: 2 movement(s) differ: fee differs from Humans' 2",
                     ],
                     "/Tickets/Admin/Sales/Recon?from=2026-12-01&to=2027-01-09")),
+            new EmailPreviewSample("ticket-chargeback-alert", "Ticket Chargeback — Team Alert",
+                emails.ChargebackAlert([SampleChargeback("3F9A0C1B")], reminder: false)),
+            new EmailPreviewSample("ticket-chargeback-reminder", "Ticket Chargebacks — Daily Team Reminder",
+                emails.ChargebackAlert([SampleChargeback("3F9A0C1B"), SampleChargeback("7D21E04A")], reminder: true)),
             new EmailPreviewSample("ticket-resale-invitation", "Ticket Resale Invitation",
                 emails.ResaleInvitation(email, SampleReceiver, "Elsewhere 2027", "https://humans.example/Tickets/Buy/Resale/sample-token", culture)),
 
@@ -60,4 +64,8 @@ internal sealed class TicketsEmailPreviews(TicketsEmails emails, TicketCodeImage
                 emails.EventCancelled(Guid.Empty, email, name, SampleEvent, 45000, refundByHand: false, hadDonation: true, culture)),
         ];
     }
+
+    private static ChargebackMail SampleChargeback(string reference) => new(
+        Guid.Empty, reference, SampleEvent, SampleReceiver, "alex@example.com", 22500, "EUR",
+        [$"{SampleBarcode} (Adult, Valid)", $"{SampleChildBarcode} (Child, Valid)"]);
 }

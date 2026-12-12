@@ -1,7 +1,8 @@
-using System.Security.Claims;
+using NodaTime;
 using AwesomeAssertions;
 using Humans.Notifications.Contracts;
 using Humans.Notifications.Services;
+using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -16,21 +17,23 @@ public sealed class NotificationInboxReadTests
 {
     private readonly INotificationInboxService _inbox = Substitute.For<INotificationInboxService>();
     private readonly INotificationMeterContributor _contributor = Substitute.For<INotificationMeterContributor>();
+    private readonly FakeCurrentUserContext _caller = new();
     private readonly NotificationInboxRead _sut;
 
     public NotificationInboxReadTests()
     {
-        _contributor.GetMetersAsync(default!, default).ReturnsForAnyArgs([]);
+        _contributor.GetMetersAsync(default, default).ReturnsForAnyArgs([]);
+        var caller = new NotificationsCaller(_caller, Substitute.For<IUserService>());
         _sut = new NotificationInboxRead(
-            _inbox, new NotificationMeterProvider([_contributor], NullLogger<NotificationMeterProvider>.Instance));
+            _inbox, new NotificationMeterProvider([_contributor], caller, NullLogger<NotificationMeterProvider>.Instance), caller);
     }
 
     [HumansFact]
     public async Task Read_Rows_ComeFromUnreadTab()
     {
         var userId = Guid.NewGuid();
-        var older = new DateTime(2026, 4, 9, 9, 0, 0, DateTimeKind.Utc);
-        var newer = new DateTime(2026, 4, 10, 9, 0, 0, DateTimeKind.Utc);
+        var older = Instant.FromUtc(2026, 4, 9, 9, 0);
+        var newer = Instant.FromUtc(2026, 4, 10, 9, 0);
         _inbox.GetInboxAsync(userId, null, "all", "unread", Arg.Any<CancellationToken>())
             .Returns(new NotificationInboxResult
             {
@@ -60,7 +63,9 @@ public sealed class NotificationInboxReadTests
                 ],
             });
 
-        var snapshot = await _sut.GetUnreadInboxAsync(Principal(userId));
+        _caller.AsUser(userId);
+
+        var snapshot = await _sut.GetUnreadInboxAsync();
 
         snapshot.Notifications.Should().BeEquivalentTo(new[]
         {
@@ -76,16 +81,16 @@ public sealed class NotificationInboxReadTests
     public async Task Read_Meters_AreViewersContributedOnes()
     {
         var userId = Guid.NewGuid();
-        var principal = Principal(userId);
+        _caller.AsUser(userId);
         _inbox.GetInboxAsync(userId, null, "all", "unread", Arg.Any<CancellationToken>())
             .Returns(new NotificationInboxResult());
-        _contributor.GetMetersAsync(principal, userId, Arg.Any<CancellationToken>()).Returns(
+        _contributor.GetMetersAsync(userId, Arg.Any<CancellationToken>()).Returns(
         [
             new NotificationMeter { Title = "Ticket sync error", Count = 1, ActionUrl = "/Tickets", Audience = "Admins", Priority = 4 },
             new NotificationMeter { Title = "Failed Google sync events", Count = 2, ActionUrl = "/Google/SyncOutbox", Audience = "Admins", Priority = 7 },
         ]);
 
-        var snapshot = await _sut.GetUnreadInboxAsync(principal);
+        var snapshot = await _sut.GetUnreadInboxAsync();
 
         snapshot.Meters.Should().BeEquivalentTo(new[]
         {
@@ -95,14 +100,13 @@ public sealed class NotificationInboxReadTests
     }
 
     [HumansFact]
-    public async Task Read_NoUserId_ReturnsNoRows()
+    public async Task Read_NoSignedInCaller_ReturnsNoRows()
     {
-        var snapshot = await _sut.GetUnreadInboxAsync(new ClaimsPrincipal(new ClaimsIdentity()));
+        _caller.AsNobody();
+
+        var snapshot = await _sut.GetUnreadInboxAsync();
 
         snapshot.Notifications.Should().BeEmpty();
-        await _inbox.DidNotReceiveWithAnyArgs().GetInboxAsync(default, default, default!, default!);
+        await _inbox.DidNotReceiveWithAnyArgs().GetInboxAsync(default, default, default, default);
     }
-
-    private static ClaimsPrincipal Principal(Guid userId) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], authenticationType: "Test"));
 }

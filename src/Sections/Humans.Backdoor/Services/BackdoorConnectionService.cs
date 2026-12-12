@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
-using Humans.Base.Authorization;
 using System.Security.Claims;
 using Humans.Audit.Contracts;
 using Humans.Backdoor.Data;
@@ -22,7 +20,7 @@ internal sealed class BackdoorConnectionService(
     IBackdoorApiKeyService keys,
     INotificationEmitter notifications,
     IAuditLogService audit,
-    IAuthorizationService authorization,
+    BackdoorCaller caller,
     IStringLocalizer<BackdoorResource> localizer,
     ILogger<BackdoorConnectionService> logger) : IBackdoorConnectionService, IUserDataContributor, IUserMerge
 {
@@ -82,20 +80,18 @@ internal sealed class BackdoorConnectionService(
         return identity;
     }
 
-    public async Task<IReadOnlyList<BackdoorConnectionRow>> ListAsync(ClaimsPrincipal viewer, CancellationToken ct = default)
+    public async Task<IReadOnlyList<BackdoorConnectionRow>> ListAsync(CancellationToken ct = default)
     {
-        var viewerId = viewer.GetUserId();
-        var seesEveryConnection = (await authorization.AuthorizeAsync(viewer, PolicyNames.BoardOrAdmin)).Succeeded;
-        var isAdmin = (await authorization.AuthorizeAsync(viewer, PolicyNames.AdminOnly)).Succeeded;
+        var (viewerId, seesEveryConnection, isAdmin) = await caller.GetViewerAsync(ct);
         return [.. (await repository.GetConnectionsAsync(ct))
             .Where(c => string.Equals(c.Status, Statuses.Valid, StringComparison.Ordinal)
                 && (seesEveryConnection || c.UserId == viewerId))
             .Select(c => new BackdoorConnectionRow(
-                c.Id, c.UserId, BackdoorOAuthClients.Find(c.ClientId)?.ClientName ?? c.ClientId, c.CreatedAt,
+                c.Id, c.UserId, BackdoorOAuthClients.DisplayName(c.ClientId), c.CreatedAt,
                 isAdmin || c.UserId == viewerId))];
     }
 
-    public async Task<bool> RevokeAsync(Guid connectionId, ClaimsPrincipal actor, CancellationToken ct = default)
+    public async Task<bool> RevokeAsync(Guid connectionId, CancellationToken ct = default)
     {
         var connection = await repository.GetConnectionAsync(connectionId, ct);
         if (connection is null)
@@ -110,9 +106,7 @@ internal sealed class BackdoorConnectionService(
             return false;
         }
 
-        if (actor.GetUserId() is not { } actorUserId
-            || (actorUserId != connection.UserId
-                && !(await authorization.AuthorizeAsync(actor, PolicyNames.AdminOnly)).Succeeded))
+        if (await caller.GetManagerOfAsync(connection.UserId, ct) is not { } actorUserId)
             return false;
 
         await RevokeWithTokensAsync([connectionId], ct);
@@ -120,7 +114,7 @@ internal sealed class BackdoorConnectionService(
             BackdoorAuditActions.BackdoorConnectionRevoked,
             BackdoorAuditSubjectTypes.BackdoorConnection,
             connectionId,
-            $"Sign in with Humans: {BackdoorOAuthClients.Find(connection.ClientId)?.ClientName ?? connection.ClientId} connection revoked",
+            $"Sign in with Humans: {BackdoorOAuthClients.DisplayName(connection.ClientId)} connection revoked",
             actorUserId,
             targetId: connection.UserId,
             targetType: AuditSubjectTypes.User);
@@ -136,8 +130,8 @@ internal sealed class BackdoorConnectionService(
         foreach (var id in connectionIds)
         {
             var identifier = OAuthStoreValues.FormatId(id)!;
-            if (await authorizations.FindByIdAsync(identifier, ct) is { } authorization)
-                await authorizations.TryRevokeAsync(authorization, ct);
+            if (await authorizations.FindByIdAsync(identifier, ct) is { } existing)
+                await authorizations.TryRevokeAsync(existing, ct);
             await tokens.RevokeByAuthorizationIdAsync(identifier, ct);
         }
     }
@@ -149,7 +143,7 @@ internal sealed class BackdoorConnectionService(
             .OrderByDescending(c => c.CreatedAt)
             .Select(c => new
             {
-                Client = BackdoorOAuthClients.Find(c.ClientId)?.ClientName ?? c.ClientId,
+                Client = BackdoorOAuthClients.DisplayName(c.ClientId),
                 c.Status,
                 CreatedAt = c.CreatedAt.ToIso8601(),
             })

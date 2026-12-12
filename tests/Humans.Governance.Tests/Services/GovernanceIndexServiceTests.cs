@@ -117,8 +117,8 @@ public sealed class GovernanceIndexServiceTests
             .Returns([viewer]);
         _roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>()).Returns([viewer]);
         _roles.GetByUserIdAsync(viewer, Arg.Any<CancellationToken>()).Returns([
-            new SystemRoleSummarySnapshot(Guid.NewGuid(), viewer, null, "Viewer", RoleNames.Board, seated, null, null,
-                Guid.NewGuid(), null)]);
+            new SystemRoleSummarySnapshot(Guid.NewGuid(), viewer, null, RoleNames.Board, seated, null, null,
+                Guid.NewGuid())]);
 
         var data = await CreateService().GetIndexDataAsync(viewer);
 
@@ -166,7 +166,7 @@ public sealed class GovernanceIndexServiceTests
 
     private static AssemblyVoteListItem Vote(AssemblyVoteStatus status, int closesOnDay) =>
         new(Guid.NewGuid(), $"{status} {closesOnDay}", status, AssemblyVoteKind.YesNo,
-            Instant.FromUtc(2026, 11, closesOnDay, 12, 0), null, IsOnRoster: true, IsOfficial: true, HasBallot: false,
+            Instant.FromUtc(2026, 11, closesOnDay, 12, 0), null, IsOnRoster: true, HasBallot: false,
             new AssemblyVoteParticipation(0, 0, 0, 0, 0, 0, null));
 
     [HumansFact]
@@ -182,6 +182,20 @@ public sealed class GovernanceIndexServiceTests
         var data = await CreateService().GetIndexDataAsync(userId);
 
         data.OpenVotes.Should().BeEquivalentTo([later, sooner]);
+    }
+
+    [HumansFact]
+    public async Task GetIndexDataAsync_AssemblyVote_IsLeftOut()
+    {
+        var userId = Guid.NewGuid();
+        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
+        var standalone = Vote(AssemblyVoteStatus.Open, 10);
+        _votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>())
+            .Returns([standalone, Vote(AssemblyVoteStatus.Open, 11) with { GeneralAssemblyId = Guid.NewGuid() }]);
+
+        var data = await CreateService().GetIndexDataAsync(userId);
+
+        data.OpenVotes.Should().Equal(standalone);
     }
 
     [HumansTheory]

@@ -3,9 +3,9 @@ using NodaTime;
 namespace Humans.Governance.Domain;
 
 /// <summary>
-/// A recorded vote under embargo, not a secret ballot: every ballot is attributable and
-/// changeable until close, and no read path exposes the tally before close except the audited
-/// Admin peek. The secret-ballot counterpart lives in Humans.Surveys.
+/// A secret ballot under embargo: every ballot is changeable until close, no read path exposes
+/// the tally before close except the audited Admin peek, and no screen shows anyone's ballot
+/// after it. Ballots stay linked to the voter in the database for an emergency look-up only.
 /// </summary>
 internal sealed class AssemblyVote
 {
@@ -36,7 +36,7 @@ internal sealed class AssemblyVote
     /// <summary>Who may cast an indicative ballot. Immutable once Open.</summary>
     public IndicativeAudience IndicativeAudience { get; set; }
 
-    /// <summary>How far individual ballots are disclosed after close. Immutable once Open.</summary>
+    /// <summary>No longer read: assembly votes are secret. Dropped in the post-16-Dec-2026 clean-up.</summary>
     public BallotDisclosure BallotDisclosure { get; set; }
 
     public AssemblyVoteStatus Status { get; set; } = AssemblyVoteStatus.Draft;
@@ -57,7 +57,7 @@ internal sealed class AssemblyVote
     public int? Seats { get; set; }
 
     /// <summary>
-    /// The announced closing time. Extendable while Open; a vote whose
+    /// The announced closing time, fixed once Open; a vote whose
     /// <c>ClosesAt</c> has passed is Closed for every purpose, whether or not the
     /// lapse job has stamped <see cref="ClosedAt"/> yet.
     /// </summary>

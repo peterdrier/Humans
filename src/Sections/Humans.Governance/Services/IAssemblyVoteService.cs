@@ -1,14 +1,13 @@
 using Humans.Email.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Governance.Services.Dtos;
-using NodaTime;
 
 namespace Humans.Governance.Services;
 
 /// <summary>
 /// <strong>The embargo is enforced here, not in the controllers.</strong> Only
-/// <see cref="GetResultsAsync"/>, <see cref="PeekAsync"/> and <see cref="GetBallotsForBoardAsync"/>
-/// return anything derived from ballot content; a fourth is a change to the association's voting
+/// <see cref="GetResultsAsync"/> and <see cref="PeekAsync"/>
+/// return anything derived from ballot content; a third is a change to the association's voting
 /// guarantees, not a refactor.
 /// </summary>
 /// <remarks>
@@ -44,15 +43,10 @@ internal interface IAssemblyVoteService : IApplicationService
         CancellationToken ct = default);
 
     /// <summary>
-    /// The results of a closed vote. Null while the vote is open — the embargo applies to Board
-    /// and Admin too.
+    /// The totals of a closed vote, the same for every viewer: no one's ballot, not even the
+    /// viewer's own. Null while the vote is open; the embargo applies to Board and Admin too.
     /// </summary>
-    /// <remarks>
-    /// <paramref name="viewerIsBoardOrAdmin"/> grants the individual-ballot list regardless of the
-    /// disclosure switch, and the view is audited.
-    /// </remarks>
-    Task<AssemblyVoteResultsView?> GetResultsAsync(
-        Guid voteId, Guid userId, bool viewerIsBoardOrAdmin, CancellationToken ct = default);
+    Task<AssemblyVoteResultsView?> GetResultsAsync(Guid voteId, CancellationToken ct = default);
 
     /// <summary>Every vote in every state, for the admin list.</summary>
     Task<IReadOnlyList<AssemblyVoteListItem>> GetAllForAdminAsync(CancellationToken ct = default);
@@ -62,7 +56,8 @@ internal interface IAssemblyVoteService : IApplicationService
 
     /// <summary>
     /// Creates a draft. Returns its id, or a null id with why the draft was rejected
-    /// (<see cref="AssemblyVoteActionResult.Invalid"/> or <see cref="AssemblyVoteActionResult.ChainLocked"/>).
+    /// (<see cref="AssemblyVoteActionResult.Invalid"/>, <see cref="AssemblyVoteActionResult.ChainLocked"/>, or
+    /// <see cref="AssemblyVoteActionResult.WrongState"/> when its assembly's voting has opened).
     /// </summary>
     Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
         AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default);
@@ -72,7 +67,8 @@ internal interface IAssemblyVoteService : IApplicationService
 
     /// <summary>
     /// Replaces a draft's authored content. Draft-only: content is immutable once the vote
-    /// is Open, where the sole permitted change is extending <c>ClosesAt</c>.
+    /// is Open. Moving it onto an
+    /// assembly whose voting has opened is <see cref="AssemblyVoteActionResult.WrongState"/>.
     /// </summary>
     Task<AssemblyVoteActionResult> UpdateDraftAsync(
         Guid voteId, AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default);
@@ -105,11 +101,12 @@ internal interface IAssemblyVoteService : IApplicationService
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>
-    /// Moves <c>ClosesAt</c> later on an open vote. Shortening is not offered — that is
-    /// what Stop is for — so an earlier time is rejected.
+    /// TEMPORARY (December 2026 test GA): changes how many seats an open election fills.
+    /// Ballots store rankings only and seats are read at counting time, so ballots already cast
+    /// stay valid and count toward the new number. Remove once the seat count is clear on entry.
     /// </summary>
-    Task<AssemblyVoteActionResult> ExtendAsync(
-        Guid voteId, Instant newClosesAt, Guid adminUserId, CancellationToken ct = default);
+    Task<AssemblyVoteActionResult> ChangeSeatsAsync(
+        Guid voteId, int seats, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>
     /// Cancels an open vote with a required reason: ballots are retained for the record, no
@@ -126,13 +123,6 @@ internal interface IAssemblyVoteService : IApplicationService
     /// </summary>
     Task<(AssemblyVoteResult? Result, AssemblyElections? Elections, bool Recorded)> PeekAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
-
-    /// <summary>
-    /// Every individual ballot on a closed vote, for Board and Admin. Audited on every
-    /// call. Returns null while the vote is open.
-    /// </summary>
-    Task<IReadOnlyList<AssemblyBallotDisclosureRow>?> GetBallotsForBoardAsync(
-        Guid voteId, Guid actorUserId, CancellationToken ct = default);
 
     /// <summary>
     /// The hourly sweep: closes votes whose deadline has passed and sends the T-24h
@@ -154,10 +144,23 @@ internal interface IAssemblyVoteService : IApplicationService
         Guid assemblyId, bool viewerIsBoardOrAdmin, CancellationToken ct = default);
 
     /// <summary>
-    /// Every assembly still to start that the viewer may see (see <see cref="GetAgendaAsync"/>),
-    /// soonest first.
+    /// Every assembly still to start, or with an item still open for voting, that the viewer may see
+    /// (see <see cref="GetAgendaAsync"/>), soonest first.
     /// </summary>
     Task<IReadOnlyList<GeneralAssemblyAgenda>> GetUpcomingAgendasAsync(bool viewerIsBoardOrAdmin, CancellationToken ct = default);
+
+    /// <summary>
+    /// Every assembly <see cref="GetUpcomingAgendasAsync"/> no longer lists (started, no item open) that the
+    /// viewer may see, newest first.
+    /// </summary>
+    Task<IReadOnlyList<PastAssembly>> GetPastAssembliesAsync(bool viewerIsBoardOrAdmin, CancellationToken ct = default);
+
+    /// <summary>
+    /// An assembly's agenda with the totals of every closed item (see <see cref="GetResultsAsync"/>); open,
+    /// draft and cancelled items carry none. Null as for <see cref="GetAgendaAsync"/>.
+    /// </summary>
+    Task<AssemblyResults?> GetAssemblyResultsAsync(
+        Guid assemblyId, bool viewerIsBoardOrAdmin, CancellationToken ct = default);
 
     /// <summary>The authored content of an assembly, for the edit form.</summary>
     Task<GeneralAssemblyDraft?> GetAssemblyDraftAsync(Guid assemblyId, CancellationToken ct = default);
@@ -168,7 +171,8 @@ internal interface IAssemblyVoteService : IApplicationService
 
     /// <summary>
     /// Replaces an assembly's content, audited, and moves its draft items' acta date with it.
-    /// Allowed after the announcement too.
+    /// Allowed after the announcement too; once voting opens the start time is fixed
+    /// (<see cref="AssemblyVoteActionResult.WrongState"/>).
     /// </summary>
     Task<AssemblyVoteActionResult> UpdateAssemblyAsync(
         Guid assemblyId, GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default);
@@ -197,7 +201,8 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>
     /// Publishes the agenda to members (first press only) and emails it to the Asociados and Board plus
     /// <paramref name="audience"/>, each in their language, then audits the send. A repeat press
-    /// re-mails only those who have not had this exact text.
+    /// re-mails only those who have not had this exact text. Refused once voting has opened
+    /// (<see cref="AssemblyVoteActionResult.WrongState"/>).
     /// </summary>
     Task<(AssemblyVoteActionResult Result, int Recipients)> AnnounceAsync(
         Guid assemblyId, Domain.IndicativeAudience audience, Guid actorUserId, CancellationToken ct = default);

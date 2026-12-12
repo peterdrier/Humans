@@ -79,7 +79,7 @@ The goal is to identify cross-section table overlap, duplicated caching, and cac
 > their inner service in each section's own `Services/` (or `Data/`) folder —
 > e.g. `CachingUserService` is `src/Sections/Humans.Users/Data/CachingUserService.cs`
 > — and are resolved from their DI wiring in
-> each section's own `Section.cs` (`ISection.Register`). `src/Humans.Web/Extensions/Sections/` retains only `AdminSectionExtensions` and `AuthSectionExtensions`, neither of which registers a decorator.
+> each section's own `Section.cs` (`ISection.Register`). `src/Humans.Web/Extensions/Sections/` retains only `AdminSectionExtensions`, which registers no decorator.
 >
 > At our small single-server scale this map is diagnostic, not gating —
 > **cross-section table reads are flagged as design-rule violations per
@@ -104,7 +104,7 @@ cross-section analysis, the cache inventory, and the out-of-service access appen
 
 Repository: `IAdminDatabaseDiagnosticsRepository` (`src/Humans.Web/Repositories/Admin/`, opens
 `SystemDbContext`) — raw diagnostics over the database: migration-history status across every
-section's `__EFMigrationsHistory*` table, Hangfire lock clearing, and the `/Debug/Database` page
+section's `__EFMigrationsHistory*` table and the `/Debug/Database` page
 (server summary, per-table sizes and scan counts, indexes, connections, settings, extensions) read
 from PostgreSQL catalog and statistics views only — never a section's application tables. No owning
 section, no owned application tables. No cross-section service calls, no `IMemoryCache`.
@@ -249,7 +249,7 @@ Every table is owned by exactly one repository; there are no HUM0025
      snapshots.
    - `CachingConsentService` → `UserConsentInfo` per user.
    - `CachingLegalDocumentSyncService` → `LegalDocumentInfo` per document.
-   - `CachingSystemRoleService` → `SystemRoleRow` set.
+   - `CachingSystemRoleService` → `HeldRoles` per user id.
    - `CachingRoleService` → `RoleInfo` per role.
    - `CachingGovernanceService` / `CachingGovernanceManagement` → tier per member, unvoted count per Board member.
    - `CachingSettingsService` → one settings snapshot (events, timezone, key/value pairs).
@@ -401,7 +401,7 @@ separately below the key table.
 | `TrackedCache<Guid, ApprovedEventView>` + category/venue/settings snapshots | Events | `Event.ApprovedEventView` | Per-Entity / Static | CachingEventService warmup + lazy load | inline per write |
 | `TrackedCache<Guid, UserConsentInfo>` | Consent | `Consent.UserConsentInfo` | Per-User | CachingConsentService lazy load | synchronous per-user evict on submit; merge reloads via `UserInfo.AllUserIds` |
 | `TrackedCache<Guid, ActiveRequiredLegalDocumentSnapshot>` | Legal | `Legal.LegalDocumentInfo` | Per-Entity | CachingLegalDocumentSyncService warmup + lazy load | `CachingLegalDocumentSyncService.InvalidateAll` (called directly by `LegalDocumentSyncService` after each write) |
-| `TrackedCache<Guid, SystemRoleRow>` | Auth | `Auth.SystemRoleRow` | Per-Entity | CachingSystemRoleService warmup + lazy load | wholesale `Clear()` by the inner `SystemRoleService` after each repository write |
+| `TrackedCache<Guid, HeldRoles>` | Auth | `Auth.HeldRoles` | Per-Entity | CachingSystemRoleService warmup + lazy load | wholesale `Clear()` by the inner `SystemRoleService` after each repository write |
 | `TrackedCache<Guid, RideshareSnapshot>` | Rideshare | `Rideshare.Snapshot` | Per-Event | CachingRideshareService lazy load | full `Clear()` after every delegated write |
 | `TrackedCache<byte, IReadOnlyList<WorkgroupInfo>>` | Workgroups | `Workgroups.Register` | Single entry | CachingWorkgroupService lazy load | full `Clear()` after every delegated write |
 | `TrackedCache<string, CachedVendorEventSummary>` | Tickets | `Tickets.VendorEventSummary` | Per-Entity (15-min freshness in value) | CachingTicketVendorService lazy load | own `GetOrdersAsync` pass-through (per event, after a successful pull) |
@@ -472,7 +472,7 @@ the DI registration and the roll-call entry are Shell's, because
 `UseHumansRecurringJobs` names each job by concrete type. Mutation-heavy
 logic funnels into services even from jobs
 (e.g. `CleanupNotificationsJob` calls `INotificationRepository` via
-`NotificationService`; `LegalDocumentSyncService` runs via Hangfire and
+`NotificationService`; `LegalDocumentSyncService` runs via Cron and
 goes through its own repository). Specific jobs and their tables vary;
 treat each as an audit item per the caching-pattern carve-outs.
 

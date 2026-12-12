@@ -27,6 +27,7 @@ internal sealed class PreapprovalService(
     IUserService users,
     IFinanceService finance,
     PreapprovalNotices notices,
+    PreapprovalsCaller caller,
     IAuditLogService auditLog,
     IClock clock,
     ILogger<PreapprovalService> logger) : IPreapprovalManagement, IUserDataContributor, IUserMerge
@@ -184,10 +185,12 @@ internal sealed class PreapprovalService(
     public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
         await repository.ManagesAnyProgramAsync(await AllIdsAsync(userId, ct), ct);
 
+    private static List<Guid> ManagerIds(PreapprovalProgram program) => program.Managers.Select(m => m.UserId).ToList();
+
     internal static ProgramInfo ToInfo(PreapprovalProgram p) => new(
         p.Id, p.Name, p.Description, p.Kind, p.PerPersonAmount, p.TotalCeiling, p.HoldedAccountNumber,
         p.AcceptsApplications, p.ClaimBy, p.Status,
-        p.Managers.Select(m => m.UserId).ToList(),
+        ManagerIds(p),
         p.Grants.Select(g => ToInfo(g, p)).ToList());
 
     internal static GrantInfo ToInfo(PreapprovalGrant g) => ToInfo(g, g.Program);
@@ -221,8 +224,9 @@ internal sealed class PreapprovalService(
     private const int DescriptionMax = 2000;
 
     public async Task<PreapprovalMutationResult<Guid>> CreateProgramAsync(
-        ProgramSave save, Guid actorUserId, CancellationToken ct = default)
+        ProgramSave save, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdministratorAsync(ct);
         if (Validate(save, existing: null) is { } refusal) return new(Refusal: refusal);
         var account = await ResolveAccountAsync(save.HoldedAccountNumber, keep: null, ct);
         if (account is null) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.AccountNotFound));
@@ -235,7 +239,7 @@ internal sealed class PreapprovalService(
         {
             Id = Guid.NewGuid(),
             Name = save.Name.Trim(),
-            Description = PreapprovalInput.Trimmed(save.Description),
+            Description = Trimmed(save.Description),
             Kind = save.Kind,
             PerPersonAmount = save.Kind == ProgramKind.FixedPerPerson ? save.PerPersonAmount : null,
             TotalCeiling = save.TotalCeiling,
@@ -267,8 +271,9 @@ internal sealed class PreapprovalService(
     }
 
     public async Task<PreapprovalMutationResult> UpdateProgramAsync(
-        Guid programId, ProgramSave save, Guid actorUserId, CancellationToken ct = default)
+        Guid programId, ProgramSave save, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdministratorAsync(ct);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
         if (Validate(save, program) is { } refusal) return new(refusal);
@@ -289,7 +294,7 @@ internal sealed class PreapprovalService(
         var wasOpen = program.Status == ProgramStatus.Open;
 
         Change(changes, "name", program.Name, save.Name.Trim(), v => program.Name = v);
-        Change(changes, "description", program.Description, PreapprovalInput.Trimmed(save.Description), v => program.Description = v);
+        Change(changes, "description", program.Description, Trimmed(save.Description), v => program.Description = v);
         var perPerson = save.Kind == ProgramKind.FixedPerPerson ? save.PerPersonAmount : null;
         Change(changes, "per-person amount", program.PerPersonAmount, perPerson, v => program.PerPersonAmount = v, Money);
         Change(changes, "ceiling", program.TotalCeiling, save.TotalCeiling, v => program.TotalCeiling = v, Money);
@@ -354,6 +359,17 @@ internal sealed class PreapprovalService(
         }
     }
 
+    private const decimal MaxStoredAmount = 9_999_999_999_999_999.99m;
+
+    private static PreapprovalRefusal? MoneyRefusal(decimal amount) =>
+        amount <= 0 ? new(PreapprovalErrorKeys.AmountPositive)
+        : amount > MaxStoredAmount ? new(PreapprovalErrorKeys.AmountTooLarge)
+        : decimal.Round(amount, 2) != amount ? new(PreapprovalErrorKeys.AmountPrecision)
+        : null;
+
+    private static string? Trimmed(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
     private static PreapprovalRefusal? Validate(ProgramSave save, PreapprovalProgram? existing)
     {
         if (string.IsNullOrWhiteSpace(save.Name)) return new(PreapprovalErrorKeys.NameRequired);
@@ -362,13 +378,13 @@ internal sealed class PreapprovalService(
         if (save.Kind == ProgramKind.FixedPerPerson)
         {
             if (save.PerPersonAmount is not { } per) return new(PreapprovalErrorKeys.PerPersonAmountRequired);
-            if (PreapprovalInput.MoneyRefusal(per) is { } amountRefusal) return amountRefusal;
+            if (MoneyRefusal(per) is { } amountRefusal) return amountRefusal;
         }
         else if (save.PerPersonAmount is not null)
         {
             return new(PreapprovalErrorKeys.PerPersonAmountNotAllowed);
         }
-        if (save.TotalCeiling is { } ceiling && PreapprovalInput.MoneyRefusal(ceiling) is { } ceilingRefusal) return ceilingRefusal;
+        if (save.TotalCeiling is { } ceiling && MoneyRefusal(ceiling) is { } ceilingRefusal) return ceilingRefusal;
         // The kind decides how every grant is sized; once one exists it cannot change under them.
         if (existing is { Grants.Count: > 0 } && existing.Kind != save.Kind)
             return new(PreapprovalErrorKeys.KindLocked);
@@ -402,11 +418,12 @@ internal sealed class PreapprovalService(
     private static readonly TrackedLock ApplicationLock = new("Preapprovals.Apply");
 
     public async Task<PreapprovalMutationResult<Guid>> IssueAsync(
-        Guid programId, Guid beneficiaryUserId, decimal? amount, string? label, Guid actorUserId,
+        Guid programId, Guid beneficiaryUserId, decimal? amount, string? label,
         CancellationToken ct = default)
     {
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
+        var actorUserId = await caller.RequireManagerAsync(ManagerIds(program), ct);
         if ((label?.Length ?? 0) > LabelMax) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.TextTooLong));
         if (CanCommit(program) is { } closed) return new(Refusal: closed);
 
@@ -418,17 +435,18 @@ internal sealed class PreapprovalService(
         if (beneficiary is null) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.PersonUnavailable));
         var beneficiaryId = beneficiary.Id;
         var now = clock.GetCurrentInstant();
-        var grant = NewGrant(program, beneficiaryId, sized.Value, PreapprovalInput.Trimmed(label), GrantStatus.Open, now);
+        var grant = NewGrant(program, beneficiaryId, sized.Value, Trimmed(label), GrantStatus.Open, now);
         await PersistIssuedGrantsAsync(program, [grant], actorUserId,
             issued => $"Issued {Euros(issued.MaxAmount)} under \"{program.Name}\"{LabelSuffix(issued)} to {beneficiaryId}; claim by {program.ClaimBy.ToInvariantDate()}.", ct);
         return new(grant.Id);
     }
 
     public async Task<PreapprovalMutationResult<IReadOnlyList<Guid>>> IssueManyAsync(
-        Guid programId, IReadOnlyList<Guid> beneficiaryUserIds, Guid actorUserId, CancellationToken ct = default)
+        Guid programId, IReadOnlyList<Guid> beneficiaryUserIds, CancellationToken ct = default)
     {
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
+        var actorUserId = await caller.RequireManagerAsync(ManagerIds(program), ct);
         if (program.Kind != ProgramKind.FixedPerPerson)
             return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.IssueManyFixedOnly));
         if (CanCommit(program) is { } closed) return new(Refusal: closed);
@@ -444,7 +462,7 @@ internal sealed class PreapprovalService(
         if (ids.Count == 0) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.NoBeneficiaries));
 
         var each = program.PerPersonAmount!.Value;
-        if (PreapprovalInput.MoneyRefusal(each) is { } amountRefusal) return new(Refusal: amountRefusal);
+        if (MoneyRefusal(each) is { } amountRefusal) return new(Refusal: amountRefusal);
         if (CeilingCheck(program, each * ids.Count) is { } over) return new(Refusal: over);
 
         var now = clock.GetCurrentInstant();
@@ -498,7 +516,7 @@ internal sealed class PreapprovalService(
             if (requestedAmount is not { } requested) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.AmountRequired));
             amount = requested;
         }
-        if (PreapprovalInput.MoneyRefusal(amount) is { } amountRefusal) return new(Refusal: amountRefusal);
+        if (MoneyRefusal(amount) is { } amountRefusal) return new(Refusal: amountRefusal);
 
         var applicant = await ResolveAvailablePersonAsync(applicantUserId, ct);
         if (applicant is null) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.PersonUnavailable));
@@ -509,7 +527,7 @@ internal sealed class PreapprovalService(
         {
             // A second submit edits the pending application; the managers' prompt is re-sent so
             // the newest text is the one they see.
-            pending.ApplicationNote = PreapprovalInput.Trimmed(note);
+            pending.ApplicationNote = Trimmed(note);
             pending.RequestedAmount = requestedAmount;
             pending.MaxAmount = amount;
             pending.UpdatedAt = now;
@@ -524,7 +542,7 @@ internal sealed class PreapprovalService(
         }
 
         var grant = NewGrant(program, ids[0], amount, null, GrantStatus.Applied, now);
-        grant.ApplicationNote = PreapprovalInput.Trimmed(note);
+        grant.ApplicationNote = Trimmed(note);
         grant.RequestedAmount = requestedAmount;
         await repository.AddGrantsAsync([grant], ct);
         // The grant committed; finish its audit and notices after the browser disconnects.
@@ -536,10 +554,11 @@ internal sealed class PreapprovalService(
     }
 
     public async Task<PreapprovalMutationResult> ApproveAsync(
-        Guid programId, Guid grantId, decimal? amount, Guid actorUserId, CancellationToken ct = default)
+        Guid programId, Guid grantId, decimal? amount, CancellationToken ct = default)
     {
         var grant = await repository.GetGrantAsync(grantId, ct);
         if (grant is null || grant.ProgramId != programId) return new(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
+        var actorUserId = await caller.RequireManagerAsync(ManagerIds(grant.Program), ct);
         if (grant.Status != GrantStatus.Applied) return new(new PreapprovalRefusal(PreapprovalErrorKeys.WrongStatus));
         var program = await repository.GetProgramAsync(grant.ProgramId, ct)
             ?? throw new InvalidOperationException($"Program {grant.ProgramId} of grant {grantId} is missing.");
@@ -569,10 +588,11 @@ internal sealed class PreapprovalService(
     }
 
     public async Task<PreapprovalMutationResult> DeclineAsync(
-        Guid programId, Guid grantId, string? note, Guid actorUserId, CancellationToken ct = default)
+        Guid programId, Guid grantId, string? note, CancellationToken ct = default)
     {
         var grant = await repository.GetGrantAsync(grantId, ct);
         if (grant is null || grant.ProgramId != programId) return new(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
+        var actorUserId = await caller.RequireManagerAsync(ManagerIds(grant.Program), ct);
         if (grant.Status != GrantStatus.Applied) return new(new PreapprovalRefusal(PreapprovalErrorKeys.WrongStatus));
         if ((note?.Length ?? 0) > NoteMax) return new(new PreapprovalRefusal(PreapprovalErrorKeys.TextTooLong));
 
@@ -585,7 +605,7 @@ internal sealed class PreapprovalService(
         // The grant committed; finish its audit and notices after the browser disconnects.
         ct = CancellationToken.None;
 
-        var reason = PreapprovalInput.Trimmed(note);
+        var reason = Trimmed(note);
         await AuditGrantAsync(PreapprovalsAuditActions.PreapprovalGrantDeclined, grant,
             $"Application to \"{grant.Program.Name}\" declined{(reason is null ? "" : $": {reason}")}.", actorUserId);
         await notices.ResolveRequestAsync(grant.Id, actorUserId, ct);
@@ -596,10 +616,11 @@ internal sealed class PreapprovalService(
     }
 
     public async Task<PreapprovalMutationResult> RevokeAsync(
-        Guid programId, Guid grantId, string? reason, Guid actorUserId, CancellationToken ct = default)
+        Guid programId, Guid grantId, string? reason, CancellationToken ct = default)
     {
         var grant = await repository.GetGrantAsync(grantId, ct);
         if (grant is null || grant.ProgramId != programId) return new(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
+        var actorUserId = await caller.RequireManagerAsync(ManagerIds(grant.Program), ct);
         if (grant.Status is not (GrantStatus.Open or GrantStatus.Claimed))
             return new(new PreapprovalRefusal(PreapprovalErrorKeys.WrongStatus));
         if ((reason?.Length ?? 0) > NoteMax) return new(new PreapprovalRefusal(PreapprovalErrorKeys.TextTooLong));
@@ -612,7 +633,7 @@ internal sealed class PreapprovalService(
         // The grant committed; finish its audit and notices after the browser disconnects.
         ct = CancellationToken.None;
 
-        var why = PreapprovalInput.Trimmed(reason);
+        var why = Trimmed(reason);
         await AuditGrantAsync(PreapprovalsAuditActions.PreapprovalGrantRevoked, grant,
             $"Revoked {Euros(grant.MaxAmount)} under \"{grant.Program.Name}\"{LabelSuffix(grant)}" +
             $"{(holdingReportId is { } r ? $" while held by expense report {r}" : "")}{(why is null ? "" : $": {why}")}.",
@@ -625,13 +646,14 @@ internal sealed class PreapprovalService(
     }
 
     public async Task<PreapprovalMutationResult> ChangeAmountAsync(
-        Guid programId, Guid grantId, decimal amount, Guid actorUserId, CancellationToken ct = default)
+        Guid programId, Guid grantId, decimal amount, CancellationToken ct = default)
     {
         var grant = await repository.GetGrantAsync(grantId, ct);
         if (grant is null || grant.ProgramId != programId) return new(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
+        var actorUserId = await caller.RequireManagerAsync(ManagerIds(grant.Program), ct);
         if (grant.Status is not (GrantStatus.Open or GrantStatus.Claimed))
             return new(new PreapprovalRefusal(PreapprovalErrorKeys.WrongStatus));
-        if (PreapprovalInput.MoneyRefusal(amount) is { } amountRefusal) return new(amountRefusal);
+        if (MoneyRefusal(amount) is { } amountRefusal) return new(amountRefusal);
         if (amount == grant.MaxAmount) return PreapprovalMutationResult.Ok;
 
         var program = await repository.GetProgramAsync(grant.ProgramId, ct)
@@ -671,7 +693,7 @@ internal sealed class PreapprovalService(
         }
         else if (amount is { } supplied) value = supplied;
         else return (0, new(PreapprovalErrorKeys.AmountRequired));
-        return PreapprovalInput.MoneyRefusal(value) is { } refusal ? (0, refusal) : (value, null);
+        return MoneyRefusal(value) is { } refusal ? (0, refusal) : (value, null);
     }
 
     /// <summary>Granted + delta ≤ ceiling, else a refusal naming the headroom.</summary>

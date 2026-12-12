@@ -8,6 +8,7 @@ using Humans.Cron.Domain;
 using Humans.Cron.Mcp;
 using Humans.Cron.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -42,10 +43,13 @@ public sealed class CronToolTests
     {
         var services = new ServiceCollection().AddScoped<Job>().BuildServiceProvider();
         var runner = new CronRunner(
-            services.GetRequiredService<IServiceScopeFactory>(), Substitute.For<IHostApplicationLifetime>(),
+            services.GetRequiredService<IServiceScopeFactory>(), new TestCallerContext(new HttpContextAccessor()),
+            Substitute.For<IHostApplicationLifetime>(),
             new CronSettings(true), NullLogger<CronRunner>.Instance);
         var service = new CronService(_repo, new CronJobs([new Contributor()], services), runner,
-            Substitute.For<IAuditLogService>(), new FakeClock(Now), FixedOrgTimeZone.Madrid);
+            Substitute.For<IAuditLogService>(), new FakeClock(Now), FixedOrgTimeZone.Madrid,
+            new FakeCurrentUserContext(), Substitute.For<Humans.Users.Contracts.IUserService>(),
+            Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
         return new CronTool(service, FixedOrgTimeZone.Madrid);
     }
 
@@ -76,10 +80,10 @@ public sealed class CronToolTests
         var list = await CreateTool().ListAsync(ct);
 
         var prune = list.Jobs.Single(j => string.Equals(j.Id, "cron-runs-prune", StringComparison.Ordinal));
-        prune.Failed7d.Should().Be(2);
+        prune.Failed7Days.Should().Be(2);
         prune.Result.Should().Be(CronRunResult.Failed);
         prune.TookSec.Should().Be(42);
-        list.Jobs.Single(j => string.Equals(j.Id, "issues-cleanup", StringComparison.Ordinal)).Failed7d.Should().BeNull();
+        list.Jobs.Single(j => string.Equals(j.Id, "issues-cleanup", StringComparison.Ordinal)).Failed7Days.Should().Be(0);
     }
 
     [HumansFact]

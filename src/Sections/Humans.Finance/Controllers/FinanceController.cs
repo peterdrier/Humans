@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
+using Humans.Finance.Jobs;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
@@ -29,6 +30,7 @@ internal sealed class FinanceController(
     PleoBooking pleoBooking,
     PleoBookingRunner pleoRunner,
     SepaBookingRunner sepaRunner,
+    ICronRunNow cron,
     ILogger<FinanceController> logger) : HumansControllerBase(userService)
 {
     private DateTimeZone OrgZone => orgTimeZone.Zone;
@@ -81,8 +83,7 @@ internal sealed class FinanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SavePleoSettings(string? contactId, string? treasuryId)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
-        await pleoBooking.SaveSettingsAsync(contactId, treasuryId, actorUserId);
+        await pleoBooking.SaveSettingsAsync(contactId, treasuryId);
         SetSuccess("Pleo settings saved.");
         return Redirect("/Settings#finance");
     }
@@ -93,10 +94,9 @@ internal sealed class FinanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveStripeLinks(List<FinanceStripeLinkInput> rows)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (rows.GroupBy(r => r.LedgerAccountNum).Any(g => g.Count() > 1)) return BadRequest();
         if (await overview.SaveStripeLinksAsync(
-                rows.ToDictionary(r => r.LedgerAccountNum, r => r.StripeAccountId), actorUserId) is { } refusal)
+                rows.ToDictionary(r => r.LedgerAccountNum, r => r.StripeAccountId)) is { } refusal)
             SetError(refusal);
         else
             SetSuccess("Stripe links saved.");
@@ -127,13 +127,12 @@ internal sealed class FinanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ProvisionHoldedAccounts([BindRequired] int blockStart, [BindRequired] bool addAll)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed Holded provisioning form for actor {ActorUserId}", actorUserId);
+            logger.LogWarning("Rejected malformed Holded provisioning form for actor {ActorUserId}", GetCurrentUserId());
             return BadRequest(ModelState);
         }
-        var n = await holdedConnector.ProvisionAsync(blockStart, addAll, actorUserId);
+        var n = await holdedConnector.ProvisionAsync(blockStart, addAll);
         SetSuccess($"Provisioned {n} Holded account(s).");
         return RedirectToAction(nameof(HoldedAccounts), new { blockStart });
     }
@@ -165,7 +164,8 @@ internal sealed class FinanceController(
                 r.Bindings.OrderBy(b => b.CreatedAt).Select(b => new CreditorBindingVm(
                     b.UserId,
                     names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString(),
-                    b.Source.ToString())).ToList(),
+                    b.Source.ToString(),
+                    b.SupplierAccountNum is { } stored && stored != r.SupplierAccountNum ? stored : null)).ToList(),
                 r.IbanMasked,
                 r.OpenDocumentCount,
                 r.PendingPayoutFileName,
@@ -194,6 +194,25 @@ internal sealed class FinanceController(
     [HttpGet("ExpenseRecon")]
     public async Task<IActionResult> ExpenseRecon(int? year)
         => View(await finance.GetExpenseReconAsync(year));
+
+    /// <summary>Mirrors only; it names candidates and never picks or writes. Fixes are made in Holded.</summary>
+    [HttpGet("SupplierRecon")]
+    public async Task<IActionResult> SupplierRecon(int? year)
+    {
+        if (year is < MinReconYear or > MaxReconYear) return BadRequest();
+        return View(await overview.GetSupplierReconAsync(year));
+    }
+
+    /// <summary>Mirrors only; nothing is matched in Holded.</summary>
+    [HttpGet("StripeRecon")]
+    public async Task<IActionResult> StripeRecon(int? year)
+    {
+        if (year is < MinReconYear or > MaxReconYear) return BadRequest();
+        return View(await overview.GetStripeReconAsync(year));
+    }
+
+    private const int MinReconYear = 2000;
+    private const int MaxReconYear = 2100;
 
     /// <summary>The "are you sure" step: the same refusals as generation, nothing written. Posted, not linked, because
     /// the selection is a form.</summary>
@@ -236,16 +255,15 @@ internal sealed class FinanceController(
     public async Task<IActionResult> GenerateSepa(
         int[] selected, Dictionary<int, string> amounts, string maxPerTransfer)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", actorUserId);
+            logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", GetCurrentUserId());
             return BadRequest(ModelState);
         }
         if (ParseSepaForm(selected, amounts, maxPerTransfer) is not (var picked, var cap))
             return RedirectToAction(nameof(Creditors));
 
-        var result = await holdedConnector.GenerateSepaPayoutAsync(picked, cap, actorUserId);
+        var result = await holdedConnector.GenerateSepaPayoutAsync(picked, cap);
         if (!result.Succeeded)
         {
             SetError(result.ErrorMessage!);
@@ -325,10 +343,9 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
         if (GetCurrentUserId() is not { } actorUserId) return Challenge();
-        if (!ModelState.IsValid) return MalformedMutation(actorUserId);
+        if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking("Booking one transfer",
-            s => s.BookSepaTransferAsync(transferId, bankMovementId, actorUserId, days));
+        StartSepaBooking(sepaRunner.TryBookTransfer(transferId, bankMovementId, days, actorUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
@@ -339,10 +356,9 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     public async Task<IActionResult> WithdrawSepaTransfer(
         [BindRequired] Guid transferId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
-        if (!ModelState.IsValid) return MalformedMutation(actorUserId);
+        if (!ModelState.IsValid) return MalformedMutation();
 
-        var result = await holdedConnector.WithdrawSepaTransferAsync(transferId, actorUserId);
+        var result = await holdedConnector.WithdrawSepaTransferAsync(transferId);
         if (result.Succeeded) SetSuccess(result.Message); else SetError(result.Message);
 
         return RedirectToAction(nameof(Sepa), new { days });
@@ -355,10 +371,9 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     public async Task<IActionResult> CancelSepaFile(
         [BindRequired] Guid fileId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
-        if (!ModelState.IsValid) return MalformedMutation(actorUserId);
+        if (!ModelState.IsValid) return MalformedMutation();
 
-        var result = await holdedConnector.CancelSepaFileAsync(fileId, actorUserId);
+        var result = await holdedConnector.CancelSepaFileAsync(fileId);
         if (result.Succeeded) SetSuccess(result.Message); else SetError(result.Message);
 
         return RedirectToAction(nameof(Sepa), new { days });
@@ -377,9 +392,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApplyHoldedDuplicates()
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
-
-        var result = await holdedConnector.RemoveHoldedDuplicatesAsync(actorUserId);
+        var result = await holdedConnector.RemoveHoldedDuplicatesAsync();
         return View("HoldedDuplicatesApplied", result);
     }
 
@@ -392,10 +405,9 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
         if (GetCurrentUserId() is not { } actorUserId) return Challenge();
-        if (!ModelState.IsValid) return MalformedMutation(actorUserId);
+        if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking("Booking a file against its one Sabadell line",
-            s => s.BookSepaFileAsync(fileId, bankMovementId, actorUserId, days));
+        StartSepaBooking(sepaRunner.TryBookFile(fileId, bankMovementId, days, actorUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
@@ -407,23 +419,22 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         [BindRequired] Guid fileId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
         if (GetCurrentUserId() is not { } actorUserId) return Challenge();
-        if (!ModelState.IsValid) return MalformedMutation(actorUserId);
+        if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking("Booking a file's matched transfers",
-            s => s.BookSepaFileMatchesAsync(fileId, actorUserId, days));
+        StartSepaBooking(sepaRunner.TryBookFileMatches(fileId, days, actorUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
-    private void StartSepaBooking(string what, Func<IFinanceAdminService, Task<SepaBookingResult>> booking)
+    private void StartSepaBooking(bool started)
     {
-        if (!sepaRunner.TryStart(what, booking))
+        if (!started)
             SetError("A booking is already running; nothing more was started.");
     }
 
-    private BadRequestObjectResult MalformedMutation(Guid actorUserId)
+    private BadRequestObjectResult MalformedMutation()
     {
         logger.LogWarning("Rejected malformed Finance {Action} form for actor {ActorUserId}",
-            ControllerContext.ActionDescriptor.ActionName, actorUserId);
+            ControllerContext.ActionDescriptor.ActionName, GetCurrentUserId());
         return BadRequest(ModelState);
     }
 
@@ -511,9 +522,8 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BindCreditor([BindRequired] Guid userId, [BindRequired] int supplierAccountNum, string? returnUrl)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
-        if (!ModelState.IsValid) return MalformedMutation(actorUserId);
-        var result = await holdedConnector.SetCreditorContactAsync(userId, supplierAccountNum, actorUserId);
+        if (!ModelState.IsValid) return MalformedMutation();
+        var result = await holdedConnector.SetCreditorContactAsync(userId, supplierAccountNum);
         if (result.Succeeded)
             SetSuccess($"Bound member to creditor account {supplierAccountNum}.");
         else
@@ -524,14 +534,25 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         return RedirectToAction(nameof(Creditors));
     }
 
+    /// <summary>Runs the nightly creditor link check now, off the request.</summary>
+    [HttpPost("Creditors/LinkCheck")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public IActionResult RunCreditorLinkCheck()
+    {
+        if (GetCurrentUserId() is null) return Challenge();
+        cron.Run<CreditorLinkCheckJob>(CreditorLinkCheckJob.JobId, (job, ct) => job.ExecuteAsync(ct));
+        SetSuccess("Link check started. Reload in a minute to see what it flagged; updates and drift are in the audit log.");
+        return RedirectToAction(nameof(Creditors));
+    }
+
     [HttpPost("Creditors/Unbind")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnbindCreditor([BindRequired] Guid userId, string? returnUrl)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
-        if (!ModelState.IsValid) return MalformedMutation(actorUserId);
-        if (await holdedConnector.ClearCreditorContactAsync(userId, actorUserId))
+        if (!ModelState.IsValid) return MalformedMutation();
+        if (await holdedConnector.ClearCreditorContactAsync(userId))
             SetSuccess("Cleared the member's creditor account binding.");
         else
             SetError("That member has no creditor account binding to clear.");

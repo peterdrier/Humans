@@ -16,7 +16,8 @@ namespace Humans.Finance.Services;
 
 /// <summary>/Finance's figures, composed from the pages that own each one: balances from the Holded ledger mirror,
 /// creditors, SEPA transfers and recon from this section, the review queue from Expenses, plan and actuals from Budget and Cash flow,
-/// the Pleo wallet from Pleo. Its one table is the Stripe ledger links the Finance tab on /Settings edits.</summary>
+/// the Pleo wallet from Pleo. Its one table is the Stripe ledger links the Finance tab on /Settings edits. Also the two
+/// read-only close-out drill-downs it links to: supplier recon and Stripe recon.</summary>
 internal sealed class FinanceOverviewService(
     IOrgTimeZone orgTimeZone,
     IHoldedService holded,
@@ -30,6 +31,7 @@ internal sealed class FinanceOverviewService(
     IOptions<SepaOptions> sepa,
     IFinanceRepository repo,
     IAuditLogService audit,
+    FinanceCaller financeCaller,
     IClock clock) : IApplicationService
 {
     private DateTimeZone OrgZone => orgTimeZone.Zone;
@@ -95,6 +97,88 @@ internal sealed class FinanceOverviewService(
             : new FinanceBankFeedVm(mirror.Movements.Count(m => !Service.IsReconciled(m)), mirror.LastSyncAt);
     }
 
+    /// <summary>/Finance/SupplierRecon: possible double supplier documents, quotes booked as purchases and unreconciled
+    /// treasury lines for <paramref name="year"/> (this year when null). Mirrors only, nothing written.</summary>
+    public async Task<SupplierReconVm> GetSupplierReconAsync(int? year, CancellationToken ct = default)
+    {
+        var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
+        var y = year ?? today.Year;
+        var (from, to) = YearWindow(y, today, 0);
+
+        var mirror = await holded.GetPurchaseDocumentsAsync(ct);
+        var contacts = await holded.GetContactsAsync(ct);
+        var memberContacts = SupplierRecon.MemberContactIds(await repo.GetCreditorContactsAsync(ct), contacts.Contacts);
+        var docs = SupplierRecon.SupplierDocs(mirror.Docs, memberContacts);
+
+        var (feed, feedSyncedAt, feedUnavailable) = await TreasuryFeedAsync(from, to, ct);
+        var bankLines = new List<SupplierBankLine>();
+        if (feed is not null)
+        {
+            // Paired over the bank-feed mirror as it stands: no Holded call.
+            var (transfers, _, _, _, _) = await financeAdmin.GetSepaPayoutsAsync(ct: ct);
+            var sepaIds = transfers
+                .SelectMany(t => new[] { t.HoldedBankMovementId, t.CandidateBankMovementId, t.BatchLine?.MovementId })
+                .OfType<string>().Where(id => id.Length > 0).ToHashSet(StringComparer.Ordinal);
+            var topUps = (await pleo.GetSettledEntriesAsync(
+                    from.PlusDays(-PleoBooking.MatchDays), to.PlusDays(PleoBooking.MatchDays), ct))
+                .Where(PleoBooking.IsTopUp)
+                .Select(e => (e.SettledAt.InZone(OrgZone).Date, e.AmountEur!.Value))
+                .ToList();
+            bankLines = SupplierRecon.BankLines(feed, sepaIds, topUps, docs);
+        }
+
+        return new SupplierReconVm(
+            y, mirror.LastSyncAt, feedSyncedAt, feedUnavailable,
+            feed is { Count: > 0 } ? feed.Min(m => m.Date) : null,
+            SupplierRecon.Duplicates(docs, y),
+            docs.Where(d => d.IsProforma && d.Date.Year == y).ToList(),
+            bankLines);
+    }
+
+    /// <summary>/Finance/StripeRecon: every 441 account Cash on hand shows, or one linked, beside its Stripe account
+    /// for <paramref name="year"/> (this year when null). Mirrors only, nothing written.</summary>
+    public async Task<StripeReconVm> GetStripeReconAsync(int? year, CancellationToken ct = default)
+    {
+        var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
+        var y = year ?? today.Year;
+        var (from, to) = YearWindow(y, today, StripeLedgerRecon.PayoutMatchDays);
+
+        var links = await repo.GetStripeLedgerLinksAsync(ct);
+        var balances = await holded.GetAccountBalancesAsync(ct);
+        var accounts = (await holded.GetChartAsync(ct))
+            .Where(a => links.ContainsKey(a.Number)
+                        || (IsStripeGateway(a.Number) && (!a.Archived || balances.GetValueOrDefault(a.Number) != 0m)))
+            .ToList();
+        var ledger = new Dictionary<int, IReadOnlyList<HoldedLedgerLineInfo>>();
+        foreach (var account in accounts)
+            ledger[account.Number] = await holded.GetLedgerLinesAsync(account.Number, ct);
+        var (feed, feedSyncedAt, feedUnavailable) = await TreasuryFeedAsync(from, to, ct);
+
+        return new StripeReconVm(
+            y, await holded.GetLedgerSyncedAtAsync(ct), feedSyncedAt, feedUnavailable,
+            StripeLedgerRecon.Build(y, accounts, links, balances, ledger,
+                await stripe.GetEurBalancesAsync(ct), await stripe.GetAccountActivityAsync(ct), feed, OrgZone));
+    }
+
+    /// <summary>The year, widened by <paramref name="slackDays"/> each side and never past today.</summary>
+    private static (LocalDate From, LocalDate To) YearWindow(int year, LocalDate today, int slackDays)
+    {
+        var to = new LocalDate(year, 12, 31).PlusDays(slackDays);
+        return (new LocalDate(year, 1, 1).PlusDays(-slackDays), to < today ? to : today);
+    }
+
+    /// <summary>The treasury feed as last mirrored; null with the reason when there is none to read.</summary>
+    private async Task<(IReadOnlyList<HoldedBankMovementDto>? Feed, Instant? SyncedAt, string? Unavailable)>
+        TreasuryFeedAsync(LocalDate from, LocalDate to, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(sepa.Value.TreasuryAccountId))
+            return (null, null, "No treasury account is configured (Sepa:TreasuryAccountId).");
+        var mirror = await holded.GetBankMovementsAsync(sepa.Value.TreasuryAccountId, from, to, ct);
+        return mirror.LastSyncAt is null
+            ? (null, null, "Holded's bank feed has not been mirrored yet.")
+            : (mirror.Movements, mirror.LastSyncAt, null);
+    }
+
     private static bool Under(int accountNum, string prefix) =>
         accountNum.ToString(CultureInfo.InvariantCulture).StartsWith(prefix, StringComparison.Ordinal);
 
@@ -129,7 +213,7 @@ internal sealed class FinanceOverviewService(
             if (!byAccount.TryGetValue(accountId, out var balance))
                 return new FinanceAccountSourceVm(null, "/Stripe",
                     $"The Stripe mirror holds no EUR balance for {accountId}.");
-            return new FinanceAccountSourceVm(balance.TotalEur, "/Stripe", ReadAt: balance.SyncedAt,
+            return new FinanceAccountSourceVm(balance.TotalEur, "/Finance/StripeRecon", ReadAt: balance.SyncedAt,
                 Pending: balance.PendingEur);
         });
     }
@@ -155,8 +239,9 @@ internal sealed class FinanceOverviewService(
     /// nothing was saved: a ledger account the form doesn't list, or a Stripe account the mirror doesn't hold (one
     /// already linked stays saveable).</summary>
     public async Task<string?> SaveStripeLinksAsync(
-        IReadOnlyDictionary<int, string?> links, Guid actorUserId, CancellationToken ct = default)
+        IReadOnlyDictionary<int, string?> links, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         var (ledger, stripeAccounts, current) = await GetStripeLinkSettingsAsync(ct);
         var kept = links.Where(l => !string.IsNullOrWhiteSpace(l.Value))
             .ToDictionary(l => l.Key, l => l.Value!.Trim());

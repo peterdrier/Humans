@@ -1,7 +1,6 @@
 using Humans.Consent.Contracts;
 using Humans.Base.Extensions;
 using Humans.Google.Contracts;
-using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Audit.Contracts;
@@ -9,6 +8,7 @@ using Humans.Email.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Base.Constants;
+using Humans.Base.Interfaces;
 using Humans.Base.Enums;
 using Humans.Users.Contracts;
 using Humans.Roles.Contracts;
@@ -19,7 +19,6 @@ namespace Humans.Teams.Services;
 /// Every write lands in Teams' own tables through the service's bulk-apply members, never the repository; other
 /// sections are eligibility inputs and downstream effects only.
 /// </summary>
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class SystemTeamSyncJob(
     ITeamManagementService teamService,
     IUserService userService,
@@ -32,7 +31,7 @@ internal sealed class SystemTeamSyncJob(
     IEmailService emailService,
     TeamsEmails emailMessages,
     ILogger<SystemTeamSyncJob> logger,
-    IClock clock) : ISystemTeamSync
+    IClock clock) : ISystemTeamSync, IRecurringJob
 {
     // Lazy via IServiceProvider to break DI cycles: these services depend on ISystemTeamSync.
 
@@ -44,6 +43,8 @@ internal sealed class SystemTeamSyncJob(
 
     private IRoleService RoleService =>
         serviceProvider.GetRequiredService<IRoleService>();
+
+    Task IRecurringJob.ExecuteAsync(CancellationToken cancellationToken) => ExecuteAsync(cancellationToken);
 
     public async Task<SyncReport> ExecuteAsync(CancellationToken cancellationToken = default)
     {
@@ -349,33 +350,27 @@ internal sealed class SystemTeamSyncJob(
 
         var now = clock.GetCurrentInstant();
 
-        var affectedUserIds = toAdd.Concat(toRemove);
-        var usersById = await userService.GetUserInfosAsync(affectedUserIds, cancellationToken);
-        var userNames = usersById.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.BurnerName);
-
         await teamService.ApplySystemTeamMembershipDeltaAsync(
             team.Id, toAdd, toRemove, now, cancellationToken);
 
         // Provisioning failures must not hide already-committed membership changes from the audit trail.
         foreach (var userId in toAdd)
         {
-            var userName = userNames.GetValueOrDefault(userId, userId.ToString());
             step?.Added(userId);
             await auditLogService.LogAsync(
                 // A persisted audit discriminator: stays a literal.
                 TeamsAuditActions.TeamMemberAdded, "Team", team.Id,
-                $"{userName} added to {team.Name} by system sync",
+                $"Added to {team.Name} by system sync",
                 nameof(SystemTeamSyncJob),
                 targetId: userId, targetType: AuditSubjectTypes.User);
         }
 
         foreach (var userId in toRemove)
         {
-            var userName = userNames.GetValueOrDefault(userId, userId.ToString());
             step?.Removed(userId);
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamMemberRemoved, "Team", team.Id,
-                $"{userName} removed from {team.Name} by system sync",
+                $"Removed from {team.Name} by system sync",
                 nameof(SystemTeamSyncJob),
                 targetId: userId, targetType: AuditSubjectTypes.User);
         }

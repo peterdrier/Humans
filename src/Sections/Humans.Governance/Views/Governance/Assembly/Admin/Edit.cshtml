@@ -10,6 +10,7 @@
     var positions = items.Select((item, index) => (item, index)).ToDictionary(p => p.item.VoteId, p => p.index + 1);
     var drafts = items.Count(i => i.Status == AssemblyVoteStatus.Draft);
     var open = items.Count(i => i.Status == AssemblyVoteStatus.Open);
+    var votingOpened = agenda?.VotingOpenedAt is not null;
 
     Func<GeneralAssemblyAgendaItem, IHtmlContent> titleCell = @<text>
         @if (item.Status == AssemblyVoteStatus.Draft)
@@ -24,11 +25,95 @@
     Func<GeneralAssemblyAgendaItem, IHtmlContent> statusCell = @<text>
         <span class="badge @EnumBadgeMap.For(item.Status)">@item.Status</span>
     </text>;
+    @* The open-election form is TEMPORARY (December 2026 test GA); the plain count stays. *@
+    Func<GeneralAssemblyAgendaItem, IHtmlContent> seatsCell = @<text>
+        @if (item.Kind != AssemblyVoteKind.RankedChoice)
+        {
+            <span class="text-muted">—</span>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <strong>@(item.Seats ?? 1)</strong>
+                @if (item.Status == AssemblyVoteStatus.Open)
+                {
+                    <form asp-action="ChangeSeats" asp-route-assemblyId="@Model.AssemblyId" asp-route-voteId="@item.VoteId" method="post"
+                          class="input-group input-group-sm flex-nowrap w-auto" authorize-policy="AdminOnly">
+                        @Html.AntiForgeryToken()
+                        <input type="number" name="seats" min="1" placeholder="New" class="form-control" aria-label="New seats for @item.Title" required />
+                        <button type="submit" class="btn btn-outline-primary"
+                                data-confirm="Change the seats of this open election? Ballots already cast stay valid and are counted for the new number.">Change</button>
+                    </form>
+                }
+            </div>
+        }
+    </text>;
+    Func<GeneralAssemblyAgendaItem, IHtmlContent> ballotsCell = @<text>
+        @if (item.Status != AssemblyVoteStatus.Draft && Model.Participation.TryGetValue(item.VoteId, out var counts))
+        {
+            <span title="Ballots cast / people on the roster">@counts.OfficialCast/@counts.OfficialRoster</span>
+            @if (counts.IndicativeRoster > 0)
+            {
+                <span class="text-muted ms-2" title="Indicative ballots cast / indicative roster">I: @counts.IndicativeCast/@counts.IndicativeRoster</span>
+            }
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }
+    </text>;
+    Func<GeneralAssemblyAgendaItem, IHtmlContent> actionsCell = @<text>
+        @if (item.Status == AssemblyVoteStatus.Draft && !votingOpened)
+        {
+            <form asp-controller="GovernanceVotesAdmin" asp-action="Delete" asp-route-voteId="@item.VoteId" asp-route-assemblyId="@Model.AssemblyId" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger btn-sm"
+                        data-confirm="Delete this draft item? This cannot be undone.">Delete</button>
+            </form>
+        }
+        else if (item.Status == AssemblyVoteStatus.Open)
+        {
+            <div authorize-policy="AdminOnly" class="d-inline">
+                <a asp-controller="GovernanceVotesAdmin" asp-action="Peek" asp-route-voteId="@item.VoteId" class="btn btn-outline-warning btn-sm"
+                   title="Live tally — audited">Peek</a>
+                <form asp-controller="GovernanceVotesAdmin" asp-action="Stop" asp-route-voteId="@item.VoteId" asp-route-assemblyId="@Model.AssemblyId" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger btn-sm"
+                            data-confirm="Stop this item's vote now? Ballots will be rejected from this moment on.">Stop</button>
+                </form>
+            </div>
+        }
+        else if (item.Status == AssemblyVoteStatus.Closed)
+        {
+            <a asp-controller="Governance" asp-action="Results" asp-route-assemblyId="@Model.AssemblyId" asp-fragment="item-@positions[item.VoteId]" class="btn btn-outline-secondary btn-sm">Results</a>
+        }
+    </text>;
+    @* Behind the row's expander: rarely used, and terminal. *@
+    Func<GeneralAssemblyAgendaItem, IHtmlContent> cancelDetail = @<text>
+            <div authorize-policy="AdminOnly">
+                <form asp-controller="GovernanceVotesAdmin" asp-action="Cancel" asp-route-voteId="@item.VoteId" asp-route-assemblyId="@Model.AssemblyId" method="post" class="row g-2 align-items-end">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="VoteId" value="@item.VoteId" />
+                    <div class="col">
+                        <label for="cancel-reason-@item.VoteId" class="form-label small mb-0">Cancellation reason (required, kept on the record)</label>
+                        <textarea id="cancel-reason-@item.VoteId" name="Reason" class="form-control form-control-sm" rows="2" required></textarea>
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-outline-danger btn-sm"
+                                data-confirm="Cancel this item's vote? This is terminal — ballots are kept but no result is computed, and the roster is notified.">Cancel vote</button>
+                    </div>
+                </form>
+            </div>
+    </text>;
     var table = TableModel.For(items)
         .Column("#", i => positions[i.VoteId])
         .Template("Item", titleCell)
         .Column("Kind", i => i.Kind == AssemblyVoteKind.RankedChoice ? "Election" : i.RequiredMajority == RequiredMajority.TwoThirds ? "Yes/no, two-thirds majority" : "Yes/no, simple majority")
+        .Template("Seats", seatsCell)
         .Template("Status", statusCell)
+        .Template("Ballots", ballotsCell)
+        .Template("", actionsCell, o => o.End())
+        .Detail(i => i.Status == AssemblyVoteStatus.Open ? cancelDetail(i) : null)
         .Empty("No agenda items yet. Add the first one below.")
         .Build();
 }
@@ -51,9 +136,13 @@
 @if (agenda is not null)
 {
     <div class="alert @(agenda.AnnouncedAt is null ? "alert-warning" : "alert-info")">
-        @if (agenda.AnnouncedAt is { } announcedAt)
+        @if (agenda.AnnouncedAt is { } announcedAt && agenda.VotingOpenedAt is { } openedAt)
         {
-            <text>Announced @announcedAt.ToDateTime(orgZone): members see this agenda. Edits stay allowed and show at once.</text>
+            <text>Announced @announcedAt.ToDateTime(orgZone). Voting opened @openedAt.ToDateTime(orgZone): items that opened can no longer be edited.</text>
+        }
+        else if (agenda.AnnouncedAt is { } announced)
+        {
+            <text>Announced @announced.ToDateTime(orgZone): members see this agenda. Edits stay allowed and show at once.</text>
         }
         else
         {
@@ -73,7 +162,15 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label asp-for="StartsAt" class="form-label small">Starts at (@orgZone.Id local time)</label>
-                    <input asp-for="StartsAt" type="datetime-local" class="form-control form-control-sm" required />
+                    @if (votingOpened)
+                    {
+                        <input asp-for="StartsAt" type="datetime-local" class="form-control form-control-sm" readonly
+                               title="Voting has opened, so the start time can no longer change." />
+                    }
+                    else
+                    {
+                        <input asp-for="StartsAt" type="datetime-local" class="form-control form-control-sm" required />
+                    }
                 </div>
                 <div class="col-md-8">
                     <label asp-for="Location" class="form-label small">Place or meeting link</label>
@@ -118,9 +215,18 @@
     <div class="card mb-3">
         <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
             <span>Agenda</span>
-            <a asp-controller="GovernanceVotesAdmin" asp-action="Create"
-               asp-route-assemblyId="@agenda.Id" asp-route-agendaOrder="@(items.Count + 1)"
-               class="btn btn-outline-primary btn-sm">Add item</a>
+            @if (votingOpened)
+            {
+                <span class="d-inline-block" tabindex="0" title="Voting has opened, so no items can be added.">
+                    <button type="button" class="btn btn-outline-primary btn-sm" disabled>Add item</button>
+                </span>
+            }
+            else
+            {
+                <a asp-controller="GovernanceVotesAdmin" asp-action="Create"
+                   asp-route-assemblyId="@agenda.Id" asp-route-agendaOrder="@(items.Count + 1)"
+                   class="btn btn-outline-primary btn-sm">Add item</a>
+            }
         </div>
         <partial name="_Table" model="table" />
         <div class="card-body small text-muted">
@@ -150,8 +256,17 @@
                     </select>
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-primary btn-sm"
-                            data-confirm="Email this agenda now? Members will see it from this moment on.">Announce</button>
+                    @if (votingOpened)
+                    {
+                        <span class="d-inline-block" tabindex="0" title="Voting has opened: members were told by the voting email, so the agenda is not announced again.">
+                            <button type="button" class="btn btn-primary btn-sm" disabled>Announce</button>
+                        </span>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-primary btn-sm"
+                                data-confirm="Email this agenda now? Members will see it from this moment on.">Announce</button>
+                    }
                 </div>
                 <div class="col-auto">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-email-preview

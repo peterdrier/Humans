@@ -167,7 +167,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .Join(ctx.Products.AsNoTracking(),
                 lo => lo.Line.ProductId, p => p.Id,
                 (lo, p) => new LineContext(
-                    lo.Order.Id, lo.Order.State, p.OrderableUntil,
+                    lo.Order.Id, lo.Order.CampSeasonId, lo.Order.TeamId, lo.Order.State, p.OrderableUntil,
                     p.Name, lo.Line.Qty, lo.Line.UnitPriceSnapshot))
             .FirstOrDefaultAsync(ct);
         return row;
@@ -189,20 +189,6 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         var payment = await ctx.Payments.FirstOrDefaultAsync(p => p.Id == paymentId, ct);
         if (payment is null) return;
         payment.Status = status;
-        await ctx.SaveChangesAsync(ct);
-    }
-
-    public async Task<IReadOnlyList<Payment>> GetPaymentsMissingMethodNameAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Payments.AsNoTracking()
-            .Where(p => p.MethodName == null)
-            .ToListAsync(ct), ct);
-
-    public async Task SetPaymentMethodNameAsync(Guid paymentId, PaymentMethod methodName, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var payment = await ctx.Payments.FirstOrDefaultAsync(p => p.Id == paymentId, ct);
-        if (payment is null) return;
-        payment.MethodName = methodName;
         await ctx.SaveChangesAsync(ct);
     }
 

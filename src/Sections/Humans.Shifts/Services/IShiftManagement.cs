@@ -1,3 +1,4 @@
+using Humans.Base.Attributes;
 using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Domain;
 using Humans.Shifts.Contracts;
@@ -50,15 +51,17 @@ internal interface IShiftManagement
     /// <summary>Null until a rota or knob edit creates the row. The active event is Settings' concept.</summary>
     Task<ShiftEventKnobs?> GetKnobsAsync(Guid eventSettingsId, CancellationToken ct = default);
 
-    /// <summary>Inserts the row on demand. Audited as the actor's, since the sub-periods reclassify every build shift.</summary>
-    Task SaveKnobsAsync(
-        Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods, Guid actorUserId);
+    /// <summary>
+    /// Admin only. Inserts the row on demand. Audited as the caller's, since the sub-periods reclassify every build
+    /// shift.
+    /// </summary>
+    Task SaveKnobsAsync(Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods);
 
     /// <summary>Validates that the team is a department and the event is active.</summary>
     Task CreateRotaAsync(Rota rota, IReadOnlyList<Guid>? tagIds = null);
 
-    /// <summary>Holds <see cref="ShiftsPermissions.Approve"/> on the team.</summary>
-    Task<bool> CanApproveSignupsAsync(Guid userId, Guid departmentTeamId, CancellationToken ct = default);
+    /// <summary>The caller holds <see cref="ShiftsPermissions.Approve"/> on the team.</summary>
+    Task<bool> CanApproveSignupsAsync(Guid departmentTeamId, CancellationToken ct = default);
 
     /// <summary>Tags change only when <see cref="UpdateRotaInput.TagIds"/> is non-null. False when the rota doesn't exist.</summary>
     Task<bool> UpdateRotaAsync(UpdateRotaInput input);
@@ -67,12 +70,19 @@ internal interface IShiftManagement
     Task<RotaMoveResult> MoveRotaToTeamAsync(MoveRotaInput input);
 
     /// <summary>
-    /// Copies every active team's rotas and shifts from <paramref name="sourceEventId"/> into the active event, hidden
+    /// An Admin copies every active team's rotas and shifts from <paramref name="sourceEventId"/> into the active event, hidden
     /// from volunteers. Teams that already have rotas there are skipped. Audited per team copied.
     /// </summary>
-    Task<RotaCopyResult> CopyEventRotasAsync(Guid sourceEventId, Guid actorUserId, CancellationToken ct = default);
+    Task<RotaCopyResult> CopyEventRotasAsync(Guid sourceEventId, CancellationToken ct = default);
 
-    /// <summary>Returns a resource-key refusal for a missing rota or one with confirmed signups.</summary>
+    /// <summary>
+    /// The caller manages the rota's department. Returns a resource-key refusal for a missing rota or one with
+    /// confirmed signups.
+    /// </summary>
+    Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId);
+
+    /// <summary>For the demo story, which already decided; audited to <paramref name="actorUserId"/>.</summary>
+    [InternalContract]
     Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId);
 
     /// <summary>
@@ -98,7 +108,7 @@ internal interface IShiftManagement
     Task<ShiftMutationResult> UpdateShiftAsync(UpdateShiftInput input);
 
     /// <summary>Also deletes pending signups. Returns a resource-key refusal for a missing shift or one with confirmed signups.</summary>
-    Task<ShiftDeletionResult> DeleteShiftAsync(Guid shiftId, Guid actorUserId);
+    Task<ShiftDeletionResult> DeleteShiftAsync(Guid shiftId);
 
     /// <summary>Null only when the shift doesn't exist.</summary>
     Task<ShiftWithRota?> GetShiftByIdAsync(Guid shiftId, CancellationToken ct = default);
@@ -203,14 +213,16 @@ internal sealed record GenerateEventShiftsInput(
     int EndDayOffset,
     IReadOnlyList<ShiftTimeSlotInput> TimeSlots,
     int MinVolunteers,
-    int MaxVolunteers);
+    int MaxVolunteers,
+    bool Preview = false);
 
 internal sealed record ShiftTimeSlotInput(LocalTime StartTime, double DurationHours);
 
 internal sealed record ConfigureBuildStrikeStaffingInput(
     Guid RotaId,
     Guid TeamId,
-    IReadOnlyList<DayStaffingInput> Days);
+    IReadOnlyList<DayStaffingInput> Days,
+    bool Preview = false);
 
 internal sealed record DayStaffingInput(int DayOffset, int MinVolunteers, int MaxVolunteers);
 

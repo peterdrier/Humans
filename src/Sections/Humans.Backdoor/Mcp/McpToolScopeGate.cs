@@ -1,4 +1,5 @@
 using Humans.Backdoor.Services;
+using Humans.Base.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Humans.Base.Extensions;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,8 @@ namespace Humans.Backdoor.Mcp;
 /// Denies by default, where the SDK allows: a tool is listed and callable only when it declares a
 /// <see cref="BackdoorScopeAttribute"/> that admits the caller, read fresh on every request, or an ASP.NET
 /// <see cref="IAuthorizeData"/> (<c>[Authorize]</c>), which the SDK's authorization filters then enforce. Other sections'
-/// tools use the latter, since the scope is Backdoor's own.
+/// tools use the latter, since the scope is Backdoor's own. A service's <see cref="AccessDeniedException"/> answers as
+/// the same protocol error as the gate's own refusal.
 /// </summary>
 internal static class McpToolScopeGate
 {
@@ -33,6 +35,18 @@ internal static class McpToolScopeGate
 
             result.Tools = admitted;
             return result;
+        });
+
+        options.Filters.Request.CallToolFilters.Add(next => async (context, ct) =>
+        {
+            try
+            {
+                return await next(context, ct);
+            }
+            catch (AccessDeniedException denied)
+            {
+                throw new McpProtocolException(denied.Message, denied, McpErrorCode.InvalidRequest);
+            }
         });
 
         options.Filters.Request.CallToolFilters.Add(next => async (context, ct) =>

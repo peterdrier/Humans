@@ -6,11 +6,9 @@ using NSubstitute;
 
 namespace Humans.Expenses.Tests.Services;
 
-/// <summary>A grant held or managed under an id the person has since merged away is still theirs.</summary>
 public sealed class PreapprovalGrantQueriesTests
 {
     private static readonly Guid Current = Guid.NewGuid();
-    private static readonly Guid Merged = Guid.NewGuid();
     private readonly IPreapprovalService _preapprovals = Substitute.For<IPreapprovalService>();
 
     private static GrantOption Grant(Guid holder, IReadOnlyList<Guid> managers, bool claimable,
@@ -19,28 +17,27 @@ public sealed class PreapprovalGrantQueriesTests
         new LocalDate(2026, 12, 31), status, claimable);
 
     [HumansFact]
-    public async Task ListClaimable_TheirClaimableGrants_UnderEveryIdTheyHeld()
+    public async Task ListClaimable_OtherGrants_AreLeftOut()
     {
         var mine = Grant(Current, [], claimable: true);
-        var underMergedId = Grant(Merged, [], claimable: true);
         var lapsed = Grant(Current, [], claimable: false);
         var someoneElses = Grant(Guid.NewGuid(), [], claimable: true);
-        _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>()).Returns([mine, underMergedId, lapsed, someoneElses]);
+        _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>()).Returns([mine, lapsed, someoneElses]);
 
-        var claimable = await PreapprovalGrantQueries.ListClaimableAsync(_preapprovals, [Current, Merged]);
+        var claimable = await PreapprovalGrantQueries.ListClaimableAsync(_preapprovals, Current);
 
-        claimable.Select(g => g.Id).Should().BeEquivalentTo([mine.Id, underMergedId.Id]);
+        claimable.Select(g => g.Id).Should().BeEquivalentTo([mine.Id]);
     }
 
     [HumansFact]
-    public async Task ListManagedGrantIds_MergedManager_CoversEveryHeldId()
+    public async Task ListManagedGrantIds_AnyStatus_IsCounted()
     {
-        var consumed = Grant(Guid.NewGuid(), [Merged], claimable: false, GrantStatus.Consumed);
+        var consumed = Grant(Guid.NewGuid(), [Current], claimable: false, GrantStatus.Consumed);
         var open = Grant(Guid.NewGuid(), [Current, Guid.NewGuid()], claimable: true);
         var elsewhere = Grant(Guid.NewGuid(), [Guid.NewGuid()], claimable: true);
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>()).Returns([consumed, open, elsewhere]);
 
-        var managed = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(_preapprovals, [Current, Merged]);
+        var managed = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(_preapprovals, Current);
 
         managed.Should().BeEquivalentTo([consumed.Id, open.Id]);
     }

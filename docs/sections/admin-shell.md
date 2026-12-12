@@ -12,7 +12,6 @@
   src/Sections/*/Section.cs
   src/Sections/*/Section.cs
   src/Humans.Web/Controllers/AdminController.cs
-  src/Humans.Web/HangfireAuthorizationFilter.cs
   src/Humans.Web/Program.cs
   src/Humans.Web/Views/Shared/_AdminLayout.cshtml
   src/Humans.Web/Views/_ViewStart.cshtml
@@ -41,12 +40,12 @@ The `/Admin` route is the shared dashboard. One rule picks the layout for every 
 
 ## Actors & Roles
 
-Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budget, Campaigns, Cantina, City Planning, Consent, Debug, Development (env-gated to non-production), Early Entry, Email, Events, Expenses, Finance, Gate, Google, Governance, Grants, Hi.Events, Holded, Issues, Low Income, MailerLite, Pleo, Pre-Approvals, pretix, Rideshare, Roles, Scanner, Settings, Shifts, Store, Stripe, Surveys, Tasks, Tickets, Users, Workgroups. Each section contributes its groups via `ISectionAdminNav.Groups()` (`src/Sections/*/Section.cs`); `AdminNavComposition.Compose` merges same-label groups from different sections orders items by weight and groups by label. The per-role expected rows and tabs below are pinned by `tests/e2e/tests/admin-shell.spec.ts` (`sidebarMatrix`). Every role in the table also sees Issues (`AnyAdminRole`) and Surveys (Surveys, `AppAccess`).
+Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budget, Campaigns, Cantina, City Planning, Consent, Debug, Development (env-gated to non-production), Early Entry, Email, Events, Expenses, Finance, Gate, Google, Governance, Grants, Hi.Events, Holded, Issues, Low Income, MailerLite, Permissions, Pleo, Pre-Approvals, pretix, Rideshare, Roles, Scanner, Settings, Shifts, Store, Stripe, Surveys, Tasks, Tickets, Users, Workgroups. Each section contributes its groups via `ISectionAdminNav.Groups()` (`src/Sections/*/Section.cs`); `AdminNavComposition.Compose` merges same-label groups from different sections orders items by weight and groups by label. The per-role expected rows and tabs below are pinned by `tests/e2e/tests/admin-shell.spec.ts` (`sidebarMatrix`). Every role in the table also sees Issues (`AnyAdminRole`) and Surveys (Surveys, `AppAccess`).
 
 | Actor | Capabilities |
 |-------|--------------|
 | Admin | Full access — every group and every item |
-| Board | Reads every section admin page: Agent (Status, History), Audit (Audit log), Backdoor (API keys), Barrios (Overview, Roles, Compliance), Box Office, Budget (Overview), Cantina (Roster), Consent (Review queue, Legal documents), Debug (every item), Early Entry, Events (Dashboard, Moderation, Categories, Venues, Export), Finance (Overview, Cash flow, Creditors, SEPA payouts, Pleo reconcile, Expense recon, Account map, Unmatched docs), Gate (Terminal, Arrivals), Google (Resource sync), Governance (Voting, Applications, Assembly Votes, General Assemblies), Grants (Programs), Hi.Events, Holded (Summary, Accounts, Purchases, API calls), Issues, Pleo (Summary, Entries, Categories), Pre-Approvals (Programs), pretix, Rideshare (Settings & stats, Day roster), Roles, Scanner, Shifts (Dashboard, Summary by camp, Volunteer tracking, Workload, Post-event stats), Store (Catalog, Summary, Payments, Team transfers, Order years, Payment methods), Stripe (Accounts, Transactions, Payouts, Reserves), Surveys (Surveys, Approvals), Tasks, Tickets (Tickets, Onsite roster, Attendee contacts, Sales, Find an order), Users (Humans, Roles), Workgroups. Never Expenses (Review), City Planning, Campaigns, Email, Low Income, MailerLite, Settings, or an `AdminOnly` item inside a group. Writes are limited to its own decisions (Governance, Workgroups, legal documents, audited reveals); every other POST is `Manage`-gated |
+| Board | Reads every section admin page: Agent (Status, History), Audit (Audit log), Backdoor (API keys), Barrios (Overview, Roles, Compliance), Box Office, Budget (Overview), Cantina (Roster), Consent (Review queue, Legal documents), Debug (every item), Early Entry, Events (Dashboard, Moderation, Categories, Venues, Export), Finance (Overview, Cash flow, Creditors, SEPA payouts, Pleo reconcile, Expense recon, Account map, Unmatched docs), Gate (Terminal, Arrivals), Google (Resource sync), Governance (Voting, Applications, Assembly Votes, General Assemblies), Grants (Programs), Hi.Events, Holded (Summary, Accounts, Purchases, API calls), Issues, Permissions, Pleo (Summary, Entries, Categories), Pre-Approvals (Programs), pretix, Rideshare (Settings & stats, Day roster), Roles, Scanner, Shifts (Dashboard, Summary by camp, Volunteer tracking, Workload, Post-event stats), Store (Catalog, Summary, Payments, Team transfers, Order years, Payment methods), Stripe (Accounts, Transactions, Payouts, Reserves), Surveys (Surveys, Approvals), Tasks, Tickets (Tickets, Onsite roster, Attendee contacts, Sales, Find an order), Users (Humans, Roles), Workgroups. Never Expenses (Review), City Planning, Campaigns, Email, Low Income, MailerLite, Settings, or an `AdminOnly` item inside a group. Writes are limited to its own decisions (Governance, Workgroups, legal documents, audited reveals); every other POST is `Manage`-gated |
 | UsersAdmin | Users (Humans, Roles) |
 | TicketsAdmin | Tickets (Tickets, Attendee contacts, Onsite roster, Sales, Find an order), Box Office, Hi.Events, pretix, Scanner, Gate (Terminal, Arrivals) |
 | FinanceAdmin | Budget (Overview), Expenses (Review), Finance (Overview, Cash flow, Creditors, SEPA payouts, Pleo reconcile, Expense recon, Account map, Unmatched docs), Holded (Summary, Accounts, Purchases, API calls), Pleo (Summary, Entries, Categories), Pre-Approvals (Programs), Store (Catalog, Summary, Payments, Team transfers, Order years, Payment methods), Stripe (Accounts, Transactions, Payouts, Reserves) |
@@ -61,7 +60,7 @@ Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budge
 | ShiftsAdmin | Shifts (Dashboard, Summary by camp, Volunteer tracking, Workload, Post-event stats) |
 | TeamsAdmin | Google (Resource sync) |
 | CampsAdmin | Barrios (Overview, Roles, Compliance), City Planning (Barrio map) |
-| RolesAdmin | Roles |
+| RolesAdmin | Permissions, Roles |
 | TasksAdmin | Tasks |
 
 ## Invariants
@@ -72,7 +71,6 @@ Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budge
 - Sidebar groups whose entire visible-item list is empty do not render; the tab strip shows only the current group's visible items, under the same per-item gate.
 - The admin shell renders only on restricted pages: a page members share renders in the member layout for everyone. On a restricted page, a user outside `AnyAdminRole` who passed its gate gets the shell without the Dashboard row.
 - Dashboard tiles from active ISectionAdminTiles contributions and Shell presence tiles merge by weight then ordinal key. Each tile's policy is checked before its value is read; denied or null-valued tiles are omitted. A value-read failure is logged and that tile is skipped, while request cancellation propagates. The dashboard renders the resulting greeting/strapline and tiles plus the section-contributed admin-dashboard chrome slot, without a controller view model or direct service orchestration.
-- The Hangfire dashboard at `/hangfire` admits authenticated Admin or Board outside Development; it is read-only for Board. Development explicitly disables that authorization filter and permits writes. This dashboard has its own Hangfire access gate rather than inheriting MVC sidebar authorization.
 - The admin shell adds no new authorization policies; it reuses existing `PolicyNames.*` constants defined in the Auth section.
 - The `body.admin-shell` CSS class scopes all admin-shell styles — no styles bleed into member-facing pages.
 

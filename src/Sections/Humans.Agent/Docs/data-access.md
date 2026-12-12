@@ -67,14 +67,9 @@ status report).
 | AgentConversations | R |
 | AgentMessages | R |
 
-Uses `IAgentSettingsService` and `IAgentRateLimitStore`. Read-only
+Uses `IAgentSettingsService`, `IAgentRateLimitStore` and `ILLMsService.GetPrice` (spend estimates). Read-only
 assembler for `/Agent/Admin/Status` — one 30-day projection, all
 sub-windows computed in memory. No cache.
-
-### AgentPricing
-
-Static class — hard-coded per-1M-token Anthropic pricing for agent spend
-estimates. No DI, no DB access.
 
 ### AgentSettingsService / AgentPromptAssembler / AgentToolDispatcher / AgentUserContextProvider / AgentDistressCheck
 

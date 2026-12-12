@@ -26,8 +26,7 @@ internal sealed class ShiftCopyAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Copy(Guid sourceEventId)
     {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-        var result = await shiftMgmt.CopyEventRotasAsync(sourceEventId, actorId);
+        var result = await shiftMgmt.CopyEventRotasAsync(sourceEventId);
         return View(nameof(Index), await BuildAsync(result));
     }
 

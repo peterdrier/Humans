@@ -28,3 +28,22 @@ public enum ColumnFilterKind
     Text,
     Select,
 }
+
+/// <summary>
+/// Where a column's cell goes when its table renders as one card per row on a phone.
+/// Declaring any priority opts the table into phone cards; its undeclared columns read as <see cref="Key"/>.
+/// </summary>
+public enum PhonePriority
+{
+    /// <summary>The card's title.</summary>
+    Primary,
+
+    /// <summary>Shown on the card, labelled with the column header.</summary>
+    Key,
+
+    /// <summary>Labelled, and collapsed behind the card's Details toggle.</summary>
+    Detail,
+
+    /// <summary>Row controls, shown as full-width buttons at the foot of the card.</summary>
+    Action,
+}

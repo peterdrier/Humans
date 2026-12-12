@@ -148,7 +148,7 @@ available — escalation means recording, and the split of duties tightens:
 **The worker implements, commits, and reports. The orchestrator owns everything GitHub-side** —
 push, PR creation, ticking the tracking-issue checkbox, appending to its Needs-Peter block.
 Phase 4 does not apply: stop after the last commit and put the PR body content in your report.
-You need no GitHub access at all in this mode (`gh` is unavailable in cloud sessions anyway);
+You need no GitHub access at all in this mode;
 never touch the tracking issue yourself.
 
 **Pre-implementation gates degrade to: skip the item, record it in your report for Needs-Peter,

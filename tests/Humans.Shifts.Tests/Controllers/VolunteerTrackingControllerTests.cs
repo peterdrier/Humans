@@ -114,7 +114,7 @@ public class VolunteerTrackingControllerTests
                 UnbookedCohort: []));
         var ctrl = BuildSut(current);
 
-        var result = await ctrl.Index(false, false, false);
+        var result = await ctrl.Index();
 
         var view = Assert.IsType<ViewResult>(result);
         var model = Assert.IsType<VolunteerTrackingPageViewModel>(view.Model);
@@ -160,7 +160,7 @@ public class VolunteerTrackingControllerTests
 
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
 
-        var result = await ctrl.Index(false, false, false);
+        var result = await ctrl.Index();
 
         var view = Assert.IsType<ViewResult>(result);
         var model = Assert.IsType<VolunteerTrackingPageViewModel>(view.Model);
@@ -181,7 +181,7 @@ public class VolunteerTrackingControllerTests
                 []));
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
 
-        var result = await ctrl.Index(hideNoGaps: true, false, false);
+        var result = await ctrl.Index(hideNoGaps: true);
 
         var view = Assert.IsType<ViewResult>(result);
         var model = Assert.IsType<VolunteerTrackingPageViewModel>(view.Model);
@@ -204,7 +204,7 @@ public class VolunteerTrackingControllerTests
                 []));
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
 
-        var result = await ctrl.Index(false, hideCampSetup: true, false);
+        var result = await ctrl.Index(hideCampSetup: true);
 
         var view = Assert.IsType<ViewResult>(result);
         var model = Assert.IsType<VolunteerTrackingPageViewModel>(view.Model);
@@ -226,7 +226,7 @@ public class VolunteerTrackingControllerTests
                 [], unbooked));
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
 
-        var result = await ctrl.Index(false, false, hideUnbookedSection: true);
+        var result = await ctrl.Index(hideUnbookedSection: true);
 
         var view = Assert.IsType<ViewResult>(result);
         var model = Assert.IsType<VolunteerTrackingPageViewModel>(view.Model);

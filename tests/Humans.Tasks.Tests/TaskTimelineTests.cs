@@ -261,9 +261,9 @@ public sealed class TaskTimelineTests
     [HumansFact]
     public void Build_DatedTasks_GroupByTeamInNameOrder()
     {
-        var gate = Make("Fence", D(3, 1), D(3, 5), TeamA, "Gate");
+        var gate = Make("Fence", D(3, 1), D(3, 5), TeamA);
         var art = Make("Mural", D(3, 2), D(3, 6), TeamB, "Art");
-        var gate2 = Make("Signs", D(3, 3), D(3, 4), TeamA, "Gate");
+        var gate2 = Make("Signs", D(3, 3), D(3, 4), TeamA);
 
         var teams = Build([gate, art, gate2]).Teams;
 

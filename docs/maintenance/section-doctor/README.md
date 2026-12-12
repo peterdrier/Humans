@@ -88,6 +88,7 @@ around.
 ## Standing constraints
 
 - Business functionality does not change.
+- **Chaff (`SLOP*`) warnings:** a run may burn down its section's and never adds one. Chaff is new: treat each warning as a hypothesis — verify it before fixing, and file a false positive on `peterdrier/chaff` instead of bending the code or suppressing it.
 - No EF migrations, schema changes or data backfills — queue them. No analyzer suppressions.
   Never touch `[DontFix]`.
 - Public-surface additions need Peter; dead-surface deletion is the job (reviewer-gated).
@@ -147,8 +148,7 @@ python docs/maintenance/section-doctor/select-section.py --prs "$RUNDIR/prs.json
 exit "${PIPESTATUS[0]}"
 ```
 
-(Without `gh`, write the same `[{number, headRefName, title}]` shape from the GitHub MCP tools;
-the script reads each PR's files from git itself.) The script needs only git — no build, no
+The script reads each PR's files from git itself and needs only git — no build, no
 reforge — and computes the blocked set (sections with an open `section-doctor/` PR or a recent
 pushed branch), the feature-active soft penalty (ignoring wide cross-cutting PRs), and the pick:
 the section with the highest age-plus-non-sweep-churn priority (with small-section LOC floored,
@@ -243,6 +243,26 @@ not run `surface-score` or InspectCode locally.
 | History | `doctor-reader` (opus low) | main (light mode) | `threads/history.md`, over `doctor.py history <Section>` |
 | Comments | `doctor-reader` (opus low) | main (light mode) | `threads/comments.md`, over `doctor.py comments <Section>` |
 | Inbox | fetch on main + `doctor-reader` (opus low) | fetch on main; dispatch only if issues found | `threads/inbox.md` |
+
+**Cache bypass, part of Behavior & bugs in every section with a `Caching*` decorator.** Nothing may
+go around the cache ([design-rules.md](../../architecture/design-rules.md) *Service ownership*);
+no analyzer checks this, because who injects the repository can't tell a harmless reader from a
+stale-cache bug ([`enforcer-must-see-the-bug`](../../../memory/architecture/enforcer-must-see-the-bug.md)),
+so this run does. Read by hand:
+
+1. Every class in the section, other than the inner service the decorator wraps, that injects the
+   section's repository or context: each write it makes to a cached table is a finding, unless the
+   same method then refreshes the entry through the section's own decorator. A class that only
+   reads is fine.
+2. `Section.cs`: every interface with a write member that the inner implements resolves to the
+   decorator, never straight to the inner.
+3. Every write the decorator serves replaces or evicts the entry it changed.
+4. Any second cache over the section's data beside the decorator (`IMemoryCache`, a static or
+   field dictionary, a short-TTL cache).
+
+A bypass is a real defect: route the write through the owning service when it already has the
+member, otherwise it is a Needs-Peter item. The assessment summary says `Cache bypass: clean` or
+names the finding numbers; a section with no decorator says `Cache bypass: no cache`.
 
 A dispatched prompt is short: line one `thread: <Name>`; the section; its inventory slice (members,
 routes and keys listed, never counted); a deadline; and the absolute `$WORKTREE` paths of
@@ -455,7 +475,7 @@ test run, `doctor.py push`, and the PR against `peterdrier/Humans` `main`:
   an unanswered item, add the `question` label to the PR
   (`memory/process/questions-for-peter.md`) so the morning thread asks it.
 - Cost: `python docs/maintenance/section-doctor/cost-report.py`, posted as one PR comment right
-  after creation (`gh pr comment --body-file`, or the MCP comment tool), never into the body or the
+  after creation (`gh pr comment --body-file`), never into the body or the
   run file, never compared to another run. On failure it prints `Cost: unmeasured (<error>)`;
   post that line all the same.
 - Backfill the PR number over every `pending` reference, commit, push. That is the last

@@ -72,16 +72,10 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
     public async Task AddAsync(MemberApplication application, CancellationToken ct = default) =>
         await InsertAsync(application, ct);
 
-    public async Task UpdateAsync(MemberApplication application, CancellationToken ct = default, bool syncTierExpiry = false)
+    public async Task UpdateAsync(MemberApplication application, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         ctx.Applications.Attach(application).State = EntityState.Modified;
-        if (syncTierExpiry)
-        {
-            var tiers = await ctx.MembershipTiers.Where(t => t.GrantedByApplicationId == application.Id).ToListAsync(ct);
-            foreach (var tier in tiers)
-                tier.ExpiresAt = application.TermExpiresAt;
-        }
         await ctx.SaveChangesAsync(ct);
     }
 

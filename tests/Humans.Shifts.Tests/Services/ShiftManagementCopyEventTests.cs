@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Permissions.Contracts;
 using Humans.Shifts.Contracts;
@@ -46,9 +47,11 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
             .With(_signups)
             .Build();
 
+        Caller.AsUser(_actorId);
         _service = new ShiftManagementService(
             new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
             AuditLog,
+            TestShiftsCaller.Create(Caller, holdsAll: () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -66,7 +69,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_source.Id, team, RotaPeriod.Build, -3, -2);
         await SaveAllAsync();
 
-        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        await _service.CopyEventRotasAsync(_source.Id);
 
         (await TargetShiftsAsync()).Select(s => s.DayOffset).Should().BeEquivalentTo([-3, -2]);
     }
@@ -79,7 +82,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         rota.Shifts.Single().Duration = Duration.FromSeconds(8280);
         await SaveAllAsync();
 
-        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        await _service.CopyEventRotasAsync(_source.Id);
 
         (await TargetShiftsAsync()).Single().Duration.Should().Be(Duration.FromSeconds(8280));
     }
@@ -91,7 +94,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_source.Id, team, RotaPeriod.Event, 1);
         await SaveAllAsync();
 
-        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        await _service.CopyEventRotasAsync(_source.Id);
 
         var copied = await TargetRotasAsync();
         copied.Should().ContainSingle().Which.IsVisibleToVolunteers.Should().BeFalse();
@@ -109,7 +112,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         rota.Tags.Add(tag);
         await SaveAllAsync();
 
-        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        await _service.CopyEventRotasAsync(_source.Id);
 
         var copied = await ShiftsDb.Rotas.AsNoTracking().Include(r => r.Tags)
             .SingleAsync(r => r.EventSettingsId == _target.Id);
@@ -132,7 +135,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         });
         await SaveAllAsync();
 
-        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        await _service.CopyEventRotasAsync(_source.Id);
 
         var targetShiftIds = (await TargetShiftsAsync()).Select(s => s.Id).ToList();
         targetShiftIds.Should().ContainSingle();
@@ -146,7 +149,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_source.Id, team, RotaPeriod.Event, 1);
         await SaveAllAsync();
 
-        var result = await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        var result = await _service.CopyEventRotasAsync(_source.Id);
 
         (await TargetRotasAsync()).Should().BeEmpty();
         result.Teams.Should().ContainSingle().Which.Status.Should().Be(TeamCopyStatus.Inactive);
@@ -159,7 +162,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_source.Id, team, RotaPeriod.Event, 1);
         await SaveAllAsync();
 
-        var result = await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        var result = await _service.CopyEventRotasAsync(_source.Id);
 
         (await TargetRotasAsync()).Should().BeEmpty();
         result.Teams.Should().ContainSingle().Which.Status.Should().Be(TeamCopyStatus.Inactive);
@@ -173,7 +176,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_target.Id, team, RotaPeriod.Event, 3);
         await SaveAllAsync();
 
-        var result = await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        var result = await _service.CopyEventRotasAsync(_source.Id);
 
         (await TargetShiftsAsync()).Select(s => s.DayOffset).Should().Equal(3);
         result.Teams.Should().ContainSingle().Which.Status.Should().Be(TeamCopyStatus.AlreadyHasRotas);
@@ -187,7 +190,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_source.Id, team, RotaPeriod.Event, 4, 5);
         await SaveAllAsync();
 
-        var result = await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        var result = await _service.CopyEventRotasAsync(_source.Id);
 
         (await TargetShiftsAsync()).Select(s => s.DayOffset).Should().Equal(4);
         result.Dropped.Should().ContainSingle().Which.Should().Be(new DroppedShift("Bar", "Rota", 5));
@@ -202,7 +205,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         ShiftsDb.EventSettings.Local.Single(e => e.Id == _source.Id).SubPeriodFirstCrewStart = -30;
         await SaveAllAsync();
 
-        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        await _service.CopyEventRotasAsync(_source.Id);
 
         var knobs = await ShiftsDb.EventSettings.AsNoTracking().SingleAsync(e => e.Id == _target.Id);
         knobs.SubPeriodFirstCrewStart.Should().Be(-30);
@@ -224,10 +227,39 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         });
         await SaveAllAsync();
 
-        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        await _service.CopyEventRotasAsync(_source.Id);
 
         var knobs = await ShiftsDb.EventSettings.AsNoTracking().SingleAsync(e => e.Id == _target.Id);
         knobs.SubPeriodFirstCrewStart.Should().Be(-20);
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CopyEventRotas_UnauthorizedCaller_LeavesTargetEmpty(bool signedIn)
+    {
+        CallerHoldsAll = false;
+        if (!signedIn) Caller.AsNobody();
+        SeedRota(_source.Id, SeedTeam(), RotaPeriod.Event, 1);
+        await SaveAllAsync();
+
+        var act = () => _service.CopyEventRotasAsync(_source.Id);
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        (await TargetRotasAsync()).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task CopyEventRotas_FutureSource_RefusesWithoutWriting()
+    {
+        var future = AddCalendar("Elsewhere 2028", new LocalDate(2028, 7, 10), isActive: false);
+        SeedRota(future.Id, SeedTeam(), RotaPeriod.Event, 1);
+        await SaveAllAsync();
+
+        var result = await _service.CopyEventRotasAsync(future.Id);
+
+        result.Refusal.Should().NotBeNull();
+        (await TargetRotasAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -237,7 +269,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_target.Id, team, RotaPeriod.Event, 1);
         await SaveAllAsync();
 
-        var result = await _service.CopyEventRotasAsync(_target.Id, _actorId);
+        var result = await _service.CopyEventRotasAsync(_target.Id);
 
         result.Refusal.Should().NotBeNull();
         (await TargetRotasAsync()).Should().ContainSingle();
@@ -251,7 +283,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_source.Id, team, RotaPeriod.Event, 1);
         await SaveAllAsync();
 
-        var result = await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        var result = await _service.CopyEventRotasAsync(_source.Id);
 
         result.Refusal.Should().NotBeNull();
         (await TargetRotasAsync()).Should().BeEmpty();
@@ -265,7 +297,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_source.Id, team, RotaPeriod.Event, 2);
         await SaveAllAsync();
 
-        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        await _service.CopyEventRotasAsync(_source.Id);
 
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftsCopiedFromEvent, "Team", team.Id,
@@ -281,7 +313,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_source.Id, skippedTeam, RotaPeriod.Event, 1);
         await SaveAllAsync();
 
-        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        await _service.CopyEventRotasAsync(_source.Id);
 
         await _signups.Received(1).NotifyShiftsReadyAsync(
             Arg.Is<IReadOnlyList<TeamCopyOutcome>>(t => t.Count == 1 && t[0].TeamId == copiedTeam.Id), "Elsewhere 2027");
@@ -296,7 +328,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         SeedRota(_source.Id, team, RotaPeriod.Event, 1);
         await SaveAllAsync();
 
-        var result = await _service.CopyEventRotasAsync(_source.Id, _actorId);
+        var result = await _service.CopyEventRotasAsync(_source.Id);
 
         result.Refusal.Should().BeNull();
         (await TargetRotasAsync()).Should().ContainSingle();

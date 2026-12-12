@@ -13,7 +13,7 @@
 
 # Roslyn Analyzer Candidates
 
-Forward-looking inventory of *additional* in-repo analyzer rules beyond the currently-shipped set, the live rules `HUM0001`–`HUM0003`, `HUM0005`–`HUM0011`, `HUM0014`–`HUM0016`, `HUM0019`–`HUM0020`, `HUM0025`–`HUM0028`, `HUM0030`–`HUM0031`, `HUM0033`–`HUM0039`, `HUM0041`–`HUM0047`, catalogued in [`code-analysis.md`](code-analysis.md). **Retired ids are never reassigned:** `HUM0004` (Profile.IsSuspended write guard, dropped with the column in nobodies-collective/Humans#1217), `HUM0017`/`HUM0018` (cross-section repository injection and "cannot determine the section", retired in nobodies-collective/Humans#1064 — the assembly boundary makes the first a compile error and `[Section]` no longer exists to be missing), `HUM0022`/`HUM0023` (the per-section Notification and Event DbSet-write analyzers, subsumed by the universal `HUM0025`), `HUM0021`/`HUM0024` (retired in nobodies-collective/Humans#1278), `HUM0012`/`HUM0013`/`HUM0029` (all keyed on a `Humans.Application.*` namespace layout the section assemblies replaced), `HUM0040` (HUM0039's stale-baseline check, retired when that baseline emptied), and `HUM0032` (cross-section injection of a write-capable `I*Service`, retired with the `I<Section>ServiceRead` rule). **IDs are assigned at ship time from the next free slot in `AnalyzerReleases.Unshipped.md` — currently `HUM0048`.** The candidate headings below are deliberately *un-numbered*: several once carried provisional `HUM00xx` numbers that later shipped for unrelated rules, so do not pre-claim an id here. This file is the queue we draw from when adding the next analyzer; do not start writing one without checking here first.
+Forward-looking inventory of *additional* in-repo analyzer rules beyond the currently-shipped set, the live rules `HUM0001`–`HUM0003`, `HUM0005`–`HUM0011`, `HUM0014`–`HUM0016`, `HUM0019`–`HUM0020`, `HUM0025`–`HUM0028`, `HUM0030`–`HUM0031`, `HUM0033`–`HUM0039`, `HUM0041`–`HUM0047`, catalogued in [`code-analysis.md`](code-analysis.md). **Retired ids are never reassigned:** `HUM0004` (Profile.IsSuspended write guard, dropped with the column in nobodies-collective/Humans#1217), `HUM0017`/`HUM0018` (cross-section repository injection and "cannot determine the section", retired in nobodies-collective/Humans#1064 — the assembly boundary makes the first a compile error and `[Section]` no longer exists to be missing), `HUM0022`/`HUM0023` (the per-section Notification and Event DbSet-write analyzers, subsumed by the universal `HUM0025`), `HUM0021`/`HUM0024` (retired in nobodies-collective/Humans#1278), `HUM0012`/`HUM0013`/`HUM0029` (all keyed on a `Humans.Application.*` namespace layout the section assemblies replaced), `HUM0040` (HUM0039's stale-baseline check, retired when that baseline emptied), and `HUM0032` (cross-section injection of a write-capable `I*Service`, retired with the `I<Section>ServiceRead` rule). **IDs are assigned at ship time from the next free slot in `AnalyzerReleases.Unshipped.md` — currently `HUM0055`.** The candidate headings below are deliberately *un-numbered*: several once carried provisional `HUM00xx` numbers that later shipped for unrelated rules, so do not pre-claim an id here. This file is the queue we draw from when adding the next analyzer; do not start writing one without checking here first.
 
 ## Framing
 
@@ -160,21 +160,14 @@ assertion families that are plausible analyzer candidates:
   in PR #222) is exactly the regression this catches at the keystroke level.
 - Current coverage: none.
 
-### `Bootstrap Icons` (`bi bi-*`) class strings forbidden
+### HUM0055 — `Bootstrap Icons` (`bi bi-*`) class strings forbidden (SHIPPED)
 
-- Rule: a string literal in any `.cshtml` / `.cs` file that matches the
-  pattern `\bbi bi-[a-z0-9-]+` is a violation.
-- Source: [`memory/code/icons-fa6-only.md`](../../memory/code/icons-fa6-only.md)
-  (Bootstrap Icons CSS is not loaded; renders as invisible).
-- Call-site shape: literal string operation, regex on text. Analyzers can
-  walk `ILiteralOperation` and inspect `ConstantValue.Value`. For `.cshtml`
-  this needs the Razor source generator output — landed in .NET 8+, so the
-  generated C# is in the compilation and the analyzer sees the literal.
-- Why analyzer, not ratchet: silent-failure rule (no exception, just invisible
-  icons in prod). In-editor feedback at the moment someone pastes a
-  Bootstrap snippet is the entire value proposition.
-- Current coverage: none. Today this is caught by review or by the user
-  noticing missing icons.
+- Rule: a `.cshtml` file whose text matches `\bbi bi-[a-z0-9-]+` is a
+  violation (Bootstrap Icons CSS is not loaded; the icon renders as nothing).
+- Call-site shape: the analyzer reads the view text, which the Razor SDK hands
+  to the compilation as an additional file. Markup literals in the generated
+  C# carry no line mapping, so the text is the only way to report the view line.
+- Current coverage: `HUM0055`.
 
 ### `TempData["SuccessMessage"]` / `["ErrorMessage"]` / `["InfoMessage"]` forbidden in controllers
 

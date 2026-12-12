@@ -91,7 +91,7 @@ public class MyDataControllerTests
             eligibleAfter: holdDays is { } days ? now + Duration.FromDays(days) : null));
         _consentService.GetConsentDashboardAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new ConsentDashboard([], []));
-        var expected = (now + Duration.FromDays(Math.Max(30, holdDays ?? 0))).ToDateTimeUtc();
+        var expected = now + Duration.FromDays(Math.Max(30, holdDays ?? 0));
 
         var view = (await BuildSut().Index()).Should().BeOfType<ViewResult>().Subject;
 

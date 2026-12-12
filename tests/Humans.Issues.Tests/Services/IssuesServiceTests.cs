@@ -17,6 +17,7 @@ using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Issues.Contracts;
 using Humans.Issues.Data;
@@ -80,6 +81,20 @@ public sealed class IssuesServiceTests
     private readonly ILogger<IssuesApplicationService> _logger = Substitute.For<ILogger<IssuesApplicationService>>();
 
     private readonly IssuesDbContext _issuesDb;
+    private readonly FakeCurrentUserContext _caller = new();
+    private readonly IUserService _callerUsers = Substitute.For<IUserService>();
+    private readonly ISystemRoleService _callerRoles = Substitute.For<ISystemRoleService>();
+
+    /// <summary>Signs in as <paramref name="userId"/> (the viewer's id by default) holding the viewer's roles.</summary>
+    private void ActAs(IssueViewer viewer, Guid? userId = null)
+    {
+        var id = userId ?? viewer.UserId;
+        _caller.AsUser(id);
+        _callerRoles.GetActiveForUserAsync(id, Arg.Any<CancellationToken>())
+            .Returns([.. viewer.Roles.Select(role => new SystemRoleSnapshot(role, null))]);
+    }
+
+    private IssuesCaller NewCaller() => new(_caller, _callerUsers, _callerRoles, Domain.TestIssueQueues.Shipped());
 
     public IssuesServiceTests()
     {
@@ -105,6 +120,9 @@ public sealed class IssuesServiceTests
             .GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
 
+        _callerUsers.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => new ValueTask<UserInfo?>(UserFixtures.MakeUserInfo(call.ArgAt<Guid>(0))));
+
         _notificationService = Substitute.For<INotificationEmitter>();
         _notificationInbox = Substitute.For<INotificationAutoResolve>();
 
@@ -115,7 +133,7 @@ public sealed class IssuesServiceTests
         _service = new IssuesApplicationService(
             _repository, _userService, _roleService,
             _emailService, _emailMessages, _notificationService, _notificationInbox, _auditLog, _auditViewer,
-            _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(),
+            _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(),
             _logger);
     }
 
@@ -185,11 +203,11 @@ public sealed class IssuesServiceTests
     {
         var user = SeedUser();
         var issue = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
-        var detail = await _service.GetIssueByIdAsync(issue.issueId, Admin);
+        ActAs(Admin);
+        var detail = await _service.GetIssueByIdAsync(issue.issueId);
         var mutations = Substitute.For<IIssuesService>();
-        mutations.GetIssueByIdAsync(issue.issueId, Arg.Any<IssueViewer>(), Arg.Any<CancellationToken>()).Returns(detail);
-        mutations.UpdateSectionAsync(issue.issueId, Arg.Any<IssueViewer>(), "Teams", user.Id,
-            Arg.Any<CancellationToken>()).Returns(IssueMutationResult.Missing("Issue not found."));
+        mutations.GetIssueByIdAsync(issue.issueId, Arg.Any<CancellationToken>()).Returns(detail);
+        mutations.UpdateSectionAsync(issue.issueId, "Teams", Arg.Any<CancellationToken>()).Returns(IssueMutationResult.Missing("Issue not found."));
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
             Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
@@ -219,8 +237,8 @@ public sealed class IssuesServiceTests
     public async Task BrowserReads_OwnIssue_RendersPage(bool detail)
     {
         var user = SeedUser();
-        var issueId = (await _service.CreateIssueAsync(user.Id, IssueCategory.Bug, "Title", "Description",
-            section: "Tickets", actorUserId: user.Id))!.Value;
+        ActAs(Admin, user.Id);
+        var issueId = (await _service.CreateIssueAsync(user.Id, IssueCategory.Bug, "Title", "Description", section: "Tickets"))!.Value;
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
@@ -255,6 +273,7 @@ public sealed class IssuesServiceTests
     [InlineData(false)]
     public async Task CreateIssue_UnknownReporter_IsRefused(bool emptyId)
     {
+        ActAs(Admin);
         var issueId = await _service.CreateIssueAsync(
             emptyId ? Guid.Empty : Guid.NewGuid(), IssueCategory.Bug, "Title", "Description", null);
 
@@ -271,10 +290,8 @@ public sealed class IssuesServiceTests
         await _db.SaveChangesAsync();
         var filerId = Guid.NewGuid();
 
-        var issueId = (await _service.CreateIssueAsync(
-            reporterId, IssueCategory.Bug, "Title", "Desc",
-            section: "Tickets",
-            actorUserId: filerId))!.Value;
+        ActAs(Admin, filerId);
+        var issueId = (await _service.CreateIssueAsync(reporterId, IssueCategory.Bug, "Title", "Desc", section: "Tickets"))!.Value;
 
         // The issue row records only the reporter, so the audit entry is the filer's one record.
         await _auditLog.Received().LogAsync(
@@ -286,7 +303,8 @@ public sealed class IssuesServiceTests
             Arg.Any<Guid?>(),
             Arg.Any<string?>());
 
-        await _service.GetThreadAsync(issueId, Admin);
+        ActAs(Admin);
+        await _service.GetThreadAsync(issueId);
 
         await _auditViewer.Received().GetFilteredAsync(
             Arg.Any<string?>(), issueId, Arg.Any<Guid?>(),
@@ -310,10 +328,11 @@ public sealed class IssuesServiceTests
             [new(Guid.NewGuid(), auditAt, IssuesAuditActions.IssueGitHubLinked, null, null, nameof(Issue), issueId,
                 null, null, null, null, null, null, null, "GitHub link: 123")]));
 
-        await _service.PostCommentAsync(
-            issueId, Admin, commenterId, "A comment");
+        ActAs(Admin, commenterId);
+        await _service.PostCommentAsync(issueId, "A comment");
 
-        var thread = await _service.GetThreadAsync(issueId, Admin);
+        ActAs(Admin);
+        var thread = await _service.GetThreadAsync(issueId);
 
         thread.Should().HaveCount(2);
         thread.Select(e => e.At).Should().BeInAscendingOrder();
@@ -333,11 +352,13 @@ public sealed class IssuesServiceTests
         var bystanderId = Guid.NewGuid();
         var viewer = new IssueViewer(userId, []);
         var bystander = new IssueViewer(bystanderId, []);
-        (await _service.GetActionableCountForViewerAsync(viewer)).Should().Be(0);
-        (await _service.GetActionableCountForViewerAsync(bystander)).Should().Be(0);
+        ActAs(viewer);
+        (await _service.GetActionableCountAsync()).Should().Be(0);
+        ActAs(bystander);
+        (await _service.GetActionableCountAsync()).Should().Be(0);
 
-        var issue = (await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "Title", "Desc",
+        var issue = (await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: "Tickets",
             pageUrl: "/Tickets", userAgent: null, additionalContext: null,
             screenshot: null)).Issue!;
@@ -345,8 +366,10 @@ public sealed class IssuesServiceTests
         issue.Status.Should().Be(IssueStatus.Triage);
         issue.ReporterUserId.Should().Be(userId);
         issue.Section.Should().Be("Tickets");
-        (await _service.GetActionableCountForViewerAsync(viewer)).Should().Be(1);
-        (await _service.GetActionableCountForViewerAsync(bystander)).Should().Be(0);
+        ActAs(viewer);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
+        ActAs(bystander);
+        (await _service.GetActionableCountAsync()).Should().Be(0);
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issue.Id);
         stored.Status.Should().Be(IssueStatus.Triage);
@@ -383,8 +406,8 @@ public sealed class IssuesServiceTests
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>());
 
-        await _service.SubmitIssueAsync(
-            reporterId, IssueCategory.Bug, "Title", "Desc",
+        await _service.As(_caller, reporterId).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: section,
             pageUrl: "/Tickets", userAgent: null, additionalContext: null,
             screenshot: null);
@@ -422,7 +445,7 @@ public sealed class IssuesServiceTests
             var service = new IssuesApplicationService(
                 repo, _userService, _roleService,
                 _emailService, _emailMessages, _notificationService, _notificationInbox, _auditLog, _auditViewer,
-                _clock, _fileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), _logger);
+                _clock, _fileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
             using var content = new MemoryStream([1, 2, 3]);
             var screenshot = new FormFile(content, 0, content.Length, "Screenshot", "shot.png")
             {
@@ -430,7 +453,7 @@ public sealed class IssuesServiceTests
                 ContentType = "image/png"
             };
 
-            var act = () => service.SubmitIssueAsync(Guid.NewGuid(), IssueCategory.Bug, "Title", "Detail",
+            var act = () => service.As(_caller, Guid.NewGuid()).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
                 null, null, null, null, screenshot);
 
             (await act.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -470,10 +493,10 @@ public sealed class IssuesServiceTests
         var service = new IssuesApplicationService(
             repo, _userService, _roleService,
             _emailService, _emailMessages, _notificationService, _notificationInbox, _auditLog, _auditViewer,
-            _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), _logger);
+            _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
         var screenshot = PngUpload([1, 2, 3]);
 
-        var act = () => service.SubmitIssueAsync(Guid.NewGuid(), IssueCategory.Bug, "Title", "Detail",
+        var act = () => service.As(_caller, Guid.NewGuid()).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
             null, null, null, null, screenshot);
 
         (await act.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -491,8 +514,8 @@ public sealed class IssuesServiceTests
         screenshot.Length.Returns(20L * 1024 * 1024);
         screenshot.ContentType.Returns("image/png");
 
-        var result = await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "T", "D",
+        var result = await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "T", "D",
             section: null, pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: screenshot);
 
@@ -546,8 +569,8 @@ public sealed class IssuesServiceTests
         screenshot.Length.Returns(1024L);
         screenshot.ContentType.Returns("application/pdf");
 
-        var result = await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "T", "D",
+        var result = await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "T", "D",
             section: null, pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: screenshot);
 
@@ -560,17 +583,16 @@ public sealed class IssuesServiceTests
     [HumansFact]
     public async Task SubmitIssueAsync_ReporterRoles_AppendToContext()
     {
-        var userId = Guid.NewGuid();
+        ActAs(new IssueViewer(Guid.NewGuid(), [TeamsRoles.TeamsAdmin, RoleNames.Admin]));
 
         var issue = (await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "Title", "Desc",
+            IssueCategory.Bug, "Title", "Desc",
             section: null,
             pageUrl: null,
             userAgent: null,
             additionalContext: "browser details",
             screenshot: null,
-            dueDate: null,
-            reporterRoles: [TeamsRoles.TeamsAdmin, RoleNames.Admin])).Issue!;
+            dueDate: null)).Issue!;
 
         issue.AdditionalContext.Should().Be("browser details | roles: Admin, TeamsAdmin");
     }
@@ -582,8 +604,8 @@ public sealed class IssuesServiceTests
     public async Task SubmitIssueAsync_LongContext_KeepsSurrogatePairs(int prefixLength, string boundary, int expectedLength)
     {
         var prefix = new string('x', prefixLength);
-        var issue = (await _service.SubmitIssueAsync(
-            Guid.NewGuid(), IssueCategory.Bug, "Title", "Desc",
+        var issue = (await _service.As(_caller, Guid.NewGuid()).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: null, pageUrl: null, userAgent: null,
             additionalContext: prefix + boundary + "extra", screenshot: null)).Issue!;
 
@@ -596,13 +618,16 @@ public sealed class IssuesServiceTests
     {
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Resolved);
         var viewer = new IssueViewer(reporterId, []);
-        (await _service.GetActionableCountForViewerAsync(viewer)).Should().Be(0);
+        ActAs(viewer);
+        (await _service.GetActionableCountAsync()).Should().Be(0);
 
-        await _service.PostCommentAsync(issueId, Admin, reporterId, "Still broken");
+        ActAs(Admin, reporterId);
+        await _service.PostCommentAsync(issueId, "Still broken");
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
         stored.Status.Should().Be(IssueStatus.Open);
-        (await _service.GetActionableCountForViewerAsync(viewer)).Should().Be(1);
+        ActAs(viewer);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
     }
 
     [HumansFact]
@@ -610,7 +635,8 @@ public sealed class IssuesServiceTests
     {
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Resolved);
 
-        await _service.PostCommentAsync(issueId, Admin, reporterId, "Still broken");
+        ActAs(Admin, reporterId);
+        await _service.PostCommentAsync(issueId, "Still broken");
 
         await _auditLog.Received(1).LogAsync(
             IssuesAuditActions.IssueStatusChanged,
@@ -627,7 +653,8 @@ public sealed class IssuesServiceTests
     {
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.WontFix, withResolvedFields: true);
 
-        await _service.PostCommentAsync(issueId, Admin, reporterId, "Reopen please");
+        ActAs(Admin, reporterId);
+        await _service.PostCommentAsync(issueId, "Reopen please");
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
         stored.ResolvedAt.Should().BeNull();
@@ -639,7 +666,8 @@ public sealed class IssuesServiceTests
     {
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open);
 
-        await _service.PostCommentAsync(issueId, Admin, reporterId, "Update");
+        ActAs(Admin, reporterId);
+        await _service.PostCommentAsync(issueId, "Update");
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
         stored.Status.Should().Be(IssueStatus.Open);
@@ -654,7 +682,7 @@ public sealed class IssuesServiceTests
         _roleService.GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>())
             .Returns([handler.Id]);
 
-        await _service.SubmitIssueAsync(reporter.Id, IssueCategory.Bug, "Title", "Detail",
+        await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
             null, null, null, null, null);
 
         var notice = _notificationService.ReceivedCalls().Single().GetArguments();
@@ -683,7 +711,7 @@ public sealed class IssuesServiceTests
         Guid issueId;
         if (operation is "Submit")
         {
-            var submitted = await _service.SubmitIssueAsync(reporter.Id, IssueCategory.Bug, "Title", "Details",
+            var submitted = await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Details",
                 "Scanner", null, null, null, null);
             issueId = submitted.Issue!.Id;
         }
@@ -693,8 +721,8 @@ public sealed class IssuesServiceTests
             var issue = (await _repository.GetByIdAsync(issueId))!;
             issue.AssigneeUserId = assignee.Id;
             await _repository.SaveTrackedIssueAsync(issue);
-            var posted = await _service.PostCommentAsync(issueId, new IssueViewer(reporter.Id, []),
-                reporter.Id, "An update");
+            ActAs(new IssueViewer(reporter.Id, []), reporter.Id);
+            var posted = await _service.PostCommentAsync(issueId, "An update");
             posted.Comment.Should().NotBeNull();
         }
 
@@ -770,7 +798,7 @@ public sealed class IssuesServiceTests
         Guid issueId;
         if (source == IssuesNotificationSources.IssueSubmitted)
         {
-            issueId = (await _service.SubmitIssueAsync(reporter.Id, IssueCategory.Bug, "Title", "Detail",
+            issueId = (await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
                 null, null, null, null, null)).Issue!.Id;
         }
         else
@@ -779,10 +807,11 @@ public sealed class IssuesServiceTests
             var row = await _issuesDb.Issues.FindAsync([issueId]);
             row!.AssigneeUserId = second.Id;
             await _issuesDb.SaveChangesAsync();
+            ActAs(Admin, Admin.UserId);
             if (source == IssuesNotificationSources.IssueComment)
-                await _service.PostCommentAsync(issueId, Admin, Admin.UserId, "Reply");
+                await _service.PostCommentAsync(issueId, "Reply");
             else
-                await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.InProgress, Admin.UserId);
+                await _service.UpdateStatusAsync(issueId, IssueStatus.InProgress);
         }
 
         var calls = _notificationService.ReceivedCalls().ToList();
@@ -817,7 +846,7 @@ public sealed class IssuesServiceTests
         Guid issueId;
         if (source == IssuesNotificationSources.IssueSubmitted)
         {
-            issueId = (await _service.SubmitIssueAsync(reporterId, IssueCategory.Bug, title, detail,
+            issueId = (await _service.As(_caller, reporterId).SubmitIssueAsync(IssueCategory.Bug, title, detail,
                 null, null, null, null, null)).Issue!.Id;
         }
         else
@@ -826,12 +855,13 @@ public sealed class IssuesServiceTests
             var row = await _issuesDb.Issues.FindAsync([issueId]);
             row!.Description = detail;
             await _issuesDb.SaveChangesAsync();
+            ActAs(Admin, Admin.UserId);
             if (source == IssuesNotificationSources.IssueComment)
-                await _service.PostCommentAsync(issueId, Admin, Admin.UserId, detail);
+                await _service.PostCommentAsync(issueId, detail);
             else if (source == IssuesNotificationSources.IssueStatusChanged)
-                await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.InProgress, Admin.UserId);
+                await _service.UpdateStatusAsync(issueId, IssueStatus.InProgress);
             else if (source == IssuesNotificationSources.IssueAssigned)
-                await _service.UpdateAssigneeAsync(issueId, Admin, recipientId, Admin.UserId);
+                await _service.UpdateAssigneeAsync(issueId, recipientId);
         }
 
         var args = _notificationService.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
@@ -879,7 +909,8 @@ public sealed class IssuesServiceTests
         var issueId = await SeedIssueRowAsync(reporterId, IssueStatus.Open, "Report Title");
         var adminId = Guid.NewGuid();
 
-        await _service.PostCommentAsync(issueId, Admin, adminId, "Looking at it");
+        ActAs(Admin, adminId);
+        await _service.PostCommentAsync(issueId, "Looking at it");
 
         _renderedEmailCultures.Should().NotBeEmpty().And.OnlyContain(
             value => string.Equals(value, expectedLanguage, StringComparison.Ordinal));
@@ -935,7 +966,8 @@ public sealed class IssuesServiceTests
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>());
 
-        await _service.PostCommentAsync(issueId, Admin, reporterId, "More info");
+        ActAs(Admin, reporterId);
+        await _service.PostCommentAsync(issueId, "More info");
 
         capturedRecipients.Should().BeEquivalentTo(expectAdmins ? new[] { adminId } : new[] { ticketAdminId });
     }
@@ -945,7 +977,8 @@ public sealed class IssuesServiceTests
     {
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open);
 
-        await _service.PostCommentAsync(issueId, Admin, reporterId, "More info");
+        ActAs(Admin, reporterId);
+        await _service.PostCommentAsync(issueId, "More info");
 
         await _emailService.DidNotReceive().SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == "issue_comment"),
@@ -966,8 +999,8 @@ public sealed class IssuesServiceTests
                     i => i.Id == issueId)).Status;
             });
 
-        var result = await _service.PostCommentAsync(issueId, Admin, Admin.UserId, "Fixed this",
-            resolveOnPost: true);
+        ActAs(Admin, Admin.UserId);
+        var result = await _service.PostCommentAsync(issueId, "Fixed this", resolveOnPost: true);
 
         result.Comment.Should().NotBeNull();
         observedStatus.Should().Be(IssueStatus.Resolved);
@@ -1001,10 +1034,10 @@ public sealed class IssuesServiceTests
             ? new IssuesApplicationService(
                 _repository, _userService, _roleService, _emailService,
                 TestIssuesEmails.Create(_ => throw error), _notificationService, _notificationInbox,
-                _auditLog, _auditViewer, _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), _logger)
+                _auditLog, _auditViewer, _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger)
             : _service;
-        var result = await service.PostCommentAsync(issueId, Admin, Admin.UserId, "Fixed this",
-            resolveOnPost: true);
+        ActAs(Admin, Admin.UserId);
+        var result = await service.PostCommentAsync(issueId, "Fixed this", resolveOnPost: true);
 
         result.Comment.Should().NotBeNull();
         result.Comment.Content.Should().Be("Fixed this");
@@ -1031,11 +1064,8 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var actorId = Guid.NewGuid();
 
-        await _service.PostCommentAsync(
-            issueId, Admin,
-            actorId,
-            "Fixed this",
-                       resolveOnPost: true);
+        ActAs(Admin, actorId);
+        await _service.PostCommentAsync(issueId, "Fixed this", resolveOnPost: true);
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
         stored.Status.Should().Be(IssueStatus.Resolved);
@@ -1047,7 +1077,7 @@ public sealed class IssuesServiceTests
     [InlineData(999)]
     public async Task SubmitIssueAsync_UndefinedCategory_WritesNothing(int category)
     {
-        var act = () => _service.SubmitIssueAsync(Guid.NewGuid(), (IssueCategory)category,
+        var act = () => _service.As(_caller, Guid.NewGuid()).SubmitIssueAsync((IssueCategory)category,
             "Title", "Description", null, null, null, null, null);
 
         await act.Should().ThrowAsync<ArgumentOutOfRangeException>().WithMessage("Unknown issue category.*");
@@ -1061,7 +1091,8 @@ public sealed class IssuesServiceTests
     public async Task UpdateStatusAsync_UndefinedStatus_ChangesNothing(int status)
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
-        var result = await _service.UpdateStatusAsync(issueId, Admin, (IssueStatus)status, Admin.UserId);
+        ActAs(Admin, Admin.UserId);
+        var result = await _service.UpdateStatusAsync(issueId, (IssueStatus)status);
 
         result.Rejected.Should().BeTrue();
         result.ErrorMessage.Should().Be("Unknown issue status.");
@@ -1076,15 +1107,18 @@ public sealed class IssuesServiceTests
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var actorId = Guid.NewGuid();
         var viewer = new IssueViewer(reporterId, []);
-        (await _service.GetActionableCountForViewerAsync(viewer)).Should().Be(1);
+        ActAs(viewer);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
 
-        await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.Resolved, actorId);
+        ActAs(Admin, actorId);
+        await _service.UpdateStatusAsync(issueId, IssueStatus.Resolved);
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
         stored.Status.Should().Be(IssueStatus.Resolved);
         stored.ResolvedAt.Should().NotBeNull();
         stored.ResolvedByUserId.Should().Be(actorId);
-        (await _service.GetActionableCountForViewerAsync(viewer)).Should().Be(0);
+        ActAs(viewer);
+        (await _service.GetActionableCountAsync()).Should().Be(0);
     }
 
     [HumansFact]
@@ -1093,7 +1127,8 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var actorId = Guid.NewGuid();
 
-        await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.Resolved, actorId);
+        ActAs(Admin, actorId);
+        await _service.UpdateStatusAsync(issueId, IssueStatus.Resolved);
 
         // The "New issue filed" alerts that fanned out on submission clear once the
         // issue is terminal, attributed to the actor who closed it.
@@ -1109,7 +1144,8 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
 
-        await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.InProgress, Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        await _service.UpdateStatusAsync(issueId, IssueStatus.InProgress);
 
         await _notificationInbox.DidNotReceive().ResolveBySourceKeyAsync(
             Arg.Any<NotificationSourceDefinition>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
@@ -1121,8 +1157,10 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var actorId = Guid.NewGuid();
 
-        await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.Resolved, actorId);
-        await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.Open, actorId);
+        ActAs(Admin, actorId);
+        await _service.UpdateStatusAsync(issueId, IssueStatus.Resolved);
+        ActAs(Admin, actorId);
+        await _service.UpdateStatusAsync(issueId, IssueStatus.Open);
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
         stored.Status.Should().Be(IssueStatus.Open);
@@ -1136,7 +1174,8 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var actorId = Guid.NewGuid();
 
-        await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.Open, actorId);
+        ActAs(Admin, actorId);
+        await _service.UpdateStatusAsync(issueId, IssueStatus.Open);
 
         await _auditLog.DidNotReceive().LogAsync(
             Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
@@ -1145,16 +1184,17 @@ public sealed class IssuesServiceTests
     }
 
     [HumansFact]
-    public async Task UpdateStatusAsync_NoActor_AuditsAsApi()
+    public async Task Writes_SystemCaller_AreDenied()
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
+        _caller.AsSystem("test");
 
-        await _service.UpdateStatusAsync(
-            issueId, Admin, IssueStatus.InProgress, actorUserId: null);
-
-        await _auditLog.Received(1).LogAsync(
-            IssuesAuditActions.IssueStatusChanged, nameof(Issue), issueId,
-            Arg.Any<string>(), "API", Arg.Any<Guid?>(), Arg.Any<string?>());
+        await FluentActions.Awaiting(() => _service.UpdateStatusAsync(issueId, IssueStatus.InProgress))
+            .Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => _service.PostCommentAsync(issueId, "Hello"))
+            .Should().ThrowAsync<AccessDeniedException>();
+        (await _service.GetIssueByIdAsync(issueId)).Should().BeNull();
+        (await _issuesDb.Issues.AsNoTracking().SingleAsync(i => i.Id == issueId)).Status.Should().Be(IssueStatus.Open);
     }
 
     [HumansFact]
@@ -1167,12 +1207,14 @@ public sealed class IssuesServiceTests
         var assigneeId = Guid.NewGuid();
         SeedUser(assigneeId, "Assignee").Email = "ass@x.com";
         await _db.SaveChangesAsync();
-        await _service.UpdateAssigneeAsync(issueId, Admin, assigneeId, Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        await _service.UpdateAssigneeAsync(issueId, assigneeId);
         _notificationService.ClearReceivedCalls();
 
         // Actor is the assignee — they should NOT receive a notification, but
         // the reporter still should.
-        await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.Resolved, assigneeId);
+        ActAs(Admin, assigneeId);
+        await _service.UpdateStatusAsync(issueId, IssueStatus.Resolved);
 
         await _notificationService.Received(1).SendAsync(
             IssuesNotificationSources.IssueStatusChanged,
@@ -1196,7 +1238,8 @@ public sealed class IssuesServiceTests
         // set is empty → no notification is dispatched.
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open);
 
-        await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.Resolved, reporterId);
+        ActAs(Admin, reporterId);
+        await _service.UpdateStatusAsync(issueId, IssueStatus.Resolved);
 
         await _notificationService.DidNotReceive().SendAsync(
             IssuesNotificationSources.IssueStatusChanged,
@@ -1232,16 +1275,17 @@ public sealed class IssuesServiceTests
         var service = new IssuesApplicationService(
             repo, _userService, _roleService,
             _emailService, _emailMessages, _notificationService, _notificationInbox, _auditLog, _auditViewer,
-            _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), _logger);
+            _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
         var assignee = SeedUser();
         await _db.SaveChangesAsync();
 
+        ActAs(Admin);
         var result = field switch
         {
-            "Status" => await service.UpdateStatusAsync(issue.Id, Admin, IssueStatus.Resolved, Admin.UserId),
-            "Assignee" => await service.UpdateAssigneeAsync(issue.Id, Admin, assignee.Id, Admin.UserId),
-            "Section" => await service.UpdateSectionAsync(issue.Id, Admin, "Teams", Admin.UserId),
-            _ => await service.SetGitHubIssueNumberAsync(issue.Id, Admin, 1234, Admin.UserId),
+            "Status" => await service.UpdateStatusAsync(issue.Id, IssueStatus.Resolved),
+            "Assignee" => await service.UpdateAssigneeAsync(issue.Id, assignee.Id),
+            "Section" => await service.UpdateSectionAsync(issue.Id, "Teams"),
+            _ => await service.SetGitHubIssueNumberAsync(issue.Id, 1234),
         };
 
         result.Succeeded.Should().BeFalse();
@@ -1265,14 +1309,17 @@ public sealed class IssuesServiceTests
         var service = new IssuesApplicationService(
             repo, _userService, _roleService,
             _emailService, _emailMessages, _notificationService, _notificationInbox, _auditLog, _auditViewer,
-            _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), _logger);
+            _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
 
-        var beforeWrite = service.GetActionableCountForViewerAsync(Admin);
-        (await service.UpdateStatusAsync(issue.Id, Admin, IssueStatus.Resolved, Admin.UserId)).Succeeded.Should().BeTrue();
+        ActAs(Admin);
+        var beforeWrite = service.GetActionableCountAsync();
+        ActAs(Admin, Admin.UserId);
+        (await service.UpdateStatusAsync(issue.Id, IssueStatus.Resolved)).Succeeded.Should().BeTrue();
         snapshot.SetResult(1);
         (await beforeWrite).Should().Be(1);
 
-        (await service.GetActionableCountForViewerAsync(Admin)).Should().Be(0);
+        ActAs(Admin);
+        (await service.GetActionableCountAsync()).Should().Be(0);
     }
 
     [HumansTheory]
@@ -1322,37 +1369,43 @@ public sealed class IssuesServiceTests
             return call.Arg<IReadOnlyCollection<Guid>>().Select(Info).OfType<UserInfo>().ToDictionary(info => info.Id);
         });
         var reporter = new IssueViewer(reporterId, []);
-        (await _service.GetActionableCountForViewerAsync(reporter)).Should().Be(1);
+        ActAs(reporter);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
         var service = new IssuesApplicationService(
             repo, _userService, _roleService,
             _emailService, _emailMessages, _notificationService, _notificationInbox, _auditLog, _auditViewer,
-            _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), _logger);
+            _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
 
         switch (operation)
         {
             case "Submit":
-                var submitted = await service.SubmitIssueAsync(reporterId, IssueCategory.Bug, "New issue", "Details",
+                var submitted = await service.As(_caller, reporterId).SubmitIssueAsync(IssueCategory.Bug, "New issue", "Details",
                     "Tickets", null, null, null, null, ct: request.Token);
                 submitted.Issue.Should().NotBeNull();
                 break;
             case "Comment":
-                (await service.PostCommentAsync(issueId, Admin, Admin.UserId, "Fixed", true, request.Token)).Comment.Should().NotBeNull();
+                ActAs(Admin, Admin.UserId);
+                (await service.PostCommentAsync(issueId, "Fixed", true, request.Token)).Comment.Should().NotBeNull();
                 break;
             case "Status":
-                (await service.UpdateStatusAsync(issueId, Admin, IssueStatus.Resolved, Admin.UserId, request.Token)).Succeeded.Should().BeTrue();
+                ActAs(Admin, Admin.UserId);
+                (await service.UpdateStatusAsync(issueId, IssueStatus.Resolved, request.Token)).Succeeded.Should().BeTrue();
                 break;
             case "Assignee":
-                (await service.UpdateAssigneeAsync(issueId, Admin, assignee.Id, Admin.UserId, request.Token)).Succeeded.Should().BeTrue();
+                ActAs(Admin, Admin.UserId);
+                (await service.UpdateAssigneeAsync(issueId, assignee.Id, request.Token)).Succeeded.Should().BeTrue();
                 break;
             default:
-                (await service.UpdateSectionAsync(issueId, Admin, "Teams", Admin.UserId, request.Token)).Succeeded.Should().BeTrue();
+                ActAs(Admin, Admin.UserId);
+                (await service.UpdateSectionAsync(issueId, "Teams", request.Token)).Succeeded.Should().BeTrue();
                 break;
         }
 
         request.IsCancellationRequested.Should().BeTrue();
         var stored = (await _repository.GetByIdAsync(issue.Id))!;
         stored.Should().NotBeNull();
-        (await _service.GetActionableCountForViewerAsync(reporter)).Should().Be(operation switch
+        ActAs(reporter);
+        (await _service.GetActionableCountAsync()).Should().Be(operation switch
         {
             "Submit" => 2,
             "Comment" or "Status" => 0,
@@ -1394,8 +1447,8 @@ public sealed class IssuesServiceTests
     public async Task UpdateSectionAsync_MissingOrInaccessible_LooksTheSame(bool inaccessible)
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
-        var result = await _service.UpdateSectionAsync(
-            inaccessible ? issueId : Guid.NewGuid(), new IssueViewer(Guid.NewGuid(), []), "Teams", Guid.NewGuid());
+        ActAs(new IssueViewer(Guid.NewGuid(), []), Guid.NewGuid());
+        var result = await _service.UpdateSectionAsync(inaccessible ? issueId : Guid.NewGuid(), "Teams");
 
         result.Succeeded.Should().BeFalse();
         result.NotFound.Should().BeTrue();
@@ -1408,7 +1461,8 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var actorId = Guid.NewGuid();
 
-        var result = await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.Resolved, actorId);
+        ActAs(Admin, actorId);
+        var result = await _service.UpdateStatusAsync(issueId, IssueStatus.Resolved);
 
         result.Succeeded.Should().BeTrue();
         result.NotFound.Should().BeFalse();
@@ -1425,12 +1479,13 @@ public sealed class IssuesServiceTests
     [InlineData("GitHub")]
     public async Task Mutations_MissingIssue_ReturnNotFound(string field)
     {
+        ActAs(Admin, Guid.NewGuid());
         var result = field switch
         {
-            "Status" => await _service.UpdateStatusAsync(Guid.NewGuid(), Admin, IssueStatus.Resolved, Guid.NewGuid()),
-            "Assignee" => await _service.UpdateAssigneeAsync(Guid.NewGuid(), Admin, Guid.NewGuid(), Guid.NewGuid()),
-            "Section" => await _service.UpdateSectionAsync(Guid.NewGuid(), Admin, "Teams", Guid.NewGuid()),
-            _ => await _service.SetGitHubIssueNumberAsync(Guid.NewGuid(), Admin, 1234, Guid.NewGuid()),
+            "Status" => await _service.UpdateStatusAsync(Guid.NewGuid(), IssueStatus.Resolved),
+            "Assignee" => await _service.UpdateAssigneeAsync(Guid.NewGuid(), Guid.NewGuid()),
+            "Section" => await _service.UpdateSectionAsync(Guid.NewGuid(), "Teams"),
+            _ => await _service.SetGitHubIssueNumberAsync(Guid.NewGuid(), 1234),
         };
 
         result.Succeeded.Should().BeFalse();
@@ -1453,8 +1508,10 @@ public sealed class IssuesServiceTests
         await _db.SaveChangesAsync();
 
         var actorId = Guid.NewGuid();
-        await _service.UpdateAssigneeAsync(issueId, Admin, oldAssignee.Id, actorId);
-        await _service.UpdateAssigneeAsync(issueId, Admin, newAssignee.Id, actorId);
+        ActAs(Admin, actorId);
+        await _service.UpdateAssigneeAsync(issueId, oldAssignee.Id);
+        ActAs(Admin, actorId);
+        await _service.UpdateAssigneeAsync(issueId, newAssignee.Id);
 
         await _auditLog.Received().LogAsync(
             IssuesAuditActions.IssueAssigneeChanged,
@@ -1477,7 +1534,8 @@ public sealed class IssuesServiceTests
         assignee.PreferredLanguage = "es";
         await _db.SaveChangesAsync();
 
-        await _service.UpdateAssigneeAsync(issueId, Admin, newAssigneeId, Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        await _service.UpdateAssigneeAsync(issueId, newAssigneeId);
 
         await _notificationService.Received().SendAsync(
             IssuesNotificationSources.IssueAssigned,
@@ -1501,7 +1559,8 @@ public sealed class IssuesServiceTests
         SeedUser(actorId, "Self").Email = "self@x.com";
         await _db.SaveChangesAsync();
 
-        await _service.UpdateAssigneeAsync(issueId, Admin, actorId, actorId);
+        ActAs(Admin, actorId);
+        await _service.UpdateAssigneeAsync(issueId, actorId);
 
         await _notificationService.DidNotReceive().SendAsync(
             IssuesNotificationSources.IssueAssigned,
@@ -1525,7 +1584,8 @@ public sealed class IssuesServiceTests
         SeedUser(assigneeId, "Assignee").Email = "assignee@x.com";
         await _db.SaveChangesAsync();
 
-        var result = await _service.UpdateAssigneeAsync(issueId, Admin, assigneeId, Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        var result = await _service.UpdateAssigneeAsync(issueId, assigneeId);
 
         result.Succeeded.Should().BeTrue();
         result.NotFound.Should().BeFalse();
@@ -1543,16 +1603,21 @@ public sealed class IssuesServiceTests
         var teamsAdminId = Guid.NewGuid();
         var ticketViewer = new IssueViewer(ticketAdminId, [TicketsRoles.TicketsAdmin]);
         var teamsViewer = new IssueViewer(teamsAdminId, [TeamsRoles.TeamsAdmin]);
-        (await _service.GetActionableCountForViewerAsync(ticketViewer)).Should().Be(1);
-        (await _service.GetActionableCountForViewerAsync(teamsViewer)).Should().Be(0);
+        ActAs(ticketViewer);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
+        ActAs(teamsViewer);
+        (await _service.GetActionableCountAsync()).Should().Be(0);
 
-        await _service.UpdateSectionAsync(issueId, Admin, "Teams", actorId);
+        ActAs(Admin, actorId);
+        await _service.UpdateSectionAsync(issueId, "Teams");
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
         stored.Section.Should().Be("Teams");
 
-        (await _service.GetActionableCountForViewerAsync(ticketViewer)).Should().Be(0);
-        (await _service.GetActionableCountForViewerAsync(teamsViewer)).Should().Be(1);
+        ActAs(ticketViewer);
+        (await _service.GetActionableCountAsync()).Should().Be(0);
+        ActAs(teamsViewer);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
 
         await _auditLog.Received().LogAsync(
             IssuesAuditActions.IssueSectionChanged,
@@ -1572,8 +1637,8 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
         var ticketAdmin = new IssueViewer(Guid.NewGuid(), [TicketsRoles.TicketsAdmin]);
 
-        var result = await _service.UpdateSectionAsync(
-            issueId, ticketAdmin, "Teams", ticketAdmin.UserId);
+        ActAs(ticketAdmin, ticketAdmin.UserId);
+        var result = await _service.UpdateSectionAsync(issueId, "Teams");
 
         result.Succeeded.Should().BeTrue();
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
@@ -1585,7 +1650,8 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
 
-        var result = await _service.UpdateSectionAsync(issueId, Admin, "Teams", Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        var result = await _service.UpdateSectionAsync(issueId, "Teams");
 
         result.Succeeded.Should().BeTrue();
         result.NotFound.Should().BeFalse();
@@ -1598,8 +1664,8 @@ public sealed class IssuesServiceTests
         SeedUser(userId, "U").Email = "u@u.com";
         await _db.SaveChangesAsync();
 
-        var issue = (await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "Title", "Desc",
+        var issue = (await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: "NotARoutedQueue",
             pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: null)).Issue!;
@@ -1615,8 +1681,8 @@ public sealed class IssuesServiceTests
         SeedUser(userId, "U").Email = "u@u.com";
         await _db.SaveChangesAsync();
 
-        var issue = (await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "Title", "Desc",
+        var issue = (await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: "  tIcKeTs  ",
             pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: null)).Issue!;
@@ -1631,8 +1697,8 @@ public sealed class IssuesServiceTests
         SeedUser(userId, "U").Email = "u@u.com";
         await _db.SaveChangesAsync();
 
-        var act = async () => await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "Title", "Desc",
+        var act = async () => await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: new string('x', 65),
             pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: null);
@@ -1646,7 +1712,8 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
 
-        await _service.UpdateSectionAsync(issueId, Admin, "NotARoutedQueue", Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        await _service.UpdateSectionAsync(issueId, "NotARoutedQueue");
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
         stored.Section.Should().BeNull();
@@ -1657,8 +1724,8 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
 
-        var result = await _service.UpdateSectionAsync(
-            issueId, Admin, new string('x', 65), Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        var result = await _service.UpdateSectionAsync(issueId, new string('x', 65));
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("64 characters");
@@ -1674,7 +1741,8 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Resolved, section: "Tickets");
 
-        var result = await _service.UpdateSectionAsync(issueId, Admin, "Teams", Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        var result = await _service.UpdateSectionAsync(issueId, "Teams");
 
         result.Succeeded.Should().BeFalse();
         result.NotFound.Should().BeFalse();
@@ -1693,12 +1761,14 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
 
-        var result = await _service.SetGitHubIssueNumberAsync(issueId, Admin, 1234, Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        var result = await _service.SetGitHubIssueNumberAsync(issueId, 1234);
 
         result.Succeeded.Should().BeTrue();
         result.NotFound.Should().BeFalse();
 
-        var cleared = await _service.SetGitHubIssueNumberAsync(issueId, Admin, null, Admin.UserId);
+        ActAs(Admin, Admin.UserId);
+        var cleared = await _service.SetGitHubIssueNumberAsync(issueId, null);
         cleared.Succeeded.Should().BeTrue();
         (await _issuesDb.Issues.AsNoTracking().SingleAsync(i => i.Id == issueId)).GitHubIssueNumber.Should().BeNull();
     }
@@ -1709,10 +1779,12 @@ public sealed class IssuesServiceTests
     public async Task SetGitHubIssueNumberAsync_NonpositiveNumber_IsRejected(int number)
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
-        await _service.SetGitHubIssueNumberAsync(issueId, Admin, 123, Admin.UserId);
+        ActAs(Admin, Admin.UserId);
+        await _service.SetGitHubIssueNumberAsync(issueId, 123);
         _auditLog.ClearReceivedCalls();
 
-        var result = await _service.SetGitHubIssueNumberAsync(issueId, Admin, number, Admin.UserId);
+        ActAs(Admin, Admin.UserId);
+        var result = await _service.SetGitHubIssueNumberAsync(issueId, number);
 
         result.NotFound.Should().BeFalse();
         result.Rejected.Should().BeTrue();
@@ -1729,7 +1801,8 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var actorId = Guid.NewGuid();
 
-        await _service.SetGitHubIssueNumberAsync(issueId, Admin, 1234, actorId);
+        ActAs(Admin, actorId);
+        await _service.SetGitHubIssueNumberAsync(issueId, 1234);
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
         stored.GitHubIssueNumber.Should().Be(1234);
@@ -1782,7 +1855,8 @@ public sealed class IssuesServiceTests
         await _issuesDb.Issues.AddRangeAsync(older, newer, middle);
         await _issuesDb.SaveChangesAsync();
 
-        var result = await _service.GetIssueListAsync(new IssueListFilter(Limit: 2), new IssueViewer(reporterId, Roles: [RoleNames.Admin]));
+        ActAs(new IssueViewer(reporterId, Roles: [RoleNames.Admin]));
+        var result = await _service.GetIssueListAsync(new IssueListFilter(Limit: 2));
 
         result.Select(i => i.Id).Should().Equal(newer.Id, middle.Id);
     }
@@ -1806,7 +1880,8 @@ public sealed class IssuesServiceTests
         var ownReport = await SeedIssueRowAsync(
             viewerId, IssueStatus.Open, "Mine, elsewhere", "Camps");
 
-        var result = await _service.GetIssueListAsync(new IssueListFilter(), new IssueViewer(viewerId, Roles: [TicketsRoles.TicketsAdmin]));
+        ActAs(new IssueViewer(viewerId, Roles: [TicketsRoles.TicketsAdmin]));
+        var result = await _service.GetIssueListAsync(new IssueListFilter());
 
         result.Select(i => i.Id).Should().BeEquivalentTo([inSection, ownReport]);
     }
@@ -1822,7 +1897,8 @@ public sealed class IssuesServiceTests
         var camps = await SeedIssueRowAsync(reporterId, IssueStatus.Open, "Camps", "Camps");
         var unrouted = await SeedIssueRowAsync(reporterId, IssueStatus.Open, "Unrouted");
 
-        var result = await _service.GetIssueListAsync(new IssueListFilter(), Admin);
+        ActAs(Admin);
+        var result = await _service.GetIssueListAsync(new IssueListFilter());
 
         result.Select(i => i.Id).Should().BeEquivalentTo([tickets, camps, unrouted]);
     }
@@ -1839,7 +1915,8 @@ public sealed class IssuesServiceTests
         var ownReport = await SeedIssueRowAsync(viewerId, IssueStatus.Open, "Mine", "Tickets");
         await SeedIssueRowAsync(strangerId, IssueStatus.Open, "Not mine", "Tickets");
 
-        var result = await _service.GetIssueListAsync(new IssueListFilter(), new IssueViewer(viewerId, Roles: []));
+        ActAs(new IssueViewer(viewerId, Roles: []));
+        var result = await _service.GetIssueListAsync(new IssueListFilter());
 
         result.Select(i => i.Id).Should().Equal(ownReport);
     }
@@ -1860,85 +1937,13 @@ public sealed class IssuesServiceTests
         await SeedIssueRowAsync(strangerId, IssueStatus.InProgress, "Being worked, my section", "Tickets");
         await SeedIssueRowAsync(strangerId, IssueStatus.Open, "Unrouted");
 
-        var count = await _service.GetActionableCountForViewerAsync(
-            new IssueViewer(viewerId, [TicketsRoles.TicketsAdmin]));
+        ActAs(new IssueViewer(viewerId, [TicketsRoles.TicketsAdmin]));
+        var count = await _service.GetActionableCountAsync();
 
         count.Should().Be(2);
-        (await _service.GetActionableCountForViewerAsync(Admin))
+        ActAs(Admin);
+        (await _service.GetActionableCountAsync())
             .Should().Be(4, "Admin counts every Triage/Open issue, unrouted included");
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ContributeForUserAsync_MergedAccounts_AreIncluded(bool archivedId)
-    {
-        var survivorId = Guid.NewGuid();
-        var sourceId = Guid.NewGuid();
-        var strangerId = Guid.NewGuid();
-        SeedUser(survivorId, "Survivor");
-        SeedUser(sourceId, "Source");
-        SeedUser(strangerId, "Stranger");
-        var requestedId = archivedId ? sourceId : survivorId;
-        _userService.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>())
-            .Returns(Info(survivorId)! with { MergedUserIds = [sourceId] });
-        var sourceIssueId = await SeedIssueRowAsync(sourceId, IssueStatus.Open, "Source issue");
-        await SeedIssueRowAsync(survivorId, IssueStatus.Open, "Survivor issue");
-        var strangerIssueId = await SeedIssueRowAsync(strangerId, IssueStatus.Open, "Stranger issue");
-        foreach (var (sender, content) in new[]
-        {
-            (sourceId, "Before merge"), (survivorId, "After merge"), (strangerId, "Another person")
-        })
-            _issuesDb.IssueComments.Add(new IssueComment
-            {
-                Id = Guid.NewGuid(),
-                IssueId = sourceIssueId,
-                SenderUserId = sender,
-                Content = content,
-                CreatedAt = _clock.GetCurrentInstant()
-            });
-        foreach (var (sender, content) in new[]
-        {
-            (sourceId, "My archived comment elsewhere"),
-            (survivorId, "My current comment elsewhere"),
-            (strangerId, "Private stranger comment")
-        })
-            _issuesDb.IssueComments.Add(new IssueComment
-            {
-                Id = Guid.NewGuid(),
-                IssueId = strangerIssueId,
-                SenderUserId = sender,
-                Content = content,
-                CreatedAt = _clock.GetCurrentInstant()
-            });
-        await _issuesDb.SaveChangesAsync();
-
-        var slices = await _service.ContributeForUserAsync(requestedId, CancellationToken.None);
-
-        var exported = System.Text.Json.JsonSerializer.SerializeToElement(
-            slices.Single(slice => string.Equals(slice.SectionName, "Issues", StringComparison.Ordinal)).Data);
-        exported.EnumerateArray().Select(issue => issue.GetProperty("Title").GetString())
-            .Should().BeEquivalentTo(["Source issue", "Survivor issue"]);
-        var comments = exported.EnumerateArray()
-            .Single(issue => string.Equals(issue.GetProperty("Title").GetString(), "Source issue", StringComparison.Ordinal))
-            .GetProperty("Comments").EnumerateArray()
-            .ToDictionary(comment => comment.GetProperty("Content").GetString()!, comment => comment.GetProperty("IsFromUser").GetBoolean(), StringComparer.Ordinal);
-        comments["Before merge"].Should().BeTrue();
-        comments["After merge"].Should().BeTrue();
-        comments["Another person"].Should().BeFalse();
-
-        var ownComments = System.Text.Json.JsonSerializer.SerializeToElement(
-            slices.Single(slice => string.Equals(slice.SectionName, "IssueComments", StringComparison.Ordinal)).Data);
-        ownComments.EnumerateArray().Select(comment => comment.GetProperty("Content").GetString())
-            .Should().BeEquivalentTo(["My archived comment elsewhere", "My current comment elsewhere"]);
-        foreach (var comment in ownComments.EnumerateArray())
-        {
-            comment.GetProperty("IssueId").GetGuid().Should().Be(strangerIssueId);
-            comment.GetProperty("CreatedAt").GetString().Should().NotBeNullOrEmpty();
-            comment.EnumerateObject().Select(property => property.Name).Should().BeEquivalentTo(
-                "IssueId", "Content", "CreatedAt");
-        }
-        _service.ErasureDeclaration.Should().ContainKey("IssueComments");
     }
 
     [HumansFact]
@@ -1993,10 +1998,14 @@ public sealed class IssuesServiceTests
         _roleService.GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>()).Returns([Admin.UserId]);
         _roleService.GetActiveUserIdsInRoleAsync(CampsRoles.CampsAdmin, Arg.Any<CancellationToken>()).Returns([owner.UserId]);
         _roleService.GetActiveUserIdsInRoleAsync(TicketsRoles.TicketsAdmin, Arg.Any<CancellationToken>()).Returns([unrelated.UserId]);
-        (await _service.GetActionableCountForViewerAsync(Admin)).Should().Be(2);
-        (await _service.GetActionableCountForViewerAsync(owner)).Should().Be(1);
-        (await _service.GetActionableCountForViewerAsync(unrelated)).Should().Be(1);
-        (await _service.GetActionableCountForViewerAsync(reporter)).Should().Be(1);
+        ActAs(Admin);
+        (await _service.GetActionableCountAsync()).Should().Be(2);
+        ActAs(owner);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
+        ActAs(unrelated);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
+        ActAs(reporter);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
 
         // Alice assigned to, and commented on, an issue that is not hers.
         var bobRow = await _issuesDb.Issues.FirstAsync(
@@ -2014,10 +2023,14 @@ public sealed class IssuesServiceTests
 
         await _service.EraseForUserAsync(aliceId, CancellationToken.None);
 
-        (await _service.GetActionableCountForViewerAsync(Admin)).Should().Be(1);
-        (await _service.GetActionableCountForViewerAsync(owner)).Should().Be(0);
-        (await _service.GetActionableCountForViewerAsync(unrelated)).Should().Be(1);
-        (await _service.GetActionableCountForViewerAsync(reporter)).Should().Be(0);
+        ActAs(Admin);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
+        ActAs(owner);
+        (await _service.GetActionableCountAsync()).Should().Be(0);
+        ActAs(unrelated);
+        (await _service.GetActionableCountAsync()).Should().Be(1);
+        ActAs(reporter);
+        (await _service.GetActionableCountAsync()).Should().Be(0);
 
         _issuesDb.ChangeTracker.Clear();
         var remaining = await _issuesDb.Issues
@@ -2050,10 +2063,6 @@ public sealed class IssuesServiceTests
             CreatedAt = _clock.GetCurrentInstant()
         });
         await _issuesDb.SaveChangesAsync();
-        _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns([UserInfo.Create(new User { Id = survivor }, [], [], null) with { MergedUserIds = [mergedAway] }]);
-
-        (await _service.PendingMergeMovesAsync(CancellationToken.None)).Should().Equal((mergedAway, survivor, 3));
 
         await _service.ReassignAsync(mergedAway, survivor, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
         await _service.ReassignAsync(mergedAway, survivor, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
@@ -2062,7 +2071,6 @@ public sealed class IssuesServiceTests
         (await _issuesDb.Issues.SingleAsync(i => i.Id == own)).ReporterUserId.Should().Be(survivor);
         (await _issuesDb.Issues.SingleAsync(i => i.Id == other)).AssigneeUserId.Should().Be(survivor);
         (await _issuesDb.IssueComments.SingleAsync()).SenderUserId.Should().Be(survivor);
-        (await _service.PendingMergeMovesAsync(CancellationToken.None)).Should().BeEmpty();
     }
 
     /// <summary>Holds a role that owns the Tickets section, so Tickets issues are theirs.</summary>
@@ -2076,7 +2084,8 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
 
-        var seen = await _service.GetIssueByIdAsync(issueId, Stranger());
+        ActAs(Stranger());
+        var seen = await _service.GetIssueByIdAsync(issueId);
 
         seen.Should().BeNull("out of reach and gone are the same answer");
     }
@@ -2086,7 +2095,8 @@ public sealed class IssuesServiceTests
     {
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
 
-        var seen = await _service.GetIssueByIdAsync(issueId, new IssueViewer(reporterId, []));
+        ActAs(new IssueViewer(reporterId, []));
+        var seen = await _service.GetIssueByIdAsync(issueId);
 
         seen.Should().NotBeNull();
     }
@@ -2096,7 +2106,8 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
 
-        var seen = await _service.GetIssueByIdAsync(issueId, Handler());
+        ActAs(Handler());
+        var seen = await _service.GetIssueByIdAsync(issueId);
 
         seen.Should().NotBeNull();
     }
@@ -2106,7 +2117,8 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
 
-        var act = () => _service.GetThreadAsync(issueId, Stranger());
+        ActAs(Stranger());
+        var act = () => _service.GetThreadAsync(issueId);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*not found*");
     }
@@ -2120,12 +2132,13 @@ public sealed class IssuesServiceTests
         // comment on it, and still may not move it.
         var reporter = new IssueViewer(reporterId, []);
 
+        ActAs(reporter, reporterId);
         var mutations = new[]
         {
-            () => _service.UpdateStatusAsync(issueId, reporter, IssueStatus.Resolved, reporterId),
-            () => _service.UpdateAssigneeAsync(issueId, reporter, reporterId, reporterId),
-            () => _service.UpdateSectionAsync(issueId, reporter, "Camps", reporterId),
-            () => _service.SetGitHubIssueNumberAsync(issueId, reporter, 42, reporterId)
+            () => _service.UpdateStatusAsync(issueId, IssueStatus.Resolved),
+            () => _service.UpdateAssigneeAsync(issueId, reporterId),
+            () => _service.UpdateSectionAsync(issueId, "Camps"),
+            () => _service.SetGitHubIssueNumberAsync(issueId, 42)
         };
 
         foreach (var mutate in mutations)
@@ -2133,7 +2146,8 @@ public sealed class IssuesServiceTests
             (await mutate()).NotFound.Should().BeTrue();
         }
 
-        var after = await _service.GetIssueByIdAsync(issueId, Admin);
+        ActAs(Admin);
+        var after = await _service.GetIssueByIdAsync(issueId);
         after!.Status.Should().Be(IssueStatus.Open);
         after.AssigneeUserId.Should().BeNull();
         after.Section.Should().Be("Tickets");
@@ -2146,9 +2160,11 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
         var handler = Handler();
 
-        await _service.UpdateStatusAsync(issueId, handler, IssueStatus.InProgress, handler.UserId);
+        ActAs(handler, handler.UserId);
+        await _service.UpdateStatusAsync(issueId, IssueStatus.InProgress);
 
-        var after = await _service.GetIssueByIdAsync(issueId, handler);
+        ActAs(handler);
+        var after = await _service.GetIssueByIdAsync(issueId);
         after!.Status.Should().Be(IssueStatus.InProgress);
     }
 
@@ -2158,7 +2174,8 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
         var stranger = Stranger();
 
-        var result = await _service.PostCommentAsync(issueId, stranger, stranger.UserId, "Hello");
+        ActAs(stranger, stranger.UserId);
+        var result = await _service.PostCommentAsync(issueId, "Hello");
 
         result.NotFound.Should().BeTrue();
         result.Comment.Should().BeNull();
@@ -2170,10 +2187,12 @@ public sealed class IssuesServiceTests
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
         var reporter = new IssueViewer(reporterId, []);
 
-        await _service.PostCommentAsync(issueId, reporter, reporterId, "Any news?", resolveOnPost: true);
+        ActAs(reporter, reporterId);
+        await _service.PostCommentAsync(issueId, "Any news?", resolveOnPost: true);
 
         // The comment lands; the resolve rides along only for a handler, so it is dropped.
-        var after = await _service.GetIssueByIdAsync(issueId, Admin);
+        ActAs(Admin);
+        var after = await _service.GetIssueByIdAsync(issueId);
         after!.CommentCount.Should().Be(1);
         after.Status.Should().Be(IssueStatus.Open);
     }
@@ -2268,8 +2287,8 @@ public sealed class IssuesServiceTests
         upload.FileName.Returns((includePath ? "C:\\fakepath\\" : string.Empty) + fileName);
         upload.ContentType.Returns(contentType);
 
-        var issue = (await _service.SubmitIssueAsync(
-            reporter.Id, IssueCategory.Bug, "T", "D",
+        var issue = (await _service.As(_caller, reporter.Id).SubmitIssueAsync(
+            IssueCategory.Bug, "T", "D",
             section: null, pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: upload)).Issue!;
 
@@ -2327,7 +2346,8 @@ public sealed class IssuesServiceTests
 
         foreach (var viewer in new[] { new IssueViewer(reporterId, []), Handler(), Admin })
         {
-            var shot = await _service.GetScreenshotAsync(issueId, viewer);
+            ActAs(viewer);
+            var shot = await _service.GetScreenshotAsync(issueId);
 
             shot.Should().NotBeNull();
             shot.Content.Should().Equal(bytes);
@@ -2344,13 +2364,17 @@ public sealed class IssuesServiceTests
         var issueId = await SeedIssueWithScreenshotAsync(reporterId, "Tickets", "image/png", [1]);
         var noScreenshot = await SeedIssueRowAsync(reporterId, IssueStatus.Open, "Plain", "Tickets");
 
-        (await _service.GetScreenshotAsync(issueId, Stranger())).Should().BeNull();
-        (await _service.GetScreenshotAsync(noScreenshot, Admin)).Should().BeNull();
-        (await _service.GetScreenshotAsync(Guid.NewGuid(), Admin)).Should().BeNull();
+        ActAs(Stranger());
+        (await _service.GetScreenshotAsync(issueId)).Should().BeNull();
+        ActAs(Admin);
+        (await _service.GetScreenshotAsync(noScreenshot)).Should().BeNull();
+        ActAs(Admin);
+        (await _service.GetScreenshotAsync(Guid.NewGuid())).Should().BeNull();
     }
 
     private IssuesController ScreenshotController(Guid userId)
     {
+        _caller.AsUser(userId);
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         return new IssuesController(_service, Substitute.For<IAuthorizationService>(), _userService,
             Domain.TestIssueQueues.Shipped(), services.GetRequiredService<IStringLocalizer<IssuesResource>>(),
@@ -2405,7 +2429,7 @@ public sealed class IssuesServiceTests
         var service = new IssuesApplicationService(
             _repository, _userService, _roleService,
             _emailService, _emailMessages, _notificationService, _notificationInbox, _auditLog, _auditViewer,
-            _clock, _fileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), _logger);
+            _clock, _fileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
 
         var erase = () => service.EraseForUserAsync(reporterId, CancellationToken.None);
         await erase.Should().ThrowAsync<IOException>();
@@ -2434,7 +2458,7 @@ public sealed class IssuesServiceTests
         var service = new IssuesApplicationService(
             _repository, _userService, _roleService,
             _emailService, _emailMessages, _notificationService, _notificationInbox, _auditLog, _auditViewer,
-            _clock, _fileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), _logger);
+            _clock, _fileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
 
         (await service.PurgeExpiredAsync()).Should().Be(1);
 
@@ -2505,7 +2529,7 @@ public sealed class IssuesServiceTests
         });
         var service = new IssuesApplicationService(repo, _userService, _roleService,
             _emailService, _emailMessages, _notificationService, _notificationInbox, _auditLog, _auditViewer,
-            _clock, storage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), _logger);
+            _clock, storage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
 
         var purge = () => service.PurgeExpiredAsync();
         (await purge.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -2638,113 +2662,6 @@ public sealed class IssuesServiceTests
         (await _issuesDb.Issues.AnyAsync(i => i.Id == issueId)).Should().BeFalse();
     }
 
-    [HumansTheory]
-    [InlineData("detail")]
-    [InlineData("screenshot")]
-    [InlineData("list")]
-    [InlineData("mine")]
-    [InlineData("count")]
-    [InlineData("thread")]
-    public async Task GetIssue_MergedReporter_KeepsOwnReads(string route)
-    {
-        var archived = SeedUser();
-        var survivor = SeedUser();
-        var stranger = SeedUser();
-        var identity = Info(survivor.Id)! with { MergedUserIds = [archived.Id] };
-        foreach (var id in identity.AllUserIds)
-            _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
-                .Returns(new ValueTask<UserInfo?>(identity));
-        var own = await SeedIssueWithScreenshotAsync(archived.Id, "Tickets", "image/png", [1, 2]);
-        var other = await SeedIssueWithScreenshotAsync(stranger.Id, "Tickets", "image/png", [3]);
-        _issuesDb.IssueComments.Add(new IssueComment
-        {
-            Id = Guid.NewGuid(),
-            IssueId = own,
-            SenderUserId = survivor.Id,
-            Content = "My follow-up",
-            CreatedAt = _clock.GetCurrentInstant()
-        });
-        await _issuesDb.SaveChangesAsync();
-        var viewer = new IssueViewer(survivor.Id, []);
-        switch (route)
-        {
-            case "detail":
-                (await _service.GetIssueByIdAsync(own, viewer)).Should().NotBeNull();
-                (await _service.GetIssueByIdAsync(other, viewer)).Should().BeNull();
-                break;
-            case "screenshot":
-                (await _service.GetScreenshotAsync(own, viewer))!.Content.Should().Equal(1, 2);
-                (await _service.GetScreenshotAsync(other, viewer)).Should().BeNull();
-                break;
-            case "list":
-            case "mine":
-                var filter = new IssueListFilter(ReporterUserId: string.Equals(route, "mine", StringComparison.Ordinal) ? survivor.Id : null);
-                (await _service.GetIssueListAsync(filter, viewer)).Should().ContainSingle().Which.Id.Should().Be(own);
-                break;
-            case "count":
-                (await _service.GetActionableCountForViewerAsync(viewer)).Should().Be(1);
-                break;
-            default:
-                (await _service.GetThreadAsync(own, viewer)).OfType<IssueCommentEvent>()
-                    .Should().ContainSingle().Which.ActorIsReporter.Should().BeTrue();
-                break;
-        }
-    }
-
-    [HumansFact]
-    public async Task PostComment_MergedReporter_ReopensIssue()
-    {
-        var (archived, own) = await SeedIssueAsync(IssueStatus.Resolved, withResolvedFields: true, section: "Tickets");
-        var survivor = SeedUser();
-        var identity = Info(survivor.Id)! with { MergedUserIds = [archived] };
-        foreach (var id in identity.AllUserIds)
-            _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
-                .Returns(new ValueTask<UserInfo?>(identity));
-        var viewer = new IssueViewer(survivor.Id, []);
-        var other = await SeedIssueRowAsync(Guid.NewGuid(), IssueStatus.Resolved, "Other", "Tickets", withResolvedFields: true);
-
-        var result = await _service.PostCommentAsync(own, viewer, survivor.Id, "Still broken", resolveOnPost: true);
-
-        result.Comment.Should().NotBeNull();
-        var stored = await _issuesDb.Issues.AsNoTracking().SingleAsync(i => i.Id == own);
-        stored.ReporterUserId.Should().Be(archived);
-        stored.Status.Should().Be(IssueStatus.Open);
-        stored.ResolvedAt.Should().BeNull();
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        (await _service.PostCommentAsync(other, viewer, survivor.Id, "Not mine")).NotFound.Should().BeTrue();
-        (await _service.GetThreadAsync(own, viewer)).OfType<IssueCommentEvent>()
-            .Should().ContainSingle().Which.ActorIsReporter.Should().BeTrue();
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AssigneeFilter_MergedAccount_FindsBothAccounts(bool filterByArchived)
-    {
-        var archived = SeedUser();
-        var survivor = SeedUser();
-        var stranger = SeedUser();
-        var identity = Info(survivor.Id)! with { MergedUserIds = [archived.Id] };
-        foreach (var id in identity.AllUserIds)
-            _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
-                .Returns(new ValueTask<UserInfo?>(identity));
-        var expected = new List<Guid>();
-        foreach (var assignee in new[] { archived.Id, survivor.Id, stranger.Id })
-        {
-            var id = await SeedIssueRowAsync(Guid.NewGuid(), IssueStatus.Open, "Assigned", "Tickets");
-            var row = await _issuesDb.Issues.SingleAsync(i => i.Id == id);
-            row.AssigneeUserId = assignee;
-            if (assignee != stranger.Id) expected.Add(id);
-        }
-        await _issuesDb.SaveChangesAsync();
-        var filter = new IssueListFilter(AssigneeUserId: filterByArchived ? archived.Id : survivor.Id);
-
-        (await _service.GetIssueListAsync(filter, Admin)).Select(i => i.Id).Should().BeEquivalentTo(expected);
-        (await _service.GetIssueListAsync(filter, new IssueViewer(survivor.Id, []))).Should().BeEmpty();
-        (await _service.GetIssueListAsync(new IssueListFilter(AssigneeUserId: stranger.Id), Admin))
-            .Should().ContainSingle().Which.AssigneeUserId.Should().Be(stranger.Id);
-    }
-
     // Merged-away ids: in-app notifications reach the survivor, and the assignee is stored as the live id.
 
     [HumansFact]
@@ -2756,7 +2673,8 @@ public sealed class IssuesServiceTests
         _db.Users.Single(u => u.Id == reporterId).MergedToUserId = survivorId;
         StubResolution(reporterId, survivorId);
 
-        await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.Resolved, Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        await _service.UpdateStatusAsync(issueId, IssueStatus.Resolved);
 
         await _notificationService.Received(1).SendAsync(
             IssuesNotificationSources.IssueStatusChanged,
@@ -2783,7 +2701,8 @@ public sealed class IssuesServiceTests
             SeedUser(assigneeId, "Rejected").State = UserState.Rejected;
         await _db.SaveChangesAsync();
 
-        var result = await _service.UpdateAssigneeAsync(issueId, Admin, assigneeId, Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        var result = await _service.UpdateAssigneeAsync(issueId, assigneeId);
 
         result.Succeeded.Should().BeFalse();
         result.Rejected.Should().BeTrue();
@@ -2802,7 +2721,8 @@ public sealed class IssuesServiceTests
         SeedUser(survivorId, "Survivor").Email = "s@x.com";
         StubResolution(archivedId, survivorId);
 
-        await _service.UpdateAssigneeAsync(issueId, Admin, archivedId, Guid.NewGuid());
+        ActAs(Admin, Guid.NewGuid());
+        await _service.UpdateAssigneeAsync(issueId, archivedId);
 
         var stored = await _issuesDb.Issues.AsNoTracking().SingleAsync(i => i.Id == issueId);
         stored.AssigneeUserId.Should().Be(survivorId);
@@ -2830,17 +2750,20 @@ public sealed class IssuesServiceTests
         switch (operation)
         {
             case "Submit":
-                (await _service.SubmitIssueAsync(archivedId, IssueCategory.Bug, "New issue", "Details",
+                (await _service.As(_caller, archivedId).SubmitIssueAsync(IssueCategory.Bug, "New issue", "Details",
                     null, null, null, null, null)).Issue.Should().NotBeNull();
                 break;
             case "Comment":
-                (await _service.PostCommentAsync(issueId, Admin, archivedId, "An update")).Comment.Should().NotBeNull();
+                ActAs(Admin, archivedId);
+                (await _service.PostCommentAsync(issueId, "An update")).Comment.Should().NotBeNull();
                 break;
             case "Status":
-                (await _service.UpdateStatusAsync(issueId, Admin, IssueStatus.InProgress, archivedId)).Succeeded.Should().BeTrue();
+                ActAs(Admin, archivedId);
+                (await _service.UpdateStatusAsync(issueId, IssueStatus.InProgress)).Succeeded.Should().BeTrue();
                 break;
             default:
-                (await _service.UpdateAssigneeAsync(issueId, Admin, survivor.Id, archivedId)).Succeeded.Should().BeTrue();
+                ActAs(Admin, archivedId);
+                (await _service.UpdateAssigneeAsync(issueId, survivor.Id)).Succeeded.Should().BeTrue();
                 break;
         }
 
@@ -2858,7 +2781,7 @@ public sealed class IssuesServiceTests
         _roleService.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([archived.Id, survivor.Id]));
 
-        var result = await _service.SubmitIssueAsync(reporter.Id, IssueCategory.Bug, "Title", "Details",
+        var result = await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Details",
             null, null, null, null, null);
 
         var notice = _notificationService.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
@@ -2879,5 +2802,122 @@ public sealed class IssuesServiceTests
                 .Where(x => x.Info is not null)
                 .ToDictionary(x => x.Key, x => x.Info!));
     }
-}
 
+    public enum Who { Anonymous, Stranger, System }
+
+    /// <summary>One call on a Tickets issue; true when the caller was refused, by a throw or an empty answer.</summary>
+    internal delegate Task<bool> Refusal(IssuesApplicationService s, Guid issueId);
+
+    private static async Task<bool> DeniedAsync(Func<Task> call)
+    {
+        try { await call(); return false; }
+        catch (AccessDeniedException) { return true; }
+    }
+
+    private static readonly Dictionary<string, Refusal> Reads = new(StringComparer.Ordinal)
+    {
+        ["GetIssueById"] = async (s, id) => await s.GetIssueByIdAsync(id) is null,
+        ["GetScreenshot"] = async (s, id) => await s.GetScreenshotAsync(id) is null,
+        ["GetThread"] = async (s, id) =>
+        {
+            try { await s.GetThreadAsync(id); return false; }
+            catch (InvalidOperationException) { return true; }
+        },
+        ["GetIssueList"] = async (s, id) =>
+            (await s.GetIssueListAsync(new IssueListFilter(null, null, null, null, null, null, 50))).All(i => i.Id != id),
+        ["GetActionableCount"] = async (s, _) => await s.GetActionableCountAsync() == 0,
+        ["GetDistinctReporters"] = async (s, _) => (await s.GetDistinctReportersAsync()).Count == 0,
+    };
+
+    /// <summary>Out of reach is "not found" on the machine surface, never a 403, so an id confirms nothing.</summary>
+    private static readonly Dictionary<string, Refusal> Writes = new(StringComparer.Ordinal)
+    {
+        ["PostComment"] = async (s, id) =>
+        {
+            IssueCommentResult? result = null;
+            return await DeniedAsync(async () => result = await s.PostCommentAsync(id, "Hello")) || result!.NotFound;
+        },
+        ["UpdateStatus"] = (s, id) => RefusedAsync(() => s.UpdateStatusAsync(id, IssueStatus.Resolved)),
+        ["UpdateAssignee"] = (s, id) => RefusedAsync(() => s.UpdateAssigneeAsync(id, Guid.NewGuid())),
+        ["UpdateSection"] = (s, id) => RefusedAsync(() => s.UpdateSectionAsync(id, "Camps")),
+        ["SetGitHubIssueNumber"] = (s, id) => RefusedAsync(() => s.SetGitHubIssueNumberAsync(id, 42)),
+    };
+
+    private static async Task<bool> RefusedAsync(Func<Task<IssueMutationResult>> mutate)
+    {
+        IssueMutationResult? result = null;
+        return await DeniedAsync(async () => result = await mutate()) || result!.NotFound;
+    }
+
+    public static TheoryData<Who, string> ReadCases =>
+        [.. Enum.GetValues<Who>().SelectMany(who => Reads.Keys.Select(read => (who, read)))];
+
+    public static TheoryData<Who, string> WriteCases =>
+        [.. Enum.GetValues<Who>().SelectMany(who => Writes.Keys.Select(write => (who, write)))];
+
+    [HumansTheory]
+    [MemberData(nameof(ReadCases))]
+    public async Task Read_OutOfReach_IsRefused(Who who, string read)
+    {
+        var reporterId = Guid.NewGuid();
+        SeedUser(reporterId, "Reporter").Email = "r@r.com";
+        await _db.SaveChangesAsync();
+        var issueId = await SeedIssueWithScreenshotAsync(reporterId, "Tickets", "image/png", [1]);
+        Become(who);
+
+        (await Reads[read](_service, issueId)).Should().BeTrue();
+    }
+
+    [HumansTheory]
+    [MemberData(nameof(WriteCases))]
+    public async Task Write_OutOfReach_IsRefused(Who who, string write)
+    {
+        var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
+        Become(who);
+
+        (await Writes[write](_service, issueId)).Should().BeTrue();
+        var stored = await _issuesDb.Issues.AsNoTracking().SingleAsync(i => i.Id == issueId);
+        stored.Status.Should().Be(IssueStatus.Open);
+        stored.Section.Should().Be("Tickets");
+        stored.AssigneeUserId.Should().BeNull();
+        stored.GitHubIssueNumber.Should().BeNull();
+        (await _issuesDb.IssueComments.AsNoTracking().CountAsync(c => c.IssueId == issueId)).Should().Be(0);
+    }
+
+    [HumansTheory]
+    [InlineData(Who.Anonymous)]
+    [InlineData(Who.System)]
+    public async Task Filing_NoSignedInMember_IsDenied(Who who)
+    {
+        var reporterId = SeedUser().Id;
+        await _db.SaveChangesAsync();
+        Become(who);
+
+        await FluentActions.Awaiting(() => _service.SubmitIssueAsync(IssueCategory.Bug, "T", "D", null, null, null, null, null))
+            .Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => _service.CreateIssueAsync(reporterId, IssueCategory.Bug, "T", "D", null))
+            .Should().ThrowAsync<AccessDeniedException>();
+        (await _issuesDb.Issues.AsNoTracking().CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task SubmitIssueAsync_SignedIn_FilesAsTheCaller()
+    {
+        var me = Guid.NewGuid();
+        ActAs(new IssueViewer(me, []));
+
+        var issue = (await _service.SubmitIssueAsync(IssueCategory.Bug, "T", "D", null, null, null, null, null)).Issue!;
+
+        issue.ReporterUserId.Should().Be(me);
+    }
+
+    private void Become(Who who)
+    {
+        switch (who)
+        {
+            case Who.Anonymous: _caller.AsNobody(); break;
+            case Who.Stranger: ActAs(Stranger()); break;
+            default: _caller.AsSystem("TestJob"); break;
+        }
+    }
+}

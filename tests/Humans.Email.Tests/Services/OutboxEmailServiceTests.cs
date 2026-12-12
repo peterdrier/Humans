@@ -352,7 +352,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
     public async Task SendAsync_ImmediateTriggerFailure_KeepsSuccessfullyQueuedMessage()
     {
         _immediate.When(processor => processor.TriggerImmediate())
-            .Do(_ => throw new InvalidOperationException("Hangfire unavailable"));
+            .Do(_ => throw new InvalidOperationException("Cron unavailable"));
 
         await _service.SendAsync(Message(template: "magic_link_login") with { Urgent = true });
 

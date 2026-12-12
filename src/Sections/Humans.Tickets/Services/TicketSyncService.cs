@@ -10,6 +10,7 @@ using NodaTime;
 using Humans.Stripe.Contracts;
 using Humans.Tickets.Data;
 using Humans.Tickets.Domain;
+using Humans.Tickets.Services.Checkout;
 using Humans.Users.Contracts;
 
 namespace Humans.Tickets.Services;
@@ -27,7 +28,9 @@ internal sealed class TicketSyncService(
     ITicketService participationReads,
     ICampaignWrite campaignService,
     ISettingsService settingsService,
-    IAuditLogService auditLog) : ITicketSyncService
+    IAuditLogService auditLog,
+    ITicketCheckoutRepository checkoutRepository,
+    TicketsCaller ticketsCaller) : ITicketSyncService
 {
     private readonly TicketVendorSettings _settings = settings.Value;
 
@@ -208,16 +211,15 @@ internal sealed class TicketSyncService(
         return new TicketSyncResult(0, 0, 0, 0, 0);
     }
 
-    public async Task ResetSyncStateForFullResyncAsync()
-    {
-        await ticketRepository.ResetSyncStateLastSyncAsync();
-    }
+    public Task ResetSyncStateForFullResyncAsync() =>
+        ticketRepository.ResetSyncStateLastSyncAsync();
 
     public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) =>
         ticketRepository.IsScheduledSyncEnabledAsync(ct);
 
-    public async Task SetScheduledSyncEnabledAsync(bool enabled, Guid actorUserId, CancellationToken ct = default)
+    public async Task SetScheduledSyncEnabledAsync(bool enabled, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         await ticketRepository.SetScheduledSyncEnabledAsync(enabled, ct);
         await auditLog.LogAsync(
             enabled ? TicketsAuditActions.TicketScheduledSyncEnabled : TicketsAuditActions.TicketScheduledSyncDisabled,
@@ -229,8 +231,9 @@ internal sealed class TicketSyncService(
     public Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default) =>
         ticketRepository.GetPostEventHoldDaysAsync(ct);
 
-    public async Task SetPostEventHoldDaysAsync(int days, Guid actorUserId, CancellationToken ct = default)
+    public async Task SetPostEventHoldDaysAsync(int days, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         await ticketRepository.SetPostEventHoldDaysAsync(days, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketPostEventHoldSet, "TicketSettings", Guid.Empty,
             $"Set the post-event hold to {days} day(s).", actorUserId);
@@ -429,12 +432,6 @@ internal sealed class TicketSyncService(
         return Math.Round(taxableAmount * TicketConstants.VatRate / (1 + TicketConstants.VatRate), 2);
     }
 
-    public async Task<bool> IsInErrorStateAsync(CancellationToken ct = default)
-    {
-        var syncState = await ticketRepository.GetSyncStateAsync(ct);
-        return syncState?.SyncStatus == TicketSyncStatus.Error;
-    }
-
     /// <summary>
     /// Check-in is read from the persisted <see cref="TicketAttendee.CheckedInAt"/>, not inferred from
     /// <see cref="TicketAttendeeStatus"/>: TicketTailor keeps a scanned ticket "valid".
@@ -501,10 +498,12 @@ internal sealed class TicketSyncService(
             }
         }
 
-        // Clear stale Ticketed for users who no longer hold a valid ticket.
+        // Clear stale Ticketed for users who no longer hold a valid ticket from either source.
+        var checkoutHolders = await TicketHolderParticipation.CheckoutHoldersAsync(checkoutRepository, eventSettingsId, ct);
         var stalePreviousTicketed = current.Values
             .Where(ep => ep.Source == ParticipationSource.TicketSync
-                && ep.Status == ParticipationStatus.Ticketed);
+                && ep.Status == ParticipationStatus.Ticketed
+                && !checkoutHolders.Contains(ep.UserId));
 
         foreach (var ep in stalePreviousTicketed)
         {

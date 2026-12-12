@@ -21,7 +21,7 @@ Understand the intended behavior, the sections and boundaries it touches, and pl
 |---|---|
 | `tier:lightweight` | Docs, copy and changes without behavioral effects |
 | `tier:standard` | Ordinary product behavior inside one section |
-| `tier:thorough` | Authorization, personal data or GDPR paths, schema or migrations, Hangfire jobs, money (Finance, Budget, Expenses, Holded, Tickets), cross-section contracts, analyzers, CI or deployment |
+| `tier:thorough` | Authorization, personal data or GDPR paths, schema or migrations, Cron jobs, money (Finance, Budget, Expenses, Holded, Tickets), cross-section contracts, analyzers, CI or deployment |
 
 Use the highest applicable tier. A small diff can carry substantial risk. The PR states its tier.
 
@@ -37,7 +37,7 @@ Check the words too. Every new or changed name, screen string, doc line and comm
 
 ## 4. Give security a distinct pass
 
-In this repository, trace roles, policies and authorization handlers through controllers, view components, API endpoints, Hangfire jobs, exports and downloads, including the deny paths in the section's invariant doc. Check personal data (profiles, contact details, IBANs, medical and dietary info) reaching logs, emails, audit descriptions, agent prompts or previews; IBANs stay masked except where the audit rule allows. New personal data needs a GDPR export contributor and a deletion path. Check table ownership (no section touches another's tables) and migration behavior against the data already in QA and prod.
+In this repository, trace roles, policies and authorization handlers through controllers, view components, API endpoints, Cron jobs, exports and downloads, including the deny paths in the section's invariant doc. Check personal data (profiles, contact details, IBANs, medical and dietary info) reaching logs, emails, audit descriptions, agent prompts or previews; IBANs stay masked except where the audit rule allows. New personal data needs a GDPR export contributor and a deletion path. Check table ownership (no section touches another's tables) and migration behavior against the data already in QA and prod.
 
 ## 5. Report verified, consequential findings
 
@@ -49,7 +49,7 @@ Review the whole change initially, then focus on fixes and affected behavior. Re
 
 ## 7. Approve and release according to risk
 
-Human judgment covers sensitive changes and architectural decisions. Approval applies to the reviewed revision. For this app, assess duplicate Hangfire job execution, partial failure mid-job, repeated email sends, Google Workspace and Holded sync side effects, and migrations running against existing rows on QA and prod. Specify how to detect and recover from failure; reverting code may not recover data, and a merged migration cannot be reverted.
+Human judgment covers sensitive changes and architectural decisions. Approval applies to the reviewed revision. For this app, assess duplicate Cron job execution, partial failure mid-job, repeated email sends, Google Workspace and Holded sync side effects, and migrations running against existing rows on QA and prod. Specify how to detect and recover from failure; reverting code may not recover data, and a merged migration cannot be reverted.
 
 ## 8. Learn from escapes and noise
 

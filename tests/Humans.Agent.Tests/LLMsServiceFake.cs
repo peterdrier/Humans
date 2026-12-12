@@ -26,6 +26,8 @@ internal sealed class LLMsServiceFake : ILLMsService
             : Task.FromResult(CountTokensResult);
     }
 
+    public LLMModelPrice GetPrice(string model) => new(3m, 15m, 0.30m);
+
     public async IAsyncEnumerable<LLMStreamEvent> StreamAsync(
         LLMRequest request,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)

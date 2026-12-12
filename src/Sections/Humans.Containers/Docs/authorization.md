@@ -3,7 +3,8 @@
 | Controller | Scope | Roles | Source |
 |---|---|---|---|
 | `ContainerController` | Class | `[Authorize]` (authenticated) | — |
-| `ContainerController` runtime guards | In-method | `authorizationService.AuthorizeAsync(User, target, ContainerOperationRequirement.{Manage, Place})` | Resource-based (see handler below) |
+| `Service` writes | In-service | `ContainersCaller.RequireAsync(campId, eventId, ContainerOperation.{Manage, Place})`; throws `AccessDeniedException` (Forbid) | Same rules as the handler below |
+| `ContainerController` index page | In-method | `authorizationService.AuthorizeAsync(User, target, ContainerOperationRequirement.{Manage, Place})` | Resource-based (see handler below) |
 
 ## Resource-Based Authorization Handler
 

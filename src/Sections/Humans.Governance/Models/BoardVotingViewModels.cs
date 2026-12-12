@@ -2,6 +2,7 @@ using Humans.Governance.Services.Dtos;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Humans.Governance.Contracts;
 using Humans.Governance.Domain;
+using NodaTime;
 
 namespace Humans.Governance.Models;
 
@@ -16,7 +17,7 @@ internal sealed class BoardVotingApplicationViewModel
     public Guid ApplicationId { get; set; }
     public Guid UserId { get; set; }
     public MembershipTier MembershipTier { get; set; }
-    public DateTime SubmittedAt { get; set; }
+    public Instant SubmittedAt { get; set; }
     public Dictionary<Guid, BoardVoteRow> VotesByBoardMember { get; set; } = new();
 }
 
@@ -31,7 +32,7 @@ internal sealed class BoardVotingDetailViewModel
     public string? AdditionalInfo { get; set; }
     public string? SignificantContribution { get; set; }
     public string? RoleUnderstanding { get; set; }
-    public DateTime SubmittedAt { get; set; }
+    public Instant SubmittedAt { get; set; }
     public List<BoardVoteRow> Votes { get; set; } = [];
     public VoteChoice? CurrentUserVote { get; set; }
     public string? CurrentUserNote { get; set; }
