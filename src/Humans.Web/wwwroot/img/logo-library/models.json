@@ -13,6 +13,7 @@
   { "family": "Gemini", "model": "Flash", "version": "3.8", "released": "2026-09-02" },
   { "family": "GPT", "model": "Astra", "version": "6", "released": "2026-09-03" },
   { "family": "GPT", "model": "Luna", "version": "6", "released": "2026-09-22" },
+  { "family": "GPT", "model": "Sol", "version": "6", "released": "2026-09-22" },
   { "family": "Claude", "model": "Opus", "version": "5.5", "released": "2026-09-22" },
   { "family": "Claude", "model": "Sonnet", "version": "5.5", "released": "2026-09-28" },
   { "family": "GPT", "model": "Sol", "version": "6.1", "released": "2026-09-29" },
