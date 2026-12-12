@@ -13,11 +13,11 @@
     <p id="@Model.Number-text" class="mb-3"><strong>@Model.Number.</strong> <partial name="_RuleText" model="Model.Text" /></p>
     <div class="row g-3">
         <div class="col-md-6">
-            <div class="mb-2"><status-badge value="@RuleVerdict.Do" text="Do" /></div>
+            <div class="mb-2"><status-badge value="@RuleVerdict.Do" text="@Localizer["Development_Do"]" /></div>
             <div class="@Stage(good)" inert>@doHtml</div>
         </div>
         <div class="col-md-6">
-            <div class="mb-2"><status-badge value="@RuleVerdict.Dont" text="Don't" /></div>
+            <div class="mb-2"><status-badge value="@RuleVerdict.Dont" text="@Localizer["Development_Dont"]" /></div>
             <div class="@Stage(bad)" inert>@dontHtml</div>
             @if (bad.Why is not null)
             {

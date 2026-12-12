@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const site = readFileSync(resolve(__dirname, '../../../src/Humans.Web/wwwroot/js/site.js'), 'utf8');
 const script = site.slice(site.indexOf('// Act-in-place tables'), site.indexOf('// Ties each validation message'));
 
-const pageUrl = 'https://humans.test/Debug/WidgetGallery';
+const pageUrl = 'https://humans.test/Development/Components';
 
 function page({ response, file = false, method = 'post', prevented = false, freshTable = true, carried = null,
     id = 'demo', position = 0, mine = 1, theirs = 1, hash = '', server = false } = {}) {
@@ -63,7 +63,7 @@ function page({ response, file = false, method = 'post', prevented = false, fres
             removeItem: key => storage.delete(key),
         },
         // A reload is recorded as a navigation to the page itself, plus a reload count.
-        window: { location: { pathname: '/Debug/WidgetGallery', search: '', hash, href: pageUrl + hash,
+        window: { location: { pathname: '/Development/Components', search: '', hash, href: pageUrl + hash,
             assign: url => calls.navigations.push(url),
             reload() { calls.reloads++; calls.navigations.push(pageUrl); } } },
         document: {

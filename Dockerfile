@@ -59,7 +59,7 @@ WORKDIR /src
 # G5 (nobodies-collective/Humans#866) peels sections into their own projects.
 COPY .editorconfig Directory.Build.props Directory.Packages.props CultureInsensitiveTypes.cs ./
 COPY src/ src/
-# Embedded by Humans.Debug for /Debug/ScreenRules.
+# Embedded by Humans.Development for /Development/ScreenRules.
 COPY docs/design/screen-rules.md docs/design/
 
 # Restore packages

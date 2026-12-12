@@ -7,7 +7,7 @@ namespace Humans.Integration.Tests.Controllers;
 /// <summary>Renders the Development section through the real app.</summary>
 /// <remarks>
 /// <para>
-/// No resource set or <c>wwwroot/</c>, so no raw-key, Spanish or asset checks. The login page renders the section's
+/// The login page renders the section's
 /// <c>_DevLoginPanel</c> by name (a miss throws), and the persona buttons are checked because an empty list renders an
 /// empty panel.
 /// </para>
@@ -20,6 +20,75 @@ namespace Humans.Integration.Tests.Controllers;
 /// </remarks>
 public class DevelopmentPageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
+    private static readonly string[] ReferenceUrls =
+    [
+        "/Development", "/Development/Components", "/Development/ScreenRules",
+        "/Development/DateFormats", "/Development/Translations",
+    ];
+
+    [HumansFact(Timeout = 120000)]
+    public async Task ReferencePages_Anonymous_RequireSignIn()
+    {
+        foreach (var url in ReferenceUrls)
+        {
+            var response = await Client.GetAsync(url);
+            response.StatusCode.Should().Be(HttpStatusCode.Found, url);
+            response.Headers.Location?.AbsolutePath.Should().Be("/Account/Login", url);
+        }
+    }
+
+    [HumansFact(Timeout = 180000)]
+    public async Task ReferencePages_BeforeNameEntry_RenderTabs()
+    {
+        (await Client.GetAsync("/dev/login/guest")).StatusCode.Should().Be(HttpStatusCode.Found);
+        await AssertReferenceTabsAsync();
+    }
+
+    [HumansFact(Timeout = 180000)]
+    public async Task ReferencePages_Volunteer_RenderTabs()
+    {
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
+        await AssertReferenceTabsAsync();
+    }
+
+    private async Task AssertReferenceTabsAsync()
+    {
+        foreach (var url in ReferenceUrls)
+        {
+            var response = await Client.GetAsync(url);
+            response.StatusCode.Should().Be(HttpStatusCode.OK, url);
+            var html = await response.Content.ReadAsStringAsync();
+            foreach (var tab in ReferenceUrls)
+                html.Should().Contain($"href=\"{tab}\"", url);
+            html.Should().NotContain("<page-header").And.NotContain("href=\"/dev/seed\"");
+            if (string.Equals(url, "/Development/Components", StringComparison.Ordinal))
+                html.Should().Contain("Gate Support").And.Contain("Sample calendar event created")
+                    .And.NotContain("AdminOnly element rendered.").And.NotContain("/ProvisionEmail");
+        }
+    }
+
+    [HumansFact(Timeout = 120000)]
+    public async Task ReflectionGalleries_Volunteer_RenderBothSources()
+    {
+        // Both galleries are reflection-built, so a broken binding renders an empty table; a 200 passes either way.
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
+
+        var formats = await (await Client.GetAsync("/Development/DateFormats")).Content.ReadAsStringAsync();
+        formats.Should().Contain("IcalBasicDatePattern",
+            because: "the gallery reflects over DateFormattingExtensions' pattern fields");
+        formats.Should().Contain("Europe/Madrid");
+
+        var translations = await (await Client.GetAsync("/Development/Translations")).Content.ReadAsStringAsync();
+        // The positive half of the <page-header> check: the h1 the tag helper emits.
+        translations.Should().Contain("<h1 class=\"mb-0\">",
+            because: "<page-header> must render its h1, not merely be absent from the body");
+        translations.Should().Contain(" keys",
+            because: "the gallery reports the SharedResource key count it enumerated");
+        translations.Should().Contain("Common_",
+            because: "the page lists shared resource keys as data — the one place a raw key "
+                   + "prefix in the body is correct rather than a missed carve");
+    }
+
     [HumansFact(Timeout = 120000)]
     public async Task LoginPage_Renders_DevPanelPartial()
     {

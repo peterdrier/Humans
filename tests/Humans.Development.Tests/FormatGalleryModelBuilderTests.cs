@@ -1,7 +1,7 @@
 using AwesomeAssertions;
-using Humans.Debug.Models;
+using Humans.Development.Models;
 
-namespace Humans.Debug.Tests;
+namespace Humans.Development.Tests;
 
 /// <summary>
 /// The format gallery's value comes from the reflection builder being faithful: it must

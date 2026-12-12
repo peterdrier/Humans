@@ -13,8 +13,6 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Debug.Controllers;
 using Humans.Debug.Mcp;
-using Humans.Debug.Models;
-using Humans.Base.Models.Tables;
 
 namespace Humans.Debug;
 
@@ -41,11 +39,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         // Scoped: the migrations' delegates resolve the request's services.
         services.AddScoped<DataMigrationService>();
         services.AddMcpServer().WithTools<LogsTool>();
-        EnumBadgeMap.Register(new Dictionary<Enum, string>
-        {
-            [RuleVerdict.Do] = "bg-success",
-            [RuleVerdict.Dont] = "bg-danger",
-        });
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -63,11 +56,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             AdminLink<UsersDebugController>("All users", nameof(UsersDebugController.Index), "fa-solid fa-bug-slash", PolicyNames.BoardOrAdmin, weight: 82),
             AdminLink<DataMigrationsController>("Data migrations", nameof(DataMigrationsController.Index), "fa-solid fa-right-left", PolicyNames.BoardOrAdmin, weight: 85),
             new("Health",        null,    null,            null, "/health/ready", "fa-solid fa-heart-pulse",       PolicyNames.BoardOrAdmin, Weight: 100),
-            AdminLink<ColorPaletteController>("Color palette", nameof(ColorPaletteController.Index), "fa-solid fa-palette", PolicyNames.BoardOrAdmin, weight: 110),
-            AdminLink<WidgetGalleryController>("Components", nameof(WidgetGalleryController.Index), "fa-solid fa-shapes", PolicyNames.BoardOrAdmin, weight: 120),
-            AdminLink<ScreenRulesController>("Screen rules", nameof(ScreenRulesController.Index), "fa-solid fa-list-check", PolicyNames.AdminOnly, weight: 125),
-            AdminLink<DebugController>("Date formats", nameof(DebugController.FormatGallery), "fa-solid fa-clock", PolicyNames.BoardOrAdmin, weight: 130),
-            AdminLink<DebugController>("Translations", nameof(DebugController.Translations), "fa-solid fa-language", PolicyNames.BoardOrAdmin, weight: 140)
         ])
     ];
 

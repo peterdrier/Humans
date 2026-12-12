@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Humans.Debug.Services;
+namespace Humans.Development.Services;
 
 /// <summary>One rule of <c>docs/design/screen-rules.md</c>: "R24", its words without the check tags, and the tags.</summary>
 internal sealed record ScreenRule(string Number, string Text, IReadOnlyList<string> Tags)
@@ -13,7 +13,7 @@ internal sealed record ScreenRule(string Number, string Text, IReadOnlyList<stri
 internal sealed record ScreenRuleSection(string Name, string Slug, IReadOnlyList<ScreenRule> Rules);
 
 /// <summary>
-/// <c>docs/design/screen-rules.md</c>, embedded in this assembly and parsed once, so /Debug/ScreenRules shows the file's own
+/// <c>docs/design/screen-rules.md</c>, embedded in this assembly and parsed once, so /Development/ScreenRules shows the file's own
 /// words. A rule is a <c>- R&lt;n&gt;. </c> line plus its indented continuation lines; its tags are the backticked words ending it.
 /// </summary>
 internal static partial class ScreenRulesFile
@@ -90,7 +90,7 @@ internal static partial class ScreenRulesFile
     private static IReadOnlyList<ScreenRuleSection> Load()
     {
         using var stream = typeof(ScreenRulesFile).Assembly.GetManifestResourceStream("screen-rules.md")
-                           ?? throw new InvalidOperationException("screen-rules.md is not embedded in Humans.Debug.");
+                           ?? throw new InvalidOperationException("screen-rules.md is not embedded in Humans.Development.");
         using var reader = new StreamReader(stream);
         return Parse(reader);
     }

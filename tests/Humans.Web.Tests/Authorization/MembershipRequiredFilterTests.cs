@@ -129,6 +129,53 @@ public class MembershipRequiredFilterTests
         Assert.Null(result);
     }
 
+    [HumansTheory]
+    [InlineData("Index")]
+    [InlineData("Components")]
+    [InlineData("ApproveTableDemoRow")]
+    [InlineData("ScreenRules")]
+    [InlineData("DateFormats")]
+    [InlineData("Translations")]
+    public async Task OnActionExecution_NamelessUser_ReachesDevelopmentReference(string action)
+    {
+        var controller = SectionControllerType("Humans.Development", "DevelopmentController");
+        var method = controller.GetMethod(action);
+        Assert.NotNull(method);
+
+        var (result, nextCalled) = await RunAsync(
+            "Development", action, UserState.Bare,
+            actionMethod: method, nameGateHasNames: false);
+
+        Assert.True(nextCalled);
+        Assert.Null(result);
+    }
+
+    [HumansTheory]
+    [InlineData("Development", "Unlisted")]
+    [InlineData("DevSeed", "RunDemo")]
+    public async Task OnActionExecution_NamelessUser_RedirectsOtherDevelopmentActions(string controller, string action)
+    {
+        var (result, nextCalled) = await RunAsync(
+            controller, action, UserState.Bare, role: RoleNames.Admin, nameGateHasNames: false);
+
+        Assert.False(nextCalled);
+        AssertRedirect(result, "Names", "OnboardingWidget");
+    }
+
+    [HumansTheory]
+    [InlineData(UserState.Deleted)]
+    [InlineData(UserState.Merged)]
+    public async Task OnActionExecution_TerminalAccount_RoutesReferenceToStatus(UserState state)
+    {
+        var (result, nextCalled) = await RunAsync(
+            "Development", "Index", state,
+            actionMethod: SectionControllerType("Humans.Development", "DevelopmentController").GetMethod("Index"),
+            nameGateHasNames: false);
+
+        Assert.False(nextCalled);
+        AssertRedirect(result, "Status", "User");
+    }
+
     [HumansFact]
     public async Task OnAuthorization_RoleHolder_StillStateRouted()
     {

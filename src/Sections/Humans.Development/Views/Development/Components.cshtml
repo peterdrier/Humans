@@ -1,8 +1,8 @@
-@model Humans.Debug.Controllers.WidgetGalleryViewModel
+@model WidgetGalleryViewModel
 @using Humans.Base.Authorization
 @using Humans.Base.Enums
 @{
-    ViewData["Title"] = "Widget Gallery";
+    ViewData["Title"] = Localizer["Development_Components"].Value;
 }
 
 <style nonce="@Context.Items["CspNonce"]">
@@ -34,6 +34,8 @@
         margin-bottom: 1.5rem;
     }
     .wg-card {
+        overflow-wrap: anywhere;
+        overflow-x: auto;
         border: 1px solid var(--h-border);
         border-radius: var(--h-radius);
         padding: 1rem;
@@ -178,6 +180,10 @@
     .wg-variants > .wg-variant-render:last-of-type {
         border-bottom: none;
     }
+    @@media (max-width: 767.98px) {
+        .wg-params, .wg-variants { grid-template-columns: minmax(0, 1fr); }
+        .wg-params dd { margin-bottom: 0.5rem; }
+    }
 </style>
 
 @functions {
@@ -207,15 +213,10 @@
     }
 }
 
+<partial name="_ReferenceTabs" />
 <div class="container my-4">
-    <page-header title="Widget Gallery">
-        <page-header-subtitle>
-        A live catalog of every reusable UI widget — TagHelpers, ViewComponents, and shared partials —
-        rendered against real data. Companion to <a href="/ColorPalette">/ColorPalette</a>.
-        Admin-only. Base and Shell widgets are cataloged here; each section's own widgets arrive
-        through the <code>ChromeSlots.WidgetGallery</code> slot under <a href="#sections">Section widgets</a>.
-        Resolved sample data: current human <strong>@Model.CurrentUserDisplayName</strong>.
-        </page-header-subtitle>
+    <page-header title="@Localizer["Development_Components"]">
+        <page-header-subtitle>@Localizer["Development_ComponentsIntro"]</page-header-subtitle>
     </page-header>
 
     <div class="row">
@@ -339,8 +340,11 @@
                         <code>ISectionThingsToDo</code> contribution for the signed-in member. Lists only what is
                         still open — if you see nothing here, there is nothing to do.
                     </div>
-                    <div class="wg-card-example">
-                        <vc:things-to-do />
+                    <div class="wg-card-example" inert>
+                        @if (RoleChecks.IsActiveMember(User))
+                        {
+                            <vc:things-to-do />
+                        }
                     </div>
                 </div>
 
@@ -425,8 +429,11 @@
                         ("user-id", "<code>Guid</code>, required: the profile being viewed, never the viewer"),
                         ("view-mode", "<code>ProfileCardViewMode</code> — Self · Public · Admin")
                     )
-                    <div class="wg-card-example">
-                        <vc:user-parts slot="@UserPartSlots.Profile" user-id="@Model.CurrentUserId" view-mode="@ProfileCardViewMode.Admin" />
+                    <div class="wg-card-example" inert>
+                        @if (RoleChecks.IsActiveMember(User))
+                        {
+                            <vc:user-parts slot="@UserPartSlots.Profile" user-id="@Model.CurrentUserId" view-mode="@ProfileCardViewMode.Self" />
+                        }
                     </div>
                 </div>
 
@@ -563,7 +570,7 @@
                     @ParamsBlock(
                         ("@@model", "<code>EmailComposerViewModel</code> — RecipientCount/RecipientSummary/RecipientUserId/WarnRecipientCount for the To: line, BodyName/BodyValue/BodyLabel/BodyRows/BodyRequired/BodyMaxLength/BodyHelpText/BodyPlaceholder/BodyLabelVisuallyHidden, optional SubjectName/SubjectValue/SubjectLabel/SubjectRequired/SubjectMaxLength, Category (a <code>MessageCategory</code> name — drives the placeholder unsubscribe footer in the preview), and PreviewSubjectName/PreviewModalId/IncludePreviewModal for hosts with more than one instance on a page or that inject this partial via AJAX (Feedback/Issues)")
                     )
-                    <div class="wg-card-example">
+                    <div class="wg-card-example" inert>
                         @await Html.PartialAsync("_EmailComposer", new EmailComposerViewModel
                         {
                             SubjectName = "widget-gallery-email-subject",
@@ -792,9 +799,9 @@ Line two (pre-wrap keeps this break)</p>
                     @ParamsBlock(
                         ("authorize-policy", "<code>string</code> — required; must match a registered policy name from <code>PolicyNames</code>")
                     )
-                    @AuthLine("Both lines below are wrapped in <code>&lt;span authorize-policy=\"…\"&gt;</code>: only the first should render (you're an admin); the bogus-policy line is suppressed.")
+                    @AuthLine("Only admins see the first example. The unknown policy hides the second example for everyone.")
                     <div class="wg-variants">
-                        <div class="wg-variant-label">authorize-policy="AdminOnly"<span class="wg-variant-sub">should render</span></div>
+                        <div class="wg-variant-label">authorize-policy="AdminOnly"<span class="wg-variant-sub">visible to admins</span></div>
                         <div class="wg-variant-render">
                             <span authorize-policy="@PolicyNames.AdminOnly">✓ AdminOnly element rendered.</span>
                         </div>
@@ -819,24 +826,25 @@ Line two (pre-wrap keeps this break)</p>
                         A named hole in the layout that sections fill. Renders whatever the active sections
                         contributed through <code>ISectionChrome</code> / <code>ISectionMemberDashboard</code>,
                         ordered by weight — so a section that is switched off takes its chrome with it. The
-                        examples below render the live slots: whatever appears is a real section contribution,
-                        and a slot nothing has contributed to renders nothing at all.
+                        member dashboard renders on the home page. The remaining examples show live contributions
+                        for the signed-in viewer.
                     </div>
                     @ParamsBlock(
                         ("name", "<code>string</code> — slot name from <code>ChromeSlots</code>: <code>header-right</code> · <code>above-content</code> · <code>member-dashboard</code> · <code>guest-page</code> · <code>widget-gallery</code>")
                     )
                     <div class="wg-variants">
                         <div class="wg-variant-label">name="header-right"<span class="wg-variant-sub">member top nav, beside language + login</span></div>
-                        <div class="wg-variant-render"><vc:chrome-slot name="@ChromeSlots.HeaderRight" /></div>
+                        <div class="wg-variant-render" inert><vc:chrome-slot name="@ChromeSlots.HeaderRight" /></div>
 
                         <div class="wg-variant-label">name="above-content"<span class="wg-variant-sub">between header and page, member + admin layouts</span></div>
                         <div class="wg-variant-render"><vc:chrome-slot name="@ChromeSlots.AboveContent" /></div>
 
                         <div class="wg-variant-label">name="member-dashboard"<span class="wg-variant-sub">contributed area of the member dashboard</span></div>
-                        <div class="wg-variant-render"><vc:chrome-slot name="@ChromeSlots.MemberDashboard" /></div>
+                        @* Rendering the dashboard can finalize lapsed assembly votes. *@
+                        <div class="wg-variant-render"><code>&lt;vc:chrome-slot name="member-dashboard" /&gt;</code></div>
 
                         <div class="wg-variant-label">name="guest-page"<span class="wg-variant-sub">contributed area of the profileless-account page</span></div>
-                        <div class="wg-variant-render"><vc:chrome-slot name="@ChromeSlots.GuestPage" /></div>
+                        <div class="wg-variant-render" inert><vc:chrome-slot name="@ChromeSlots.GuestPage" /></div>
                     </div>
                 </div>
 
@@ -920,7 +928,7 @@ Line two (pre-wrap keeps this break)</p>
                     one page is not a widget and gets no entry anywhere.
                 </p>
                 <ul>
-                    <li><strong>Admin shell chrome</strong> — <code>AdminSidebarViewComponent</code>, <code>AdminTabsViewComponent</code>, <code>AdminNavComposition</code>: this page is rendered inside the admin shell, so the sidebar is already on screen around you.</li>
+                    <li><strong>Admin shell chrome</strong> — <code>AdminSidebarViewComponent</code>, <code>AdminTabsViewComponent</code>, <code>AdminNavComposition</code>: these render inside the admin layout.</li>
                     <li><strong>Layout partials</strong> — <code>_Layout</code>, <code>_AdminLayout</code>, <code>_GuideLayout</code>, <code>_LoginPartial</code>, <code>_VersionInfo</code>: page chrome that doesn't render in isolation.</li>
                     <li><strong>Coordinator dashboard</strong> — <code>AdminSummaryViewComponent</code>: the summary strip is assembled from the tiles sections contribute, so it only renders inside a request that carries an admin identity. See <a href="/Admin/Dashboard">/Admin/Dashboard</a>.</li>
                     <li><strong>Sign-in method dial</strong> — <code>SignInMethodCardViewComponent</code>: Shell-owned dashboard card over the process-wide in-memory sign-in tally; nothing references the Shell, so it can't be invoked from here. See <a href="/Admin">/Admin</a>.</li>
@@ -1080,8 +1088,7 @@ Line two (pre-wrap keeps this break)</p>
                         Row POST forms submit in the background. When the action redirects back to this page, only this
                         table's rows are swapped in: scroll, client sort and filters stay, and the TempData message shows as
                         a toast. Any other answer (error, other page, no such table) gets a normal full navigation. Give it
-                        <code>.Id(...)</code> where tables render conditionally; row actions must redirect after the POST. The buttons below post to a real
-                        demo action whose state is shared and resets on restart.
+                        <code>.Id(...)</code> where tables render conditionally; row actions must redirect after the POST. This demo keeps the sample approvals in this tab only.
                     </div>
                     @ParamsBlock(
                         ("ActInPlace()", "no arguments — opt in per table; without <code>Id(...)</code> the table is matched by position")
@@ -1090,10 +1097,10 @@ Line two (pre-wrap keeps this break)</p>
                         @{
                             Func<TableDemoRow, IHtmlContent> approveCell = @<text>
                                 <form asp-action="ApproveTableDemoRow" method="post">
-                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="approved" value="@string.Join(',', Model.SampleTableRows.Where(r => r.IsApproved).Select(r => r.Name))" />
                                     <input type="hidden" name="name" value="@item.Name" />
                                     <button type="submit" class="btn btn-sm @(item.IsApproved ? "btn-outline-secondary" : "btn-outline-primary")">
-                                        @(item.IsApproved ? "Withdraw" : "Approve")
+                                        @Localizer[item.IsApproved ? "Development_Withdraw" : "Development_Approve"]
                                     </button>
                                 </form>
                             </text>;

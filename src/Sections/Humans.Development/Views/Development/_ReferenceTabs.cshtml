@@ -1,0 +1,18 @@
+@{
+    var tabs = new[]
+    {
+        (nameof(DevelopmentController.Index), "Development_ColorPalette"),
+        (nameof(DevelopmentController.Components), "Development_Components"),
+        (nameof(DevelopmentController.ScreenRules), "Development_ScreenRules"),
+        (nameof(DevelopmentController.DateFormats), "Development_DateFormats"),
+        (nameof(DevelopmentController.Translations), "Development_Translations"),
+    };
+}
+<nav class="nav nav-tabs mb-4" aria-label="@Localizer["Development_Title"]">
+    @foreach (var (action, label) in tabs)
+    {
+        var current = string.Equals(ViewContext.RouteData.Values["action"] as string, action, StringComparison.Ordinal);
+        <a asp-action="@action" asp-route-section="" class="nav-link @(current ? "active" : null)"
+           aria-current="@(current ? "page" : null)">@Localizer[label]</a>
+    }
+</nav>

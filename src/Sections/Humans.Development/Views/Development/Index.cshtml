@@ -1,5 +1,5 @@
 @{
-    ViewData["Title"] = "Color Palette";
+    ViewData["Title"] = Localizer["Development_ColorPalette"].Value;
 }
 
 <style nonce="@Context.Items["CspNonce"]">
@@ -111,19 +111,18 @@
     }
 </style>
 
+<partial name="_ReferenceTabs" />
 <div class="container-fluid py-4">
     <div class="text-center mb-5">
-        <h1 style="font-family: var(--h-font-display); font-size: 2.5rem;">Humans Design System</h1>
-        <p class="text-muted" style="max-width: 600px; margin: 0 auto;">
-            Da Vinci Renaissance Brand. Visual reference for all CSS custom properties, semantic Bootstrap
-            overrides, UI controls, and typography.
-        </p>
+        <page-header title="@Localizer["Development_DesignSystem"]">
+            <page-header-subtitle>@Localizer["Development_PaletteIntro"]</page-header-subtitle>
+        </page-header>
         @* Preview only: flips this page between the two looks and saves nothing. *@
-        <div class="btn-group mt-3" role="group" aria-label="Contrast preview">
+        <div class="btn-group mt-3" role="group" aria-label="@Localizer["Development_Contrast"]">
             <input type="radio" class="btn-check" name="cp-contrast" id="cp-contrast-normal" value="normal" autocomplete="off">
-            <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-normal">Normal</label>
+            <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-normal">@Localizer["Development_Normal"]</label>
             <input type="radio" class="btn-check" name="cp-contrast" id="cp-contrast-high" value="high" autocomplete="off">
-            <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-high">High contrast</label>
+            <label class="btn btn-outline-secondary btn-sm" for="cp-contrast-high">@Localizer["Development_HighContrast"]</label>
         </div>
     </div>
 
@@ -414,8 +413,8 @@
         <p class="text-muted mb-4">
             The standard Bootstrap "legos" you can assemble pages from. Each card shows the component
             <strong>name</strong>, the <strong>CSS class</strong> you'd type, a note on <strong>when to reach for it</strong>,
-            and a live working example. (App-specific widgets built on top of these live in the admin-only
-            <a href="/Debug/WidgetGallery">Widget Gallery</a>.)
+            and a live working example. For app-specific widgets, see
+            <a asp-action="Components">@Localizer["Development_Components"]</a>.
         </p>
 
         <h3>Actions &amp; Menus</h3>

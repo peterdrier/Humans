@@ -32,6 +32,12 @@ public sealed class NameRequiredFilter(IUserService userService) : IAsyncActionF
             ("OnboardingWidget", "Names"), // The gate form itself (GET + POST).
             ("Home", "Error"),
             ("Home", "Privacy"),
+            ("Development", "Index"),
+            ("Development", "Components"),
+            ("Development", "ApproveTableDemoRow"),
+            ("Development", "ScreenRules"),
+            ("Development", "DateFormats"),
+            ("Development", "Translations"),
         };
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)

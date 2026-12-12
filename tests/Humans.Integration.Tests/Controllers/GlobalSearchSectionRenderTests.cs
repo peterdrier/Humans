@@ -61,33 +61,21 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
         html.Should().Contain("/Events/Browse?q=", because: "Events' component built the Browse link");
     }
 
-    /// <summary>The widget gallery catalogs all four rows, so it needs its own <c>@addTagHelper</c> lines.</summary>
-    /// <remarks>
-    /// The gallery keys each card off the first real row it finds, so for the two kinds the environment already has
-    /// it asserts the fallback is absent and no literal tag survives. The rota and the event are the only ones a fresh
-    /// database holds, so those carry the token assertion.
-    /// </remarks>
     [HumansFact(Timeout = 180000)]
-    public async Task WidgetGallery_Renders_BindsFourRows()
+    public async Task WidgetGallery_SeededSearchResults_UsesSampleRows()
     {
         var token = $"Zqx{Guid.NewGuid():N}"[..12];
         var eventId = await Factory.SeedActiveEventAsync();
         await SeedOneRowPerBucketAsync(token, 0, eventId, Factory.Services);
 
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var response = await Client.GetAsync("/Debug/WidgetGallery");
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
+        var response = await Client.GetAsync("/Development/Components");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
-
-        foreach (var fallback in new[] { "No team in", "No camp in", "No rota in", "No approved event" })
-        {
-            html.Should().NotContain(fallback,
-                because: $"the seeding gives every card a key, so \"{fallback}…\" means the component never ran");
-        }
-
-        html.Should().Contain($"{token} Rota", because: "the seeded rota is the only one, so Shifts' card must show it");
-        html.Should().Contain($"{token} Event", because: "the seeded event is the only one, so Events' card must show it");
+        html.Should().Contain("Sample department").And.Contain("Sample barrio")
+            .And.Contain("Gate Support").And.Contain("Sample workshop");
+        html.Should().NotContain(token, "the gallery must not pick a real row from any search bucket");
     }
 
     /// <summary>Tripling the rows in each bucket must not move the query count.</summary>

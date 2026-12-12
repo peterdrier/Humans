@@ -1,8 +1,8 @@
-using Humans.Debug.Services;
+using Humans.Development.Services;
 
-namespace Humans.Debug.Models;
+namespace Humans.Development.Models;
 
-/// <summary>One section of /Debug/ScreenRules: its look rules with an example, then every other rule as a list.</summary>
+/// <summary>One section of /Development/ScreenRules: its look rules with an example, then every other rule as a list.</summary>
 internal sealed class ScreenRulesPageViewModel
 {
     public required IReadOnlyList<ScreenRuleSection> Sections { get; init; }

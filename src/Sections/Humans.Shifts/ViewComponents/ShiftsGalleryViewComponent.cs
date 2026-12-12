@@ -3,86 +3,50 @@ using Humans.Shifts.Contracts;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services;
 using Microsoft.AspNetCore.Mvc;
+using NodaTime;
 
 namespace Humans.Shifts.ViewComponents;
 
-/// <summary>
-/// A view component, not a partial, because a partial's model is section-internal and Debug can't name it. A
-/// chrome-slot contribution takes no arguments, so it reads the user from claims.
-/// </summary>
-internal sealed class ShiftsGalleryViewComponent(
-    IShiftManagement shiftMgmt,
-    IBurnSettingsService burnSettings,
-    ILogger<ShiftsGalleryViewComponent> logger) : ViewComponent
+/// <summary>Shows sample rotas and shifts alongside the viewer's own signup summary.</summary>
+internal sealed class ShiftsGalleryViewComponent : ViewComponent
 {
-    private const int SampleShiftCount = 8;
-
-    public async Task<IViewComponentResult> InvokeAsync()
+    public IViewComponentResult Invoke()
     {
-        var currentUserId = UserClaimsPrincipal.GetUserId() ?? Guid.Empty;
-
-        try
+        var date = new LocalDate(2026, 8, 24);
+        var settings = new BurnSettingsInfo(
+            Guid.Empty, "Sample Event", date.Year, "Europe/Madrid", date,
+            BuildStartOffset: -14, EventEndOffset: 6, StrikeEndOffset: 13,
+            FirstCrewStartOffset: -14, SetupWeekStartOffset: -7, PreEventWeekStartOffset: -5,
+            FinishingWeekendStartOffset: -2, EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null, EarlyEntryClose: null, IsShiftBrowsingOpen: true);
+        var rota = new RotaInfo(
+            Guid.Empty, Guid.Empty, Guid.Empty, "Gate Support",
+            "Welcome volunteers, check wristbands, and keep arrivals moving.",
+            "Meet at the gate desk. Bring water and a charged phone.",
+            ShiftPriority.Normal, SignupPolicy.Public, RotaPeriod.Event, true, []);
+        var morning = new ShiftInfo(
+            Guid.NewGuid(), rota.Id, null, 0, new LocalTime(10, 0), 2, 2, 4,
+            AdminOnly: false, IsAllDay: false, IsEarlyEntry: false);
+        var afternoon = morning with { Id = Guid.NewGuid(), StartTime = new LocalTime(14, 0) };
+        var table = new EventRotaTableViewModel
         {
-            var es = await burnSettings.GetActiveAsync();
-            if (es is null)
-                return View(ShiftsGalleryViewModel.Empty with { CurrentUserId = currentUserId });
+            EventSettings = settings,
+            Shifts = [SampleRow(morning, settings, confirmed: 1), SampleRow(afternoon, settings, confirmed: 4)],
+            UserSignupShiftIds = [morning.Id],
+            UserSignupStatuses = new Dictionary<Guid, SignupStatus> { [morning.Id] = SignupStatus.Pending },
+        };
 
-            RotaInfo? rota = null;
-            Guid? sampleDeptId = null;
-            var depts = await shiftMgmt.GetDepartmentsWithRotasAsync(es.Id);
-            if (depts.Count > 0)
-            {
-                sampleDeptId = depts.MinBy(d => d.TeamName, StringComparer.Ordinal).TeamId;
-                var rotas = await shiftMgmt.GetRotasByDepartmentAsync(sampleDeptId.Value, es.Id);
-                rota = rotas.Select(r => r.Rota).MinBy(r => r.Name, StringComparer.Ordinal);
-            }
-
-            var sampleRotaShifts = new List<ShiftDisplayItem>();
-            if (rota is not null && sampleDeptId is not null)
-            {
-                var browse = await shiftMgmt.GetBrowseShiftsAsync(new ShiftBrowseQuery(
-                    es.Id,
-                    sampleDeptId.Value,
-                    Flags: ShiftBrowseQueryFlags.IncludeSignups));
-                sampleRotaShifts = browse
-                    .Where(u => u.Shift.RotaId == rota.Id)
-                    .OrderBy(u => u.Shift.DayOffset)
-                    .ThenBy(u => u.Shift.StartTime)
-                    .ThenByDescending(u => u.UrgencyScore)
-                    .Take(SampleShiftCount)
-                    .Select(ShiftBrowseMapper.MapToDisplayItem)
-                    .ToList();
-            }
-
-            var userSignupShiftIds = sampleRotaShifts
-                .Where(s => s.Signups.Any(sig => sig.UserId == currentUserId))
-                .Select(s => s.Shift.Id)
-                .ToHashSet();
-
-            return View(new ShiftsGalleryViewModel
-            {
-                CurrentUserId = currentUserId,
-                EventSettings = es,
-                Rota = rota,
-                RotaShifts = sampleRotaShifts,
-                UserSignupShiftIds = userSignupShiftIds,
-            });
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning("Failed to resolve shifts samples for widget gallery: {Reason}", ex.Message);
-            return View(ShiftsGalleryViewModel.Empty with { CurrentUserId = currentUserId });
-        }
+        return View(new ShiftsGalleryViewModel(UserClaimsPrincipal.GetUserId(), rota, table));
     }
+
+    private static ShiftDisplayItem SampleRow(ShiftInfo shift, BurnSettingsInfo settings, int confirmed) => new()
+    {
+        Shift = shift,
+        AbsoluteStart = shift.GetAbsoluteStart(settings),
+        Period = shift.GetShiftPeriod(settings),
+        ConfirmedCount = confirmed,
+        RemainingSlots = shift.MaxVolunteers - confirmed,
+    };
 }
 
-internal sealed record ShiftsGalleryViewModel
-{
-    public Guid CurrentUserId { get; init; }
-    public BurnSettingsInfo? EventSettings { get; init; }
-    public RotaInfo? Rota { get; init; }
-    public IReadOnlyList<ShiftDisplayItem> RotaShifts { get; init; } = [];
-    public IReadOnlySet<Guid> UserSignupShiftIds { get; init; } = new HashSet<Guid>();
-
-    public static readonly ShiftsGalleryViewModel Empty = new();
-}
+internal sealed record ShiftsGalleryViewModel(Guid? CurrentUserId, RotaInfo Rota, EventRotaTableViewModel Table);

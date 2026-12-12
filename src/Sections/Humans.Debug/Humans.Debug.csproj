@@ -29,9 +29,7 @@
     <!--
       The users debug page and the dashboard card read Shifts, Tickets and Consent through their
       contracts; DataMigrationService audits through IAuditLogService in Base. Consent keeps
-      its public surface in a Contracts/ folder, so the main project is the reference. The widget
-      gallery itself references no section: every section-owned card arrives through the
-      ChromeSlots.WidgetGallery slot.
+      its public surface in a Contracts/ folder, so the main project is the reference.
     -->
     <ProjectReference Include="..\Humans.Shifts\Humans.Shifts.csproj" />
     <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
@@ -53,8 +51,6 @@
 
   <ItemGroup>
     <None Include="**\*.md" />
-    <!-- /Debug/ScreenRules reads the rules' words from the file itself; the Dockerfile copies it in. -->
-    <EmbeddedResource Include="..\..\..\docs\design\screen-rules.md" LogicalName="screen-rules.md" Link="Docs\screen-rules.md" />
   </ItemGroup>
 
 </Project>
