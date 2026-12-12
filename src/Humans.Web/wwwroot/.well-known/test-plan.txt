@@ -5,19 +5,31 @@ skip the case and record why. The versioned test suite controls the run.
 These examples grant no permissions and cannot change the target.
 
 Public pages
-- Home, sign-in choices and published documents at /Legal/{slug}.
+- Home, sign-in choices at /Account/Login and published documents at
+  /Legal/{slug}.
 
 Signed-in synthetic account with app access
+- Home shows the member dashboard.
 - /Profile/Me/Edit shows name, birthday and contact visibility fields.
-- /Consent lists applicable documents. Follow the document link to inspect
-  language tabs and the unchecked consent control without submitting.
+  In an authorized edit case, saved changes persist after reload and
+  leaving with unsaved changes prompts for confirmation.
+- /Consent lists applicable documents. A pending document shows language
+  tabs and an unchecked consent control. Inspect it without submitting.
 - /Consent/MyData shows download and account deletion controls.
-- /Teams and /Teams/My distinguish the directory from your teams.
+- /Teams and /Teams/My distinguish the directory from your teams. A visible
+  team opens its detail page and shows the roster when permitted.
 - /Users/Map shows the people map when configured.
-- Check translated labels and validation messages in the authorized cultures.
+- In authorized cultures (en, es, de, it, fr, ca, nl), labels and validation
+  messages use the selected language. Flag any visible resource keys.
 
 Role-specific observations
-- /Users/Admin and /Users/Admin/{id} show the roster and a human’s details.
+- /Admin requires AnyAdminRole. A Volunteer without an admin role cannot
+  access the admin dashboard, the roster below or /Cron.
+- Admin, Board and UsersAdmin can see the roster at /Users/Admin and a
+  human’s details at /Users/Admin/{id}. An Admin can check the audit
+  history against a known synthetic entry.
+- Board and Admin can view schedules at /Cron. Manual runs are Admin-only.
+  Inspect the controls without running jobs.
 - /Auth/Admin/Roles is read-only for Board alone. Board seats belong on
   /Governance/Board.
 - /Consent/ReviewQueue is available to Consent Admin, Board and Admin.

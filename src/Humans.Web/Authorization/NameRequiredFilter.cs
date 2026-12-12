@@ -7,12 +7,10 @@ using Humans.Users.Contracts;
 namespace Humans.Web.Authorization;
 
 /// <summary>
-/// Onboarding name-gate: any authenticated user whose Profile has no real <c>BurnerName</c> is redirected to the
-/// burner + legal-name form first (<c>memory/architecture/burnername-is-the-display-name.md</c>).
+/// Requires a non-blank burner name and legal first and last names before authenticated users continue onboarding.
 /// </summary>
 /// <remarks>
-/// Only ever <em>redirects</em> an already-authenticated user; it never blocks sign-in. The check reads the
-/// cache-backed <see cref="UserInfo"/>, refreshed on every profile save, so the gate opens on the very next request.
+/// Saving all required names opens the gate on the next request because profile saves refresh the <see cref="UserInfo"/> cache.
 /// </remarks>
 public sealed class NameRequiredFilter(IUserService userService) : IAsyncActionFilter
 {

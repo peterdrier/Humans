@@ -1,17 +1,16 @@
 # Nobodies logo — the live mark
 
-`logo.svg` (this folder) is the site's mark; every icon below is derived from it by
-`.claude/skills/redraw-logo/derive.py`. It is promoted, when Peter chooses, from the **logo library**
-(`img/logo-library/`, shown at `/About/Logos`): one entry per model and effort level, each drawn by
-`/redraw-logo` against the frozen brief `img/logo-library/brief-v1.md` (also shown on the page). The brief holds the
-drawing constraints (palette, subject, Leonardo's geometry, the self-simplifying tiers).
+`logo.svg` is the live mark. Peter promotes it from the library at `/About/Logos`, which
+shows past live marks and the museum drawings. Past live marks followed the briefs
+used in their rounds. The museum drawings follow the frozen `logo-library/brief-v1.md`,
+which defines the palette, subject, geometry and simplification tiers.
 
 **Transparent navbar mark vs. baked icon tiles.** The navbar `<img>` is **transparent** (the navbar
 is already `#3d2b1f`). Every standalone *icon* — browser tab, iOS, Android — **bakes the `#3d2b1f`
 tile** behind the figure, because those surfaces are not brown. A transparent favicon washes out in
 the tab. The About page shows the master large on its own aged-ink disc for the same reason.
 
-## Assets — all derived by `derive.py` when the mark changes
+## Assets — all derived by `.claude/skills/redraw-logo/derive.py` when the mark changes
 | File | Form | Size | Purpose |
 |------|------|------|---------|
 | `wwwroot/img/logo.svg` | transparent | vector | master figure; navbar `<img>`; About page disc |
@@ -21,13 +20,11 @@ the tab. The About page shows the master large on its own aged-ink disc for the 
 | `wwwroot/apple-touch-icon-precomposed.png` | `#3d2b1f` tile | 180×180 | identical copy |
 | `wwwroot/icon-512.png` | `#3d2b1f` tile | 512×512 | master / Android-PWA (44px pad) |
 
-The two apple PNGs **must** live at the site root — browsers probe `/apple-touch-icon.png` regardless
-of markup (that 404-fix is why they exist — PR #1006).
+Keep both apple-touch PNGs at the site root. Browsers can probe `/apple-touch-icon.png` directly.
 
 Wiring in `_Layout.cshtml` + `_AdminLayout.cshtml` `<head>`: `rel="icon"` → `favicon.ico`
 (`sizes="any"`) + `favicon.svg`, `rel="apple-touch-icon"` → 180 png, `rel="icon" sizes="512x512"` →
-512 png. The navbar `<img>` uses `logo.svg`; `Views/About/Index.cshtml` shows it at 260px in
-`.about-mark`.
+512 png. The navbar `<img>` uses `logo.svg`. `Views/About/Index.cshtml` centers it at 82% width inside the 260px `.about-mark` disc.
 
 ## Live logo
 Each promotion adds a line: `**<yyyy-mm> · <library entry>**`. Older rounds' notes live in their

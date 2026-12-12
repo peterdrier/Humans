@@ -3,9 +3,8 @@ using System.Collections.Concurrent;
 namespace Humans.Web.Services;
 
 /// <summary>
-/// In-memory tally of interactive sign-ins by method (each external provider's scheme name, or the email link)
-/// since the process started, for the admin dashboard's dial. Deliberately not persisted — a restart zeroes it.
-/// Counts sign-in events, not people; the gate terminal and dev logins are not counted.
+/// Counts successful provider and email-link sign-ins since startup for <c>/Debug/ClientStats</c>.
+/// Repeat sign-ins count separately. Account linking, gate terminal sign-ins and dev logins are excluded.
 /// </summary>
 public sealed class SignInMethodCounter
 {

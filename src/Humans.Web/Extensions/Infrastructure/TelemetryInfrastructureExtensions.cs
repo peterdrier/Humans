@@ -21,7 +21,7 @@ internal static class TelemetryInfrastructureExtensions
         // AddMeter subscription.
         services.AddSingleton<IMeters, MetersService>();
 
-        // Coarse client demographics (OS/browser/device + screen resolution) for /Admin/ClientStats.
+        // Share process-local page-view and resolution tallies for /Debug/ClientStats and the /Debug/HttpErrors buffer.
         services.AddSingleton<IClientStatsTracker, ClientStatsTracker>();
 
         // HTTP status-code tally via a MeterListener over the ASP.NET Core hosting meter.

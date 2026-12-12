@@ -3,16 +3,8 @@ using MyCSharp.HttpUserAgentParser;
 namespace Humans.Web.Services;
 
 /// <summary>
-/// Maps a raw User-Agent string to coarse, bounded family-level buckets
-/// (OS, browser, device class) for the <c>/Admin/ClientStats</c> debug screen.
-/// Parsing is delegated to MyCSharp.HttpUserAgentParser; this type only
-/// translates its output into the small display vocabulary the screen tallies.
+/// Uses family-level buckets to bound the number of labels in <c>/Debug/ClientStats</c> and <c>/Debug/HttpErrors</c>.
 /// </summary>
-/// <remarks>
-/// Deliberately family-level, not version-level: it keeps cardinality bounded and
-/// the parser is code-based (no regex-database freshness dependency). Static
-/// parsing is fine at this project's scale — no per-parse caching is wired in.
-/// </remarks>
 public static class UserAgentClassifier
 {
     public static ClientClassification Classify(string? userAgent)

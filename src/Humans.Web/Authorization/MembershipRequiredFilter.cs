@@ -10,8 +10,8 @@ namespace Humans.Web.Authorization;
 
 /// <summary>
 /// Global filter routing authenticated users by their stored <see cref="UserState"/>:
-/// only <see cref="UserState.Active"/> reaches the app. <see cref="UserState.Bare"/> → name entry;
-/// <see cref="UserState.DeletePending"/> → the cancel-deletion screen; Suspended/AdminSuspended/
+/// only <see cref="UserState.Active"/> reaches the app. <see cref="UserState.Bare"/> or a missing state claim
+/// routes to onboarding. <see cref="UserState.DeletePending"/> routes to the cancel-deletion screen. Suspended/AdminSuspended/
 /// Rejected/Deleted/Merged → the account-status wall. A controller or action a non-Active account must still
 /// reach (the onboarding surface, the redirect targets themselves, own-profile maintenance) carries
 /// <see cref="AllowBeforeActiveMembershipAttribute"/> in its own section; public pages use <c>[AllowAnonymous]</c>.
@@ -66,7 +66,6 @@ public class MembershipRequiredFilter : IAsyncActionFilter
         {
             UserState.DeletePending => new RedirectToActionResult("Deletion", "User", null),
             { } walled when walled.IsWalled() => new RedirectToActionResult("Status", "User", null),
-            // Bare or null (not yet named / unseeded) → name entry.
             _ => new RedirectToActionResult("Index", "OnboardingWidget", null),
         };
         return Task.CompletedTask;

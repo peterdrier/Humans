@@ -69,7 +69,8 @@ internal static class SectionCatalogBuilder
         ILookup<string, SectionAnnotation> annotations,
         IReadOnlyDictionary<string, IReadOnlyList<string>> unmetDependencies)
     {
-        var contracts = TryLoadContracts(shipped.Assembly);
+        // The compiler can omit the reference to an unused contracts assembly.
+        var contracts = SectionDiscoveryExtensions.TryLoad($"{shipped.Assembly.GetName().Name}.Contracts");
         var own = shipped.Assembly.GetTypes();
         var surface = contracts is null ? own : [.. own, .. contracts.GetTypes()];
 
@@ -79,8 +80,7 @@ internal static class SectionCatalogBuilder
             ConsumedWhileInactiveBy = unmetDependencies.GetValueOrDefault(shipped.Name) ?? [],
             Seams = [.. own
                 .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISectionContribution).IsAssignableFrom(t))
-                .SelectMany(t => t.GetInterfaces())
-                .Where(i => i != typeof(ISectionContribution) && typeof(ISectionContribution).IsAssignableFrom(i))
+                .SelectMany(SectionDiscoveryExtensions.SeamInterfaces)
                 .Select(i => i.Name)
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)],
@@ -99,23 +99,6 @@ internal static class SectionCatalogBuilder
 
     private static IEnumerable<string> Named(IEnumerable<Type> types, Func<Type, bool> predicate) =>
         types.Where(predicate).Select(t => t.Name).Order(StringComparer.Ordinal);
-
-    /// <summary>
-    /// The section's <c>.Contracts</c> leaf, when it ships one. Loaded by name rather than read
-    /// off the reference set: a section does not reference its own contracts leaf's *name* in a
-    /// way reflection can see once the compiler elides unused references.
-    /// </summary>
-    private static Assembly? TryLoadContracts(Assembly section)
-    {
-        try
-        {
-            return Assembly.Load(new AssemblyName($"{section.GetName().Name}.Contracts"));
-        }
-        catch (Exception ex) when (ex is FileNotFoundException or BadImageFormatException)
-        {
-            return null;
-        }
-    }
 }
 
 /// <summary>The published catalog. Immutable after startup; every field is already computed.</summary>

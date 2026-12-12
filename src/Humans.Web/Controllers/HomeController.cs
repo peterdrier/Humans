@@ -20,13 +20,7 @@ public class HomeController(
     [AllowAnonymous]
     public async Task<IActionResult> Index()
     {
-        if (!User.Identity?.IsAuthenticated ?? true)
-        {
-            return View();
-        }
-
-        var user = await GetCurrentUserInfoAsync();
-        if (user is null)
+        if (!IsAuthenticated() || await GetCurrentUserInfoAsync() is not { } user)
         {
             return View();
         }

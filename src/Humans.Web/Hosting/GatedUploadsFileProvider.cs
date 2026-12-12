@@ -13,13 +13,6 @@ namespace Humans.Web.Hosting;
 /// </summary>
 internal sealed class GatedUploadsFileProvider(IFileProvider inner) : IFileProvider
 {
-    private static readonly string[][] GatedPrefixes =
-    [
-        ["uploads", "profile-pictures"],
-        ["uploads", "issues"],
-        ["uploads", "expense-attachments"],
-    ];
-
     public IFileInfo GetFileInfo(string subpath) =>
         IsGated(subpath) ? new NotFoundFileInfo(subpath) : inner.GetFileInfo(subpath);
 
@@ -29,6 +22,14 @@ internal sealed class GatedUploadsFileProvider(IFileProvider inner) : IFileProvi
     public IChangeToken Watch(string filter) => inner.Watch(filter);
 
     internal static bool IsGated(string subpath)
+    {
+        var path = NormalizePath(subpath);
+        return path.StartsWithSegments("/uploads/profile-pictures", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWithSegments("/uploads/issues", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWithSegments("/uploads/expense-attachments", StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal static PathString NormalizePath(string subpath)
     {
         var segments = subpath.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
         var normalized = new List<string>(segments.Length);
@@ -49,8 +50,6 @@ internal sealed class GatedUploadsFileProvider(IFileProvider inner) : IFileProvi
             normalized.Add(segment);
         }
 
-        return GatedPrefixes.Any(prefix =>
-            normalized.Count >= prefix.Length &&
-            prefix.Zip(normalized).All(p => string.Equals(p.First, p.Second, StringComparison.OrdinalIgnoreCase)));
+        return new PathString("/" + string.Join('/', normalized));
     }
 }
