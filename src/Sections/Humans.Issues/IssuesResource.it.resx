@@ -306,4 +306,9 @@
   <data name="Issue_ScreenshotTooLarge" xml:space="preserve"><value>Le schermate non devono superare 10 MB.</value></data>
   <data name="Issue_ScreenshotTypeInvalid" xml:space="preserve"><value>Le schermate devono essere immagini PNG, JPEG o WebP.</value></data>
   <data name="Issue_ScreenshotFileNameTooLong" xml:space="preserve"><value>Il nome del file della schermata non può superare 256 caratteri.</value></data>
+  <data name="Issue_Notice_Assignment" xml:space="preserve"><value>Ti è stata assegnata una segnalazione</value></data>
+  <data name="Issue_Notice_Decision" xml:space="preserve"><value>La tua segnalazione ha una decisione</value></data>
+  <data name="Issue_Notice_Work" xml:space="preserve"><value>Esamina segnalazione</value></data>
+  <data name="Issue_Work_Assignee" xml:space="preserve"><value>Assegnata a te</value></data>
+  <data name="Issue_Work_Queue" xml:space="preserve"><value>La tua coda di segnalazioni</value></data>
 </root>

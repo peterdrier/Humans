@@ -4,7 +4,6 @@ using Humans.Preapprovals.Data;
 using static Humans.Preapprovals.Services.PreapprovalService;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
-using Humans.Notifications.Contracts;
 using Humans.Preapprovals.Contracts;
 using Humans.Preapprovals.Domain;
 using NodaTime;
@@ -81,8 +80,6 @@ internal sealed class PreapprovalDeadlineReminders(
                 return;
 
             info = ToInfo(fresh);
-            var priority = kind == ReminderKind.D3 ? NotificationPriority.High : NotificationPriority.Normal;
-            await notices.NotifyFileByAsync(info, "Preapprovals_Notice_Reminder", priority, ct, propagateFailures: true);
             await notices.EmailAsync(info, PreapprovalNoticeKind.DeadlineReminder, detail: null, ct, propagateFailures: true);
             await repository.AddReminderSentAsync(new ReminderSent
             {

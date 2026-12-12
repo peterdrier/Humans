@@ -8,22 +8,29 @@
         @* Name as text, not aria-label, so the unread count below is read out with it. *@
         <i class="fa-solid fa-bell" aria-hidden="true"></i>
         <span class="visually-hidden">@Localizer["Notifications_Bell_AriaLabel"]</span>
-        @if (Model.ActionableUnreadCount > 0)
+        @if (Model.Incomplete)
         {
-            <span class="notification-badge notification-badge-danger">
-                @(Model.ActionableUnreadCount > 9 ? "9+" : Model.ActionableUnreadCount.ToString())
-            </span>
+            <span class="notification-badge notification-badge-danger" title="@Localizer["Notifications_Incomplete"]">!</span>
+            <span class="visually-hidden">@Localizer["Notifications_Incomplete"]</span>
         }
-        else if (Model.InformationalUnreadCount > 0)
+        else if (Model.Count > 0)
         {
-            <span class="notification-badge notification-badge-dot"></span>
+            <span class="notification-badge notification-badge-danger">@(Model.Count > 9 ? "9+" : Model.Count.ToString())</span>
         }
     </button>
-    <div class="notification-popup" id="notificationPopup" style="display: none;" role="dialog"
+    <div class="notification-popup" id="notificationPopup" hidden role="dialog"
          aria-label="@Localizer["Notifications_Popup_AriaLabel"]">
         <div class="notification-popup-arrow"></div>
-        <div class="notification-popup-content" id="notificationPopupContent">
-            <div class="text-center py-3 text-muted"><i class="fa-solid fa-spinner fa-spin"></i></div>
+        <div class="notification-popup-header">
+            <span>@Localizer["Notifications_Popup_Title"]</span>
+            <button type="button" class="notification-popup-close btn" id="notificationPopupClose"
+                    aria-label="@Localizer["Notifications_Popup_Close"]">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div id="notificationPopupContent" class="notification-popup-body" aria-live="polite"></div>
+        <div class="notification-popup-footer">
+            <a href="/Notifications" class="btn btn-sm btn-outline-primary w-100">@Localizer["Notifications_SeeAll"]</a>
         </div>
     </div>
 </div>

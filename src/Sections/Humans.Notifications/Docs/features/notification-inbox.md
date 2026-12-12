@@ -10,17 +10,16 @@
 
 # Notification Inbox
 
-Humans need one place to find actionable work and recent notices. [Notifications.md](../Notifications.md) owns the current stored inbox, shared resolution, read state, preferences, retention and meter contracts. The [notification board](notification-board.md) is a planned replacement, not the current runtime.
+The [bell](../Notifications.md) counts personal unread alerts. Opening the popup leaves
+them unread. Open an alert or mark it read, including one with no link. Mark all read
+covers only the items on screen. Search narrows the action to the matching results.
+A later arrival remains unread.
 
-## Use Cases
+**My work** remains accessible even when the bell reaches zero. It groups current work
+by owner and explains why it appears. Completing the action or losing access removes
+the entry. Reading a prompt affects only the reader.
 
-- A human notices the bell badge, opens its popup and follows an item to the work it describes. Opening or marking an item read clears it from the popup without resolving the underlying item.
-- A human opens the full inbox to search and filter notices, inspect the reason and any role audience, and return to older or resolved items.
-- A recipient resolves an actionable group item after handling it; other recipients can see that the shared work was handled and by whom. Individual-target items remain independent.
-- A human dismisses informational notices they no longer need, or selects several eligible items for bulk resolution or dismissal. A failed bulk request retains the selection and explains the failure.
-- A coordinator or role holder follows a live work-queue meter to pending work in its owning section.
-- A human changes optional inbox preferences through [Communication Preferences](../../../Humans.Email/Docs/features/communication-preferences.md), while actionable work remains deliverable.
-
-## Related
-
-[Notifications machine API](notification-api.md) describes external reads of the same person's unread inbox. [Notification Board](notification-board.md) proposes personal acknowledgement and a separate live work list.
+**History** keeps read outcomes for up to 30 days. [Communication preferences](../../../Humans.Email/Docs/features/communication-preferences.md)
+control optional news. The [routing table](notification-board.md#routing-by-owner)
+explains which actions also generate a prompt. The [machine API](notification-api.md)
+is read-only.

@@ -156,7 +156,7 @@ Specified-but-unbuilt work. Not built here, not ranked — reserved so items tou
 shaped by it.
 
 - **[Notification Board](../../Humans.Notifications/Docs/features/notification-board.md).**
-  The proposal keeps acceptance and decline as personal notices. Pending interest stays
+  Acceptance and decline are personal notices. Pending interest stays
   in the decision maker's work list until it is decided, withdrawn or no longer actionable.
 - **"Near my pickup" highlight.** The design record reserves a client-side proximity aid
   for a later version; the board stays fully manual until someone asks.

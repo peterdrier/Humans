@@ -1,3 +1,4 @@
+using Humans.Notifications.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Tasks.Authorization;
 using System.Globalization;
@@ -38,7 +39,7 @@ internal sealed class TaskService(
     TasksEmails emails,
     IClock clock,
     IStringLocalizer<TasksResource> localizer,
-    ILogger<TaskService> logger) : ITaskService, ITaskSeeding, ITaskWrite, IUserDataContributor, IUserMerge
+    ILogger<TaskService> logger) : ITaskService, ITaskSeeding, ITaskWrite, IUserDataContributor, IUserMerge, INotificationMeterContributor
 {
     internal const string ExportSection = "Tasks";
     internal const string AuditSubjectType = "TaskItem";
@@ -53,6 +54,21 @@ internal sealed class TaskService(
         new Dictionary<string, string?>(StringComparer.Ordinal) { [ExportSection] = null };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
+
+    public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(Guid viewerId, CancellationToken ct = default)
+    {
+        var access = await GetAccessAsync(ct);
+        if (access is null || access.UserId != viewerId || !access.IsActive) return [];
+        return (await GetTasksAsync(ct)).Where(access.Manages)
+            .Select(task => new NotificationMeter
+            {
+                Title = localizer["Tasks_Todo_Requests_Action"],
+                Count = task.WaitingRequests.Count(),
+                ActionUrl = $"/Tasks/{task.Id}",
+                Audience = localizer["Tasks_Work_Manager", task.TeamName],
+                Priority = 3
+            }).Where(meter => meter.Count > 0).ToList();
+    }
 
     public async Task<IReadOnlyList<TaskInfo>> GetTasksAsync(CancellationToken ct = default)
     {

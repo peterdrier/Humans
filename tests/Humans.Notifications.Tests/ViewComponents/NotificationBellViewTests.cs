@@ -1,14 +1,11 @@
 using System.Globalization;
-using System.Net;
 using System.Resources;
-using System.Text.RegularExpressions;
 using System.Text.Encodings.Web;
 using AwesomeAssertions;
 using Humans.Base.Extensions;
 using Humans.Base.ViewComponents;
 using Humans.Notifications.Models;
 using Humans.Notifications.Services;
-using Humans.Users.Contracts;
 using NodaTime;
 using NodaTime.Testing;
 using Microsoft.AspNetCore.Builder;
@@ -35,43 +32,21 @@ public class NotificationBellViewTests
         var message = new ResourceManager(typeof(NotificationsResource))
             .GetString("Notifications_Popup_LoadError", CultureInfo.CurrentUICulture)!;
         var html = await RenderAsync("/Views/Shared/Components/NotificationBell/Default.cshtml",
-            new NotificationBadgeViewModel { ActionableUnreadCount = 2 });
+            new NotificationBadgeViewModel(2, false));
 
         html.Should().Contain($"data-load-error=\"{HtmlEncoder.Default.Encode(message)}\"");
     }
 
     [HumansFact]
-    public async Task ResolvedRow_RendersTheHumanInsideTheLocalizedMessage()
+    public async Task Row_NoLink_RendersEscapedTitleWithReceipt()
     {
-        using var culture = new CultureScope(CultureCatalog.DefaultCultureCode);
-        var resolverId = Guid.NewGuid();
-        const string name = "Resolver <script>&";
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(resolverId, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(new User { Id = resolverId, BurnerName = name }));
         var now = Instant.FromUtc(2026, 11, 3, 1, 0);
-        var html = await RenderAsync("/Views/Notifications/_NotificationRow.cshtml",
-            new NotificationRowDto
-            {
-                Id = Guid.NewGuid(),
-                Title = "Resolved",
-                IsResolved = true,
-                CreatedAt = now,
-                ResolvedAt = now,
-                ResolvedByUserId = resolverId,
-            }, services =>
-            {
-                services.AddSingleton(users);
-                services.AddSingleton<IClock>(new FakeClock(now));
-            });
-
-        var resources = new ResourceManager(typeof(NotificationsResource));
-        var expected = string.Format(CultureInfo.CurrentCulture,
-            resources.GetString("Notifications_HandledBy", CultureInfo.CurrentUICulture)!, name,
-            resources.GetString("Notifications_TimeAgo_JustNow", CultureInfo.CurrentUICulture));
-        WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking)).Should().Contain(expected);
-        html.Should().Contain(HtmlEncoder.Default.Encode(name));
-        html.Should().NotContain("<script>").And.Contain("data-human-popover");
+        var row = new NotificationRowDto(Guid.NewGuid(), "News <script>", null, null,
+            Contracts.NotificationPriority.Normal, TestSources.Plain.Name,
+            Contracts.NotificationClass.Informational, now, false);
+        var html = await RenderAsync("/Views/Notifications/_NotificationRow.cshtml", row,
+            services => services.AddSingleton<IClock>(new FakeClock(now)));
+        html.Should().Contain("data-mark-read").And.Contain("News &lt;script&gt;").And.NotContain("<script>");
     }
 
     private static async Task<string> RenderAsync(

@@ -306,4 +306,9 @@
   <data name="Issue_ScreenshotTooLarge" xml:space="preserve"><value>Screenshots dürfen höchstens 10 MB groß sein.</value></data>
   <data name="Issue_ScreenshotTypeInvalid" xml:space="preserve"><value>Screenshots müssen PNG-, JPEG- oder WebP-Bilder sein.</value></data>
   <data name="Issue_ScreenshotFileNameTooLong" xml:space="preserve"><value>Der Dateiname des Screenshots darf höchstens 256 Zeichen lang sein.</value></data>
+  <data name="Issue_Notice_Assignment" xml:space="preserve"><value>Dir wurde ein Anliegen zugewiesen</value></data>
+  <data name="Issue_Notice_Decision" xml:space="preserve"><value>Dein Anliegen wurde entschieden</value></data>
+  <data name="Issue_Notice_Work" xml:space="preserve"><value>Anliegen prüfen</value></data>
+  <data name="Issue_Work_Assignee" xml:space="preserve"><value>Dir zugewiesen</value></data>
+  <data name="Issue_Work_Queue" xml:space="preserve"><value>Deine Anliegen</value></data>
 </root>

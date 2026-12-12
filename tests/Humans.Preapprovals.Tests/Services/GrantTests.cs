@@ -22,6 +22,55 @@ namespace Humans.Preapprovals.Tests.Services;
 /// <summary>Issue, issue-many, apply, approve, decline, revoke, change amount: the rules and their audit.</summary>
 public sealed class GrantTests : PreapprovalsTestHarness
 {
+    [HumansFact]
+    public async Task GetMeters_ClaimDeadline_UsesLocalDay()
+    {
+        var person = SeedUser();
+        var program = await SeedProgramAsync(claimBy: Today);
+        var grant = await SeedGrantAsync(program, person);
+        var service = NewService();
+        var meter = (await service.GetMetersAsync(person)).Should().ContainSingle().Subject;
+        meter.PromptKeys.Should().ContainSingle().Which.Should().Be(
+            (PreapprovalsNotificationSources.PreapprovalFileBy.Name, PreapprovalNotices.FileBySourceKey(grant.Id)));
+        SetToday(Today.PlusDays(1));
+        (await service.GetMetersAsync(person)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetMeters_ManagerReplacement_InheritsWorkWithoutAlerts()
+    {
+        var manager = SeedUser();
+        var replacement = SeedUser();
+        var program = await SeedProgramAsync(managers: manager);
+        var application = await SeedGrantAsync(program, status: GrantStatus.Applied);
+        var service = NewService();
+        (await service.GetMetersAsync(manager)).Should().ContainSingle();
+        (await service.GetMetersAsync(replacement)).Should().BeEmpty();
+        await using (var db = OpenContext())
+        {
+            var membership = await db.Managers.SingleAsync(m => m.ProgramId == program.Id);
+            db.Managers.Remove(membership);
+            db.Managers.Add(new ProgramManager { ProgramId = program.Id, UserId = replacement,
+                AddedByUserId = replacement, AddedAt = Clock.GetCurrentInstant() });
+            await db.SaveChangesAsync();
+        }
+        (await service.GetMetersAsync(manager)).Should().BeEmpty();
+        var meter = (await service.GetMetersAsync(replacement)).Should().ContainSingle().Subject;
+        meter.PromptKeys.Should().Contain((PreapprovalsNotificationSources.PreapprovalApplicationReceived.Name,
+            PreapprovalNotices.RequestSourceKey(application.Id)));
+        Notifications.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetMeters_UnrelatedAdministrator_GetsNoManagerWork()
+    {
+        var program = await SeedProgramAsync(managers: SeedUser());
+        await SeedGrantAsync(program, status: GrantStatus.Applied);
+        var admin = SeedUser();
+        GrantRoles(admin, "Admin");
+        (await NewService().GetMetersAsync(admin)).Should().BeEmpty();
+    }
+
     [HumansTheory]
     [InlineData("issue")]
     [InlineData("batch")]
@@ -111,7 +160,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         }
 
         request.IsCancellationRequested.Should().BeTrue();
-        Notifications.ReceivedCalls().Should().HaveCount(operation is "issue-many" ? 2 : 1);
+        Notifications.ReceivedCalls().Should().HaveCount(operation is "edit-application" ? 0 : operation is "issue-many" ? 2 : 1);
         Email.ReceivedCalls().Should().HaveCount(operation is "issue-many" ? 2 : 1);
         foreach (var call in Notifications.ReceivedCalls().Concat(Email.ReceivedCalls()).Concat(NotificationResolve.ReceivedCalls()))
             ((CancellationToken)call.GetArguments()[^1]!).CanBeCanceled.Should().BeFalse();
@@ -417,17 +466,16 @@ public sealed class GrantTests : PreapprovalsTestHarness
         grant.RequestedAmount.Should().Be(450m);
         grant.MaxAmount.Should().Be(450m);
         grant.ApplicationNote.Should().Be("Bigger flame effects");
-        await Notifications.Received(2).SendAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, NotificationClass.Actionable, NotificationPriority.Normal,
+        await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, NotificationClass.Actionable, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == manager), Arg.Is<string?>(b => b!.Contains("Applicant")),
             $"/Preapprovals/Admin/{program.Id}", Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.RequestSourceKey(grant.Id), Arg.Any<CancellationToken>());
-        await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, PreapprovalNotices.RequestSourceKey(grant.Id), applicant, CancellationToken.None);
+        await NotificationResolve.DidNotReceive().ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, PreapprovalNotices.RequestSourceKey(grant.Id), applicant, CancellationToken.None);
         await AuditLog.Received(2).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApplied, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), applicant, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
-    [InlineData(true, false)]
     [InlineData(true, true)]
     public async Task Apply_NameLookupFails_StillSaves(
         bool isUpdate, bool failEmailLookup)
@@ -447,7 +495,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         Users.GetUserInfoAsync(applicant, Arg.Any<CancellationToken>()).Returns(_ =>
         {
             // Membership lookup succeeds; one later, post-save channel fails during enrichment.
-            if (++lookups == (failEmailLookup ? 3 : 2))
+            if (++lookups == (failEmailLookup && !isUpdate ? 3 : 2))
                 throw new IOException("Applicant name lookup failed");
             return new ValueTask<UserInfo?>(person);
         });
@@ -460,8 +508,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
         if (isUpdate) grant.Id.Should().Be(originalId!.Value);
         grant.ApplicationNote.Should().Be("Saved note");
         grant.Status.Should().Be(GrantStatus.Applied);
-        Notifications.ReceivedCalls().Should().HaveCount(failEmailLookup ? 1 : 0);
-        Email.ReceivedCalls().Should().HaveCount(failEmailLookup ? 0 : 1);
+        Notifications.ReceivedCalls().Should().HaveCount(!isUpdate && failEmailLookup ? 1 : 0);
+        Email.ReceivedCalls().Should().HaveCount(!isUpdate && !failEmailLookup ? 1 : 0);
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApplied, PreapprovalsAuditSubjectTypes.Grant,
             grant.Id, Arg.Any<string>(), applicant, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -649,7 +697,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
             status == GrantStatus.Claimed ? NotificationClass.Actionable : NotificationClass.Informational, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Is<string?>(b => b!.Contains("Budget cut")),
             status == GrantStatus.Claimed ? $"/Expenses/{reportId}" : $"/Preapprovals/{program.Id}",
-            Arg.Any<string?>(), Arg.Any<string?>(), null, Arg.Any<CancellationToken>());
+            Arg.Any<string?>(), Arg.Any<string?>(), status == GrantStatus.Claimed ? PreapprovalNotices.CorrectionSourceKey(grant.Id, reportId!.Value) : null, Arg.Any<CancellationToken>());
         await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "preapproval_revoked"), Arg.Any<CancellationToken>());
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantRevoked, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("Budget cut")
             && s.Contains("while held by expense report") == (status == GrantStatus.Claimed)), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);

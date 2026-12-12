@@ -201,4 +201,6 @@
   <data name="Rideshare_NoticeDeclinedRider" xml:space="preserve"><value>{0} heeft deze keer voor een andere rit gekozen.</value></data>
   <data name="Rideshare_NoticeOpen" xml:space="preserve"><value>Carpoolen openen</value></data>
   <data name="Rideshare_NoticeHuman" xml:space="preserve"><value>Een human</value></data>
+  <data name="Rideshare_Work_Answer" xml:space="preserve"><value>Ritaanvragen beantwoorden</value></data>
+  <data name="Rideshare_Work_Owner" xml:space="preserve"><value>Je rit of aanvraag</value></data>
 </root>

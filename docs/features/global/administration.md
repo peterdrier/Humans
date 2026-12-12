@@ -33,8 +33,7 @@ Administrators and the Board reach member support, governance and operational to
 - See presence counts and links to the section tools available in the admin sidebar.
 - A failed tile does not take down the dashboard.
 
-The [proposed dashboard redesign](../../../src/Sections/Humans.Notifications/Docs/features/notification-board.md#a-replacement-for-the-admin-dashboard)
-puts operational problems first. Sections contribute their own checks through `IProblemsFanout`.
+The [Problems panel](../../../src/Sections/Humans.Problems/Docs/Problems.md) appears above the summary when an authorized check finds a problem or fails. Each section owns its checks through `IProblemsFanout`.
 
 ### US-9.2: Search and View Members
 **As an** administrator

@@ -1,3 +1,4 @@
+using Humans.Notifications.Contracts;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
@@ -40,7 +41,7 @@ internal sealed class ExpenseReportService(
     IClock clock,
     ILogger<ExpenseReportService> logger,
     IOptions<TravelReimbursementConfig> travelConfig) : IExpenseReportManagement,
-        IUserDataContributor, IUserMerge
+        IUserDataContributor, IUserMerge, INotificationMeterContributor
 {
     private static readonly ExpenseReportStatus[] DraftEditStatuses = [ExpenseReportStatus.Draft];
     private static readonly ExpenseReportStatus[] FinanceCorrectionStatuses =
@@ -57,6 +58,33 @@ internal sealed class ExpenseReportService(
 
     private async Task<Guid> RequireAsync(Guid reportId, ExpenseReportOperation op, CancellationToken ct) =>
         await expenseCaller.RequireAsync(await repo.GetByIdAsync(reportId, ct), op, ct);
+
+    public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(Guid viewerId, CancellationToken ct = default)
+    {
+        if (await expenseCaller.GetUserIdAsync(ct) != viewerId) return [];
+        var grants = (await preapprovals.GetGrantsAsync(ct)).Where(g => g.CorrectionPrompt is not null).ToDictionary(g => g.Id);
+        var meters = new List<NotificationMeter>();
+        var resources = new System.Resources.ResourceManager(typeof(ExpensesResource));
+        foreach (var report in await GetForSubmitterAsync(viewerId, ct))
+        {
+            if (report.PreapprovalGrantId is not { } grantId || !grants.TryGetValue(grantId, out var grant)
+                || grant.CorrectionPrompt is not { } prompt || prompt.ReportId != report.Id)
+                continue;
+            if (!await expenseCaller.CanAsync(report, ExpenseReportOperation.Edit, ct)
+                && !await expenseCaller.CanAsync(report, ExpenseReportOperation.Withdraw, ct))
+                continue;
+            meters.Add(new NotificationMeter
+            {
+                Title = resources.GetString("Expenses_Work_RevokedGrant", CultureInfo.CurrentUICulture)!,
+                Count = 1,
+                ActionUrl = $"/Expenses/{report.Id}",
+                Audience = resources.GetString("Expenses_Work_Submitter", CultureInfo.CurrentUICulture)!,
+                Priority = 5,
+                PromptKeys = [(prompt.Source, prompt.SourceKey)]
+            });
+        }
+        return meters;
+    }
 
     public async Task<ExpenseReportDto?> GetAsync(Guid id, CancellationToken ct = default) =>
         await ViewAsync(await repo.GetByIdAsync(id, ct), ct);
@@ -1310,11 +1338,13 @@ internal sealed class ExpenseReportService(
             UpdatedAt = clock.GetCurrentInstant()
         };
 
-        // A rejected draft still holds (Claimed) the grant it was submitted against. Dropping or swapping it
-        // releases that claim in the same transaction. A grant revoked meanwhile is left behind.
-        var released = report.PreapprovalGrantId is { } held && held != preapprovalGrantId
-            && (await PreapprovalGrantQueries.GetGrantAsync(preapprovals, held, ct))?.Status == GrantStatus.Claimed
-            ? held
+        // Dropping a holding grant completes its prompt after the report commits. Revocation stays terminal.
+        var previousGrant = report.PreapprovalGrantId is { } previousId && previousId != preapprovalGrantId
+            ? await PreapprovalGrantQueries.GetGrantAsync(preapprovals, previousId, ct)
+            : null;
+        var released = previousGrant is not null
+            && (previousGrant.Status == GrantStatus.Claimed || previousGrant.CorrectionPrompt?.ReportId == reportId)
+            ? previousGrant.Id
             : (Guid?)null;
         if (released is { } releasedId)
         {
@@ -1454,7 +1484,8 @@ internal sealed class ExpenseReportService(
             ? await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId, ct)
             : null;
         var releasesGrant = heldGrant?.Status == GrantStatus.Claimed;
-        if (!releasesGrant)
+        var completesGrant = releasesGrant || heldGrant?.CorrectionPrompt?.ReportId == reportId;
+        if (!completesGrant)
         {
             var ok = await repo.WithdrawAsync(reportId, now, ct);
             if (!ok) return ExpenseMutationResult.Failure("Expenses_Flash_WithdrawFailed");

@@ -58,6 +58,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddScoped<IIssueTriage>(sp => sp.GetRequiredService<IssuesService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<IssuesService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<IssuesService>());
+        services.AddScoped<INotificationMeterContributor>(sp => sp.GetRequiredService<IssuesService>());
 
         services.AddScoped<IAuthorizationHandler, IssuesAuthorizationHandler>();
 

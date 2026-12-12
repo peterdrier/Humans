@@ -18,7 +18,7 @@ public interface IPreapprovalWrite : IApplicationService
 
     /// <summary>
     /// Claimed → Open when the holding report is withdrawn before approval or drops the grant. The report id stays on
-    /// the grant for the trail.
+    /// the grant for the trail. A revoked holding grant stays unchanged and resolves its correction prompt after commit.
     /// </summary>
     Task<PreapprovalWriteResult> ReleaseAsync(Guid grantId, Guid expenseReportId, Guid actorUserId, CancellationToken ct, Action<Func<CancellationToken, Task>> afterCommit);
 

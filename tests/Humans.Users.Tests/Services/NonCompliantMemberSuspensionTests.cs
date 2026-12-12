@@ -332,7 +332,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
 
         await _notificationService.Received(1).SendAsync(
             UsersNotificationSources.AccessSuspended,
-            NotificationClass.Actionable,
+            NotificationClass.Informational,
             NotificationPriority.Critical,
             Arg.Any<string>(),
             Arg.Is<IReadOnlyList<Guid>>(ids => ids.Contains(user.Id)),

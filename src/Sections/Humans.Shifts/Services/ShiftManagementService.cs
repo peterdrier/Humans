@@ -1,4 +1,7 @@
 using Humans.Camps.Contracts;
+using Humans.Notifications.Contracts;
+using System.Resources;
+using System.Globalization;
 using Humans.Tickets.Contracts;
 using Humans.Shifts.Services.Dtos;
 using Humans.Base.Extensions;
@@ -27,8 +30,50 @@ internal sealed class ShiftManagementService(
     IServiceProvider serviceProvider,
     EventCalendarResolver calendarResolver,
     IClock clock,
-    ILogger<ShiftManagementService> logger) : IShiftManagement, IShiftRotaRows, IUserMerge
+    ILogger<ShiftManagementService> logger) : IShiftManagement, IShiftRotaRows, IUserMerge, INotificationMeterContributor
 {
+
+    public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(Guid viewerId, CancellationToken ct = default)
+    {
+        var teams = await TeamService.GetTeamsAsync(ct);
+        var coordinated = teams.Values.Where(team => TeamCoordinatorAccess.IsCoordinatorOfActiveTeam(teams, team.Id, viewerId))
+            .Select(team => team.Id).ToHashSet();
+        if (coordinated.Count == 0) return [];
+        var calendar = await calendarResolver.GetActiveAsync(ct);
+        if (calendar is null) return [];
+        var result = new List<NotificationMeter>();
+        var resources = new ResourceManager(typeof(ShiftsResource));
+        foreach (var rota in (await RotaRows.GetRotaRowsAsync(ct: ct)).Where(rota => coordinated.Contains(rota.Rota.TeamId)))
+        {
+            if (rota.Rota.EventSettingsId != calendar.Id) continue;
+            var gaps = rota.Shifts.Where(shift => shift.ConfirmedCount < shift.Shift.MinVolunteers &&
+                shift.Shift.GetAbsoluteStart(calendar) > clock.GetCurrentInstant()).ToList();
+            if (gaps.Count == 0) continue;
+            result.Add(new NotificationMeter
+            {
+                Title = string.Format(CultureInfo.CurrentUICulture, resources.GetString("Shifts_Work_Coverage", CultureInfo.CurrentUICulture)!, rota.Rota.Name),
+                Count = gaps.Count,
+                ActionUrl = $"/Shifts?departmentId={rota.Rota.TeamId}",
+                Audience = resources.GetString("Shifts_Work_Coordinator", CultureInfo.CurrentUICulture)!,
+                Priority = 80,
+                PromptKeys = gaps.Select(shift => (ShiftsNotificationSources.ShiftCoverageGap.Name, ShiftsNotificationSources.Key(shift.Shift.Id))).ToList()
+            });
+        }
+        return result;
+    }
+
+    private async Task ResolveCoverageAsync(Guid shiftId, Guid? actorId)
+    {
+        try
+        {
+            await serviceProvider.GetRequiredService<INotificationAutoResolve>().ResolveBySourceKeyAsync(
+                ShiftsNotificationSources.ShiftCoverageGap, ShiftsNotificationSources.Key(shiftId), actorId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to resolve shift coverage prompt {ShiftId}", shiftId);
+        }
+    }
 
     private IShiftRotaRows RotaRows => serviceProvider.GetRequiredService<IShiftRotaRows>();
 
@@ -188,6 +233,7 @@ internal sealed class ShiftManagementService(
         var removedSignups = rota.Shifts.SelectMany(s => s.ShiftSignups).ToList();
 
         await repo.DeleteRotaCascadeAsync(rotaId);
+        foreach (var shift in rota.Shifts) await ResolveCoverageAsync(shift.Id, actor);
         await AuditDeletedPendingSignupsAsync(removedSignups, actor, $"rota '{rota.Name}' was deleted");
         return new ShiftDeletionResult();
     }
@@ -542,6 +588,10 @@ internal sealed class ShiftManagementService(
         shift.UpdatedAt = clock.GetCurrentInstant();
 
         await repo.SaveShiftAsync(shift, EntityMutationMode.Update);
+        var staffing = await repo.GetShiftAsync(shift.Id, ShiftReadShape.ShiftSignups);
+        if (shift.GetAbsoluteStart(es) <= clock.GetCurrentInstant() ||
+            staffing?.ShiftSignups.Count(signup => signup.Status == SignupStatus.Confirmed) >= shift.MinVolunteers)
+            await ResolveCoverageAsync(shift.Id, null);
         return ShiftMutationResult.Success("Shift updated.", shift.Id);
     }
 
@@ -558,6 +608,7 @@ internal sealed class ShiftManagementService(
         var removedSignups = shift.ShiftSignups.ToList();
 
         await repo.DeleteShiftCascadeAsync(shiftId);
+        await ResolveCoverageAsync(shiftId, actorUserId);
         await AuditDeletedPendingSignupsAsync(removedSignups, actorUserId,
             $"shift in '{shift.Rota.Name}' on day {shift.DayOffset} was deleted");
         return new ShiftDeletionResult();

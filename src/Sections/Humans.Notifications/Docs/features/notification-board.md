@@ -11,13 +11,13 @@
 -->
 <!-- freshness:flag-on-change
   Check personal acknowledgement, routing, live work, the Problems panel and parity
-  between browser and machine reads. This is a proposal, not a runtime contract.
+  between browser and machine reads. The broader Admin dashboard layout is a separate design.
 -->
 
 # Notification Board
 
-**Proposed revision for Peter's review. Implementation has not started.**
-The [running inbox](../Notifications.md) and its [browser journeys](notification-inbox.md) still apply.
+**Approved design.** See the [invariants](../Notifications.md) and [browser journeys](notification-inbox.md). The broader dashboard layout remains a separate decision.
+
 
 ## What zero means
 
@@ -73,6 +73,8 @@ It generates no bell alert, Board task, machine inbox item or email.
 
 ## A replacement for the Admin dashboard
 
+The Problems panel is part of this change. The rest of this layout is a reference for the separate dashboard redesign.
+
 Keep the [Admin Shell](../../../../../docs/sections/admin-shell.md), sidebar and `/Admin`
 entry point. Redesign the landing page around decisions. On a phone use the same order
 in a single column.
@@ -98,13 +100,13 @@ on `/Workgroups/{slug}`. Offer “Set coordinators” when the group has current
 If no one can be appointed, offer “Review group” so an Admin can review membership
 or close it. The panel never performs the action itself.
 
-**Proposed visibility is `AdminOnly`.** This keeps the coordinator gap off the
+**Visibility is `AdminOnly`.** This keeps the coordinator gap off the
 Board's dashboard. A Board member who also holds Admin sees it in that capacity.
 The existing `BoardOrAdmin` policy still governs appointments on the workgroup page.
 Never expose a departed person's identity or the reason they left. Appointment or
 closure removes the row on the next read.
 
-**Proposed contract.** A tableless Problems section owns the following types in its
+**Contract.** A tableless Problems section owns the following types in its
 `Contracts/`. Every participating section can reference that contract without referencing
 the Shell. Problems depends only on Base. It has no dependency on Notifications.
 
@@ -236,8 +238,8 @@ copy without titles, descriptions, comments or screenshots.
 
 ## Cutover and verification
 
-The public changes proposed for approval are `IProblemsFanout` and its `Problem`
-result, the `AdminProblems` slot and the optional prompt keys on `NotificationMeter`.
+The public changes include `IProblemsFanout` and its `Problem`
+result, the `AdminProblems` slot and the optional prompt keys on `NotificationMeter`. The machine snapshot reports incomplete results. Grant data carries the holding report and prompt identity for corrections.
 Keep the dependent changes on this branch. Verify the following in order before
 switching the readers and removing their old paths.
 
@@ -248,7 +250,7 @@ switching the readers and removing their old paths.
    recipient's own delivery metadata in the export while those rows exist.
 2. **Fix acknowledgement.** Extend `MarkAllRead` to accept the rendered selection.
    Treat a missing selection as an error. Verify last-row refresh and mobile recovery.
-3. **Replace the Admin landing page.** Verify the Problems panel, Workgroups check
+3. **Introduce the Admin Problems panel.** Verify the Problems panel, Workgroups check
    and repair links before disabling the old Board send in `WorkgroupService.EraseForUserAsync`.
    Switch both in the same deployment. Preserve erasure and appointment audit behavior.
 4. **Move work to its owners.** Verify every prompt source and the Board's registration

@@ -1,3 +1,4 @@
+using Humans.Notifications.Contracts;
 using Humans.Finance.Contracts;
 using System.Globalization;
 using Humans.Base.Hosting;
@@ -39,6 +40,7 @@ public sealed class Section :
         services.AddSingleton<IExpenseRepository, ExpenseRepository>();
         services.AddScoped<ExpenseCaller>();
         services.AddScoped<ExpenseReportService>();
+        services.AddScoped<INotificationMeterContributor>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IExpenseReportManagement>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IExpenseReportService>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IExpenseReview, ExpenseReviewService>();

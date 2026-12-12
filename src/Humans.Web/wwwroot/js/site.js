@@ -413,7 +413,8 @@ document.addEventListener('click', function (e) {
 
     function openPopup() {
         var requestVersion = ++popupRequestVersion;
-        popup.style.display = 'block';
+        popup.hidden = false;
+        if (closeBtn) closeBtn.focus();
         btn.setAttribute('aria-expanded', 'true');
         isOpen = true;
         var content = document.getElementById('notificationPopupContent');
@@ -426,9 +427,7 @@ document.addEventListener('click', function (e) {
             .then(function (html) {
                 if (!isOpen || requestVersion !== popupRequestVersion) return;
                 if (content) content.innerHTML = html;
-                bindPopupClose();
-                bindPopupMarkAllRead();
-                trapFocus();
+                bindReceipts(popup);
             })
             .catch(function () {
                 if (!isOpen || requestVersion !== popupRequestVersion) return;
@@ -440,26 +439,23 @@ document.addEventListener('click', function (e) {
     }
 
     function closePopup() {
-        popup.style.display = 'none';
+        popup.hidden = true;
         btn.setAttribute('aria-expanded', 'false');
         isOpen = false;
         btn.focus();
     }
 
-    function bindPopupClose() {
-        var closeBtn = document.getElementById('notificationPopupClose');
-        if (closeBtn) {
-            closeBtn.addEventListener('click', closePopup);
-        }
-    }
+    var closeBtn = document.getElementById('notificationPopupClose');
+    if (closeBtn) closeBtn.addEventListener('click', closePopup);
 
-    function bindPopupMarkAllRead() {
-        popup.querySelectorAll('[data-ajax-markallread]').forEach(function (markBtn) {
+    function bindReceipts(container) {
+        if (!container) return;
+        container.querySelectorAll('[data-mark-read]').forEach(function (markBtn) {
             markBtn.addEventListener('click', function (e) {
                 e.preventDefault();
                 if (markBtn.disabled) return;
                 var form = markBtn.closest('form');
-                var requestVersion = popupRequestVersion;
+                var version = popupRequestVersion;
                 markBtn.disabled = true;
                 fetch(form.action, {
                     method: 'POST',
@@ -468,9 +464,12 @@ document.addEventListener('click', function (e) {
                     body: new FormData(form)
                 }).then(function (r) {
                     if (!r.ok) throw new Error(r.status);
-                    var badge = btn.querySelector('.notification-badge');
-                    if (badge) badge.remove();
-                    if (isOpen && requestVersion === popupRequestVersion) closePopup();
+                    // A newer arrival may still be unread. Only the server knows the new count.
+                    if (container === popup && isOpen && version !== popupRequestVersion) {
+                        openPopup();
+                        return;
+                    }
+                    window.location.reload();
                 }).catch(function () {
                     showToast(markBtn.getAttribute('data-error') || '', 'danger');
                 }).finally(function () {
@@ -480,10 +479,7 @@ document.addEventListener('click', function (e) {
         });
     }
 
-    function trapFocus() {
-        var focusable = popup.querySelectorAll('a, button, input, [tabindex]:not([tabindex="-1"])');
-        if (focusable.length > 0) focusable[0].focus();
-    }
+    bindReceipts(document.getElementById('notificationInboxBody'));
 
     btn.addEventListener('click', function (e) {
         e.stopPropagation();

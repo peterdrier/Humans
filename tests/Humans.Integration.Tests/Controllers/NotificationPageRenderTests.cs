@@ -6,6 +6,8 @@ using Humans.Notifications.Data;
 using Humans.Notifications.Domain;
 using Humans.Shifts;
 using Humans.Teams;
+using Humans.Workgroups.Data;
+using Humans.Workgroups.Domain;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 
@@ -62,11 +64,64 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
     }
 
     [HumansFact(Timeout = 120000)]
+    public async Task Admin_UnstaffedGroup_AppearsOnlyInProblems()
+    {
+        await SeedAdminInboxAsync();
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<WorkgroupsDbContext>();
+        var now = SystemClock.Instance.GetCurrentInstant();
+        db.Workgroups.Add(new Workgroup
+        {
+            Id = Guid.NewGuid(), Name = "Assembly logistics", Slug = "assembly-logistics",
+            Status = WorkgroupStatus.Active, AppliedAt = now, RegisteredAt = now, CreatedAt = now, UpdatedAt = now,
+        });
+        await db.SaveChangesAsync();
+
+        var dashboard = await Client.GetStringAsync("/Admin");
+        dashboard.Should().Contain("Assembly logistics has no coordinator.").And.Contain("/Workgroups/assembly-logistics");
+        var inbox = await Client.GetStringAsync("/Notifications");
+        inbox.Should().NotContain("Assembly logistics");
+        var popup = await Client.GetStringAsync("/Notifications/Popup");
+        popup.Should().NotContain("Assembly logistics");
+        popup.Should().NotContain("Some items could not be checked.");
+    }
+
+    [HumansFact(Timeout = 120000)]
+    public async Task MarkAllRead_FilteredResults_LeaveLaterArrivalsUnread()
+    {
+        var user = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+        await SeedNotificationsAsync(user, CancellationToken.None);
+        var html = await Client.GetStringAsync("/Notifications?search=Geeks");
+        html.Should().Contain("Mark results read").And.NotContain("Mark all as read");
+        var token = ExtractAntiForgeryToken(html);
+        token.Should().NotBeNullOrEmpty();
+        var ids = System.Text.RegularExpressions.Regex.Matches(html, "name=\"selectedIds\" value=\"(?<id>[a-f0-9-]+)\"",
+            System.Text.RegularExpressions.RegexOptions.NonBacktracking | System.Text.RegularExpressions.RegexOptions.ExplicitCapture);
+        ids.Count.Should().Be(1);
+        var id = ids[0].Groups["id"].Value;
+        var get = await Client.GetAsync($"/Notifications/ClickThrough/{id}");
+        get.IsSuccessStatusCode.Should().BeFalse();
+        (await Client.GetStringAsync("/Notifications/Popup")).Should().Contain(id);
+
+        await SeedNotificationsAsync(user, CancellationToken.None);
+        var response = await Client.PostAsync("/Notifications/MarkAllRead", new FormUrlEncodedContent(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["__RequestVerificationToken"] = token!,
+                ["selectedIds"] = id,
+            }));
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        var popup = await Client.GetStringAsync("/Notifications/Popup");
+        popup.Should().NotContain(id).And.Contain(InformationalTitle);
+        (await Client.GetStringAsync("/Notifications?tab=history")).Should().Contain(id);
+    }
+
+    [HumansFact(Timeout = 120000)]
     public async Task Inbox_Renders_NoRawKeys()
     {
         await SeedAdminInboxAsync();
 
-        var response = await Client.GetAsync("/Notifications?tab=all");
+        var response = await Client.GetAsync("/Notifications?tab=unread");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
@@ -74,9 +129,9 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
         html.Should().NotContain("Notifications_", "GET /Notifications rendered a raw resource key");
 
         html.Should().Contain("All notifications");        // Notifications_PageTitle
-        html.Should().Contain("Needs your attention");     // Notifications_Section_NeedsAttention
+        html.Should().Contain("My work");
         html.Should().Contain("Search notifications...");  // Notifications_SearchPlaceholder
-        html.Should().Contain(ActionableTitle);
+        html.Should().NotContain(ActionableTitle, "a legacy prompt without live work must stay hidden");
         html.Should().Contain(InformationalTitle);
     }
 
@@ -93,8 +148,8 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
         var html = await response.Content.ReadAsStringAsync();
 
         html.Should().NotContain("Notifications_", "the popup partial rendered a raw resource key");
-        html.Should().Contain("Notifications");   // Notifications_Popup_Title
-        html.Should().Contain(ActionableTitle);
+        html.Should().Contain("My work").And.Contain(InformationalTitle);
+        html.Should().NotContain(ActionableTitle, "a legacy prompt without live work must stay hidden");
     }
 
     [HumansFact(Timeout = 120000)]
@@ -133,14 +188,14 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
                 new KeyValuePair<string, string>("culture", "es"),
             ]));
 
-        var response = await Client.GetAsync("/Notifications?tab=all");
+        var response = await Client.GetAsync("/Notifications?tab=unread");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("Todas las notificaciones");   // Notifications_PageTitle
         html.Should().Contain("Buscar notificaciones");      // Notifications_SearchPlaceholder
-        html.Should().Contain("Requiere tu atenci");         // Notifications_Section_NeedsAttention
+        html.Should().Contain("Mi trabajo");
         html.Should().NotContain("All notifications");
         html.Should().NotContain("Notifications_");
     }

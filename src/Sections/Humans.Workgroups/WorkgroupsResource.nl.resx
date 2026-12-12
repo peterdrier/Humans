@@ -346,4 +346,8 @@
   <data name="Enum_MembershipTier_Volunteer" xml:space="preserve"><value>Vrijwilliger</value></data>
   <data name="Enum_MembershipTier_Colaborador" xml:space="preserve"><value>Colaborador</value></data>
   <data name="Enum_MembershipTier_Asociado" xml:space="preserve"><value>Asociado</value></data>
+  <data name="Workgroups_Meter_Registration" xml:space="preserve"><value>Beslissen over registratie: {0}</value></data>
+  <data name="Workgroups_Meter_Documents" xml:space="preserve"><value>Beslissen over documenten: {0}</value></data>
+  <data name="Workgroups_Meter_Board" xml:space="preserve"><value>Bestuur</value></data>
+  <data name="Workgroups_Meter_Coordinator" xml:space="preserve"><value>Werkgroepcoördinator</value></data>
 </root>

@@ -11,7 +11,7 @@ Folder: `src/Sections/Humans.Expenses/Services/` (namespace
 
 ### ExpenseReportService (Scoped)
 
-Repository: `IExpenseRepository`.
+Repository: `IExpenseRepository`. Also implements `INotificationMeterContributor`: submitter-owned reports needing correction are matched to Preapprovals' exact grant/report prompt identity and checked with `ExpenseCaller`.
 
 | Table | R/W |
 |-------|-----|
@@ -35,7 +35,7 @@ grant's lifecycle follows the report's), plus
 ### ExpenseReviewService (Scoped — `IExpenseReview`)
 
 Coordinator and finance decisions, the coordinator queue and the Holded push re-queue.
-Repository: `IExpenseRepository`.
+Repository: `IExpenseRepository`. Also implements `INotificationMeterContributor`: submitter-owned reports needing correction are matched to Preapprovals' exact grant/report prompt identity and checked with `ExpenseCaller`.
 
 | Table | R/W |
 |-------|-----|
@@ -67,7 +67,7 @@ lines can no longer be created — see `health.md` §5.
 
 ### ExpenseHoldedBookingService (Scoped — `IExpenseHoldedBookingService`)
 
-Repository: `IExpenseRepository`. Read-only: every booked expense line (Finance's duplicate
+Repository: `IExpenseRepository`. Also implements `INotificationMeterContributor`: submitter-owned reports needing correction are matched to Preapprovals' exact grant/report prompt identity and checked with `ExpenseCaller`. Read-only: every booked expense line (Finance's duplicate
 check) and every expected Holded document with its report's outbox state (Finance's expense
 reconciliation, outbox events read in one query); it carries no `ExpenseReportService`
 dependency so Finance can inject it without a DI cycle.

@@ -27,6 +27,7 @@ internal sealed class ApplicationDecisionService(
     IEmailService emailService,
     GovernanceEmails emailMessages,
     INotificationEmitter notificationService,
+    INotificationAutoResolve notificationResolve,
     GovernanceBodySync bodySync,
     CachingGovernanceService tierCache,
     CachingGovernanceManagement badgeCache,
@@ -228,6 +229,20 @@ internal sealed class ApplicationDecisionService(
         finally
         {
             badgeCache.Clear();
+        }
+
+        try
+        {
+            var previous = (await repository.GetByUserIdAsync(userId, CancellationToken.None))
+                .Where(a => a.MembershipTier == tier && a.Status == ApplicationStatus.Approved)
+                .MaxBy(a => a.TermExpiresAt);
+            if (previous is not null)
+                await notificationResolve.ResolveBySourceAsync(userId, GovernanceNotificationSources.TermRenewalReminder,
+                    CancellationToken.None, GovernanceNotificationSources.Key(previous.Id));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to close renewal prompt for user {UserId}", userId);
         }
 
         logger.LogInformation(

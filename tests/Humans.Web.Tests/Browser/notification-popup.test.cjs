@@ -9,6 +9,7 @@ const script = source.slice(source.indexOf('// Notification bell popup'), source
 const flush = () => new Promise(done => setImmediate(done));
 
 function page(outcome) {
+    let reloaded = false;
     let bellClick, markClick, completePost, requests = 0, badgeRemoved = false;
     const errors = [];
     const mark = {
@@ -24,7 +25,7 @@ function page(outcome) {
     };
     const popup = {
         style: {}, addEventListener() {},
-        querySelectorAll: selector => selector === '[data-ajax-markallread]' || selector.startsWith('a, button') ? [mark] : [],
+        querySelectorAll: selector => selector === '[data-mark-read]' || selector.startsWith('a, button') ? [mark] : [],
     };
     const elements = {
         notificationBellWrapper: { contains: () => true },
@@ -33,6 +34,7 @@ function page(outcome) {
     };
     vm.runInNewContext(script, {
         document: { getElementById: id => elements[id] ?? null, addEventListener() {} },
+        window: { location: { reload() { reloaded = true; } } },
         FormData: class {},
         showToast: message => errors.push(message),
         fetch: async (url, options) => {
@@ -46,7 +48,7 @@ function page(outcome) {
         },
     });
     return {
-        mark, errors, popup,
+        mark, errors, popup, reloaded: () => reloaded,
         badgeRemoved: () => badgeRemoved, requests: () => requests,
         toggle: async () => { bellClick({ stopPropagation() {} }); await flush(); },
         markRead: async () => { markClick({ preventDefault() {} }); await flush(); },
@@ -60,18 +62,18 @@ for (const outcome of ['redirect', '503', 'offline']) {
         await ui.toggle();
         await ui.markRead();
         assert.equal(ui.badgeRemoved(), false);
-        assert.equal(ui.popup.style.display, 'block');
+        assert.equal(ui.popup.hidden, false);
         assert.deepEqual(ui.errors, ['Update failed']);
         assert.equal(ui.mark.disabled, false);
     });
 }
 
-test('successful mark-all-read clears the badge and closes its popup', async () => {
+test('successful mark-all-read refreshes the count from the server', async () => {
     const ui = page('success');
     await ui.toggle();
     await ui.markRead();
-    assert.equal(ui.badgeRemoved(), true);
-    assert.equal(ui.popup.style.display, 'none');
+    assert.equal(ui.badgeRemoved(), false);
+    assert.equal(ui.reloaded(), true);
     assert.deepEqual(ui.errors, []);
     assert.equal(ui.mark.disabled, false);
 });
@@ -90,6 +92,7 @@ test('an earlier mark-all-read response does not close a reopened popup', async 
     await ui.toggle();
     await ui.toggle();
     await ui.complete();
-    assert.equal(ui.badgeRemoved(), true);
-    assert.equal(ui.popup.style.display, 'block');
+    assert.equal(ui.reloaded(), false);
+    assert.equal(ui.badgeRemoved(), false);
+    assert.equal(ui.popup.hidden, false);
 });
