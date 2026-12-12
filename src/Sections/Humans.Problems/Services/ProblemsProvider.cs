@@ -31,7 +31,7 @@ internal sealed class ProblemsProvider(
                         logger.LogWarning("Duplicate problem key {Key}", problem.Key);
                 }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            catch (Exception ex)
             {
                 incomplete = true;
                 logger.LogError(ex, "Problem check failed for {Contributor}", contributor.GetType().Name);

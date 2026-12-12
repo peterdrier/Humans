@@ -91,7 +91,7 @@
     <comment>{0} = count</comment>
   </data>
   <data name="Teams_TeamDetail_ManageMembers" xml:space="preserve">
-    <value>humans verwalten</value>
+    <value>Humans verwalten</value>
   </data>
   <data name="Teams_TeamDetail_NoMembers" xml:space="preserve">
     <value>Noch keine humans.</value>

@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 32
-inbox:
-  - added: 2026-12-12
-    id: TICKETS-31
-    what: "Scenario: An admin activates the next event for shifts before setting up ticket sales. Community counts last event's paid buyers and excludes them from No event signal. TicketQueryService.MergeOrders keeps the last synced vendor event current until checkout settings exist. Bind the mirror to its Settings event id for reads and participation sync. A year cannot identify an event."
-    review: panel
+inbox: []
