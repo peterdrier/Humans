@@ -70,6 +70,12 @@ internal interface IShiftManagement
     Task<RotaMoveResult> MoveRotaToTeamAsync(MoveRotaInput input);
 
     /// <summary>
+    /// An Admin copies every active team's rotas and shifts from <paramref name="sourceEventId"/> into the active event, hidden
+    /// from volunteers. Teams that already have rotas there are skipped. Audited per team copied.
+    /// </summary>
+    Task<RotaCopyResult> CopyEventRotasAsync(Guid sourceEventId, CancellationToken ct = default);
+
+    /// <summary>
     /// The caller manages the rota's department. Returns a resource-key refusal for a missing rota or one with
     /// confirmed signups.
     /// </summary>
@@ -207,14 +213,16 @@ internal sealed record GenerateEventShiftsInput(
     int EndDayOffset,
     IReadOnlyList<ShiftTimeSlotInput> TimeSlots,
     int MinVolunteers,
-    int MaxVolunteers);
+    int MaxVolunteers,
+    bool Preview = false);
 
 internal sealed record ShiftTimeSlotInput(LocalTime StartTime, double DurationHours);
 
 internal sealed record ConfigureBuildStrikeStaffingInput(
     Guid RotaId,
     Guid TeamId,
-    IReadOnlyList<DayStaffingInput> Days);
+    IReadOnlyList<DayStaffingInput> Days,
+    bool Preview = false);
 
 internal sealed record DayStaffingInput(int DayOffset, int MinVolunteers, int MaxVolunteers);
 

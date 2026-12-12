@@ -1,6 +1,5 @@
 using Humans.Finance.Contracts;
 using System.Globalization;
-using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -30,8 +29,7 @@ public sealed class Section :
     ISectionAdminNav,
     ISectionAdminTiles,
     ISectionJobs,
-    ISectionPermissions,
-    ISectionPolicies
+    ISectionPermissions
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -55,7 +53,6 @@ public sealed class Section :
         services.AddScoped<ExpensesEmails>();
         services.AddScoped<IEmailPreviewContributor, ExpensesEmailPreviews>();
 
-        // Backdoor reaches it through PolicyNames.ExpenseReportView (ISectionPolicies on Section).
         services.AddScoped<IAuthorizationHandler, ExpenseReportAuthorizationHandler>();
 
         // Base cannot name ExpenseReportStatus, so the section registers its own badge colours.
@@ -99,14 +96,6 @@ public sealed class Section :
         yield return new RecurringJobDescriptor(
             "expenses-holded-outbox", typeof(HoldedExpenseOutboxJob), "*/5 * * * *",
             "Pushes approved expense reports to Holded as purchase documents.");
-    }
-
-    void ISectionPolicies.AddPolicies(AuthorizationOptions options)
-    {
-        // Registered here so Backdoor reaches the same View check ExpensesController uses without the requirement type
-        // leaving this section.
-        options.AddPolicy(PolicyNames.ExpenseReportView, policy =>
-            policy.AddRequirements(new ExpenseReportOperationRequirement(ExpenseReportOperation.View)));
     }
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =

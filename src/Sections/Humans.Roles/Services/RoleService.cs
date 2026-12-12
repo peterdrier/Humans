@@ -51,17 +51,28 @@ internal sealed class RoleService(
         return Coordinates(owner, tree, CoordinatorOf(await repository.GetAllAsync(ct), owner.Kind, userId));
     }
 
-    public async Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default)
+    public Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default) =>
+        ListOwnersAsync(null, ct);
+
+    public Task<IReadOnlyList<OwnerView>> GetManagedOwnersAsync(Guid userId, CancellationToken ct = default) =>
+        ListOwnersAsync(userId, ct);
+
+    private async Task<IReadOnlyList<OwnerView>> ListOwnersAsync(Guid? manager, CancellationToken ct)
     {
         var owners = new List<OwnerView>();
+        var checkCoordinator = manager.HasValue && !await HasSystemRoleAsync(manager.Value, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin);
+        var roles = checkCoordinator ? await repository.GetAllAsync(ct) : [];
         foreach (var section in roleOwners)
         {
             var tree = await GetTreeAsync(section.Kind, ct);
+            var coordinated = checkCoordinator ? CoordinatorOf(roles, section.Kind, manager!.Value) : [];
             foreach (var info in await section.ListAsync(ct))
             {
                 var node = tree.GetValueOrDefault(info.Id);
-                owners.Add(new OwnerView(new Owner(section.Kind, info.Id), info.Key, info.Name, info.Url, info.IsHidden,
-                    IsActive: node is { IsActive: true, IsSystem: false }, node?.ParentId));
+                var active = node is { IsActive: true, IsSystem: false };
+                var owner = new Owner(section.Kind, info.Id);
+                if (manager.HasValue && (!active || checkCoordinator && !Coordinates(owner, tree, coordinated))) continue;
+                owners.Add(new OwnerView(owner, info.Key, info.Name, info.Url, info.IsHidden, active, node?.ParentId));
             }
         }
 

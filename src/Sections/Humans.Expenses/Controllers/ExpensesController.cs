@@ -1,4 +1,5 @@
 using Humans.Permissions.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Base.Extensions;
 using Humans.Budget.Contracts;
@@ -180,7 +181,7 @@ internal sealed class ExpensesController(
             var isFinanceAdmin = await IsFinanceAdminAsync();
             var decisions = await ResolveDecisionsAsync(report);
             // Anyone who may view the report sees all of it, payment state included; only the raw IBAN is withheld.
-            var timeline = await service.GetHoldedTimelineAsync(report);
+            var timeline = await service.GetHoldedTimelineAsync(report.Id);
             var creditor = await GetCreditorBindingViewAsync(report.SubmitterUserId, isFinanceAdmin);
             var grant = report.PreapprovalGrantId is { } grantId
                 ? await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId)
@@ -208,6 +209,7 @@ internal sealed class ExpensesController(
                 HasIban = iban.HasIban,
                 MaskedIban = iban.MaskedIban,
                 HoldedTimeline = timeline,
+                CanRequeueHoldedPush = await AllowsAsync(report, ExpenseReportOperation.RequeueHoldedPush),
                 CanBindCreditor = isFinanceAdmin,
                 BoundAccountNum = creditor.BoundAccountNum,
                 BoundAccountName = creditor.BoundAccountName,
@@ -581,13 +583,8 @@ internal sealed class ExpensesController(
         {
             if (GetCurrentUserId() is null) return NotFound();
 
-            // NotFound for both a miss and a denial, so nothing leaks.
             var owningReport = await service.GetReportOwningAttachmentAsync(attachmentId);
             if (owningReport is null) return NotFound();
-
-            var authResult = await authService.AuthorizeAsync(User, owningReport,
-                new ExpenseReportOperationRequirement(ExpenseReportOperation.View));
-            if (!authResult.Succeeded) return NotFound();
 
             var attachment = await service.TryReadAttachmentAsync(owningReport, attachmentId);
             if (attachment is null) return NotFound();
@@ -597,6 +594,11 @@ internal sealed class ExpensesController(
                 return File(attachment.Bytes, attachment.ContentType);
 
             return File(attachment.Bytes, attachment.ContentType, attachment.OriginalFileName);
+        }
+        catch (AccessDeniedException)
+        {
+            // NotFound for both a miss and a denial, so nothing leaks.
+            return NotFound();
         }
         catch (Exception ex)
         {
@@ -686,27 +688,10 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
+            if (GetCurrentUserId() is null) return NotFound();
 
-            var isFinanceAdmin = await IsFinanceAdminAsync();
-            var reports = await service.GetReviewQueueAsync();
-            if (!isFinanceAdmin)
-            {
-                var year = await budgetService.GetActiveYearAsync();
-                var categoryIds = year?.Groups.SelectMany(g => g.Categories).Select(c => c.Id).ToHashSet() ?? [];
-                var visible = new List<ExpenseReportDto>();
-                foreach (var report in reports)
-                {
-                    if (userId != report.SubmitterUserId
-                        && report.PreapprovalGrantId is null
-                        && !(report.BudgetCategoryId is { } categoryId && categoryIds.Contains(categoryId)))
-                        continue;
-                    if (await AllowsAsync(report, ExpenseReportOperation.View))
-                        visible.Add(report);
-                }
-                reports = visible;
-            }
-            return View(await _pageBuilder.BuildReviewAsync(reports, isFinanceAdmin));
+            var reports = await service.GetVisibleReviewQueueAsync();
+            return View(await _pageBuilder.BuildReviewAsync(reports, await IsFinanceAdminAsync()));
         }
         catch (Exception ex)
         {

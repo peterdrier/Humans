@@ -53,6 +53,8 @@
 
   <ItemGroup>
     <None Include="**\*.md" />
+    <!-- /Debug/ScreenRules reads the rules' words from the file itself; the Dockerfile copies it in. -->
+    <EmbeddedResource Include="..\..\..\docs\design\screen-rules.md" LogicalName="screen-rules.md" Link="Docs\screen-rules.md" />
   </ItemGroup>
 
 </Project>

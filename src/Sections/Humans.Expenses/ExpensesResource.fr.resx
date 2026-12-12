@@ -315,4 +315,22 @@
   <data name="Expenses_Permission_Endorse_Title" xml:space="preserve"><value>Valider les notes de frais</value></data>
   <data name="Expenses_Permission_Endorse_Blurb" xml:space="preserve"><value>Valider, refuser et rejeter des lignes des notes de frais imputées au budget de l’équipe.</value></data>
   <data name="Expenses_Validation_SubmitterUnavailable" xml:space="preserve"><value>La personne demandeuse n’est plus disponible.</value></data>
+  <data name="Expenses_HoldedSync_Title" xml:space="preserve"><value>Synchronisation Holded</value></data>
+  <data name="Expenses_HoldedSync_NotQueued" xml:space="preserve"><value>Pas en file</value></data>
+  <data name="Expenses_HoldedSync_NotQueuedHint" xml:space="preserve"><value>Mise en file à l'approbation de la note.</value></data>
+  <data name="Expenses_HoldedSync_Queued" xml:space="preserve"><value>En file</value></data>
+  <data name="Expenses_HoldedSync_QueuedHint" xml:space="preserve"><value>En attente du prochain envoi.</value></data>
+  <data name="Expenses_HoldedSync_Retrying" xml:space="preserve"><value>Nouvelle tentative</value></data>
+  <data name="Expenses_HoldedSync_RetryingHint" xml:space="preserve"><value>Tentative {0} sur {1} échouée.</value></data>
+  <data name="Expenses_HoldedSync_NextTry" xml:space="preserve"><value>Prochaine tentative : {0}.</value></data>
+  <data name="Expenses_HoldedSync_Failed" xml:space="preserve"><value>Échec</value></data>
+  <data name="Expenses_HoldedSync_FailedHint" xml:space="preserve"><value>Abandon après {0} tentatives.</value></data>
+  <data name="Expenses_HoldedSync_NotInHolded" xml:space="preserve"><value>Cette note n'est pas dans Holded.</value></data>
+  <data name="Expenses_HoldedSync_PartlyInHolded" xml:space="preserve"><value>Holded contient déjà {0}, mais l'envoi n'est pas allé au bout : des justificatifs ou d'autres documents peuvent manquer.</value></data>
+  <data name="Expenses_HoldedSync_Pushed" xml:space="preserve"><value>Envoyée</value></data>
+  <data name="Expenses_HoldedSync_Documents" xml:space="preserve"><value>Documents : {0}</value></data>
+  <data name="Expenses_HoldedSync_NotConfigured" xml:space="preserve"><value>Non configuré</value></data>
+  <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>En file, mais cet environnement n'a pas de clé API Holded : rien n'est envoyé.</value></data>
+  <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Mise en file le {0}.</value></data>
+  <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Dernière erreur :</value></data>
 </root>

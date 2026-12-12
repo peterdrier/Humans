@@ -1,0 +1,11 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Opus",
+  "version": "5",
+  "effort": "xhigh",
+  "brief": "v1",
+  "notes": {
+    "en": "I built Leonardo's geometry first - navel-centred circle, square resting on it, eight heads - then hung a real body on it, drawing the near pose (horizontal arms, legs together) over the second pose (raised arms, spread legs) so the fan of limbs separates by silhouette rather than by line weight. The gold base keeps generous limb masses so the glyph still holds at 38px, and the ink stays sparse because every long muscle line I tried turned a limb into a stripe. Still weak: the two pairs of thighs merge into one block across the pelvis, and only a tier-1 contour tells them apart; the hair resolves into lobes that can read as ears at middling sizes; and the raised arms run about five per cent longer than the horizontal ones, which is the cheat Leonardo's own figure needs to put the fingertips on the circle."
+  }
+}

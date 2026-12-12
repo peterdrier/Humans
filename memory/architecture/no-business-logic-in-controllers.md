@@ -13,4 +13,4 @@ A controller parses input, authorizes, calls a service and shapes the response. 
 
 **Why:** logic in a controller can't be tested without HTTP, can't be shared between MVC and API surfaces, and has repeatedly hidden inconsistent role checks.
 
-**Related:** [`display-sort-in-controllers`](display-sort-in-controllers.md) · [`controller-base-conventions`](../code/controller-base-conventions.md)
+**Related:** [`display-sort-in-controllers`](display-sort-in-controllers.md)

@@ -474,82 +474,85 @@
             </div>
         }
 
-        @* Finance admins are the only people who can act on a failed push, so only they are told. *@
-        @if (Model.CanBindCreditor && Model.HoldedTimeline is { } sync)
+        @* Everyone who may view the report sees its push state; only a finance admin can re-queue it. *@
+        @if (Model.HoldedTimeline is { } sync)
         {
+            var docs = string.Join(", ", r.HoldedDocIds);
             <div class="card mb-3">
-                <div class="card-header"><strong><i class="fa-solid fa-right-left me-1"></i>Holded sync</strong> <small class="text-muted">(Finance admin only)</small></div>
+                <div class="card-header"><strong><i class="fa-solid fa-right-left me-1"></i>@Localizer["Expenses_HoldedSync_Title"]</strong></div>
                 <div class="card-body">
                     <p class="mb-2">
                         @switch (sync.SyncState)
                         {
                             case ExpenseHoldedSyncState.NotQueued:
-                                <span class="badge text-bg-secondary">Not queued</span>
-                                <span class="small text-muted ms-1">Queued when the report is approved.</span>
+                                <span class="badge text-bg-secondary">@Localizer["Expenses_HoldedSync_NotQueued"]</span>
+                                <span class="small text-muted ms-1">@Localizer["Expenses_HoldedSync_NotQueuedHint"]</span>
                                 break;
                             case ExpenseHoldedSyncState.Queued:
-                                <span class="badge text-bg-info">Queued</span>
-                                <span class="small text-muted ms-1">Waiting for the next drain pass (runs every minute).</span>
+                                <span class="badge text-bg-info">@Localizer["Expenses_HoldedSync_Queued"]</span>
+                                <span class="small text-muted ms-1">@Localizer["Expenses_HoldedSync_QueuedHint"]</span>
                                 break;
                             case ExpenseHoldedSyncState.Retrying:
-                                <span class="badge text-bg-warning">Retrying</span>
+                                <span class="badge text-bg-warning">@Localizer["Expenses_HoldedSync_Retrying"]</span>
                                 <span class="small text-muted ms-1">
-                                    Attempt @sync.RetryCount of @sync.MaxRetries failed@(sync.NextRetryAt is { } next ? $"; next try {next.ToDateTime()}" : "").
+                                    @Localizer["Expenses_HoldedSync_RetryingHint", sync.RetryCount, sync.MaxRetries]
+                                    @if (sync.NextRetryAt is { } next)
+                                    {
+                                        @Localizer["Expenses_HoldedSync_NextTry", next.ToDateTime()]
+                                    }
                                 </span>
                                 break;
                             case ExpenseHoldedSyncState.Failed:
-                                <span class="badge text-bg-danger">Failed</span>
+                                <span class="badge text-bg-danger">@Localizer["Expenses_HoldedSync_Failed"]</span>
                                 @* The doc is created before the attachments upload, so a write-off
                                    partway through leaves a real payable in Holded. Saying "not in
                                    Holded" there invites a duplicate. *@
                                 <span class="small text-muted ms-1">
-                                    Given up after @sync.RetryCount attempt@(sync.RetryCount == 1 ? "" : "s").
-                                    @if (Model.Report.HoldedDocIds.Count == 0)
-                                    {
-                                        @:This report is not in Holded.
-                                    }
-                                    else
-                                    {
-                                        @:@(Model.Report.HoldedDocIds.Count == 1 ? "Document" : "Documents") @string.Join(", ", Model.Report.HoldedDocIds) exist@(Model.Report.HoldedDocIds.Count == 1 ? "s" : "") in Holded but the push did not finish — receipts or further documents may be missing. Re-queue rather than creating a second payable.
-                                    }
+                                    @Localizer["Expenses_HoldedSync_FailedHint", sync.RetryCount]
+                                    @(r.HoldedDocIds.Count == 0
+                                        ? Localizer["Expenses_HoldedSync_NotInHolded"]
+                                        : Localizer["Expenses_HoldedSync_PartlyInHolded", docs])
                                 </span>
                                 break;
                             case ExpenseHoldedSyncState.Pushed:
-                                <span class="badge text-bg-success">Pushed</span>
+                                <span class="badge text-bg-success">@Localizer["Expenses_HoldedSync_Pushed"]</span>
                                 <span class="small text-muted ms-1">
-                                    @(sync.SettledAt is { } at ? at.ToDateTime() : "")@(Model.Report.HoldedDocIds.Count == 0 ? "" : $" — {(Model.Report.HoldedDocIds.Count == 1 ? "document" : "documents")} {string.Join(", ", Model.Report.HoldedDocIds)}")
+                                    @(sync.SettledAt is { } at ? at.ToDateTime() : "")
+                                    @if (r.HoldedDocIds.Count > 0)
+                                    {
+                                        @:&mdash; @Localizer["Expenses_HoldedSync_Documents", docs]
+                                    }
                                 </span>
                                 break;
                             case ExpenseHoldedSyncState.NotConfigured:
-                                <span class="badge text-bg-secondary">Not configured</span>
-                                <span class="small text-muted ms-1">
-                                    Queued, but no Holded API key is set on this environment, so nothing is draining.
-                                </span>
+                                <span class="badge text-bg-secondary">@Localizer["Expenses_HoldedSync_NotConfigured"]</span>
+                                <span class="small text-muted ms-1">@Localizer["Expenses_HoldedSync_NotConfiguredHint"]</span>
                                 break;
                         }
                     </p>
 
                     @if (sync.QueuedAt is { } queuedAt)
                     {
-                        <p class="small text-muted mb-2">Queued @queuedAt.ToDateTime().</p>
+                        <p class="small text-muted mb-2">@Localizer["Expenses_HoldedSync_QueuedAt", queuedAt.ToDateTime()]</p>
                     }
 
                     @if (!string.IsNullOrWhiteSpace(sync.LastError))
                     {
                         <p class="small mb-2">
-                            <span class="text-muted">Last error:</span>
+                            <span class="text-muted">@Localizer["Expenses_HoldedSync_LastError"]</span>
                             <span class="font-monospace">@sync.LastError</span>
                         </p>
                     }
 
-                    @if (sync.CanRetry)
+                    @* Finance-admin only, so no localization keys. *@
+                    @if (sync.CanRetry && Model.CanRequeueHoldedPush)
                     {
                         <form asp-action="HoldedRetry" asp-route-id="@r.Id" method="post" class="d-inline">
                             <button type="submit" class="btn btn-sm btn-outline-danger">
                                 <i class="fa-solid fa-rotate-right me-1"></i>Re-queue push
                             </button>
                         </form>
-                        <div class="form-text">Resets the retry budget and pushes again on the next drain pass. Fix the cause first.</div>
+                        <div class="form-text">Resets the retry budget and pushes again on the next drain pass. Fix the cause first. Re-queue rather than creating a second payable.</div>
                     }
                 </div>
             </div>

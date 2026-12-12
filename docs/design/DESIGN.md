@@ -69,4 +69,4 @@ Short labels, sentence case, no jargon a first-time buyer would not know. Say a 
 
 ## Check your work by looking
 
-Reading the markup does not tell you how a page looks. Before calling a view done, open it at 1440px and 390px (the `look-check` skill; admin-shell pages at 1440px only), compare it with the rubric in `tools/look-audit/rubric.md`, and fix what you see. Aim for 4; below 3, try again while there is time. Scores advise, they never block a merge. Serious accessibility findings (axe) on what you changed do get fixed.
+Reading the markup does not tell you how a page looks. Before calling a view done, run the `screen-review` skill: it captures the page at 1440px and 390px on local demo data (admin-shell pages at 1440px only), has fresh reviewers look at it, then check it against [`screen-rules.md`](screen-rules.md), the yes/no checklist cited by number. A view is done when it passes the rules, or the PR says which it breaks and why. Nothing blocks a merge on it. Rubric scores (`tools/look-audit/rubric.md`) belong to the whole-app audit.

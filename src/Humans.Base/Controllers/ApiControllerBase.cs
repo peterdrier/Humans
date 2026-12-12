@@ -7,7 +7,7 @@ namespace Humans.Base.Controllers;
 
 /// <summary>
 /// Base class for JSON API controllers; MVC controllers that render views or use TempData take
-/// <see cref="HumansControllerBase"/> (<c>memory/code/controller-base-conventions.md</c>). Use the cache-resident
+/// <see cref="HumansControllerBase"/>. Use the cache-resident
 /// helpers below, not new <c>UserManager.GetUserAsync(User)</c> calls; an action that needs a tracked <c>User</c>
 /// entity injects <c>UserManager</c> itself.
 /// Authenticated by default; a public action or controller says so with <c>[AllowAnonymous]</c>.

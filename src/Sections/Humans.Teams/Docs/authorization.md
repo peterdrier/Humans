@@ -33,6 +33,11 @@
 | `TeamAdminController.Members` (GET) | In-method | The team's managers, or `TeamsPolicies.Read` (Board) via `ResolveTeamViewAsync`; Board gets `CanManage = false`, so no approve, reject, add, remove or email controls | Resource-based, then `TeamsPolicies.Read` |
 | `TeamAdminController.EarlyEntry` / `EarlyEntry/Add` / `EarlyEntry/Edit` / `EarlyEntry/Remove` / `EarlyEntry/LookupTicket` | In-method | `authorizationService.AuthorizeAsync(User, TeamOwner.Of(team.Id), TeamPermissionRequirements.EarlyEntry)` via `ResolveEarlyEntryManagementAsync` (Admin/TeamsAdmin any team; EarlyEntryAdmin any team; holder on the team or its department; Board reads the Early Entry roster instead) | Permission (see below) |
 
+## MCP
+
+- `teams` uses browser directory and detail visibility. `managed=true` returns the caller's readable teams with `Teams.Manage`.
+- `team_manage` is visible to Admin, TeamsAdmin or a holder of `Teams.Manage`. The add and edit actions require `TeamsPolicies.Manage`. The page action checks `Teams.Manage` for the target on every call. Board alone has no write access.
+
 ## Permissions
 
 | Permission | Requirement | Resource | Who holds it |
