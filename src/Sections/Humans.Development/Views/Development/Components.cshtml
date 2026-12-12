@@ -799,7 +799,7 @@ Line two (pre-wrap keeps this break)</p>
                     @ParamsBlock(
                         ("authorize-policy", "<code>string</code> — required; must match a registered policy name from <code>PolicyNames</code>")
                     )
-                    @AuthLine("Both lines below are wrapped in <code>&lt;span authorize-policy=\"…\"&gt;</code>: only the first should render (you're an admin); the bogus-policy line is suppressed.")
+                    @AuthLine("Only admins see the first example. The unknown policy hides the second example for everyone.")
                     <div class="wg-variants">
                         <div class="wg-variant-label">authorize-policy="AdminOnly"<span class="wg-variant-sub">visible to admins</span></div>
                         <div class="wg-variant-render">

@@ -101,7 +101,7 @@ Only the `/dev/*` routes require the dev-auth gate. Their actions return 404 whe
 - `/Development/ScreenRules` reads `docs/design/screen-rules.md`, embedded in the assembly at build time (the Dockerfile copies the file in), so the page shows the file's own words and cannot drift from it. `ScreenRulesFile` parses it: a section is a `## ` heading holding `- R<n>. ` lines; a rule runs on over indented lines; its tags are the backticked words ending it.
 - A `look` rule's example is a view at `Views/ScreenRules/Examples/_R<n>.cshtml`, rendered twice (do, then don't) from one `RuleExampleSide`; the don't sets a one-line `Why`. The view's presence is what puts the rule's example on the page. A look rule an example cannot honestly show has a reason in `ScreenRulesGuide.NotShown` instead.
 - Every `look` rule has an example or a reason, and the guide names only look rules the file has: `ScreenRulesGuideTests`.
-- The don'ts break the rules on purpose, and only inside `Views/ScreenRules/`, the folder markup checks exempt. The examples are `inert` and show made-up content only.
+- Each example in `Views/ScreenRules/Examples/` marks its deliberate rule violation with a `screen-rules: exempt` comment. The examples are `inert` and show made-up content only.
 
 ## Cross-Section Dependencies
 
