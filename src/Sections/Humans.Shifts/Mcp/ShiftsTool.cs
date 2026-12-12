@@ -36,14 +36,14 @@ internal sealed class ShiftsTool(
         {
             if (team != null || rota != null || shift != null)
                 throw new McpException("Use managed alone to list teams.");
-            return (await ShiftsManagerPolicy.ManagedTeamsAsync(actor, teams, permissions, ct))
+            return (await ShiftsManagerPolicy.ManagedTeamsAsync(teams, permissions, ct))
                 .Select(t => new { t.Id, t.Name, t.Slug }).ToArray();
         }
 
         var burn = await settings.GetActiveAsync(ct) ?? throw new McpException("No active event.");
         var department = team == null ? null : await ResolveTeamAsync(teams, team, ct);
-        var canManage = department != null && await permissions.HasAsync(actor, ShiftsPermissions.Manage, TeamOwner.Of(department.Id), ct);
-        var planning = department != null && (canManage || await shifts.CanApproveSignupsAsync(actor, department.Id, ct)
+        var canManage = department != null && await permissions.HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(department.Id), ct);
+        var planning = department != null && (canManage || await shifts.CanApproveSignupsAsync(department.Id, ct)
             || (await authorization.AuthorizeAsync(context.User!, ShiftsPolicies.Read)).Succeeded);
         IEnumerable<Plan> plans;
         if (planning)
@@ -56,7 +56,7 @@ internal sealed class ShiftsTool(
         {
             if (await users.GetUserInfoAsync(actor, ct) is not { HasRequiredNameFields: true })
                 throw new McpException("Complete your name before browsing shifts.");
-            var privileged = await shifts.CanManageOrApproveAnyShiftsAsync(actor, ct);
+            var privileged = await shifts.CanManageOrApproveAnyShiftsAsync(ct);
             if (!burn.IsShiftBrowsingOpen && !privileged && (await signups.GetUserAsync(actor, ct)).Signups.Count == 0)
                 throw new McpException("Shift browsing is closed.");
             var flags = privileged ? ShiftBrowseQueryFlags.IncludeAdminOnly | ShiftBrowseQueryFlags.IncludeHidden : ShiftBrowseQueryFlags.None;
