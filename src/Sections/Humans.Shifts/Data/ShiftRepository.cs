@@ -616,7 +616,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         Guid eventSettingsId, int buildStartOffset, CancellationToken ct = default)
     {
         // The enums are stored as strings, so an explicit || chain keeps the SQL a literal IN, never a lexicographic
-        // >= (memory/code/no-enum-compare-in-ef.md).
+        // >= (HUM0057).
         return await _dbContext.ShiftSignups
             .Where(s => s.Status == SignupStatus.Confirmed || s.Status == SignupStatus.Pending)
             .Where(s => s.Shift.DayOffset >= buildStartOffset && s.Shift.DayOffset < 0)
