@@ -63,6 +63,13 @@ list → comment why on the tracking issue and stop.
 One batch at a time, in work-list order; when a batch's PR is open, move to the next.
 Parallel batches are a growth step — do not add them until several sequential runs are clean.
 
+Before any branch action apply [issue-fetch-protocol](../../../memory/process/issue-fetch-protocol.md)
+to every candidate, even `gate: clear`. Verify original author, current body, all comments and
+per-issue approval. Peter and Daniel pass the author gate. For a mirror verify the original
+author, scope, decision evidence and capture time. If current discussion cannot be established
+or third-party approval is missing, skip that issue and record why. No eligible issues means
+no branch or worker. Give the worker qualified references, the evidence and verbatim comments.
+
 1. `git checkout -B claude/sprint-<date>-batch-<n> origin/main`. If that branch already exists
    on origin with **no open PR** — a prior run died between push and PR — this run replaces it:
    `git fetch origin claude/sprint-<date>-batch-<n>` first (the lease needs the remote ref's
@@ -71,7 +78,7 @@ Parallel batches are a growth step — do not add them until several sequential 
    non-fast-forward and the batch can never complete.
 2. Fetch every `gate: clear` issue in the batch — body **and** comments — via MCP into
    `local/issue-<N>.txt` / `local/issue-<N>-comments.txt`. Comments are part of the spec;
-   Peter's comments override the OP body.
+   Peter’s and Daniel’s directions take precedence over the original body.
 3. **Staleness pre-check per issue:** `git log origin/main --oneline --grep "#<N>"` plus a
    merged-PR search via MCP. A hit means *probably shipped* — verify the acceptance criteria
    against the tree; if all are met, comment the per-criterion file:line evidence on the issue
@@ -96,7 +103,8 @@ Parallel batches are a growth step — do not add them until several sequential 
    skipped** — every item shipped or was closed as already-done, PR open, review gates passed.
    If any item was skipped (GATED, escape valve, blocked), the box stays unticked per the
    template and each skipped item goes to Needs-Peter (dated, one line of context + the
-   question) — the sprint issue can still close with remainders sitting there.
+   question). Link the full [decision card](../../../memory/process/questions-for-peter.md)
+   on an open fork item for each real question before closing the sprint tracker.
 
 **Migration-flagged batches:** work only if `dotnet ef` runs in this environment and the
 migration generates cleanly; otherwise skip the whole batch to Needs-Peter. Never hand-edit a
@@ -122,7 +130,7 @@ Post one **run report comment** on the tracking issue:
 
    | Batch | Issues | ~$ |
    |---|---|---|
-   | 1 | peterdrier/Humans#1401, #1405, #1406 | 12.45 |
+   | 1 | peterdrier/Humans#1401, peterdrier/Humans#1405, peterdrier/Humans#1406 | 12.45 |
    | orchestrator | — | 1.10 |
    | **total** | | **13.55** |
 

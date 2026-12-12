@@ -1,6 +1,6 @@
 ---
 name: A test that switches on the case becomes one test per case
-description: Writing or reviewing a test whose body branches on a case name to run different checks: with about 3 to 5 cases, write one test per case. Around 50 cases stays one test.
+description: "Writing or reviewing a test whose body branches on a case name to run different checks: with about 3 to 5 cases, write one test per case. Around 50 cases stays one test."
 ---
 
 A test that takes a case and then switches on it to run different checks is several tests wearing one name. With a handful of cases (a small state machine, about 3 to 5), write one test per case, each named for its rule.

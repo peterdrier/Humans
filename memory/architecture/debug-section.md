@@ -1,6 +1,6 @@
 ---
 name: Debug section — operational diagnostics at /Debug
-description: Operational diagnostics live under /Debug. Signed-in design reference pages live under /Development.
+description: "Operational diagnostics live under `/Debug`. Signed-in design reference pages live under `/Development`."
 metadata:
   type: project
 ---

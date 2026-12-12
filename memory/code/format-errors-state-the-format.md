@@ -1,6 +1,6 @@
 ---
 name: A format rejection states the expected format
-description: Rejecting a typed or imported value for its format (number, date, amount): the message gives the expected format with an example, and says comma or dot. Never a bare "bad format".
+description: "Rejecting a typed or imported value for its format (number, date, amount): the message gives the expected format with an example, and says comma or dot. Never a bare \"bad format\"."
 ---
 
 Any message that rejects a value because of its format tells the person the format to use, with an example. For numbers and amounts it says whether a comma or a dot is the decimal mark.

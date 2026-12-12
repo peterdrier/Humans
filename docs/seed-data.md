@@ -6,7 +6,7 @@
   src/Sections/**/Data/**
 -->
 <!-- freshness:flag-on-change
-  Seed-data strategy (HasData, migration SQL, dev-only seeders). Review when EF configurations change HasData calls, when domain constants shift, or when dev seeder endpoints change.
+  Seed-data strategy (existing HasData, reviewed corrections, dev-only seeders). Review when EF configurations change HasData calls, when domain constants shift, or when dev seeder endpoints change.
 -->
 
 # Seed Data Strategy
@@ -15,8 +15,8 @@
 
 | Scenario | Approach |
 |----------|----------|
-| Bootstrap rows every environment needs | EF Core `HasData` in entity configurations |
-| One-time corrective insert/update during schema evolution | Migration SQL |
+| Existing deterministic bootstrap rows | See the `HasData` inventory below. Confirm the rule for new seeds before generating a data operation. |
+| One-time corrective insert/update | [Reviewed data migration or handover](architecture/database-changes.md). Keep EF schema changes separate. |
 | Rich demo data for local dev, preview or QA | The section's demo story (below) |
 | Test-only records | Test fixtures, not app seed data |
 

@@ -151,7 +151,9 @@ created until the selection is explicit.
      `nobodies-collective` issues. `gh api` the body and every comment; create the mirror on
      `peterdrier/Humans` verbatim (body, then a `## Comments (mirrored)` section), first line
      `Mirrored from nobodies-collective/Humans#N.` The tracking issue references the mirror's
-     number. Mirrors never get the `sprint` label.
+     number. Include the original author, capture time, source link and specific approval evidence.
+     The mirror publisher is never the author for the gate. Refresh stale discussion before
+     dispatch. Mirrors never get the `sprint` label.
    - **Re-verify gate status** per issue; Peter can flip a GATED item here — record
      `gate: clear (approved YYYY-MM-DD)`.
    - **Verify approved batches are file-disjoint** (their `**Files:**` globs must not overlap —

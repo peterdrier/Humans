@@ -1,6 +1,6 @@
 ---
 name: Production checks a run needs are readable through the MCP server
-description: Building a repair, cleanup or one-off whose "is production done/clean?" a later run must know: expose that state through the MCP server (or an API), never only an admin page.
+description: "Make production repair and cleanup checks readable by later runs via MCP or API. Use a migration screen for row checks. Never hand Peter SQL."
 ---
 
 When something is built whose completion on production a later run will need to confirm (a repair screen, a back-fill, a "delete once prod is clean" item), build a way for a run to read that state too: an MCP tool on the Humans MCP server by preference, an API endpoint otherwise. An admin page alone is not enough.

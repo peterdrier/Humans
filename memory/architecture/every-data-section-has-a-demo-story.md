@@ -1,6 +1,6 @@
 ---
 name: Every data section has a demo story or says why not
-description: Adding a section with a DbContext, or data/a UI state to one: add it to the section's IDemoStory, or carry [assembly: NoDemoStory("reason")]; never seed demo data any other way.
+description: "Adding a section with a DbContext, or data/a UI state to one: add it to the section's IDemoStory, or carry [assembly: NoDemoStory(\"reason\")]; never seed demo data any other way."
 ---
 
 Every section that owns a `DbContext` registers an `IDemoStory` (`Humans.Base.Demo`) with `services.AddDemoStory<T>(configuration)`, or carries `[assembly: NoDemoStory("reason")]` in its `Section.cs`. A feature that adds data or a state the UI shows adds it to its section's story.

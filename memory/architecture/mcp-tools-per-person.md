@@ -1,6 +1,6 @@
 ---
 name: Each person sees only the MCP tools they may use
-description: Adding an MCP tool: gate it so only people allowed to use it see it. Reads go to whoever sees the same in the browser; writes only to those allowed to make them. Never ask Peter who should see a tool.
+description: "MCP tools are visible only to permitted callers. Match browser read access and authorize each write. Derive access without asking Peter."
 ---
 
 A person's MCP tool list holds exactly the tools they may use. A read goes to everyone who sees that data in the browser ([[api-matches-browser]]); a write goes only to people allowed to make that write. Split a section's tools by audience — a read tool for members, write tools for managers — rather than listing a tool and refusing inside it.

@@ -1,6 +1,6 @@
 ---
 name: test-names-one-rule
-description: Writing a test or adding an assert: name it `Method_Condition_Result` for the one rule it proves, max 10 words, no "And"; a new assert never lengthens the name.
+description: "Writing a test or adding an assert: name it `Method_Condition_Result` for the one rule it proves, max 10 words, no \"And\"; a new assert never lengthens the name."
 ---
 
 A test is named `Method_Result` or `Method_Condition_Result` and states the one rule it proves, not the list of what it asserts.

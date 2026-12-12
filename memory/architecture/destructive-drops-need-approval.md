@@ -37,6 +37,8 @@ migration (`ISectionDataMigrations`, reported by `GET /api/data-migrations`) the
 
 This is the only standing approval.
 
+**Upgrade safety is a separate check.** A production reading covers one database. Follow [Other deployments](../../docs/architecture/database-changes.md#other-deployments). Until checkpoints and the automatic code path exist, retain code migrations and everything they read. Keep retired handovers registered with prerequisites and `Before` pointing to the drop. Verify an older supported copy moves first and failure halts the chain. Hold when evidence is missing.
+
 ## Also
 
 - Generate the drop with `dotnet ef migrations add` — [`no-hand-edited-migrations`](no-hand-edited-migrations.md).

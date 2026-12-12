@@ -1,6 +1,6 @@
 ---
 name: Prefer fewer, larger PRs
-description: Planning how to split agreed work into PRs: default to one PR for work that belongs together. Each PR costs a build, a preview environment and Peter's attention.
+description: "Planning how to split agreed work into PRs: default to one PR for work that belongs together. Each PR costs a build, a preview environment and Peter's attention."
 ---
 
 Work that belongs together ships as one PR. Don't slice it into a PR per item.

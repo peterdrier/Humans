@@ -34,7 +34,7 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 ## Authorization Gaps *(8+ historical fixes)*
 
 - **Every controller action that modifies data must carry an explicit policy (`[Authorize(Policy = …)]`) or a resource-based check.** Every endpoint is authenticated by default (fallback policy; `HumansControllerBase` and `ApiControllerBase` carry `[Authorize]`), so a POST/PUT/DELETE action with no policy is open to every signed-in account — a security hole unless that is the stated intent. `[AllowAnonymous]` on a mutating action is a reject without a stated reason. Don't rely on a controller-level policy alone if individual actions need different requirements.
-- **Every POST action must have `[ValidateAntiForgeryToken]`.** No exceptions.
+- **Browser form POSTs require antiforgery validation.** For an external callback document the caller, independent request authentication, narrow exception and replay handling. Test invalid signatures and duplicate delivery. See `BoxOfficeStripeWebhookController` and its payment service. An anonymous attribute alone proves nothing.
 - **Admin actions must check admin roles, not just `[Authorize]`.** Bare `[Authorize]` only checks authentication, not authorization. Actions in Admin/TeamAdmin/ShiftAdmin/CampAdmin controllers need role-based authorization.
 - **Manual role checks in method bodies should be attributes — policy attributes.** Replace `if (!User.IsInRole("Admin"))` with `[Authorize(Policy = PolicyNames.AdminOnly)]` on the action. **Never `[Authorize(Roles = "...")]`**: raw role strings are forbidden by `design-rules.md`, *Authorization* and there are zero of them in `src/` — flagging a reviewer toward one would reintroduce the pattern. For a check that depends on the *resource* (this team, this camp, this expense report), the attribute is not enough: the service's `Require…` holds the check (`design-rules.md`, *Authorization*). Unmigrated code still calls the section's handler via `IAuthorizationService.AuthorizeAsync`; that is debt, not a pattern to copy.
 
@@ -57,8 +57,8 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 
 ## Orphaned Pages *(5+ historical fixes)*
 
-- **Every controller action must be reachable from UI.** No dead endpoints — if an action exists, there must be a form, link, or JS call that invokes it. Unreachable actions are dead code that misleads and rots.
-- **Every new page must have a nav link** (per CLAUDE.md). No orphan pages.
+- Trace ordinary page actions to a form, link or JS call. For a callback or API, trace its external caller and test the protocol.
+- Link new user pages from navigation. For a deliberately unlisted tool such as a Development guide, verify the documented direct route and access rules. Hiding a link never enforces access.
 
 ## Cache Invalidation *(5+ historical fixes)*
 
@@ -79,8 +79,8 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 
 ## Migration Integrity *(4+ historical fixes)*
 
-- **No hand-edited migrations.** Migration files must be exactly as `dotnet ef migrations add` generated them. Any `migrationBuilder.Sql()` call, manual column tweak, or inserted comment that wasn't scaffolded is a reject. Data cleanup goes in separate scripts or application code, never in migrations.
-- **No deleted or renamed migration files** that have already been committed. Generate a new migration for corrections.
+- **Generated schema changes only.** Reject hand edits, manual SQL and ad hoc data fixes. Follow [database changes](database-changes.md) for a reviewed copy.
+- Freeze on merge to `main`. Check the [whole-section exception](../../memory/architecture/removed-section-migrations.md) separately. For unmerged branch work remove only a branch tip. Use [`/ef-regen`](../../.claude/skills/ef-regen/SKILL.md) if main interleaved. Check the generated pair, snapshot and pre-commit migration review.
 
 ## EF Core Bool Sentinel *(3+ historical fixes)*
 

@@ -17,9 +17,10 @@ The mechanics of working review findings (Codex, Claude bot, humans). Whether a 
 4. **React on every Codex finding** (reactions on the review comment itself): 👍 when valid, and also
    when correct but deliberately not changed; 👎 only when its claim about the code is false. That
    reaction is the signal that tunes what Codex flags.
-5. **Never re-request a review after a fix push.** A new PR gets one `@codex review` comment when it
-   opens; after that, no `@codex review` and no "please re-review". The Claude review reruns on every
-   push by itself and Codex quota is limited.
+5. **Never re-request a review after a fix push.** Request `@codex review` once at ready
+   (opened ready or converted from draft). Check for an existing request or review first.
+   Claude’s eligible open, ready and comment events are defined in the [workflow](../../.github/workflows/claude-review.yml).
+   A push alone triggers no fresh Claude review. Record the SHA each review actually covered.
 6. **Findings posted as a top-level comment have no thread** (including your own review output). After
    fixing them, post a follow-up comment: what was fixed and the sha, what was deliberately not changed
    and why, and any false positives.

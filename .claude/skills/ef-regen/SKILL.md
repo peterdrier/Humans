@@ -19,7 +19,7 @@ Deterministic recovery: throw away the in-flight migrations on this branch and l
 ## When this skill does NOT apply
 
 - You want to keep the in-flight migrations as discrete steps (this skill consolidates everything into one).
-- The migration you want to redo is already in production. Production migrations are frozen — write a new corrective migration on top, do not regen.
+- A migration merged to `main` is frozen even before production. Correct it with a new generated migration. For removal of a whole section consult [removed-section-migrations](../../../memory/architecture/removed-section-migrations.md).
 - Only one migration is in flight and it's still end-of-chain. In that case use `dotnet ef migrations remove` directly — that's the canonical EF tool for the simple case.
 
 ## Determine the touched context(s)
@@ -28,7 +28,7 @@ There is no shared context — `HumansDbContext` doesn't exist. Every section ow
 
 | Location | `--project` | `--output-dir` |
 |---|---|---|
-| `src/Humans.Web/Migrations/<Area>/*.cs` (the platform context) | `src/Humans.Web` | `Migrations/<Area>` |
+| `src/Humans.Web/Migrations/System/*.cs` (`SystemDbContext`) | `src/Humans.Web` | `Migrations/System` |
 | `src/Sections/Humans.<Section>/Data/Migrations/*.cs` | `src/Sections/Humans.<Section>` | `Data/Migrations` |
 
 **Do not synthesize the context name from the folder.** A section's project name and its context often differ: `src/Sections/Humans.Consent` is `LegalDbContext`, `src/Sections/Humans.Events` is `EventGuideDbContext`. Resolve the real class from either:
@@ -158,15 +158,15 @@ If this fails, stop — EF tooling can't run against a model that doesn't compil
 
 ### 6. Generate the consolidated migration
 
-`--output-dir` is **required**, not optional. Without it EF writes to the project's default `Migrations/` folder, which for both shapes is the wrong place: the replacement lands outside the chain its snapshot belongs to. `.claude/check-ef-output-dir.sh` cannot save you here — it only inspects commands that already carry the flag and exits 0 on any command without it.
+Supply `--output-dir` explicitly. Verify the generated pair and snapshot land in the owning chain. The path hook checks only a specific misplaced directory.
 
 The platform context, hosted in `Humans.Web`:
 
 ```bash
 dotnet ef migrations add <MigrationName> \
-  --context <Context> \
+  --context SystemDbContext \
   --project src/Humans.Web \
-  --output-dir Migrations/<Area> \
+  --output-dir Migrations/System \
   --startup-project src/Humans.Web
 ```
 
@@ -180,7 +180,7 @@ dotnet ef migrations add <MigrationName> \
   --startup-project src/Humans.Web
 ```
 
-`<Area>` / `<Section>` and `<Context>` per the table above — `<Context>` resolved from the snapshot filename or the `Data/<Context>Factory.cs` filename, never guessed from the folder name. Use the `<MigrationName>` from `$ARGUMENTS`. The new migration gets the current UTC timestamp, which lands at the END of the chain — past all of main's interleaved migrations. See `memory/architecture/no-hand-edited-migrations.md` for the canonical flag forms.
+`<Section>` and `<Context>` per the table above — `<Context>` resolved from the snapshot filename or the `Data/<Context>Factory.cs` filename, never guessed from the folder name. Use the `<MigrationName>` from `$ARGUMENTS`. The new migration gets the current UTC timestamp, which lands at the END of the chain — past all of main's interleaved migrations. See `memory/architecture/no-hand-edited-migrations.md` for the canonical flag forms.
 
 ### 7. Inspect the generated migration
 
@@ -197,7 +197,7 @@ dotnet build Humans.slnx -v quiet
 dotnet test Humans.slnx -v quiet
 ```
 
-Both green.
+After both pass, run the [EF migration reviewer](../../agents/ef-migration-reviewer.md) on the generated pair, snapshot and configurations **before committing**. Resolve CRITICAL findings by regenerating and re-reviewing.
 
 ### 9. Commit the regen as ONE standalone commit
 
@@ -225,8 +225,7 @@ the authorized first step of /ef-regen — see .claude/skills/ef-regen/SKILL.md.
 Net schema change:
 - containers table created with final shape (incl. placement + placement-notes)
 - city_planning_settings: 3 placement-phase columns added
-- camp_seasons: ContainerCount + ContainerNotes dropped (data loss accepted —
-  not in production)
+- camp_seasons: keep existing columns pending separate evidence and approval for any drop
 ```
 
 Push to the branch as normal.
