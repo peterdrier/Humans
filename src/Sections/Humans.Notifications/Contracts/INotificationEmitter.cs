@@ -1,9 +1,6 @@
 namespace Humans.Notifications.Contracts;
 
-/// <summary>
-/// Separate from <see cref="INotificationService"/>, which injects <c>ISystemRoleService</c>, so that
-/// <c>TeamService</c> and <c>SystemRoleService</c> can depend on this without a DI cycle.
-/// </summary>
+/// <summary>Personal delivery only. Actionable alerts require a stable key from their owner.</summary>
 public interface INotificationEmitter
 {
     /// <summary>

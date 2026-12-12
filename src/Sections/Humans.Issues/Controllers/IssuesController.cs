@@ -231,41 +231,10 @@ internal sealed class IssuesController(
 
     private async Task PopulateAssigneeOptionsAsync(IssueDetailViewModel vm)
     {
-        var activeIds = (await UserService.GetAllUserInfosAsync().ConfigureAwait(false))
-            .Where(u => u.IsActive)
-            .Select(u => u.Id)
+        vm.AssigneeOptions = (await issues.GetAssignableUsersAsync(vm.Id))
+            .OrderBy(person => person.BurnerName, StringComparer.OrdinalIgnoreCase)
+            .Select(person => new AssigneeOption { Id = person.Id, DisplayName = person.BurnerName })
             .ToList();
-        if (activeIds.Count == 0)
-        {
-            vm.AssigneeOptions = [];
-        }
-        else
-        {
-            var active = await UserService.GetUserInfosAsync(activeIds);
-            vm.AssigneeOptions = active.Values
-                .OrderBy(u => u.BurnerName, StringComparer.OrdinalIgnoreCase)
-                .Select(u => new AssigneeOption { Id = u.Id, DisplayName = u.BurnerName })
-                .ToList();
-        }
-
-        // If the current assignee isn't in the active list (left org, etc.),
-        // surface them anyway so the dropdown doesn't silently un-assign. A stored
-        // assignee id that has been merged away selects its survivor's option instead.
-        if (vm.AssigneeUserId.HasValue &&
-            vm.AssigneeOptions.All(a => a.Id != vm.AssigneeUserId.Value))
-        {
-            var inactiveInfo = await UserService.GetUserInfoAsync(vm.AssigneeUserId.Value);
-            if (inactiveInfo is not null && inactiveInfo.Id != vm.AssigneeUserId.Value)
-                vm.AssigneeUserId = inactiveInfo.Id;
-            if (vm.AssigneeOptions.All(a => a.Id != vm.AssigneeUserId.Value))
-            {
-                vm.AssigneeOptions.Insert(0, new AssigneeOption
-                {
-                    Id = vm.AssigneeUserId.Value,
-                    DisplayName = (inactiveInfo?.BurnerName ?? "Unknown") + " (inactive)"
-                });
-            }
-        }
     }
 
     [HttpPost("{id}/Comments")]

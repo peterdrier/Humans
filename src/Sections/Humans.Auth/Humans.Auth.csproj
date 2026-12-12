@@ -27,7 +27,7 @@
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
     <!--
       One reason per reference:
-      Notifications.Contracts — best-effort in-app notice to the human whose role changed.
+      Notifications — best-effort in-app notice to the human whose role changed.
       Users.Contracts — IUserService for assignee/creator display stitching;
                         SignInLinkService uses its raw identity projection and IUserEmailService.
       Email — IEmailService, which SignInLinkService injects to send the
@@ -36,7 +36,7 @@
       No Onboarding.Contracts reference.
     -->
     <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
-    <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Notifications\Humans.Notifications.csproj" />
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Users.Contracts\Humans.Users.Contracts.csproj" />
   </ItemGroup>

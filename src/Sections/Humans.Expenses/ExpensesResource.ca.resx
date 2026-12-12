@@ -333,4 +333,6 @@
   <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>A la cua, però aquest entorn no té clau d'API de Holded, així que no s'envia res.</value></data>
   <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Encuat el {0}.</value></data>
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Darrer error:</value></data>
+  <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Corregeix o retira l?informe de despeses</value></data>
+  <data name="Expenses_Work_Submitter" xml:space="preserve"><value>El teu informe de despeses</value></data>
 </root>

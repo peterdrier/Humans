@@ -23,6 +23,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     public ConsentNotificationMetersTests()
     {
         _consent.GetConsentReviewsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, ConsentReviewInfo>());
+        _consent.GetConsentProgressAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new ConsentProgress(0, []));
         _sut = new ConsentNotificationMeters(
             _users, _consent, _localization.GetRequiredService<IStringLocalizer<ConsentResource>>(), _roles);
     }
@@ -31,7 +32,6 @@ public sealed class ConsentNotificationMetersTests : IDisposable
 
     [HumansTheory]
     [InlineData(ConsentRoles.ConsentAdmin)]
-    [InlineData(RoleNames.Admin)]
     public async Task Reviewers_SeeThePendingCountExcludingApprovedMembers(string role)
     {
         var users = NeedsConsentReview(3);
@@ -53,22 +53,21 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Board_SeesTheSameCountAsOnboardingProfiles()
+    public async Task GetMeters_UnsignedVersion_MatchesBothPublicationPaths()
     {
-        _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(NeedsConsentReview(1));
-
-        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Board));
-
-        var meter = meters.Should().ContainSingle().Subject;
-        meter.Title.Should().Be("Onboarding profiles pending");
+        var viewer = Viewer();
+        var id = Guid.NewGuid();
+        _consent.GetConsentProgressAsync(viewer).Returns(new ConsentProgress(1, [id]));
+        var meter = (await _sut.GetMetersAsync(viewer)).Should().ContainSingle().Subject;
         meter.Count.Should().Be(1);
-        meter.ActionUrl.Should().Be("/Consent/ReviewQueue");
-        meter.Audience.Should().Be("the Board");
-        meter.Priority.Should().Be(6);
+        meter.PromptKeys.Should().Contain((ConsentNotificationSources.LegalDocumentPublished.Name, id.ToString()))
+            .And.Contain((ConsentNotificationSources.ReConsentRequired.Name, id.ToString()));
     }
 
     [HumansTheory]
     [InlineData]
+    [InlineData(RoleNames.Admin)]
+    [InlineData(RoleNames.Board)]
     [InlineData("ShiftsAdmin")]
     public async Task Meters_OtherViewers_GetNone(params string[] roles)
     {
@@ -79,11 +78,11 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     }
 
     [HumansFact]
-    public async Task AdminOnBoard_SeesQueueOnce()
+    public async Task GetMeters_MultipleRoles_ShowsReviewQueueOnce()
     {
         _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(NeedsConsentReview(1));
 
-        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Admin, RoleNames.Board));
+        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Admin, RoleNames.Board, ConsentRoles.ConsentAdmin));
 
         meters.Should().ContainSingle().Which.Title.Should().Be("Consent reviews pending");
     }

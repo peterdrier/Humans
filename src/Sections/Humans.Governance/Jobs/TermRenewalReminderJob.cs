@@ -119,6 +119,7 @@ internal sealed class TermRenewalReminderJob(
                             [applicant.Id],
                             body: NoticeResources.GetString("Governance_Notification_TermRenewalReminderBody", culture),
                             actionUrl: "/Governance/Applications",
+                            sourceKey: GovernanceNotificationSources.Key(application.Id),
                             actionLabel: NoticeResources.GetString("Governance_Notification_Renew", culture),
                             cancellationToken: CancellationToken.None);
                     }

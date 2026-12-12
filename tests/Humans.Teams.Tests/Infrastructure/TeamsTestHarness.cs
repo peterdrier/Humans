@@ -99,6 +99,7 @@ public abstract class TeamsTestHarness : IDisposable
             UserName = $"test-{userId}@test.com",
             Email = $"test-{userId}@test.com",
             PreferredLanguage = "en",
+            State = UserState.Active,
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = displayName,
         };

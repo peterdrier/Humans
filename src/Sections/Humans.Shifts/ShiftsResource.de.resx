@@ -1323,6 +1323,8 @@
   <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Dienstpläne und Schichten des Teams anlegen und bearbeiten und seinen Freiwilligen schreiben.</value></data>
   <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Anmeldungen freigeben</value></data>
   <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Anmeldungen für die Schichten des Teams freigeben, ablehnen und Freiwillige einteilen.</value></data>
+  <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Besetzung für {0} finden</value></data>
+  <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Teamkoordination</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Deine Schichten für {0} sind bereit zur Durchsicht</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Deine Schichtpläne wurden von der letzten Veranstaltung kopiert und sind für Freiwillige verborgen. Passe sie an und zeige dann jeden Schichtplan mit dem Augen-Button den Freiwilligen an.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Schichten prüfen →</value></data>

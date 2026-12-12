@@ -1324,6 +1324,8 @@
   <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Roosters en diensten van het team aanmaken en bewerken, en de vrijwilligers mailen.</value></data>
   <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Aanmeldingen goedkeuren</value></data>
   <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Aanmeldingen voor de diensten van het team goedkeuren, weigeren en vrijwilligers indelen.</value></data>
+  <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Bezetting vinden voor {0}</value></data>
+  <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Teamcoördinatoren</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Je diensten voor {0} staan klaar om te bekijken</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Je roosters zijn gekopieerd van het vorige evenement en zijn verborgen voor vrijwilligers. Pas ze aan en gebruik dan de oogknop om elk rooster aan vrijwilligers te tonen.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Diensten bekijken →</value></data>

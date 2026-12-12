@@ -1,35 +1,17 @@
-using Humans.Base.Extensions;
-using Humans.Notifications.Services;
-using Humans.Users.Contracts;
 using Humans.Notifications.Models;
+using Humans.Notifications.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Notifications.ViewComponents;
 
-internal sealed class NotificationBellViewComponent(INotificationInboxService notificationInboxService, IUserService users)
-    : ViewComponent
+internal sealed class NotificationBellViewComponent(INotificationInboxService inbox) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        // The chrome slot invokes this component for anonymous visitors too.
         if (UserClaimsPrincipal.Identity?.IsAuthenticated != true)
             return Content(string.Empty);
 
-        var userId = UserClaimsPrincipal.GetUserId();
-        if (userId is null)
-            return View(new NotificationBadgeViewModel());
-
-        var user = await users.GetUserInfoAsync(userId.Value);
-        if (user is null)
-            return View(new NotificationBadgeViewModel());
-
-        var (actionableCount, informationalCount) = await notificationInboxService.GetUnreadBadgeCountsAsync(
-            user.Id);
-
-        return View(new NotificationBadgeViewModel
-        {
-            ActionableUnreadCount = actionableCount,
-            InformationalUnreadCount = informationalCount,
-        });
+        var result = await inbox.GetInboxAsync(HttpContext.RequestAborted, badgeOnly: true);
+        return View(new NotificationBadgeViewModel(result.Unread.Count, result.Incomplete));
     }
 }

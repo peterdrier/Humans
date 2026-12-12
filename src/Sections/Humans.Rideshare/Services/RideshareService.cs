@@ -26,9 +26,10 @@ internal sealed class RideshareService(
     ICurrentUserContext caller,
     ISystemRoleService roles,
     INotificationEmitter notifications,
+    INotificationAutoResolve notificationResolve,
     IAuditLogService auditLog,
     IClock clock,
-    ILogger<RideshareService> logger) : IRideshareService
+    ILogger<RideshareService> logger) : IRideshareService, INotificationMeterContributor
 {
     internal const string RideshareTrips = "RideshareTrips";
     internal const string RideshareRequests = "RideshareRequests";
@@ -38,6 +39,37 @@ internal sealed class RideshareService(
 
     // camelCase + case-insensitive: WaypointsJson is {label, latitude, longitude}.
     private static readonly JsonSerializerOptions WaypointJsonOptions = new(JsonSerializerDefaults.Web);
+
+    internal static string InterestSourceKey(Guid interestId) => $"rideshare-interest:{interestId}";
+
+    public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(Guid viewerId, CancellationToken ct = default)
+    {
+        var viewer = await users.GetUserInfoAsync(viewerId, ct);
+        if (viewer?.State != UserState.Active) return [];
+        var evt = await FindEventAsync(settingsService.GetActiveEventSettings()?.Id, ct);
+        if (evt is null) return [];
+        var graph = await repository.GetEventGraphAsync(evt.Id, ct);
+        var requests = graph.Requests.ToDictionary(r => r.Id);
+        var interests = graph.Trips.Where(t => t.Status == TripStatus.Active)
+            .SelectMany(trip => trip.Interests.Where(interest =>
+            {
+                if (interest.Status != InterestStatus.Pending) return false;
+                if (interest.RequestId is not { } requestId)
+                    return viewer.AllUserIds.Contains(trip.UserId);
+                return requests.TryGetValue(requestId, out var request)
+                    && viewer.AllUserIds.Contains(request.UserId) && CheckAnswerable(trip, request) is null;
+            })).ToList();
+        if (interests.Count == 0) return [];
+        return [new NotificationMeter
+        {
+            Title = Notice(CultureInfo.CurrentUICulture, "Rideshare_Work_Answer"),
+            Count = interests.Count,
+            ActionUrl = MineUrl,
+            Audience = Notice(CultureInfo.CurrentUICulture, "Rideshare_Work_Owner"),
+            Priority = 3,
+            PromptKeys = interests.Select(i => (RideshareNotificationSources.RideshareInterestReceived.Name, InterestSourceKey(i.Id))).ToList()
+        }];
+    }
 
     public async Task<RideshareSnapshot> GetSnapshotAsync(Guid? eventSettingsId, CancellationToken ct = default)
     {
@@ -175,6 +207,8 @@ internal sealed class RideshareService(
         trip.Status = TripStatus.Cancelled;
         trip.UpdatedAt = clock.GetCurrentInstant();
         await repository.UpdateTripAsync(trip, ct);
+        foreach (var interest in trip.Interests.Where(i => i.Status == InterestStatus.Pending))
+            await ResolveInterestAsync(interest.Id, actorUserId);
         return new();
     }
 
@@ -240,6 +274,13 @@ internal sealed class RideshareService(
         request.Status = RequestStatus.Cancelled;
         request.UpdatedAt = clock.GetCurrentInstant();
         await repository.UpdateRequestAsync(request, ct);
+        if (request.EventSettingsId is { } eventId)
+        {
+            var graph = await repository.GetEventGraphAsync(eventId, CancellationToken.None);
+            foreach (var interest in graph.Trips.SelectMany(t => t.Interests)
+                .Where(i => i.RequestId == request.Id && i.Status == InterestStatus.Pending))
+                await ResolveInterestAsync(interest.Id, actorUserId);
+        }
         return new();
     }
 
@@ -554,6 +595,7 @@ internal sealed class RideshareService(
             await repository.UpdateInterestAsync(interest, ct);
         }
 
+        await ResolveInterestAsync(interest.Id, actorUserId);
         await InterestAcceptedAsync(interest, actorUserId);
         return new();
     }
@@ -574,6 +616,7 @@ internal sealed class RideshareService(
             await repository.UpdateInterestAsync(interest, ct);
         }
 
+        await ResolveInterestAsync(interest.Id, actorUserId);
         await InterestDeclinedAsync(interest, actorUserId);
         return new();
     }
@@ -591,6 +634,7 @@ internal sealed class RideshareService(
 
         interest.Status = InterestStatus.Withdrawn;
         await repository.UpdateInterestAsync(interest, ct);
+        await ResolveInterestAsync(interest.Id, actorUserId);
         return new();
     }
 
@@ -689,6 +733,19 @@ internal sealed class RideshareService(
         return route;
     }
 
+    private async Task ResolveInterestAsync(Guid interestId, Guid actorUserId)
+    {
+        try
+        {
+            await notificationResolve.ResolveBySourceKeyAsync(RideshareNotificationSources.RideshareInterestReceived,
+                InterestSourceKey(interestId), actorUserId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to resolve rideshare interest {InterestId}", interestId);
+        }
+    }
+
     private const string MineUrl = "/Rideshare/Mine";
     private static readonly ResourceManager NoticeResources = new(typeof(RideshareResource));
 
@@ -706,7 +763,7 @@ internal sealed class RideshareService(
             if (interest.Message is not null)
                 body += $"\n\"{interest.Message}\"";
             return (Notice(culture, titleKey, name), body);
-        });
+        }, InterestSourceKey(interest.Id));
     }
 
     public Task InterestAcceptedAsync(RideshareInterest interest, Guid actorUserId) =>
@@ -739,7 +796,7 @@ internal sealed class RideshareService(
     // The interest write is committed: browser cancellation must not interrupt its notification.
     private async Task NotifyAsync(
         NotificationSourceDefinition source, NotificationClass notificationClass, Guid recipientUserId, Guid actorUserId,
-        Func<CultureInfo, string, (string Title, string Body)> content)
+        Func<CultureInfo, string, (string Title, string Body)> content, string? sourceKey = null)
     {
         try
         {
@@ -763,7 +820,7 @@ internal sealed class RideshareService(
             await notifications.SendAsync(
                 source, notificationClass, NotificationPriority.Normal, title, [recipient?.Id ?? recipientUserId],
                 body: body, actionUrl: MineUrl,
-                actionLabel: actionLabel, cancellationToken: CancellationToken.None);
+                actionLabel: actionLabel, sourceKey: sourceKey, cancellationToken: CancellationToken.None);
         }
         catch (Exception ex)
         {

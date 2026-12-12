@@ -12,105 +12,58 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
     {
         if (notifications.Count == 0) return;
         await using var ctx = await CreateDbContextAsync(ct);
-        ctx.Notifications.AddRange(notifications);
+        var prompts = notifications.Where(n => n.Class == NotificationClass.Actionable).ToList();
+        if (prompts.Count == 0)
+        {
+            ctx.Notifications.AddRange(notifications);
+        }
+        else
+        {
+            var keys = prompts.Select(n => n.SourceKey).Distinct(StringComparer.Ordinal).ToList();
+            var users = prompts.Select(n => n.Recipients.Single().UserId).ToList();
+            var open = await ctx.NotificationRecipients
+                .Include(r => r.Notification)
+                .Where(r => users.Contains(r.UserId) && r.Notification.ResolvedAt == null &&
+                    r.Notification.Class == NotificationClass.Actionable && keys.Contains(r.Notification.SourceKey))
+                .ToListAsync(ct);
+            var active = open.ToLookup(r => (r.UserId, r.Notification.Source, r.Notification.SourceKey));
+            foreach (var delivery in notifications)
+            {
+                var existing = active[(delivery.Recipients.Single().UserId, delivery.Source, delivery.SourceKey)];
+                if (delivery.Class != NotificationClass.Actionable || !existing.Any())
+                {
+                    ctx.Notifications.Add(delivery);
+                    continue;
+                }
+
+                // Repeated sends update the copy without renewing the occurrence or clearing ReadAt.
+                foreach (var recipient in existing)
+                {
+                    var current = recipient.Notification;
+                    current.Title = delivery.Title;
+                    current.Body = delivery.Body;
+                    current.Priority = delivery.Priority;
+                    current.ActionUrl = delivery.ActionUrl;
+                    current.ActionLabel = delivery.ActionLabel;
+                }
+            }
+        }
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<NotificationMutationOutcome> ResolveAsync(
-        Guid notificationId, Guid actorUserId, Instant now, NotificationClass expectedClass, CancellationToken ct = default)
+    public async Task MarkReadAsync(
+        Guid userId, IReadOnlyList<Guid> ids, Instant now, CancellationToken ct = default)
     {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var notification = await ctx.Notifications
-            .Include(n => n.Recipients)
-            .FirstOrDefaultAsync(n => n.Id == notificationId, ct);
-
-        if (notification is null)
-            return new NotificationMutationOutcome(NotFound: true, Forbidden: false);
-
-        if (!notification.Recipients.Any(r => r.UserId == actorUserId))
-            return new NotificationMutationOutcome(NotFound: false, Forbidden: true);
-
-        if (notification.Class != expectedClass)
-            return new NotificationMutationOutcome(NotFound: false, Forbidden: true);
-
-        if (notification.ResolvedAt is not null)
-            return new NotificationMutationOutcome(NotFound: false, Forbidden: false);
-
-        await PersistResolutionAsync(ctx, [notification], now, actorUserId, ct);
-
-        return new NotificationMutationOutcome(NotFound: false, Forbidden: false);
-    }
-
-    public async Task<NotificationMutationOutcome> MarkReadAsync(
-        Guid notificationId, Guid userId, Instant now, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var recipient = await ctx.NotificationRecipients
-            .FirstOrDefaultAsync(nr => nr.NotificationId == notificationId && nr.UserId == userId, ct);
-
-        if (recipient is null)
-            return new NotificationMutationOutcome(NotFound: true, Forbidden: false);
-
-        if (recipient.ReadAt is null)
-        {
-            recipient.ReadAt = now;
-            await ctx.SaveChangesAsync(ct);
-        }
-
-        return new NotificationMutationOutcome(NotFound: false, Forbidden: false);
-    }
-
-    public async Task MarkAllReadAsync(Guid userId, Instant now, CancellationToken ct = default)
-    {
+        if (ids.Count == 0) return;
         await using var ctx = await CreateDbContextAsync(ct);
         var unread = await ctx.NotificationRecipients
-            .Where(nr => nr.UserId == userId && nr.ReadAt == null)
+            .Where(r => r.UserId == userId && ids.Contains(r.NotificationId) &&
+                        r.ReadAt == null && r.Notification.ResolvedAt == null)
             .ToListAsync(ct);
-
-        if (unread.Count == 0) return;
-
-        foreach (var nr in unread)
-        {
-            nr.ReadAt = now;
-        }
+        foreach (var recipient in unread)
+            recipient.ReadAt = now;
 
         await ctx.SaveChangesAsync(ct);
-    }
-
-    public async Task BulkResolveAsync(
-        IReadOnlyList<Guid> notificationIds, Guid userId, Instant now, NotificationClass expectedClass, CancellationToken ct = default)
-    {
-        if (notificationIds.Count == 0) return;
-
-        await using var ctx = await CreateDbContextAsync(ct);
-        var notifications = await ctx.Notifications
-            .Where(n => notificationIds.Contains(n.Id) &&
-                        n.Class == expectedClass &&
-                        n.ResolvedAt == null &&
-                        n.Recipients.Any(r => r.UserId == userId))
-            .ToListAsync(ct);
-
-        await PersistResolutionAsync(ctx, notifications, now, userId, ct);
-    }
-
-    public async Task<string?> ClickThroughAsync(
-        Guid notificationId, Guid userId, Instant now, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var recipient = await ctx.NotificationRecipients
-            .Include(nr => nr.Notification)
-            .FirstOrDefaultAsync(nr => nr.NotificationId == notificationId && nr.UserId == userId, ct);
-
-        if (recipient is null)
-            return null;
-
-        if (recipient.ReadAt is null)
-        {
-            recipient.ReadAt = now;
-            await ctx.SaveChangesAsync(ct);
-        }
-
-        return recipient.Notification.ActionUrl;
     }
 
     public async Task ResolveBySourceAsync(
@@ -188,14 +141,13 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
         return toDelete.Count;
     }
 
-    public async Task<int> DeleteUnresolvedInformationalOlderThanAsync(
+    public async Task<int> DeleteUnresolvedOlderThanAsync(
         Instant createdCutoff, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var toDelete = await ctx.Notifications
             .Include(n => n.Recipients)
             .Where(n => n.ResolvedAt == null &&
-                        n.Class == NotificationClass.Informational &&
                         n.CreatedAt < createdCutoff)
             .ToListAsync(ct);
 
@@ -206,85 +158,12 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
         return toDelete.Count;
     }
 
-    public async Task<IReadOnlyList<NotificationRecipient>> GetInboxAsync(
-        Guid userId,
-        string? search,
-        NotificationInboxFilter filter,
-        IReadOnlyList<string> filterSources,
-        NotificationInboxTab tab,
-        Instant resolvedCutoff,
-        CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-
-        var query = ctx.NotificationRecipients
-            .Where(nr => nr.UserId == userId)
-            .Include(nr => nr.Notification)
-            .AsNoTracking();
-
-        if (tab == NotificationInboxTab.Unread)
-        {
-            query = query.Where(nr => nr.Notification.ResolvedAt == null && nr.ReadAt == null);
-        }
-        else
-        {
-            query = query.Where(nr =>
-                nr.Notification.ResolvedAt == null ||
-                nr.Notification.ResolvedAt > resolvedCutoff);
-        }
-
-        switch (filter)
-        {
-            case NotificationInboxFilter.Action:
-                query = query.Where(nr => nr.Notification.Class == NotificationClass.Actionable);
-                break;
-            case NotificationInboxFilter.Shifts:
-            case NotificationInboxFilter.Approvals:
-                query = query.Where(nr => filterSources.Contains(nr.Notification.Source));
-                break;
-            case NotificationInboxFilter.Resolved:
-                query = query.Where(nr => nr.Notification.ResolvedAt != null);
-                break;
-            case NotificationInboxFilter.All:
-            default:
-                break;
-        }
-
-        var recipients = await query.ToListAsync(ct);
-        if (!string.IsNullOrWhiteSpace(search) && search.Trim().Length >= 2)
-        {
-            var term = search.Trim();
-            return recipients.Where(nr =>
-                nr.Notification.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                nr.Notification.Body?.Contains(term, StringComparison.OrdinalIgnoreCase) == true)
-                .ToList();
-        }
-
-        return recipients;
-    }
-
-    public async Task<IReadOnlyList<NotificationRecipient>> GetPopupAsync(
-        Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.NotificationRecipients
-            .Where(nr => nr.UserId == userId && nr.ReadAt == null && nr.Notification.ResolvedAt == null)
-            .Include(nr => nr.Notification)
-            .AsNoTracking()
+    public async Task<IReadOnlyList<NotificationRecipient>> GetDeliveriesAsync(
+        Guid userId, Instant cutoff, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.NotificationRecipients.AsNoTracking()
+            .Include(r => r.Notification)
+            .Where(r => r.UserId == userId && r.Notification.CreatedAt >= cutoff)
             .ToListAsync(ct), ct);
-
-    public async Task<(int Actionable, int Informational)> GetUnreadBadgeCountsAsync(
-        Guid userId, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var counts = await ctx.NotificationRecipients
-            .Where(nr => nr.UserId == userId && nr.ReadAt == null && nr.Notification.ResolvedAt == null)
-            .GroupBy(nr => nr.Notification.Class)
-            .Select(g => new { Class = g.Key, Count = g.Count() })
-            .ToListAsync(ct);
-
-        var actionable = counts.FirstOrDefault(c => c.Class == NotificationClass.Actionable)?.Count ?? 0;
-        var informational = counts.FirstOrDefault(c => c.Class == NotificationClass.Informational)?.Count ?? 0;
-        return (actionable, informational);
-    }
 
     public async Task<IReadOnlyList<NotificationRecipient>> GetAllForUserContributorAsync(
         Guid userId, CancellationToken ct = default)
@@ -341,20 +220,17 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
             .Where(nr => nr.UserId == sourceUserId)
             .ToListAsync(ct);
 
-        var targetNotificationIds = await ctx.NotificationRecipients
+        var target = await ctx.NotificationRecipients
             .Where(nr => nr.UserId == targetUserId)
-            .Select(nr => nr.NotificationId)
-            .ToListAsync(ct);
-        var targetNotificationIdSet = new HashSet<Guid>(targetNotificationIds);
+            .ToDictionaryAsync(nr => nr.NotificationId, ct);
 
         foreach (var src in sourceRows)
         {
-            // UserId is init-only (composite key), so re-FK is remove + add, keeping ReadAt. When the target
-            // already has a row, the source's is just dropped.
             ctx.NotificationRecipients.Remove(src);
 
-            if (targetNotificationIdSet.Contains(src.NotificationId))
+            if (target.TryGetValue(src.NotificationId, out var survivor))
             {
+                survivor.ReadAt ??= src.ReadAt;
                 continue;
             }
 

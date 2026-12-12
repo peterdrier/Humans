@@ -767,7 +767,6 @@ internal sealed class TeamService(
             targetId: userId, targetType: AuditSubjectTypes.User);
 
         await SendAddedToTeamEmailAsync(userId, team, cancellationToken);
-        await SendTeamMemberAddedNotificationAsync(team, userId, cancellationToken);
 
         return new TeamMembershipMutationResult(true);
     }
@@ -784,6 +783,7 @@ internal sealed class TeamService(
                 ? $"Teams_Request{status}"
                 : "Teams_RequestNotFound");
 
+        await ResolveRequestPromptAsync(requestId, userId);
         logger.LogInformation("User {UserId} withdrew join request {RequestId}", userId, requestId);
         return new TeamMembershipMutationResult(true);
     }
@@ -848,6 +848,7 @@ internal sealed class TeamService(
             approverUserId,
             targetId: request.UserId, targetType: AuditSubjectTypes.User);
 
+        await ResolveRequestPromptAsync(requestId, approverUserId);
         await SendAddedToTeamEmailAsync(request.UserId, request.Team, cancellationToken);
         await SendJoinRequestApprovedNotificationAsync(request.Team, member.UserId, cancellationToken);
 
@@ -889,6 +890,7 @@ internal sealed class TeamService(
             approverUserId,
             targetId: request.UserId, targetType: AuditSubjectTypes.User);
 
+        await ResolveRequestPromptAsync(requestId, approverUserId);
         await SendJoinRequestRejectedNotificationAsync(request.Team, request.UserId, cancellationToken);
         return new();
     }
@@ -1109,6 +1111,7 @@ internal sealed class TeamService(
 
         var updateConflict = await repo.UpdateTeamAsync(team, cancellationToken);
         if (updateConflict != TeamUpdateConflict.None) return new(Conflict: updateConflict);
+        if (!isActive) await ResolveTeamPromptsAsync(teamId, caller.UserId);
 
         foreach (var userId in coordinatorUserIds)
             await SystemTeamSync.SyncMembershipForUserAsync(userId, SystemTeamType.Coordinators, cancellationToken);
@@ -1142,7 +1145,9 @@ internal sealed class TeamService(
         var coordinatorUserIds = team.ParentTeamId.HasValue
             ? []
             : await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken);
+        var pendingRequests = await GetPendingRequestsForTeamAsync(teamId, cancellationToken);
         var closedUsers = await repo.DeactivateTeamAsync(teamId, now, cancellationToken);
+        foreach (var request in pendingRequests) await ResolveRequestPromptAsync(request.Id, actorUserId);
         foreach (var userId in closedUsers)
         {
             await RoleWrite.RemoveAsync(TeamOwner.Of(teamId), userId, actorUserId, cancellationToken);
@@ -1449,31 +1454,23 @@ internal sealed class TeamService(
     private IEmailService EmailService => serviceProvider.GetRequiredService<IEmailService>();
     private TeamsEmails EmailMessages => serviceProvider.GetRequiredService<TeamsEmails>();
 
-    public Task SendTeamJoinRequestSubmittedNotificationAsync(
-        Team team, Guid userId, CancellationToken cancellationToken) =>
-        SendCoordinatorNoticeAsync(team, userId, joinRequest: true, cancellationToken);
-
-    public Task SendTeamMemberAddedNotificationAsync(
-        Team team, Guid userId, CancellationToken cancellationToken) =>
-        SendCoordinatorNoticeAsync(team, userId, joinRequest: false, cancellationToken);
-
-    private async Task SendCoordinatorNoticeAsync(
-        Team team, Guid userId, bool joinRequest, CancellationToken cancellationToken)
+    public async Task SendTeamJoinRequestSubmittedNotificationAsync(
+        Team team, Guid userId, CancellationToken cancellationToken)
     {
-        var coordinatorUserIds = GetCoordinatorUserIds(team);
-        if (coordinatorUserIds.Count == 0) return;
-        var source = joinRequest
-            ? TeamsNotificationSources.TeamJoinRequestSubmitted
-            : TeamsNotificationSources.TeamMemberAdded;
+        var source = TeamsNotificationSources.TeamJoinRequestSubmitted;
         try
         {
+            var request = await repo.FindUserPendingRequestAsync(team.Id, userId, cancellationToken);
+            if (request is null) return;
+            var coordinators = await GetCoordinatorsAsync(await GetTeamsAsync(cancellationToken), team.Id, UserService, cancellationToken);
+            if (coordinators.Count == 0) return;
             var displayName = (await UserService.GetUserInfoAsync(userId, cancellationToken))?.BurnerName;
             var recipientsByCulture = new Dictionary<CultureInfo, List<Guid>>();
-            var recipientIds = new HashSet<Guid>();
-            foreach (var coordinatorId in coordinatorUserIds)
+            foreach (var coordinator in coordinators)
             {
-                var (recipientId, culture) = await ResolveRecipientAsync(coordinatorId, cancellationToken);
-                if (!recipientIds.Add(recipientId)) continue;
+                var recipientId = coordinator.Id;
+                var culture = CultureInfo.GetCultureInfo(coordinator.PreferredLanguage.IsSupportedCultureCode()
+                    ? coordinator.PreferredLanguage : "en");
                 if (!recipientsByCulture.TryGetValue(culture, out var recipients))
                     recipientsByCulture[culture] = recipients = [];
                 recipients.Add(recipientId);
@@ -1484,20 +1481,17 @@ internal sealed class TeamService(
                 try
                 {
                     var name = displayName ?? NoticeResources.GetString("Teams_Notification_Someone", culture)!;
-                    var title = joinRequest
-                        ? string.Format(culture, NoticeResources.GetString("Teams_Notification_JoinRequestSubmitted", culture)!, team.Name)
-                        : string.Format(culture, NoticeResources.GetString("Teams_Notification_MemberJoined", culture)!, name, team.Name);
-                    var bodyKey = joinRequest ? "Teams_Notification_JoinRequestSubmittedBody" : "Teams_Notification_MemberJoinedBody";
-                    var actionKey = joinRequest ? "Teams_Notification_ReviewRequest" : "Teams_Notification_ViewMembers";
+                    var title = string.Format(culture, NoticeResources.GetString("Teams_Notification_JoinRequestSubmitted", culture)!, team.Name);
                     await notificationService.SendAsync(
                         source,
-                        joinRequest ? NotificationClass.Actionable : NotificationClass.Informational,
+                        NotificationClass.Actionable,
                         NotificationPriority.Normal,
                         title,
                         recipients,
-                        body: string.Format(culture, NoticeResources.GetString(bodyKey, culture)!, name, team.Name),
+                        body: string.Format(culture, NoticeResources.GetString("Teams_Notification_JoinRequestSubmittedBody", culture)!, name, team.Name),
                         actionUrl: $"/Teams/{team.Slug}/Members",
-                        actionLabel: NoticeResources.GetString(actionKey, culture),
+                        actionLabel: NoticeResources.GetString("Teams_Notification_ReviewRequest", culture),
+                        sourceKey: TeamsNotificationSources.Key(request.Id),
                         cancellationToken: cancellationToken);
                 }
                 catch (Exception ex)
@@ -1513,12 +1507,36 @@ internal sealed class TeamService(
         }
     }
 
-    private static IReadOnlyList<Guid> GetCoordinatorUserIds(Team team) =>
-        team.Members
-            .Where(member => member.Role == TeamMemberRole.Coordinator && member.LeftAt is null)
-            .Select(member => member.UserId)
-            .Distinct()
-            .ToList();
+    internal static async Task<IReadOnlyList<UserInfo>> GetCoordinatorsAsync(
+        IReadOnlyDictionary<Guid, TeamInfo> teams, Guid teamId, IUserService users, CancellationToken ct)
+    {
+        var ids = teams.Values.SelectMany(team => team.Members.Select(member => member.UserId)
+                .Concat(team.ManagementRoleHolderUserIds ?? (IEnumerable<Guid>)[]))
+            .Distinct().Where(id => TeamCoordinatorAccess.IsCoordinatorOfActiveTeam(teams, teamId, id)).ToList();
+        if (ids.Count == 0) return [];
+        return (await users.GetUserInfosAsync(ids, ct)).Values
+            .Where(person => person.State == UserState.Active).DistinctBy(person => person.Id).ToList();
+    }
+
+    private async Task ResolveRequestPromptAsync(Guid requestId, Guid? actorId)
+    {
+        try
+        {
+            await serviceProvider.GetRequiredService<INotificationAutoResolve>().ResolveBySourceKeyAsync(
+                TeamsNotificationSources.TeamJoinRequestSubmitted, TeamsNotificationSources.Key(requestId), actorId,
+                CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to resolve join request prompt {RequestId}", requestId);
+        }
+    }
+
+    private async Task ResolveTeamPromptsAsync(Guid teamId, Guid? actorId)
+    {
+        foreach (var request in await GetPendingRequestsForTeamAsync(teamId, CancellationToken.None))
+            await ResolveRequestPromptAsync(request.Id, actorId);
+    }
 
     private async Task<(Guid UserId, CultureInfo Culture)> ResolveRecipientAsync(Guid userId, CancellationToken cancellationToken)
     {

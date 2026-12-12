@@ -346,4 +346,6 @@
   <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>Queued, but this environment has no Holded API key, so nothing is pushed.</value></data>
   <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Queued {0}.</value></data>
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Last error:</value></data>
+  <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Correct or withdraw expense report</value></data>
+  <data name="Expenses_Work_Submitter" xml:space="preserve"><value>Your expense report</value></data>
 </root>

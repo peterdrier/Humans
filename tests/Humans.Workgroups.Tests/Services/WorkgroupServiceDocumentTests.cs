@@ -151,11 +151,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id)).Should().Be(reply ? 0 : 1);
         if (reply) (await db.Comments.FindAsync([comment.Id]))!.Disposition.Should().Be(WorkgroupCommentDisposition.Accepted);
         await repository.DidNotReceive().AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), cancellation.Token);
-        if (!string.Equals(action, "close", StringComparison.Ordinal))
-        {
-            NotificationCalls().Should().ContainSingle().Which.GetArguments()
-                .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
-        }
+        NotificationCalls().Should().BeEmpty();
         if (string.Equals(action, "deliver", StringComparison.Ordinal))
         {
             Email.ReceivedCalls().Should().ContainSingle().Which.GetArguments()
@@ -163,27 +159,16 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         }
     }
 
-    [HumansTheory]
-    [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
-    public Task PublishedNotice_UsesTheRecipientLanguage(string language) =>
-        AssertPublishedNoticeTitleAsync(language, new System.Resources.ResourceManager(typeof(WorkgroupsResource))
-            .GetString("Enum_WorkgroupLogKind_DocumentPublished", System.Globalization.CultureInfo.GetCultureInfo(language))!);
-
     [HumansFact]
-    public Task PublishedNotice_UnsupportedLanguage_FallsBackToEnglish() =>
-        AssertPublishedNoticeTitleAsync("invalid!", "Document published");
-
-    private async Task AssertPublishedNoticeTitleAsync(string language, string title)
+    public async Task Publish_Draft_KeepsActivityInRegister()
     {
-        var coordinator = SeedUser(language: language);
-        var group = await SeedWorkgroupAsync(coordinatorUserId: coordinator);
+        var group = await SeedWorkgroupAsync();
         var document = await AddDocumentAsync(group.Id);
+        await NewService().As(Caller, group.Members.Single().UserId).PublishDocumentAsync(document.Id);
 
-        await NewService().As(Caller, coordinator).PublishDocumentAsync(document.Id);
-
-        var call = NotificationCalls().Single(c => string.Equals(c.GetMethodInfo().Name, "SendAsync", StringComparison.Ordinal));
-        call.GetArguments()[3].Should().Be($"{title}: {group.Name}");
-        call.GetArguments()[5].Should().Be(document.Title);
+        var current = (await NewService().GetByIdAsync(group.Id))!;
+        current.Documents.Single().Status.Should().Be(WorkgroupDocumentStatus.Published);
+        NotificationCalls().Should().BeEmpty();
     }
 
     [HumansFact]

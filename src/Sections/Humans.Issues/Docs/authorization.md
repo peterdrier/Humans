@@ -23,3 +23,8 @@ Every read and write on `IIssueTriage` and the browser's `IIssuesService` reads 
 every filing; a signed-in member outside the issue's reach gets "not found". Filing in the browser
 (`SubmitIssueAsync`) files as the caller, with their active roles noted in the context.
 `GetDistinctReportersAsync` answers Admins only.
+
+Assignment requires the target to be active and satisfy `IssueSectionRouting.CanHandle` for
+that issue's current queue. Being its reporter is insufficient. The browser picker and all
+browser, Backdoor and MCP assignment writes apply this rule in `IssuesService`. Transfers
+clear an ineligible assignee; live work returns to the owning queue after access loss.

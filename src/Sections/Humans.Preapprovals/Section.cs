@@ -49,6 +49,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs, ISect
             sp.GetRequiredService<ILogger<PreapprovalService>>()));
         services.AddScoped<PreapprovalDeadlineReminders>();
         services.AddScoped<PreapprovalService>();
+        services.AddScoped<INotificationMeterContributor>(sp => sp.GetRequiredService<PreapprovalService>());
         services.AddScoped<IPreapprovalManagement>(sp => sp.GetRequiredService<PreapprovalService>());
         services.AddScoped<IPreapprovalService>(sp => sp.GetRequiredService<PreapprovalService>());
         services.AddScoped<IPreapprovalWrite>(sp => sp.GetRequiredService<PreapprovalService>());

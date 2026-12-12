@@ -17,4 +17,9 @@ public sealed record GrantOption(
     string HoldedAccountId,
     LocalDate ClaimBy,
     GrantStatus Status,
-    bool ClaimableToday);
+    bool ClaimableToday)
+{
+    /// <summary>The owning report and prompt identity when a revoked grant needs correction in Expenses.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public (Guid ReportId, string Source, string SourceKey)? CorrectionPrompt { get; init; }
+}

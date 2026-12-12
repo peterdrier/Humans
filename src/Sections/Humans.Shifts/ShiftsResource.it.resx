@@ -1323,6 +1323,8 @@
   <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Creare e modificare le rotazioni e i turni del team e scrivere ai suoi volontari.</value></data>
   <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Approvare le iscrizioni</value></data>
   <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Approvare, rifiutare e assegnare le iscrizioni ai turni del team.</value></data>
+  <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Trova copertura per {0}</value></data>
+  <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Coordinatori del team</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>I tuoi turni per {0} sono pronti da rivedere</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Le tue rotazioni sono state copiate dall'ultima edizione e sono nascoste ai volontari. Modificale, poi usa il pulsante con l'occhio per mostrare ogni rotazione ai volontari.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Rivedi i turni →</value></data>

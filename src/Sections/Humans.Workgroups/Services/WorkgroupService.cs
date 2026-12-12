@@ -32,7 +32,6 @@ internal sealed class WorkgroupService(
     IGoogleGroupSync googleGroupSync,
     IFinanceWrite finance,
     IHoldedService holded,
-    INotificationService notifications,
     INotificationEmitter notificationEmitter,
     IEmailService email,
     WorkgroupsEmails emailFactory,
@@ -81,9 +80,6 @@ internal sealed class WorkgroupService(
         await repository.AddWorkgroupAsync(workgroup, ct);
 
         var info = ToInfo(workgroup);
-        await NotifyBoardAsync(WorkgroupsNotificationSources.WorkgroupRegistrationPending,
-            $"Working group applied: {workgroup.Name}", info,
-            "A new working group is waiting on the Secretary.", ct);
         await EmailBoardAsync(WorkgroupNoticeKind.Applied, info, detail: null, ct);
 
         return new(workgroup.Id);
@@ -818,11 +814,6 @@ internal sealed class WorkgroupService(
         await repository.UpdateDocumentAsync(document, ct,
             [SystemEntry(workgroup.Id, WorkgroupLogKind.DocumentPublished, now,
                 document.Title, authorUserId: actorUserId, documentId: document.Id)]);
-        ct = CancellationToken.None;
-
-        var info = ToInfo(workgroup);
-        await NotifyAsync(info.CurrentMemberUserIds(), WorkgroupsNotificationSources.WorkgroupDocumentActivity,
-            "Enum_WorkgroupLogKind_DocumentPublished", info, document.Title, ct);
         return new();
     }
 
@@ -858,11 +849,6 @@ internal sealed class WorkgroupService(
         await repository.UpdateDocumentAsync(document, ct,
             [SystemEntry(workgroup.Id, WorkgroupLogKind.CommentPeriodOpened, now,
                 document.Title, authorUserId: actorUserId, documentId: document.Id)]);
-        ct = CancellationToken.None;
-
-        var info = ToInfo(workgroup);
-        await NotifyAsync(info.CurrentMemberUserIds(), WorkgroupsNotificationSources.WorkgroupDocumentActivity,
-            "Enum_WorkgroupLogKind_CommentPeriodOpened", info, document.Title, ct);
         return new();
     }
 
@@ -909,9 +895,6 @@ internal sealed class WorkgroupService(
         ct = CancellationToken.None;
 
         var info = ToInfo(workgroup);
-        await NotifyBoardAsync(WorkgroupsNotificationSources.WorkgroupDocumentActivity,
-            $"Delivered for a decision: {document.Title}", info,
-            $"{workgroup.Name} delivered {document.Title} to the {workgroup.Audience}.", ct);
         await EmailBoardAsync(WorkgroupNoticeKind.Delivered, info, document.Title, ct);
         return new();
     }
@@ -974,14 +957,7 @@ internal sealed class WorkgroupService(
         var now = clock.GetCurrentInstant();
         Respond(comment, disposition, response, actorUserId, now);
         await repository.UpdateCommentsAsync([comment], ct);
-        ct = CancellationToken.None;
 
-        if (comment.AuthorUserId is { } author)
-        {
-            var info = ToInfo(workgroup);
-            await NotifyAsync([author], WorkgroupsNotificationSources.WorkgroupDocumentActivity,
-                "Workgroups_CommentAnswered", info, $"{comment.Document.Title}: {Trimmed(response)}", ct);
-        }
         return new();
     }
 
@@ -1016,12 +992,6 @@ internal sealed class WorkgroupService(
         foreach (var comment in pending)
             Respond(comment, disposition, response, actorUserId, now);
         await repository.UpdateCommentsAsync(pending, ct);
-        ct = CancellationToken.None;
-
-        var info = ToInfo(workgroup);
-        var authors = pending.Select(c => c.AuthorUserId).OfType<Guid>().Distinct().ToList();
-        await NotifyAsync(authors, WorkgroupsNotificationSources.WorkgroupDocumentActivity,
-            "Workgroups_CommentAnswered", info, $"{document.Title}: {Trimmed(response)}", ct);
         return new();
     }
 
@@ -1209,12 +1179,6 @@ internal sealed class WorkgroupService(
         var now = clock.GetCurrentInstant();
         await repository.AddMemberAsync(
             NewMember(workgroup.Id, userId, WorkgroupMemberRole.Member, now, isPending: true), ct);
-        // Committed: the notice must survive a closed tab. It names nobody: the requester's name lives only on the
-        // pending row, which erasure deletes, never in an inbox it can't reach.
-        ct = CancellationToken.None;
-        var info = ToInfo(workgroup);
-        await NotifyAsync(info.CoordinatorUserIds(), WorkgroupsNotificationSources.WorkgroupMembershipRequested,
-            "Workgroups_Notice_MembershipRequested", info, body: null, ct);
         return new();
     }
 
@@ -1504,21 +1468,6 @@ internal sealed class WorkgroupService(
         return dispatched;
     }
 
-    internal async Task NotifyBoardAsync(
-        NotificationSourceDefinition source, string title, WorkgroupInfo w, string body, CancellationToken ct)
-    {
-        try
-        {
-            await notifications.SendToRoleAsync(source, NotificationClass.Actionable,
-                NotificationPriority.Normal, title, RoleNames.Board, body,
-                actionUrl: "/Workgroups/Admin", cancellationToken: ct);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            logger.LogError(ex, "Failed to send workgroup {Source} notification to the Board for {WorkgroupId}", source, w.Id);
-        }
-    }
-
     /// <summary>Email failures never fail the write: the log and audit are the record, the email a courtesy.</summary>
     internal async Task EmailAsync(
         IReadOnlyList<Guid> recipientUserIds,
@@ -1739,10 +1688,11 @@ internal sealed class WorkgroupService(
                 workgroup, $"Requested update this for {dispatched} coordinators after {days} days of silence");
     }
 
-    /// <summary>The Board is told once; the queue keeps showing it.</summary>
+    /// <summary>Audit the threshold once; the live queue carries the urgency.</summary>
     private async Task FlagOverdueRegistrationAsync(
         Workgroup workgroup, WorkgroupInfo info, Instant now, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         if (!info.IsRegistrationOverdue(now)
             || !JustCrossed(now - info.AppliedAt, WorkgroupInfo.RegistrationDueAfter))
         {
@@ -1751,9 +1701,6 @@ internal sealed class WorkgroupService(
 
         await AuditJobAsync(WorkgroupsAuditActions.WorkgroupApplicationOverdue,
             workgroup, "Application still undecided fourteen days after it was made");
-        await NotifyBoardAsync(WorkgroupsNotificationSources.WorkgroupRegistrationPending,
-            $"Application overdue: {workgroup.Name}", info,
-            "Clause 1 gives the Secretary fourteen days. This application is past that.", ct);
     }
 
     /// <summary>
@@ -1822,9 +1769,6 @@ internal sealed class WorkgroupService(
             actorUserId);
 
         var info = ToInfo(workgroup);
-        await NotifyBoardAsync(WorkgroupsNotificationSources.WorkgroupRegistrationPending,
-            $"Referred to the Board: {workgroup.Name}", info,
-            Trimmed(note) ?? "A refusal ground may apply; the Board decides at its next meeting.", ct);
         await EmailBoardAsync(WorkgroupNoticeKind.Referred, info, Trimmed(note), ct);
         return new();
     }
@@ -2186,22 +2130,7 @@ internal sealed class WorkgroupService(
     {
         var now = clock.GetCurrentInstant();
 
-        // Read before the row is gone: the Board must know when a group's only coordinator is erased.
-        var graph = await repository.GetGraphAsync(ct);
-        var orphaned = graph.Workgroups
-            .Where(w => w.Status == WorkgroupStatus.Active)
-            .Select(ToInfo)
-            .Where(w => w.CoordinatorUserIds() is [var only] && only == userId)
-            .ToList();
-
         await repository.EraseUserAsync(userId, now, ct);
-
-        foreach (var info in orphaned)
-        {
-            await NotifyBoardAsync(WorkgroupsNotificationSources.WorkgroupRegistrationPending,
-                $"No coordinator: {info.Name}", info,
-                "The group's only coordinator was erased under GDPR. Name a coordinator from its members.", ct);
-        }
     }
 
     public Task ReassignAsync(

@@ -156,4 +156,15 @@
   <data name="Notifications_Audience_ShiftsAdmin" xml:space="preserve">
     <value>amministratori dei turni</value>
   </data>
+  <data name="Notifications_MyWork" xml:space="preserve"><value>Le mie attività</value></data>
+  <data name="Notifications_History" xml:space="preserve"><value>Cronologia</value></data>
+  <data name="Notifications_MarkRead" xml:space="preserve"><value>Segna come letta</value></data>
+  <data name="Notifications_MarkResultsRead" xml:space="preserve"><value>Segna i risultati come letti</value></data>
+  <data name="Notifications_SaveError" xml:space="preserve"><value>Impossibile segnare come letta. Riprova.</value></data>
+  <data name="Notifications_Incomplete" xml:space="preserve"><value>Non è stato possibile verificare alcune voci.</value></data>
+  <data name="Notifications_Retry" xml:space="preserve"><value>Riprova</value></data>
+  <data name="Notifications_NoMatches" xml:space="preserve"><value>Nessun risultato.</value></data>
+  <data name="Notifications_NoHistory" xml:space="preserve"><value>Nessun aggiornamento letto negli ultimi 30 giorni.</value></data>
+  <data name="Notifications_NoWork" xml:space="preserve"><value>Nessuna attività in sospeso.</value></data>
+  <data name="Notifications_OptionalSettings" xml:space="preserve"><value>Scegli quali aggiornamenti facoltativi ricevere</value></data>
 </root>

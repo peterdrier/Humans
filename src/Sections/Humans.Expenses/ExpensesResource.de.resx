@@ -333,4 +333,6 @@
   <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>Eingereiht, aber diese Umgebung hat keinen Holded-API-Schlüssel, daher wird nichts übertragen.</value></data>
   <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Eingereiht am {0}.</value></data>
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Letzter Fehler:</value></data>
+  <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Ausgabenabrechnung korrigieren oder zur?ckziehen</value></data>
+  <data name="Expenses_Work_Submitter" xml:space="preserve"><value>Deine Ausgabenabrechnung</value></data>
 </root>
