@@ -74,9 +74,8 @@ public sealed class RolesMcpToolTests
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var factory = Substitute.For<IStringLocalizerFactory>();
         factory.Create(Arg.Any<Type>()).Returns(localizer);
-        _users.GetUserInfoAsync(_actor, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(_actor));
         _service = new RoleService(_repository, [tree], [owner], [catalog], [], _systemRoles, _users, _audit,
-            new FakeClock(Instant.FromUtc(2026, 12, 11, 12, 0)), localizer, factory, new FakeCurrentUserContext().AsUser(_actor));
+            new FakeClock(Instant.FromUtc(2026, 12, 11, 12, 0)), localizer, factory);
     }
 
     private RequestContext<CallToolRequestParams> Context() =>

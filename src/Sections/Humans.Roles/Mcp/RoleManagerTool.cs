@@ -79,8 +79,8 @@ internal sealed class RoleManagerTool(IRoleManagementService roles, IUserService
             IsPublic = !hidden ?? current?.IsPublic ?? false,
         };
         var result = current is null
-            ? await roles.CreateAsync(found.Owner, input, ct)
-            : await roles.UpdateAsync(current.Id, input, ct);
+            ? await roles.CreateAsync(found.Owner, input, actor, ct)
+            : await roles.UpdateAsync(current.Id, input, actor, ct);
         if (!result.Succeeded) throw new McpException(result.Refusal!);
         return await RoleMcpView.CreateAsync(result.Role!, found, canManage: true, users, ct);
     }

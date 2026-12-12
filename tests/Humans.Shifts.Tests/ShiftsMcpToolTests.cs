@@ -58,7 +58,7 @@ public sealed class ShiftsMcpToolTests
         User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test")),
     };
 
-    private void Allow() => _permissions.HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(_team.Id)).Returns(true);
+    private void Allow() => _permissions.HasAsync(_actor, ShiftsPermissions.Manage, TeamOwner.Of(_team.Id)).Returns(true);
     private ShiftManagerTool Write() => new(_shifts, _settings, _teams, _permissions, _audit, SystemClock.Instance);
     private ShiftsTool Read() => new(_shifts, _settings, _signups, _teams, _users, _permissions, Substitute.For<IAuthorizationService>());
 
@@ -84,7 +84,7 @@ public sealed class ShiftsMcpToolTests
     [HumansFact]
     public async Task Read_Approver_SeesPlanWithoutIdentities()
     {
-        _shifts.CanApproveSignupsAsync(_team.Id).Returns(true);
+        _shifts.CanApproveSignupsAsync(_actor, _team.Id).Returns(true);
         var json = JsonSerializer.Serialize(await Read().ReadAsync(Context(), "gate", _rota.Id));
         json.Should().Contain("Secret instructions").And.Contain(_slot.Id.ToString()).And.NotContain(_signup.UserId.ToString());
     }
@@ -92,7 +92,7 @@ public sealed class ShiftsMcpToolTests
     [HumansFact]
     public async Task Manage_ApproverOnly_RefusesBeforeReadingPlan()
     {
-        _shifts.CanApproveSignupsAsync(_team.Id).Returns(true);
+        _shifts.CanApproveSignupsAsync(_actor, _team.Id).Returns(true);
         await Assert.ThrowsAsync<McpException>(() => Write().ManageAsync(Context(), ShiftManageAction.EditRota, "gate", _rota.Id, name: "New"));
         await _shifts.DidNotReceiveWithAnyArgs().GetRotasByDepartmentAsync(default, default);
     }
@@ -122,7 +122,7 @@ public sealed class ShiftsMcpToolTests
         await Write().ManageAsync(Context(), ShiftManageAction.AddRota, "gate", name: "Water", tags: ["lifting"]);
         await _shifts.Received().CreateRotaAsync(Arg.Is<Rota>(r => r.TeamId == _team.Id && r.EventSettingsId == _burn.Id
             && r.Name == "Water" && !r.IsVisibleToVolunteers), Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == tag.Id));
-        await _audit.Received().LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), Arg.Any<Guid>(), Arg.Any<string>());
+        await _audit.Received().LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), Arg.Any<Guid>(), Arg.Any<string>(), _actor);
     }
 
     [HumansFact]
@@ -142,7 +142,7 @@ public sealed class ShiftsMcpToolTests
         _shifts.UpdateShiftAsync(Arg.Any<UpdateShiftInput>()).Returns(ShiftMutationResult.Success("Updated", _slot.Id));
         await Write().ManageAsync(Context(), ShiftManageAction.EditShift, "gate", _rota.Id, _slot.Id, max: 6);
         await _shifts.Received().UpdateShiftAsync(new(_slot.Id, _team.Id, "Keep", 0, _slot.StartTime, 4, 1, 6, true));
-        await _audit.Received().LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), _slot.Id, Arg.Any<string>());
+        await _audit.Received().LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), _slot.Id, Arg.Any<string>(), _actor);
     }
 
     [HumansFact]
@@ -172,6 +172,6 @@ public sealed class ShiftsMcpToolTests
         await Write().ManageAsync(Context(), ShiftManageAction.Preview, "gate", _rota.Id,
             date: "2027-07-06", end: "2027-07-07", start: "08:00", hours: 4, min: 1, max: 3);
         await _shifts.Received().GenerateEventShiftsAsync(Arg.Is<GenerateEventShiftsInput>(i => i.Preview && i.StartDayOffset == 1 && i.EndDayOffset == 2));
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
+        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, Guid.Empty);
     }
 }

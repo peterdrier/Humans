@@ -26,13 +26,13 @@ internal sealed class TeamsTool(ITeamManagementService teams, ITeamPageService p
         CancellationToken ct = default)
     {
         var actor = context.User?.GetUserId() ?? throw new McpException("Sign in first.");
-        var hasProfile = await users.GetUserInfoAsync(actor, ct) is { HasProfile: true };
-        IReadOnlyList<Owner> owners = hasProfile ? await permissions.GetOwnersAsync(TeamsPermissions.Manage, ct) : [];
+        var viewer = await users.GetUserInfoAsync(actor, ct) is { HasProfile: true } ? actor : (Guid?)null;
+        IReadOnlyList<Owner> owners = viewer is null ? [] : await permissions.GetOwnersAsync(actor, TeamsPermissions.Manage, ct);
         var managedIds = owners.Where(o => string.Equals(o.Kind, TeamOwner.Kind, StringComparison.Ordinal)).Select(o => o.Id).ToHashSet();
         if (team is not null)
         {
             var found = Guid.TryParse(team, out var id) ? await teams.GetTeamAsync(id, ct) : await teams.GetTeamBySlugAsync(team, ct);
-            var page = found is null ? null : await pages.GetTeamPageDetailAsync(found.Slug, ct);
+            var page = found is null ? null : await pages.GetTeamPageDetailAsync(found.Slug, viewer, ct);
             if (page is null || (managed && !managedIds.Contains(page.Team.Id))) throw new McpException("No such team.");
             var people = await users.GetUserInfosAsync(page.Members.Select(m => m.UserId), ct);
             return new TeamView(page.Team.Id, page.Team.DisplayName, page.Team.Slug, page.Team.Description,
@@ -48,14 +48,14 @@ internal sealed class TeamsTool(ITeamManagementService teams, ITeamPageService p
             var rows = new List<TeamRow>();
             foreach (var item in (await teams.GetTeamsAsync(ct)).Values.Where(t => t.IsActive && managedIds.Contains(t.Id)))
             {
-                var page = await pages.GetTeamPageDetailAsync(item.Slug, ct);
+                var page = await pages.GetTeamPageDetailAsync(item.Slug, viewer, ct);
                 if (page is not null)
                     rows.Add(new(item.Id, item.Name, item.Slug, item.Description, page.Team.ParentTeam?.Slug, page.Members.Count, true));
             }
             return rows.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
-        var directory = await pages.GetTeamDirectoryAsync(ct);
+        var directory = await pages.GetTeamDirectoryAsync(viewer, ct);
         return directory.MyTeams.Concat(directory.Departments).Concat(directory.SystemTeams).Concat(directory.HiddenTeams)
             .Select(t => new TeamRow(t.Id, t.Name, t.Slug, t.Description, t.ParentTeamSlug, t.MemberCount, managedIds.Contains(t.Id)))
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();

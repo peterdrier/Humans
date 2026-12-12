@@ -60,9 +60,9 @@ internal sealed class ShiftManagerTool(
         bool? adminOnly = null,
         CancellationToken ct = default)
     {
-        if (context.User?.GetUserId() is null) throw new McpException("Sign in required.");
+        var actor = context.User?.GetUserId() ?? throw new McpException("Sign in required.");
         var department = await ShiftsTool.ResolveTeamAsync(teams, team, ct);
-        if (!await permissions.HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(department.Id), ct))
+        if (!await permissions.HasAsync(actor, ShiftsPermissions.Manage, TeamOwner.Of(department.Id), ct))
             throw new McpException("Cannot manage shifts for this team.");
         var burn = await settings.GetActiveAsync(ct) ?? throw new McpException("No active event.");
         if (!Enum.IsDefined(action) || priority.HasValue && !Enum.IsDefined(priority.Value)
@@ -120,7 +120,7 @@ internal sealed class ShiftManagerTool(
                 throw new McpException("Rota not found.");
 
             await audit.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), input.RotaId,
-                $"MCP {action} for team {department.Id}, visible {input.IsVisibleToVolunteers}.");
+                $"MCP {action} for team {department.Id}, visible {input.IsVisibleToVolunteers}.", actor);
             return new { Rota = input.RotaId, input.Name, Hidden = !input.IsVisibleToVolunteers };
         }
 
@@ -158,7 +158,7 @@ internal sealed class ShiftManagerTool(
             if (!result.Succeeded) throw new McpException(result.Message);
             if (!preview)
                 await audit.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), plan.Rota.Id,
-                    $"MCP generated shifts for team {department.Id}, days {day} to {last}, staffing {minimum}-{maximum}.");
+                    $"MCP generated shifts for team {department.Id}, days {day} to {last}, staffing {minimum}-{maximum}.", actor);
             return new { Rota = plan.Rota.Id, result.Message };
         }
 
@@ -173,7 +173,7 @@ internal sealed class ShiftManagerTool(
                 day, time, duration, minimum, maximum, adminOnly ?? slot.AdminOnly));
         if (!change.Succeeded || !change.ShiftId.HasValue) throw new McpException(change.Message);
         await audit.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), change.ShiftId.Value,
-            $"MCP {action} on rota {plan.Rota.Id}, day {day}, staffing {minimum}-{maximum}.");
+            $"MCP {action} on rota {plan.Rota.Id}, day {day}, staffing {minimum}-{maximum}.", actor);
         return new { Rota = plan.Rota.Id, Shift = change.ShiftId.Value, change.Message };
     }
 

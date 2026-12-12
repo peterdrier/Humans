@@ -18,8 +18,6 @@ it does not calculate or render a department breakdown.
 
 ## MCP planning
 
-MCP permission and approver checks use the signed-in caller context, matching the browser; planning audit entries resolve that same caller.
-
 - `shifts` lists the active event calendar and coverage. Supply a team slug or id for its rotas, then a rota or shift id for staffing and event-local times. Needed counts sum each shift's shortfall against its minimum. Extra volunteers on one shift never offset another shift's shortfall.
 - `managed=true` lists the teams whose shifts the caller manages, including those with no schedule. The department planning view includes empty and hidden rotas, practical instructions and admin-only shifts. Browse reads omit instructions. Coverage never includes volunteer identities.
 - `shift_manage` adds or edits one rota or shift at a time. New rotas start hidden. Use `hidden=false` to publish. Rota fields include name, description, practical info (`info`), priority, period, signup policy and existing tags by name. Omitted values remain unchanged. Empty text clears optional text and an empty tag list clears tags.

@@ -17,9 +17,9 @@ internal sealed class TeamsManagerHandler(IPermissionService permissions) : Auth
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, TeamsManagerRequirement requirement)
     {
-        if (context.User.GetUserId() is null) return;
+        if (context.User.GetUserId() is not { } userId) return;
         if (context.User.IsInRole(RoleNames.Admin) || context.User.IsInRole(TeamsRoles.TeamsAdmin)
-            || (await permissions.GetOwnersAsync(TeamsPermissions.Manage))
+            || (await permissions.GetOwnersAsync(userId, TeamsPermissions.Manage))
                 .Any(owner => string.Equals(owner.Kind, TeamOwner.Kind, StringComparison.Ordinal)))
             context.Succeed(requirement);
     }

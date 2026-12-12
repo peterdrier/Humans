@@ -69,7 +69,7 @@
 @if (Model.IncomeSlices.Any() || Model.ExpenseSlices.Any())
 {
     <div class="card mb-4">
-        <h2 class="mb-0">
+        <h2 class="h6 mb-0">
             <button type="button" class="card-header w-100 text-start border-0 border-bottom" data-bs-toggle="collapse" data-bs-target="#summaryCharts" aria-controls="summaryCharts" aria-expanded="false">
                 <i class="fa-solid fa-chart-pie me-1"></i>Budget Summary Charts
                 <small class="text-muted ms-2">(includes restricted groups)</small>
@@ -81,14 +81,14 @@
                     @if (Model.IncomeSlices.Any())
                     {
                         <div class="col-lg-6 mb-3">
-                            <h3 class="text-success"><i class="fa-solid fa-arrow-trend-up me-1"></i>Income</h3>
+                            <h3 class="h6 text-success"><i class="fa-solid fa-arrow-trend-up me-1"></i>Income</h3>
                             <canvas id="financeIncomeChart" style="max-height: 250px;"></canvas>
                         </div>
                     }
                     @if (Model.ExpenseSlices.Any())
                     {
                         <div class="col-lg-6 mb-3">
-                            <h3 class="text-danger"><i class="fa-solid fa-arrow-trend-down me-1"></i>Expenses</h3>
+                            <h3 class="h6 text-danger"><i class="fa-solid fa-arrow-trend-down me-1"></i>Expenses</h3>
                             <canvas id="financeExpenseChart" style="max-height: 250px;"></canvas>
                         </div>
                     }
