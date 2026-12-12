@@ -19,6 +19,7 @@
 }
 
 <page-header title="Teams Summary">
+    <span class="text-muted">@SharedLocalizer["Admin_TotalCount", Model.TotalCount]</span>
     <a asp-action="CreateTeam" class="btn btn-primary" authorize-policy="@TeamsPolicies.Manage">@Localizer["Teams_CreateTeam"]</a>
 </page-header>
 

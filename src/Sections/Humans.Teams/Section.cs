@@ -1,6 +1,5 @@
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
-using System.Globalization;
 using Humans.Base.Models.Tables;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
@@ -39,7 +38,6 @@ public sealed class Section :
     IIssueQueueOwner,
     ISectionRoles,
     ISectionAccessMatrix,
-    ISectionAdminTiles,
     ISectionChrome,
     ISectionDataMigrations,
     ISectionHandovers,
@@ -174,17 +172,6 @@ public sealed class Section :
             ]
         }
     ];
-
-    IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
-    [
-        new AdminTile("teams.total", "Teams", TotalAsync, Weight: 90)
-    ];
-
-    private static async ValueTask<AdminTileValue?> TotalAsync(IServiceProvider sp, CancellationToken ct)
-    {
-        var count = (await sp.GetRequiredService<ITeamService>().GetTeamsAsync(ct)).Count;
-        return new AdminTileValue(count.ToString(CultureInfo.CurrentCulture));
-    }
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 

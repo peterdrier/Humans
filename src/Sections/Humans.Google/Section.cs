@@ -39,6 +39,7 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionHelp,
     ISectionAdminNav,
+    ISectionChrome,
     ISectionConfiguration,
     ISectionHealthChecks,
     ISectionJobs,
@@ -46,6 +47,9 @@ public sealed class Section :
     ISectionSettings,
     IUserPart
 {
+    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
+        [new("community-latest", typeof(CommunityGoogleActivityViewComponent), Weight: 30)];
+
     IReadOnlyList<AccessMatrixData> ISectionAccessMatrix.AccessMatrices =>
     [
         new()

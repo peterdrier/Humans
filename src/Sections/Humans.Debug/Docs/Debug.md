@@ -18,7 +18,10 @@ Debug owns operational diagnostics. The Board reads them and admins can act. It 
 - The **Debug** section is the developer/diagnostics area: operator pages (readable by Board and Admin, actionable by Admin) surfacing operational insight (client demographics, request health, logs, cache/db stats, timings, configuration status, the section catalog) that belongs to no domain section.
 - The signed-in design reference lives in [Development](../../Humans.Development/Docs/Development.md).
 - The section owns no domain data. Most figures it shows come from process-local, in-memory trackers that reset on every restart/redeploy.
-- The User set membership charts under More statistics on `/Admin` draw once their containers have a visible width and resize with the available space.
+- **Community** follows Operations on `/Admin` for Board and Admin. The roster counts real full-access members of the Volunteers team. Each dot stands for one Volunteer. A team is an active, non-system team. The tier breakdown uses the recorded membership tier. Sign-in recency uses only the last recorded sign-in.
+- Known contacts include imported accounts with a nonblank notification address. All populations omit fake accounts, tombstones and pending deletions. A person counts once in the union of ticket holders (including arrivals) and people with a pending or confirmed shift. A buyer paid a positive amount on a paid order and can be buying for others. Only a member's own NotAttending declaration counts as saying they aren't coming. That person can still contribute.
+- The remaining group has no linked ticket, arrival, purchase, active shift or recorded absence for this event. Its explicit marketing opt-ins are a count only. No addresses, member IDs or recipient lists go to the browser. Missing or wrapped events hide event measures. Failed reads must not turn into a bigger potential audience.
+- Activity compares four complete UTC weeks ending yesterday. Counts use the current surviving records and can change after a merge, deletion or refund. New accounts include imports. The Google and email details use their own Admin checks. Client diagnostics now holds sign-in methods and contrast preferences.
 - It is the permanent home of **data migrations**: every section's operator-run copy from a legacy shape into its own (see [Data migrations](#data-migrations)).
 
 ## Data Model
@@ -114,7 +117,7 @@ Debug consumes in-memory telemetry trackers (`IClientStatsTracker`, `IHttpStatus
 
 The all-users grid reads `IUserService.GetAllRawUserInfosAsync` and the `UserInfo` projection, plus Consent's `IConsentService.GetConsentReviewsAsync` for its consent column and Tickets' `ITicketService.GetAllParticipationsAsync` for its has-a-ticket column (any event), and Email's `ICommunicationPreferenceService.GetPreferencesForCategoryAsync(Marketing)` for its Marketing column.
 
-The dashboard card reads other sections through their contracts: `IUserService`, `ITicketService` (the membership card's ticket bit), `ICommunicationPreferenceService` (Email; its marketing bit and the users debug page's opt-out column) and `IShiftView`.
+Community reads `IUserService`, `ITeamService`, `IGovernanceService`, `ISettingsService`, `ITicketService`, `IShiftView`, `ICampService` and `ICommunicationPreferenceService` through their contracts. Workgroups supplies its own activity ratio, Shifts and Email supply daily counts, and Google supplies its latest successful sync action through section chrome.
 
 - **Audit actions:** declared on `DebugAuditActions` (`src/Sections/Humans.Debug/DebugAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `DataMigrationApplied`.
 

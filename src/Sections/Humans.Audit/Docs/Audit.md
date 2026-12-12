@@ -81,7 +81,7 @@ Per-resource and per-human sync audits belong to
 | `GET /Google/Resource/{id}` | `GoogleController.Resource`, `BoardOrAdmin` |
 | `GET /Google/Human/{id}` | `GoogleController.Human`, `UsersPolicies.Read` |
 
-`AuditController` injects the internal `AuditViewerService` — no controller touches `IAuditLogService` or any repository directly. AuditLog owns no Admin routes and contributes no admin dashboard card; its only `/Admin` presence is the "Audit log" nav entry and the "Audit entries" tile.
+`AuditController` injects the internal `AuditViewerService`. The Audit log navigation entry opens `/Audit`, where the heading shows the entry count for the current filter across all pages.
 
 ## Actors & Roles
 

@@ -1,124 +1,267 @@
+@using System.Globalization
 @model UserSetMembership
 @{
-    var bucketsJson = System.Text.Json.JsonSerializer.Serialize(
-        Model.CountsByMask.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value));
+    if (Model is null)
+    {
+        <div class="alert alert-warning">Community figures are unavailable. Try again later.</div>
+        return;
+    }
+    var season = Model.EventName is not null;
+    var roster = Model.Roster;
+    var contacts = Model.Contacts;
+    var accounts = Model.Accounts;
+    var holders = Model.Groups.FirstOrDefault(g => g.Name == "Ticket holders");
+    string[] colors = ["var(--h-sage-dark)", "var(--h-blue-muted)", "var(--h-amber-dark)", "var(--h-border)"];
+    static string Number(int n) => n.ToString("N0", CultureInfo.CurrentCulture);
+    static string Percent(int n, int total) => total == 0 ? "—" : ((double)n / total).ToString("P0", CultureInfo.CurrentCulture);
+    static string Counts(int[] values) => string.Join(',', values.Select(n => n.ToString(CultureInfo.InvariantCulture)));
+    var start = Model.Today.PlusDays(-28);
 }
-<div class="card mb-4">
-    <div class="card-header">
-        <h2 class="h5 mb-0"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> User set membership</h2>
-        <small class="text-muted">
-            @Model.TotalUsers total users ·
-            @Model.ProfilesCount with profile (named) ·
-            @Model.TicketsCount with ticket ·
-            @Model.ShiftsCount with shift ·
-            @Model.MarketingOptInsCount marketing opt-in
-        </small>
+
+<section id="community" aria-labelledby="community-heading">
+    <div class="d-flex align-items-baseline justify-content-between gap-2 flex-wrap mb-2">
+        <h2 class="mb-0" id="community-heading">Community</h2>
+        <span class="text-muted"><i class="fa-solid fa-sun me-1" aria-hidden="true"></i> @(Model.EventName ?? "Between events")</span>
     </div>
-    <div class="card-body">
-        <div class="row g-3">
-            <div class="col-xl-6">
-                <h3 class="h6 text-center">Proportional Venn</h3>
-                <div id="userVenn"
-                     data-profile="@Model.ProfilesCount"
-                     data-ticket="@Model.TicketsCount"
-                     data-shift="@Model.ShiftsCount"
-                     data-profile-ticket="@Model.ProfileTicketIntersection"
-                     data-profile-shift="@Model.ProfileShiftIntersection"
-                     data-ticket-shift="@Model.TicketShiftIntersection"
-                     data-all="@Model.ProfileTicketShiftIntersection"></div>
+    <div class="nav nav-tabs mb-3" role="tablist" aria-label="Community">
+        @foreach (var (id, label) in new[] { ("overview", "Overview"), ("compare", "Compare groups"), ("activity", "Activity") })
+        {
+            <button type="button" class="nav-link px-2 px-sm-3 @(id == "overview" ? "active" : "")"
+                    data-bs-toggle="tab" data-bs-target="#community-@id" id="tab-@id" role="tab"
+                    aria-selected="@(id == "overview" ? "true" : "false")" aria-controls="community-@id">@label</button>
+        }
+    </div>
+    <div class="tab-content">
+        <div class="tab-pane active" id="community-overview" role="tabpanel" aria-labelledby="tab-overview">
+            <section class="card mb-4">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+                        <div>
+                            <h3 class="h4 mb-0">Volunteer roster</h3>
+                            <span class="text-muted">@Number(roster.Count) Volunteers across @Number(accounts.Count) accounts</span>
+                        </div>
+                        @if (roster.Count > 0)
+                        {
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <label for="roster-by">Group by</label>
+                                <select class="form-select w-auto" id="roster-by">
+                                    @foreach (var lens in Model.Breakdowns)
+                                    {
+                                        <option>@lens.Label</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                    </div>
+                    @if (roster.Count > 0)
+                    {
+                        <div class="row g-3 align-items-center">
+                            <figure class="col-md-6 mb-0 text-center">
+                                <svg viewBox="0 0 516 265" class="w-100" aria-hidden="true">
+                                    <g id="roster-dots"></g>
+                                    <text id="roster-count" x="258" y="221" text-anchor="middle" fill="currentColor"
+                                          font-family="var(--h-font-display)" font-weight="700" font-size="54">@Number(roster.Count)</text>
+                                    <text id="roster-label" x="258" y="257" text-anchor="middle" fill="currentColor" font-size="24">Volunteers</text>
+                                </svg>
+                                <figcaption class="text-muted small mt-1">One dot per Volunteer</figcaption>
+                            </figure>
+                            <div class="col-md-6">
+                                @foreach (var lens in Model.Breakdowns)
+                                {
+                                    <div data-breakdown hidden="@(lens != Model.Breakdowns[0])">
+                                        @for (var index = 0; index < lens.Slices.Count; index++)
+                                        {
+                                            var slice = lens.Slices[index];
+                                            <button type="button" class="btn btn-link text-body text-decoration-none w-100 d-flex gap-2 align-items-center py-2 px-1"
+                                                    data-slice="@slice.Count" aria-pressed="false">
+                                                <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="@colors[index]" /></svg>
+                                                <span class="text-start me-auto">@slice.Label</span>
+                                                <strong>@Number(slice.Count)</strong>
+                                                <span class="text-muted text-end col-2">@Percent(slice.Count, roster.Count)</span>
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="mb-0 text-muted">No Volunteers on the current roster.</p>
+                    }
+                </div>
+                @if (roster.Count > 0)
+                {
+                    <div class="card-footer d-flex gap-2 align-items-baseline">
+                        <i class="fa-solid fa-leaf text-success" aria-hidden="true"></i>
+                        @if (season && roster.SignedUp > 0)
+                        {
+                            <span>Of the @Number(roster.SignedUp) Volunteers with a shift signup, <strong>@Number(Model.ShiftOnly) aren’t on a team.</strong></span>
+                        }
+                        else
+                        {
+                            <span><strong>@Number(roster.OnTeams)</strong> Volunteers are on at least one active team.</span>
+                        }
+                    </div>
+                }
+            </section>
+
+            @if (season)
+            {
+                <section class="card mb-4">
+                    <div class="card-body">
+                        <h3 class="h4 mb-3">This year’s contacts</h3>
+                        @if (contacts.Count == 0)
+                        {
+                            <p class="text-muted mb-0">No accounts have an email address on file.</p>
+                        }
+                        else
+                        {
+                            <div class="row align-items-center g-3">
+                                <div class="col-md-6">
+                                    <div class="h1 mb-1">@Percent(contacts.Committed, contacts.Count)</div>
+                                    <p class="mb-2"><strong>@Number(contacts.Committed) of @Number(contacts.Count)</strong> known contacts have a linked ticket, recorded arrival or shift signup.</p>
+                                    <div class="progress progress-mini w-100" aria-hidden="true">
+                                        <svg class="w-100 h-100" viewBox="0 0 @contacts.Count 1" preserveAspectRatio="none">
+                                            <rect width="@contacts.Committed" height="1" fill="var(--h-sage-dark)" />
+                                        </svg>
+                                    </div>
+                                </div>
+                                <dl class="col-md-6 mb-0">
+                                    @foreach (var (label, count) in new[] { ("Ticket or recorded arrival", contacts.Holders), ("Bought a ticket", contacts.Buyers), ("Signed up for a shift", contacts.SignedUp), ("Said they aren’t coming", contacts.Declined) })
+                                    {
+                                        <div class="d-flex gap-2 justify-content-between py-1"><dt class="fw-normal">@label</dt><dd class="fw-bold mb-0">@Number(count)</dd></div>
+                                    }
+                                </dl>
+                            </div>
+                            <small class="text-muted d-block mt-2">People can appear in several rows. The percentage counts each person once.</small>
+                        }
+                    </div>
+                    @if (contacts.Count > 0)
+                    {
+                        <div class="card-footer">
+                            <strong>@Number(Model.Open.Count) contacts (@Percent(Model.Open.Count, contacts.Count)) have no event signal.</strong>
+                            @Number(Model.Open.OptedIn) of them explicitly opted into marketing.
+                            <button type="button" class="btn btn-link text-body px-1" data-compare="@Model.Open.Name">Compare this group <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i></button>
+                        </div>
+                    }
+                </section>
+            }
+
+            <div class="d-flex align-items-baseline justify-content-between flex-wrap gap-2 mb-3">
+                <h3 class="h4 mb-0">Around the collective</h3>
+                <button type="button" class="btn btn-link text-body px-0" data-compare="@(holders?.Name ?? roster.Name)">Compare groups <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i></button>
             </div>
-            <div class="col-xl-6">
-                <h3 class="h6 text-center">UpSet plot</h3>
-                <div id="userUpset" data-buckets='@Html.Raw(bucketsJson)'></div>
+            <div class="row g-3 mb-4">
+                @foreach (var (label, n, total, empty) in season
+                    ? new[] { ("Ticket holders with a shift signup", holders!.SignedUp, holders.Count, "No ticket holders"), ("Barrios with someone on a confirmed shift", Model.BarriosWithShifts, Model.Barrios, "No active barrios") }
+                    : new[] { ("Volunteers on a team", roster.OnTeams, roster.Count, "No Volunteers"), ("Volunteers who signed in within 30 days", roster.Recent, roster.Count, "No Volunteers") })
+                {
+                    <div class="col-12 col-md">
+                        @if (total == 0)
+                        {
+                            <div class="h3 mb-1">@empty</div>
+                        }
+                        else
+                        {
+                            <div class="h3 mb-1">@Number(n) <small class="text-muted">/ @Number(total)</small></div>
+                            <div class="progress progress-mini w-100 my-2" aria-hidden="true">
+                                <svg class="w-100 h-100" viewBox="0 0 @total 1" preserveAspectRatio="none"><rect width="@n" height="1" fill="var(--h-sage-dark)" /></svg>
+                            </div>
+                        }
+                        <div class="small text-muted">@label</div>
+                    </div>
+                }
+                <vc:chrome-slot name="community-groups" />
+            </div>
+            <div class="border-top pt-3 mb-4">
+                <div class="d-flex align-items-baseline justify-content-between flex-wrap gap-2 mb-2">
+                    <h3 class="h4 mb-0">Last seven days</h3>
+                    <button type="button" class="btn btn-link text-body px-0" data-activity>See four weeks <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i></button>
+                </div>
+                <div class="row g-3" id="community-week"></div>
+                <small class="text-muted d-block mt-2">Each chart compares the previous week on the left with @Model.Today.PlusDays(-7).ToMonthDay() – @Model.Today.PlusDays(-1).ToMonthDay() on the right.</small>
+            </div>
+            @if (roster.Count > 0)
+            {
+                <details class="border-top py-2">
+                    <summary class="py-2 fw-semibold">Language and communication preferences</summary>
+                    <p class="text-muted">Preferred language on the Volunteers roster</p>
+                    @foreach (var language in Model.Languages)
+                    {
+                        <div class="row align-items-center mb-2">
+                            <div class="col-4 col-md-2">@LanguageName(language.Label)</div>
+                            <div class="col">
+                                <div class="progress progress-mini w-100" aria-hidden="true"><svg class="w-100 h-100" viewBox="0 0 @roster.Count 1" preserveAspectRatio="none"><rect width="@language.Count" height="1" fill="var(--h-blue-muted)" /></svg></div>
+                            </div>
+                            <strong class="col-auto">@Number(language.Count)</strong>
+                        </div>
+                    }
+                    <p class="mb-2">@Number(roster.OptedIn) Volunteers have an email address and an explicit marketing opt-in.</p>
+                </details>
+            }
+        </div>
+        <div class="tab-pane" id="community-compare" role="tabpanel" aria-labelledby="tab-compare">
+            <partial name="Components/UserSetMembershipCard/_Compare" model="Model" />
+        </div>
+        <div class="tab-pane" id="community-activity" role="tabpanel" aria-labelledby="tab-activity">
+            <span hidden data-community-series="New accounts" data-counts="@Counts(Model.AccountsByDay)" data-description="Accounts created in Humans, including imports. Merged and deleted accounts drop out."></span>
+            @if (season)
+            {
+                <span hidden data-community-series="Paid orders" data-counts="@Counts(Model.OrdersByDay)" data-description="Orders purchased for this event that are currently marked paid. One order can cover several people."></span>
+            }
+            <vc:chrome-slot name="community-activity" />
+            <h3 class="h4">Four weeks in Humans</h3>
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div aria-live="polite">
+                        <div class="eyebrow" id="measure"></div>
+                        <div class="d-flex gap-3 align-items-baseline mb-3">
+                            <strong class="h2 mb-0" id="measure-count"></strong>
+                            <span class="text-muted" id="change"></span>
+                        </div>
+                    </div>
+                    <p class="text-muted" id="empty-chart" hidden>No activity recorded over these four weeks.</p>
+                    <svg id="community-chart" class="w-100" height="160" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"></svg>
+                    <div class="row g-1 text-center">
+                        @for (var week = 0; week < 4; week++)
+                        {
+                            var first = start.PlusDays(week * 7);
+                            <div class="col"><small class="text-muted">@first.ToMonthDay() – @first.PlusDays(6).ToMonthDay()</small><strong class="d-block" data-week></strong></div>
+                        }
+                    </div>
+                    <p id="measure-note" class="small text-muted border-top mt-3 pt-3"></p>
+                    <div class="row g-1 text-end small text-muted mb-1">
+                        <div class="col-5 col-md-6 text-start">Choose a measure</div>
+                        <div class="col">Prior 7d</div><div class="col">Last 7d</div><div class="col">Change</div>
+                    </div>
+                    <div id="community-series"></div>
+                    <small class="d-block mt-2 text-muted">Four complete weeks ending yesterday, UTC. Select a row to compare daily counts.</small>
+                </div>
+            </div>
+            <div id="latest-activity">
+                <vc:chrome-slot name="community-latest" />
             </div>
         </div>
-        <p class="text-muted small mt-2 mb-0">
-            Profile = has required name fields (BurnerName + FirstName + LastName).
-            Ticket = Ticketed/Attended in active event year.
-            Shift = active signup (Pending/Confirmed) in active event.
-            Marketing = explicit opt-in (a recorded Marketing preference, not opted out).
-        </p>
     </div>
-</div>
-
-@* Scoped npm paths use &#64; (HTML entity) — NonceTagHelper claims every <script>,
-   and the Razor tag-helper attribute parser mangles @@ inside src= attributes.
-   See memory/code/razor-script-src-at-escape.md. *@
-<script src="~/lib/d3/7.9.0/d3.min.js"></script>
-<script src="~/lib/venn.js/1.4.2/venn.min.js"></script>
-<script src="~/lib/upsetjs/1.11.0/upsetjs.umd.production.min.js"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        // The dashboard starts with these charts collapsed. Wait for a real width before drawing.
-        function fitChart(container, draw) {
-            let lastWidth = 0;
-            new ResizeObserver(function ([entry]) {
-                const width = Math.min(400, Math.floor(entry.contentRect.width));
-                if (!width || width === lastWidth) return;
-                lastWidth = width;
-                draw(width);
-            }).observe(container);
+    <details class="border-top py-2">
+        <summary class="py-2 fw-semibold">How these numbers are counted</summary>
+        <p>Accounts exclude test accounts, merged records and people in deletion. Volunteers are current members of the Volunteers team with full access. A team is an active, non-system team. Each person counts once per group. Sign-ins use the latest sign-in date, even if a session lasts longer.</p>
+        @if (season)
+        {
+            <p>Known contacts include imported accounts with an email address. A ticket holder has a linked ticket or recorded arrival for this event. Buyers paid for an order and may have bought tickets for others. A shift signup is pending or confirmed. A signup records a commitment, not completed work.</p>
+            <p>Only members’ own declarations count as saying they aren’t coming. Other absences include no-shows and absences recorded by an admin. Attendance is unknown without a linked ticket, arrival or recorded absence, even if the person signed up for a shift.</p>
+            <p>No event signal means no ticket or arrival, purchase, shift signup or recorded absence. An address alone does not imply marketing consent.</p>
+            <p>Barrios include active or full barrios for this event. Workgroup activity includes an update, meeting notes or a recorded meeting start.</p>
         }
+    </details>
+</section>
+<partial name="Components/UserSetMembershipCard/_Charts" />
 
-        // ---- Venn: 3 sets (Profile / Ticket / Shift), marginalized over Marketing ----
-        var venn = document.getElementById('userVenn');
-        if (venn && window.venn && window.d3) {
-            var d = venn.dataset;
-            const vennSets = [
-                { sets: ['Profile'], size: +d.profile, label: 'Profile (' + d.profile + ')' },
-                { sets: ['Ticket'],  size: +d.ticket,  label: 'Ticket (' + d.ticket + ')' },
-                { sets: ['Shift'],   size: +d.shift,   label: 'Shift (' + d.shift + ')' },
-                { sets: ['Profile', 'Ticket'], size: +d.profileTicket },
-                { sets: ['Profile', 'Shift'],  size: +d.profileShift },
-                { sets: ['Ticket', 'Shift'],   size: +d.ticketShift },
-                { sets: ['Profile', 'Ticket', 'Shift'], size: +d.all }
-            ];
-            fitChart(venn, function (width) {
-                var chart = window.venn.VennDiagram().width(width).height(Math.min(width, 360)).padding(44);
-                window.d3.select(venn).datum(vennSets).call(chart);
-            });
-        }
-
-        var upset = document.getElementById('userUpset');
-        if (upset && window.UpSetJS) {
-            var buckets = JSON.parse(upset.dataset.buckets);
-            var dims = ['Profile', 'Ticket', 'Shift', 'Marketing'];
-            var elems = [];
-            Object.keys(buckets).forEach(function (k) {
-                var mask = +k;
-                var count = buckets[k];
-                if (mask === 0 || count === 0) return;
-                var elemSets = [];
-                for (var b = 0; b < dims.length; b++) {
-                    if (mask & (1 << b)) elemSets.push(dims[b]);
-                }
-                for (var i = 0; i < count; i++) {
-                    elems.push({ name: 'm' + mask + '_' + i, sets: elemSets });
-                }
-            });
-            // Build sets explicitly so all 4 dimensions render even when a set is empty
-            // (extractSets would drop sets with zero members).
-            var sets = window.UpSetJS.asSets(dims.map(function (name) {
-                return {
-                    name: name,
-                    elems: elems.filter(function (e) { return e.sets.indexOf(name) >= 0; })
-                };
-            }));
-            var combinations = window.UpSetJS.generateCombinations(sets);
-            var props = {
-                sets: sets,
-                combinations: combinations,
-                widthRatios: [0.2, 0.3, 0.5],
-                fontSizes: { setLabel: '12px', axisTick: '9px' },
-                height: 360,
-                selection: null
-            };
-            function rerender() { window.UpSetJS.render(upset, props); }
-            props.onHover = function (s) { props.selection = s; rerender(); };
-            fitChart(upset, function (width) {
-                props.width = width;
-                rerender();
-            });
-        }
-    });
-</script>
+@functions {
+    private static string LanguageName(string code)
+    {
+        try { return CultureInfo.GetCultureInfo(code).EnglishName; }
+        catch (CultureNotFoundException) { return code; }
+    }
+}

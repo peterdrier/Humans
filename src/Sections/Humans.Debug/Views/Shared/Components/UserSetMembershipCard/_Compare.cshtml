@@ -1,0 +1,130 @@
+@using System.Globalization
+@model UserSetMembership
+@{
+    var all = Model.Accounts;
+    var season = Model.EventName is not null;
+    static string Number(int n) => n.ToString("N0", CultureInfo.CurrentCulture);
+    static string Percent(int n, int total) => total == 0 ? "—" : ((double)n / total).ToString("P0", CultureInfo.CurrentCulture);
+    var first = season ? "Ticket holders" : Model.Roster.Name;
+}
+
+<div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+    <label for="community-group">Show me</label>
+    <select class="form-select w-auto" id="community-group">
+        @foreach (var group in Model.Groups)
+        {
+            <option value="@group.Name" selected="@(group.Name == first)">@group.Name (@Number(group.Count))</option>
+        }
+    </select>
+</div>
+@foreach (var group in Model.Groups)
+{
+    if (group.Count == 0)
+    {
+        <div data-group-name="@group.Name" hidden="@(group.Name != first)">
+            <p class="alert alert-info">No accounts in this group right now.</p>
+        </div>
+        continue;
+    }
+    <div data-group-name="@group.Name" hidden="@(group.Name != first)">
+        <div class="card mb-4">
+            <div class="card-body">
+                @if (season)
+                {
+                    <h3 class="h4">Shift commitments</h3>
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-6">
+                            <div class="h2 mb-1">@Number(group.SignedUp) <small class="text-muted">of @Number(group.Count)</small></div>
+                            with a shift signup
+                        </div>
+                        <dl class="col-md-6 mb-0">
+                            @foreach (var (label, n, color) in new[] { ("Confirmed", group.Confirmed, "var(--h-sage-dark)"), ("Pending only", group.Pending, "var(--h-blue-muted)"), ("No signup", group.Count - group.SignedUp, "var(--h-border)") })
+                            {
+                                <div class="d-flex gap-2 align-items-center py-1">
+                                    <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="@color" /></svg>
+                                    <dt class="fw-normal me-auto">@label</dt>
+                                    <dd class="fw-bold mb-0">@Number(n)</dd>
+                                    <dd class="text-muted text-end col-2 mb-0">@Percent(n, group.Count)</dd>
+                                </div>
+                            }
+                        </dl>
+                    </div>
+                    <svg class="w-100 rounded mt-2" height="14" viewBox="0 0 @group.Count 1" preserveAspectRatio="none" aria-hidden="true">
+                        <rect width="@group.Count" height="1" fill="var(--h-border)" />
+                        <rect width="@group.SignedUp" height="1" fill="var(--h-blue-muted)" />
+                        <rect width="@group.Confirmed" height="1" fill="var(--h-sage-dark)" />
+                    </svg>
+                }
+                else
+                {
+                    <h3 class="h4">Recent sign-ins</h3>
+                    <strong>@Number(group.Recent) of @Number(group.Count)</strong> <span>signed in within 30 days.</span>
+                }
+            </div>
+            <div class="card-footer">
+                @if (group == Model.Open)
+                {
+                    <span>@Number(group.OptedIn) have explicitly opted into marketing. People who declined or have another recorded absence are excluded.</span>
+                }
+                else if (group == Model.Contacts && season)
+                {
+                    <span>@Number(group.Committed) have a ticket or shift signup. @Number(group.Declined) said they aren’t coming. These groups can overlap.</span>
+                }
+                else
+                {
+                    <span>@Number(group.Volunteers) of @Number(group.Count) are on the Volunteers roster.</span>
+                }
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h3 class="h4">Where else do they take part?</h3>
+                <div class="d-flex flex-wrap gap-3 small mb-3">
+                    <span><svg width="12" height="12" aria-hidden="true"><rect width="10" height="10" fill="var(--h-sage-dark)" /></svg> @group.Name (@Number(group.Count))</span>
+                    <span><svg width="12" height="12" aria-hidden="true"><rect width="10" height="10" fill="var(--h-amber-dark)" /></svg> All accounts (@Number(all.Count))</span>
+                </div>
+                @{
+                    List<(string Label, int Selected, int Total)> measures =
+                    [
+                        ("On the Volunteers roster", group.Volunteers, all.Volunteers),
+                        ("On a team", group.OnTeams, all.OnTeams),
+                        ("Signed in within 30 days", group.Recent, all.Recent)
+                    ];
+                    if (season)
+                    {
+                        measures.AddRange([
+                            ("Linked ticket or arrival", group.Holders, all.Holders),
+                            ("Paid for tickets", group.Buyers, all.Buyers),
+                            ("Signed up for a shift", group.SignedUp, all.SignedUp),
+                            ("In a barrio", group.InBarrio, all.InBarrio),
+                            ("Said they aren’t coming", group.Declined, all.Declined)
+                        ]);
+                    }
+                }
+                @foreach (var (label, selected, total) in measures)
+                {
+                    <div class="row g-2 align-items-center py-2 border-top">
+                        <strong class="col-md-4">@label</strong>
+                        <div class="col-md-8">
+                            @foreach (var (name, count, size, color) in new[] { (group.Name, selected, group.Count, "var(--h-sage-dark)"), (all.Name, total, all.Count, "var(--h-amber-dark)") })
+                            {
+                                <div class="row g-1 align-items-center text-end">
+                                    <span class="visually-hidden">@name</span>
+                                    <div class="col">
+                                        <div class="progress progress-mini w-100" aria-hidden="true">
+                                            <svg class="w-100 h-100" viewBox="0 0 @size 1" preserveAspectRatio="none"><rect width="@count" height="1" fill="@color" /></svg>
+                                        </div>
+                                    </div>
+                                    <strong class="col-3 col-md-2">@Percent(count, size)</strong>
+                                    <span class="col-3 col-md-2 text-muted">@Number(count)</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                <p class="small text-muted mb-0 mt-2">People count once per row and may appear in several rows. New accounts include imports from the last 28 complete days.</p>
+            </div>
+        </div>
+    </div>
+}

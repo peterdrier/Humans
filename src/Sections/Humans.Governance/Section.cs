@@ -189,10 +189,7 @@ public sealed class Section :
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [
-            new(ChromeSlots.AdminDashboard, typeof(TierApplicationsCardViewComponent), Weight: 30),
-            new(ChromeSlots.WidgetGallery, typeof(GovernanceGalleryViewComponent)),
-        ];
+        [new(ChromeSlots.WidgetGallery, typeof(GovernanceGalleryViewComponent))];
 
     IEnumerable<Handover> ISectionHandovers.Handovers() => [GovernanceBodyLinksHandover.FromTeams];
 

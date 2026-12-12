@@ -129,6 +129,7 @@ public class StorePricesViewTests
         var footer = html[html.IndexOf("<tfoot", StringComparison.Ordinal)..];
         footer = footer[..footer.IndexOf("</tfoot>", StringComparison.Ordinal)];
         model.CampOrders.Should().ContainSingle();
+        model.OrderTotalDueEur.Should().Be(11469m);
         model.CampTotalDueEur.Should().Be(2469m);
         model.CampPaymentsTotalEur.Should().Be(1234.5m);
         model.CampBalanceEur.Should().Be(1234.5m);

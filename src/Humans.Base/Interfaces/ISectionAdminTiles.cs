@@ -13,8 +13,8 @@ public enum TileSeverity
 /// text, so no section type crosses the boundary.
 /// </summary>
 /// <remarks>
-/// A tile with tools contributes an Operations row, or header shortcuts if it has no delegate.
-/// A delegate returning null hides the row. Tiles without tools are supporting statistics.
+/// A tile contributes an Operations row, or header shortcuts if it has no delegate.
+/// A delegate returning null hides the row.
 /// </remarks>
 public sealed record AdminTile(
     string Key,

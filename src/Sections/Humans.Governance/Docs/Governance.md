@@ -317,6 +317,8 @@ These controllers serve this section.
 
 The member dashboard's Applications tile links to `/Governance/Applications` and uses the section's **My Applications** label; the generic Governance navigation label consistently links to `/Governance`.
 
+The Board and Admin application list shows the tier application summary above the queue when no person, tier or status filter is selected. The summary counts non-withdrawn applications across all pages.
+
 The Consent Admin review queue (`GET /Consent/ReviewQueue`, `POST /Consent/ReviewQueue/{id}/Clear`, etc.) belongs to the Consent section's `ConsentReviewQueueController`, not Governance.
 
 `/Governance` renders the `ChromeSlots.GovernanceDashboard` chrome slot (`src/Humans.Base/Interfaces/ISectionChrome.cs`) — other sections contribute tiles by implementing `ISectionChrome` against that slot name; Governance names none of them and renders whatever components register. Workgroups is the first contributor (its "Active workgroups" tile). The alternative considered was a dedicated `ISectionDashboardTiles` seam; the existing chrome-slot mechanism already covered the need, so a new slot name was used instead of a new interface.

@@ -38,7 +38,7 @@ A section contributes to the Shell by implementing a seam on its `Section` class
 |---|---|---|
 | `ISectionNav` | Member top-nav links (and dropdown `Children`) | `SectionNavViewComponent` (base) |
 | `ISectionAdminNav` | Admin sidebar groups and items | `AdminNavComposition.Compose` (base) — merges contributions into shared groups by `AdminNavGroup.Label`; rendered by `AdminSidebarViewComponent`, `AdminTabsViewComponent` (Shell) and `AdminSectionNameViewComponent` (base) |
-| `ISectionAdminTiles` | Operations rows, shortcuts and supporting statistics | `AdminSummaryViewComponent` checks the row policy before reading it and authorizes each tool independently. A read returning null omits the row. |
+| `ISectionAdminTiles` | Operations rows and shortcuts | `AdminSummaryViewComponent` checks the row policy before reading it and authorizes each tool independently. A read returning null omits the row. Community follows Queues through the AdminDashboard chrome slot. |
 | `ISectionChrome` | Layout-embedded view components | `ChromeSlotViewComponent` (base), named slots in `ChromeSlots` |
 | `ISectionMemberDashboard` | Member-dashboard view components | `ChromeSlotViewComponent`, same slots |
 | `ISectionThingsToDo` | Member things-to-do entries | `ThingsToDoViewComponent` (base); returning nothing is the normal case |

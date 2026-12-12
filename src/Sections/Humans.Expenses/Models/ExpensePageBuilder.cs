@@ -75,11 +75,13 @@ internal sealed class ExpensePageBuilder(
     }
 
     public async Task<ExpenseReviewViewModel> BuildReviewAsync(
-        IReadOnlyList<ExpenseReportDto> visibleReports, bool isFinanceAdmin, CancellationToken ct = default)
+        IReadOnlyList<ExpenseReportDto> visibleReports, bool isFinanceAdmin, bool canReadTotals,
+        CancellationToken ct = default)
     {
         var reports = visibleReports
             .OrderByDescending(r => r.SubmittedAt ?? r.CreatedAt)
             .ToList();
+        var allReports = canReadTotals ? await service.GetAllAsync(ct) : null;
         return new ExpenseReviewViewModel
         {
             Reports = reports,
@@ -89,6 +91,7 @@ internal sealed class ExpensePageBuilder(
                 ? (await review.GetFailedHoldedPushReportIdsAsync(ct)).ToHashSet()
                 : [],
             IsFinanceAdmin = isFinanceAdmin,
+            AllReportTotals = allReports is null ? null : (allReports.Count, allReports.Sum(r => r.Total)),
         };
     }
 

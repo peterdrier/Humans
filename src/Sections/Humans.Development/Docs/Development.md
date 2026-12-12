@@ -133,6 +133,7 @@ Nothing depends on Development in the other direction. Shell reaches it twice an
 - No `Humans.Infrastructure` reference (Scanner's and Cantina's shape, not Debug's): every write goes through another section's published contract.
 - `Contracts/` is an empty folder. Folder-vs-project is decided by where the consumer lives, and there is no compile-time consumer at all.
 - `DevPersonaSeeder` takes no `IMemoryCache`: every role and team write goes through the owning section's service, which evicts its own caches.
+- The demo cast runs the normal Volunteers membership check for eligible people on creation. A fresh database can have no required documents, so completing a profile need not trigger a consent change.
 - **Gap #5 from the G0 audit is closed.** `DevPersonaSeeder` and the demo cast create accounts through Users' `IAccountProvisioningService.CreateAccountAsync`; the section never names the `User` entity (HUM0039).
 - **Gap #6 from the G0 audit is closed.** Shifts, Teams and Settings carried out their read-splits; the demo departments and rotas are now told by Teams' and Shifts' own stories. No baselined entity-returning read remains in this section.
 - **Known deviation, carried from the G0 audit (gap #4):** the Production exclusion covers `DevLoginController` only. `DevSeedController` stays in the MVC graph in Production behind its action-level guards. Generalising the provider to the whole section's controller surface is behavioural.

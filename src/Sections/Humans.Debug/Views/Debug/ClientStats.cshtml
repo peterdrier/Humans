@@ -9,12 +9,13 @@
     </a>
 </page-header>
 
-<div class="alert alert-info">
+<div class="alert alert-info" role="status">
     <i class="fa-solid fa-circle-info me-1"></i>
-    All counts are in-memory and reset on every restart/redeploy — read them as
-    <strong>"since this deploy"</strong>, not historical totals. OS / browser / device
-    are tallied per HTML page view; resolution is reported once per browser session.
+    Traffic and sign-in counts reset on every restart. OS, browser and device
+    are tallied per HTML page view. Resolution is reported once per browser session.
 </div>
+
+<vc:chrome-slot name="client-diagnostics" />
 
 <div class="row g-4">
     <div class="col-lg-6">
