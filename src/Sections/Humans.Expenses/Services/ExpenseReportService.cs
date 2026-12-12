@@ -58,8 +58,38 @@ internal sealed class ExpenseReportService(
     private async Task<Guid> RequireAsync(Guid reportId, ExpenseReportOperation op, CancellationToken ct) =>
         await expenseCaller.RequireAsync(await repo.GetByIdAsync(reportId, ct), op, ct);
 
-    public Task<ExpenseReportDto?> GetAsync(Guid id, CancellationToken ct = default)
-        => repo.GetByIdAsync(id, ct);
+    public async Task<ExpenseReportDto?> GetAsync(Guid id, CancellationToken ct = default) =>
+        await ViewAsync(await repo.GetByIdAsync(id, ct), ct);
+
+    public async Task<IReadOnlyList<ExpenseReportDto>> GetVisibleReviewQueueAsync(CancellationToken ct = default)
+    {
+        var userId = await expenseCaller.RequireUserIdAsync(ct);
+        var reports = await repo.GetForReviewQueueAsync(ct);
+        if (await expenseCaller.IsFinanceAdminAsync(ct)) return reports;
+
+        // The listing keeps to the active year's categories; View alone would also admit older years' reports.
+        var activeYear = await budgetService.GetActiveYearAsync(ct);
+        var categoryIds = activeYear?.Groups.SelectMany(g => g.Categories).Select(c => c.Id).ToHashSet() ?? [];
+        var visible = new List<ExpenseReportDto>();
+        foreach (var report in reports)
+        {
+            if (report.SubmitterUserId != userId
+                && report.PreapprovalGrantId is null
+                && !(report.BudgetCategoryId is { } categoryId && categoryIds.Contains(categoryId)))
+                continue;
+            if (await expenseCaller.CanAsync(report, ExpenseReportOperation.View, ct))
+                visible.Add(report);
+        }
+        return visible;
+    }
+
+    /// <summary><paramref name="report"/> whole, when the caller may view it; throws when they may not.</summary>
+    private async Task<ExpenseReportDto?> ViewAsync(ExpenseReportDto? report, CancellationToken ct)
+    {
+        if (report is null) return null;
+        await expenseCaller.RequireAsync(report, ExpenseReportOperation.View, ct);
+        return report;
+    }
 
     public Task<IReadOnlyList<ExpenseReportDto>> GetAllAsync(CancellationToken ct = default)
         => repo.GetAllAsync(ct);
@@ -170,19 +200,25 @@ internal sealed class ExpenseReportService(
             description, amount, lineType, parentLineId, file, ct);
     }
 
-    public Task<ExpenseMutationResult> AddMileageLineAsync(
-        Guid reportId, Guid submitterUserId,
+    public async Task<ExpenseMutationResult> AddMileageLineAsync(
+        Guid reportId,
         string origin, string destination, decimal km,
-        CancellationToken ct = default) =>
-        RunMutationAsync(logger, ct, () => AddMileageLineCoreAsync(reportId, submitterUserId, origin, destination, km, ct),
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
+        return await RunMutationAsync(logger, ct, () => AddMileageLineCoreAsync(reportId, actorUserId, origin, destination, km, ct),
             "Error adding mileage line to report {ReportId}", reportId);
+    }
 
-    public Task<ExpenseMutationResult> AddPerDiemLineAsync(
-        Guid reportId, Guid submitterUserId,
+    public async Task<ExpenseMutationResult> AddPerDiemLineAsync(
+        Guid reportId,
         PerDiemKind kind, int days, string? note,
-        CancellationToken ct = default) =>
-        RunMutationAsync(logger, ct, () => AddPerDiemLineCoreAsync(reportId, submitterUserId, kind, days, note, ct),
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
+        return await RunMutationAsync(logger, ct, () => AddPerDiemLineCoreAsync(reportId, actorUserId, kind, days, note, ct),
             "Error adding per-diem line to report {ReportId}", reportId);
+    }
 
     public async Task<ExpenseMutationResult> UpdateLineAsync(
         Guid reportId,
@@ -314,7 +350,7 @@ internal sealed class ExpenseReportService(
     {
         var reportId = await repo.GetReportIdByAttachmentIdAsync(attachmentId, ct);
         if (reportId is null) return null;
-        return await repo.GetByIdAsync(reportId.Value, ct);
+        return await ViewAsync(await repo.GetByIdAsync(reportId.Value, ct), ct);
     }
 
     public async Task<ExpenseAttachmentDownload?> TryReadAttachmentAsync(
@@ -322,6 +358,7 @@ internal sealed class ExpenseReportService(
         Guid attachmentId,
         CancellationToken ct = default)
     {
+        await expenseCaller.RequireAsync(owningReport, ExpenseReportOperation.View, ct);
         var attachment = owningReport.Lines
             .FirstOrDefault(l => l.Attachment?.Id == attachmentId)?
             .Attachment;
@@ -530,10 +567,12 @@ internal sealed class ExpenseReportService(
         }
     }
 
-    public async Task<ExpenseHoldedTimeline?> GetHoldedTimelineAsync(
-        ExpenseReportDto report, CancellationToken ct = default)
+    public async Task<ExpenseHoldedTimeline?> GetHoldedTimelineAsync(Guid reportId, CancellationToken ct = default)
     {
-        var outboxEvent = await repo.GetLatestOutboxForReportAsync(report.Id, ct);
+        var report = await repo.GetByIdAsync(reportId, ct);
+        if (report is null) return null;
+        await expenseCaller.RequireAsync(report, ExpenseReportOperation.View, ct);
+        var outboxEvent = await repo.GetLatestOutboxForReportAsync(reportId, ct);
 
         decimal owed = 0m, totalPaid = 0m, memberRegisteredTotal = 0m;
         var paid = false;
@@ -1112,7 +1151,7 @@ internal sealed class ExpenseReportService(
     }
 
     internal async Task<ExpenseMutationResult> AddMileageLineCoreAsync(
-        Guid reportId, Guid submitterUserId,
+        Guid reportId, Guid actorUserId,
         string origin, string destination, decimal km,
         CancellationToken ct = default)
     {
@@ -1123,11 +1162,11 @@ internal sealed class ExpenseReportService(
             $"{km.ToString("0.#", CultureInfo.InvariantCulture)} km @ " +
             $"€{rate.ToString("0.00", CultureInfo.InvariantCulture)} = " +
             $"€{amount.ToString("0.00", CultureInfo.InvariantCulture)}";
-        return await AddComputedLineAsync(reportId, submitterUserId, description, amount, ExpenseLineType.Mileage, ct);
+        return await AddComputedLineAsync(reportId, actorUserId, description, amount, ExpenseLineType.Mileage, ct);
     }
 
     internal async Task<ExpenseMutationResult> AddPerDiemLineCoreAsync(
-        Guid reportId, Guid submitterUserId,
+        Guid reportId, Guid actorUserId,
         PerDiemKind kind, int days, string? note,
         CancellationToken ct = default)
     {
@@ -1141,7 +1180,7 @@ internal sealed class ExpenseReportService(
             $"€{amount.ToString("0.00", CultureInfo.InvariantCulture)}";
         if (!string.IsNullOrWhiteSpace(note))
             description += $" — {note.Trim()}";
-        return await AddComputedLineAsync(reportId, submitterUserId, description, amount, ExpenseLineType.PerDiem, ct);
+        return await AddComputedLineAsync(reportId, actorUserId, description, amount, ExpenseLineType.PerDiem, ct);
     }
 
     internal async Task<ExpenseMutationResult> UpdateLineCoreAsync(
