@@ -8,6 +8,7 @@ using Humans.Notifications.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Shifts.Services;
+using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Tests.Infrastructure;
 using Humans.Base.Enums;
 using Humans.Shifts.Data;
@@ -395,6 +396,45 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
 
         await SaveAllAsync();
         return (es, rota, shift, userA, userB);
+    }
+
+    [HumansFact]
+    public async Task NotifyShiftsReady_CopiedTeam_NotifiesItsCoordinators()
+    {
+        var teamId = Guid.NewGuid();
+        var coordinatorId = Guid.NewGuid();
+        _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
+            .Returns(BuildTeamInfoWithCoordinator(teamId, coordinatorId));
+
+        await _service.NotifyShiftsReadyAsync(
+            [new TeamCopyOutcome(teamId, "Bar", "bar", TeamCopyStatus.Copied, 2, 6)], "Elsewhere 2027");
+
+        var notice = _notificationService.ReceivedCalls().Single().GetArguments();
+        notice[0].Should().Be(ShiftsNotificationSources.ShiftsReady);
+        notice[3].Should().Be("Your shifts for Elsewhere 2027 are ready to review");
+        ((IReadOnlyList<Guid>)notice[4]!).Should().Equal(coordinatorId);
+        notice[6].Should().Be("/Teams/bar/Shifts");
+    }
+
+    [HumansFact]
+    public async Task NotifyShiftsReady_OneTeamFails_OtherTeamsStillNotified()
+    {
+        var failing = Guid.NewGuid();
+        var working = Guid.NewGuid();
+        var coordinatorId = Guid.NewGuid();
+        _teamService.GetTeamAsync(failing, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<TeamInfo?>(new IOException("Teams unavailable")));
+        _teamService.GetTeamAsync(working, Arg.Any<CancellationToken>())
+            .Returns(BuildTeamInfoWithCoordinator(working, coordinatorId));
+
+        await _service.NotifyShiftsReadyAsync(
+        [
+            new TeamCopyOutcome(failing, "Gate", "gate", TeamCopyStatus.Copied, 1, 1),
+            new TeamCopyOutcome(working, "Bar", "bar", TeamCopyStatus.Copied, 1, 1),
+        ], "Elsewhere 2027");
+
+        var notice = _notificationService.ReceivedCalls().Single().GetArguments();
+        notice[6].Should().Be("/Teams/bar/Shifts");
     }
 
     private static TeamInfo BuildTeamInfoWithCoordinator(Guid teamId, Guid coordinatorUserId) =>

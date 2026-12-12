@@ -1,3 +1,4 @@
+using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Domain;
 using Humans.Shifts.Contracts;
 
@@ -26,6 +27,9 @@ internal interface IShiftSignupService : IShiftSignupSeeding, IApplicationServic
 
     /// <summary>The caller owns the signup or approves its department.</summary>
     Task<SignupResult> BailAsync(Guid signupId, string? reason);
+
+    /// <summary>Tells each team's coordinators its copied rotas are ready to review; a failure for one team doesn't stop the rest.</summary>
+    Task NotifyShiftsReadyAsync(IReadOnlyList<TeamCopyOutcome> copied, string eventName);
 
     /// <summary>
     /// Confirmed signups across a range, skipping shifts the user already holds. All share a SignupBlockId for

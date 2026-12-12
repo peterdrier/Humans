@@ -1,3 +1,4 @@
+using Humans.Shifts.Services.Dtos;
 using System.Globalization;
 using System.Resources;
 using Humans.Base.Extensions;
@@ -859,9 +860,30 @@ internal sealed class ShiftSignupService(
         }
     }
 
+    public async Task NotifyShiftsReadyAsync(IReadOnlyList<TeamCopyOutcome> copied, string eventName)
+    {
+        foreach (var team in copied)
+        {
+            try
+            {
+                await SendCoordinatorNoticeAsync(team.TeamId, ShiftsNotificationSources.ShiftsReady,
+                    NotificationClass.Actionable, NotificationPriority.Normal, culture => (
+                        string.Format(culture, NoticeResources.GetString("Shifts_Notification_ShiftsReadyTitle", culture)!, eventName),
+                        NoticeResources.GetString("Shifts_Notification_ShiftsReadyBody", culture)!,
+                        NoticeResources.GetString("Shifts_Notification_ReviewShifts", culture)!),
+                    actionUrl: $"/Teams/{team.TeamSlug}/Shifts");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to send ShiftsReady notification for team {TeamId}", team.TeamId);
+            }
+        }
+    }
+
     private async Task SendCoordinatorNoticeAsync(
         Guid teamId, NotificationSourceDefinition source, NotificationClass notificationClass,
-        NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy)
+        NotificationPriority priority, Func<CultureInfo, (string Title, string Body, string ActionLabel)> createCopy,
+        string? actionUrl = null)
     {
         var team = await TeamService.GetTeamAsync(teamId);
         var coordinatorIds = team?.Members
@@ -886,7 +908,7 @@ internal sealed class ShiftSignupService(
             {
                 var (title, body, actionLabel) = createCopy(culture);
                 await notificationService.SendAsync(source, notificationClass, priority, title, recipients,
-                    body: body, actionUrl: $"/Shifts?departmentId={teamId}", actionLabel: actionLabel);
+                    body: body, actionUrl: actionUrl ?? $"/Shifts?departmentId={teamId}", actionLabel: actionLabel);
             }
             catch (Exception ex)
             {

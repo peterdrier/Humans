@@ -516,4 +516,7 @@
   <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Create and edit the team's rotas and shifts, and email its volunteers.</value></data>
   <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Approve signups</value></data>
   <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Approve, refuse and voluntell signups on the team's shifts.</value></data>
+  <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Your shifts for {0} are ready to review</value></data>
+  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Your rotas were copied from the last event and are hidden from volunteers. Adjust them, then use the eye button to show each rota to volunteers.</value></data>
+  <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Review shifts →</value></data>
 </root>
