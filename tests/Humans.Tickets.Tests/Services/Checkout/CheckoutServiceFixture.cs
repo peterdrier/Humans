@@ -138,7 +138,7 @@ public abstract class CheckoutServiceFixture
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(ci => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(ci.Arg<IEnumerable<Guid>>().Distinct()
                 .Where(_resolved.ContainsKey).ToDictionary(id => id, id => _resolved[id])));
-        var participation = new TicketHolderParticipation(_repo, _vendorTickets, Options.Create(_vendorSettings), _settings, _users,
+        var participation = new TicketHolderParticipation(_repo, _users,
             _participations, participationReads, NullLogger<TicketHolderParticipation>.Instance);
         _service = new TicketCheckoutService(_repo, [_platform], _grants, _settings, _users, _provisioning, _userEmails,
             _preferenceReads, _preferences, _email, emails, [_delivery], _gate, _rules, localizer, _audit,

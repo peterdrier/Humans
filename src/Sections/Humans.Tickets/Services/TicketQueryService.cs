@@ -66,13 +66,12 @@ internal sealed class TicketQueryService(
         MergeOrders(await GetVendorTicketOrdersAsync(ct), await GetCheckoutTicketOrdersAsync(ct));
 
     /// <summary>
-    /// An event sells through Ticket Tailor or through checkout, never both: once the active event has ticketing
-    /// settings, no Ticket Tailor order is current, so last year's mirror never counts as this year's sales.
+    /// The retired vendor mirror is historical, including snapshots warmed before an event change.
     /// </summary>
     internal static IReadOnlyList<TicketOrderInfo> MergeOrders(
         IEnumerable<TicketOrderInfo> vendor, CheckoutTicketOrders checkout) =>
     [
-        .. vendor.Select(o => checkout.ActiveEventSellsInHumans && o.IsCurrentEvent ? o with { IsCurrentEvent = false } : o),
+        .. vendor.Select(o => o.IsCurrentEvent ? o with { IsCurrentEvent = false } : o),
         .. checkout.Orders,
     ];
 
@@ -102,8 +101,6 @@ internal sealed class TicketQueryService(
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetVendorTicketOrdersAsync(CancellationToken ct = default)
     {
-        var syncState = await ticketRepository.GetSyncStateAsync(ct);
-        var currentEventId = syncState?.VendorEventId;
         var orders = await ticketRepository.GetAllOrdersWithAttendeesAsync(ct);
 
         var approved = await ticketTransferRepository.GetApprovedAsync(ct);
@@ -111,7 +108,7 @@ internal sealed class TicketQueryService(
             .GroupBy(t => t.OriginalTicketAttendeeId)
             .ToDictionary(g => g.Key, g => g.MaxBy(t => t.DecidedAt)!);
 
-        return orders.Select(o => Project(o, currentEventId, transfersByAttendee)).ToList();
+        return orders.Select(o => Project(o, transfersByAttendee)).ToList();
     }
 
     public async Task<TicketAttendeeInfo?> FindCurrentEventAttendeeByBarcodeAsync(
@@ -235,7 +232,7 @@ internal sealed class TicketQueryService(
     }
 
     private static TicketOrderInfo Project(
-        TicketOrder o, string? currentEventId,
+        TicketOrder o,
         IReadOnlyDictionary<Guid, TicketTransferRequest> transfersByAttendee) => new(
         Id: o.Id,
         BuyerEmail: o.BuyerEmail,
@@ -244,8 +241,7 @@ internal sealed class TicketQueryService(
         VendorEventId: o.VendorEventId,
         PurchasedAt: o.PurchasedAt,
         MatchedUserId: o.MatchedUserId,
-        IsCurrentEvent: !string.IsNullOrEmpty(currentEventId)
-            && string.Equals(o.VendorEventId, currentEventId, StringComparison.Ordinal),
+        IsCurrentEvent: false,
         Attendees: o.Attendees.Select(a =>
         {
             transfersByAttendee.TryGetValue(a.Id, out var tr);
@@ -453,26 +449,12 @@ internal sealed class TicketQueryService(
             .Where(a => a.Status == TicketAttendeeStatus.Valid && a.MatchedUserId is not null)
             .Select(a => a.MatchedUserId!.Value)
             .ToHashSet();
-        if (checkoutOrders.ActiveEventSellsInHumans)
-            return ids;
-
-        var syncState = await ticketRepository.GetSyncStateAsync(ct);
-        if (syncState is null || string.IsNullOrEmpty(syncState.VendorEventId))
-            return ids;
-
-        ids.UnionWith(await ticketRepository.GetEventTicketHolderUserIdsAsync(syncState.VendorEventId, ct));
         return ids;
     }
 
     public async Task<TicketDashboardStats> GetDashboardStatsAsync(CancellationToken ct = default)
     {
-        // Crash recovery: a sync stuck in Running for 30 minutes resets.
-        var now = clock.GetCurrentInstant();
-        var staleThreshold = now - Duration.FromMinutes(30);
-        var syncState = await ticketRepository.ResetStaleRunningStateAsync(
-            olderThan: staleThreshold,
-            now: now,
-            errorMessage: "Sync state was stuck in Running for >30 minutes (likely crash). Auto-reset.", ct);
+        var syncState = await ticketRepository.GetSyncStateAsync(ct);
 
         var totals = await ticketRepository.GetDashboardTotalsAsync(ct);
         var checkoutSales = await LoadCheckoutSalesAsync(ct);
@@ -908,11 +890,8 @@ internal sealed class TicketQueryService(
             .ToList();
 
         var ticketCount = await ComputeUserTicketCountAsync(userId, ct);
-        var syncState = await ticketRepository.GetSyncStateAsync(ct);
-        var hasCurrentEventTicket = syncState is not null
-            && !string.IsNullOrEmpty(syncState.VendorEventId)
-            && await ticketRepository.HasEventTicketAsync(userId, syncState.VendorEventId, ct);
-        var postEventHoldDate = await GetPostEventHoldDateAsync(userId, hasCurrentEventTicket, ct);
+        var hasCurrentEventTicket = false;
+        var postEventHoldDate = await GetPostEventHoldDateAsync(userId, ct);
 
         return new UserTicketHoldings(
             orderCount,
@@ -927,15 +906,11 @@ internal sealed class TicketQueryService(
     }
 
     /// <summary>
-    /// The latest hold over the active event (a vendor-synced ticket) and every event the person holds a Humans-issued
-    /// ticket for; null once all of them are past.
+    /// The latest hold over every event the person holds a Humans-issued ticket for; null once all are past.
     /// </summary>
-    private async Task<Instant?> GetPostEventHoldDateAsync(Guid userId, bool hasCurrentEventTicket, CancellationToken ct)
+    private async Task<Instant?> GetPostEventHoldDateAsync(Guid userId, CancellationToken ct)
     {
         var events = new List<EventSettingsInfo>();
-        if (hasCurrentEventTicket && settingsService.GetActiveEventSettings() is { } activeEvent)
-            events.Add(activeEvent);
-
         var heldSettingsIds = (await checkout.GetTicketsForHolderAsync(userId, ct))
             .Where(t => t.IsHeld)
             .Select(t => t.TicketingSettingsId)

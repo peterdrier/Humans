@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
 using NodaTime;
+using Humans.Base.Interfaces;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Stores;
@@ -43,6 +44,25 @@ public class TicketQueryArchitectureTests
         // this section's forwarding factories.
         FanoutTargets<IUserDataContributor>(services, scope.ServiceProvider).Should().Contain(decorator);
         FanoutTargets<IUserMerge>(services, scope.ServiceProvider).Should().Contain(decorator);
+    }
+
+    [HumansFact]
+    public async Task Sync_ProductionRegistration_IsRetired()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(Substitute.For<IClock>());
+        new Section().Register(services, new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+        var jobs = ((ISectionJobs)new Section()).Jobs(provider).Select(job => job.Id).ToArray();
+        jobs.Should().NotContain("tickets-vendor-sync");
+        jobs.Should().Contain("tickets-checkout-reconcile");
+        var sync = provider.GetRequiredService<ITicketSyncService>();
+
+        (await sync.SyncAsync()).Should().Be(new TicketSyncResult(0, 0, 0, 0, 0));
+        await sync.ResetSyncStateForFullResyncAsync();
+        await sync.SetScheduledSyncEnabledAsync(true);
+        (await sync.IsScheduledSyncEnabledAsync()).Should().BeFalse();
     }
 
     private static IEnumerable<object> FanoutTargets<T>(IServiceCollection services, IServiceProvider sp) =>

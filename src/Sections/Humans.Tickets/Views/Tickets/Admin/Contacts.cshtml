@@ -6,9 +6,15 @@
 
 <page-header title="Import Attendee Contacts" />
 
+@if (Model.Plan.TotalUnmatched == 0)
+{
+    <p class="text-muted">There are no unmatched attendees in the historical ticket records.</p>
+    return;
+}
+
 <p class="text-muted">
     Found @Model.Plan.TotalUnmatched unmatched attendee@(Model.Plan.TotalUnmatched == 1 ? "" : "s")
-    for the active event. Each one below has no <code>MatchedUserId</code> yet.
+    in the historical ticket records. Each one below has no <code>MatchedUserId</code> yet.
     Select rows and click Apply.
 </p>
 

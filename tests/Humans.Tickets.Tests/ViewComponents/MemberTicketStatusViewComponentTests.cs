@@ -84,7 +84,7 @@ public sealed class MemberTicketStatusViewComponentTests
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task InvokeAsync_HoldingsReadFails_ShowsUnavailableNotMissing(bool fails)
+    public async Task InvokeAsync_HistoricalHoldings_DoNotAffectCurrentStatus(bool fails)
     {
         _settings.GetActiveEventSettings().Returns(Event(isOffSeason: false));
         if (fails)
@@ -92,12 +92,14 @@ public sealed class MemberTicketStatusViewComponentTests
                 .Returns<UserTicketHoldings>(_ => throw new InvalidOperationException("vendor down"));
         else
             _tickets.GetUserTicketHoldingsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-                .Returns(new UserTicketHoldings(0, []));
+                .Returns(new UserTicketHoldings(1, [], true, 1));
 
         var result = await BuildSut(new TicketVendorSettings { EventId = "ev", ApiKey = "key" }).InvokeAsync();
 
         var model = (MemberTicketStatusViewModel)((ViewViewComponentResult)result).ViewData!.Model!;
-        model.HoldingsUnavailable.Should().Be(fails);
+        model.HumansTicketCount.Should().Be(0);
+        model.TicketsConfigured.Should().BeTrue();
+        await _tickets.DidNotReceive().GetUserTicketHoldingsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         model.HasTicket.Should().BeFalse();
     }
 

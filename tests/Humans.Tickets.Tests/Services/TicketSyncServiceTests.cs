@@ -50,7 +50,6 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var settings = Options.Create(new TicketVendorSettings
         {
             EventId = "ev_test_123",
-            SyncIntervalMinutes = 15,
             ApiKey = "test_key"
         });
 
@@ -229,56 +228,17 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         }
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(SyncFailureKind.Shutdown)]
-    [Xunit.InlineData(SyncFailureKind.Dependency)]
-    [Xunit.InlineData(SyncFailureKind.Fault)]
-    public async Task ScheduledSync_DistinguishesShutdownFromGenuineFaults(SyncFailureKind kind)
+    [HumansFact]
+    public async Task RunNow_RetiredJob_CompletesWithoutImport()
     {
-        using var shutdown = new CancellationTokenSource();
-        var failure = kind == SyncFailureKind.Fault
-            ? (Exception)new IOException("Sync unavailable")
-            : new OperationCanceledException(kind == SyncFailureKind.Shutdown
-                ? shutdown.Token : new CancellationToken(true));
-        var sync = Substitute.For<ITicketSyncService>();
-        sync.SyncAsync(shutdown.Token).Returns(async Task<TicketSyncResult> (_) =>
-        {
-            if (kind == SyncFailureKind.Shutdown) await shutdown.CancelAsync();
-            throw failure;
-        });
-        sync.IsScheduledSyncEnabledAsync(shutdown.Token).Returns(true);
         var logger = new CapturingLogger<TicketSyncJob>();
-        var job = new TicketSyncJob(sync, Options.Create(new TicketVendorSettings
-        { EventId = "ev_test_123", ApiKey = "test_key" }), logger);
-
-        var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
-
-        error.Should().BeSameAs(failure);
-        logger.Entries.Should().NotContain(entry => entry.Message.Contains("completed", StringComparison.OrdinalIgnoreCase));
-        if (kind == SyncFailureKind.Shutdown)
-        {
-            logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
-            logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
-        }
-        else logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && entry.Exception == failure);
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task ScheduledSync_SwitchedOff_DoesNotRun(bool enabled)
-    {
-        var sync = Substitute.For<ITicketSyncService>();
-        sync.IsScheduledSyncEnabledAsync().Returns(enabled);
-        sync.SyncAsync().Returns(new TicketSyncResult(0, 0, 0, 0, 0));
-        var job = new TicketSyncJob(sync, Options.Create(new TicketVendorSettings
-        { EventId = "ev_test_123", ApiKey = "test_key" }), new CapturingLogger<TicketSyncJob>());
+        var job = new TicketSyncJob(logger);
 
         await job.ExecuteAsync();
-        await sync.Received(enabled ? 1 : 0).SyncAsync();
-
         await job.RunNowAsync();
-        await sync.Received(enabled ? 2 : 1).SyncAsync();
+
+        logger.Entries.Should().HaveCount(2);
+        logger.Entries.Should().OnlyContain(entry => entry.Message.Contains("retired", StringComparison.Ordinal));
     }
 
     [HumansFact]
@@ -658,7 +618,6 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var settings = Options.Create(new TicketVendorSettings
         {
             EventId = "",
-            SyncIntervalMinutes = 15,
             ApiKey = "test_key"
         });
 

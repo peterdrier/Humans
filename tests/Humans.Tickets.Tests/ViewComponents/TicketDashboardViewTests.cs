@@ -2,6 +2,7 @@ using Humans.Base.Enums;
 using System.Globalization;
 using Humans.Base.ViewComponents;
 using Humans.Base.Extensions;
+using Humans.Tickets.Domain;
 using Humans.Tickets.Domain.Checkout;
 using Humans.Tickets.Models;
 using Humans.Tickets.Services.Dtos;
@@ -28,6 +29,23 @@ namespace Humans.Tickets.Tests.ViewComponents;
 
 public class TicketDashboardViewTests
 {
+    [HumansFact]
+    public async Task Index_RetiredVendor_RendersHistoricalReport()
+    {
+        var html = await RenderAsync("Index", new TicketDashboardViewModel
+        {
+            IsConfigured = false,
+            Stats = new TicketDashboardStats { TicketsSold = 1, Revenue = 120m, SyncStatus = TicketSyncStatus.Running }
+        });
+
+        Assert.Contains("All-event sales", html, StringComparison.Ordinal);
+        Assert.Contains("Gross Revenue", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Syncing...", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Full Re-sync", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sync Now", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ticket vendor not configured", html, StringComparison.Ordinal);
+    }
+
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]

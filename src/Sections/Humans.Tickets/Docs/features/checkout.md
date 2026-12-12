@@ -328,9 +328,8 @@ and nothing goes to Consent.
 A live ticket (valid or offered) marks its holder Ticketed for the event, so 2027 buyers count wherever participation is
 read (shift planning, mailing cohorts, the admin ticket-holder tile). Every change of who holds a ticket or whether it is held (issue, companion, rename,
 void, restore, resale, cancellation) reconciles the people it touched: losing the last live ticket clears only the
-sync-made Ticketed row, never Attended, a self-declaration or an admin backfill, and not while the vendor sync still
-sees a valid ticket of theirs; where it cannot say (another event, no vendor configured), only rows of people who held a
-ticket here are cleared. Vendor sync in turn never clears a checkout holder. Erasure voids tickets but keeps the
+sync-made Ticketed row for someone checkout touched, never Attended, a self-declaration or an admin backfill.
+Historical vendor tickets cannot retain that row; vendor-only historical participation remains unchanged. Erasure voids tickets but keeps the
 participation, which is retained. The reconcile job sweeps every event each run, so a missed reconcile heals. Rules:
 [Tickets triggers](../Tickets.md#triggers).
 
@@ -344,7 +343,7 @@ accountant recap and Who Hasn't Bought, beside the Ticket Tailor mirror and neve
   cancelled orders never do, as Ticket Tailor only ever held completed orders.
 - Its event is its ticketing settings' Settings event: `VendorEventId` holds that id, so a budget year selects it by
   leaving `PlatformEventId` blank while it is the active event, or by setting it to the Settings event id. It is current
-  while that event is the active one. Once the active event has ticketing settings, no Ticket Tailor order is current.
+  while that event is the active one. Ticket Tailor orders are always historical, even before checkout is configured.
 - Money is net of what went back: `TotalAmount` is the total less refunds and chargebacks. A refunded order stays Paid
   while anything is left (donations are never refunded) and reads Refunded once nothing is. Refunds and chargebacks come
   off the ticket lines first. The fee is the platform's recorded fee (`StripeFee`); checkout records no application fee

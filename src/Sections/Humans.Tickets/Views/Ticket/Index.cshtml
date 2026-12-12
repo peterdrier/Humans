@@ -13,18 +13,9 @@
 
     <partial name="_TicketNav" />
 
-    @if (!Model.IsConfigured)
-    {
-        <div class="alert alert-warning">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-            Ticket vendor not configured. Set <code>TicketVendor:EventId</code> in appsettings and
-            <code>TICKET_VENDOR_API_KEY</code> environment variable to enable sync.
-        </div>
-        return;
-    }
+    <p class="text-muted">All-event sales, including retained Ticket Tailor history. Ticket Tailor synchronization is retired.</p>
 
-
-    <div class="row row-cols-1 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+    <div class="row row-cols-1 row-cols-md-3 row-cols-xl-4 g-3 mb-4">
         <div class="col">
             <div class="card h-100">
                 <div class="card-body">
@@ -98,14 +89,6 @@
                 </div>
             </div>
         </div>
-        <div class="col">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h6 class="card-subtitle mb-2 text-muted">Remaining</h6>
-                    <h3 class="card-title">@Model.TicketsRemaining.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture) tickets left</h3>
-                </div>
-            </div>
-        </div>
     </div>
 
     @if (stats.DailySalesPoints.Count > 0)
@@ -166,13 +149,6 @@
                                     <span class="badge bg-warning text-dark">@stats.UnmatchedOrderCount</span>
                                     orders from non-humans
                                 </a>
-                            </li>
-                        }
-                        @if (stats.SyncStatus == TicketSyncStatus.Error)
-                        {
-                            <li class="mb-2">
-                                <span class="badge bg-danger">Error</span>
-                                Last sync failed: @stats.SyncError
                             </li>
                         }
                         @if (Model.TotalCapacity > 0 && Model.TicketsRemaining < Model.TotalCapacity * 0.1m)
@@ -238,34 +214,13 @@
             <span class="text-muted">
                 @if (stats.LastSyncAt.HasValue)
                 {
-                    <text>Last synced: @stats.LastSyncAt.Value.ToInvariantTimestamp() UTC</text>
+                    <text>Last Ticket Tailor sync: @stats.LastSyncAt.Value.ToInvariantTimestamp() UTC</text>
                 }
                 else
                 {
-                    <text>Never synced</text>
-                }
-                @if (stats.SyncStatus == TicketSyncStatus.Running)
-                {
-                    <span class="badge bg-primary ms-2"><i class="fa-solid fa-sync fa-spin"></i> Syncing...</span>
-                }
-                else if (stats.SyncStatus == TicketSyncStatus.Error)
-                {
-                    <span class="badge bg-danger ms-2">Error</span>
+                    <text>No Ticket Tailor sync recorded</text>
                 }
             </span>
-            <form asp-action="Sync" method="post" class="d-inline" authorize-policy="@TicketsPolicies.Manage">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-primary">
-                    <i class="fa-solid fa-sync"></i> Sync Now <i class="fa-solid fa-lock auth-lock-icon"></i>
-                </button>
-            </form>
-            <form asp-action="FullResync" method="post" class="d-inline ms-2" authorize-policy="AdminOnly"
-                  data-confirm="This will re-fetch ALL orders from the vendor. Continue?">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-danger">
-                    <i class="fa-solid fa-arrows-rotate"></i> Full Re-sync <i class="fa-solid fa-lock auth-lock-icon"></i>
-                </button>
-            </form>
             <a asp-controller="TicketsContactsAdmin" asp-action="Index"
                class="btn btn-sm btn-outline-primary ms-2" authorize-policy="@TicketsPolicies.Read">
                 <i class="fa-solid fa-user-plus"></i> Import Attendee Contacts <i class="fa-solid fa-lock auth-lock-icon"></i>

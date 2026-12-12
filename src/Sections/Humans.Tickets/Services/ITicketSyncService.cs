@@ -9,7 +9,7 @@ internal interface ITicketSyncService : IApplicationService
 
     Task ResetSyncStateForFullResyncAsync();
 
-    /// <summary>Whether the recurring sync job runs; the admin sync buttons ignore it.</summary>
+    /// <summary>Always false on the production adapter: vendor synchronization is retired.</summary>
     Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default);
 
     Task SetScheduledSyncEnabledAsync(bool enabled, CancellationToken ct = default);

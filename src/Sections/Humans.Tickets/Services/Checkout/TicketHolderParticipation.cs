@@ -1,24 +1,18 @@
-using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Data;
 using Humans.Tickets.Domain.Checkout;
 using Humans.Users.Contracts;
-using Microsoft.Extensions.Options;
 
 namespace Humans.Tickets.Services.Checkout;
 
 /// <summary>
 /// Keeps <c>EventParticipation</c> in step with the checkout tickets people hold. A live ticket (valid or offered) for
 /// the event makes its holder <c>Ticketed</c>; holding none clears only a <c>TicketSync</c> <c>Ticketed</c> row, and
-/// not while the vendor sync still sees a valid ticket of theirs for the same event. Where the vendor sync cannot vouch
-/// (another event, or no vendor configured), only a row of someone checkout ticketed is cleared. Attended is never
-/// touched, and an erased member's row is retained.
+/// only for someone checkout ticketed. Historical vendor tickets cannot retain a current checkout signal. Attended
+/// is never touched, and an erased member's row is retained.
 /// </summary>
 internal sealed class TicketHolderParticipation(
     ITicketCheckoutRepository checkout,
-    ITicketRepository vendorTickets,
-    IOptions<TicketVendorSettings> vendor,
-    ISettingsService settings,
     IUserService users,
     IEventParticipationManagement participations,
     ITicketService participationReads,
@@ -87,8 +81,6 @@ internal sealed class TicketHolderParticipation(
         var people = await users.GetUserInfosAsync(candidates.Concat(held).Concat(touched), ct);
         var heldBy = held.Select(id => people.TryGetValue(id, out var p) ? p.Id : id).ToHashSet();
         var touchedBy = touched.Select(id => people.TryGetValue(id, out var p) ? p.Id : id).ToHashSet();
-        var vendorRead = false;
-        IReadOnlySet<Guid>? vendorHeld = null;
 
         var changed = 0;
         foreach (var candidate in candidates)
@@ -106,40 +98,15 @@ internal sealed class TicketHolderParticipation(
                 await participations.RecordParticipationAsync(userId, eventSettingsId, ParticipationStatus.Ticketed, checkedInAt: null, ct);
                 changed++;
             }
-            else if (row is not null && IsSyncTicketed(row) && await MayClearAsync(userId))
+            else if (row is not null && IsSyncTicketed(row) && touchedBy.Contains(userId))
             {
                 await participations.RemoveTicketSyncParticipationAsync(userId, eventSettingsId, ct);
                 changed++;
             }
         }
         return changed;
-
-        async Task<bool> MayClearAsync(Guid userId)
-        {
-            if (!vendorRead)
-            {
-                vendorHeld = await VendorHoldersAsync(eventSettingsId, ct);
-                vendorRead = true;
-            }
-            return vendorHeld is null ? touchedBy.Contains(userId) : !vendorHeld.Contains(userId);
-        }
     }
 
     private static bool IsSyncTicketed(EventParticipationInfo row) =>
         row is { Status: ParticipationStatus.Ticketed, Source: ParticipationSource.TicketSync };
-
-    /// <summary>
-    /// The vendor sync's own has-a-ticket rule. Null when it cannot say: it derives participation for the active event
-    /// only, and a sync-made row of another event, or from a retired vendor configuration, may still be its own.
-    /// </summary>
-    private async Task<IReadOnlySet<Guid>?> VendorHoldersAsync(Guid eventSettingsId, CancellationToken ct)
-    {
-        var options = vendor.Value;
-        if (!options.IsConfigured || settings.GetActiveEventSettings()?.Id != eventSettingsId)
-            return null;
-        return (await vendorTickets.GetMatchedAttendeesForEventAsync(options.EventId, ct))
-            .Where(a => a.Status is TicketAttendeeStatus.Valid or TicketAttendeeStatus.CheckedIn)
-            .Select(a => a.MatchedUserId)
-            .ToHashSet();
-    }
 }
