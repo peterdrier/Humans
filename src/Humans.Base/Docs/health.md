@@ -54,4 +54,4 @@ No runtime dependency on other Humans assemblies. No registry of named sections,
 
 | Run | Date | Headline | PR |
 |---|---|---|---|
-| [Base](../../../docs/health/runs/2026-12-12-Base.md) | 2026-12-12 | Stabilize diagnostics and simplify cache publication | pending |
+| [Base](../../../docs/health/runs/2026-12-12-Base.md) | 2026-12-12 | Stabilize diagnostics and simplify cache publication | [peterdrier/Humans#3166](https://github.com/peterdrier/Humans/pull/3166) |
