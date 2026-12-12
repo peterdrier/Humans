@@ -89,6 +89,8 @@ personal staff logins or PINs, a staff leaderboard, and writing check-ins to the
   overrides, refused and undone, against tickets held (Ticket Tailor non-void plus checkout tickets
   valid or on resale), and each check-in of the chosen day. A scan counts only when its ticket
   belongs to the active event. The report links to the on-site roster (`/Tickets/Admin/Onsite`).
+  The Admin dashboard uses the same read policy and shows the event's admission total after
+  undos. Without an active event, Gate contributes no total.
 - **Verdict precedence** (`GateAdmissionRules.Evaluate`, fresh per scan): not-found/void → STOP;
   already-admitted-locally or vendor-checked-in → STOP duplicate; **cutoff not configured →
   AMBER**; `now ≥ cutoff` → needs-ID; before cutoff + unmatched → AMBER (Early Entry unknown,

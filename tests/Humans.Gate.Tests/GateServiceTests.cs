@@ -3,6 +3,7 @@ using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
+using Humans.Base.Interfaces;
 using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Settings.Contracts;
@@ -15,6 +16,7 @@ using Humans.Gate.Services;
 using Humans.Gate.Services.Stores;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime.Testing;
@@ -955,6 +957,44 @@ public class GateServiceTests
     }
 
     // Arrivals report (G8).
+
+    [HumansFact]
+    public async Task Tiles_WithoutActiveEvent_OmitsArrivals()
+    {
+        var tile = ((ISectionAdminTiles)new Section()).Tiles().Single(tile => tile.Value is not null);
+        using var services = new ServiceCollection().AddSingleton<IGateService>(_svc).BuildServiceProvider();
+
+        tile.Policy.Should().Be(TicketsPolicies.Read);
+        (await tile.Value!(services, CancellationToken.None)).Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task Tiles_UndoneAdmit_ShowsZeroArrivals()
+    {
+        var ticket = StubIssued(holder: GuestId);
+        _issued.GetIssuedTicketsForEventAsync(_activeEvent.Id, Arg.Any<CancellationToken>()).Returns([ticket]);
+        await RecordIssuedAsync();
+        var tile = ((ISectionAdminTiles)new Section()).Tiles().Single(tile => tile.Value is not null);
+        using var services = new ServiceCollection().AddSingleton<IGateService>(_svc).BuildServiceProvider();
+        (await tile.Value!(services, CancellationToken.None))!.Display.Should().Be("1");
+
+        await _svc.UndoAdmitAtGateAsync(IssuedBarcode, SupervisorPin);
+
+        (await tile.Value!(services, CancellationToken.None))!.Display.Should().Be("0");
+    }
+
+    [HumansFact]
+    public void Tiles_GateTools_CarryTheirDestinationPolicies()
+    {
+        var tiles = ((ISectionAdminTiles)new Section()).Tiles().ToList();
+        var report = tiles.Single(tile => tile.Value is null).Tools.Single();
+        var terminal = tiles.Single(tile => tile.Value is not null).Tools.Single();
+
+        (report.Label, report.Controller, report.Action, report.Policy).Should()
+            .Be(("Arrivals", "GateReport", "Index", TicketsPolicies.Read));
+        (terminal.Label, terminal.Controller, terminal.Action, terminal.Policy).Should()
+            .Be(("Gate terminal", "TicketsGateAdmin", "Index", TicketsPolicies.Read));
+    }
 
     [HumansFact]
     public async Task Report_LiveScans_CountsPerDay()

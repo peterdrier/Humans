@@ -25,6 +25,8 @@
 
 ## Routing
 
+The Operations shortcut and sidebar entry both use the Scanner index and `ScannerAccess`.
+
 | Route | Controller action | Notes |
 |-------|------------------|-------|
 | `GET /Scanner` | `ScannerController.Index` | Section landing page |

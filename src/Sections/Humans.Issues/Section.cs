@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Models.Tables;
 using Humans.Base.Hosting;
@@ -9,6 +10,7 @@ using Humans.Issues.Contracts;
 using Humans.Issues.Data;
 using Humans.Issues.Domain;
 using Humans.Issues.Jobs;
+using Humans.Issues.Models;
 using Humans.Issues.Services;
 using Humans.Issues.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
@@ -27,7 +29,7 @@ namespace Humans.Issues;
 /// <summary>
 /// Issue reads, including per-viewer actionable counts, query the repository directly.
 /// </summary>
-public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISectionJobs
+public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles, ISectionChrome, ISectionJobs
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -65,12 +67,28 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddScoped<CleanupIssuesJob>();
     }
 
-    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
+    private static readonly AdminNavItem IssuesLink =
+        AdminLink<IssuesController>("Issues", nameof(IssuesController.Index), "fa-solid fa-bug", PolicyNames.AnyAdminRole, weight: 0);
+
+    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() => [AdminGroup([IssuesLink])];
+
+    IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        AdminGroup([
-            AdminLink<IssuesController>("Issues", nameof(IssuesController.Index), "fa-solid fa-bug", PolicyNames.AnyAdminRole, weight: 0)
-        ])
+        new("issues.open", "Issues", OpenAsync, PolicyNames.AnyAdminRole, Weight: 40)
+        {
+            Tools = [IssuesLink with { Label = "Open issues", RouteValues = new { view = IssueViewMode.Open } }]
+        }
     ];
+
+    private static async ValueTask<AdminTileValue?> OpenAsync(IServiceProvider sp, CancellationToken ct)
+    {
+        // The Open view includes work in progress. The user-menu badge excludes it.
+        var filter = new IssueListFilter(
+            Statuses: [.. Enum.GetValues<IssueStatus>().Where(s => !s.IsTerminal())],
+            Limit: int.MaxValue);
+        var open = await sp.GetRequiredService<IIssuesService>().GetIssueListAsync(filter, ct);
+        return new AdminTileValue(open.Count.ToString("N0", CultureInfo.CurrentCulture), Detail: "open");
+    }
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [new(ChromeSlots.UserMenu, typeof(IssuesUserMenuViewComponent))];

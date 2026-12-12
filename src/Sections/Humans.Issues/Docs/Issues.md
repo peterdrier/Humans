@@ -21,6 +21,7 @@ In-app issue tracker (bugs, features, questions) with screenshots, role-routed t
 - **Ball-in-court** is **derived**, not stored: compare the latest comment's `SenderUserId` to `Issue.ReporterUserId`. There is no boolean column for "needs reply" — it is computed at read time.
 - The Detail view's **activity thread has no event table**: creation and status/assignee/section/GitHub-link events are reconstructed at read time from the audit log (the `IssuesAuditActions.Issue*` values, fetched via `IAuditViewerService.GetFilteredAsync`) and merged chronologically with `IssueComment` rows in `IssuesService`. The audit log is the source of truth for inline events — do not add an issue-events schema.
 - **Issue status** tracks the lifecycle: Triage, Open, InProgress, Resolved, WontFix, Duplicate. Resolved/WontFix/Duplicate are terminal.
+- The Admin dashboard counts all nonterminal issues visible to the viewer, including work in progress. The user-menu badge counts only Triage and Open.
 
 ## Data Model
 

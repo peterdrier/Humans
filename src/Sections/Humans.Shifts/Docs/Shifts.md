@@ -13,8 +13,8 @@
 
 Event shifts, rotas, signups, range blocks, event settings, general availability, per-event volunteer profiles.
 
-The admin dashboard's staffing card shows overall coverage totals and a placeholder linking to Shifts;
-it does not calculate or render a department breakdown.
+The Admin dashboard shows the percentage of public shift slots filled to viewers with
+department read access. No scheduled slots displays a dash. The department breakdown lives in Shifts.
 
 ## MCP planning
 

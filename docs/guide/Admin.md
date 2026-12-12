@@ -32,11 +32,9 @@ The Admin section is the global control panel: managing humans (suspending, reje
 
 Admin is layered. **UsersAdmin** does human management — the list, detail, role assignments, suspend/unsuspend, reject, and workspace-account provisioning. **Board** reads the same list and detail pages but changes nothing there. **Admin** is the superset and additionally owns technical operations, sync settings, and duplicate-account resolution; Board can open the technical pages read-only. Domain admins like Teams Admin, Camps Admin, and Tickets Admin are separate roles covered in their own section guides.
 
-![TODO: screenshot — Admin dashboard home showing the stat tile strip and sync status]
-
 ## Key pages at a glance
 
-- `/Admin` — the admin dashboard: stat tiles contributed by each section (users, teams, shift coverage, audit entries, emails, store orders, expense reports, and more) plus live online-now/active-in-the-last-hour/24h counts, wrapped in the admin shell, with a left sidebar listing one row per section, A to Z (Audit, Barrios, Budget, Debug, Events, Google, Governance, Issues, Onboarding, Shifts, Store, Tickets, Users and more); the top bar names the section you are in and its pages show as tabs. Reachable by any admin-shaped role; each tile and sidebar item appears only if you're authorized for it.
+- `/Admin` opens Operations. The dashboard and alphabetical sidebar reflect your roles. Pick a section in the sidebar to see its pages as tabs.
 - `/Users/Admin` — humans list (Board, UsersAdmin, Admin); filter by `UserState` with values like `?filter=bare`, `?filter=active`, `?filter=suspended`, `?filter=rejected`, and `?filter=deleting`.
 - `/Users/Admin/{id}` — per-human detail, with suspend, unsuspend, reject, add role, and end role.
 - `/Email/Admin/{id}/Outbox` — per-human email outbox.
@@ -60,7 +58,11 @@ The Coordinator role does not include global admin access; the domain-specific a
 
 ### Work the dashboard
 
-Open `/Admin` for the dashboard. The stat tiles — users, teams, shift coverage, audit entries, and more, plus live online-now / active-1h / active-24h counts — give you a fast read on what's going on. Each tile is contributed by its own section and only shows if you're authorized for it. The left sidebar lists every section you have an admin tool in, alphabetically; pick one and its pages appear as tabs. What you see is scoped to your roles: an Admin sees everything; a Board member sees most sections, read-only apart from the Board's own decisions; a domain admin sees just their own area.
+Open `/Admin` to see how many signed-in people used Humans in the last five minutes, hour and day. Refresh for new counts. They start over when the app restarts.
+
+Each section pairs a current figure with the tools to investigate it. Use **Coverage** to investigate unfilled shifts or **Find an order** to help a ticket holder. The Humans row shows active profiles and new accounts. Admins can check email sends over the last day and open **Outbox** to investigate a pause or backlog. An unavailable figure means the read failed. Its tools remain accessible.
+
+**Queues** links straight to tabs with work waiting. **More statistics** expands totals and breakdowns such as sign-in methods and preferred languages.
 
 ### Manage humans
 
