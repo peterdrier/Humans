@@ -9,9 +9,7 @@ namespace Humans.Web.Authorization;
 /// <summary>
 /// Syncs active system roles to Identity role claims and stamps the user's stored
 /// <see cref="UserState"/> as a claim, the single source of truth for app access.
-/// Runs per authenticated request and derives the claims fresh each time: both inputs
-/// are served from in-memory caches (Users' <c>UserInfo</c>, Auth's system-role rows)
-/// that their owners keep current, so a per-user claims cache bought nothing but staleness.
+/// Claims are rebuilt per request from Users' and Auth's caches so access changes take effect on the next request.
 /// </summary>
 public class SystemRoleClaimsTransformation(
     ISystemRoleService systemRoles,
@@ -24,7 +22,7 @@ public class SystemRoleClaimsTransformation(
     public const string ActiveClaimValue = "true";
     public const string ClaimsAddedMarkerType = "SystemRoleClaimsAdded";
 
-    /// <summary>The stored <see cref="UserState"/> stamped on the principal, or null if absent.</summary>
+    /// <summary>The stored <see cref="UserState"/>, or null when the claim is missing or unreadable.</summary>
     public static UserState? GetUserState(ClaimsPrincipal principal) => RoleChecks.GetUserState(principal);
 
     /// <summary>True when the principal's stored state grants full app access.</summary>
@@ -69,15 +67,8 @@ public class SystemRoleClaimsTransformation(
     {
         var claims = new List<Claim>();
 
-        // Stored UserState is the single access source. GetRawUserInfoAsync seeds legacy
-        // null-State rows on first read, so State is populated here.
-        //
-        // Raw, deliberately: the cross-section read resolves a merge tombstone forward to
-        // the surviving account, and stamping that survivor's Active state on a principal
-        // carrying the tombstone's id would admit the holder as the surviving member.
-        // Sign-in already blocks it (AnonymizeForMergeAsync locks the account out and
-        // rotates the security stamp), but Backdoor API-key and dev-login principals reach
-        // this path too. UserState.Merged must keep flowing.
+        // The raw read preserves UserState.Merged for a tombstone principal. A redirected read would grant
+        // the surviving account's state to the tombstone, including for API-key and dev-login principals.
         var userInfo = await userService.GetRawUserInfoAsync(userId);
         if (userInfo?.State is { } state)
         {

@@ -4,8 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Humans.Web.ViewComponents;
 
 /// <summary>
-/// The admin dashboard's "Sign-in method" dial: external-provider vs email-link sign-ins since the
-/// process started, read from Shell's in-memory <see cref="SignInMethodCounter"/>.
+/// The dial on <c>/Debug/ClientStats</c> shows the combined share of external providers since startup.
 /// </summary>
 public sealed class SignInMethodCardViewComponent(SignInMethodCounter counter) : ViewComponent
 {
