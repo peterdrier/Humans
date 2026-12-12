@@ -38,6 +38,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         : base(Instant.FromUtc(2026, 2, 15, 15, 30))
     {
         _repository = new SystemRoleRepository(AuthDbFactory);
+        _caller.SystemName.Returns((string?)null);
 
         _userService = NewStubUserService();
 
