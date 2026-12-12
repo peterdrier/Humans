@@ -1,3 +1,4 @@
+using Humans.Problems.Contracts;
 using Humans.Permissions.Contracts;
 using System.Globalization;
 using Humans.Base.Authorization;
@@ -64,6 +65,9 @@ public sealed class Section :
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingWorkgroupService>());
 
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingWorkgroupService>().RegisterCacheStats);
+
+        services.AddScoped<IProblemsFanout, WorkgroupProblems>();
+        services.AddScoped<INotificationMeterContributor, WorkgroupNotificationMeters>();
 
         services.AddScoped<ICalendarFeedContributor, WorkgroupCalendarContributor>();
         services.AddScoped<IGoogleDriveAccessSource, WorkgroupDriveAccessSource>();
@@ -137,7 +141,7 @@ public sealed class Section :
     {
         yield return new RecurringJobDescriptor(
             WorkgroupRhythmJob.JobId, typeof(WorkgroupRhythmJob), "0 6 * * *",
-            "Nudges coordinators of workgroups quiet for 30 days, and tells the Board about applications waiting 14 days. Never changes a workgroup itself.");
+            "Nudges coordinators of workgroups quiet for 30 days, and audits applications waiting 14 days. Never changes a workgroup itself.");
     }
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>

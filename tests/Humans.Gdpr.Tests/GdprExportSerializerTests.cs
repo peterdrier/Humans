@@ -35,6 +35,6 @@ public class GdprExportSerializerTests
               },
               "ContactFields": []
             }
-            """);
+            """.ReplaceLineEndings());
     }
 }

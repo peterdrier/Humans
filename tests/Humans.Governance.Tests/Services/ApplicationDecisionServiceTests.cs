@@ -129,6 +129,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         _emailService,
         _emailMessages,
         _notificationService,
+        Substitute.For<INotificationAutoResolve>(),
         new GovernanceBodySync(new GovernanceBodyRepository(_governanceDbFactory), _groupSync, Substitute.For<IGoogleSyncWrite>()),
         _tierCache,
         _badgeCache,

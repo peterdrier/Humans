@@ -152,7 +152,7 @@ public class HumanLifecycleServiceTests
             adminId);
         await _notificationService.Received(1).SendAsync(
             UsersNotificationSources.AccessSuspended,
-            NotificationClass.Actionable,
+            NotificationClass.Informational,
             NotificationPriority.Critical,
             "Your account has been suspended",
             Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids.Contains(userId)),

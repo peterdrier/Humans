@@ -24,7 +24,9 @@ Repository: `IRideshareRepository`.
 | rideshare_interests | R/W |
 | rideshare_settings | R/W |
 
-Cross-section calls: `IUserService`, `ISettingsService`, `INotificationEmitter`,
+The scoped service also implements `INotificationMeterContributor` over the live event graph.
+
+Cross-section calls: `IUserService`, `ISettingsService`, `INotificationEmitter`, `INotificationAutoResolve`,
 `IAuditLogService`, `IClock` (NodaTime), plus the section-internal `IRouteProvider`
 (OpenRouteService client). The inner service has no `IMemoryCache`.
 

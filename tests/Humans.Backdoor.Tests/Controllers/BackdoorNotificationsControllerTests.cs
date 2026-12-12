@@ -26,6 +26,13 @@ public class BackdoorNotificationsControllerTests
         _sut = new BackdoorNotificationsController(_inbox, Substitute.For<IUserService>());
 
     [HumansFact]
+    public async Task Get_IncompleteInbox_ReturnsUnavailable()
+    {
+        _inbox.GetUnreadInboxAsync().Returns(new NotificationInboxSnapshot([], []) { Incomplete = true });
+        (await _sut.Get()).Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(503);
+    }
+
+    [HumansFact]
     public async Task Get_KeyOwner_GetsRowsWithMeters()
     {
         var userId = Guid.NewGuid();

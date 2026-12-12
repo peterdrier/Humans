@@ -45,7 +45,7 @@ internal sealed class HumanLifecycleService(
                     NoticeResources.GetString("Users_Notification_AdminSuspendedWithReason", culture)!, notes);
             await notificationService.SendAsync(
                 UsersNotificationSources.AccessSuspended,
-                NotificationClass.Actionable,
+                NotificationClass.Informational,
                 NotificationPriority.Critical,
                 NoticeResources.GetString("Users_AccountStatus_HeadingSuspended", culture)!,
                 [userId],

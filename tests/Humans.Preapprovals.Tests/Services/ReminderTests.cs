@@ -1,7 +1,6 @@
 using System.Transactions;
 using AwesomeAssertions;
 using Humans.Email.Contracts;
-using Humans.Notifications.Contracts;
 using Humans.Preapprovals.Contracts;
 using Humans.Preapprovals.Domain;
 using Humans.Preapprovals.Data;
@@ -16,6 +15,23 @@ namespace Humans.Preapprovals.Tests.Services;
 /// <summary>The nightly pass sends, records, and never touches a grant.</summary>
 public sealed class ReminderTests : PreapprovalsTestHarness
 {
+    [HumansFact]
+    public async Task Run_OldGrant_DoesNotRecreatePrompt()
+    {
+        var program = await SeedProgramAsync(claimBy: Today.PlusDays(60));
+        var person = SeedUser();
+        var actor = SeedUser();
+        await NewService().As(Caller, actor).IssueAsync(program.Id, person, null, null);
+        Notifications.ClearReceivedCalls();
+        SetToday(Today.PlusDays(47));
+
+        await NewReminders().SendDeadlineRemindersAsync();
+
+        Notifications.ReceivedCalls().Should().BeEmpty();
+        await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "preapproval_deadline_reminder"), Arg.Any<CancellationToken>());
+        (await NewService().GetMetersAsync(person)).Should().ContainSingle();
+    }
+
     public enum ShutdownBoundary { LaterRead, BetweenGrants, NoEarlierFailure }
 
     [HumansTheory]
@@ -128,9 +144,7 @@ public sealed class ReminderTests : PreapprovalsTestHarness
         await service.SendDeadlineRemindersAsync();
         await service.SendDeadlineRemindersAsync();
 
-        await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.Normal,
-            Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Any<string?>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
+        Notifications.ReceivedCalls().Should().BeEmpty();
         await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "preapproval_deadline_reminder" && m.Culture == "fr"), Arg.Any<CancellationToken>());
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalReminderSent, PreapprovalsAuditSubjectTypes.Grant, grant.Id,
             Arg.Is<string>(d => d.StartsWith("14-day", StringComparison.Ordinal)), PreapprovalDeadlineReminders.ReminderJobName, program.Id, PreapprovalsAuditSubjectTypes.Program);
@@ -158,9 +172,7 @@ public sealed class ReminderTests : PreapprovalsTestHarness
 
         await service.SendDeadlineRemindersAsync();
 
-        await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.High,
-            Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
+        Notifications.ReceivedCalls().Should().BeEmpty();
         await using var db = OpenContext();
         (await db.RemindersSent.Select(r => r.Kind).ToListAsync()).Should().BeEquivalentTo([ReminderKind.D14, ReminderKind.D3]);
     }
@@ -200,17 +212,13 @@ public sealed class ReminderTests : PreapprovalsTestHarness
         }
         await service.SendDeadlineRemindersAsync();
 
-        await Notifications.Received(2).SendAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
-            Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
+        Notifications.ReceivedCalls().Should().BeEmpty();
         await using var check = OpenContext();
         (await check.RemindersSent.Select(r => r.ClaimBy).ToListAsync()).Should().BeEquivalentTo([Today.PlusDays(10), Today.PlusDays(12)]);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(true)]
-    [Xunit.InlineData(false)]
-    public async Task Run_DeliveryFails_LeavesNoMarker(bool notificationFails)
+    [HumansFact]
+    public async Task Run_EmailFails_LeavesNoMarker()
     {
         var program = await SeedProgramAsync(claimBy: Today.PlusDays(5));
         var broken = SeedUser("Broken");
@@ -219,14 +227,8 @@ public sealed class ReminderTests : PreapprovalsTestHarness
         var ok = await SeedGrantAsync(program, fine);
         var failure = new InvalidOperationException("Delivery unavailable");
         var recovered = false;
-        if (notificationFails)
-            Notifications.SendAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
-                    Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Contains(broken)), Arg.Any<string?>(), Arg.Any<string?>(),
-                    Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-                .Returns(_ => recovered ? Task.CompletedTask : throw failure);
-        else
-            Email.SendAsync(Arg.Is<EmailMessage>(m => m.RecipientEmail.StartsWith(broken.ToString(), StringComparison.Ordinal)), Arg.Any<CancellationToken>())
-                .Returns(_ => recovered ? Task.CompletedTask : throw failure);
+        Email.SendAsync(Arg.Is<EmailMessage>(m => m.RecipientEmail.StartsWith(broken.ToString(), StringComparison.Ordinal)), Arg.Any<CancellationToken>())
+            .Returns(_ => recovered ? Task.CompletedTask : throw failure);
 
         var act = () => NewReminders().SendDeadlineRemindersAsync();
 

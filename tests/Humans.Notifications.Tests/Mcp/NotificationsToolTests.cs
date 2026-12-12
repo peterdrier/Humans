@@ -23,6 +23,14 @@ public sealed class NotificationsToolTests
         result.Items.Select(i => i.Date).Should().Equal("2026-12-03T00:00:00Z");
     }
 
+    [HumansFact]
+    public async Task List_IncompleteInbox_RequestsRetry()
+    {
+        _inbox.GetUnreadInboxAsync().Returns(new NotificationInboxSnapshot([], []) { Incomplete = true });
+        var read = () => new NotificationsTool(_inbox).ListAsync();
+        (await read.Should().ThrowAsync<ModelContextProtocol.McpException>()).WithMessage("Inbox incomplete. Try again.");
+    }
+
     private static UnreadNotificationDto Row(string source, int day) =>
         new(Instant.FromUtc(2026, 12, day, 0, 0), source, $"{source} {day}", null,
             NotificationPriority.Normal, NotificationClass.Informational, true);

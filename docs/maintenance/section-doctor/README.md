@@ -66,7 +66,8 @@ scheduled run lives here.
   Skill issues ("When the skill is wrong") go on `peterdrier/Humans`.
 - The `verify-migrations-apply` CI job is disabled and irrelevant: never a failure to fix, never
   a reason to wait.
-- The section review goes on the PR (Phase 7b), and the run stewards its own PR (Phase 9).
+- The section review and the screens look go on the PR (Phases 7b and 7c), and the run stewards
+  its own PR (Phase 9).
 - Never stall on a permission prompt: [`unattended-runs-never-prompt`](../../../memory/process/unattended-runs-never-prompt.md).
 
 ## Tooling
@@ -395,8 +396,8 @@ prose that will drift again; mechanical trigger-driven doc refreshes belong to `
 **When the doc and the
 code disagree and the code looks wrong, change neither** — the pair goes to Needs-Peter.
 
-**UI strikes.** An unattended cloud run never boots the app — no Postgres, no Docker, no
-placeholder credentials. A JS strike is exercised in headless Chromium against a fake DOM; a
+**UI strikes.** An unattended cloud run never boots the app to check a strike. (Phase 7c's
+capture boots it once, after the PR is up.) A JS strike is exercised in headless Chromium against a fake DOM; a
 cshtml/resx strike gets the build plus `.claude/razor-lint.sh`; the run file records as a dated
 session line that no live render happened, and the preview deploy is where a render is checked.
 A local run with a database renders the changed page before the PR.
@@ -530,6 +531,91 @@ Contents, in order:
 Write in plain language with no run-internal numbering. Ids (`S1`, `D1`, …) are stable within
 the file.
 
+### Phase 7c: Screens (PR comment)
+
+Reading a view does not show how its page looks or what it fails to offer. Once per run, the run
+captures the section's pages, looks at them against `docs/design/screen-rules.md`, and posts what
+it saw as one PR comment: first line `<!-- section-screens -->`, then `## Section screens`.
+Proposals only, like the section review: the run acts on none of it — no strike, no ledger row, no
+Needs-Peter item. It is not in the run file, which Phase 7 closed.
+
+**Where.** One of two captures; `tools/look-audit/README.md` describes both.
+
+- **Local demo data,** wherever `local.sh` can run (Docker, the .NET SDK, Node): it builds this
+  branch on a throwaway database seeded with invented people, and its pictures go on the PR. A
+  cloud container has Docker installed but not running: start the daemon
+  (`sudo service docker start`, else `sudo dockerd >/tmp/dockerd.log 2>&1 &`) and wait for
+  `docker info`. This is the one time a run boots the app, and it happens inside the run: nothing
+  is added to CI.
+- **The PR's preview,** only when the daemon will not start or `local.sh` fails:
+  `https://<pr>.n.burn.camp`. It shows real members, so the run looks and only words leave the
+  machine (R91).
+
+A section whose `Section.cs` carries `NoDemoStory` has no invented data of its own (Budget has its
+own seed), so its pages may be empty. The comment says so in its first line.
+
+The capture tooling is installed once, in `tools/look-audit`: `npm install`, then
+`npx playwright install chromium`. Nothing else is installed to get a capture.
+
+**When.** A local capture runs as soon as the PR is up. A run that falls back to the preview
+waits for it: it deploys after the PR's checks pass and no PR event announces it, so the run arms
+one background watcher (`memory/process/ci-events-not-polling.md`) and looks when it reports:
+
+```bash
+PR=<n>
+for i in $(seq 60); do
+  head=$(gh pr view $PR -R peterdrier/Humans --json headRefOid --jq .headRefOid)
+  commit=$(curl -fsS -m 10 "https://$PR.n.burn.camp/api/version" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')
+  [ -n "$commit" ] && [ "${head#"$commit"}" != "$head" ] && { echo "preview up at $commit"; exit 0; }
+  gh pr checks $PR -R peterdrier/Humans --json name,bucket --jq '.[] | select(.name == "deploy") | .bucket' \
+    | grep -qE 'skipping|fail|cancel' && { echo "no preview: deploy did not run"; exit 0; }
+  sleep 60
+done
+echo "no preview: gave up after an hour"
+```
+
+No capture is one line under the marker, with the reason: `deploy` did not run (a docs-only PR
+builds no image), the watcher gave up, or the tooling would not install.
+
+**Which screens.** The section's GET pages from the section review's public surface, kept only
+where `tools/look-audit/route-review.json` marks the route `safe`. A route it marks unsafe or
+does not list is never visited. A route with a parameter takes its value from a link on a page of
+this section already captured; with none, it is not visited. Machine routes are not screens. Each
+page is captured as the least-privileged dev-login persona that reaches it: `volunteer` for
+member pages, the role's persona behind a role, `admin` for the admin shell.
+
+**Capture.** `doctor.py mark phase7c screens`, then one call, a group of pages per persona:
+
+```bash
+# local demo data, from the repo root
+tools/look-audit/local.sh doctor-<Section> <persona> <name>=<path> ... [<persona> <name>=<path> ...]
+# the preview, from tools/look-audit
+MSYS_NO_PATHCONV=1 LOOK_AUDIT_BASE_URL=https://<pr>.n.burn.camp \
+  node shoot.mjs doctor-<Section> <persona> <name>=<path> ... [<persona> <name>=<path> ...]
+```
+
+Both write desktop and phone images and `index.md` (per page: status, where it landed, images,
+measured facts) under `tools/look-audit/out/doctor-<Section>/`, which is git-ignored.
+
+**Look.** `doctor-reader` threads (`thread: Screens`, `threads/screens.md`), at most eight screens
+each, split in route order. The prompt lists, per screen, its route, persona, the absolute paths
+of its images and of the view file behind it, plus `index.md`, and says which capture it is. Main
+opens the image behind each `blocker` and drops what it cannot see there.
+
+**Post.** After a local capture, `tools/look-audit/publish.sh <pr> doctor-<Section>` first: the
+pictures, in their own comment. Then the `<!-- section-screens -->` comment, in order:
+
+1. one line: local demo data (pictures in the comment above; "no demo story, pages may be empty"
+   where that holds), or the preview (no pictures, and why the capture was not local);
+2. the findings, numbered, most serious first, each with its screen, width and rule number;
+3. not covered by the rules: gaps seen on several screens that no screen rule covers, each one
+   sentence Peter can accept or decline (R90);
+4. every route not looked at, with why.
+
+**The preview shows real members.** Its images are never committed, attached or uploaded
+(`publish.sh` refuses them), and the comment never quotes a name, email, phone number or address:
+main reads it for those before posting.
+
 ### Phase 8: Inline round (interactive runs only)
 
 If Peter is present, present the Needs-Peter items inline — terse, numbered, plain prose, never
@@ -541,6 +627,7 @@ the Resume grep gate. Unattended runs skip this; unanswered items carry forward,
 Stop working; the worktree stays until the PR is merged or closed, and everything a later session
 needs is derivable from the branch name and the run file. The session that opened the PR tends
 it, under `.claude/steward.md` and `memory/process/review-round-budget.md`; never hand it off.
+Phase 7c runs here: at once on local demo data, or when its preview watcher reports.
 
 An unattended run adds these limits, lower than the round budget:
 

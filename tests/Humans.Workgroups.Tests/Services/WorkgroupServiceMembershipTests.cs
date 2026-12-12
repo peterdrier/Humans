@@ -175,9 +175,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         await repository.DidNotReceive().AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), cancellation.Token);
         if (string.Equals(action, "join", StringComparison.Ordinal))
         {
-            // A request is not membership yet: the coordinators are told, nothing else moves.
-            NotificationCalls().Should().ContainSingle().Which.GetArguments()
-                .OfType<CancellationToken>().Should().ContainSingle().Which.Should().Be(CancellationToken.None);
+            NotificationCalls().Should().BeEmpty();
             await GoogleSync.DidNotReceive().RequestSyncAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
         }
         else if (action is "coordinators" or "appoint")
@@ -388,13 +386,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         info.IsPendingMember(requester).Should().BeTrue();
         info.CurrentMemberUserIds().Should().NotContain(requester);
         (await OpenContext().LogEntries.AnyAsync(e => e.WorkgroupId == workgroup.Id)).Should().BeFalse();
-        await Notifications.Received(1).SendAsync(
-            WorkgroupsNotificationSources.WorkgroupMembershipRequested,
-            Arg.Any<Notifications.Contracts.NotificationClass>(),
-            Arg.Any<Notifications.Contracts.NotificationPriority>(),
-            Arg.Any<string>(),
-            Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == workgroup.Members.Single().UserId),
-            Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        NotificationCalls().Should().BeEmpty();
     }
 
     [HumansTheory]

@@ -314,7 +314,7 @@ Settings and Register an existing group on first setup or after clearing the que
 
 - Budget preparation remains cancellable. Account creation or linking runs independently of browser cancellation through Finance, then saves the budget/binding and system log together before auditing. Amount-only saves retain cancellation until their combined save succeeds; audit finishes independently.
 
-- Membership requests, admission, leaving and changing coordinators keep preparation and persistence cancellable. Admission, departure, coordinator selection and handover persist their member rows and required system log entries together; a failed log write leaves the roster unchanged. After commit, handover/coordinator audits, notices and Drive sync requests finish independently of browser cancellation. Document publishing, comment-window changes, delivery and Board disposition save document fields and their required system log together; a failed log write leaves the document unchanged. These saves remain cancellable, then notices and audits finish independently. Comment replies save their comment rows before notifying authors. Registration, referral, refusal, withdrawal, reactivation, member/Secretary endings and scope edits persist the group fields and system log together. Withdrawal and endings close pending membership requests in that same save. Audits, notices and account activation changes follow commit independently of browser cancellation. Recorded status requests finish their coordinator notice after saving.
+- Membership requests, admission, leaving and changing coordinators keep preparation and persistence cancellable. Admission, departure, coordinator selection and handover persist their member rows and required system log entries together; a failed log write leaves the roster unchanged. After commit, handover/coordinator audits, notices and Drive sync requests finish independently of browser cancellation. Document publishing, comment-window changes, delivery and Board disposition save document fields and their required system log together; a failed log write leaves the document unchanged. These saves remain cancellable, then notices and audits finish independently. Comment replies save their comment rows; activity stays in Workgroups. Registration, referral, refusal, withdrawal, reactivation, member/Secretary endings and scope edits persist the group fields and system log together. Withdrawal and endings close pending membership requests in that same save. Audits, notices and account activation changes follow commit independently of browser cancellation. Recorded status requests finish their coordinator notice after saving.
 
 - Member and admin action and form refusals preserve typed drafts and remain visible at Warning without exception stacks; action and resource-key context, redirects and localized form feedback are preserved. Only typed section refusals carrying untranslated resource keys and arguments become validation feedback; unexpected dependency lookup or access failures propagate to the application error handler instead of becoming workgroup 404/403 responses.
 - Log-entry create/edit forms require an explicit occurrence date and entry kind; document create/edit forms require an explicit document kind. Missing values redisplay the typed form after authorization and ownership checks, before any write, rather than storing the default year-0001 date or silently choosing Update/Deliverable. Explicit Deliverable (the zero-valued document kind) remains valid.
@@ -360,7 +360,7 @@ Settings and Register an existing group on first setup or after clearing the que
 - Registration creates the Drive subfolder before the status flips; a folder-creation failure leaves the group Applied so the Secretary can retry. Application and both registration paths run to completion independently of request cancellation.
 - Reactivation reverses Dormant fully: status, Drive access (write again), and `Reasons`
   cleared.
-- The 14-day application clock and the 30-day update clock are notices only — see the daily
+- The 14-day application clock is an audit and live urgency; the 30-day update clock is a personal nudge — see the daily
   rhythm below. Nothing auto-registers or auto-closes, and nothing tracks whether a group
   has gone quiet: ending a group is the Board's decision on its own reading of the register.
 - Every lifecycle transition writes a system log entry and an audit entry (subject = the
@@ -423,23 +423,23 @@ Settings and Register an existing group on first setup or after clearing the que
 
 ## Triggers
 
-Workgroups sends full member and Board notice copy to Notifications, which fits previews to storage: 200 Unicode characters for titles,
+Workgroups sends full personal notice copy to Notifications, which fits previews to storage: 200 Unicode characters for titles,
 2,000 for bodies. Oversized titles move into the body before the detail excerpt; ellipses mark
 shortened copy. Full names and notes remain in the register and system log.
 Notification recipient lookup and delivery failures are logged without failing committed
 changes or skipping their email, Drive sync or Finance update. Recipient-language groups
 remain independent. The rhythm nudge audit records successful dispatch requests, not inbox delivery (which
-respects notification preferences); if every dispatch fails, no success audit is written. GDPR orphan notices use the same Board dispatch path.
+respects notification preferences); if every dispatch fails, no success audit is written.
 Caller cancellation still propagates.
 
 - Apply: the applicant becomes the first coordinator (plus an optional second); writes
-  `Applied`; notifies and emails the Board.
+  `Applied`; appears in Board work and emails the Board.
 - Register: creates the Drive subfolder, flips to Active, writes `Registered`, audits,
   notifies/emails coordinators, requests a Drive sync.
-- Refer/Refuse/Withdraw/Close/Reactivate: system log entry, audit entry, coordinators
+- Refer: system log and audit entries, Board work and Board email.
+- Refuse/Withdraw/Close/Reactivate: system log entry, audit entry, coordinators
   notified/emailed; Withdraw and Reactivate also request a Drive sync (write access changes).
-- Join: a pending row; coordinators notified (`WorkgroupMembershipRequested`, naming nobody —
-  the pending row is the only copy of who asked, and erasure deletes it); no log, no sync.
+- Join: a pending row in coordinator work; no alert, log or sync. Erasure deletes the request.
   Approve/Add: `MemberJoined`, audit (`WorkgroupMembershipApproved` / `WorkgroupMemberAdded`),
   the person notified (`WorkgroupMembershipDecided`), Drive sync requested. Decline: audit
   (`WorkgroupMembershipDeclined`), the person notified. Leave: `MemberLeft`, Drive sync; a
@@ -447,15 +447,19 @@ Caller cancellation still propagates.
   Withdrawing a pending request writes nothing.
   Names needed for membership/coordinator logs are read before persistence; a failed lookup
   leaves membership unchanged. Handover reuses the promoted person’s name for log and audit.
-- Publish/OpenComments/CloseComments/Deliver: system log entry; Publish and OpenComments
-  notify current members; Deliver notifies and emails the Board.
+- Publish/OpenComments/CloseComments/Deliver: system log entry. Routine document activity
+  stays in Workgroups; Deliver adds Board work and emails the Board.
 - RecordDisposition: system log entry, audit entry, members notified, coordinators emailed.
 - HideComment: audited, so the Board can review moderation even though the row shows
   "hidden by the group" to everyone else.
-- Erasure of a group's only coordinator on an Active group notifies the Board role that
-  the group has no coordinator (`WorkgroupService`).
-- The daily rhythm job (below) — every action it takes writes an audit entry (attributed to
-  the job, not a human) and a notification; it writes no log entries.
+- An Active group without a current coordinator appears in the Admin-only Problems panel,
+  including after erasure. No bell alert, Board work, machine inbox item or email is sent.
+  The row links to existing group controls: Set coordinators when current members exist,
+  Review group otherwise. Appointment or closure clears it on the next read. It never
+  identifies a departed person or their departure reason.
+- The daily rhythm job audits its personal update nudge dispatch and overdue applications
+  under its own name. Overdue applications get no notification; the Board queue gains urgency.
+  It writes no log entries.
 - SetBudget: system log entry (`BudgetSet`, attributed to the actor), audit entry.
   Close/Done/Withdraw: retire the account in Finance's registry; Reactivate restores it;
   a Finance failure there is logged, never blocks the transition.
@@ -473,7 +477,7 @@ isolated so the pass can continue.
 | Condition | Action |
 |-----------|--------|
 | Active, no Update, meeting notes or meeting (a series counts its stored first occurrence only) in 30 days | Notify coordinators, in-app, once per 30-day window |
-| Applied/Referred, ≥ 14 days old | Notify Board once |
+| Applied/Referred, ≥ 14 days old | Audit the threshold once; Board work gains urgency |
 
 Disposition-overdue is a read-time badge computed by `WorkgroupInfo` against the caller's
 clock, not a job action — a cached register can never show a stale badge. "Request a status
@@ -488,7 +492,8 @@ should end is the Board's decision, taken on the register in front of them.
 ## Cross-Section Dependencies
 
 - **Audit actions:** declared on `WorkgroupsAuditActions` (`src/Sections/Humans.Workgroups/WorkgroupsAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `WorkgroupRegistered`, `WorkgroupReferred`, `WorkgroupRefused`, `WorkgroupWithdrawn`, `WorkgroupClosed`, `WorkgroupReactivated`, `WorkgroupCoordinatorsChanged`, `WorkgroupDispositionRecorded`, `WorkgroupRegisteredExisting`, `WorkgroupBudgetSet`, `WorkgroupGoogleGroupSet`, `WorkgroupApplicationOverdue`, `WorkgroupUpdateDueNotified`, `WorkgroupLogEntryDeleted`, `WorkgroupLogEntryUpdated`, `WorkgroupMeetingUpdated`, `WorkgroupMeetingDeleted`, `WorkgroupCommentHidden`, `WorkgroupsRootFolderUpdated`, `WorkgroupMembershipApproved`, `WorkgroupMembershipDeclined`, `WorkgroupMemberAdded`.
-- **Notifications:** `INotificationEmitter` for known-recipient sends directly, `INotificationService.SendToRoleAsync` for shared Board broadcasts (and `INotificationAutoResolve` where a source resolves). Its sources are declared in `WorkgroupsNotificationSources` (`src/Sections/Humans.Workgroups/WorkgroupsNotificationSources.cs`), one `NotificationSourceDefinition` each: `WorkgroupRegistrationPending` (actionable, to board role: a working group applies, or its application goes overdue); `WorkgroupRegistrationDecided` (informational, to the group's coordinators: registration decided (registered, refused, withdrawn, ended, reactivated)); `WorkgroupReportingDue` (informational, to the group's coordinators: thirty days without an update or meeting); `WorkgroupDocumentActivity` (informational (actionable to board when a document is delivered for disposition), to group members, comment authors, or Board role: document published, comment opened/answered, or delivered for disposition); `WorkgroupDispositionRecorded` (informational, to the group's current members: board records its written disposition on a delivered document); `WorkgroupMembershipRequested` (informational, to the group's coordinators: someone asks to join a working group); `WorkgroupMembershipDecided` (informational, to the requester or added person: join request approved or declined, or a coordinator adds the person directly).
+- **Notifications:** `INotificationEmitter` sends personal registration, membership and disposition decisions and the audited reporting nudge under Governance preferences. `WorkgroupRegistrationPending`, `WorkgroupDocumentActivity` and `WorkgroupMembershipRequested` are retired. `WorkgroupNotificationMeters` supplies Board registration/referral and document decisions, and current coordinators' membership requests and updates due. Counts are work-only, with no prompt keys; overdue registrations/documents raise priority. Role or coordinator loss and completed work disappear on the next read.
+- **Problems:** `WorkgroupProblems` checks the current caller and Auth's Admin role before reading `IWorkgroupService.GetRegisterAsync`. Denied, anonymous and system callers return empty; failures propagate to the Problems panel's incomplete status. Authorization is scoped; the register cache remains viewer-independent.
 - **Users**: `IUserService` — names, approved-profile check, and canonical `UserInfo.Email` for lifecycle notices from the same recipient snapshot as name and language.
 - **Auth**: `ISystemRoleService` — active holders of the Board role: the recipients of Board emails and the root Drive readers (Drive source).
 - **Calendar**: implements `ICalendarFeedContributor` (inbound) — per-user meetings of
@@ -512,7 +517,7 @@ should end is the Board's decision, taken on the register in front of them.
   on their group; coordinators hold every key on it, so they also read survey results (`Surveys.Results`). The
   group page's "New survey" link opens the builder with the group prefilled. One-way: Surveys never references
   Workgroups, and spells the kind `"Workgroup"` itself (`SurveysPermissions.WorkgroupKind`).
-- **Notifications, Email, Audit**: crosscuts, per Triggers above. `WorkgroupService` owns recipient lookup, culture grouping, Board delivery and independent best-effort sends. Lifecycle, document, membership, GDPR and rhythm paths invoke it after their existing state/audit steps; group lifecycle transitions remain in `WorkgroupService`; Drive provisioning and sync requests belong to `WorkgroupService`; document/comment transitions belong to `WorkgroupService`, and rhythm timing belongs to `WorkgroupService`. Member notifications
+- **Notifications, Email, Audit**: crosscuts, per Triggers above. `WorkgroupService` owns recipient lookup, culture grouping, personal delivery and independent best-effort sends. Lifecycle, document decisions, membership and rhythm paths invoke it after their existing state/audit steps; group lifecycle transitions remain in `WorkgroupService`; Drive provisioning and sync requests belong to `WorkgroupService`; document/comment transitions belong to `WorkgroupService`, and rhythm timing belongs to `WorkgroupService`. Member notifications
   use existing localized labels, grouped by supported recipient language (English fallback); authored content is unchanged.
   Member notification requests and lifecycle/Board emails exclude missing or tombstoned accounts while continuing to live recipients. Rhythm nudge audits count only available canonical recipients submitted for dispatch; no success audit is written when none remain. Committed group changes remain intact.
   A merged-member alias carries both the resolved live id and its language into grouping,
@@ -536,7 +541,7 @@ should end is the Board's decision, taken on the register in front of them.
   `HiddenByUserId`, `DispositionByUserId`). **Content stays** — comments, log bodies,
   minutes and documents are the association's record and remain indefinitely (Art.
   17(3)(b)). Membership rows are deleted. If the erased person was the last coordinator
-  of an Active group, the Board is notified.
+  of an Active group, the resulting coordinator gap appears in Admin Problems.
 - **Merge** (`ReassignAsync`/`IUserMerge`): folds every user-id column from source to
   target, collapsing duplicate membership rows the fold creates. Member-work authorization, the dashboard and coordinator tasks resolve the signed-in account before checking membership, so merged sessions follow those reassigned rows. Missing accounts are denied member-work access and omitted from dashboard/tasks; identity lookup cancellation propagates. Existing Read/Administer and privileged-member rules, including the dormant-group restriction, remain unchanged.
 - **Consent**: nothing new is gated — joining is the member's own action.
@@ -581,7 +586,7 @@ should end is the Board's decision, taken on the register in front of them.
 - **Display stitching** — `IUserService.GetUserInfosAsync` for burner names.
 - **Cross-section calls** — `IUserService`,
   `ISystemRoleService`, `ISettingsService`, `IGoogleSyncService`, `IGoogleSyncWrite`, `IGoogleGroupSync`,
-  `INotificationService`, `INotificationEmitter`, `IEmailService`, `IAuditLogService`,
+  `INotificationEmitter`, `IEmailService`, `IAuditLogService`,
   `IClock`, `IFinanceWrite`, `IHoldedService`.
   `WorkgroupDriveAccessSource` reads the root's Board readers through `ISystemRoleService`.
   `IGovernanceService` is used by `WorkgroupsController` only.

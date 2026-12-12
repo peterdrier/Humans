@@ -1098,4 +1098,8 @@
   <data name="Governance_Results_Peeked" xml:space="preserve"><value>Hebben de telling bekeken voordat de stemming sloot:</value></data>
   <data name="Governance_Results_PeekedItem" xml:space="preserve"><value>punt {0}, {1}</value></data>
   <data name="Governance_Results_Secret" xml:space="preserve"><value>Wie wat gestemd heeft, wordt nergens getoond.</value></data>
+  <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Breng je stem uit</value></data>
+  <data name="Governance_Meter_Voter" xml:space="preserve"><value>stemgerechtigden</value></data>
+  <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Verleng de status van {0}</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>leden van wie de termijn afloopt</value></data>
 </root>

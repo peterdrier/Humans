@@ -557,7 +557,7 @@ Historical rationale from the signed design, not a new legal review. Sources use
 | Public interface | Notes |
 |---|---|
 | `IGovernanceService` | Read contract: the active-tier lookups and the tier reads `GetMembershipTierAsync` / `GetMembershipTiersAsync`. DTOs only. Tier applications are never read outside Governance: their reads sit on the internal `IGovernanceManagement`. |
-| `INotificationMeterContributor` (Notifications' contract) | `GovernanceNotificationMeters` pushes the Board's "applications pending your vote" meter, from `GetUnvotedApplicationCountAsync`, cached per Board member by `CachingGovernanceManagement`. |
+| `INotificationMeterContributor` | Governance contributes outstanding roster ballots, renewals in the 90-day window and unvoted applications for Board members. The meter read never settles a vote or exposes a choice. |
 
 `AssemblyVoteService` owns the opening-time electorate snapshot: active approved terms from Governance, Board roles from Auth, the indicative Volunteers audience from Teams, and active-account filtering through Users. Official precedence, deduplication, tier attribution, clock reads and cancellation are unchanged. The builder performs no writes; `AssemblyVoteService.OpenAsync` retains both deadline checks, the atomic draft-to-open roster save, and post-save audit and notices.
 

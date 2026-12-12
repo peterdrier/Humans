@@ -1,73 +1,39 @@
 @model Humans.Notifications.Services.NotificationRowDto
 @inject NodaTime.IClock Clock
-@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<NotificationsResource> HtmlLocalizer
-
 @{
-    var borderClass = Model switch
+    var border = Model.Priority switch
     {
-        { IsResolved: true } => "notification-border-resolved",
-        { Class: NotificationClass.Actionable, Priority: NotificationPriority.Critical } => "notification-border-danger",
-        { Class: NotificationClass.Actionable, Priority: NotificationPriority.High } => "notification-border-warning",
-        { Class: NotificationClass.Actionable } => "notification-border-success",
-        _ => "notification-border-muted"
+        NotificationPriority.Critical => "notification-border-danger",
+        NotificationPriority.High => "notification-border-warning",
+        _ => "notification-border-muted",
     };
-
-    var bgClass = Model switch
-    {
-        { IsResolved: true } => "notification-row-resolved",
-        { Class: NotificationClass.Actionable } => "notification-row-actionable",
-        _ => "notification-row-informational"
-    };
-
-    var timeAgo = TimeAgo(Model.CreatedAt, Localizer);
-    var resolvedTimeAgo = Model.ResolvedAt.HasValue ? TimeAgo(Model.ResolvedAt.Value, Localizer) : "";
-    var hasActionUrl = !string.IsNullOrEmpty(Model.ActionUrl);
 }
-
-<div class="notification-row @borderClass @bgClass" data-notification-id="@Model.Id">
-    @if (Model.IsResolved)
-    {
-        var resolver = await Component.InvokeAsync(typeof(HumanViewComponent), new
-        {
-            userId = Model.ResolvedByUserId ?? Guid.Empty,
-        });
-        using var resolverWriter = new StringWriter();
-        resolver.WriteTo(resolverWriter, System.Text.Encodings.Web.HtmlEncoder.Default);
-        // Template indentation must not add whitespace before the localized sentence's punctuation.
-        var resolverHtml = new Microsoft.AspNetCore.Html.HtmlString(resolverWriter.ToString().Trim());
-        <div class="notification-row-line">
-            <span class="notification-title notification-title-resolved">@Model.Title</span>
-            <span class="notification-timestamp">@timeAgo</span>
-        </div>
-        <div class="notification-resolved-label">
-            @HtmlLocalizer["Notifications_HandledBy", resolverHtml, resolvedTimeAgo]
-        </div>
-    }
-    else if (hasActionUrl)
-    {
-        <a href="@Url.Action("ClickThrough", "Notifications", new { id = Model.Id })"
-           class="notification-row-line notification-action-btn">
-            <span class="notification-title">@Model.Title</span>
-            <span class="notification-timestamp">@timeAgo</span>
-        </a>
-    }
-    else
-    {
-        <div class="notification-row-line">
-            <span class="notification-title">@Model.Title</span>
-            <span class="notification-timestamp">@timeAgo</span>
-        </div>
-    }
+<div class="notification-row @border" data-notification-id="@Model.Id">
+    <div class="notification-title text-break">@Model.Title</div>
     @if (!string.IsNullOrWhiteSpace(Model.Body))
     {
-        <div class="notification-body">@Model.Body</div>
+        <div class="notification-body text-break">@Model.Body</div>
     }
-    @if (!string.IsNullOrEmpty(Model.TargetGroupName))
-    {
-        // Role sends store the role name; a group without a label shows as stored.
-        var audience = Localizer[$"Notifications_Audience_{Model.TargetGroupName}"];
-        <div class="notification-audience">@Localizer["Notifications_SentTo", audience.ResourceNotFound ? Model.TargetGroupName : audience.Value]</div>
-    }
+    <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+        <span class="notification-timestamp me-auto">@TimeAgo(Model.CreatedAt, Localizer)</span>
+        @if (Model.ActionUrl is not null)
+        {
+            <form method="post" asp-controller="Notifications" asp-action="ClickThrough" asp-route-id="@Model.Id">
+                <button class="btn btn-sm btn-primary" type="submit">
+                    @Localizer["Notifications_DefaultActionLabel"]<span class="visually-hidden"> @Model.Title</span>
+                </button>
+            </form>
+        }
+        @if (!Model.IsRead)
+        {
+            <form method="post" asp-controller="Notifications" asp-action="MarkRead" asp-route-id="@Model.Id">
+                <button class="btn btn-sm btn-outline-primary" type="submit" data-mark-read
+                        data-error="@Localizer["Notifications_SaveError"]">
+                    @Localizer["Notifications_MarkRead"]<span class="visually-hidden"> @Model.Title</span>
+                </button>
+            </form>
+        }
+    </div>
 </div>
 
 @functions {

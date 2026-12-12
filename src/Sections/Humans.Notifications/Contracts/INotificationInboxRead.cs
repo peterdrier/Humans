@@ -12,7 +12,11 @@ public interface INotificationInboxRead : IApplicationService
 
 public sealed record NotificationInboxSnapshot(
     IReadOnlyList<UnreadNotificationDto> Notifications,
-    IReadOnlyList<NotificationMeterDto> Meters);
+    IReadOnlyList<NotificationMeterDto> Meters)
+{
+    /// <summary>Consumers unable to show partial results must ask the caller to retry.</summary>
+    public bool Incomplete { get; init; }
+}
 
 /// <summary><paramref name="IsUnread"/> is always true today; kept so a consumer need not infer it.</summary>
 public sealed record UnreadNotificationDto(

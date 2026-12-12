@@ -13,7 +13,7 @@
         @item.Label
     </strong>;
     Func<AdminSummaryTileViewModel, IHtmlContent> statusCell = @<div>
-        <strong class="fs-5 me-1">@item.Value.Display</strong>
+        <strong class="me-1">@item.Value.Display</strong>
         <span class="text-muted">@item.Value.Detail</span>
         @if (item.Value.Secondary is { } secondary)
         {
@@ -47,7 +47,7 @@
     }
 </page-header>
 
-<vc:chrome-slot name="admin-problems" />
+<vc:chrome-slot name="@ChromeSlots.AdminProblems" />
 
 <section class="card mb-4" aria-labelledby="admin-activity">
     <div class="card-body">
@@ -58,15 +58,15 @@
             </div>
             <dl class="col mb-0 text-center">
                 <dt class="text-muted small">Last 5 min</dt>
-                <dd class="fs-4 fw-bold mb-0">@Model.ActiveFiveMinutes</dd>
+                <dd class="fw-bold mb-0">@Model.ActiveFiveMinutes</dd>
             </dl>
             <dl class="col mb-0 text-center border-start">
                 <dt class="text-muted small">Last hour</dt>
-                <dd class="fs-4 fw-bold mb-0">@Model.ActiveHour</dd>
+                <dd class="fw-bold mb-0">@Model.ActiveHour</dd>
             </dl>
             <dl class="col mb-0 text-center border-start">
                 <dt class="text-muted small">Last 24h</dt>
-                <dd class="fs-4 fw-bold mb-0">@Model.ActiveDay</dd>
+                <dd class="fw-bold mb-0">@Model.ActiveDay</dd>
             </dl>
         </div>
     </div>

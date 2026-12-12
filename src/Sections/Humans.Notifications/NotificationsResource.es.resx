@@ -156,4 +156,15 @@
   <data name="Notifications_Audience_ShiftsAdmin" xml:space="preserve">
     <value>administradores de turnos</value>
   </data>
+  <data name="Notifications_MyWork" xml:space="preserve"><value>Mi trabajo</value></data>
+  <data name="Notifications_History" xml:space="preserve"><value>Historial</value></data>
+  <data name="Notifications_MarkRead" xml:space="preserve"><value>Marcar como leída</value></data>
+  <data name="Notifications_MarkResultsRead" xml:space="preserve"><value>Marcar resultados como leídos</value></data>
+  <data name="Notifications_SaveError" xml:space="preserve"><value>No se pudo marcar como leída. Inténtalo de nuevo.</value></data>
+  <data name="Notifications_Incomplete" xml:space="preserve"><value>No se pudieron comprobar algunos elementos.</value></data>
+  <data name="Notifications_Retry" xml:space="preserve"><value>Reintentar</value></data>
+  <data name="Notifications_NoMatches" xml:space="preserve"><value>Sin resultados.</value></data>
+  <data name="Notifications_NoHistory" xml:space="preserve"><value>No hay novedades leídas en los últimos 30 días.</value></data>
+  <data name="Notifications_NoWork" xml:space="preserve"><value>No hay tareas pendientes.</value></data>
+  <data name="Notifications_OptionalSettings" xml:space="preserve"><value>Elige qué avisos opcionales recibes en tu bandeja</value></data>
 </root>

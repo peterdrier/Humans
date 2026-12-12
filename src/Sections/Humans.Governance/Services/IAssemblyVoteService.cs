@@ -16,6 +16,9 @@ namespace Humans.Governance.Services;
 /// </remarks>
 internal interface IAssemblyVoteService : IApplicationService
 {
+    /// <summary>Read-only projection for the bell. Never settles votes or exposes ballot choices.</summary>
+    Task<IReadOnlyList<Guid>> GetOutstandingVotesAsync(Guid userId, CancellationToken ct);
+
     /// <summary>
     /// Every non-draft vote, without display ordering, as seen by <paramref name="userId"/>. Every logged-in member
     /// sees every vote; roster membership only changes whether they can cast.

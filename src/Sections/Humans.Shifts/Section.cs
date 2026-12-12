@@ -81,6 +81,7 @@ public sealed class Section :
         const string inner = CachingShiftService.InnerServiceKey;
         services.AddScoped<ShiftsCaller>();
         services.AddKeyedScoped<ShiftManagementService>(inner);
+        services.AddScoped<INotificationMeterContributor>(sp => sp.GetRequiredKeyedService<ShiftManagementService>(inner));
         services.AddKeyedScoped<IShiftManagement>(inner, (sp, k) => sp.GetRequiredKeyedService<ShiftManagementService>(k));
         services.AddKeyedScoped<IShiftRotaRows>(inner, (sp, k) => sp.GetRequiredKeyedService<ShiftManagementService>(k));
         services.AddKeyedScoped<IUserMerge>(inner, (sp, k) => sp.GetRequiredKeyedService<ShiftManagementService>(k));

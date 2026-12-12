@@ -111,7 +111,7 @@ public class NotificationEmitterTests : IDisposable
             .Returns(_ => ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(failure));
 
         var send = () => _emitter.SendAsync(TestSources.Plain, NotificationClass.Actionable, NotificationPriority.Normal,
-            "Update", [Guid.NewGuid()]);
+            "Update", [Guid.NewGuid()], sourceKey: "key");
 
         (await send.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
         (await _notificationsDb.Notifications.CountAsync()).Should().Be(0);
@@ -238,7 +238,7 @@ public class NotificationEmitterTests : IDisposable
             NotificationClass.Actionable,
             NotificationPriority.High,
             "Action required",
-            recipientUserIds: [suppressed]);
+            recipientUserIds: [suppressed], sourceKey: "approval");
 
         var rows = await _notificationsDb.NotificationRecipients.AsNoTracking().ToListAsync();
         rows.Should().ContainSingle(r => r.UserId == suppressed);
@@ -261,7 +261,7 @@ public class NotificationEmitterTests : IDisposable
         var bodyLimit = entity.FindProperty(nameof(Notification.Body))!.GetMaxLength()!.Value;
 
         await _emitter.SendAsync(TestSources.Plain, NotificationClass.Actionable,
-            NotificationPriority.Normal, title, [Guid.NewGuid()], body);
+            NotificationPriority.Normal, title, [Guid.NewGuid()], body, sourceKey: "one");
 
         var stored = await _notificationsDb.Notifications.AsNoTracking().SingleAsync();
         stored.Title.EnumerateRunes().Count().Should().BeLessThanOrEqualTo(titleLimit);
@@ -294,7 +294,7 @@ public class NotificationEmitterTests : IDisposable
             body: "Body text",
             actionUrl: "/somewhere",
             actionLabel: "Open",
-            targetGroupName: "Build Team");
+            sourceKey: "coverage");
 
         var n = await _notificationsDb.Notifications.AsNoTracking().SingleAsync();
         n.Title.Should().Be("Title");
@@ -304,7 +304,7 @@ public class NotificationEmitterTests : IDisposable
         n.Source.Should().Be(TestSources.ShiftUpdate.Name);
         n.Class.Should().Be(NotificationClass.Actionable);
         n.Priority.Should().Be(NotificationPriority.Critical);
-        n.TargetGroupName.Should().Be("Build Team");
+        n.SourceKey.Should().Be("coverage");
         n.CreatedAt.Should().Be(_clock.GetCurrentInstant());
     }
 
@@ -312,8 +312,8 @@ public class NotificationEmitterTests : IDisposable
     public async Task SendAsync_UpdatesRecipientBadgeCounts()
     {
         var user = Guid.NewGuid();
-        var inbox = new NotificationInboxService(_repo, TestSources.Registry, _clock);
-        (await inbox.GetUnreadBadgeCountsAsync(user)).Should().Be((0, 0));
+        var inbox = Inbox(_repo, _clock, user);
+        (await inbox.GetInboxAsync()).Unread.Should().BeEmpty();
 
         await _emitter.SendAsync(
             TestSources.TeamUpdate,
@@ -322,6 +322,40 @@ public class NotificationEmitterTests : IDisposable
             "Cache evict",
             recipientUserIds: [user]);
 
-        (await inbox.GetUnreadBadgeCountsAsync(user)).Should().Be((0, 1));
+        (await inbox.GetInboxAsync()).Unread.Should().ContainSingle();
+    }
+
+    [HumansTheory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    [InlineData(" key")]
+    public async Task Send_InvalidPromptKey_SkipsDelivery(string? key)
+    {
+        await _emitter.SendAsync(TestSources.Plain, NotificationClass.Actionable, NotificationPriority.Normal,
+            "Prompt", [Guid.NewGuid()], sourceKey: key);
+        (await _notificationsDb.Notifications.AnyAsync()).Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task Send_Retry_PreservesReadUntilNewOccurrence()
+    {
+        var user = Guid.NewGuid();
+        var first = _clock.GetCurrentInstant();
+        Task SendAsync(string title) => _emitter.SendAsync(TestSources.Plain, NotificationClass.Actionable,
+            NotificationPriority.High, title, [user], sourceKey: "one");
+        await SendAsync("First");
+        var id = (await _notificationsDb.Notifications.AsNoTracking().SingleAsync()).Id;
+        await _repo.MarkReadAsync(user, [id], first);
+        _clock.Advance(Duration.FromDays(1));
+        await SendAsync("Updated");
+        var row = await _notificationsDb.NotificationRecipients.AsNoTracking().Include(r => r.Notification).SingleAsync();
+        row.Notification.Title.Should().Be("Updated");
+        row.Notification.CreatedAt.Should().Be(first);
+        row.ReadAt.Should().Be(first);
+        await new NotificationService(_repo, _clock).ResolveBySourceKeyAsync(TestSources.Plain, "one", user);
+        await SendAsync("Reassigned");
+        var open = await _notificationsDb.NotificationRecipients.AsNoTracking().SingleAsync(r => r.Notification.ResolvedAt == null);
+        open.NotificationId.Should().NotBe(id);
+        open.ReadAt.Should().BeNull();
     }
 }

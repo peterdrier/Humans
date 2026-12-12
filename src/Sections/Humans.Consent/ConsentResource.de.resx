@@ -385,4 +385,5 @@
   </data>
   <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Satzung</value></data>
   <data name="Consent_LegalDocument_AgentChat" xml:space="preserve"><value>Bedingungen für den KI-Chat</value></data>
+  <data name="Consent_Meter_Personal" xml:space="preserve"><value>dich</value></data>
 </root>

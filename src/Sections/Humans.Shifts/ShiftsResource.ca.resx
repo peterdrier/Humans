@@ -1323,6 +1323,8 @@
   <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Crear i editar les rotacions i els torns de l'equip, i escriure als seus voluntaris.</value></data>
   <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Aprovar inscripcions</value></data>
   <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Aprovar, rebutjar i assignar inscripcions als torns de l'equip.</value></data>
+  <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Buscar cobertura per a {0}</value></data>
+  <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Coordinadors de l’equip</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Els teus torns per a {0} estan llestos per revisar</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Les teves rotes s'han copiat de l'última edició i estan ocultes per als voluntaris. Ajusta-les i després fes servir el botó de l'ull per mostrar cada rota als voluntaris.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revisar torns →</value></data>

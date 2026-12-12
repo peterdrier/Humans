@@ -1,6 +1,6 @@
 ---
 name: doctor-reader
-description: Section-doctor reading thread (Freshness, Tests, History, Comments, Inbox). Dispatched by the section-doctor skill with a thread lens, an inventory slice, and the section's target shape. Not for general use.
+description: Section-doctor reading thread (Freshness, Tests, History, Comments, Inbox, Screens). Dispatched by the section-doctor skill with a thread lens, an inventory slice, and the section's target shape. Not for general use.
 model: opus
 effort: low
 tools: Read, Grep, Glob, Bash

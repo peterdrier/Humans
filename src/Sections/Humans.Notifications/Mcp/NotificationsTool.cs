@@ -22,6 +22,7 @@ internal sealed class NotificationsTool(INotificationInboxRead inbox)
         CancellationToken ct = default)
     {
         var snapshot = await inbox.GetUnreadInboxAsync(ct);
+        if (snapshot.Incomplete) throw new ModelContextProtocol.McpException("Inbox incomplete. Try again.");
         var rows = snapshot.Notifications
             .Where(n => source is null || string.Equals(n.Source, source, StringComparison.OrdinalIgnoreCase))
             .ToList();

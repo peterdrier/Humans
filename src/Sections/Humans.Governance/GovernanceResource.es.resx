@@ -1098,4 +1098,8 @@
   <data name="Governance_Results_Peeked" xml:space="preserve"><value>Miraron el recuento antes de que cerrara la votación:</value></data>
   <data name="Governance_Results_PeekedItem" xml:space="preserve"><value>punto {0}, {1}</value></data>
   <data name="Governance_Results_Secret" xml:space="preserve"><value>Lo que votó cada persona no se muestra en ningún sitio.</value></data>
+  <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Emite tu voto</value></data>
+  <data name="Governance_Meter_Voter" xml:space="preserve"><value>votantes con derecho a voto</value></data>
+  <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renovar la condición de {0}</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>miembros próximos a la renovación</value></data>
 </root>

@@ -26,8 +26,8 @@
     <ProjectReference Include="..\Humans.Users.Contracts\Humans.Users.Contracts.csproj" />
     <!-- ISystemRoleService: the population the consent deadline applies to. -->
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
-    <!-- The section declares its notification sources and emits through the Notifications leaf. -->
-    <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
+    <!-- The section declares its notification sources and emits through Notifications. -->
+    <ProjectReference Include="..\Humans.Notifications\Humans.Notifications.csproj" />
     <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
     <!--
       Onboarding's leaf, for the consent-check threshold ConsentController peer-calls after

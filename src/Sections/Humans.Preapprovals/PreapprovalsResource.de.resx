@@ -112,4 +112,6 @@
   <data name="Preapprovals_Error_AmountPrecision" xml:space="preserve"><value>Beträge dürfen höchstens zwei Nachkommastellen haben.</value></data>
   <data name="Preapprovals_Error_AmountTooLarge" xml:space="preserve"><value>Der Betrag ist zu hoch.</value></data>
   <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Dieses Mitgliedskonto ist nicht mehr verfügbar.</value></data>
+  <data name="Preapprovals_Work_Applications" xml:space="preserve"><value>Antr?ge pr?fen</value></data>
+  <data name="Preapprovals_Work_Manager" xml:space="preserve"><value>Programmleitung: {0}</value></data>
 </root>

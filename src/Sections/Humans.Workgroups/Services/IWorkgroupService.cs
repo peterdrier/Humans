@@ -29,7 +29,7 @@ internal interface IWorkgroupService : IApplicationService
     /// <summary>The applicant becomes the first coordinator; the group starts Applied and the Board is notified.</summary>
     Task<WorkgroupMutationResult<Guid>> ApplyAsync(WorkgroupApplication application, CancellationToken ct = default);
 
-    /// <summary>Asks to join: a pending row, and the coordinators are notified. Nothing else changes until a decision.</summary>
+    /// <summary>Asks to join: a pending row in the coordinators' live work. Nothing else changes until a decision.</summary>
     Task<WorkgroupMutationResult> JoinAsync(Guid workgroupId, CancellationToken ct = default);
 
     /// <summary>The authorized caller admits a pending request: MemberJoined, audit, notice, Drive sync.</summary>
@@ -102,7 +102,7 @@ internal interface IWorkgroupService : IApplicationService
     Task<WorkgroupMutationResult> UpdateDocumentAsync(
         Guid documentId, WorkgroupDocumentSave save, CancellationToken ct = default);
 
-    /// <summary>Publishes a Draft. Requires a non-empty body; notifies the members.</summary>
+    /// <summary>Publishes a Draft. Requires a non-empty body; activity stays on the register.</summary>
     Task<WorkgroupMutationResult> PublishDocumentAsync(Guid documentId, CancellationToken ct = default);
 
     /// <summary>Opens the comment period. Published documents with at least one category only.</summary>
@@ -187,7 +187,7 @@ internal interface IWorkgroupService : IApplicationService
 
     Task<WorkgroupMutationResult> SetRootDriveFolderIdAsync(string folderId, CancellationToken ct = default);
 
-    /// <summary>Notices only, each audited: it never registers, closes or flags a group.</summary>
+    /// <summary>Audits overdue applications and nudges coordinators: never changes group status.</summary>
     Task RunDailyRhythmAsync(CancellationToken ct = default);
 
     // On the interface so the caching decorator, which must invalidate on erasure and merge, reaches the inner.
