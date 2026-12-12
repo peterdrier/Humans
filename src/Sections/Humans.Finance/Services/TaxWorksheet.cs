@@ -8,10 +8,11 @@ namespace Humans.Finance.Services;
 /// They never determine whether a booked amount belongs in the return.</summary>
 internal static class TaxWorksheet
 {
-    private enum Part { Output, Input, Withholding, Pending, Excluded }
+    private enum Part { Output, Input, Withholding, PendingWithholding, PendingVat, Excluded }
     private sealed record Line(Part Part, string Boxes, string Label, TaxPosting Posting);
 
-    internal static bool IsTax(int account) => account / 100000 is 472 or 477 || account / 10000 == 4751;
+    private static bool IsVat(int account) => account / 100000 is 472 or 477;
+    internal static bool IsTax(int account) => IsVat(account) || account / 10000 == 4751;
 
     internal static IReadOnlyList<TaxBox> Boxes(decimal? output, decimal? input, decimal? withheld) =>
     [
@@ -59,14 +60,10 @@ internal static class TaxWorksheet
                 entry.Select(l => l.EntryId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any())
             {
                 warnings.Add($"Check entry {number}. Conflicting lines make the quarter totals unreliable.");
-                if (entry.Any(l => l.AccountNum / 100000 is 472 or 477)) invalidVat.Add(quarter);
+                if (entry.Any(l => IsVat(l.AccountNum))) invalidVat.Add(quarter);
                 if (entry.Any(l => l.AccountNum / 10000 == 4751)) invalidWithholding.Add(quarter);
             }
-            if (!Classify(day, entry, rows))
-            {
-                warnings.Add($"Check entry {number}. Confirm if this is a VAT settlement or a reverse charge.");
-                invalidVat.Add(quarter);
-            }
+            Classify(day, entry, rows);
         }
 
         foreach (var (month, account) in grossSales.Except(salesVat).Order())
@@ -84,7 +81,12 @@ internal static class TaxWorksheet
         {
             if (!active.Contains(q)) warnings.Add($"No mirrored entries in Q{q}. The year totals cannot be established.");
             var postings = rows.Where(r => Quarter(r.Posting.Day) == q).ToList();
-            if (postings.Any(r => r.Part == Part.Pending))
+            foreach (var review in postings.Where(r => r.Part == Part.PendingVat).DistinctBy(r => r.Posting.Entry))
+            {
+                invalidVat.Add(q);
+                warnings.Add($"Q{q} · Check entry {review.Posting.Entry}. {review.Label}. VAT totals are unavailable.");
+            }
+            if (postings.Any(r => r.Part == Part.PendingWithholding))
             {
                 invalidWithholding.Add(q);
                 warnings.Add($"Q{q} · Check payment dates and return type for unresolved 4751 entries. Box 28 is unavailable.");
@@ -106,7 +108,8 @@ internal static class TaxWorksheet
                     Part.Output => "303 · IVA devengado",
                     Part.Input => "303 · IVA soportado",
                     Part.Withholding => "111 · Retenciones",
-                    Part.Pending => "Unresolved withholding · verify before including",
+                    Part.PendingWithholding => "Unresolved withholding · verify before including",
+                    Part.PendingVat => "Unresolved VAT · verify before including",
                     _ => "Excluded movements"
                 };
                 return new TaxBreakdown(heading, g.Key.Boxes, g.Key.Label,
@@ -127,14 +130,14 @@ internal static class TaxWorksheet
 
     private static int Quarter(LocalDate day) => (day.Month - 1) / 3 + 1;
 
-    private static bool Classify(LocalDate day, List<HoldedLedgerLineInfo> entry, List<Line> rows)
+    private static void Classify(LocalDate day, List<HoldedLedgerLineInfo> entry, List<Line> rows)
     {
         var posted = entry.Where(l => l.Credit != l.Debit).ToList();
         var taxes = posted.Where(l => IsTax(l.AccountNum)).ToList();
-        var boundary = IsBoundary(day, posted);
-        var clearing = posted.Any(l => l.AccountNum / 10000 is 4700 or 4750);
-        var settlement = clearing && posted.All(l => l.AccountNum / 100000 is 472 or 477 || l.AccountNum / 10000 is 4700 or 4750);
+        var possibleBoundary = (day.DayOfYear == 1 || day is { Month: 12, Day: 31 }) && posted.All(l => l.AccountNum < 60000000);
+        var boundary = possibleBoundary && HasBoundaryMarker(day, posted);
         var paired = taxes.Any(l => l.AccountNum / 100000 == 477) && taxes.Any(l => l.AccountNum / 100000 == 472);
+        var (settlement, vatReview) = CheckVat(posted, possibleBoundary, paired);
         var costs = posted.Where(l => l.AccountNum / 1000000 is >= 20 and <= 23 or 60 or 62).ToList();
         var cost = costs.Sum(l => l.Debit - l.Credit);
         foreach (var line in taxes)
@@ -161,18 +164,23 @@ internal static class TaxWorksheet
                 else if (rent && !wages && !professional)
                     Add(Part.Excluded, "115?", "Rent withholding · review separately");
                 else if (amount < 0)
-                    Add(Part.Pending, "28?", "Correction · verify payment period");
+                    Add(Part.PendingWithholding, "28?", "Correction · verify payment period");
                 else if (wages != professional && !rent && posted.Any(l => Bank(l) && l.Credit > l.Debit)
                     && !posted.Any(l => l.AccountNum / 100000 is 400 or 410 or 465))
                     Add(Part.Withholding, wages ? "02 / 03" : "08 / 09", wages ? "Payroll candidate" : "Professional fee candidate",
                         taxes.Count(t => t.AccountNum / 10000 == 4751) == 1 ? Basis(posted, wages ? 640 : 623) : null);
                 else
-                    Add(Part.Pending, "28?", "Other or accrued · check payment date and form");
+                    Add(Part.PendingWithholding, "28?", "Other or accrued · check payment date and form");
                 continue;
             }
             if (settlement)
             {
                 Add(Part.Excluded, "—", prefix == 477 ? "Output VAT clearing" : "Input VAT clearing");
+                continue;
+            }
+            if (vatReview != null)
+            {
+                Add(Part.PendingVat, prefix == 477 ? "27?" : "45?", vatReview);
                 continue;
             }
             if (paired)
@@ -215,8 +223,21 @@ internal static class TaxWorksheet
                 else Add(Part.Input, "45", "Other input · verify imports and deductibility");
             }
         }
-        // A two-sided tax-only entry can be a zero settlement, or a separately booked self-charge.
-        return boundary || settlement || (!clearing && !(paired && posted.Count == taxes.Count));
+    }
+
+    private static (bool Settlement, string? Review) CheckVat(List<HoldedLedgerLineInfo> posted, bool possibleBoundary, bool paired)
+    {
+        static bool Clearing(HoldedLedgerLineInfo line) => line.AccountNum / 10000 is 4700 or 4750;
+        if (posted.Any(Clearing))
+            return posted.All(l => IsVat(l.AccountNum) || Clearing(l))
+                ? (true, null) : (false, "Possible mixed VAT settlement");
+        if (posted.Any(Bank) && posted.All(l => IsVat(l.AccountNum) || Bank(l)))
+            return (false, "Possible direct VAT settlement or refund");
+        if (possibleBoundary)
+            return (false, "Possible opening or closing balance");
+        if (paired && posted.All(l => IsTax(l.AccountNum)))
+            return (false, "Confirm VAT settlement or reverse charge");
+        return (false, null);
     }
 
     private static bool Bank(HoldedLedgerLineInfo line) => line.AccountNum / 100000 is >= 570 and <= 576;
@@ -230,15 +251,13 @@ internal static class TaxWorksheet
         return matches.Count == 1 ? matches[0] : null;
     }
 
-    private static bool IsBoundary(LocalDate day, List<HoldedLedgerLineInfo> lines)
+    private static bool HasBoundaryMarker(LocalDate day, List<HoldedLedgerLineInfo> lines)
     {
-        if (day.DayOfYear != 1 && (day.Month != 12 || day.Day != 31)) return false;
-        if (lines.Any(l => l.AccountNum >= 60000000)) return false;
         var marks = lines.SelectMany(l => new[] { l.Type, l.Description }).OfType<string>()
             .Select(s => s.Trim().ToLowerInvariant()).Select(s => s.EndsWith($" {day.Year}", StringComparison.Ordinal) ? s[..^5] : s)
             .ToHashSet(StringComparer.Ordinal);
         return day.DayOfYear == 1
-            ? marks.Overlaps(["opening", "apertura", "asiento de apertura", "opening entry", "opening balance"])
-            : marks.Overlaps(["closing", "cierre", "asiento de cierre", "closing entry"]);
+            ? marks.Overlaps(["opening", "apertura", "asiento de apertura", "asiento de apertura del ejercicio", "opening entry", "opening balance"])
+            : marks.Overlaps(["closing", "cierre", "asiento de cierre", "asiento de cierre del ejercicio", "closing entry"]);
     }
 }

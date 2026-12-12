@@ -14,11 +14,13 @@ public class TaxWorksheetTests
     private static readonly LocalDate Day = new(2026, 8, 1);
 
     // Fixture amounts are debit-positive. Require known balanced entries before testing the worksheet.
-    private void Post(int entry, params (int Account, decimal Debit)[] legs)
+    private void Post(int entry, params (int Account, decimal Debit)[] legs) => Post(entry, Day, null, legs);
+
+    private void Post(int entry, LocalDate day, string? marker, params (int Account, decimal Debit)[] legs)
     {
         legs.Sum(l => l.Debit).Should().Be(0);
         _journal.AddRange(legs.Select((leg, index) => new HoldedLedgerLineInfo(entry, index + 1,
-            leg.Account, Day.AtStartOfDayInZone(Madrid).ToInstant(), null, null,
+            leg.Account, day.AtStartOfDayInZone(Madrid).ToInstant(), null, marker,
             Math.Max(0, leg.Debit), Math.Max(0, -leg.Debit))));
     }
 
@@ -112,29 +114,73 @@ public class TaxWorksheetTests
         report.Breakdown.Single(b => b.Label.StartsWith("Other or accrued", StringComparison.Ordinal)).Tax.Should().Be(30m);
     }
 
-    [HumansFact]
-    public void Build_AnnualBooks_ExcludesBoundaryTransfers()
+    [HumansTheory]
+    [InlineData("Apertura 2026", "Cierre")]
+    [InlineData("Asiento de apertura del ejercicio 2026", "Asiento de cierre del ejercicio 2026")]
+    public void Build_AnnualBooks_ExcludesBoundaryTransfers(string opening, string closing)
     {
         for (int q = 1; q <= 4; q++)
         {
-            var day = new LocalDate(2026, 3 * q - 2, 1).AtStartOfDayInZone(Madrid).ToInstant();
-            _journal.Add(new(q, 1, 43000000, day, null, null, 104 * q, 0));
-            _journal.Add(new(q, 2, 70500000, day, null, null, 0, 100 * q));
-            _journal.Add(new(q, 3, 47700000, day, null, null, 0, 4 * q));
+            Post(q, new LocalDate(2026, 3 * q - 2, 1), null, (43000000, 104 * q), (70500000, -100 * q), (47700000, -4 * q));
         }
-        foreach (var (number, date, marker) in new[] { (5, new LocalDate(2026, 1, 1), "Apertura 2026"),
-                     (6, new LocalDate(2026, 12, 31), "Cierre") })
-        {
-            var when = date.AtStartOfDayInZone(Madrid).ToInstant();
-            _journal.Add(new(number, 1, 47200000, when, null, marker, 123, 0));
-            _journal.Add(new(number, 2, 41000000, when, null, marker, 0, 123));
-        }
+        Post(5, new LocalDate(2026, 1, 1), opening, (47200000, 123), (41000000, -123));
+        Post(6, new LocalDate(2026, 12, 31), closing, (47700000, 900), (47200000, -300), (12000000, -600));
 
         var report = Build(annual: true);
 
         report.Boxes.Select(b => b.Amount).Should().Equal(40m, 0m, 40m, 0m);
         report.Quarters.Select(q => q.Result).Should().Equal(4m, 8m, 12m, 16m);
         report.Breakdown.Single(b => string.Equals(b.Boxes, "01 / 03", StringComparison.Ordinal)).Basis.Should().Be(1000m);
+    }
+
+    [HumansFact]
+    public void Build_UnmarkedBoundary_WithholdsOnlyAffectedVat()
+    {
+        Post(1, new LocalDate(2026, 12, 31), null, (47700000, 900), (47200000, -300), (12000000, -600));
+        Post(2, (43000000, 121), (70500000, -100), (47700000, -21));
+
+        var report = Build(annual: true);
+
+        report.Quarters[2].Result.Should().Be(21m);
+        report.Quarters[3].Output.Should().BeNull();
+        report.Quarters[3].Input.Should().BeNull();
+        report.Quarters[3].Retained.Should().Be(0m);
+        report.Warnings.Should().Contain(w => w.Contains("opening or closing", StringComparison.Ordinal));
+    }
+
+    [HumansFact]
+    public void Build_YearEndTransactions_PreservesOrdinaryTax()
+    {
+        var close = new LocalDate(2026, 12, 31);
+        Post(1, close, null, (62300000, 100), (47200000, 21), (47510000, -15), (57200001, -106));
+        Post(2, close, null, (43000000, 1210), (70500000, -1000), (47700000, -210));
+        Post(3, close, null, (47700000, 210), (47200000, -21), (47500000, -189));
+        Post(4, new LocalDate(2026, 1, 1), null, (47510000, 15), (57200001, -15));
+
+        var report = Build(annual: true);
+
+        report.Quarters[0].Result.Should().Be(0m);
+        report.Quarters[0].Retained.Should().Be(0m);
+        report.Quarters[3].Result.Should().Be(189m);
+        report.Quarters[3].Retained.Should().Be(15m);
+    }
+
+    [HumansTheory]
+    [InlineData(2100, 600)]
+    [InlineData(2100, 0)]
+    [InlineData(0, 600)]
+    public void Build_BankAgainstVat_RequiresSettlementReview(int outputDebit, int inputCredit)
+    {
+        Post(1, (47700000, outputDebit), (47200000, -inputCredit), (57200001, inputCredit - outputDebit));
+        _journal.RemoveAll(l => l.Debit == l.Credit);
+        Post(2, (64000000, 500), (47510000, -50), (57200001, -450));
+
+        var report = Build();
+
+        report.Boxes.Select(b => b.Amount).Should().Equal(null, null, null, 50m);
+        report.Warnings.Should().Contain(w => w.Contains("entry 1", StringComparison.OrdinalIgnoreCase));
+        report.Breakdown.Where(b => b.Group.StartsWith("Unresolved VAT", StringComparison.Ordinal))
+            .SelectMany(b => b.Postings).Select(p => p.Entry).Should().OnlyContain(n => n == 1);
     }
 
     [HumansFact]
