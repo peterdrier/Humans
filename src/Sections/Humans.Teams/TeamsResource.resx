@@ -35,51 +35,52 @@
   <!-- ======================== -->
   <!-- Common / Shared          -->
   <!-- ======================== -->
-    <data name="Teams_MyTeams_Title" xml:space="preserve"><value>My Teams</value></data>
+    <data name="Teams_MyTeams_Title" xml:space="preserve"><value>My teams</value></data>
   <data name="Teams_JoinTeam_Title" xml:space="preserve"><value>Join {0}</value><comment>{0} = team name</comment></data>
-  <data name="Teams_CreateTeam" xml:space="preserve"><value>Create Team</value></data>
-  <data name="Teams_MemberCount" xml:space="preserve"><value>{0} human(s)</value><comment>{0} = member count</comment></data>
+  <data name="Teams_CreateTeam" xml:space="preserve"><value>Create team</value></data>
+  <data name="Teams_MemberCountOne" xml:space="preserve"><value>{0} human</value><comment>{0} = member count</comment></data>
+  <data name="Teams_MemberCount" xml:space="preserve"><value>{0} humans</value><comment>{0} = member count</comment></data>
   <data name="Teams_RequiresApproval" xml:space="preserve"><value>Requires Approval</value></data>
-  <data name="Teams_ViewDetails" xml:space="preserve"><value>View Details</value></data>
+  <data name="Teams_ViewDetails" xml:space="preserve"><value>View details</value></data>
   <data name="Teams_Manage" xml:space="preserve"><value>Manage</value></data>
   <data name="Teams_NoTeams" xml:space="preserve"><value>No teams have been created yet.</value></data>
-  <data name="Teams_MyTeamsSection" xml:space="preserve"><value>My Teams</value></data>
+  <data name="Teams_MyTeamsSection" xml:space="preserve"><value>My teams</value></data>
   <data name="Teams_NotOnAnyTeam" xml:space="preserve"><value>You haven't joined any teams yet.</value></data>
   <data name="Teams_System" xml:space="preserve"><value>System</value></data>
   <data name="Teams_TeamDetail_NoDescription" xml:space="preserve"><value>No description provided.</value></data>
   <data name="Teams_TeamDetail_SystemTeamInfo" xml:space="preserve"><value>This is a system-managed team. Membership is automatically synchronized based on {0} criteria.</value><comment>{0} = system team type</comment></data>
   <data name="Teams_TeamDetail_Members" xml:space="preserve"><value>Members ({0})</value><comment>{0} = count</comment></data>
-  <data name="Teams_TeamDetail_ManageMembers" xml:space="preserve"><value>Manage Members</value></data>
+  <data name="Teams_TeamDetail_ManageMembers" xml:space="preserve"><value>Manage humans</value></data>
   <data name="Teams_TeamDetail_NoMembers" xml:space="preserve"><value>No humans yet.</value></data>
-  <data name="Teams_TeamDetail_RequestToJoin" xml:space="preserve"><value>Request to Join</value></data>
-  <data name="Teams_TeamDetail_JoinTeam" xml:space="preserve"><value>Join Team</value></data>
+  <data name="Teams_TeamDetail_RequestToJoin" xml:space="preserve"><value>Request to join</value></data>
+  <data name="Teams_TeamDetail_JoinTeam" xml:space="preserve"><value>Join team</value></data>
   <data name="Teams_TeamDetail_PendingApproval" xml:space="preserve"><value>Your join request is pending approval.</value></data>
-  <data name="Teams_TeamDetail_WithdrawRequest" xml:space="preserve"><value>Withdraw Request</value></data>
-  <data name="Teams_TeamDetail_LeaveTeam" xml:space="preserve"><value>Leave Team</value></data>
+  <data name="Teams_TeamDetail_WithdrawRequest" xml:space="preserve"><value>Withdraw request</value></data>
+  <data name="Teams_TeamDetail_LeaveTeam" xml:space="preserve"><value>Leave team</value></data>
   <data name="Teams_TeamDetail_SystemMembership" xml:space="preserve"><value>Membership in system teams is managed automatically.</value></data>
-  <data name="Teams_TeamDetail_TeamManagement" xml:space="preserve"><value>Team Management</value></data>
-  <data name="Teams_TeamDetail_EditTeam" xml:space="preserve"><value>Edit Team</value></data>
+  <data name="Teams_TeamDetail_TeamManagement" xml:space="preserve"><value>Team management</value></data>
+  <data name="Teams_TeamDetail_EditTeam" xml:space="preserve"><value>Edit team</value></data>
   <data name="Teams_TeamDetail_PendingRequests" xml:space="preserve"><value>Pending Requests</value></data>
-  <data name="Teams_TeamDetail_ManageResources" xml:space="preserve"><value>Manage Resources</value></data>
+  <data name="Teams_TeamDetail_ManageResources" xml:space="preserve"><value>Manage resources</value></data>
   <data name="Teams_TeamDetail_Resources" xml:space="preserve"><value>Resources</value></data>
-  <data name="Teams_TeamDetail_ManageConsents" xml:space="preserve"><value>Legal Documents</value></data>
-  <data name="Teams_MyTeams_TeamMemberships" xml:space="preserve"><value>Team Memberships</value></data>
+  <data name="Teams_TeamDetail_ManageConsents" xml:space="preserve"><value>Legal documents</value></data>
+  <data name="Teams_MyTeams_TeamMemberships" xml:space="preserve"><value>Team memberships</value></data>
   <data name="Teams_MyTeams_Team" xml:space="preserve"><value>Team</value></data>
   <data name="Teams_MyTeams_Joined" xml:space="preserve"><value>Joined</value></data>
   <data name="Teams_MyTeams_Actions" xml:space="preserve"><value>Actions</value></data>
   <data name="Teams_MyTeams_Leave" xml:space="preserve"><value>Leave</value></data>
   <data name="Teams_MyTeams_NoTeams" xml:space="preserve"><value>You are not part of any teams yet.</value></data>
   <data name="Teams_MyTeams_BrowseTeams" xml:space="preserve"><value>Browse teams</value></data>
-  <data name="Teams_MyTeams_PendingRequests" xml:space="preserve"><value>Pending Requests</value></data>
+  <data name="Teams_MyTeams_PendingRequests" xml:space="preserve"><value>Pending requests</value></data>
   <data name="Teams_MyTeams_Status" xml:space="preserve"><value>Status</value></data>
   <data name="Teams_MyTeams_Requested" xml:space="preserve"><value>Requested</value></data>
   <data name="Teams_MyTeams_Withdraw" xml:space="preserve"><value>Withdraw</value></data>
   <data name="Teams_JoinTeam_RequiresApproval" xml:space="preserve"><value>This team requires approval to join. Your request will be reviewed by the team leads or board members.</value></data>
   <data name="Teams_JoinTeam_MessageLabel" xml:space="preserve"><value>Message (optional)</value></data>
   <data name="Teams_JoinTeam_MessagePlaceholder" xml:space="preserve"><value>Tell the team why you want to join...</value></data>
-  <data name="Teams_JoinTeam_SubmitRequest" xml:space="preserve"><value>Submit Request</value></data>
+  <data name="Teams_JoinTeam_SubmitRequest" xml:space="preserve"><value>Submit request</value></data>
   <data name="Teams_JoinTeam_NoApprovalNeeded" xml:space="preserve"><value>You can join this team immediately without approval.</value></data>
-  <data name="Teams_JoinTeam_JoinTeamButton" xml:space="preserve"><value>Join Team</value></data>
+  <data name="Teams_JoinTeam_JoinTeamButton" xml:space="preserve"><value>Join team</value></data>
   <data name="Teams_Team_CannotJoinSystem" xml:space="preserve"><value>Cannot join system teams directly.</value></data>
   <data name="Teams_Team_AlreadyMember" xml:space="preserve"><value>You are already part of this team.</value></data>
   <data name="Teams_Team_AlreadyPendingRequest" xml:space="preserve"><value>You already have a pending request for this team.</value></data>
@@ -144,18 +145,18 @@
   <data name="Teams_TeamAdmin_RejectRequest" xml:space="preserve"><value>Reject Request</value></data>
   <data name="Teams_TeamAdmin_RejectionReason" xml:space="preserve"><value>Reason for rejection (required)</value></data>
   <data name="Teams_TeamDetail_TeamCoordinators" xml:space="preserve"><value>Coordinators</value></data>
-  <data name="Teams_Detail_SubteamLeads" xml:space="preserve"><value>Subteam Leads ({0})</value></data>
+  <data name="Teams_Detail_SubteamLeads" xml:space="preserve"><value>Subteam leads ({0})</value></data>
   <data name="Teams_TeamDetail_AboutTeam" xml:space="preserve"><value>About</value></data>
-  <data name="Teams_TeamDetail_EditPage" xml:space="preserve"><value>Edit Page</value></data>
+  <data name="Teams_TeamDetail_EditPage" xml:space="preserve"><value>Edit page</value></data>
   <data name="Teams_TeamDetail_LastUpdated" xml:space="preserve"><value>Last updated</value></data>
   <data name="Teams_TeamDetail_NoPageContent" xml:space="preserve"><value>This team doesn't have a page yet. Add content to tell humans what you're about.</value></data>
-  <data name="Teams_TeamDetail_AddPageContent" xml:space="preserve"><value>Add Page Content</value></data>
+  <data name="Teams_TeamDetail_AddPageContent" xml:space="preserve"><value>Add page content</value></data>
   <data name="Teams_TeamDetail_ChildTeamMembers" xml:space="preserve"><value>Humans via sub-teams ({0})</value><comment>{0} = count</comment></data>
-  <data name="Teams_TeamDetail_ManageRoles" xml:space="preserve"><value>Manage Roles</value></data>
+  <data name="Teams_TeamDetail_ManageRoles" xml:space="preserve"><value>Manage roles</value></data>
   <data name="Teams_TeamDetail_SubTeams" xml:space="preserve"><value>Sub-teams</value></data>
   <data name="Teams_PublicDirectory" xml:space="preserve"><value>Teams</value></data>
   <data name="Teams_PublicDirectorySubtitle" xml:space="preserve"><value>Discover the teams that make things happen.</value></data>
-  <data name="Teams_LearnMore" xml:space="preserve"><value>Learn More</value></data>
+  <data name="Teams_LearnMore" xml:space="preserve"><value>Learn more</value></data>
   <data name="Teams_NoPublicTeams" xml:space="preserve"><value>No public team pages available yet.</value></data>
   <data name="Teams_EditTeamPage_Saved" xml:space="preserve"><value>Team page updated successfully.</value></data>
   <data name="Teams_TeamAdmin_AddMember" xml:space="preserve"><value>Add Member</value></data>
@@ -165,7 +166,7 @@
   <data name="Teams_TeamAdmin_Add" xml:space="preserve"><value>Add</value></data>
   <data name="Teams_TeamAdmin_TicketLabel" xml:space="preserve"><value>Ticket #{0}</value><comment>{0} = ticket barcode; shown as the detail line on a ticket-resolved person-picker result</comment></data>
   <data name="Teams_Roster_All" xml:space="preserve"><value>All</value></data>
-  <data name="Teams_Roster_ColAssignedTo" xml:space="preserve"><value>Assigned To</value></data>
+  <data name="Teams_Roster_ColAssignedTo" xml:space="preserve"><value>Assigned to</value></data>
   <data name="Teams_Roster_ColPeriod" xml:space="preserve"><value>Period</value></data>
   <data name="Teams_Roster_ColPriority" xml:space="preserve"><value>Priority</value></data>
   <data name="Teams_Roster_ColRole" xml:space="preserve"><value>Role</value></data>
@@ -178,15 +179,15 @@
   <data name="Teams_Roster_StatusFilled" xml:space="preserve"><value>Filled</value></data>
   <data name="Teams_Roster_StatusFilter" xml:space="preserve"><value>Status: {0}</value></data>
   <data name="Teams_Roster_StatusOpen" xml:space="preserve"><value>Open</value></data>
-  <data name="Teams_Roster_Title" xml:space="preserve"><value>Team Roster</value></data>
+  <data name="Teams_Roster_Title" xml:space="preserve"><value>Team roster</value></data>
   <data name="Teams_Departments" xml:space="preserve"><value>Departments</value></data>
-  <data name="Teams_HiddenTeams" xml:space="preserve"><value>Hidden Teams</value></data>
+  <data name="Teams_HiddenTeams" xml:space="preserve"><value>Hidden teams</value></data>
   <data name="Teams_HiddenTeamsNote" xml:space="preserve"><value>(visible to admins only)</value></data>
   <data name="Teams_Summary" xml:space="preserve"><value>Summary</value></data>
-  <data name="Teams_Tree_Title" xml:space="preserve"><value>Team Tree</value></data>
+  <data name="Teams_Tree_Title" xml:space="preserve"><value>Team tree</value></data>
   <data name="Teams_Tree_Subtitle" xml:space="preserve"><value>Every department and the teams inside it.</value></data>
-  <data name="Teams_SyncStatus" xml:space="preserve"><value>Sync Status</value></data>
-  <data name="Teams_SystemTeams" xml:space="preserve"><value>System Teams</value></data>
+  <data name="Teams_SyncStatus" xml:space="preserve"><value>Sync status</value></data>
+  <data name="Teams_SystemTeams" xml:space="preserve"><value>System teams</value></data>
   <data name="Teams_TeamAdminMembers_Title" xml:space="preserve"><value>Manage Members - {0}</value><comment>{0} = team name</comment></data>
   <data name="Teams_Email_AddedToTeam_Subject" xml:space="preserve"><value>You've been added to {0}</value><comment>{0} = team name</comment></data>
   <data name="Teams_Email_AddedToTeam_Body" xml:space="preserve"><value>&lt;h2&gt;Welcome to {1}!&lt;/h2&gt;

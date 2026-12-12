@@ -38,7 +38,7 @@
                 }
             </div>
             <small class="text-muted">
-                @Localizer["Teams_MemberCount", Model.MemberCount]
+                @Localizer[Model.MemberCount == 1 ? "Teams_MemberCountOne" : "Teams_MemberCount", Model.MemberCount]
             </small>
         </div>
     </div>
