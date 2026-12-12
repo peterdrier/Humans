@@ -15,7 +15,15 @@
 
 ### Review the books as a Board member
 
-Open **Finance → Statements**. Set **Through** for a balance sheet and **From** for movements. Dates include both local calendar days. With dates omitted the period runs from 1 January through the last sweep day. The comparison shifts both endpoints back one year, clamping leap day. Earlier postings must exist for that comparison. Expand a row to compare each account or cash entry with its source. Compare the balance sheet's assets with liabilities plus net assets and the closing cash and funds with their movement statements.
+Open **Finance → Statements**. **YTD** shows 1 January through the latest Holded sweep this year. Reloading picks up the latest successful sweep. If the last sweep was in a previous year, YTD explains the gap. A balance sheet uses the end date. Movements include both local calendar days.
+
+Choose a year to see January through December immediately, keeping the statement and presentation. The switch lists earlier years with postings and a sweep covering 31 December, newest first. It skips missing years. Confirm the opening, close and completeness before using the figures.
+
+Choose a statement or presentation to open it for the same period. **Custom dates** reveals **From** and **Through**. When both dates are valid and in order, the figures and the URL update in place. Incomplete or reversed dates leave the last report visible. With scripting off, use **Apply dates**.
+
+A period preset (`period=ytd` or a four-digit year) takes precedence over earlier dates. Links with dates only still open the custom view.
+
+The comparison shifts both endpoints back one year, clamping leap day. Earlier postings must exist for that comparison. Expand a row to compare each account or cash entry with its source. Compare the balance sheet's assets with liabilities plus net assets and the closing cash and funds with their movement statements.
 
 ### Trace the period result as treasurer
 
