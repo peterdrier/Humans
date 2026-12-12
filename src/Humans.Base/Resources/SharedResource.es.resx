@@ -193,7 +193,7 @@
     <value>No proporcionado</value>
   </data>
   <data name="Common_Error" xml:space="preserve">
-    <value>Algo salió mal. Por favor, inténtalo de nuevo más tarde.</value>
+    <value>Ha habido un error. Inténtalo de nuevo más tarde.</value>
   </data>
   <data name="Common_ActInPlaceUnknown" xml:space="preserve">
     <value>No pudimos confirmar si funcionó, así que se ha recargado la página. Comprueba el estado actual.</value>
@@ -446,10 +446,10 @@
   </data>
   <data name="Login_SetupFailed" xml:space="preserve"><value>No hemos podido terminar de configurar tu cuenta. Inténtalo de nuevo.</value></data>
   <data name="Login_SignInFailed" xml:space="preserve">
-    <value>Error de inicio de sesión. Por favor, inténtalo de nuevo.</value>
+    <value>No se pudo iniciar sesión. Inténtalo de nuevo.</value>
   </data>
   <data name="Login_Cancelled" xml:space="preserve"><value>El inicio de sesión se canceló en el proveedor de inicio de sesión.</value></data>
-  <data name="Login_CookieMissing" xml:space="preserve"><value>Error de inicio de sesión: tu navegador no devolvió su cookie de inicio de sesión al volver del proveedor de inicio de sesión. Por favor, inténtalo de nuevo.</value></data>
+  <data name="Login_CookieMissing" xml:space="preserve"><value>Tu navegador no devolvió la cookie de inicio de sesión. Vuelve a iniciar sesión.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Esta cuenta está bloqueada. Contacta con un administrador si necesitas ayuda para iniciar sesión.</value></data>
   <data name="Login_AddressErased" xml:space="preserve"><value>Esta dirección se eliminó de nuestro sistema. Contacta con la Junta si quieres volver.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
@@ -462,7 +462,7 @@
     <value>Error</value>
   </data>
   <data name="Error_Oops" xml:space="preserve">
-    <value>¡Vaya!</value>
+    <value>La solicitud ha fallado</value>
   </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Algo salió mal</value>
@@ -471,7 +471,7 @@
     <value>Error {0} · Referencia {1}</value>
   </data>
   <data name="Error_TryAgainLater" xml:space="preserve">
-    <value>Se ha producido un error al procesar su solicitud. Por favor, inténtelo de nuevo más tarde.</value>
+    <value>No hemos podido procesar tu solicitud. Inténtalo de nuevo más tarde.</value>
   </data>
   <data name="Error404_Title" xml:space="preserve">
     <value>Página no encontrada</value>
@@ -672,7 +672,7 @@
     <value>miembro con voto</value>
   </data>
   <data name="Profile_Updated" xml:space="preserve">
-    <value>Perfil actualizado correctamente.</value>
+    <value>Perfil actualizado.</value>
   </data>
   <data name="ApplicationStatus_Submitted" xml:space="preserve">
     <value>Enviada</value>
@@ -810,7 +810,7 @@
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpiresSoon" xml:space="preserve">
-    <value>Tu mandato expira el {0}. Por favor, envía una solicitud de renovación para continuar.</value>
+    <value>Tu mandato termina el {0}. Puedes solicitar la renovación.</value>
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpired" xml:space="preserve">
@@ -902,7 +902,7 @@
     <value>Lee nuestra política de privacidad</value>
   </data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve">
-    <value>Por favor, rellena tu nombre burner y tu nombre y apellidos legales.</value>
+    <value>Introduce tu nombre burner y tu nombre y apellidos legales.</value>
   </data>
   <data name="CompleteSignup_Submit" xml:space="preserve">
     <value>Crear cuenta</value>

@@ -78,7 +78,7 @@
     <value>Vorschau wird geladen…</value>
   </data>
   <data name="EmailComposer_PreviewError" xml:space="preserve">
-    <value>Vorschau konnte nicht geladen werden. Bitte versuche es erneut.</value>
+    <value>Die Vorschau konnte nicht geladen werden. Versuche es erneut.</value>
   </data>
   <data name="EmailComposer_MarkdownSupported" xml:space="preserve">
     <value>Unterstützt Markdown: fett, Links, Listen, Bilder.</value>
@@ -193,7 +193,7 @@
     <value>Nicht angegeben</value>
   </data>
   <data name="Common_Error" xml:space="preserve">
-    <value>Etwas ist schiefgelaufen. Bitte versuche es später erneut.</value>
+    <value>Etwas ist schiefgelaufen. Versuche es später erneut.</value>
   </data>
   <data name="Common_ActInPlaceUnknown" xml:space="preserve">
     <value>Wir konnten nicht bestätigen, ob das geklappt hat, daher wurde die Seite neu geladen. Bitte prüfe den aktuellen Stand.</value>
@@ -444,12 +444,12 @@
   <data name="Login_SignInWithProvider" xml:space="preserve">
     <value>Mit {0} anmelden</value>
   </data>
-  <data name="Login_SetupFailed" xml:space="preserve"><value>Wir konnten die Einrichtung deines Kontos nicht abschließen. Bitte versuche es erneut.</value></data>
+  <data name="Login_SetupFailed" xml:space="preserve"><value>Wir konnten dein Konto nicht vollständig einrichten. Versuche es erneut.</value></data>
   <data name="Login_SignInFailed" xml:space="preserve">
-    <value>Anmeldung fehlgeschlagen. Bitte versuche es erneut.</value>
+    <value>Anmeldung fehlgeschlagen. Versuche es erneut.</value>
   </data>
   <data name="Login_Cancelled" xml:space="preserve"><value>Die Anmeldung wurde beim Anmeldeanbieter abgebrochen.</value></data>
-  <data name="Login_CookieMissing" xml:space="preserve"><value>Anmeldung fehlgeschlagen: Dein Browser hat sein Anmelde-Cookie nicht zurückgeschickt, als der Anmeldeanbieter dich hierher zurückgeleitet hat. Bitte versuche es erneut.</value></data>
+  <data name="Login_CookieMissing" xml:space="preserve"><value>Dein Browser hat das Anmelde-Cookie nicht zurückgeschickt. Melde dich erneut an.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Dieses Konto ist gesperrt. Wende dich an einen Administrator, wenn du Hilfe bei der Anmeldung benötigst.</value></data>
   <data name="Login_AddressErased" xml:space="preserve"><value>Diese Adresse wurde aus unserem System gelöscht. Wende dich an den Vorstand, wenn du zurückkommen möchtest.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
@@ -462,7 +462,7 @@
     <value>Fehler</value>
   </data>
   <data name="Error_Oops" xml:space="preserve">
-    <value>Hoppla!</value>
+    <value>Anfrage fehlgeschlagen</value>
   </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Etwas ist schiefgelaufen</value>
@@ -471,7 +471,7 @@
     <value>Fehler {0} · Referenz {1}</value>
   </data>
   <data name="Error_TryAgainLater" xml:space="preserve">
-    <value>Bei der Verarbeitung Ihrer Anfrage ist ein Fehler aufgetreten. Bitte versuchen Sie es später erneut.</value>
+    <value>Wir konnten deine Anfrage nicht verarbeiten. Versuche es später erneut.</value>
   </data>
   <data name="Error404_Title" xml:space="preserve">
     <value>Seite nicht gefunden</value>
@@ -672,7 +672,7 @@
     <value>stimmberechtigtes Mitglied</value>
   </data>
   <data name="Profile_Updated" xml:space="preserve">
-    <value>Profil erfolgreich aktualisiert.</value>
+    <value>Profil aktualisiert.</value>
   </data>
   <data name="ApplicationStatus_Submitted" xml:space="preserve">
     <value>Eingereicht</value>
@@ -810,7 +810,7 @@
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpiresSoon" xml:space="preserve">
-    <value>Deine Mitgliedschaft läuft am {0} aus. Bitte reiche einen Verlängerungsantrag ein, um fortzufahren.</value>
+    <value>Deine aktuelle Mitgliedschaft läuft am {0} aus. Du kannst eine Verlängerung beantragen.</value>
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpired" xml:space="preserve">
@@ -902,7 +902,7 @@
     <value>Datenschutzerklärung lesen</value>
   </data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve">
-    <value>Bitte gib deinen Burner-Namen sowie deinen rechtlichen Vor- und Nachnamen ein.</value>
+    <value>Gib deinen Burner-Namen sowie deinen rechtlichen Vor- und Nachnamen ein.</value>
   </data>
   <data name="CompleteSignup_Submit" xml:space="preserve">
     <value>Konto erstellen</value>

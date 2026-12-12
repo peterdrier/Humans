@@ -193,7 +193,7 @@
     <value>No proporcionat</value>
   </data>
   <data name="Common_Error" xml:space="preserve">
-    <value>Alguna cosa ha anat malament. Si us plau, torna-ho a provar més tard.</value>
+    <value>Hi ha hagut un error. Torna-ho a provar més tard.</value>
   </data>
   <data name="Common_ActInPlaceUnknown" xml:space="preserve">
     <value>No hem pogut confirmar si ha funcionat, així que s'ha tornat a carregar la pàgina. Comprova l'estat actual.</value>
@@ -446,10 +446,10 @@
   </data>
   <data name="Login_SetupFailed" xml:space="preserve"><value>No hem pogut acabar de configurar el teu compte. Torna-ho a provar.</value></data>
   <data name="Login_SignInFailed" xml:space="preserve">
-    <value>Error d'inici de sessió. Si us plau, torna-ho a provar.</value>
+    <value>No s’ha pogut iniciar la sessió. Torna-ho a provar.</value>
   </data>
   <data name="Login_Cancelled" xml:space="preserve"><value>L'inici de sessió es va cancel·lar al proveïdor d'inici de sessió.</value></data>
-  <data name="Login_CookieMissing" xml:space="preserve"><value>Error d'inici de sessió: el teu navegador no ha retornat la galeta d'inici de sessió en tornar del proveïdor d'inici de sessió. Si us plau, torna-ho a provar.</value></data>
+  <data name="Login_CookieMissing" xml:space="preserve"><value>El navegador no ha retornat la galeta d’inici de sessió. Torna a iniciar la sessió.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Aquest compte està bloquejat. Contacta amb un administrador si necessites ajuda per iniciar sessió.</value></data>
   <data name="Login_AddressErased" xml:space="preserve"><value>Aquesta adreça es va eliminar del nostre sistema. Contacta amb la Junta si vols tornar.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
@@ -462,7 +462,7 @@
     <value>Error</value>
   </data>
   <data name="Error_Oops" xml:space="preserve">
-    <value>Ui!</value>
+    <value>La sol·licitud ha fallat</value>
   </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Alguna cosa ha anat malament</value>
@@ -471,7 +471,7 @@
     <value>Error {0} · Referència {1}</value>
   </data>
   <data name="Error_TryAgainLater" xml:space="preserve">
-    <value>S'ha produït un error en processar la teva sol·licitud. Si us plau, torna-ho a provar més tard.</value>
+    <value>No hem pogut processar la teva sol·licitud. Torna-ho a provar més tard.</value>
   </data>
   <data name="Error404_Title" xml:space="preserve">
     <value>Pàgina no trobada</value>
@@ -672,7 +672,7 @@
     <value>membre amb vot</value>
   </data>
   <data name="Profile_Updated" xml:space="preserve">
-    <value>Perfil actualitzat correctament.</value>
+    <value>Perfil actualitzat.</value>
   </data>
   <data name="ApplicationStatus_Submitted" xml:space="preserve">
     <value>Enviada</value>
@@ -810,7 +810,7 @@
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpiresSoon" xml:space="preserve">
-    <value>El teu mandat expira el {0}. Si us plau, envia una sol·licitud de renovació per continuar.</value>
+    <value>El teu mandat acaba el {0}. Pots sol·licitar la renovació.</value>
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpired" xml:space="preserve">
@@ -902,7 +902,7 @@
     <value>Llegeix la nostra política de privacitat</value>
   </data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve">
-    <value>Si us plau, omple el teu nom burner i el teu nom i cognoms legals.</value>
+    <value>Introdueix el teu nom burner i el teu nom i cognoms legals.</value>
   </data>
   <data name="CompleteSignup_Submit" xml:space="preserve">
     <value>Crea un compte</value>

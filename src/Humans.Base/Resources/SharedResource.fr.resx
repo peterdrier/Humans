@@ -78,7 +78,7 @@
     <value>Chargement de l'aperçu…</value>
   </data>
   <data name="EmailComposer_PreviewError" xml:space="preserve">
-    <value>Impossible de charger l'aperçu. Veuillez réessayer.</value>
+    <value>Impossible de charger l’aperçu. Réessayez.</value>
   </data>
   <data name="EmailComposer_MarkdownSupported" xml:space="preserve">
     <value>Prend en charge Markdown : gras, liens, listes, images.</value>
@@ -193,7 +193,7 @@
     <value>Non renseigné</value>
   </data>
   <data name="Common_Error" xml:space="preserve">
-    <value>Une erreur est survenue. Veuillez réessayer plus tard.</value>
+    <value>Une erreur est survenue. Réessayez plus tard.</value>
   </data>
   <data name="Common_ActInPlaceUnknown" xml:space="preserve">
     <value>Impossible de confirmer si cela a fonctionné, la page a donc été rechargée. Vérifiez l'état actuel.</value>
@@ -444,12 +444,12 @@
   <data name="Login_SignInWithProvider" xml:space="preserve">
     <value>Se connecter avec {0}</value>
   </data>
-  <data name="Login_SetupFailed" xml:space="preserve"><value>Nous n’avons pas pu terminer la configuration de votre compte. Veuillez réessayer.</value></data>
+  <data name="Login_SetupFailed" xml:space="preserve"><value>Nous n’avons pas pu terminer la configuration de votre compte. Réessayez.</value></data>
   <data name="Login_SignInFailed" xml:space="preserve">
-    <value>Échec de la connexion. Veuillez réessayer.</value>
+    <value>Échec de la connexion. Réessayez.</value>
   </data>
   <data name="Login_Cancelled" xml:space="preserve"><value>La connexion a été annulée chez le fournisseur de connexion.</value></data>
-  <data name="Login_CookieMissing" xml:space="preserve"><value>Échec de la connexion : votre navigateur n'a pas renvoyé son cookie de connexion au retour du fournisseur de connexion. Veuillez réessayer.</value></data>
+  <data name="Login_CookieMissing" xml:space="preserve"><value>Votre navigateur n’a pas renvoyé le cookie de connexion. Reconnectez-vous.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Ce compte est verrouillé. Contactez un administrateur si vous avez besoin d’aide pour vous connecter.</value></data>
   <data name="Login_AddressErased" xml:space="preserve"><value>Cette adresse a été supprimée de notre système. Contactez le Conseil si vous souhaitez revenir.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
@@ -462,7 +462,7 @@
     <value>Erreur</value>
   </data>
   <data name="Error_Oops" xml:space="preserve">
-    <value>Oups !</value>
+    <value>Échec de la demande</value>
   </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Une erreur s'est produite</value>
@@ -471,7 +471,7 @@
     <value>Erreur {0} · Référence {1}</value>
   </data>
   <data name="Error_TryAgainLater" xml:space="preserve">
-    <value>Une erreur s'est produite lors du traitement de votre demande. Veuillez réessayer ultérieurement.</value>
+    <value>Nous n’avons pas pu traiter votre demande. Réessayez plus tard.</value>
   </data>
   <data name="Error404_Title" xml:space="preserve">
     <value>Page introuvable</value>
@@ -672,7 +672,7 @@
     <value>membre votant</value>
   </data>
   <data name="Profile_Updated" xml:space="preserve">
-    <value>Profil mis à jour avec succès.</value>
+    <value>Profil mis à jour.</value>
   </data>
   <data name="ApplicationStatus_Submitted" xml:space="preserve">
     <value>Envoyée</value>
@@ -810,7 +810,7 @@
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpiresSoon" xml:space="preserve">
-    <value>Votre mandat expire le {0}. Veuillez soumettre une demande de renouvellement pour continuer.</value>
+    <value>Votre mandat prend fin le {0}. Vous pouvez demander son renouvellement.</value>
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpired" xml:space="preserve">
@@ -902,7 +902,7 @@
     <value>Lire notre politique de confidentialité</value>
   </data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve">
-    <value>Veuillez renseigner votre nom burner ainsi que vos prénom et nom légaux.</value>
+    <value>Indiquez votre nom burner ainsi que vos prénom et nom légaux.</value>
   </data>
   <data name="CompleteSignup_Submit" xml:space="preserve">
     <value>Créer un compte</value>
