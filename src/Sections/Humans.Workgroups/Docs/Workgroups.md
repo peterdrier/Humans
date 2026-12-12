@@ -297,6 +297,8 @@ Settings and Register an existing group on first setup or after clearing the que
 
 ## Invariants
 
+- The Admin community summary is Board/Admin only. Its denominator is Active workgroups, and its numerator counts those with a `LastActivityAt` in the previous 30 days. Registration by itself does not count.
+
 - Meeting saves require explicit recurrence and public-visibility values. Omitted flags redisplay field errors before any create/update call, with a Warning after member authorization; explicit false choices remain valid. Meetings stay timed-only.
 - Approving, declining and directly adding members use the same `ManageMembership` resource authorization in the controller and form visibility: active-group coordinators or Board/Admin. The service checks the same rule again from its own caller, accepts no privilege flag, and requires an existing Active group before request/target validation or mutation. Board/Admin authorization does not bypass that Active requirement.
 - `WorkgroupService` reads the caller itself (`ICurrentUserContext`); no write takes an actor id. Board or Admin runs the lifecycle (register, refer, refuse, withdraw, close, reactivate, register existing), budgets, email groups, Drive root, coordinator appointment and dispositions. Current members, or Board/Admin, do member work (register edits, meetings, log, documents, comment responses, marking done, coordinator handover). Coordinators, or Board/Admin, decide membership. Any signed-in person may apply, join, leave, request status and comment. Anyone else, including nobody and a system caller, gets `AccessDeniedException`. `ReassignAsync` (account merge) keeps its actor argument.

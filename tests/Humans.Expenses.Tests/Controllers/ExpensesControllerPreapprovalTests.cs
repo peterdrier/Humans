@@ -69,6 +69,25 @@ public sealed class ExpensesControllerPreapprovalTests
 
         model.Reports.Select(r => r.Id).Should().Equal(mine.Id);
         await _reports.DidNotReceive().GetReviewQueueAsync(Arg.Any<CancellationToken>());
+        model.AllReportTotals.Should().BeNull();
+        await _reports.DidNotReceive().GetAllAsync(Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Review_WithFinanceRead_ShowsAllStatusTotals()
+    {
+        var submitted = ReviewRow(null) with { Total = 21.20m };
+        var draft = ReviewRow(null) with { Status = ExpenseReportStatus.Draft, Total = 12.30m };
+        _reports.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([submitted]);
+        _reports.GetAllAsync(Arg.Any<CancellationToken>()).Returns([submitted, draft]);
+        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), FinancePolicies.Read)
+            .Returns(AuthorizationResult.Success());
+
+        var model = (await Build().Review()).Should().BeOfType<ViewResult>()
+            .Which.Model.Should().BeOfType<ExpenseReviewViewModel>().Which;
+
+        model.AllReportTotals.Should().Be((2, 33.50m));
+        model.Reports.Should().ContainSingle().Which.Id.Should().Be(submitted.Id);
     }
 
     [HumansTheory]

@@ -25,7 +25,6 @@ public sealed class Section :
     SectionBase,
     ISectionRoles,
     ISectionAdminNav,
-    ISectionAdminTiles,
     ISectionPermissions,
     ISectionPolicies,
     ISectionSettings,
@@ -66,24 +65,6 @@ public sealed class Section :
             AdminLink<StoreAdminController>("Order years", nameof(StoreAdminController.OrderYears), "fa-solid fa-calendar-check", StorePolicies.Read)
         ])
     ];
-
-    IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
-    [
-        new AdminTile("store.orders", "Store orders", OrdersAsync,
-            Policy: StorePolicies.Read, Weight: 120)
-    ];
-
-    private static async ValueTask<AdminTileValue?> OrdersAsync(IServiceProvider sp, CancellationToken ct)
-    {
-        var activeEvent = sp.GetRequiredService<ISettingsService>().GetActiveEventSettings();
-        if (activeEvent is null)
-            return new AdminTileValue("", Detail: "no active event", Secondary: "—");
-
-        var summary = await sp.GetRequiredService<Service>().GetStoreSummaryAsync(activeEvent.Id, ct);
-        var orders = summary.ByCounterparty.Count;
-        var totalEur = summary.ByCounterparty.Sum(o => o.TotalDueEur);
-        return new AdminTileValue(orders.ToString("N0", CultureInfo.CurrentCulture), Detail: string.Create(CultureInfo.CurrentCulture, $"€{totalEur:N0} total, active event"));
-    }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {

@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Humans.Base.Authorization;
+using Humans.Base.Constants;
 using Humans.Base.Demo;
 using Humans.Development.Data;
 using Humans.Development.Domain;
@@ -39,7 +40,15 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
         first.Should().NotContain(line => line.Contains("failed", StringComparison.OrdinalIgnoreCase));
         var crowd = await MadeCrowdAsync(generation: 1);
         crowd.Should().HaveCount(CastSize);
-        (await UserInfosAsync(crowd)).Should().AllSatisfy(u => u.Should().NotBeNull());
+        var users = await UserInfosAsync(crowd);
+        users.Should().AllSatisfy(u => u.Should().NotBeNull());
+        using (var scope = _demoHost.Services.CreateScope())
+        {
+            var roster = await scope.ServiceProvider.GetRequiredService<ITeamService>().GetTeamAsync(SystemTeamIds.Volunteers);
+            var members = roster!.Members.Select(member => member.UserId).ToHashSet();
+            users.Should().Contain(u => u != null && !u.IsFake && u.State == UserState.Active
+                && members.Contains(u.Id), "Community needs a non-test Volunteer even without required documents");
+        }
         (await LedgerAsync()).Where(e => e.Key.StartsWith(RotaKeyPrefix, StringComparison.Ordinal))
             .Should().NotBeEmpty().And.AllSatisfy(e => e.State.Should().Be(DemoLedgerState.Made));
 
@@ -63,7 +72,7 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
     private async Task<IReadOnlyList<string>> RunAsync(bool reset, Guid actorId)
     {
         using var scope = _demoHost.Services.CreateScope();
-        // As Cron runs DemoWorldJob in production: a system caller, never the admin who clicked.
+        // The real off-request job enters this scope in CronRunner before running the stories.
         using var caller = scope.ServiceProvider.GetRequiredService<ISystemCallerScope>().Enter(nameof(DemoWorldJob));
         return await scope.ServiceProvider.GetRequiredService<DemoWorldRunner>().RunAsync(reset, actorId, CancellationToken.None);
     }

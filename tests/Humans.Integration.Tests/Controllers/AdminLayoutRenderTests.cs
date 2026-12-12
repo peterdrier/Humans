@@ -147,10 +147,29 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         html.Should().Contain("Active users").And.Contain("Last 5 min").And.Contain("Last hour").And.Contain("Last 24h");
         html.Should().Contain("Find an order").And.Contain("Open issues");
         html.Should().Contain("href=\"/Scanner\"").And.Contain("href=\"/Gate/Report\"").And.Contain("href=\"/Barrios/Admin\"");
-        html.Should().Contain("sent in 24h").And.Contain("More statistics");
+        html.Should().Contain("sent in 24h").And.Contain("Volunteer roster")
+            .And.Contain("Compare groups").And.Contain("New accounts")
+            .And.NotContain("More statistics").And.NotContain("userVenn");
+
+        using var document = await new HtmlParser().ParseDocumentAsync(html);
+        document.QuerySelectorAll("#community > .tab-content > .tab-pane").Select(p => p.Id)
+            .Should().Equal("community-overview", "community-compare", "community-activity");
+        document.QuerySelectorAll("#community-compare > [data-group-name]").Length.Should()
+            .Be(document.QuerySelectorAll("#community-group option").Length, "empty groups must not swallow later groups");
 
         // The tag helper strips the attribute from elements it lets through, so one that keeps it was never bound.
         html.Should().NotContain("authorize-policy", "an unbound authorize-policy leaves the element visible to everyone");
+    }
+
+    [HumansFact(Timeout = 120000)]
+    public async Task AdminDashboard_TicketsAdmin_OmitsCommunityBreakdowns()
+    {
+        await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("tickets-admin"));
+
+        var html = await Client.GetStringAsync("/Admin");
+
+        html.Should().Contain("Find an order").And.NotContain("Volunteer roster")
+            .And.NotContain("data-community-series").And.NotContain("marketing");
     }
 
     [HumansFact(Timeout = 120000)]

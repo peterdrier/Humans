@@ -691,7 +691,8 @@ internal sealed class ExpensesController(
             if (GetCurrentUserId() is null) return NotFound();
 
             var reports = await service.GetVisibleReviewQueueAsync();
-            return View(await _pageBuilder.BuildReviewAsync(reports, await IsFinanceAdminAsync()));
+            var canReadTotals = (await authService.AuthorizeAsync(User, FinancePolicies.Read)).Succeeded;
+            return View(await _pageBuilder.BuildReviewAsync(reports, await IsFinanceAdminAsync(), canReadTotals));
         }
         catch (Exception ex)
         {

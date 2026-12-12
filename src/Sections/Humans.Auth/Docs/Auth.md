@@ -60,7 +60,7 @@ All under `/Account`. Anti-forgery on every POST.
 | POST | `Logout` | (any) | Sign-out and redirect to `Home/Index` |
 | GET | `AccessDenied` | (any) | Renders the access-denied page |
 
-Successful provider and sign-in-link sign-ins (including sign-in-link signup) bump Shell's in-memory `SignInMethodCounter`, per provider, shown as the "Sign-in method" dial on `/Admin`. Nothing is stored — a restart zeroes it. Linking a provider account while signed in, the gate terminal, and dev logins are not counted.
+Successful provider and sign-in-link sign-ins (including sign-in-link signup) bump Shell's in-memory `SignInMethodCounter`, per provider, shown as the "Sign-in method" dial on `/Debug/ClientStats`. Nothing is stored — a restart zeroes it. Linking a provider account while signed in, the gate terminal, and dev logins are not counted.
 
 ### System-role admin routes
 

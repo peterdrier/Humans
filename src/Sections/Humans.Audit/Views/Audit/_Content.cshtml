@@ -1,8 +1,12 @@
 @using Humans.Base.Models.Tables
 @using Microsoft.AspNetCore.Html
 @model Humans.Audit.Models.AuditLogListViewModel
+@{
+    var entryLabel = Model.TotalCount == 1 ? "entry" : "entries";
+}
 
 <page-header title="Audit log">
+    <span class="text-muted">@Model.TotalCount.ToString("N0") @(string.IsNullOrEmpty(Model.ActionFilter) ? entryLabel : $"matching {entryLabel}")</span>
     <a asp-action="Actions" class="btn btn-outline-secondary">Actions</a>
     <form asp-controller="Monitor" asp-action="CheckDriveActivity" method="post" class="d-inline" id="checkForm"
           authorize-policy="@Humans.Base.Authorization.PolicyNames.AdminOnly">

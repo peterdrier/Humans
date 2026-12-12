@@ -2,6 +2,7 @@
 
 | Controller | Scope | Roles | Source |
 |---|---|---|---|
+| Community on `/Admin` | View component | Board, Admin | `PolicyNames.BoardOrAdmin` before reading the cross-section cohorts. Email and Google activity additionally require Admin. |
 | `DebugController` | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin` |
 | `DebugController` actions — `Logs`, `HttpErrors`, `Configuration`, `Database`, `DbStats`, `CacheStats`, `ClientStats`, `Timings`, `Sections` | Action | `Board, Admin` | `PolicyNames.BoardOrAdmin` (all inherit the class-level policy; read-only) |
 | `DebugController.ResetDbStats` / `ResetCacheStats` | Action | `Admin` | `PolicyNames.AdminOnly` (the mutating POSTs) |

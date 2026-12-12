@@ -1,6 +1,5 @@
 using Humans.Notifications.Contracts;
 using Humans.Finance.Contracts;
-using System.Globalization;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -28,7 +27,6 @@ namespace Humans.Expenses;
 public sealed class Section :
     SectionBase,
     ISectionAdminNav,
-    ISectionAdminTiles,
     ISectionJobs,
     ISectionPermissions
 {
@@ -79,19 +77,6 @@ public sealed class Section :
         ])
     ];
 
-    IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
-    [
-        new AdminTile("expenses.reports", "Expense reports", ReportsAsync,
-            Policy: FinancePolicies.Read, Weight: 130)
-    ];
-
-    private static async ValueTask<AdminTileValue?> ReportsAsync(IServiceProvider sp, CancellationToken ct)
-    {
-        var reports = await sp.GetRequiredService<IExpenseReportManagement>().GetAllAsync(ct);
-        return new AdminTileValue(
-            reports.Count.ToString("N0", CultureInfo.CurrentCulture),
-            Detail: string.Create(CultureInfo.CurrentCulture, $"€{reports.Sum(r => r.Total):N0} total, all statuses"));
-    }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

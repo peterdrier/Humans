@@ -242,6 +242,7 @@ public sealed class Section :
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [
             new(ChromeSlots.WidgetGallery, typeof(ShiftsGalleryViewComponent)),
+            new("community-activity", typeof(CommunityShiftActivityViewComponent)),
         ];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
