@@ -35,28 +35,27 @@ The context is registered only outside Production, with the seeders, so the tabl
 | `/dev/login/{persona}` | GET | Anonymous | Seed (idempotently) and sign in as a named persona; `guest` mints a fresh profileless account per click. The `admin` persona 404s outside a dev host or a preview |
 | `/dev/login/users` | GET | Anonymous | User chooser - first 100 humans by burner name, ephemeral guests filtered out |
 | `/dev/login/users/{id}` | GET | Anonymous | Sign in as an existing user by id; 404s outside a dev host or a preview when that human holds an active Admin assignment |
-| `/dev/seed` | GET | `AdminOnly` | The admin nav's "Development" page: POST buttons for the budget and camp-role seeds |
-| `/dev/seed/budget` | POST | `FinancePolicies.Manage` | Budget demo data, via `IBudgetDemoSeeder` in Budget's `Contracts/` folder |
-| `/dev/seed/camp-roles` | POST | `CampsPolicies.Manage` | Five system camp-role definitions |
-| `/dev/seed/demo` | POST | `AdminOnly` | Build or top up the demo world in the background; with `reset=true`, retire it first |
-| `/dev/seed/scrub-contacts` | POST | `AdminOnly` | Blank the contact fields and emergency contact of every real account |
+| `/Development/Seed` | GET | `AdminOnly` | Seed data tab with demo controls, single seeds and contact scrubbing |
+| `/Development/Seed/budget` | POST | `FinancePolicies.Manage` | Budget demo data, via `IBudgetDemoSeeder` in Budget's `Contracts/` folder |
+| `/Development/Seed/camp-roles` | POST | `CampsPolicies.Manage` | Five system camp-role definitions |
+| `/Development/Seed/demo` | POST | `AdminOnly` | Build or top up the demo world in the background. With `reset=true`, retire it first |
+| `/Development/Seed/scrub-contacts` | POST | `AdminOnly` | Blank the contact fields and emergency contact of every real account |
 
-Only the `/dev/*` routes require the dev-auth gate. Their actions return 404 when it is closed. `/dev/login/*` additionally does not exist at all in Production - see Negative Access Rules.
+Dev login and all routes under `/Development/Seed` require the dev-auth gate. Their actions return 404 when it is closed. Production also removes the dev login controller.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone (anonymous) | `/dev/login/*`, in dev/preview only |
-| Finance Admin / Admin | `/dev/seed/budget` |
-| Camps Admin / Admin | `/dev/seed/camp-roles` |
-| Admin | `/dev/seed` (the seed page) |
-| Admin | `/dev/seed/demo`, `/dev/seed/scrub-contacts` |
+| Finance Admin / Admin | `/Development/Seed/budget` |
+| Camps Admin / Admin | `/Development/Seed/camp-roles` |
+| Admin | `/Development/Seed`, `/Development/Seed/demo`, `/Development/Seed/scrub-contacts` |
 | Signed-in accounts, including before name entry | The reference tabs in every environment |
 
 ## Invariants
 
-- `/Development` opens the palette directly. The tabs link to each other. No main or admin navigation entry advertises them.
+- The admin sidebar's **Development** link opens the palette at `/Development` in every environment. Admins see the reference tabs in the admin shell, with **Seed data** last only when the dev-auth gate is open. Other signed-in accounts use the same reference tabs in the member layout. The main navigation has no Development link.
 - `DevelopmentController` requires sign-in. Its reference actions are exempt from the name gate and carry `[AllowBeforeActiveMembership]`. Deleted and merged accounts still reach the status wall.
 - Components uses the viewer or sample data. Each section supplies its own cards through `ChromeSlots.WidgetGallery`. The member dashboard is shown as markup because rendering it can finalize lapsed assembly votes. The antiforgery-protected table demo passes only known sample names through a redirect using TempData. It has no shared or persistent state.
 - Date formats reflect over `DateFormattingExtensions`. Translations reads `SharedResource` and each section's resource set via `ISectionCatalog` and `IStringLocalizerFactory`.
@@ -71,7 +70,7 @@ Only the `/dev/*` routes require the dev-auth gate. Their actions return 404 whe
 - **Reset never adds a delete verb.** It first tops up, so no row is left half-made, then stories retire in reverse order through actions the app already has; the cast is retired with `IAccountDeletionService.PurgeAsync`. What cannot be retired is marked `LeftBehind` and reported. The generation then goes up and the stories build a fresh copy. Cast emails are `demo-<generation>-<n>@localhost`: not a `.local` tombstone, and Email drops them.
 - **The contact scrub blanks, never deletes an account.** `ContactScrubber` empties the contact fields and the emergency contact of every account that is not fake, erased or merged, through Users' own save paths, and writes one `ContactDetailsScrubbed` audit entry per account it changed. The account, its names, its sign-in emails and the rest of the profile stay. It exists so a test host that real people signed up on stops holding ways to reach them; a second run changes nothing.
 - **Any section's `IDemoSafetyCheck` stops a demo run before it writes.** Google refuses while any sync mode is not `None` with real credentials; MailerLite refuses while it has an API key.
-- **The demo run is a background job, started only from the page.** Never at deploy or start-up. One run at a time (`DemoRunStatus`); its report is held in memory and shown on `/dev/seed`.
+- **The demo run is a background job, started only from the page.** Never at deploy or start-up. One run at a time (`DemoRunStatus`). Its report is held in memory and shown on `/Development/Seed`.
 - **Production never exposes seeders or dev login.** The seeders are not registered (`Section.Register` returns early), `DevLoginController` is removed from MVC's controller feature by Shell's `DevLoginControllerExclusionProvider`, and both controllers' own `IsDevAuthEnabled()` / `IsDevSeedEnabled()` guards return `NotFound()`.
 - **`Section.Register` fails closed.** `ISection.Register` takes no `IHostEnvironment`, so it reads `HostDefaults.EnvironmentKey` from the configuration Shell hands it. An environment name it cannot read registers no seed services - the failure lands as dev login 404ing in the test host, not as dev seeders reaching Production. Pinned by `DevelopmentArchitectureTests.Register_ProductionOrUnknownEnvironment_BindsNothing`.
 - **Dev login never yields an Admin session outside a dev host.** A "dev host" is `Development`, the in-process `Testing` integration host, or any host that sets `DevAuth:AllowAdmin` - QA runs `Staging` with `DevAuth:Enabled` on and real Google Workspace data, so an anonymous URL that mints Admin there is a live privilege escalation. Both doors are shut: the `admin` persona (matched by its slug, `PascalToKebab(RoleNames.Admin)`, before any seeding runs) and impersonation of any human with an active `RoleNames.Admin` assignment (`ISystemRoleService.IsUserAdminAsync`). `_DevLoginPanel` renders `DevLoginController.PersonasFor(env, config, catalog)` so the button and the route share one predicate. Covered by `DevLoginControllerTests`.
@@ -84,7 +83,7 @@ Only the `/dev/*` routes require the dev-auth gate. Their actions return 404 whe
 
 ## Negative Access Rules
 
-- A non-privileged authenticated human cannot invoke any `/dev/seed/*` action: `302 -> /Account/AccessDenied` (cookie authentication's `AccessDeniedPath`, app-wide - not a bare `403`). Pinned by `DevelopmentPageRenderTests`.
+- A signed-in Volunteer cannot see the seed tab, open `/Development/Seed` or invoke its actions. Cookie authentication redirects denied requests to `/Account/AccessDenied`. Pinned by `DevelopmentPageRenderTests`.
 - Signed-out visitors must sign in to view any reference tab, including the palette. The reference grants no access to Debug or dev tools.
 - The seeders must not be reachable from production code paths. They are `internal` to this assembly and registered only outside Production.
 - No anonymous visitor to QA or Production may reach an Admin session through `/dev/login/*`, with `DevAuth:Enabled` on or off: `GET /dev/login/admin` and `GET /dev/login/users/{id}` for an active Admin both `404`. Only `Development`, `Testing` and a host with `DevAuth:AllowAdmin` (per-PR previews) allow either. Consequence: the Playwright suite runs against QA (`Staging`, no opt-in) and so has **no admin persona** - `AdminOnly` routes are covered in-process by `Humans.Integration.Tests` (`DevPersona.Admin`, a `Testing` host) instead.
@@ -92,8 +91,8 @@ Only the `/dev/*` routes require the dev-auth gate. Their actions return 404 whe
 ## Triggers
 
 - `GET /dev/login/{persona}` seeds or repairs the persona, then signs in.
-- `POST /dev/seed/*` seeds on demand and never deletes. `POST /dev/seed/demo` enqueues `DemoWorldJob`.
-- `POST /dev/seed/scrub-contacts` blanks real accounts' contact details, in the request.
+- `POST /Development/Seed/demo` enqueues `DemoWorldJob`. The budget and camp-role actions seed on demand.
+- `POST /Development/Seed/scrub-contacts` blanks real accounts' contact details in the request.
 - Nothing here runs on a schedule and nothing subscribes to another section's events.
 
 ## Screen rules guide

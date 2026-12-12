@@ -18,7 +18,7 @@ namespace Humans.Development.Controllers;
 // "Index"/"Admin" redirects are literals: AdminController is Shell's and a section cannot name it.
 // AdminNavTreeRoutingTests walks the admin table against the running app.
 [Authorize]
-[Route("dev/seed")]
+[Route("Development/Seed")]
 internal sealed class DevSeedController(
     IWebHostEnvironment environment,
     IConfiguration configuration,
@@ -27,7 +27,6 @@ internal sealed class DevSeedController(
     ICronRunNow cron,
     IUserService userService) : HumansControllerBase(userService)
 {
-    // The admin nav's landing page for the seed buttons below: the seeds are POST-only.
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [HttpGet("")]
     public IActionResult Index()

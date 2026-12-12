@@ -1,4 +1,5 @@
 using System.Net;
+using AngleSharp.Html.Parser;
 using AwesomeAssertions;
 using Humans.Integration.Tests.Infrastructure;
 
@@ -20,6 +21,8 @@ namespace Humans.Integration.Tests.Controllers;
 /// </remarks>
 public class DevelopmentPageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
+    private const string SeedUrl = "/Development/Seed";
+
     private static readonly string[] ReferenceUrls =
     [
         "/Development", "/Development/Components", "/Development/ScreenRules",
@@ -51,6 +54,24 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
         await AssertReferenceTabsAsync();
     }
 
+    [HumansFact(Timeout = 180000)]
+    public async Task Development_Admin_ShowsSeedLast()
+    {
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+        var parser = new HtmlParser();
+        using var dashboard = await parser.ParseDocumentAsync(await Client.GetStringAsync("/Admin"));
+        (dashboard.QuerySelector("a[data-group='Development']")?.GetAttribute("href")).Should().Be(ReferenceUrls[0]);
+
+        var urls = ReferenceUrls.Append(SeedUrl).ToArray();
+        foreach (var url in urls)
+        {
+            using var page = await parser.ParseDocumentAsync(await Client.GetStringAsync(url));
+            page.QuerySelectorAll("nav.admin-tabs a").Select(a => a.GetAttribute("href")).Should().Equal(urls, url);
+            (page.QuerySelector("nav.admin-tabs [aria-current='page']")?.GetAttribute("href")).Should().Be(url);
+            page.QuerySelector("nav[aria-label='Development']").Should().BeNull("the shell already renders the tabs");
+        }
+    }
+
     private async Task AssertReferenceTabsAsync()
     {
         foreach (var url in ReferenceUrls)
@@ -60,7 +81,7 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
             var html = await response.Content.ReadAsStringAsync();
             foreach (var tab in ReferenceUrls)
                 html.Should().Contain($"href=\"{tab}\"", url);
-            html.Should().NotContain("<page-header").And.NotContain("href=\"/dev/seed\"");
+            html.Should().NotContain("<page-header").And.NotContain($"href=\"{SeedUrl}\"");
             if (string.Equals(url, "/Development/Components", StringComparison.Ordinal))
                 html.Should().Contain("Gate Support").And.Contain("Sample calendar event created")
                     .And.NotContain("AdminOnly element rendered.").And.NotContain("/ProvisionEmail");
@@ -145,11 +166,15 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        foreach (var url in new[] { "/dev/seed/budget", "/dev/seed/camp-roles", "/dev/seed/demo", "/dev/seed/scrub-contacts" })
+        var seedPage = await Client.GetAsync(SeedUrl);
+        seedPage.StatusCode.Should().Be(HttpStatusCode.Found);
+        (seedPage.Headers.Location?.AbsolutePath).Should().Be("/Account/AccessDenied");
+
+        foreach (var url in new[] { $"{SeedUrl}/budget", $"{SeedUrl}/camp-roles", $"{SeedUrl}/demo", $"{SeedUrl}/scrub-contacts" })
         {
             var response = await Client.PostAsync(url, new StringContent(string.Empty));
             response.StatusCode.Should().Be(HttpStatusCode.Found, $"POST {url} must be gated");
-            response.Headers.Location?.AbsolutePath.Should().Be("/Account/AccessDenied",
+            (response.Headers.Location?.AbsolutePath).Should().Be("/Account/AccessDenied",
                 because: $"POST {url} must be denied, not sent to sign in");
         }
     }

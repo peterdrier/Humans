@@ -1,18 +1,22 @@
+@using Humans.Base.Authorization
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
 @{
-    var tabs = new[]
+    // The admin shell renders the same links in its own tab strip.
+    if ((await Authorization.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded)
     {
-        (nameof(DevelopmentController.Index), "Development_ColorPalette"),
-        (nameof(DevelopmentController.Components), "Development_Components"),
-        (nameof(DevelopmentController.ScreenRules), "Development_ScreenRules"),
-        (nameof(DevelopmentController.DateFormats), "Development_DateFormats"),
-        (nameof(DevelopmentController.Translations), "Development_Translations"),
-    };
+        return;
+    }
 }
-<nav class="nav nav-tabs mb-4" aria-label="@Localizer["Development_Title"]">
-    @foreach (var (action, label) in tabs)
+<nav class="nav nav-tabs flex-nowrap overflow-x-auto text-nowrap mb-4" aria-label="@Localizer["Development_Title"]">
+    @foreach (var tab in Section.ReferenceTabs)
     {
-        var current = string.Equals(ViewContext.RouteData.Values["action"] as string, action, StringComparison.Ordinal);
-        <a asp-action="@action" asp-route-section="" class="nav-link @(current ? "active" : null)"
-           aria-current="@(current ? "page" : null)">@Localizer[label]</a>
+        var current = string.Equals(ViewContext.RouteData.Values["action"] as string, tab.Action, StringComparison.Ordinal);
+        <a asp-action="@tab.Action" asp-route-section="" class="nav-link @(current ? "active" : null)"
+           aria-current="@(current ? "page" : null)">@Localizer[tab.ResourceKey]</a>
     }
 </nav>
+<script>
+    document.currentScript.previousElementSibling.querySelector('[aria-current="page"]')
+        .scrollIntoView({ block: 'nearest', inline: 'center' });
+</script>

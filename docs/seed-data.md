@@ -36,16 +36,16 @@
 
 | Endpoint | Policy | Seeder | What it does |
 |---|---|---|---|
-| `/dev/seed/budget` | `FinancePolicies.Manage` | `IBudgetDemoSeeder` | Demo budget year with teams, categories, and line items |
-| `/dev/seed/camp-roles` | `CampsPolicies.Manage` | `DevelopmentCampRoleSeeder` | The five system camp-role definitions |
+| `/Development/Seed/budget` | `FinancePolicies.Manage` | `IBudgetDemoSeeder` | Demo budget year with teams, categories, and line items |
+| `/Development/Seed/camp-roles` | `CampsPolicies.Manage` | `DevelopmentCampRoleSeeder` | The five system camp-role definitions |
 
 `DevPersonaSeeder` (Development) is the other runtime seeder: `GET /dev/login/{persona}` (behind the same `DevAuth:Enabled` + non-production gate) calls it to ensure the persona's User, Profile, emails, roles, and dev fixtures (system-team memberships, test department, barrio camp/lead, city-planning team) through the owning sections' services before signing in.
 
-The budget and camp-role buttons are on the `GET /dev/seed` page.
+The budget and camp-role buttons are on the `GET /Development/Seed` page.
 
-The `GET /dev/seed` page is reached from the admin nav's **Development** group (Development's `Section.cs`): one **Seed data** item, `AdminOnly`, carrying `environmentGate: env => !env.IsProduction()`.
+Admins reach the page from **Development** in the admin sidebar. **Seed data** appears after the reference tabs only outside Production with `DevAuth:Enabled`.
 
-**The demo world** — the page's "Build or top up demo world" and "Reset demo world" buttons (`POST /dev/seed/demo`, `AdminOnly`) run every section's `IDemoStory` in the background, on top of whatever the database already holds. The demo departments are Teams' story and their rotas, shifts and signups are Shifts' story. Development's demo ledger records each row made, so a re-run only adds or repairs, and reset retires through existing actions before building a fresh generation. Each section with a DbContext has a story or `[assembly: NoDemoStory("reason")]` (`memory/architecture/every-data-section-has-a-demo-story.md`); the invariants are in `src/Sections/Humans.Development/Docs/Development.md`.
+**The demo world** — the page's "Build or top up demo world" and "Reset demo world" buttons (`POST /Development/Seed/demo`, `AdminOnly`) run every section's `IDemoStory` in the background, on top of whatever the database already holds. The demo departments are Teams' story and their rotas, shifts and signups are Shifts' story. Development's demo ledger records each row made, so a re-run only adds or repairs, and reset retires through existing actions before building a fresh generation. Each section with a DbContext has a story or `[assembly: NoDemoStory("reason")]` (`memory/architecture/every-data-section-has-a-demo-story.md`); the invariants are in `src/Sections/Humans.Development/Docs/Development.md`.
 
 ## Guardrails for Dev Seeders
 
