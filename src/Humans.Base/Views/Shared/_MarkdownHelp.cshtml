@@ -22,37 +22,37 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td><code>**bold**</code></td>
+                            <td><code>**@(Localizer["MarkdownHelp_Bold"])**</code></td>
                             <td><strong>@Localizer["MarkdownHelp_Bold"]</strong></td>
                         </tr>
                         <tr>
-                            <td><code>*italic*</code></td>
+                            <td><code>*@(Localizer["MarkdownHelp_Italic"])*</code></td>
                             <td><em>@Localizer["MarkdownHelp_Italic"]</em></td>
                         </tr>
                         <tr>
-                            <td><code>~~strikethrough~~</code></td>
+                            <td><code>~~@(Localizer["MarkdownHelp_Strikethrough"])~~</code></td>
                             <td><del>@Localizer["MarkdownHelp_Strikethrough"]</del></td>
                         </tr>
                         <tr>
-                            <td><code>[link text](https://example.com)</code></td>
+                            <td><code>[@(Localizer["MarkdownHelp_LinkText"])](https://example.com)</code></td>
                             <td><a href="#">@Localizer["MarkdownHelp_LinkText"]</a></td>
                         </tr>
                         <tr>
-                            <td><code>![description](https://…/photo.jpg)</code></td>
+                            <td><code>![@(Localizer["MarkdownHelp_EmbeddedImage"])](https://…/photo.jpg)</code></td>
                             <td><i class="fa-solid fa-image me-1 text-muted"></i><em>@Localizer["MarkdownHelp_EmbeddedImage"]</em></td>
                         </tr>
                         <tr>
-                            <td><code># Heading 1</code></td>
+                            <td><code># @Localizer["MarkdownHelp_Heading1"]</code></td>
                             <td><strong style="font-size: 1.3em;">@Localizer["MarkdownHelp_Heading1"]</strong></td>
                         </tr>
                         <tr>
-                            <td><code>## Heading 2</code></td>
+                            <td><code>## @Localizer["MarkdownHelp_Heading2"]</code></td>
                             <td><strong style="font-size: 1.1em;">@Localizer["MarkdownHelp_Heading2"]</strong></td>
                         </tr>
                         <tr>
                             <td>
-                                <code>- item one</code><br />
-                                <code>- item two</code>
+                                <code>- @Localizer["MarkdownHelp_ItemOne"]</code><br />
+                                <code>- @Localizer["MarkdownHelp_ItemTwo"]</code>
                             </td>
                             <td>
                                 <ul class="mb-0"><li>@Localizer["MarkdownHelp_ItemOne"]</li><li>@Localizer["MarkdownHelp_ItemTwo"]</li></ul>
@@ -60,19 +60,19 @@
                         </tr>
                         <tr>
                             <td>
-                                <code>1. first</code><br />
-                                <code>2. second</code>
+                                <code>1. @Localizer["MarkdownHelp_First"]</code><br />
+                                <code>2. @Localizer["MarkdownHelp_Second"]</code>
                             </td>
                             <td>
                                 <ol class="mb-0"><li>@Localizer["MarkdownHelp_First"]</li><li>@Localizer["MarkdownHelp_Second"]</li></ol>
                             </td>
                         </tr>
                         <tr>
-                            <td><code>&gt; quote text</code></td>
+                            <td><code>&gt; @Localizer["MarkdownHelp_QuoteText"]</code></td>
                             <td><blockquote class="mb-0 ps-2 border-start border-3">@Localizer["MarkdownHelp_QuoteText"]</blockquote></td>
                         </tr>
                         <tr>
-                            <td><code>`inline code`</code></td>
+                            <td><code>`@(Localizer["MarkdownHelp_InlineCode"])`</code></td>
                             <td><code>@Localizer["MarkdownHelp_InlineCode"]</code></td>
                         </tr>
                         <tr>
@@ -85,10 +85,10 @@
                 <h6 class="mt-4 mb-2">@Localizer["MarkdownHelp_TablesHeading"]</h6>
                 <div class="row">
                     <div class="col-md-6">
-                        <pre class="bg-light p-2 rounded small mb-0">| Name   | Role  |
+                        <pre class="bg-light p-2 rounded small mb-0">| @Localizer["MarkdownHelp_TableName"] | @Localizer["MarkdownHelp_TableRole"] |
 |--------|-------|
-| Alice  | Admin |
-| Bob    | Human |</pre>
+| Alice | @Localizer["MarkdownHelp_TableAdmin"] |
+| Bob | @Localizer["MarkdownHelp_TableHuman"] |</pre>
                     </div>
                     <div class="col-md-6">
                         <table class="table table-sm table-bordered mb-0">
@@ -104,8 +104,8 @@
                 <h6 class="mt-4 mb-2">@Localizer["MarkdownHelp_TaskListsHeading"]</h6>
                 <div class="row">
                     <div class="col-md-6">
-                        <pre class="bg-light p-2 rounded small mb-0">- [x] Done
-- [ ] To do</pre>
+                        <pre class="bg-light p-2 rounded small mb-0">- [x] @Localizer["MarkdownHelp_TaskDone"]
+- [ ] @Localizer["MarkdownHelp_TaskToDo"]</pre>
                     </div>
                     <div class="col-md-6">
                         <ul class="list-unstyled mb-0">
