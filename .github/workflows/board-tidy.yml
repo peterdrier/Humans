@@ -1,0 +1,93 @@
+name: Board tidy
+
+# Twice-monthly upkeep of the "Humans Project" board (github.com/orgs/nobodies-collective/projects/1)
+# by Claude, following .claude/board-tidy-prompt.md. It may move Status, add missing issues,
+# and comment on issues; it explains every change in a comment and in the job summary.
+# Off the PR path: it never runs on a push or a pull request.
+#
+# Secrets:
+#   CLAUDE_CODE_OAUTH_TOKEN — the same one claude-review.yml uses.
+#   BOARD_TIDY_TOKEN — GITHUB_TOKEN cannot reach org projects. A classic PAT (scopes: project,
+#     public_repo) of a bot account that has write access to the project but is NOT a
+#     collaborator on either repo: then the worst a steered run can do is comment and move
+#     board items, never close or edit issues.
+#
+# Trust boundary: issues and comments are public and untrusted. Claude reads them as data
+# (see the prompt), and its tools are limited to the gh sub-commands in --allowedTools below.
+
+on:
+  schedule:
+    # cron has no true "every two weeks"; 1st & 15th at 06:00 UTC, as localization-sweep.yml does.
+    - cron: '0 6 1,15 * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report only, change nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: board-tidy
+  cancel-in-progress: false
+
+jobs:
+  tidy:
+    # The fork syncs this file too; only the org repo owns the board.
+    if: github.repository == 'nobodies-collective/Humans'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.BOARD_TIDY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch board data
+        run: .claude/board-tidy-fetch.sh .
+
+      - name: Read prompt
+        id: prompt
+        run: |
+          set -euo pipefail
+          delim="PROMPT_$(openssl rand -hex 16)"
+          echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          { echo "body<<$delim"; cat .claude/board-tidy-prompt.md; echo "$delim"; } >> "$GITHUB_OUTPUT"
+
+      - id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.BOARD_TIDY_TOKEN }}
+          prompt: |
+            DRY_RUN: ${{ inputs.dry_run == true }}
+            TODAY: ${{ steps.prompt.outputs.today }}
+
+            ${{ steps.prompt.outputs.body }}
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 150
+            --allowedTools "Edit(board-tidy-report.md),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh issue comment:*),Bash(gh project item-edit:*),Bash(gh project item-add:*),Bash(jq:*)"
+
+      - name: Publish report
+        if: always()
+        run: |
+          if [ -f board-tidy-report.md ]; then
+            cat board-tidy-report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report produced. See the Claude step log." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Same report as claude-review.yml: turns, cost, denials and tool errors.
+      - name: Run report
+        if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          FILE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          set -uo pipefail
+          [ -f "$FILE" ] || { echo "No execution file at $FILE"; exit 0; }
+          jq -r '.[] | select(.type=="result")
+                 | "turns=\(.num_turns) cost_usd=\(.total_cost_usd) is_error=\(.is_error)"' "$FILE"
+          jq -r '.[] | select(.type=="result") | .permission_denials[]?
+                 | "DENIED \(.tool_name): \(.tool_input | tostring | .[0:200])"' "$FILE"
