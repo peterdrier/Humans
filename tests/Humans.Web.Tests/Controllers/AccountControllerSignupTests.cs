@@ -65,7 +65,7 @@ public sealed class AccountControllerSignupTests
         var signInLinks = SignupLinks();
         var provisioning = Substitute.For<IAccountProvisioningService>();
         var failure = new InvalidOperationException();
-        provisioning.CompleteSignInLinkSignupAsync(Email, "Burner", "First", "Last", Arg.Any<CancellationToken>())
+        provisioning.CompleteSignInLinkSignupAsync(Email, "Burner", "First", "Last", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<SignInLinkSignupResult>(failure));
         var controller = Controller(signIn, signInLinks, provisioning);
 
@@ -115,7 +115,7 @@ public sealed class AccountControllerSignupTests
         var signIn = SignIn();
         var signInLinks = SignupLinks();
         var provisioning = Substitute.For<IAccountProvisioningService>();
-        provisioning.CompleteSignInLinkSignupAsync(Email, "Burner", "First", "Last", Arg.Any<CancellationToken>())
+        provisioning.CompleteSignInLinkSignupAsync(Email, "Burner", "First", "Last", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new SignInLinkSignupResult(SignInLinkSignupOutcome.Created, userId));
         var controller = Controller(signIn, signInLinks, provisioning);
 

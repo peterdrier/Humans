@@ -28,6 +28,7 @@ public interface IExternalLoginService : IApplicationService
 /// <param name="ProviderSignInSucceeded">Identity matched an existing login row and signed the user in.</param>
 /// <param name="ProviderSignInLockedOut">Identity matched a row but its account is locked out.</param>
 /// <param name="CurrentUserId">The signed-in user, for an add-a-login flow.</param>
+/// <param name="Language">The visitor's request culture; a new account starts in it when supported.</param>
 public sealed record ExternalLoginAttempt(
     UserLoginInfo Login,
     string Email,
@@ -35,7 +36,8 @@ public sealed record ExternalLoginAttempt(
     bool EmailVerified,
     bool ProviderSignInSucceeded,
     bool ProviderSignInLockedOut,
-    Guid? CurrentUserId);
+    Guid? CurrentUserId,
+    string Language);
 
 /// <summary><c>SignInUserId</c> is set when the caller must issue the cookie; null when a session already exists or the attempt failed.</summary>
 public sealed record ExternalLoginCompletionResult(

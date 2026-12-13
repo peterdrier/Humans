@@ -260,7 +260,7 @@ public class AccountControllerOAuthReconcileTests
 
         var act = () => service.CompleteExternalLoginAsync(
             new ExternalLoginAttempt(info, "linked@example.com", "Linked human", true,
-                ProviderSignInSucceeded: false, ProviderSignInLockedOut: lockedOut, CurrentUserId: null), cancelled.Token);
+                ProviderSignInSucceeded: false, ProviderSignInLockedOut: lockedOut, CurrentUserId: null, Language: "en"), cancelled.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
         await _userManager.DidNotReceive().CreateAsync(Arg.Any<User>());

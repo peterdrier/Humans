@@ -24,13 +24,15 @@ public interface IAccountProvisioningService
 
     /// <summary>
     /// After Auth has verified the token. A double submit signs in the existing owner; otherwise creates the user,
-    /// its verified email and a stub profile, rolling back the user if the email row fails.
+    /// its verified email and a stub profile, rolling back the user if the email row fails. A new account starts in
+    /// <paramref name="language"/> when it is supported; an existing account keeps its own.
     /// </summary>
     Task<SignInLinkSignupResult> CompleteSignInLinkSignupAsync(
         string email,
         string burnerName,
         string firstName,
         string lastName,
+        string language,
         CancellationToken ct = default);
 
     /// <summary>

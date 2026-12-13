@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Identity;
 using NodaTime;
@@ -295,6 +296,9 @@ internal sealed class ExternalLoginService(
         {
             Id = Guid.NewGuid(),
             BurnerName = attempt.DisplayName ?? attempt.Email,
+            PreferredLanguage = attempt.Language.IsSupportedCultureCode()
+                ? attempt.Language
+                : CultureCatalog.DefaultCultureCode,
             CreatedAt = now,
             LastSignInAt = now
         };
