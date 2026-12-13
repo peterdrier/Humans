@@ -22,6 +22,11 @@ on:
   # Nightly integration test run against main (and manual trigger).
   schedule:
     - cron: '0 3 * * *'
+  workflow_call:
+    inputs:
+      prox_worker:
+        type: boolean
+        required: true
   workflow_dispatch:
     inputs:
       fork_pr:
@@ -63,6 +68,7 @@ jobs:
       actions: read
     outputs:
       contexts: ${{ steps.affected.outputs.contexts }}
+      contexts_digest: ${{ steps.affected.outputs.digest }}
       image: ${{ steps.filter.outputs.image }}
       # Skip only a nonempty, entirely editorial diff. A promotion's path list
       # can exceed Linux's size limit for a single environment variable.
@@ -192,6 +198,8 @@ jobs:
           done
           echo "Affected contexts:${contexts:- (none)}"
           echo "contexts=$contexts" >> "$GITHUB_OUTPUT"
+          digest=$(printf %s "$contexts" | sha256sum)
+          echo "digest=${digest%% *}" >> "$GITHUB_OUTPUT"
 
       - name: Check whether QA already verified this tree
         # On nobodies-collective/Humans (production), a serial promotion from
@@ -363,6 +371,7 @@ jobs:
     needs: detect-migration-changes
     if: >-
       !cancelled() &&
+      !inputs.prox_worker &&
       (github.event_name == 'schedule' ||
        (github.event_name == 'workflow_dispatch' && inputs.fork_pr == '' && inputs.fork_sha == '') ||
        (needs.detect-migration-changes.result == 'success' &&
@@ -685,7 +694,7 @@ jobs:
   # on it instead of opening one per run.
   open-issue:
     needs: [app-build, integration]
-    if: ${{ failure() && (github.event_name == 'schedule' || github.event_name == 'push') }}
+    if: ${{ !inputs.prox_worker && failure() && (github.event_name == 'schedule' || github.event_name == 'push') }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -713,23 +722,81 @@ jobs:
           )"
           fi
 
+  # The worker starts independently on the same event. Only this hosted
+  # observer can cancel a stranded run. It never executes build commands.
+  try-prox:
+    needs: detect-migration-changes
+    if: >-
+      !inputs.prox_worker && github.run_attempt == 1 &&
+      github.repository == 'peterdrier/Humans' &&
+      needs.detect-migration-changes.outputs.code == 'true' &&
+      needs.detect-migration-changes.outputs.qa_verified != 'true' &&
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login != 'dependabot[bot]'))
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      result: ${{ steps.route.outputs.result }}
+      worker: ${{ steps.route.outputs.worker }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Try the Proxmox worker
+        id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT_ACTION: ${{ github.event.action || github.event_name }}
+          EF_DIGEST: ${{ needs.detect-migration-changes.outputs.contexts_digest }}
+          CONTEXTS: ${{ needs.detect-migration-changes.outputs.contexts }}
+        run: python3 -I .github/scripts/prox-build.py
+
   build:
     # needs the cheap detect job (~8s) so docs-only changes skip entirely and the
     # EF chain verify checks only affected contexts instead of all 29.
-    needs: detect-migration-changes
+    name: ${{ inputs.prox_worker && 'Proxmox worker' || 'build' }}
+    needs: [detect-migration-changes, try-prox]
     # A maintainer can test one reviewed commit without running the fork's workflow.
     # Dispatch skips detection. Never route it through the private build runner.
     if: >-
       !cancelled() &&
+      (!inputs.prox_worker || (github.repository == 'peterdrier/Humans' &&
+       github.actor != 'dependabot[bot]' && (github.event_name == 'push' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login != 'dependabot[bot]')))) &&
       ((github.event_name == 'workflow_dispatch' && (inputs.fork_pr != '' || inputs.fork_sha != '')) ||
        (needs.detect-migration-changes.result == 'success' && needs.detect-migration-changes.outputs.code == 'true'))
-    runs-on: ${{ fromJSON((github.event_name != 'workflow_dispatch' && needs.detect-migration-changes.outputs.qa_verified != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(inputs.prox_worker && '["humans-prox"]' || (github.repository != 'peterdrier/Humans' && github.event_name != 'workflow_dispatch' && needs.detect-migration-changes.outputs.qa_verified != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    timeout-minutes: ${{ inputs.prox_worker && 17 || 360 }}
+    env:
+      RUN_BUILD: ${{ needs.detect-migration-changes.outputs.qa_verified != 'true' && needs.try-prox.outputs.result != 'passed' && needs.try-prox.outputs.result != 'failed' }}
     # A dispatch runs in main's cache scope. Only trusted jobs may populate it.
     cache-mode: read
     permissions:
       contents: read
 
     steps:
+    - name: Report Proxmox result
+      if: needs.try-prox.outputs.worker != ''
+      env:
+        WORKER: ${{ needs.try-prox.outputs.worker }}
+        RESULT: ${{ needs.try-prox.outputs.result }}
+      run: |
+        url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$WORKER"
+        echo "[Proxmox build and test results]($url) · $RESULT" >> "$GITHUB_STEP_SUMMARY"
+        if [[ "$RESULT" == failed ]]; then
+          echo "::error::Validation failed on Proxmox. See $url"
+          exit 1
+        fi
+
     - name: Verify build source
       if: github.event_name == 'workflow_dispatch' || needs.detect-migration-changes.outputs.qa_verified == 'true'
       env:
@@ -744,19 +811,19 @@ jobs:
         fi
 
     - uses: actions/checkout@v7
-      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
+      if: env.RUN_BUILD == 'true'
       with:
         ref: ${{ inputs.fork_pr && format('refs/pull/{0}/head', inputs.fork_pr) || '' }}
         persist-credentials: false
 
     - name: Setup .NET
-      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
+      if: env.RUN_BUILD == 'true'
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: ${{ env.DOTNET_VERSION }}
 
     - name: Restore NuGet cache
-      if: github.event_name != 'workflow_dispatch' && needs.detect-migration-changes.outputs.qa_verified != 'true'
+      if: github.event_name != 'workflow_dispatch' && !inputs.prox_worker && env.RUN_BUILD == 'true'
       uses: actions/cache/restore@v6
       with:
         path: ~/.nuget/packages
@@ -764,7 +831,7 @@ jobs:
         restore-keys: nuget-${{ runner.os }}-
 
     - name: Restore dependencies
-      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
+      if: env.RUN_BUILD == 'true'
       env:
         FORK_SHA: ${{ inputs.fork_sha }}
       run: |
@@ -775,24 +842,31 @@ jobs:
         dotnet restore Humans.slnx
 
     - name: Build
+      id: compile
       # Analyzers are off here to keep build+test off the critical path;
       # code-quality runs the full analyzer build in parallel and gates both
       # merge and deploy.
-      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
+      if: env.RUN_BUILD == 'true'
       run: dotnet build Humans.slnx --no-restore --configuration Release -p:RunAnalyzersDuringBuild=false
 
     - name: Setup Node for browser module tests
-      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
+      if: env.RUN_BUILD == 'true'
       uses: actions/setup-node@v7
       with:
         node-version: '24'
         package-manager-cache: false
 
     - name: Test section browser modules
-      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
+      id: browser
+      if: env.RUN_BUILD == 'true'
       run: node --test 'tests/Humans.*.Tests/Browser/*.test.*'
 
+    - name: Release compiler memory before running tests on the RAM disk
+      if: inputs.prox_worker
+      run: dotnet build-server shutdown
+
     - name: Test
+      id: tests
       # --blame-hang-timeout 2m is the CI hang guard: if the test host stalls
       # for 2+ minutes we dump and fail the run rather than burning the whole
       # job budget on a silent hang. See nobodies-collective/Humans#586 — PR
@@ -802,15 +876,18 @@ jobs:
       # that assembly needs Docker/Testcontainers and runs in the `integration`
       # shards above. A bare substring also matched Humans.GoogleIntegration.Tests
       # and test method names containing "Integration".
-      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
-      run: dotnet test Humans.slnx --no-build --configuration Release --verbosity quiet --blame-hang-timeout 2m --logger "trx;LogFileName=test-results.trx" --logger "console;verbosity=minimal" --filter "FullyQualifiedName!~Humans.Integration.Tests"
+      if: env.RUN_BUILD == 'true'
+      run: dotnet test Humans.slnx --no-build ${{ inputs.prox_worker && '-m:8' || '' }} --configuration Release --verbosity quiet --blame-hang-timeout 2m --logger "trx;LogFileName=test-results.trx" --logger "console;verbosity=minimal" --filter "FullyQualifiedName!~Humans.Integration.Tests"
 
-    - name: Verify EF migration chain is linear
+    # Each detector independently selects the last completed main run. Put
+    # the exact set on the step so a different baseline cannot skip a check.
+    - name: ${{ inputs.prox_worker && format('Verify EF migration chain ({0})', needs.detect-migration-changes.outputs.contexts_digest) || 'Verify EF migration chain is linear' }}
+      id: migrations
       # Catches migration forks (two migrations claiming the same parent) and
       # snapshot drift (a *ModelSnapshot.cs out of sync with its DbContext
       # model). Runs affected contexts 4-wide so a Humans.Base / package bump
       # checks all 29 in ~45s instead of ~110s sequentially.
-      if: needs.detect-migration-changes.outputs.qa_verified != 'true' && needs.detect-migration-changes.outputs.contexts != ''
+      if: env.RUN_BUILD == 'true' && needs.detect-migration-changes.outputs.contexts != ''
       env:
         CONTEXTS: ${{ needs.detect-migration-changes.outputs.contexts }}
       run: |
@@ -834,9 +911,18 @@ jobs:
           printf '%s\n' "${pairs[@]:1}" | xargs -P 4 -I {} bash -c 'set -euo pipefail; run_ef "$1"' _ {}
         fi
 
+    # The controller distinguishes a completed validation failure from lost
+    # communication, a failed setup step, or a worker that never started.
+    - name: Record validation failure
+      if: >-
+        failure() && inputs.prox_worker &&
+        (steps.compile.outcome == 'failure' || steps.browser.outcome == 'failure' ||
+         steps.tests.outcome == 'failure' || steps.migrations.outcome == 'failure')
+      run: echo "Validation failed on the worker."
+
     - name: Upload test results
       uses: actions/upload-artifact@v7
-      if: always() && github.event_name != 'workflow_dispatch' && needs.detect-migration-changes.outputs.qa_verified != 'true'
+      if: always() && github.event_name != 'workflow_dispatch' && env.RUN_BUILD == 'true'
       with:
         name: test-results
         path: '**/test-results.trx'
@@ -953,6 +1039,7 @@ jobs:
     # devbox runner.
     needs: detect-migration-changes
     if: >-
+      !inputs.prox_worker &&
       (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) &&
       needs.detect-migration-changes.outputs.contexts != '' &&
       needs.detect-migration-changes.outputs.qa_migrations_verified != 'true'
@@ -1038,7 +1125,9 @@ jobs:
 
   code-quality:
     needs: detect-migration-changes
-    if: (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) && needs.detect-migration-changes.outputs.code == 'true'
+    if: >-
+      !inputs.prox_worker &&
+      (github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)) && needs.detect-migration-changes.outputs.code == 'true'
     runs-on: ${{ fromJSON((needs.detect-migration-changes.outputs.qa_verified != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
     permissions:
       contents: read

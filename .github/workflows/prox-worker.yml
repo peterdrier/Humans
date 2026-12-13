@@ -1,0 +1,22 @@
+name: Proxmox QA
+run-name: Proxmox ${{ github.event.action || github.event_name }} ${{ github.ref }} ${{ github.sha }}
+
+# Start on the original operator's event. The repository does not allow
+# github-actions[bot] to dispatch builds. The hosted check owns fallback.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+
+jobs:
+  worker:
+    if: >-
+      github.repository == 'peterdrier/Humans' &&
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name == 'push' ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login != 'dependabot[bot]'))
+    uses: ./.github/workflows/build.yml
+    with:
+      prox_worker: true
