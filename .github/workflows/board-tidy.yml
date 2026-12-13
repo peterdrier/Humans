@@ -1,6 +1,6 @@
 name: Board tidy
 
-# Twice-monthly upkeep of the "Humans Project" board (github.com/orgs/nobodies-collective/projects/1)
+# Twice-weekly upkeep of the "Humans Project" board (github.com/orgs/nobodies-collective/projects/1)
 # by Claude, following .claude/board-tidy-prompt.md. It may move Status, add missing issues,
 # and comment on issues; it explains every change in a comment and in the job summary.
 # Off the PR path: it never runs on a push or a pull request.
@@ -17,8 +17,7 @@ name: Board tidy
 
 on:
   schedule:
-    # cron has no true "every two weeks"; 1st & 15th at 06:00 UTC, as localization-sweep.yml does.
-    - cron: '0 6 1,15 * *'
+    - cron: '0 6 * * 1,4'  # Monday and Thursday 06:00 UTC
   workflow_dispatch:
     inputs:
       dry_run:
