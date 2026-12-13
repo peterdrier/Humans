@@ -23,7 +23,7 @@ function siblings(rows) {
     return rows;
 }
 
-function selectFilter(rows) {
+function selectFilter(rows, noMatches = { hidden: true }, search = null) {
     const input = {
         tagName: 'SELECT', dataset: { filterCol: '0' }, options: [{ value: '', textContent: 'All' }],
         value: '',
@@ -32,11 +32,16 @@ function selectFilter(rows) {
     };
     const table = { tBodies: [{ rows }] };
     const root = {
-        querySelector(selector) { return selector === 'table' ? table : null; },
+        querySelector(selector) {
+            if (selector === 'table') return table;
+            if (selector === '[data-table-no-matches]') return noMatches;
+            return search;
+        },
         querySelectorAll() { return [input]; },
     };
     const context = {
         document: { querySelectorAll: () => [root], createElement: () => ({}) },
+        setTimeout(handler) { handler(); }, clearTimeout() {},
     };
     vm.createContext(context);
     vm.runInContext(script, context);
@@ -67,6 +72,55 @@ test('filtering hides detail rows with their row and headings whose rows are all
     input.value = 'Beta';
     input.change();
     assert.deepEqual(rows.filter(r => r.style.display !== 'none').map(r => r.textContent), ['Group B', 'Beta']);
+});
+
+test('no-match feedback follows column filters without treating helpers as matches', () => {
+    const rows = siblings([
+        row('Group', ['data-table-group']), row('Alpha'), row('Note', ['data-table-detail']),
+    ]);
+    const noMatches = { hidden: true };
+    const input = selectFilter(rows, noMatches);
+    input.value = 'Beta';
+    input.change();
+    assert.equal(noMatches.hidden, false);
+    assert.ok(rows.every(r => r.style.display === 'none'));
+    input.value = 'Alpha';
+    input.change();
+    assert.equal(noMatches.hidden, true);
+    assert.ok(rows.every(r => r.style.display !== 'none'));
+});
+
+test('search and column filters jointly control no-match feedback and recover when cleared', () => {
+    const rows = siblings([row('Alpha'), row('Beta')]);
+    const noMatches = { hidden: true };
+    const search = { value: '', addEventListener(event, handler) { this[event] = handler; } };
+    const input = selectFilter(rows, noMatches, search);
+    search.value = 'unknown';
+    search.input();
+    assert.equal(noMatches.hidden, false);
+    search.value = 'Alpha';
+    search.input();
+    assert.equal(noMatches.hidden, true);
+    input.value = 'Beta';
+    input.change();
+    assert.equal(noMatches.hidden, false);
+    search.value = '';
+    search.input();
+    assert.equal(noMatches.hidden, true);
+    input.value = '';
+    input.change();
+    assert.equal(rows.filter(r => r.style.display !== 'none').length, 2);
+});
+
+test('filtering an empty dataset preserves its original empty message', () => {
+    const empty = row('No bookings yet', ['data-table-empty']);
+    const noMatches = { hidden: true };
+    const input = selectFilter(siblings([empty]), noMatches);
+    assert.deepEqual(input.options.map(option => option.value), ['']);
+    input.value = 'Alpha';
+    input.change();
+    assert.notEqual(empty.style.display, 'none');
+    assert.equal(noMatches.hidden, true);
 });
 
 function sortValues(values, sortType = 'auto', nestedValues = []) {

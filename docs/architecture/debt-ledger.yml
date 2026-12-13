@@ -259,10 +259,6 @@ themes:
       across the central ledger plus every src/Sections/*/Docs/debt.yml.
 inbox:
   - added: 2026-12-12
-    id: CENTRAL-125
-    what: "Base _Table.cshtml renders an empty message only for initially empty results. Web site.js applyFilters can hide every row and heading without feedback. Show a localized no-match message while a filter excludes all results and clear it when a row matches."
-    review: panel
-  - added: 2026-12-12
     id: CENTRAL-126
     what: "Base SectionNav resolves member labels through SharedResource. Calendar, Events, Search and Tour supply English literals with no translations, including the Search icon name. Give member links shared keys in every culture while preserving section visibility policies."
     review: panel
