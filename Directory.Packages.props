@@ -100,7 +100,7 @@
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.349" />
     <PackageVersion Include="Meziantou.Analyzer.Annotations" Version="1.8.0" />
-    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
+    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
     <PackageVersion Include="Chaff" Version="0.3.3" />
     <!-- Testing -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
