@@ -27,6 +27,19 @@ public sealed class TableViewTests
     }
 
     [HumansFact]
+    public async Task ClientTable_Filtering_RendersNoMatchStatus()
+    {
+        var table = TableModel.For(new[] { "Alpha" })
+            .Column("Name", row => row, c => c.TextFilter()).Build();
+
+        var rendered = await RenderAsync(table);
+
+        Assert.Contains("data-table-no-matches role=\"status\" hidden", rendered, StringComparison.Ordinal);
+        Assert.Contains(HtmlEncoder.Default.Encode("Keine passenden Ergebnisse. Ändere oder entferne die Filter."),
+            rendered, StringComparison.Ordinal);
+    }
+
+    [HumansFact]
     public async Task EmptyTable_CustomMessage_RendersEncodedText()
     {
         var table = TableModel.For(Array.Empty<object>()).Column("Name", row => row)
@@ -77,6 +90,8 @@ public sealed class TableViewTests
         item.Type.GetProperty("Html")!.SetValue(page, Substitute.For<IHtmlHelper<ITableModel>>());
         var localizer = Substitute.For<IStringLocalizer<SharedResource>>();
         localizer["Common_TableEmpty"].Returns(new LocalizedString("Common_TableEmpty", "Keine Daten zum Anzeigen."));
+        localizer["Common_TableNoMatches"].Returns(new LocalizedString("Common_TableNoMatches",
+            "Keine passenden Ergebnisse. Ändere oder entferne die Filter."));
         item.Type.GetProperty("Localizer")!.SetValue(page, localizer);
         page.HtmlEncoder = HtmlEncoder.Default;
         using var writer = new StringWriter();

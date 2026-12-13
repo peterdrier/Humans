@@ -29,7 +29,7 @@ public static class SectionDbContextServiceCollectionExtensions
     {
         var historyTable = SectionMigrationsHistory.TableFor<TContext>();
 
-        services.AddDbContext<TContext>((sp, options) =>
+        services.AddDbContextFactory<TContext>((sp, options) =>
         {
             ConfigureNpgsql(sp, options, typeof(TContext), historyTable);
             options.AddInterceptors(sp.GetRequiredService<QueryMonitoringInterceptor>());
@@ -40,13 +40,6 @@ public static class SectionDbContextServiceCollectionExtensions
                 options.EnableSensitiveDataLogging();
                 options.EnableDetailedErrors();
             }
-        }, optionsLifetime: ServiceLifetime.Singleton);
-
-        services.AddDbContextFactory<TContext>((sp, options) =>
-        {
-            ConfigureNpgsql(sp, options, typeof(TContext), historyTable);
-            options.AddInterceptors(sp.GetServices<IInterceptor>());
-            options.ConfigureWarnings(w => w.Ignore(CoreEventId.FirstWithoutOrderByAndFilterWarning));
         });
 
         services.AddSingleton(new SectionDbContextRegistration(typeof(TContext), sentinelTable));

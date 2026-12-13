@@ -1492,4 +1492,5 @@
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Hacen aparecer las entradas desde las API del proveedor, asocian las compras a cada human y se aseguran de que las cuentas cuadren antes de que se abran las puertas.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Guardianes del directorio de humans. Gestionan perfiles, se ocupan de las asignaciones de roles y crean las cuentas de Workspace. Si existes en este sistema, probablemente tuvieron algo que ver.</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>No hay datos para mostrar.</value></data>
+  <data name="Common_TableNoMatches" xml:space="preserve"><value>No hay resultados coincidentes. Cambia o borra los filtros.</value></data>
 </root>

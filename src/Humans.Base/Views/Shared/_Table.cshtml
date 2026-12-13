@@ -264,7 +264,7 @@
                 @if (Model.RowCount == 0)
                 {
                     var emptyMessage = string.IsNullOrEmpty(Model.EmptyMessage) ? Localizer["Common_TableEmpty"].Value : Model.EmptyMessage;
-                    <tr role="@Role("row")"><td colspan="@colspan" class="text-muted text-center" role="@Role("cell")">@emptyMessage</td></tr>
+                    <tr role="@Role("row")" data-table-empty><td colspan="@colspan" class="text-muted text-center" role="@Role("cell")">@emptyMessage</td></tr>
                 }
             </tbody>
             @if (Model.FooterRows.Count > 0)
@@ -283,6 +283,10 @@
             }
         </table>
     </div>
+    @if (Model.Mode == TableMode.Client)
+    {
+        <p class="text-muted text-center my-3" data-table-no-matches role="status" hidden>@Localizer["Common_TableNoMatches"]</p>
+    }
 </div>
 
 @if (Model.Pager is not null)
