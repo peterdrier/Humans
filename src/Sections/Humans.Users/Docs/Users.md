@@ -60,7 +60,7 @@ Extends `IdentityUser<Guid>` with project-specific columns.
 | BurnerName | string? | The name we render (max 256), and the sole source for `UserInfo.BurnerName` (nobodies-collective/Humans#1098). Written by the profile save; null until supplied. There is no legacy `DisplayName` fallback. |
 | FirstName | string? | Legal given name (max 256, private: self + Board). The sole source for `UserInfo.FirstName`. Written by the profile save. |
 | LastName | string? | Legal family name (max 256, private: self + Board). The sole source for `UserInfo.LastName`. Written by the profile save. |
-| PreferredLanguage | string | UI / email locale, default `"en"` (max 10) |
+| PreferredLanguage | string | UI / email locale (max 10). A Google or sign-in-link signup starts in the request culture when supported, else `"en"`; later only the member's own language switch changes it |
 | HighContrast | bool? | Black-and-white display: `true` on, `false` off, `null` follows the device's "increase contrast" setting. A display preference, never recorded or shown as an eyesight need. In the GDPR export; cleared on erasure and merge. |
 | CreatedAt | Instant | Set on insert; immutable (`init`) |
 | LastSignInAt | Instant? | Most recent login timestamp — distinguishes imported contacts (`null`) from active users |

@@ -1,4 +1,5 @@
 using System.Transactions;
+using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
 using Humans.Users.Data.Repositories;
 using Humans.Users.Contracts;
@@ -198,6 +199,7 @@ internal sealed class AccountProvisioningService(
         string burnerName,
         string firstName,
         string lastName,
+        string language,
         CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
@@ -250,6 +252,7 @@ internal sealed class AccountProvisioningService(
         {
             Id = Guid.NewGuid(),
             BurnerName = burnerName,
+            PreferredLanguage = language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode,
             CreatedAt = now,
             LastSignInAt = now
         };
