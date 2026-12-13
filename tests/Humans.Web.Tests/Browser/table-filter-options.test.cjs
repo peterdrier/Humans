@@ -34,7 +34,7 @@ function selectFilter(rows, noMatches = { hidden: true }, search = null) {
     const root = {
         querySelector(selector) {
             if (selector === 'table') return table;
-            if (selector === '[data-table-no-matches]') return noMatches;
+            if (selector === ':scope > [data-table-no-matches]') return noMatches;
             return search;
         },
         querySelectorAll() { return [input]; },

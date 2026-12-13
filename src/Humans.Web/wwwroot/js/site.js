@@ -350,7 +350,7 @@ document.addEventListener('click', function (e) {
         if (!table || !table.tBodies[0]) return;
 
         var search = root.querySelector('input[data-table-search]');
-        var noMatches = root.querySelector('[data-table-no-matches]');
+        var noMatches = root.querySelector(':scope > [data-table-no-matches]');
         var filters = [];
 
         root.querySelectorAll('[data-filter-col]').forEach(function (input) {
