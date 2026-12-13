@@ -60,18 +60,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
       actions: read
     outputs:
       contexts: ${{ steps.affected.outputs.contexts }}
       image: ${{ steps.filter.outputs.image }}
-      code: ${{ steps.code.outputs.code }}
+      # Skip only a nonempty, entirely editorial diff. A promotion's path list
+      # can exceed Linux's size limit for a single environment variable.
+      code: ${{ steps.filter.outputs.any != 'true' || steps.filter.outputs.editorial_count != steps.filter.outputs.any_count }}
       qa_verified: ${{ steps.qa.outputs.qa_verified }}
       qa_migrations_verified: ${{ steps.qa.outputs.qa_migrations_verified }}
       qa_sha: ${{ steps.qa.outputs.qa_sha }}
       promote_from: ${{ steps.qa.outputs.promote_from }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Find the last main run that finished
         # A newer merge cancels an older merge's run (see concurrency), so on main
@@ -91,9 +94,24 @@ jobs:
       - uses: dorny/paths-filter@v4
         id: filter
         with:
+          # Diff the checked-out merge against its base. The PR files API
+          # stops at 3,000 files, which can hide part of a promotion.
+          token: ''
           base: ${{ steps.base.outputs.sha }}
           list-files: shell
+          predicate-quantifier: some-with-excludes
           filters: |
+            any:
+              - '**'
+            editorial:
+              - '*.md'
+              - 'memory/**/*.md'
+              - 'docs/**/*.md'
+              # Runtime and test inputs still build.
+              - '!docs/{guide,features,scripts,maintenance}/**'
+              - '!docs/design/screen-rules.md'
+            workflow:
+              - '.github/workflows/build.yml'
             migrations:
               - 'src/Humans.Web/Migrations/**'
               # SystemDbContext + its factory live here (not under Migrations/**);
@@ -136,32 +154,6 @@ jobs:
               - '.dockerignore'
               - 'docker-entrypoint.sh'
               - '.github/workflows/build.yml'
-
-      - uses: dorny/paths-filter@v4
-        id: changed
-        with:
-          base: ${{ steps.base.outputs.sha }}
-          list-files: json
-          filters: |
-            any:
-              - '**'
-
-      - name: Decide whether anything needs building
-        # Skip only editorial Markdown, including ordinary policy text. Runtime
-        # and test inputs, executable tooling and unknown paths still build.
-        # The image predicate must also include the embedded screen rules.
-        id: code
-        env:
-          FILES: ${{ steps.changed.outputs.any_files }}
-        run: |
-          files=$(jq -r '.[]' <<<"${FILES:-[]}")
-          code=true
-          if [ -n "$files" ] \
-            && ! grep -qvE '^([^/]+\.md|memory/.+\.md|docs/.+\.md)$' <<<"$files" \
-            && ! grep -qE '^docs/(guide/|features/|scripts/|maintenance/|design/screen-rules\.md$)' <<<"$files"; then
-            code=false
-          fi
-          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 
       - name: Map changed files to affected DB contexts
         id: affected
@@ -221,7 +213,7 @@ jobs:
             github.event.pull_request.base.ref == 'main'))
         env:
           GH_TOKEN: ${{ github.token }}
-          FILES: ${{ steps.changed.outputs.any_files }}
+          WORKFLOW_CHANGED: ${{ steps.filter.outputs.workflow }}
           IMAGE_CHANGED: ${{ steps.filter.outputs.image }}
           CONTEXTS: ${{ steps.affected.outputs.contexts }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -241,7 +233,7 @@ jobs:
           }
           trap finish EXIT
 
-          if jq -e 'index(".github/workflows/build.yml") != null' <<<"${FILES:-[]}" >/dev/null 2>&1; then
+          if [ "$WORKFLOW_CHANGED" = "true" ]; then
             echo "build.yml changed; requiring full CI."
             exit 0
           fi
