@@ -57,7 +57,7 @@
         if (!chartPromise) {
             chartPromise = new Promise(function (resolve, reject) {
                 var script = document.createElement('script');
-                script.src = '/lib/chart.js/4.5.1/chart.umd.min.js';
+                script.src = '/lib/chart.js/4.6.3/chart.umd.min.js';
                 script.onload = function () { resolve(window.Chart); };
                 script.onerror = function () {
                     chartPromise = null;

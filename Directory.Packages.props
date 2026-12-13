@@ -5,26 +5,26 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- AI/LLM -->
-    <PackageVersion Include="Anthropic" Version="13.16.0" />
+    <PackageVersion Include="Anthropic" Version="13.19.0" />
     <!-- Core Framework -->
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
     <!-- CSV — ALL CSV reading/writing goes through CsvHelper (memory/code/csv-use-csvhelper.md). Exact package name "CsvHelper" only; "CsvHelper.Excel.Core.Net" is known malware. -->
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <!-- 9.1.973 is the first stable release resolving AngleSharp 1.x — required to clear GHSA-pgww-w46g-26qg (nobodies-collective/Humans#929). -->
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.74" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.88" />
     <PackageVersion Include="Ical.Net" Version="5.2.4" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <!-- The Backdoor MCP endpoint (src/Sections/Humans.Backdoor/Docs/features/mcp.md). Apache-2.0. -->
-    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
-    <PackageVersion Include="OpenIddict.Core" Version="7.10.0" />
-    <PackageVersion Include="OpenIddict.Server.AspNetCore" Version="7.10.0" />
-    <PackageVersion Include="OpenIddict.Server.DataProtection" Version="7.10.0" />
-    <PackageVersion Include="OpenIddict.Validation.AspNetCore" Version="7.10.0" />
-    <PackageVersion Include="OpenIddict.Validation.DataProtection" Version="7.10.0" />
-    <PackageVersion Include="OpenIddict.Validation.ServerIntegration" Version="7.10.0" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+    <PackageVersion Include="OpenIddict.Core" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Server.AspNetCore" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Server.DataProtection" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Validation.AspNetCore" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Validation.DataProtection" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.Validation.ServerIntegration" Version="7.10.1" />
     <!-- User-Agent parsing for /Admin/ClientStats (code-based, no regex DB; library telemetry left off) -->
-    <PackageVersion Include="MyCSharp.HttpUserAgentParser" Version="3.1.6" />
+    <PackageVersion Include="MyCSharp.HttpUserAgentParser" Version="4.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="10.0.16" />
@@ -43,7 +43,7 @@
     <!-- Cron: parses the cron expressions the Cron section schedules on. MIT. -->
     <PackageVersion Include="Cronos" Version="0.13.0" />
     <!-- Email -->
-    <PackageVersion Include="MailKit" Version="5.0.0" />
+    <PackageVersion Include="MailKit" Version="5.1.0" />
     <!-- GitHub API -->
     <PackageVersion Include="Octokit" Version="14.0.0" />
     <!-- Direct pin over Octokit's transitive Newtonsoft.Json 11.0.1 (GHSA-5crp-9r3c-p9vr,
@@ -53,11 +53,11 @@
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <!-- Google Workspace APIs -->
     <PackageVersion Include="Google.Apis.Admin.Directory.directory_v1" Version="1.78.0.4325" />
-    <PackageVersion Include="Google.Apis.CloudIdentity.v1" Version="1.78.0.4309" />
-    <PackageVersion Include="Google.Apis.Drive.v3" Version="1.78.0.4327" />
+    <PackageVersion Include="Google.Apis.CloudIdentity.v1" Version="1.78.0.4337" />
+    <PackageVersion Include="Google.Apis.Drive.v3" Version="1.79.0.4344" />
     <PackageVersion Include="Google.Apis.DriveActivity.v2" Version="1.78.0.3880" />
     <PackageVersion Include="Google.Apis.Groupssettings.v1" Version="1.78.0.2721" />
-    <PackageVersion Include="Google.Apis.Auth" Version="1.78.0" />
+    <PackageVersion Include="Google.Apis.Auth" Version="1.79.0" />
     <!-- DNS: MX lookups for the Email Problems page (.NET has no MX query) -->
     <PackageVersion Include="DnsClient" Version="1.8.0" />
     <!-- Resilience -->
@@ -72,13 +72,13 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
     <!-- Logging -->
-    <PackageVersion Include="Serilog" Version="4.4.0" />
+    <PackageVersion Include="Serilog" Version="4.4.2" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.0" />
-    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
+    <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.1" />
+    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
     <!-- Image Processing -->
     <!-- 14.15.0 patches GHSA-422r-8c97-xcg4 / GHSA-56m6-8q75-f2rw -->
-    <PackageVersion Include="Magick.NET-Q8-AnyCPU" Version="15.1.1" />
+    <PackageVersion Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
     <!-- Ticket QR codes: managed PNG encoder, no System.Drawing -->
     <PackageVersion Include="QRCoder" Version="1.9.0" />
     <!-- Transitive pin: patches GHSA-37gx-xxp4-5rgx / GHSA-w3x6-4m5h-cxqf / GHSA-9mv3-2cwr-p262;
@@ -98,26 +98,26 @@
     <PackageVersion Include="AspNetCore.HealthChecks.Uris" Version="9.0.0" />
     <!-- Analyzers -->
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.344" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.349" />
     <PackageVersion Include="Meziantou.Analyzer.Annotations" Version="1.8.0" />
-    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
-    <PackageVersion Include="Chaff" Version="0.3.2" />
+    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
+    <PackageVersion Include="Chaff" Version="0.3.3" />
     <!-- Testing -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
-    <PackageVersion Include="Stripe.net" Version="53.2.0" />
+    <PackageVersion Include="Stripe.net" Version="53.2.1" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <!-- Direct pin over Testcontainers' SSH.NET floor (2026.0.0 as of 4.17.0); 2026.0.1 carries
          the GHSA-h4g8-5qcx-7ccw / GHSA-fpgr-j7rx-jw2p hardening. -->
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />
     <!-- HTML parsing for the localization-coverage sweep; pinned to the version HtmlSanitizer already resolves so the solution-wide graph is unchanged. -->
-    <PackageVersion Include="AngleSharp" Version="1.11.0" />
-    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.3" />
-    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="AngleSharp" Version="1.11.1" />
+    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.4" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <!-- Held on purpose, not stale: Humans.Analyzers compiles against this, and an analyzer
          built against Roslyn N fails to load (CS9057) in any compiler older than N, IDE
