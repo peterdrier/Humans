@@ -108,7 +108,7 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
-    <PackageVersion Include="Stripe.net" Version="53.2.0" />
+    <PackageVersion Include="Stripe.net" Version="53.2.1" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <!-- Direct pin over Testcontainers' SSH.NET floor (2026.0.0 as of 4.17.0); 2026.0.1 carries
          the GHSA-h4g8-5qcx-7ccw / GHSA-fpgr-j7rx-jw2p hardening. -->
