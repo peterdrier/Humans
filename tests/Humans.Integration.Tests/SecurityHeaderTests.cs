@@ -22,7 +22,7 @@ public class SecurityHeaderTests(HumansTestDatabase database) : IntegrationTestB
     [HumansFact]
     public async Task VendoredAsset_CacheControl_IsImmutable()
     {
-        var response = await Client.GetAsync("/lib/bootstrap/5.3.3/css/bootstrap.min.css");
+        var response = await Client.GetAsync("/lib/bootstrap/5.3.9/css/bootstrap.min.css");
 
         response.Headers.CacheControl!.ToString().Should().Contain("immutable");
     }
