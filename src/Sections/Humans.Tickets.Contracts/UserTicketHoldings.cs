@@ -12,7 +12,6 @@ public record UserTicketOrderSummary(
 public record UserTicketHoldings(
     int OrderCount,
     IReadOnlyList<UserTicketHoldingRow> Tickets,
-    bool HasCurrentEventTicket = false,
     int TicketCount = 0,
     Instant? PostEventHoldDate = null)
 {

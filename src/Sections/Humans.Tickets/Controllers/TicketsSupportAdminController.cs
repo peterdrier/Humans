@@ -81,9 +81,7 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> WithdrawOffer(Guid id, Guid offerId, string? reason)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
-        var result = await checkout.WithdrawOfferForHolderAsync(offerId, reason ?? string.Empty, userId);
+        var result = await checkout.WithdrawOfferForHolderAsync(offerId, reason ?? string.Empty);
         if (result.Succeeded)
             SetSuccess("Taken out of the queue: the holder keeps the ticket.");
         else
@@ -108,14 +106,13 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(Guid id, string? reason, string? confirmName)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         var ticketing = await checkout.GetTicketingSettingsAsync(id);
         if (ticketing is null)
             return NotFound();
 
         if (!string.Equals(confirmName?.Trim(), await EventNameAsync(ticketing), StringComparison.Ordinal))
             SetError("Type the event's name exactly to confirm. Nothing was cancelled.");
-        else if (await checkout.CancelEventAsync(id, reason ?? string.Empty, userId) is { Succeeded: false } refused)
+        else if (await checkout.CancelEventAsync(id, reason ?? string.Empty) is { Succeeded: false } refused)
             SetError(refused.Refusal!);
         else
             SetSuccess("Event cancelled. Sales are closed; tickets are voided and orders refunded over the next runs, every five minutes.");
@@ -134,7 +131,7 @@ internal sealed class TicketsSupportAdminController(
             return BadRequest(ModelState);
         }
 
-        var result = await checkout.SetResaleOpenAsync(id, open, userId);
+        var result = await checkout.SetResaleOpenAsync(id, open);
         if (result.Succeeded)
             SetSuccess(open ? "Resale is open." : "Resale is paused.");
         else
@@ -167,7 +164,7 @@ internal sealed class TicketsSupportAdminController(
             return BadRequest(ModelState);
         }
 
-        var result = await checkout.DecideCompanionRequestAsync(requestId, approve, note, userId);
+        var result = await checkout.DecideCompanionRequestAsync(requestId, approve, note);
         if (result.Succeeded)
             SetSuccess(approve ? "Approved: the companion ticket is issued and emailed." : "Declined: the holder sees your note.");
         else
@@ -223,9 +220,9 @@ internal sealed class TicketsSupportAdminController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Rename(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason) =>
-        ActAsync(orderId, ticketId, "Ticket renamed.", actor =>
+        ActAsync(orderId, ticketId, "Ticket renamed.", () =>
             checkout.RenameTicketAsync(ticketId, holderName ?? string.Empty, holderEmail ?? string.Empty, reason ?? string.Empty,
-                overrideRules: false, actor));
+                overrideRules: false));
 
     /// <summary>
     /// Refunds <paramref name="refund"/> (euros) and voids, or voids with no refund when <paramref name="noRefund"/> is
@@ -250,46 +247,44 @@ internal sealed class TicketsSupportAdminController(
         }
         return await ActAsync(orderId, ticketId,
             noRefund ? "Ticket voided with no refund." : "Ticket voided and the refund sent; it shows on the order and the refund list.",
-            actor => checkout.VoidTicketAsync(ticketId, reason ?? string.Empty, refundMinor, actor));
+            () => checkout.VoidTicketAsync(ticketId, reason ?? string.Empty, refundMinor));
     }
 
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/Restore")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Restore(Guid orderId, Guid ticketId, string? reason) =>
-        ActAsync(orderId, ticketId, "Override: ticket restored.", actor =>
-            checkout.RestoreTicketAsync(ticketId, reason ?? string.Empty, actor));
+        ActAsync(orderId, ticketId, "Override: ticket restored.", () =>
+            checkout.RestoreTicketAsync(ticketId, reason ?? string.Empty));
 
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/OverrideRename")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> OverrideRename(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason) =>
-        ActAsync(orderId, ticketId, "Override: ticket renamed.", actor =>
+        ActAsync(orderId, ticketId, "Override: ticket renamed.", () =>
             checkout.RenameTicketAsync(ticketId, holderName ?? string.Empty, holderEmail ?? string.Empty, reason ?? string.Empty,
-                overrideRules: true, actor));
+                overrideRules: true));
 
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/OverrideCompanion")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> OverrideCompanion(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason) =>
-        ActAsync(orderId, ticketId, "Override: companion ticket issued.", actor =>
+        ActAsync(orderId, ticketId, "Override: companion ticket issued.", () =>
             checkout.IssueCompanionAsync(ticketId, holderName ?? string.Empty, holderEmail, reason ?? string.Empty,
-                overrideCapacity: true, actor));
+                overrideCapacity: true));
 
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/Companion")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Companion(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason) =>
-        ActAsync(orderId, ticketId, "Companion ticket issued.", actor =>
+        ActAsync(orderId, ticketId, "Companion ticket issued.", () =>
             checkout.IssueCompanionAsync(ticketId, holderName ?? string.Empty, holderEmail, reason ?? string.Empty,
-                overrideCapacity: false, actor));
+                overrideCapacity: false));
 
     private async Task<IActionResult> ActAsync(
-        Guid orderId, Guid ticketId, string success, Func<Guid, Task<CheckoutMutationResult>> act)
+        Guid orderId, Guid ticketId, string success, Func<Task<CheckoutMutationResult>> act)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
-        var result = await act(userId);
+        var result = await act();
         if (result.Succeeded)
             SetSuccess(success);
         else

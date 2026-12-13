@@ -2,9 +2,7 @@
   "name": "look-audit",
   "private": true,
   "type": "module",
-  "description": "Look-and-feel capture harness for the Humans web app (QA).",
+  "description": "Screenshots and measured facts for Humans pages.",
   "scripts": { "capture": "node capture.mjs", "xlsx": "node build-xlsx.mjs" },
-  "dependencies": { "axe-core": "^4.10.0", "exceljs": "^4.4.0", "pngjs": "^7.0.0" },
-  "peerDependencies": { "playwright": "*" },
-  "peerDependenciesMeta": { "playwright": { "optional": true } }
+  "dependencies": { "axe-core": "^4.10.0", "exceljs": "^4.4.0", "playwright": "1.65.1", "pngjs": "^7.0.0" }
 }

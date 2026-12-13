@@ -1,3 +1,5 @@
+using Humans.Base.Authorization;
+using Humans.Users.Contracts;
 using Humans.Base.Extensions;
 using Humans.Permissions.Contracts;
 using Humans.Auth.Contracts;
@@ -14,12 +16,19 @@ internal sealed class TeamPageService(
     ITeamResourceService teamResourceService,
     ISystemRoleService systemRoleService,
     IPermissionService permissions,
+    IUserService users,
+    ICurrentUserContext caller,
     IRoleService roles) : ITeamPageService
 {
-    public async Task<TeamDirectoryResult> GetTeamDirectoryAsync(
-        Guid? userId,
-        CancellationToken cancellationToken = default)
+    /// <summary>The signed-in person with a profile; anyone else sees the public pages.</summary>
+    private async Task<Guid?> GetViewerAsync(CancellationToken cancellationToken) =>
+        caller.UserId is { } userId && await users.GetUserInfoAsync(userId, cancellationToken) is { HasProfile: true }
+            ? userId
+            : null;
+
+    public async Task<TeamDirectoryResult> GetTeamDirectoryAsync(CancellationToken cancellationToken = default)
     {
+        var userId = await GetViewerAsync(cancellationToken);
         var teamsById = await teamService.GetTeamsAsync(cancellationToken);
         if (!userId.HasValue)
         {
@@ -114,11 +123,10 @@ internal sealed class TeamPageService(
             parent?.Slug);
     }
 
-    public async Task<IReadOnlyList<TeamSearchHit>> SearchAsync(
-        Guid? userId, string query, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TeamSearchHit>> SearchAsync(string query, CancellationToken cancellationToken = default)
     {
         var hits = await teamService.SearchAsync(query, int.MaxValue, cancellationToken);
-        if (hits.Count > 0 || !Guid.TryParse(query, out var teamId) || userId is not { } viewerId)
+        if (hits.Count > 0 || !Guid.TryParse(query, out var teamId) || caller.UserId is not { } viewerId)
             return hits;
 
         if (await teamService.GetTeamAsync(teamId, cancellationToken) is not { IsHidden: true } team
@@ -187,10 +195,9 @@ internal sealed class TeamPageService(
 
     public async Task<TeamPageDetailResult?> GetTeamPageDetailAsync(
         string slug,
-        Guid? userId,
         CancellationToken cancellationToken = default)
     {
-        var detail = await GetTeamDetailAsync(slug, userId, cancellationToken);
+        var detail = await GetTeamDetailAsync(slug, cancellationToken);
         if (detail is null)
         {
             return null;
@@ -226,9 +233,11 @@ internal sealed class TeamPageService(
     }
 
     public async Task<IReadOnlyList<MyTeamMembershipSummary>> GetMyTeamMembershipsAsync(
-        Guid userId,
         CancellationToken cancellationToken = default)
     {
+        if (caller.UserId is not { } userId)
+            return [];
+
         var teamsById = await teamService.GetTeamsAsync(cancellationToken);
         var teamIds = (await teamService.GetUserTeamMembershipsAsync(userId, cancellationToken))
             .Select(membership => membership.TeamId)
@@ -251,7 +260,7 @@ internal sealed class TeamPageService(
                 continue;
 
             var canManage = !team.IsSystemTeam && (isBoardMember
-                || await permissions.HasAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(team.Id), cancellationToken));
+                || await permissions.HasAsync(TeamsPermissions.Manage, TeamOwner.Of(team.Id), cancellationToken));
 
             var pendingCount = 0;
             if (canManage)
@@ -290,9 +299,9 @@ internal sealed class TeamPageService(
 
     internal async Task<TeamPageDetailResult?> GetTeamDetailAsync(
         string slug,
-        Guid? userId,
         CancellationToken cancellationToken = default)
     {
+        var userId = await GetViewerAsync(cancellationToken);
         // Pending requests stay live reads.
         var teamsById = await teamService.GetTeamsAsync(cancellationToken);
         var team = TeamSlugResolver.Find(teamsById, slug);
@@ -347,7 +356,7 @@ internal sealed class TeamPageService(
         var isTeamsAdmin = await systemRoleService.IsUserTeamsAdminAsync(currentUserId, cancellationToken);
         var canSeeHiddenTeams = isBoardMember || isAdmin || isTeamsAdmin;
         // Board reads every team's admin pages and changes nothing.
-        var canManage = await permissions.HasAsync(currentUserId, TeamsPermissions.Manage, TeamOwner.Of(team.Id), cancellationToken);
+        var canManage = await permissions.HasAsync(TeamsPermissions.Manage, TeamOwner.Of(team.Id), cancellationToken);
 
         if (team.IsHidden && !canSeeHiddenTeams)
             return null;

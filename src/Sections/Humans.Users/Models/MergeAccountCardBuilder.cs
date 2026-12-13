@@ -29,13 +29,13 @@ internal sealed class MergeAccountCardBuilder(
             .Where(m => m.IsProfileMembership)
             .Select(m => new TeamMembership(m.TeamName, m.Role) { IsHidden = m.IsHidden })
             .ToList();
+        var camping = info.Profile is null ? null : await campService.GetVisibleCampingAsync(ct: ct);
         var summary = info.Profile is null
             ? new ProfileSummaryViewModel { UserId = userId, PreferredLanguage = info.PreferredLanguage }
             : ProfileSummaryViewModelBuilder.BuildWithProfile(
                 info, memberships,
-                await campService.GetCampUserInfoAsync(userId, ct));
+                camping?.GetValueOrDefault(userId));
         summary.LegalName = info.FullName;
-        summary.CampVisibleToViewer = true;
         // An account nobody filled in reads as "imported, no profile yet".
         summary.HasProfile = info.Profile is not null && info.State != UserState.Bare;
 
@@ -61,8 +61,8 @@ internal sealed class MergeAccountCardBuilder(
             SignIns = info.AllVerifiedEmails
                 .Select(e => googleAddresses.Contains(e) ? $"{e} (Google)" : e)
                 .ToList(),
-            Created = info.CreatedAt.ToDateTimeUtc(),
-            LastSignIn = info.LastSignInAt?.ToDateTimeUtc(),
+            Created = info.CreatedAt,
+            LastSignIn = info.LastSignInAt,
         };
     }
 }

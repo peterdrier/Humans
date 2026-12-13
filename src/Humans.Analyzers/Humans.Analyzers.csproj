@@ -58,6 +58,10 @@
              Link="Attributes\ExternalWriteAttribute.cs" />
     <Compile Include="..\Humans.Base\Attributes\ExpiresOnAttribute.cs"
              Link="Attributes\ExpiresOnAttribute.cs" />
+    <Compile Include="..\Humans.Base\Attributes\InternalContractAttribute.cs"
+             Link="Attributes\InternalContractAttribute.cs" />
+    <Compile Include="..\Humans.Base\Authorization\ISystemCallerScope.cs"
+             Link="Authorization\ISystemCallerScope.cs" />
   </ItemGroup>
 
 </Project>

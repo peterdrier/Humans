@@ -7,12 +7,8 @@ internal sealed class Payment
     public Guid Id { get; set; }
     public Guid OrderId { get; set; }
     public decimal AmountEur { get; set; }
-    public PaymentMethod Method { get; set; }
 
-    /// <summary>
-    /// String-stored twin of <see cref="Method"/>. Every insert writes both; older rows stay null until a Store admin
-    /// fills them, and <see cref="Method"/> stays the one read until then.
-    /// </summary>
+    /// <summary>Stored as text. Nullable only because it was added beside a since-dropped int column.</summary>
     public PaymentMethod? MethodName { get; set; }
 
     /// <summary>

@@ -1,0 +1,22 @@
+@using Humans.Base.Authorization
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
+@{
+    // The admin shell renders the same links in its own tab strip.
+    if ((await Authorization.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded)
+    {
+        return;
+    }
+}
+<nav class="nav nav-tabs flex-nowrap overflow-x-auto text-nowrap mb-4" aria-label="@Localizer["Development_Title"]">
+    @foreach (var tab in Section.ReferenceTabs)
+    {
+        var current = string.Equals(ViewContext.RouteData.Values["action"] as string, tab.Action, StringComparison.Ordinal);
+        <a asp-action="@tab.Action" asp-route-section="" class="nav-link @(current ? "active" : null)"
+           aria-current="@(current ? "page" : null)">@Localizer[tab.ResourceKey]</a>
+    }
+</nav>
+<script>
+    document.currentScript.previousElementSibling.querySelector('[aria-current="page"]')
+        .scrollIntoView({ block: 'nearest', inline: 'center' });
+</script>

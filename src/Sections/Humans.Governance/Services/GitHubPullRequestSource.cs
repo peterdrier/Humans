@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Humans.Base.Caching;
 using Humans.Base.Configuration;
+using Humans.Base.Extensions;
 using Humans.Governance.Services.Dtos;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -31,6 +32,10 @@ internal partial class GitHubPullRequestSource : TrackedCache<string, GitHubPull
         1000)]
     private static partial Regex PullRequestUrl();
 
+    // The legal repo's convention: "name.md" is the Spanish original, "name-en.md" its English translation.
+    [GeneratedRegex(@"^(?<name>.+?)-(?<lang>[A-Za-z]{2})\.md$", RegexOptions.ExplicitCapture, 1000)]
+    private static partial Regex TranslationFile();
+
     private readonly GitHubClient _client;
     private readonly IClock _clock;
     private readonly ILogger<GitHubPullRequestSource> _logger;
@@ -58,6 +63,30 @@ internal partial class GitHubPullRequestSource : TrackedCache<string, GitHubPull
             ? (match.Groups["owner"].Value, match.Groups["repo"].Value,
                 int.Parse(match.Groups["number"].Value, CultureInfo.InvariantCulture))
             : null;
+    }
+
+    /// <summary>
+    /// Whether a reader in <paramref name="culture"/> sees <paramref name="fileName"/>'s diff: a translation only in
+    /// their language, an original only when <paramref name="fileNames"/> holds no translation of it into their language.
+    /// Every language's copy of one change would fill the page with other languages, and browsers then offer to translate it.
+    /// </summary>
+    internal static bool IsInReaderLanguage(string fileName, IReadOnlyCollection<string> fileNames, string culture)
+    {
+        if (TranslationOf(fileName) is { } translation)
+            return string.Equals(translation.Language, culture, StringComparison.Ordinal);
+
+        return !fileNames.Any(other => TranslationOf(other) is { } t
+                                       && string.Equals(t.Language, culture, StringComparison.Ordinal)
+                                       && string.Equals(t.Original, fileName, StringComparison.Ordinal));
+    }
+
+    private static (string Original, string Language)? TranslationOf(string fileName)
+    {
+        var match = TranslationFile().Match(fileName);
+        if (!match.Success) return null;
+
+        var language = match.Groups["lang"].Value.ToLowerInvariant();
+        return language.IsSupportedCultureCode() ? (match.Groups["name"].Value + ".md", language) : null;
     }
 
     /// <summary>

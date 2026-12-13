@@ -48,8 +48,10 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
 
         _service = new CommunicationPreferenceService(
             new CommunicationPreferenceRepository(new TestDbContextFactory<EmailDbContext>(options)),
-            _users, tokenProvider, [_lock], _clock, _audit, NullLogger<CommunicationPreferenceService>.Instance);
+            _users, tokenProvider, [_lock], _clock, _audit, _caller, NullLogger<CommunicationPreferenceService>.Instance);
     }
+
+    private readonly FakeCurrentUserContext _caller = new();
 
     public void Dispose() => _db.Dispose();
 
@@ -137,16 +139,18 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     public async Task FullPreferenceUpdate_KnownActor_IsAttributed(bool authenticated)
     {
         var userId = Guid.NewGuid();
-        var actorId = Guid.NewGuid();
 
-        await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing,
-            optedOut: false, inboxEnabled: false, authenticated ? "Profile" : "MagicLink",
-            actorUserId: authenticated ? actorId : null);
+        if (authenticated)
+            await _service.As(_caller, userId).UpdateOwnPreferenceAsync(MessageCategory.Marketing,
+                optedOut: false, inboxEnabled: false, "Profile");
+        else
+            await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing,
+                optedOut: false, inboxEnabled: false, "MagicLink");
 
         var audit = _audit.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         audit[0].Should().Be(EmailAuditActions.CommunicationPreferenceChanged);
         audit[2].Should().Be(userId);
-        audit[4].Should().Be(authenticated ? actorId : nameof(CommunicationPreferenceService));
+        audit[4].Should().Be(authenticated ? userId : nameof(CommunicationPreferenceService));
     }
 
     [HumansTheory]
@@ -171,15 +175,15 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
     public async Task UnchangedPreference_DoesNotRewriteMetadataOrAudit(bool fullUpdate)
     {
         var userId = Guid.NewGuid();
-        await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing,
-            optedOut: false, inboxEnabled: false, source: "Profile", actorUserId: userId);
+        await _service.As(_caller, userId).UpdateOwnPreferenceAsync(MessageCategory.Marketing,
+            optedOut: false, inboxEnabled: false, source: "Profile");
         var original = (await RowsAsync(userId)).Single();
         _clock.Advance(Duration.FromHours(1));
         _audit.ClearReceivedCalls();
 
         if (fullUpdate)
-            await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing,
-                optedOut: false, inboxEnabled: false, source: "Guest", actorUserId: userId);
+            await _service.As(_caller, userId).UpdateOwnPreferenceAsync(MessageCategory.Marketing,
+                optedOut: false, inboxEnabled: false, source: "Guest");
         else
             await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing, optedOut: false, source: "MailerLite");
 
@@ -205,8 +209,8 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
         var userId = Guid.NewGuid();
 
         await _service.UpdatePreferenceAsync(userId, MessageCategory.System, optedOut: true, source: "Test");
-        await _service.UpdatePreferenceAsync(userId, MessageCategory.CampaignCodes, optedOut: true,
-            inboxEnabled: false, source: "Profile", actorUserId: userId);
+        await _service.As(_caller, userId).UpdateOwnPreferenceAsync(MessageCategory.CampaignCodes, optedOut: true,
+            inboxEnabled: false, source: "Profile");
         await _service.ResetPreferenceAsync(userId, MessageCategory.System, "Test");
 
         (await _db.CommunicationPreferences.AnyAsync()).Should().BeFalse();
@@ -223,8 +227,8 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
         var userId = Guid.NewGuid();
         LockTicketing(userId, locked);
 
-        var applied = await _service.UpdatePreferenceAsync(userId, MessageCategory.Ticketing,
-            optedOut: true, inboxEnabled: false, source: "Guest", actorUserId: userId);
+        var applied = await _service.As(_caller, userId).UpdateOwnPreferenceAsync(MessageCategory.Ticketing,
+            optedOut: true, inboxEnabled: false, source: "Guest");
 
         applied.Should().Be(locked ? PreferenceUpdateOutcome.Locked : PreferenceUpdateOutcome.Success);
         (await RowsAsync(userId)).Should().HaveCount(locked ? 0 : 1);
@@ -237,8 +241,8 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
         var userId = Guid.NewGuid();
         LockTicketing(userId, locked: true);
 
-        (await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing,
-            optedOut: true, inboxEnabled: false, source: "Guest", actorUserId: userId))
+        (await _service.As(_caller, userId).UpdateOwnPreferenceAsync(MessageCategory.Marketing,
+            optedOut: true, inboxEnabled: false, source: "Guest"))
             .Should().Be(PreferenceUpdateOutcome.Success);
     }
 

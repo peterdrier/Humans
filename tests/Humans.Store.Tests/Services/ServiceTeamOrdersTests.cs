@@ -1,3 +1,4 @@
+using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using AwesomeAssertions;
@@ -28,6 +29,9 @@ namespace Humans.Store.Tests.Services;
 /// </summary>
 public class ServiceTeamOrdersTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+    private readonly ISystemRoleService _callerRoles = Substitute.For<ISystemRoleService>();
+
     private readonly IStoreRepository _repo = Substitute.For<IStoreRepository>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly ICampService _campService = Substitute.For<ICampService>();
@@ -46,14 +50,15 @@ public class ServiceTeamOrdersTests
         _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
-        _permissions.GetOwnersAsync(Arg.Any<Guid>(), StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersAsync(StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
             .Returns([]);
         _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
+        _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, _permissions, _clock, _shifts, _stripe,
-            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
-            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
+            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller), NullLogger<CatalogService>.Instance),
+            new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller, _callerRoles), NullLogger<Service>.Instance);
     }
 
     [HumansFact]
@@ -69,7 +74,7 @@ public class ServiceTeamOrdersTests
         Order? captured = null;
         await _repo.AddOrderAsync(Arg.Do<Order>(o => captured = o), Arg.Any<CancellationToken>());
 
-        var creation = await _service.CreateTeamOrderAsync(teamId, userId);
+        var creation = await _service.As(Caller, userId).CreateTeamOrderAsync(teamId);
         creation.Succeeded.Should().BeTrue();
         creation.ErrorKey.Should().BeNull();
         var id = creation.CreatedId!.Value;
@@ -93,7 +98,7 @@ public class ServiceTeamOrdersTests
         _repo.GetOrderForTeamAsync(teamId, Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns(new Order { Id = Guid.NewGuid(), TeamId = teamId, Year = 2026 });
 
-        var result = await _service.CreateTeamOrderAsync(teamId, userId);
+        var result = await _service.As(Caller, userId).CreateTeamOrderAsync(teamId);
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Store_TeamOrderExists");
         result.CreatedId.Should().BeNull();
@@ -109,7 +114,7 @@ public class ServiceTeamOrdersTests
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(MakeDepartment(teamId, "Sub", userId, parentTeamId: parentId));
 
-        var result = await _service.CreateTeamOrderAsync(teamId, userId);
+        var result = await _service.As(Caller, userId).CreateTeamOrderAsync(teamId);
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Store_DepartmentOnly");
         result.CreatedId.Should().BeNull();
@@ -122,7 +127,7 @@ public class ServiceTeamOrdersTests
         var teamId = Guid.NewGuid();
         _teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns((TeamInfo?)null);
 
-        var result = await _service.CreateTeamOrderAsync(teamId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).CreateTeamOrderAsync(teamId);
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Store_TeamMissing");
         result.CreatedId.Should().BeNull();
@@ -136,10 +141,9 @@ public class ServiceTeamOrdersTests
         var teamOrder = new Order { Id = orderId, TeamId = Guid.NewGuid(), CampSeasonId = null, Year = 2026 };
         _repo.GetOrderByIdAsync(orderId, Arg.Any<CancellationToken>()).Returns(teamOrder);
 
-        var rejection = await _service.UpdateCounterpartyAsync(
+        var rejection = await _service.As(Caller, Guid.NewGuid()).UpdateCounterpartyAsync(
                 orderId,
-                new OrderCounterpartyInput("N", null, null, null, null),
-                Guid.NewGuid());
+                new OrderCounterpartyInput("N", null, null, null, null));
         rejection.Succeeded.Should().BeFalse();
         rejection.ErrorKey.Should().Be("Store_NonBillableText");
         await _repo.DidNotReceive().UpdateOrderAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
@@ -206,7 +210,7 @@ public class ServiceTeamOrdersTests
             return Task.CompletedTask;
         });
 
-        var result = await _service.AddLineAsync(orderId, product.Id, 1, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).AddLineAsync(orderId, product.Id, 1);
         result.Succeeded.Should().BeTrue();
 
         await _repo.Received(1).UpdateOrderAsync(
@@ -236,7 +240,7 @@ public class ServiceTeamOrdersTests
                 [subteamId] = MakeDepartment(subteamId, "Build Sub", userId, parentTeamId: deptId),
             });
         // A department holding reaches its sub-teams; the index still lists departments only.
-        _permissions.GetOwnersAsync(userId, StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersAsync(StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
             .Returns([new Owner(TeamOwner.Kind, deptId), new Owner(TeamOwner.Kind, subteamId)]);
         var orderId = Guid.NewGuid();
         var productId = Guid.NewGuid();
@@ -251,7 +255,7 @@ public class ServiceTeamOrdersTests
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
 
-        var data = await _service.GetIndexDataAsync(userId);
+        var data = await MemberIndexAsync(userId);
 
         data.Counterparties.Should().HaveCount(1);
         data.Counterparties[0].CounterpartyType.Should().Be(OrderCounterpartyType.Team);
@@ -275,7 +279,7 @@ public class ServiceTeamOrdersTests
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
 
-        var data = await _service.GetIndexDataAsync(userId);
+        var data = await MemberIndexAsync(userId);
 
         data.Counterparties.Should().BeEmpty();
     }
@@ -293,7 +297,7 @@ public class ServiceTeamOrdersTests
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
 
-        var data = await _service.GetAllCounterpartiesIndexDataAsync();
+        var data = await _service.As(Caller, Guid.NewGuid()).GetIndexDataAsync();
 
         data.Counterparties.Should().ContainSingle(c =>
             c.CounterpartyType == OrderCounterpartyType.Team && c.CounterpartyId == otherDeptId);
@@ -375,7 +379,7 @@ public class ServiceTeamOrdersTests
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(new Order { Id = orderId, CampSeasonId = Guid.NewGuid(), Year = 2026 });
 
-        await _service.DeleteOrderAsync(orderId, actor);
+        await _service.As(Caller, actor).DeleteOrderAsync(orderId);
 
         await _repo.Received(1).DeleteOrderAsync(orderId, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
@@ -401,7 +405,7 @@ public class ServiceTeamOrdersTests
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
-        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid());
+        var refusal = await _service.As(Caller, Guid.NewGuid()).DeleteOrderAsync(orderId);
         refusal.Succeeded.Should().BeFalse();
         refusal.Refusal.Should().NotBeNullOrEmpty();
 
@@ -426,12 +430,12 @@ public class ServiceTeamOrdersTests
             Payments = new List<Payment>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
-                        Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_paid" }
+                        MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_paid" }
             }
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
-        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid());
+        var refusal = await _service.As(Caller, Guid.NewGuid()).DeleteOrderAsync(orderId);
         refusal.Succeeded.Should().BeFalse();
         refusal.Refusal.Should().NotBeNullOrEmpty();
 
@@ -459,12 +463,12 @@ public class ServiceTeamOrdersTests
             Payments = new List<Payment>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
-                        Method = PaymentMethod.Stripe, Status = status, StripePaymentIntentId = "pi_x" }
+                        MethodName = PaymentMethod.Stripe, Status = status, StripePaymentIntentId = "pi_x" }
             }
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
-        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid());
+        var refusal = await _service.As(Caller, Guid.NewGuid()).DeleteOrderAsync(orderId);
         refusal.Succeeded.Should().BeFalse();
         refusal.Refusal.Should().NotBeNullOrEmpty();
 
@@ -487,7 +491,7 @@ public class ServiceTeamOrdersTests
                 IssuedInvoiceId = Guid.NewGuid(),
             });
 
-        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid());
+        var refusal = await _service.As(Caller, Guid.NewGuid()).DeleteOrderAsync(orderId);
         refusal.Succeeded.Should().BeFalse();
         refusal.Refusal.Should().NotBeNullOrEmpty();
 
@@ -501,7 +505,7 @@ public class ServiceTeamOrdersTests
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns((Order?)null);
 
-        var refusal = await _service.DeleteOrderAsync(orderId, Guid.NewGuid());
+        var refusal = await _service.As(Caller, Guid.NewGuid()).DeleteOrderAsync(orderId);
         refusal.Succeeded.Should().BeFalse();
         refusal.Refusal.Should().NotBeNullOrEmpty();
     }
@@ -520,7 +524,7 @@ public class ServiceTeamOrdersTests
                 new() { Id = Guid.NewGuid(), CampSeasonId = seasonId, Year = 2026 }
             });
 
-        var result = await _service.CreateOrderAsync(seasonId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).CreateOrderAsync(seasonId);
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Store_CampOrderExists");
         result.CreatedId.Should().BeNull();
@@ -544,7 +548,7 @@ public class ServiceTeamOrdersTests
                 new() { Id = Guid.NewGuid(), CampSeasonId = seasonId, Year = 0 }
             });
 
-        var result = await _service.CreateOrderAsync(seasonId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).CreateOrderAsync(seasonId);
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be("Store_CampOrderExists");
         result.CreatedId.Should().BeNull();
@@ -577,5 +581,11 @@ public class ServiceTeamOrdersTests
             PaymentsTotalEur: 0m,
             BalanceEur: balanceEur,
             CreatedAt: default);
+    }
+
+    private Task<IndexData> MemberIndexAsync(Guid userId)
+    {
+        _callerRoles.IsUserAdminAsync(userId, Arg.Any<CancellationToken>()).Returns(false);
+        return _service.As(Caller, userId).GetIndexDataAsync();
     }
 }

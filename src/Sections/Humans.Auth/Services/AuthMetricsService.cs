@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,8 +11,9 @@ internal sealed class AuthMetricsService : PolledGaugeService
 
     private volatile IReadOnlyList<(string Role, int Count)> _snapshot = [];
 
-    public AuthMetricsService(IServiceScopeFactory scopeFactory, ILogger<AuthMetricsService> logger)
-        : base(scopeFactory, logger)
+    public AuthMetricsService(
+        IServiceScopeFactory scopeFactory, ISystemCallerScope systemCaller, ILogger<AuthMetricsService> logger)
+        : base(scopeFactory, systemCaller, logger)
     {
         HumansMeter.CreateObservableGauge(
             "humans.system_roles_active",

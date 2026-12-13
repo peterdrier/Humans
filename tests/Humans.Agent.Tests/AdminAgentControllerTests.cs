@@ -41,7 +41,7 @@ public sealed class AdminAgentControllerTests
         var result = await controller.Settings(new AdminAgentSettingsViewModel());
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#agent");
-        await settings.Received(1).UpdateAsync(Arg.Any<Action<AgentSettings>>(), actorId);
+        await settings.Received(1).UpdateAsync(Arg.Any<Action<AgentSettings>>());
     }
 
     [HumansTheory]
@@ -59,7 +59,7 @@ public sealed class AdminAgentControllerTests
         users.GetUserInfoAsync(actor).Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
         var settings = Substitute.For<IAgentSettingsService>();
         var saved = new AgentSettings();
-        settings.UpdateAsync(Arg.Do<Action<AgentSettings>>(update => update(saved)), actor).Returns(Task.CompletedTask);
+        settings.UpdateAsync(Arg.Do<Action<AgentSettings>>(update => update(saved))).Returns(Task.CompletedTask);
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
         using var services = registrations.BuildServiceProvider();
@@ -102,13 +102,13 @@ public sealed class AdminAgentControllerTests
         {
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
             controller.ModelState[omitted]!.Errors.Should().ContainSingle();
-            await settings.DidNotReceive().UpdateAsync(Arg.Any<Action<AgentSettings>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            await settings.DidNotReceive().UpdateAsync(Arg.Any<Action<AgentSettings>>(), Arg.Any<CancellationToken>());
             saved.RetentionDays.Should().Be(90);
         }
         else
         {
             result.Should().BeOfType<RedirectResult>();
-            await settings.Received(1).UpdateAsync(Arg.Any<Action<AgentSettings>>(), actor);
+            await settings.Received(1).UpdateAsync(Arg.Any<Action<AgentSettings>>());
             saved.Enabled.Should().Be(!zeroChoices);
             saved.DailyMessageCap.Should().Be(zeroChoices ? 0 : 40);
             saved.HourlyMessageCap.Should().Be(zeroChoices ? 0 : 20);

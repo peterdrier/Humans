@@ -31,6 +31,7 @@ internal sealed class GoogleWorkspaceSyncService(
     IGoogleDriveAccessSyncScheduler driveAccessSyncScheduler,
     IOptions<GoogleWorkspaceOptions> options,
     IClock clock,
+    GoogleCaller caller,
     ILogger<GoogleWorkspaceSyncService> logger) : IGoogleSyncManagement
 {
     private readonly GoogleWorkspaceOptions _options = options.Value;
@@ -668,10 +669,13 @@ internal sealed class GoogleWorkspaceSyncService(
 
         var expectedSettings = GroupSettingsPolicy.BuildExpectedSettingsDictionary(options.Value.Groups);
 
-        using var semaphore = new SemaphoreSlim(5);
-        var tasks = allGroups
-            .Select(async group =>
+        var groupInfos = new DomainGroupInfo[allGroups.Count];
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, allGroups.Count),
+            new ParallelOptions { MaxDegreeOfParallelism = 5, CancellationToken = cancellationToken },
+            async (index, ct) =>
             {
+                var group = allGroups[index];
                 var email = group.Email;
                 var prefix = email.Split('@')[0];
                 teamsByPrefix.TryGetValue(prefix, out var linkedTeam);
@@ -680,10 +684,9 @@ internal sealed class GoogleWorkspaceSyncService(
                 var drifts = new List<GroupSettingDrift>();
                 var actualSettings = new Dictionary<string, string>(StringComparer.Ordinal);
 
-                await semaphore.WaitAsync(cancellationToken);
                 try
                 {
-                    var getResult = await groupProvisioning.GetGroupSettingsAsync(email, cancellationToken);
+                    var getResult = await groupProvisioning.GetGroupSettingsAsync(email, ct);
                     if (getResult.Settings is null)
                     {
                         var code = getResult.Error?.StatusCode ?? 0;
@@ -700,17 +703,13 @@ internal sealed class GoogleWorkspaceSyncService(
                         }
                     }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogError(ex, "Error fetching settings for group '{GroupEmail}'", email);
                     errorMessage = $"Error: {ex.Message}";
                 }
-                finally
-                {
-                    semaphore.Release();
-                }
 
-                return new DomainGroupInfo
+                groupInfos[index] = new DomainGroupInfo
                 {
                     GroupEmail = email,
                     DisplayName = group.DisplayName ?? email,
@@ -724,17 +723,12 @@ internal sealed class GoogleWorkspaceSyncService(
                 };
             });
 
-        var groupInfos = (await Task.WhenAll(tasks)).ToList();
-
         return new AllGroupsResult
         {
-            Groups = groupInfos,
+            Groups = groupInfos.ToList(),
             ExpectedSettings = expectedSettings
         };
     }
-
-    public Task<int> GetFailedSyncEventCountAsync(CancellationToken cancellationToken = default)
-        => googleSyncOutboxRepository.CountFailedAsync(cancellationToken);
 
     public Task<int> GetPendingSyncEventCountAsync(CancellationToken cancellationToken = default)
         => googleSyncOutboxRepository.CountPendingAsync(cancellationToken);
@@ -757,23 +751,26 @@ internal sealed class GoogleWorkspaceSyncService(
             .ToList();
     }
 
-    public async Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
         var requeue = await googleSyncOutboxRepository.RequeueAsync(id, cancellationToken);
         if (requeue == OutboxRequeue.Requeued)
             await AuditOutboxRequeueAsync(auditLogService, id, actorUserId);
         return requeue;
     }
 
-    public async Task<int> RequeueAllFailedOutboxEventsAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<int> RequeueAllFailedOutboxEventsAsync(CancellationToken cancellationToken = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
         var count = await googleSyncOutboxRepository.RequeueAllFailedAsync(cancellationToken);
         await AuditRequeueAllAsync(auditLogService, count, actorUserId);
         return count;
     }
 
-    public async Task<int> EnqueueUserSyncAsync(Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<int> EnqueueUserSyncAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
         var count = await EnqueueUserSyncEventsAsync(userId, cancellationToken);
         await AuditUserSyncRerunAsync(auditLogService, userId, count, actorUserId);
         return count;

@@ -111,7 +111,7 @@ public class AccountControllerOAuthReconcileTests
     }
 
     private static ErasedAddressService NoErasedAddresses() =>
-        new(Substitute.For<Humans.Users.Data.Repositories.IUserRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>());
+        new(Substitute.For<Users.Data.Repositories.IUserRepository>(), Substitute.For<Audit.Contracts.IAuditLogService>());
 
     private static ExternalLoginInfo MakeInfo(string email, bool emailVerified, string name = "Test User")
     {
@@ -260,7 +260,7 @@ public class AccountControllerOAuthReconcileTests
 
         var act = () => service.CompleteExternalLoginAsync(
             new ExternalLoginAttempt(info, "linked@example.com", "Linked human", true,
-                ProviderSignInSucceeded: false, ProviderSignInLockedOut: lockedOut, CurrentUserId: null), cancelled.Token);
+                ProviderSignInSucceeded: false, ProviderSignInLockedOut: lockedOut, CurrentUserId: null, Language: "en"), cancelled.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
         await _userManager.DidNotReceive().CreateAsync(Arg.Any<User>());

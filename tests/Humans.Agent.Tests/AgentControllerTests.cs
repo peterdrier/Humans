@@ -26,7 +26,7 @@ public class AgentControllerTests
             new AgentAskRequest { Message = new string('x', AgentAskRequest.MaxMessageLength + 1) });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
-        agent.DidNotReceiveWithAnyArgs().AskAsync(default!, default);
+        agent.DidNotReceiveWithAnyArgs().AskAsync(default!);
     }
 
     [HumansTheory]
@@ -43,7 +43,7 @@ public class AgentControllerTests
             new AgentAskRequest { Message = message! });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
-        agent.DidNotReceiveWithAnyArgs().AskAsync(default!, default);
+        agent.DidNotReceiveWithAnyArgs().AskAsync(default!);
     }
 
     [HumansFact]

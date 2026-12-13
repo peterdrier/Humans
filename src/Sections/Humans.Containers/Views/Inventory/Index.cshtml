@@ -1,0 +1,52 @@
+@using System.Globalization
+@using Humans.Base.Models
+@using Humans.Base.Models.Tables
+@using Microsoft.AspNetCore.Html
+@model IReadOnlyList<ContainerDto>
+@{
+    ViewData["Title"] = "Container inventory";
+    var invariant = CultureInfo.InvariantCulture;
+    Func<ContainerDto, IHtmlContent> photo = @<text>
+        @if (item.Images.MinBy(i => i.SortOrder) is { } cover)
+        {
+            <a href="@cover.Url" target="_blank" rel="noopener">
+                <img src="@cover.Url" alt="@item.Name" loading="lazy" width="72" height="48" class="object-fit-cover rounded" />
+            </a>
+        }
+        else
+        {
+            <span class="text-muted">No photo</span>
+        }
+    </text>;
+    Func<ContainerDto, IHtmlContent> edit = @<a asp-action="Edit" asp-route-id="@item.Id"
+        class="fw-semibold" aria-label="Edit @item.Name @(item.RegistrationNumber ?? "No number")">
+        <i class="fa-solid fa-pen me-1" aria-hidden="true"></i> @(item.RegistrationNumber ?? "No number")
+    </a>;
+    var table = TableModel.For(Model)
+        .Template("Registration number", edit)
+        .Template("Photo", photo)
+        .Column("Name", c => c.Name)
+        .Column("Owner", c => c.OwnerName ?? "Check owner")
+        .Column("Type", c => c.DepartmentId.HasValue ? "Department" : "Camp")
+        .SearchBox(placeholder: "Search by number, name or owner")
+        .Css("align-middle")
+        .Empty("No containers found.")
+        .Build();
+}
+@section Crumbs {
+    <a asp-controller="CityPlanning" asp-action="Admin">City Planning</a>
+    <span>Container inventory</span>
+}
+
+<page-header title="Container inventory">
+    <a asp-controller="CityPlanning" asp-action="Admin" class="btn btn-outline-secondary">City Planning</a>
+    <a asp-action="Edit" class="btn btn-primary">Add container</a>
+</page-header>
+
+<div class="stats mb-4" style="--stats-cols: 3">
+    <partial name="_StatTile" model='new StatTileViewModel("All containers", Model.Count.ToString(invariant))' />
+    <partial name="_StatTile" model='new StatTileViewModel("Missing number", Model.Count(c => c.RegistrationNumber is null).ToString(invariant))' />
+    <partial name="_StatTile" model='new StatTileViewModel("Missing photo", Model.Count(c => c.Images.Count == 0).ToString(invariant))' />
+</div>
+
+<partial name="_Table" model="table" />

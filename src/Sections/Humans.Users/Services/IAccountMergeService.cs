@@ -1,4 +1,5 @@
 using NodaTime;
+using Humans.Base.Attributes;
 using Humans.Base.Interfaces;
 
 namespace Humans.Users.Services;
@@ -14,12 +15,17 @@ internal interface IAccountMergeService : IApplicationService
     /// safely retryable: a fault part-way is audited as <c>AccountMergeFailed</c> and merging the same pair
     /// again finishes it. Returns a refusal if the ids are equal, either user is missing, or either is already
     /// tombstoned (merged or deleted). <paramref name="actorUserId"/> is the admin, or the account holder
-    /// merging their own two accounts.
+    /// merging their own two accounts, whom the caller has checked.
     /// </summary>
+    [InternalContract]
     Task<AccountMergeResult> MergeAsync(
         Guid survivorUserId, Guid archivedUserId, Guid actorUserId,
         string? notes = null, Guid? pendingEmailIdToVerify = null,
         CancellationToken ct = default);
+
+    /// <summary>An Admin merges two accounts: <see cref="MergeAsync"/>, with the Admin as actor.</summary>
+    Task<AccountMergeResult> AdminMergeAsync(
+        Guid survivorUserId, Guid archivedUserId, string? notes = null, CancellationToken ct = default);
 
     /// <summary>
     /// Dismisses a leftover request from before merges were self-service: removes its pending email; the

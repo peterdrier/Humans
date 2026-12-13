@@ -2,10 +2,6 @@ using NodaTime;
 
 namespace Humans.Base.Diagnostics;
 
-/// <summary>
-/// In-process registry of operation timing aggregates.
-/// Thread-safe via per-entry locks; designed for a small single-server deployment.
-/// </summary>
 public sealed class OperationTimingRegistry
 {
     public static readonly OperationTimingRegistry Instance = new();

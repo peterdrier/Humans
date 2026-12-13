@@ -1,16 +1,12 @@
+using Humans.Users.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.Base.Authorization;
 using Humans.Base.Constants;
-using Humans.Base.Interfaces;
-using Humans.Permissions.Contracts;
-using Humans.Tasks.Contracts;
 using Humans.Tasks.Domain;
 using Humans.Tasks.Models;
 using Humans.Tasks.Services;
 using Humans.Tasks.ViewComponents;
 using Humans.Teams.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -30,19 +26,10 @@ public sealed class TeamTasksCardTests
 {
     private readonly TaskTestKit _kit = new();
     private readonly Guid _me = Guid.NewGuid();
-    private string _userState = "Active";
-
-    private static readonly IAuthorizationService Authorization = new ServiceCollection()
-        .AddLogging()
-        .AddAuthorizationCore(o => ((ISectionPolicies)new Section()).AddPolicies(o))
-        .BuildServiceProvider()
-        .GetRequiredService<IAuthorizationService>();
 
     private async Task<IViewComponentResult> CardAsync(Guid teamId, Guid[]? manages = null, params string[] roles)
     {
-        var permissions = Substitute.For<IPermissionService>();
-        permissions.GetOwnersAsync(_me, TasksPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns([.. (manages ?? []).Select(id => new Owner(TeamOwner.Kind, id))]);
+        _kit.SignIn(_me, manages ?? [], roles);
 
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns(call => $"/Tasks/Team/{new RouteValueDictionary(call.Arg<UrlActionContext>().Values)["slug"]}");
@@ -52,14 +39,14 @@ public sealed class TeamTasksCardTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, _me.ToString()), new Claim(RoleChecks.UserStateClaimType, _userState), .. roles.Select(r => new Claim(ClaimTypes.Role, r))], "test")),
+                [new Claim(ClaimTypes.NameIdentifier, _me.ToString())], "test")),
             RequestServices = new ServiceCollection().AddSingleton(factory).AddSingleton(Substitute.For<ICompositeViewEngine>()).BuildServiceProvider(),
         };
         http.Request.Path = "/Teams/production";
         http.Request.QueryString = new QueryString("?x=1");
 
         var viewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary());
-        var card = new TeamTasksCardViewComponent(_kit.Service, _kit.Teams, permissions, Authorization)
+        var card = new TeamTasksCardViewComponent(_kit.Service, _kit.Teams)
         {
             ViewComponentContext = new ViewComponentContext
             {
@@ -97,7 +84,7 @@ public sealed class TeamTasksCardTests
     public async Task Card_SuspendedMember_OffersNoClaim()
     {
         var task = await TaskAsync(TaskTestKit.Production);
-        _userState = "Suspended";
+        _kit.State = UserState.Suspended;
 
         Model(await CardAsync(TaskTestKit.Production)).Rows.Places.Should().NotContainKey(task.Id);
     }

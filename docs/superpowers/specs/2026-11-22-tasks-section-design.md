@@ -1,5 +1,7 @@
 # Tasks section: design
 
+> **Historical proposal · checked 2026-12-12.** The section is registered. Check [Tasks](../../../src/Sections/Humans.Tasks/Docs/Tasks.md) for the current state machine and caller permissions. Reconcile proposed follow-ups before starting.
+
 **Status: agreed design, nothing built.** Worked out by Peter and Claude on 22 Nov 2026, starting from Cupcake's first-version plan (`docs/superpowers/specs/2026-11-21-tasks-module-mvp-plan.md` on `DustyCupcake/Humans`, branch `tasks-mvp`). Cupcake builds it.
 
 Where this doc and Cupcake's plan differ, this doc wins. Something in Cupcake's plan that this doc does not mention is not agreed: small things (field lengths, list filters) are Cupcake's call, anything else gets asked. The computed "at risk" flag is dropped.

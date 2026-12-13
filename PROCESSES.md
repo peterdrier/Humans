@@ -75,10 +75,10 @@ How to use the skills and agents in this project. Ordered by typical workflow. E
 
 **When:** After deploying to QA or a preview environment.
 
-**What it does:** Runs browser-based smoke tests against the running site using the Chrome extension.
+**What it does:** Runs [versioned browser checks](.claude/skills/test-site/SKILL.md) with an approved synthetic identity. Set the target and suite independently. A URL alone requests observation only.
 
 ```
-/test-site smoke   # or: all | auth | profile | consent | teams | admin | gdpr | i18n | <url>
+/test-site smoke <approved-url>   # or: all | auth | profile | consent | teams | admin | gdpr | i18n
 ```
 
 ## Release: `/pr-prod`
@@ -91,7 +91,7 @@ How to use the skills and agents in this project. Ordered by typical workflow. E
 
 **When:** Run by the [maintenance dispatcher](docs/maintenance/dispatcher.md) on weekdays, or on demand.
 
-**What it does:** Picks a section, inventories every file, derives its target shape, and strikes a ranked list of findings on a 2–3h budget. One PR per run; the run report and Needs-Peter queue live in `docs/health/runs/`. `resume` applies Peter's answers later. Procedure: [`docs/maintenance/section-doctor/README.md`](docs/maintenance/section-doctor/README.md).
+**What it does:** Picks a section, inventories every file, derives its target shape, and strikes a ranked list of findings on a 2–3h budget. One PR per run; the run report and Needs-Peter queue live in `docs/health/runs/`. Once the PR is up, it captures the section's pages, looks at them against the screen rules and posts proposals on the PR. `resume` applies Peter's answers later. Procedure: [`docs/maintenance/section-doctor/README.md`](docs/maintenance/section-doctor/README.md).
 
 ```
 follow docs/maintenance/section-doctor/README.md
@@ -191,10 +191,12 @@ These are used internally by the skills above:
 | `batch-worker` | `/execute-sprint` | Implements a batch of issues with review loops |
 | `spec-compliance-reviewer` | `/spec-review` | Checks code against issue acceptance criteria |
 | `doctor-reader` | section doctor | Reading threads (freshness, tests, history, comments, inbox) |
-| `doctor-reviewer`, `doctor-reviewer-light`, `doctor-reviewer-critical` | section doctor | Score-blind second-opinion gate for non-mechanical strikes, tiered by section risk |
+| `doctor-reviewer`, `doctor-reviewer-light` | section doctor | Follow [the selector](docs/maintenance/section-doctor/doctor.py). Escalate light reviews involving authorization, money or cross-section contracts to the normal reviewer |
 | `ef-migration-reviewer` | Manual (before committing migrations) | Reviews EF Core migrations for common traps |
 
 Codex runs its own nightly debt pass from `.codex/` (see `.codex/README.md`); debt review picks up their PRs.
+
+The menu describes tracked procedures. For installed adapters compare the host, source path, revision, hash and local customizations before replacing any copy. [Claude stewardship](.claude/steward.md) applies to that client. Use the actual host handoff elsewhere. The [G5 extraction template](docs/sections/G5-SECTION-TEMPLATE.md) is historical. Start new section work with the [current template](docs/sections/SECTION-TEMPLATE.md).
 
 ## Typical Session Flow
 

@@ -1,5 +1,5 @@
-using System.Security.Claims;
 using AwesomeAssertions;
+using Humans.Auth.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Base.Constants;
@@ -26,6 +26,8 @@ public class GuideRoleResolverTests
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly ICampLeadDirectory _campLeads = Substitute.For<ICampLeadDirectory>();
+    private readonly FakeCurrentUserContext _caller = new();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
 
     public GuideRoleResolverTests()
     {
@@ -40,22 +42,21 @@ public class GuideRoleResolverTests
             .Returns(false);
     }
 
-    private ClaimsPrincipal PrincipalWithRoles(Guid? userId, params string[] roles)
+    /// <summary>Signs <paramref name="userId"/> in, holding <paramref name="roles"/> in Auth.</summary>
+    private void SignIn(Guid userId, params string[] roles)
     {
-        var claims = new List<Claim>();
-        if (userId is not null)
-        {
-            claims.Add(new Claim(ClaimTypes.NameIdentifier, userId.Value.ToString()));
-        }
-        foreach (var role in roles)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, role));
-        }
-        var identity = new ClaimsIdentity(claims, authenticationType: userId is null ? null : "test");
-        return new ClaimsPrincipal(identity);
+        _caller.AsUser(userId);
+        GiveRoles(userId, roles);
     }
 
-    private GuideRoleResolver CreateResolver() => new(_teamService, _campLeads, _users, GuideTestRoles.Map);
+    private void GiveRoles(Guid userId, params string[] roles)
+    {
+        foreach (var role in roles)
+            _roles.HasActiveRoleAsync(userId, role, Arg.Any<CancellationToken>()).Returns(true);
+    }
+
+    private GuideRoleResolver CreateResolver() =>
+        new(_teamService, _campLeads, _users, _caller, _roles, GuideTestRoles.Map);
 
     private TeamInfo BuildTeam(Guid teamId, params TeamMemberInfo[] members) => new(
         Id: teamId,
@@ -105,9 +106,15 @@ public class GuideRoleResolverTests
         if (kind != MembershipCase.SurvivorCoordinates)
             _campLeads.IsLeadAnywhereAsync(membershipId, Arg.Any<CancellationToken>()).Returns(true);
 
-        var result = await CreateResolver().ResolveAsync(PrincipalWithRoles(cookieId, RoleNames.Board));
+        _caller.AsUser(cookieId);
+        GiveRoles(survivorId, RoleNames.Board);
 
-        result.SystemRoles.Should().Contain(RoleNames.Board);
+        var result = await CreateResolver().ResolveAsync();
+
+        if (missing)
+            result.Should().BeSameAs(GuideRoleContext.Anonymous);
+        else
+            result.SystemRoles.Should().Contain(RoleNames.Board);
         result.IsTeamCoordinator.Should().Be(kind == MembershipCase.SurvivorCoordinates);
         result.IsCampLead.Should().Be(kind == MembershipCase.SurvivorLeadsCamp);
         await _users.Received(1).GetUserInfoAsync(cookieId);
@@ -123,7 +130,9 @@ public class GuideRoleResolverTests
     {
         var resolver = CreateResolver();
 
-        var result = await resolver.ResolveAsync(new ClaimsPrincipal(new ClaimsIdentity()));
+        _caller.AsNobody();
+
+        var result = await resolver.ResolveAsync();
 
         result.Should().BeSameAs(GuideRoleContext.Anonymous);
     }
@@ -136,7 +145,9 @@ public class GuideRoleResolverTests
 
         var resolver = CreateResolver();
 
-        var result = await resolver.ResolveAsync(PrincipalWithRoles(userId));
+        SignIn(userId);
+
+        var result = await resolver.ResolveAsync();
 
         result.IsCampLead.Should().BeTrue();
         result.IsTeamCoordinator.Should().BeFalse();
@@ -147,7 +158,9 @@ public class GuideRoleResolverTests
     {
         var resolver = CreateResolver();
 
-        var result = await resolver.ResolveAsync(PrincipalWithRoles(Guid.NewGuid()));
+        SignIn(Guid.NewGuid());
+
+        var result = await resolver.ResolveAsync();
 
         result.IsCampLead.Should().BeFalse();
     }
@@ -156,9 +169,9 @@ public class GuideRoleResolverTests
     public async Task Resolve_AuthWithAdminRole_ReportsSystemRoles()
     {
         var resolver = CreateResolver();
-        var user = PrincipalWithRoles(Guid.NewGuid(), RoleNames.Admin, RoleNames.Board);
+        SignIn(Guid.NewGuid(), RoleNames.Admin, RoleNames.Board);
 
-        var result = await resolver.ResolveAsync(user);
+        var result = await resolver.ResolveAsync();
 
         result.SystemRoles.Should().Contain([RoleNames.Admin, RoleNames.Board]);
     }
@@ -171,9 +184,9 @@ public class GuideRoleResolverTests
         StubTeams(BuildTeam(teamId, Member(userId, TeamMemberRole.Coordinator)));
 
         var resolver = CreateResolver();
-        var user = PrincipalWithRoles(userId);
+        SignIn(userId);
 
-        var result = await resolver.ResolveAsync(user);
+        var result = await resolver.ResolveAsync();
 
         result.IsTeamCoordinator.Should().BeTrue();
     }
@@ -188,9 +201,9 @@ public class GuideRoleResolverTests
         StubTeams(BuildTeam(teamId));
 
         var resolver = CreateResolver();
-        var user = PrincipalWithRoles(userId);
+        SignIn(userId);
 
-        var result = await resolver.ResolveAsync(user);
+        var result = await resolver.ResolveAsync();
 
         result.IsTeamCoordinator.Should().BeFalse();
     }
@@ -203,9 +216,9 @@ public class GuideRoleResolverTests
         StubTeams(BuildTeam(teamId, Member(userId, TeamMemberRole.Member)));
 
         var resolver = CreateResolver();
-        var user = PrincipalWithRoles(userId);
+        SignIn(userId);
 
-        var result = await resolver.ResolveAsync(user);
+        var result = await resolver.ResolveAsync();
 
         result.IsTeamCoordinator.Should().BeFalse();
     }
@@ -219,9 +232,9 @@ public class GuideRoleResolverTests
             BuildTeam(Guid.NewGuid(), Member(userId, TeamMemberRole.Coordinator)));
 
         var resolver = CreateResolver();
-        var user = PrincipalWithRoles(userId);
+        SignIn(userId);
 
-        var result = await resolver.ResolveAsync(user);
+        var result = await resolver.ResolveAsync();
 
         result.IsTeamCoordinator.Should().BeTrue();
     }
@@ -234,9 +247,9 @@ public class GuideRoleResolverTests
         // carries it among its privileges, but GuideFilter looks for it in SystemRoles,
         // which the resolver never populated.
         var resolver = CreateResolver();
-        var user = PrincipalWithRoles(Guid.NewGuid(), role);
+        SignIn(Guid.NewGuid(), role);
 
-        var result = await resolver.ResolveAsync(user);
+        var result = await resolver.ResolveAsync();
 
         result.SystemRoles.Should().Contain(role);
     }

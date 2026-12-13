@@ -1,4 +1,7 @@
 using AwesomeAssertions;
+using Humans.Base.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Humans.Users.Contracts;
 using NodaTime;
 using Xunit;
@@ -37,6 +40,34 @@ public class AdminHumanListAssemblerTests
     private static UserState StateOf(UserInfo u) =>
         AdminHumanListAssembler.Assemble([u], NoEmails, null, statusFilter: null)
             .Single().State;
+
+    [HumansFact]
+    public async Task Tiles_RejectedProfile_ExcludesItFromActiveHumans()
+    {
+        var users = Substitute.For<IUserService>();
+        var clock = Substitute.For<IClock>();
+        clock.GetCurrentInstant().Returns(Instant.FromUtc(2026, 1, 2, 0, 1));
+        users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns([
+            Build() with { CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 1) }, Build(UserState.Rejected)]);
+        using var services = new ServiceCollection().AddSingleton(users).AddSingleton(clock).BuildServiceProvider();
+        var tile = ((ISectionAdminTiles)new Section()).Tiles()
+            .Single(t => string.Equals(t.Policy, UsersPolicies.Read, StringComparison.Ordinal));
+
+        var value = await tile.Value!(services, CancellationToken.None);
+
+        value!.Display.Should().Be("1");
+        value.Secondary.Should().Be("1 new account in 24h");
+    }
+
+    [HumansFact]
+    public void Tiles_HumansTools_CarryTheirDestinationPolicies()
+    {
+        var tile = ((ISectionAdminTiles)new Section()).Tiles().Single(t => string.Equals(t.Key, "users.profiles", StringComparison.Ordinal));
+
+        tile.Tools.Select(tool => (tool.Label, tool.Controller, tool.Action, tool.Policy)).Should().Equal(
+            ("Find a human", "UsersAdmin", "AdminList", UsersPolicies.Read),
+            ("Roles", "SystemRoles", "Roles", UsersPolicies.Read));
+    }
 
     [HumansTheory]
     [InlineData(UserState.Bare)]

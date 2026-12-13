@@ -12,7 +12,7 @@ internal sealed class CleanupNotificationsJob(
         var (resolvedDeleted, staleDeleted, retiredDeleted) = await notifications.PurgeExpiredAsync(cancellationToken);
 
         logger.LogInformation(
-            "CleanupNotificationsJob: deleted {ResolvedCount} resolved, {StaleCount} stale informational, and {RetiredCount} retired-source notifications",
+            "CleanupNotificationsJob: deleted {ResolvedCount} resolved, {StaleCount} expired, and {RetiredCount} retired-source notifications",
             resolvedDeleted, staleDeleted, retiredDeleted);
     }
 }

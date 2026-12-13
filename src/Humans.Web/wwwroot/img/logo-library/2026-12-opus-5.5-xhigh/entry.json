@@ -1,0 +1,9 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Opus",
+  "version": "5.5",
+  "effort": "xhigh",
+  "brief": "v1",
+  "notes": { "en": "Aimed for a gold-leaf engraving: a solid gold figure built limb by limb on Leonardo's canon, the second pose drawn behind the first so each limb keeps its own ink outline where they cross, and tapered ink strokes (muscle groups, thigh hatching, a stern face under long curly hair) that fade out as the mark shrinks, leaving only the gold silhouette and frame at navbar size. Still weak: the hips step out where the spread thighs leave a narrow waist, the standing feet are small and stubby, the hands are mittens with finger lines rather than articulated fingers, and the face turns a little mask-like at full size." }
+}

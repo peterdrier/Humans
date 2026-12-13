@@ -6,7 +6,7 @@
   src/Sections/Humans.Rideshare/RideshareNotificationSources.cs
   src/Humans.Base/Audit/IAuditLogService.cs
   src/Sections/Humans.Settings/Contracts/ISettingsService.cs
-  src/Sections/Humans.Notifications.Contracts/INotificationEmitter.cs
+  src/Sections/Humans.Notifications/Contracts/INotificationEmitter.cs
   src/Humans.Base/Users/IUserService.cs
   src/Humans.Base/Users/UserInfo.cs
   src/Humans.Base/Users/IUserMerge.cs
@@ -260,6 +260,7 @@ Mutation results carry access failures or untranslated refusals. Controllers ret
 - **Coarse locations only.** Only city-level points are geocoded and sent to the routing provider; profile location is a pre-fill the user can always override. Offer and request labels accept the full 256-character profile city in forms and storage, without shortening it.
 - **Roster visibility.** A trip's accepted riders are visible to that trip's driver (via `Mine`) and to RideshareAdmin/Board/Admin (Day roster); never on the public board. The rider on a roster row is the request's owner when the driver answered a pin, else the interest's `FromUserId`.
 - **Rule failures are localized.** Mutation services return a refusal carrying a `RideshareResource` key and format arguments; member and admin controllers localize it and preserve the form or toast flow. Dependency faults propagate without becoming refusal feedback. Not-found and unauthorized exceptions retain their separate 404/403 paths. Offer/request form annotations use the shared required, maximum-length and numeric-range translations in all supported cultures.
+- **Writes act for the caller.** Every write reads the caller (`ICurrentUserContext`, the survivor for a merged-away cookie), never a user id argument; nobody and system callers get `AccessDeniedException`. Saving settings also takes RideshareAdmin or Admin, read from `ISystemRoleService`.
 - **Ownership gates edits.** Only `trip.UserId` may update or cancel that trip; only `request.UserId` may update or cancel that request. A cancelled trip or request cannot be edited.
 - **Admin settings require posted destination coordinates.** Missing latitude or longitude returns the form with field errors before any settings save or audit; an explicitly posted zero is valid. Existing coordinate bounds still apply.
 - **Offer and request forms require posted choices and counts.** Direction, vehicle type, luggage capacity/load, cost sharing, detour willingness, fuel contribution, duration, seats and party size cannot silently fall back to initial values when omitted. Invalid forms show field errors before any save; explicitly posted zero-valued choices and both true and false checkbox values remain valid.
@@ -293,7 +294,7 @@ Mutation results carry access failures or untranslated refusals. Controllers ret
   `LinkedTripId` set on both rows).
 - When an offer is edited and the member point, waypoints, or direction changed, or no route was
   stored: the route is recomputed and re-stored.
-- When an interest is created: `INotificationEmitter` notifies the posting owner (`Actionable`),
+- When an interest is created: `INotificationEmitter` notifies the posting owner (`Actionable`, keyed `rideshare-interest:{interestId}`),
   best-effort — name/recipient lookup, message preparation and delivery failures are caught and logged,
   never surfaced after the interest is saved. The same boundary applies to acceptance and decline.
   Reads and persistence honor caller cancellation; after a successful save, notification lookups and
@@ -303,6 +304,7 @@ Mutation results carry access failures or untranslated refusals. Controllers ret
   remaining recomputes on next read.
 - When an interest is declined: the interest's author gets a neutral `Informational`
   notification with no reason.
+- `RideshareService` contributes pending decisions in the active event to live work for the eligible posting owner: the driver for direct interests, or the rider for answers to their request. Cancelled or incompatible postings and inactive viewers yield no live prompt. Acceptance, decline, withdrawal and posting cancellation resolve the prompt after the mutation commits; reading it never removes the work.
 - When settings are saved: `IAuditLogService.LogAsync(RideshareAuditActions.RideshareSettingsUpdated, ...)`
   records the change.
 - After every write, `CachingRideshareService` clears its snapshot cache so the next read
@@ -320,7 +322,7 @@ Mutation results carry access failures or untranslated refusals. Controllers ret
 - **Settings**: controllers read the active event id directly through `ISettingsService.GetActiveEventSettings()`, without a Rideshare service proxy;
   `GetAllEventSettingsAsync()` — resolves stored event ids and their names.
   The decorator implements `IEventSettingsChangeListener` and clears every snapshot when event metadata changes.
-- **Notifications**: `INotificationEmitter.SendAsync` — interest created/accepted/declined notifications. Its sources are declared in `RideshareNotificationSources` (`src/Sections/Humans.Rideshare/RideshareNotificationSources.cs`), one `NotificationSourceDefinition` each: `RideshareInterestReceived` (actionable, to the trip/request owner: someone expresses interest in a ride); `RideshareInterestAccepted` (informational, to the interested user: owner accepts the interest); `RideshareInterestDeclined` (informational, to the interested user: owner declines the interest).
+- **Notifications**: `INotificationEmitter.SendAsync`, `INotificationAutoResolve.ResolveBySourceKeyAsync` and `INotificationMeterContributor` — interest created/accepted/declined notifications. Its sources are declared in `RideshareNotificationSources` (`src/Sections/Humans.Rideshare/RideshareNotificationSources.cs`), one `NotificationSourceDefinition` each: `RideshareInterestReceived` (actionable, to the trip/request owner: someone expresses interest in a ride); `RideshareInterestAccepted` (informational, to the interested user: owner accepts the interest); `RideshareInterestDeclined` (informational, to the interested user: owner declines the interest).
   Notices are delivered to the canonical user ID resolved for the recipient (falling back to the supplied ID when unavailable), localized to each recipient's supported preferred language (English for missing, blank, malformed or unsupported values), including trip dates, action labels and the fallback actor name when no burner name is available, `actionUrl: "/Rideshare/Mine"`.
 - **Audit**: `IAuditLogService.LogAsync` — settings updates.
 - **Gdpr**: `IUserDataContributor` — exports `RideshareTrips`, `RideshareRequests` and

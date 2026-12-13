@@ -11,6 +11,10 @@ Folder: `src/Sections/Humans.Store/Services/` (namespace
 `store_products`, `store_orders`, `store_order_lines`, `store_payments`,
 `store_invoices`, `store_settings`.
 
+### StoreEvents
+
+Resolves the event for catalog and order operations through `ISettingsService` and the clock. Without an active event, `CurrentAsync` uses unstamped rows for the current UTC year. No direct repository reads, writes or cache keys.
+
 ### CatalogService (Scoped — `IApplicationService`)
 
 Products, store settings and the account pickers (`Services/CatalogService.cs`). Repository:

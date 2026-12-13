@@ -70,51 +70,21 @@ internal static class CalendarRecurrenceRules
     {
         if (dtStart is null || string.IsNullOrWhiteSpace(rrule) || string.IsNullOrWhiteSpace(tz)) return null;
 
-        int? count = null;
-        foreach (var part in rrule.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        var pattern = ParseRecurrenceRule(rrule);
+        var ruleZone = DateTimeZoneProviders.Tzdb[tz];
+        if (pattern.Until is { } until)
         {
-            var eq = part.IndexOf('=', StringComparison.Ordinal);
-            if (eq <= 0) continue;
-            var key = part[..eq];
-            var val = part[(eq + 1)..].Trim();
+            var local = LocalDateTime.FromDateTime(until.Value);
+            if (until.HasTime)
+                return local.InZoneLeniently(until.IsUtc ? DateTimeZone.Utc : ruleZone).ToInstant();
 
-            if (string.Equals(key, "UNTIL", StringComparison.OrdinalIgnoreCase))
-            {
-                // Match the recurrence library's case-insensitive DATE-TIME parsing.
-                val = val.ToUpperInvariant();
-                var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(tz);
-                if (zone is null) return null;
-
-                if (val.EndsWith('Z'))
-                {
-                    return DateFormattingExtensions.IcalBasicDateTimePattern.Parse(val[..^1]).Value
-                        .InUtc().ToInstant();
-                }
-                if (val.Contains('T', StringComparison.Ordinal))
-                {
-                    var local = DateFormattingExtensions.IcalBasicDateTimePattern.Parse(val).Value;
-                    return local.InZoneLeniently(zone).ToInstant();
-                }
-                // DATE form — treat UNTIL as end-of-day in the rule's timezone.
-                var date = DateFormattingExtensions.IcalBasicDatePattern.Parse(val).Value;
-                // This is a conservative prefilter bound; the next midnight may not be representable.
-                if (date == LocalDate.MaxIsoValue) return Instant.MaxValue;
-                return date.PlusDays(1).AtMidnight().InZoneLeniently(zone).ToInstant();
-            }
-            else if (string.Equals(key, "COUNT", StringComparison.OrdinalIgnoreCase))
-            {
-                if (int.TryParse(val, System.Globalization.NumberStyles.Integer,
-                        System.Globalization.CultureInfo.InvariantCulture, out var c) && c > 0)
-                {
-                    count = c;
-                }
-            }
+            // DATE form — treat UNTIL as end-of-day in the rule's timezone.
+            var date = local.Date;
+            // This is a conservative prefilter bound; the next midnight may not be representable.
+            if (date == LocalDate.MaxIsoValue) return Instant.MaxValue;
+            return date.PlusDays(1).AtMidnight().InZoneLeniently(ruleZone).ToInstant();
         }
-
-        if (count is null) return null;
-
-        var ruleZone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(tz);
-        if (ruleZone is null) return null;
+        if (pattern.Count is not > 0) return null;
 
         var dtStartLocal = dtStart.Value.InZone(ruleZone).LocalDateTime.ToDateTimeUnspecified();
         var duration = (dtEnd ?? dtStart.Value) - dtStart.Value;
@@ -124,11 +94,11 @@ internal static class CalendarRecurrenceRules
             DtStart = new CalDateTime(dtStartLocal, tz, hasTime: true),
             Duration = Ical.Net.DataTypes.Duration.FromTimeSpanExact(TimeSpan.FromTicks(duration.BclCompatibleTicks)),
         };
-        icalEv.RecurrenceRule = ParseRecurrenceRule(rrule);
+        icalEv.RecurrenceRule = pattern;
 
         var startCalDt = new CalDateTime(dtStartLocal, tz, hasTime: true);
         var last = icalEv.GetOccurrences(startCalDt, new EvaluationOptions())
-            .Take(count.Value)
+            .Take(pattern.Count.Value)
             .LastOrDefault();
         if (last is null) return null;
 

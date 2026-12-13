@@ -69,13 +69,13 @@ public class TeamAdminControllerMembersTests
             Url = Substitute.For<IUrlHelper>()
         };
         var failure = new Microsoft.EntityFrameworkCore.DbUpdateException("Private database diagnostic");
-        teams.CreateRoleDefinitionAsync(default, default!, default, default, default!, default, default, default)
+        teams.CreateRoleDefinitionAsync(default, default!, default, default, default!, default, default)
             .ReturnsForAnyArgs(Task.FromException<TeamRoleDefinitionMutationResult>(failure));
-        teams.UpdateRoleDefinitionAsync(default, default!, default, default, default!, default, default, default, default)
+        teams.UpdateRoleDefinitionAsync(default, default!, default, default, default!, default, default, default)
             .ReturnsForAnyArgs(Task.FromException<TeamRoleDefinitionMutationResult>(failure));
-        teams.DeleteRoleDefinitionAsync(default, default).ReturnsForAnyArgs(Task.FromException<TeamRoleDefinitionMutationResult>(failure));
+        teams.DeleteRoleDefinitionAsync(default).ReturnsForAnyArgs(Task.FromException<TeamRoleDefinitionMutationResult>(failure));
 
-        teams.ToggleRoleIsManagementAsync(default, default)
+        teams.ToggleRoleIsManagementAsync(default)
             .ReturnsForAnyArgs(Task.FromException<TeamRoleDefinitionMutationResult>(failure));
 
         Func<Task<IActionResult>> act = () => write switch
@@ -104,7 +104,7 @@ public class TeamAdminControllerMembersTests
         var team = new TeamInfo(Guid.NewGuid(), "Team", null, "team", true, false, SystemTeamType.None,
             false, false, false, false, Instant.MinValue, []);
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
-        teams.RejectJoinRequestAsync(requestId, userId, null)
+        teams.RejectJoinRequestAsync(requestId, null)
             .Returns(new TeamJoinReviewResult(ErrorKey: "Teams_TeamAdmin_ProvideRejectionReason"));
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), TeamOwner.Of(team.Id), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
@@ -130,7 +130,7 @@ public class TeamAdminControllerMembersTests
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("Members");
         controller.TempData["ErrorMessage"].Should().Be("Translated reason required");
         controller.TempData.Should().NotContainKey("SuccessMessage");
-        await teams.Received(1).RejectJoinRequestAsync(requestId, userId, null);
+        await teams.Received(1).RejectJoinRequestAsync(requestId, null);
     }
 
     [HumansTheory]
@@ -171,8 +171,8 @@ public class TeamAdminControllerMembersTests
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
             Url = Substitute.For<IUrlHelper>()
         };
-        teams.ApproveJoinRequestAsync(requestId, userId, Arg.Any<string?>()).Returns(new TeamJoinReviewResult());
-        teams.RejectJoinRequestAsync(requestId, userId, Arg.Any<string>()).Returns(new TeamJoinReviewResult());
+        teams.ApproveJoinRequestAsync(requestId, Arg.Any<string?>()).Returns(new TeamJoinReviewResult());
+        teams.RejectJoinRequestAsync(requestId, Arg.Any<string>()).Returns(new TeamJoinReviewResult());
         var form = new ApproveRejectRequestModel { Notes = new string('x', length) };
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", form);
 
@@ -193,9 +193,9 @@ public class TeamAdminControllerMembersTests
         {
             result.Should().BeOfType<RedirectToActionResult>();
             if (approve)
-                await teams.Received(1).ApproveJoinRequestAsync(requestId, userId, form.Notes);
+                await teams.Received(1).ApproveJoinRequestAsync(requestId, form.Notes);
             else
-                await teams.Received(1).RejectJoinRequestAsync(requestId, userId, form.Notes);
+                await teams.Received(1).RejectJoinRequestAsync(requestId, form.Notes);
         }
     }
 
@@ -237,15 +237,15 @@ public class TeamAdminControllerMembersTests
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
         };
         var failure = new Microsoft.EntityFrameworkCore.DbUpdateException("Storage failed");
-        teams.AddEarlyEntryGrantAsync(team.Id, Arg.Any<Guid>(), Arg.Any<LocalDate>(), Arg.Any<string>(), actorId, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        teams.AddEarlyEntryGrantAsync(team.Id, Arg.Any<Guid>(), Arg.Any<LocalDate>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(_ => dependencyFailure ? throw failure : new TeamEarlyEntryMutationResult("Expected refusal"));
-        teams.EditEarlyEntryGrantAsync(team.Id, Arg.Any<Guid>(), Arg.Any<LocalDate>(), Arg.Any<string>(), actorId, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        teams.EditEarlyEntryGrantAsync(team.Id, Arg.Any<Guid>(), Arg.Any<LocalDate>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(_ => dependencyFailure ? throw failure : new TeamEarlyEntryMutationResult("Expected refusal"));
-        teams.RemoveEarlyEntryGrantAsync(team.Id, Arg.Any<Guid>(), actorId, Arg.Any<CancellationToken>())
+        teams.RemoveEarlyEntryGrantAsync(team.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(_ => dependencyFailure ? throw failure : new TeamEarlyEntryMutationResult("Expected refusal"));
-        teams.AssignToRoleAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), actorId, Arg.Any<CancellationToken>())
+        teams.AssignToRoleAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(_ => dependencyFailure ? throw failure : new TeamRoleAssignmentMutationResult(Refusal: "Expected refusal"));
-        teams.UnassignFromRoleAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), actorId, Arg.Any<CancellationToken>())
+        teams.UnassignFromRoleAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(_ => dependencyFailure ? throw failure : new TeamRoleAssignmentMutationResult(Refusal: "Expected refusal"));
 
         Func<Task<IActionResult>> action = operation switch
@@ -377,7 +377,7 @@ public class TeamAdminControllerMembersTests
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
         teams.UpdateTeamWithGoogleGroupAsync(default, "", null, false, false)
             .ReturnsForAnyArgs(new TeamUpdateResult(new Team { Id = team.Id, Name = "Team", Slug = team.Slug }));
-        teams.UpdateTeamPageContentAsync(default, null, default!, false, false, default)
+        teams.UpdateTeamPageContentAsync(default, null, default!, false, false)
             .ReturnsForAnyArgs(TeamPageUpdateResult.Success());
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), TeamOwner.Of(team.Id), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
@@ -398,7 +398,7 @@ public class TeamAdminControllerMembersTests
                 Substitute.For<IEmailProvisioningService>(), authorization, NullLogger<TeamAdminController>.Instance,
                 localizer, Substitute.For<ITicketService>(), Substitute.For<ISettingsService>())
             : new TeamController(teams, Substitute.For<ITeamPageService>(), users, Substitute.For<ITeamResourceService>(),
-                localizer, services.GetRequiredService<IStringLocalizer<Humans.Base.SharedResource>>(), authorization, NullLogger<TeamController>.Instance);
+                localizer, services.GetRequiredService<IStringLocalizer<Base.SharedResource>>(), authorization, NullLogger<TeamController>.Instance);
         controller.ControllerContext = new ControllerContext { HttpContext = http };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         controller.Url = Substitute.For<IUrlHelper>();
@@ -525,9 +525,9 @@ public class TeamAdminControllerMembersTests
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", form);
         if (omitted is null) controller.ModelState.AddModelError("EstimatedHours", "Invalid hours");
 
-        teams.CreateRoleDefinitionAsync(default, default!, default, default, default!, default, default, default)
+        teams.CreateRoleDefinitionAsync(default, default!, default, default, default!, default, default)
             .ReturnsForAnyArgs(new TeamRoleDefinitionMutationResult());
-        teams.UpdateRoleDefinitionAsync(default, default!, default, default, default!, default, default, default, default)
+        teams.UpdateRoleDefinitionAsync(default, default!, default, default, default!, default, default, default)
             .ReturnsForAnyArgs(new TeamRoleDefinitionMutationResult());
 
         var result = edit
@@ -585,7 +585,7 @@ public class TeamAdminControllerMembersTests
         var team = new TeamInfo(Guid.NewGuid(), "Team", null, "team", true, false, SystemTeamType.None,
             false, false, false, false, Instant.MinValue, []);
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
-        teams.UpdateRoleDefinitionAsync(default, default!, default, default, default!, default, default, default, default)
+        teams.UpdateRoleDefinitionAsync(default, default!, default, default, default!, default, default, default)
             .ReturnsForAnyArgs(new TeamRoleDefinitionMutationResult());
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), TeamOwner.Of(team.Id), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
@@ -617,7 +617,7 @@ public class TeamAdminControllerMembersTests
         result.Should().BeOfType<RedirectToActionResult>();
         await teams.Received(1).UpdateRoleDefinitionAsync(roleId, "Updated", null, 1,
             Arg.Any<List<SlotPriority>>(), 0, authorized ? requested : null,
-            RolePeriod.YearRound, userId, true, 7, Arg.Any<CancellationToken>());
+            RolePeriod.YearRound, true, 7, Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -643,7 +643,7 @@ public class TeamAdminControllerMembersTests
             .Returns(AuthorizationResult.Success());
         var provisioning = Substitute.For<IEmailProvisioningService>();
         const string warning = "Account created; ask an admin to reset the password.";
-        provisioning.ProvisionNobodiesEmailAsync(targetId, "person", actorId, team.Id)
+        provisioning.ProvisionNobodiesEmailAsync(targetId, "person", team.Id)
             .Returns(new EmailProvisioningResult(true, "person@nobodies.team", "personal@example.org", WarningMessage: warning));
         var http = new DefaultHttpContext
         {
@@ -661,7 +661,7 @@ public class TeamAdminControllerMembersTests
         var result = await controller.ProvisionEmail(team.Slug, targetId, "person");
 
         result.Should().BeOfType<RedirectToActionResult>();
-        await provisioning.Received(1).ProvisionNobodiesEmailAsync(targetId, "person", actorId, team.Id);
+        await provisioning.Received(1).ProvisionNobodiesEmailAsync(targetId, "person", team.Id);
         controller.TempData[TempDataKeys.InfoMessage].Should().Be(warning);
         await teams.DidNotReceiveWithAnyArgs().GetTeamAsync(default);
         controller.TempData[TempDataKeys.SuccessMessage].Should().BeNull();
@@ -694,16 +694,16 @@ public class TeamAdminControllerMembersTests
         Exception failure = unexpected
             ? action is "approve" or "reject" or "add" ? new InvalidOperationException("Private dependency failure") : new IOException("Database unavailable")
             : new InvalidOperationException(reason);
-        teams.ApproveJoinRequestAsync(targetId, actorId, "Reason").Returns(unexpected
+        teams.ApproveJoinRequestAsync(targetId, "Reason").Returns(unexpected
             ? Task.FromException<TeamJoinReviewResult>(failure)
             : Task.FromResult(new TeamJoinReviewResult(Refusal: reason)));
-        teams.RejectJoinRequestAsync(targetId, actorId, "Reason").Returns(unexpected
+        teams.RejectJoinRequestAsync(targetId, "Reason").Returns(unexpected
             ? Task.FromException<TeamJoinReviewResult>(failure)
             : Task.FromResult(new TeamJoinReviewResult(Refusal: reason)));
-        teams.RemoveMemberAsync(team.Id, targetId, actorId).Returns(unexpected
+        teams.RemoveMemberAsync(team.Id, targetId).Returns(unexpected
             ? Task.FromException<TeamMemberRemovalResult>(new InvalidOperationException("Private dependency failure"))
             : Task.FromResult(new TeamMemberRemovalResult("Teams_RemoveMember_Permission")));
-        teams.AddMemberToTeamAsync(team.Id, targetId, actorId).Returns(unexpected
+        teams.AddMemberToTeamAsync(team.Id, targetId).Returns(unexpected
             ? Task.FromException<TeamJoinReviewResult>(failure)
             : Task.FromResult(new TeamJoinReviewResult(Refusal: reason)));
         var authorization = Substitute.For<IAuthorizationService>();

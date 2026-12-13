@@ -51,7 +51,10 @@ public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey
     /// <summary>True once WarmAllAsync has completed; resets on Clear. Readers use EnsureWarmedAsync, not this directly. Surfaced on <c>/Debug/CacheStats</c> as a "Warmed" indicator.</summary>
     public bool IsWarmedUp => _warmedUp;
 
-    /// <summary>Live snapshot of cached values; concurrent-safe iteration, not a copy.</summary>
+    /// <summary>Moves on every change to the held entries, a clear included. Readers that derive their own index compare it.</summary>
+    public long Generation => Interlocked.Read(ref _mutationGeneration);
+
+    /// <summary>Point-in-time snapshot of the cached values.</summary>
     public ICollection<TValue> Values => _dict.Values;
 
     /// <summary>Live read-only view for bulk consumption. Does NOT increment hit/miss counters — use <see cref="TryGet"/> for tracked access.</summary>
@@ -111,52 +114,27 @@ public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey
     protected virtual void OnMutated() { }
 
     /// <summary>
-    /// Lazy-cache evict — drops the entry; the next read lazy-loads. The
-    /// right primitive for caches with <c>warmOnStartup: false</c> where
-    /// there is no all-rows invariant to preserve.
-    ///
-    /// <para>On a warmed cache (<c>warmOnStartup: true</c>) this is a misuse
-    /// — removing a row that still exists breaks the all-rows invariant. As
-    /// a defensive guard the warmed flag is cleared so the next load-all
-    /// read drives a full re-warm. The right primitives on a warmed cache
-    /// are <see cref="DeleteKey"/> (row is genuinely gone) or
-    /// <see cref="Replace"/> / <see cref="ReplaceAsync"/> (row was updated).</para>
+    /// Evict for lazy reloading. Removing a row that may still exist makes a
+    /// startup-warmed cache incomplete. Prefer <see cref="Replace"/> or
+    /// <see cref="ReplaceAsync"/> after an update.
     /// </summary>
-    public bool Invalidate(TKey key)
-    {
-        lock (_mutationGate)
-        {
-            _mutationGeneration++;
-            if (_dict.TryRemove(key, out _))
-            {
-                Interlocked.Increment(ref _keyRemovals);
-                if (_warmOnStartup) _warmedUp = false;
-                OnMutated();
-                return true;
-            }
-            return false;
-        }
-    }
+    public bool Invalidate(TKey key) => Remove(key, markCold: _warmOnStartup);
 
-    /// <summary>
-    /// Tombstone a key whose source row is gone. Drops the entry without
-    /// touching <see cref="IsWarmedUp"/> — the all-rows invariant is
-    /// preserved precisely because the underlying row no longer exists, so
-    /// a warmed cache with N-1 entries after this call is still correct.
-    /// The right primitive for warmed caches when a deletion is confirmed.
-    /// </summary>
-    public bool DeleteKey(TKey key)
+    /// <summary>A confirmed deletion leaves a complete cache warm.</summary>
+    public bool DeleteKey(TKey key) => Remove(key, markCold: false);
+
+    private bool Remove(TKey key, bool markCold)
     {
         lock (_mutationGate)
         {
+            // Even a missing key can have a load in flight.
             _mutationGeneration++;
-            if (_dict.TryRemove(key, out _))
-            {
-                Interlocked.Increment(ref _keyRemovals);
-                OnMutated();
-                return true;
-            }
-            return false;
+            if (!_dict.TryRemove(key, out _)) return false;
+
+            Interlocked.Increment(ref _keyRemovals);
+            if (markCold) _warmedUp = false;
+            OnMutated();
+            return true;
         }
     }
 
@@ -276,24 +254,10 @@ public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey
                 if (_warmedUp) return;
                 generation = _mutationGeneration;
             }
-            var interrupted = false;
-            void Publish(TKey key, TValue value)
-            {
-                lock (_mutationGate)
-                {
-                    if (generation != _mutationGeneration)
-                    {
-                        interrupted = true;
-                        return;
-                    }
-                    Set(key, value);
-                    generation = _mutationGeneration;
-                }
-            }
 
             try
             {
-                await WarmAllAsync(Publish, ct);
+                await WarmAllAsync((key, value) => PublishIfCurrent(ref generation, key, value), ct);
                 ct.ThrowIfCancellationRequested();
             }
             catch
@@ -304,7 +268,7 @@ public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey
             }
             lock (_mutationGate)
             {
-                if (!interrupted && generation == _mutationGeneration)
+                if (generation == _mutationGeneration)
                 {
                     _warmedUp = true;
                     return;
@@ -354,15 +318,17 @@ public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey
         long generation;
         lock (_mutationGate) generation = _mutationGeneration;
 
-        return (key, value) =>
+        return (key, value) => PublishIfCurrent(ref generation, key, value);
+    }
+
+    private void PublishIfCurrent(ref long generation, TKey key, TValue value)
+    {
+        lock (_mutationGate)
         {
-            lock (_mutationGate)
-            {
-                if (generation != _mutationGeneration) return;
-                Set(key, value);
-                generation = _mutationGeneration;
-            }
-        };
+            if (generation != _mutationGeneration) return;
+            Set(key, value);
+            generation = _mutationGeneration;
+        }
     }
 
     /// <summary>

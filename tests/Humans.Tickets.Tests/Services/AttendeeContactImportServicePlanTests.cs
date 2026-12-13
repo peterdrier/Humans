@@ -17,6 +17,23 @@ namespace Humans.Tickets.Tests.Services;
 public class AttendeeContactImportServicePlanTests
 {
     [HumansTheory]
+    [Xunit.InlineData(null)]
+    [Xunit.InlineData("")]
+    [Xunit.InlineData("  ")]
+    public async Task Plan_NoHistoricalEvent_ReturnsAnEmptyPreview(string? vendorEventId)
+    {
+        var harness = new PlanHarness();
+        TicketSyncState? state = vendorEventId is null ? null : new TicketSyncState { Id = 1, VendorEventId = vendorEventId };
+        harness.TicketRepo.GetSyncStateAsync(Arg.Any<CancellationToken>()).Returns(state);
+
+        var plan = await harness.Service.BuildPlanAsync();
+
+        plan.Decisions.Should().BeEmpty();
+        plan.TotalUnmatched.Should().Be(0);
+        await harness.TicketRepo.DidNotReceiveWithAnyArgs().GetUnmatchedActiveAttendeesAsync(default!);
+    }
+
+    [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
     public async Task Plan_MultipleUnverifiedRows_SkipsWithoutDeletingOrProvisioning(bool sameOwner)
@@ -45,11 +62,11 @@ public class AttendeeContactImportServicePlanTests
         decision.Outcome.Should().Be(AttendeeImportOutcome.AmbiguousEmailMatches);
         decision.AmbiguousUserIds.Should().BeEquivalentTo(new[] { firstOwner, secondOwner }.Distinct());
         decision.UnverifiedEmailIdToDelete.Should().BeNull();
-        var result = await service.ApplyAsync(plan, new HashSet<Guid> { attendee.Id }, Guid.NewGuid());
+        var result = await service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { attendee.Id });
 
         result.AmbiguousSkipped.Should().Be(1);
         attendee.MatchedUserId.Should().BeNull();
-        await harness.UserEmails.DidNotReceive().DeleteEmailAsync(
+        await harness.UserEmails.DidNotReceive().DeletePlainEmailAsync(
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await harness.Provisioning.DidNotReceive().FindOrCreateUserByEmailAsync(
             Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<ContactSource>(), Arg.Any<CancellationToken>());
@@ -304,6 +321,8 @@ internal sealed class PlanHarness
     public void AddUnmatched(TicketAttendee a) => _unmatched.Add(a);
 
     public AttendeeContactImportService Service => new(
-        TicketRepo, UserEmails, Provisioning, Users, Substitute.For<IEventParticipationManagement>(), Shifts, Audit, Clock,
-        NullLogger<AttendeeContactImportService>.Instance);
+        TicketRepo, UserEmails, Provisioning, Users, Audit, Clock,
+        TestTicketsCaller.Create(Caller), NullLogger<AttendeeContactImportService>.Instance);
+
+    public FakeCurrentUserContext Caller { get; } = new();
 }

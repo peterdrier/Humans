@@ -1,6 +1,6 @@
 ---
 name: Nightly debt runs stop when drained, or at time or quota boundaries
-description: "Nightly debt runs: 12-hour window, stop early once the ledger and the ladder's Finds are drained, weekly quota checked between rounds, model routing."
+description: "Nightly debt runs: 12-hour window, stop early once the ledger and the ladder's Finds are drained, weekly quota checked between rounds, model routing, reforge score target."
 ---
 
 Work in validated, committed rounds for at most 12 hours, finishing the active
@@ -8,7 +8,8 @@ batch afterward. When no ledger row is actionable and the ladder's Finds return 
 workable, stop early with the report line `Stop: ledger drained`: the wrapper then publishes what
 is committed (or exits cleanly with nothing), and that is a success, not a reason to hunt for
 other work. Spare time goes to deleting or merging code (ladder rung 13); a change that closes no
-row, fixes nothing a person hits and removes nothing is made up (`daily-debt.md`, **What is worth a commit**).
+row, fixes nothing a person hits, removes nothing and takes out no priced smell under rung 14's bar
+is made up (`daily-debt.md`, **What is worth a commit**).
 The wrapper checks live weekly quota before the first round
 and after each completed round. Stop new work if remaining quota falls below
 `max(16, 100 - 12 * (elapsed_days_since_weekly_reset + 1))` (the next day's
@@ -39,6 +40,15 @@ Carry deferred candidates forward and record split reasons in the report.
 Freeze membership before editing and stop adding candidates at the
 deadline. Run the full non-integration suite once in the final wrapper gate,
 not repeatedly per commit. Test work that shrinks the suite (renames, split theories) does qualify.
+
+**Score target:** The wrapper scores the base commit with `reforge surface-score` before the
+window opens and the final commit after the gate, and prints start → end, the per-rule moves and
+hit or miss in the PR; the worker never reports its own score. Once no ledger row is actionable,
+ladder rung 14 works toward the target (`SCORE_TARGET_PERCENT`, default 0.25% a night; ceiling
+`SCORE_CEILING_PERCENT`; six commits at most) from smell rules, CC 20+ methods and `classSize`
+deletions only. A miss is reported, never a failure and never
+a reason to make up work; gaming the number is a revert. Below `SCORE_SMELL_FLOOR` the target
+switches itself off. A reforge failure never blocks publishing.
 
 **Model routing:** Require Codex CLI 0.159.2 or newer. Default to
 `gpt-6.1-sol` / medium for the coordinator.

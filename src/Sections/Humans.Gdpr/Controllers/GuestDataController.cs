@@ -34,7 +34,7 @@ internal sealed class GuestDataController(
             var export = await gdprService.ExportForUserAsync(userId);
 
             var bytes = GdprExportSerializer.Serialize(export);
-            var fileName = $"nobodies-data-export-{clock.GetCurrentInstant().ToDateTimeUtc().ToInvariantDate()}.json";
+            var fileName = $"nobodies-data-export-{clock.GetCurrentInstant().InUtc().Date.ToInvariantDate()}.json";
 
             return File(bytes, "application/json", fileName);
         }

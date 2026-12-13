@@ -42,10 +42,11 @@ public static class AdminNavComposition
     {
         var controller = routeValues["controller"] as string;
         var action = routeValues["action"] as string;
-        if (IsAdminPage(contributors, endpoint, controller, action))
+        IReadOnlyList<ISectionAdminNav> navs = [.. contributors];
+        if (IsAdminPage(navs, endpoint, controller, action))
             return true;
 
-        return Locate(Compose(contributors), controller, action, parent: null, routeValues)
+        return Locate(Compose(navs), controller, action, parent: null, routeValues)
                 is { IsExact: true, Item.Policy: { } policy }
             && !string.Equals(policy, PolicyNames.AppAccess, StringComparison.Ordinal)
             && (await authorization.AuthorizeAsync(user, policy)).Succeeded;

@@ -8,8 +8,8 @@ using Microsoft.Extensions.Options;
 namespace Humans.Tickets.ViewComponents;
 
 /// <summary>
-/// A failed holdings read says the status is unavailable, never "no ticket" with buy/declare actions. Renders
-/// nothing off season unless a sale is open in Humans.
+/// Shows Humans-issued holdings and current participation; historical vendor holdings stay on the profile.
+/// Renders nothing off season unless a sale is open in Humans.
 /// </summary>
 public sealed class MemberTicketStatusViewComponent(
     ITicketService ticketService,
@@ -39,42 +39,17 @@ public sealed class MemberTicketStatusViewComponent(
         }
 
         var humansTickets = await checkout.GetHeldTicketCountAsync(userId);
-        var configured = ticketSettings.Value.IsConfigured;
-        var ticketCount = configured ? await TicketCountAsync(userId) : 0;
-        if (ticketCount is null)
-        {
-            return View(new MemberTicketStatusViewModel(userId, configured, 0, null, null, HoldingsUnavailable: true)
-            {
-                SellsInHumans = sellsInHumans,
-                HumansTicketCount = humansTickets,
-            });
-        }
         var eventSettingsId = activeEvent?.Id;
 
         return View(new MemberTicketStatusViewModel(
             userId,
-            configured,
-            ticketCount.Value,
+            ticketSettings.Value.IsConfigured,
+            humansTickets,
             eventSettingsId,
             eventSettingsId is null ? null : await ParticipationStatusAsync(userId, eventSettingsId.Value))
         {
             SellsInHumans = sellsInHumans,
-            HumansTicketCount = humansTickets,
         });
-    }
-
-    /// <summary>Null when the holdings read failed.</summary>
-    private async Task<int?> TicketCountAsync(Guid userId)
-    {
-        try
-        {
-            return (await ticketService.GetUserTicketHoldingsAsync(userId)).TicketCount;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to load ticket status for user {UserId}", userId);
-            return null;
-        }
     }
 
     private async Task<ParticipationStatus?> ParticipationStatusAsync(Guid userId, Guid eventSettingsId)
@@ -95,16 +70,10 @@ public sealed class MemberTicketStatusViewComponent(
 internal sealed record MemberTicketStatusViewModel(
     Guid UserId,
     bool TicketsConfigured,
-    int UserTicketCount,
+    int HumansTicketCount,
     Guid? EventSettingsId,
     ParticipationStatus? ParticipationStatus,
-    bool HoldingsUnavailable = false,
     bool SellsInHumans = false)
 {
-    public const string TicketPurchaseUrl = "https://tickets.nobodies.team";
-
-    /// <summary>Held tickets (Valid or Offered) bought through Humans, for the active event and any open sale; <see cref="UserTicketCount"/> counts the vendor sync's.</summary>
-    public int HumansTicketCount { get; init; }
-
-    public bool HasTicket => UserTicketCount + HumansTicketCount > 0;
+    public bool HasTicket => HumansTicketCount > 0;
 }

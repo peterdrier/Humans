@@ -34,7 +34,7 @@ internal sealed class TasksTool(TasksMcpKit kit, ITaskService tasks)
     {
         var access = await kit.AccessAsync(context, ct);
         if (id is { } one)
-            return await kit.ViewAsync(await kit.SeeAsync(one, access, ct), access, ct);
+            return await kit.ViewAsync(await kit.SeeAsync(one, ct), access, ct);
 
         var all = await tasks.GetTasksAsync(ct);
         var filter = new TaskListFilter { Status = status, Finished = includeFinished, Event = await EventChoiceAsync(@event, ct) };
@@ -48,7 +48,7 @@ internal sealed class TasksTool(TasksMcpKit kit, ITaskService tasks)
         }
 
         var shown = tasks.Listed(all, filter.ToScope())
-            .Where(t => access.CanSee(t) && filter.Matches(t)
+            .Where(t => filter.Matches(t)
                 && (!openSlotsOnly || (!t.IsFinished && t.OpenSlots > 0))
                 && (!mine || t.Assignments.Any(a => a.UserId == access.UserId)));
         return TaskRowOrder.Order(shown).Take(Math.Clamp(limit, 1, MaxItems)).Select(t => TasksMcpKit.Row(t, access)).ToList();

@@ -97,8 +97,7 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
         [FromQuery] string? cursor = null,
         [FromQuery] string? format = null)
     {
-        var actorUserId = GetCurrentUserId()!.Value;
-        var export = await surveys.GetResponseExportAsync(id, actorUserId);
+        var export = await surveys.GetResponseExportAsync(id);
         if (export is null) return NotFound();
 
         Instant? sinceInstant = null;

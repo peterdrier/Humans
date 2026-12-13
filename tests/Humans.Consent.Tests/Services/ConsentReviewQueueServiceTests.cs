@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Consent.Contracts;
@@ -40,11 +41,15 @@ public sealed class ConsentReviewQueueServiceTests
             RejectedAt = rejectedAt,
         };
 
+    private readonly FakeCurrentUserContext _caller = new();
+    private bool _callerIsAdmin = true;
+
     private ConsentReviewQueueService BuildSut() =>
         new(
             _userService,
             _consentService,
             _consentWrite,
+            TestConsentCaller.Create(_caller, () => _callerIsAdmin),
             NullLogger<ConsentReviewQueueService>.Instance);
 
     [HumansFact]
@@ -56,7 +61,8 @@ public sealed class ConsentReviewQueueServiceTests
         var reviewerId = Guid.NewGuid();
         const string notes = "looks good";
 
-        var result = await BuildSut().ClearAsync(userId, reviewerId, notes);
+        _caller.AsUser(reviewerId);
+        var result = await BuildSut().ClearAsync(userId, notes);
 
         result.Success.Should().BeTrue();
         await _reviewRepository.Received(1).UpsertAsync(
@@ -139,6 +145,7 @@ public sealed class ConsentReviewQueueServiceTests
             PreferredLanguage = "en",
             MergedAt = now,
             MergedToUserId = Guid.NewGuid(),
+            State = UserState.Merged,
         };
 
         StubReviewQueueDependencies([ToUserInfo(mergedUser, profile, burnerName: "Burner", firstName: "Merged", lastName: "Away")]);
@@ -147,6 +154,18 @@ public sealed class ConsentReviewQueueServiceTests
 
         data.Pending.Should().NotContain(u => u.Id == mergedId);
         data.Flagged.Should().NotContain(u => u.Id == mergedId);
+    }
+
+    [HumansFact]
+    public async Task FlagAsync_NotReviewer_IsDenied()
+    {
+        _caller.AsUser(Guid.NewGuid());
+        _callerIsAdmin = false;
+
+        var act = () => BuildSut().FlagAsync(Guid.NewGuid(), "notes");
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        await _reviewRepository.DidNotReceiveWithAnyArgs().UpsertAsync(default!, default);
     }
 
     [HumansFact]
@@ -177,9 +196,8 @@ public sealed class ConsentReviewQueueServiceTests
         StubReviewQueueDependencies([flagged, pending, rejected, unselected]);
 
         var reviewerId = Guid.NewGuid();
-        var result = await BuildSut().BulkClearAsync(
-            [flaggedId, pendingId, rejectedId],
-            reviewerId);
+        _caller.AsUser(reviewerId);
+        var result = await BuildSut().BulkClearAsync([flaggedId, pendingId, rejectedId]);
 
         result.Should().Be(2);
 

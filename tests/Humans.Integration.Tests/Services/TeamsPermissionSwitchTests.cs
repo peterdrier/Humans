@@ -25,7 +25,7 @@ public class TeamsPermissionSwitchTests(HumansTestDatabase database) : Integrati
 
         using var scope = Factory.Services.CreateScope();
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
-        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionService>();
+        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionLookup>();
         var activeTeams = (await teams.GetTeamsAsync()).Values.Where(t => t.IsActive).ToList();
         var checkedHolding = false;
 
@@ -35,9 +35,9 @@ public class TeamsPermissionSwitchTests(HumansTestDatabase database) : Integrati
             {
                 var coordinates = await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId);
                 checkedHolding |= coordinates;
-                (await permissions.HasAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(team.Id)))
+                (await permissions.HoldsAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(team.Id)))
                     .Should().Be(coordinates, $"Teams.Manage on {team.Name}");
-                (await permissions.HasAsync(userId, TeamsPermissions.EarlyEntry, TeamOwner.Of(team.Id)))
+                (await permissions.HoldsAsync(userId, TeamsPermissions.EarlyEntry, TeamOwner.Of(team.Id)))
                     .Should().Be(coordinates, $"Teams.EarlyEntry on {team.Name}");
             }
         }

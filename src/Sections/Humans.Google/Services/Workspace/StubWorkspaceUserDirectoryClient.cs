@@ -10,17 +10,17 @@ internal sealed class StubWorkspaceUserDirectoryClient(
     private readonly List<WorkspaceUserAccount> _accounts =
     [
         new WorkspaceUserAccount("alice@nobodies.team", "Alice", "Example", false,
-            new DateTime(2025, 1, 15, 0, 0, 0, DateTimeKind.Utc),
-            new DateTime(2026, 3, 18, 10, 0, 0, DateTimeKind.Utc),
+            Instant.FromUtc(2025, 1, 15, 0, 0),
+            Instant.FromUtc(2026, 3, 18, 10, 0),
             IsEnrolledIn2Sv: true,
             RecoveryEmail: "alice.personal@example.com"),
         new WorkspaceUserAccount("bob@nobodies.team", "Bob", "Test", false,
-            new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc),
-            new DateTime(2026, 3, 15, 14, 0, 0, DateTimeKind.Utc),
+            Instant.FromUtc(2025, 3, 1, 0, 0),
+            Instant.FromUtc(2026, 3, 15, 14, 0),
             IsEnrolledIn2Sv: false,
             RecoveryEmail: null),
         new WorkspaceUserAccount("carol@nobodies.team", "Carol", "Demo", true,
-            new DateTime(2025, 6, 10, 0, 0, 0, DateTimeKind.Utc),
+            Instant.FromUtc(2025, 6, 10, 0, 0),
             null,
             IsEnrolledIn2Sv: false,
             RecoveryEmail: "carol.personal@example.com")
@@ -49,7 +49,7 @@ internal sealed class StubWorkspaceUserDirectoryClient(
     {
         logger.LogInformation("[Stub] Provisioned fake account: {Email}", primaryEmail);
         var account = new WorkspaceUserAccount(
-            primaryEmail, firstName, lastName, false, clock.GetCurrentInstant().ToDateTimeUtc(), null,
+            primaryEmail, firstName, lastName, false, clock.GetCurrentInstant(), null,
             IsEnrolledIn2Sv: false,
             RecoveryEmail: recoveryEmail);
         _accounts.Add(account);

@@ -1,32 +1,17 @@
-using Humans.Base.Extensions;
-using System.Security.Claims;
 using Humans.Notifications.Contracts;
 
 namespace Humans.Notifications.Services;
 
-internal sealed class NotificationInboxRead(
-    INotificationInboxService inbox,
-    NotificationMeterProvider meterProvider) : INotificationInboxRead
+internal sealed class NotificationInboxRead(INotificationInboxService inbox) : INotificationInboxRead
 {
-    public async Task<NotificationInboxSnapshot> GetUnreadInboxAsync(
-        ClaimsPrincipal user, CancellationToken ct = default)
+    public async Task<NotificationInboxSnapshot> GetUnreadInboxAsync(CancellationToken ct = default)
     {
-        IReadOnlyList<UnreadNotificationDto> notifications = [];
-        if (user.GetUserId() is { } userId)
-        {
-            var result = await inbox.GetInboxAsync(userId, search: null, filter: "all", tab: "unread", ct);
-            notifications = result.NeedsAttention
-                .Concat(result.Informational)
-                .Select(n => new UnreadNotificationDto(
-                    n.CreatedAt, n.Source, n.Title, n.ActionUrl, n.Priority, n.Class, !n.IsRead))
-                .ToList();
-        }
-
-        var meters = await meterProvider.GetMetersForUserAsync(user, ct);
+        var result = await inbox.GetInboxAsync(ct);
         return new NotificationInboxSnapshot(
-            notifications,
-            meters
-                .Select(m => new NotificationMeterDto(m.Title, m.Count, m.ActionUrl) { Priority = m.Priority })
-                .ToList());
+            result.Unread.Select(n => new UnreadNotificationDto(
+                n.CreatedAt, n.Source, n.Title, n.ActionUrl, n.Priority, n.Class, true)).ToList(),
+            result.Meters.Select(m => new NotificationMeterDto(m.Title, m.Count, m.ActionUrl)
+            { Priority = m.Priority }).ToList())
+        { Incomplete = result.Incomplete };
     }
 }

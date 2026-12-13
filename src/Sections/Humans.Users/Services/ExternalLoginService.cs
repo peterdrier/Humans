@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Identity;
 using NodaTime;
@@ -81,7 +82,7 @@ internal sealed class ExternalLoginService(
             return new ExternalLoginCompletionResult(ExternalLoginOutcome.LinkToCurrentUserFailed);
         }
 
-        if (UserStateEvaluator.IsTombstone(currentUser))
+        if (UserStateTransitions.IsTombstone(currentUser))
         {
             logger.LogWarning("Refused OAuth linking to terminal account {UserId}", currentUser.Id);
             return new ExternalLoginCompletionResult(ExternalLoginOutcome.LockedOut);
@@ -181,7 +182,7 @@ internal sealed class ExternalLoginService(
             if (lockedSource is null || activeTarget is null || lockedSource.Id == activeTarget.Id)
                 return null;
 
-            if (UserStateEvaluator.IsTombstone(activeTarget))
+            if (UserStateTransitions.IsTombstone(activeTarget))
             {
                 logger.LogWarning("Refused OAuth relinking to terminal account {UserId}", activeTarget.Id);
                 return null;
@@ -244,7 +245,7 @@ internal sealed class ExternalLoginService(
             return new ExternalLoginCompletionResult(ExternalLoginOutcome.ProviderError);
         }
 
-        if (UserStateEvaluator.IsTombstone(existingByEmail))
+        if (UserStateTransitions.IsTombstone(existingByEmail))
         {
             logger.LogWarning("Refused OAuth email matching to terminal account {UserId}", existingByEmail.Id);
             return new ExternalLoginCompletionResult(ExternalLoginOutcome.LockedOut);
@@ -295,6 +296,9 @@ internal sealed class ExternalLoginService(
         {
             Id = Guid.NewGuid(),
             BurnerName = attempt.DisplayName ?? attempt.Email,
+            PreferredLanguage = attempt.Language.IsSupportedCultureCode()
+                ? attempt.Language
+                : CultureCatalog.DefaultCultureCode,
             CreatedAt = now,
             LastSignInAt = now
         };

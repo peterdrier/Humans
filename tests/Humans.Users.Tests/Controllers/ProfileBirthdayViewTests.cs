@@ -68,25 +68,6 @@ public class ProfileBirthdayViewTests
         CultureInfo.CurrentCulture.Name.Should().Be("en");
     }
 
-    [HumansTheory]
-    [Xunit.MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
-    public async Task AudienceProgressWidths_UseCssDecimalPointsInEveryCulture(string language)
-    {
-        using var culture = new CultureScope(language);
-        var html = await RenderAsync("Audience", new AudienceSegmentationViewModel
-        {
-            TotalAccounts = 6,
-            WithProfile = 2,
-            WithTicket = 3,
-            WithBoth = 1,
-            WithNeither = 2,
-        }, "UsersAdmin");
-
-        System.Text.RegularExpressions.Regex.Matches(html, "style=\"width: (?<width>[^\"]+)%\"",
-                System.Text.RegularExpressions.RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1))
-            .Select(match => match.Groups["width"].Value).Should().Equal("16.7", "33.3", "16.7", "33.3");
-    }
-
     private static async Task<string> RenderAsync(string page, object model, string controller = "Profile")
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions

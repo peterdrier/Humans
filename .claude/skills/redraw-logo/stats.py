@@ -3,7 +3,8 @@
 
 Usage: python .claude/skills/redraw-logo/stats.py [slug[@branch] ...]
 No slugs: every 2026-11-* entry that has no stats.json yet. `@branch` names the branch of the run
-that produced the drawing when it is not `logo/<slug>` (a retry on another account).
+that produced the drawing when it is not `logo/<slug>` (a retry on another account, or a T3 delegated
+run, which starts on a `t3/...` branch).
 
 Finds each run's session transcripts by the git branch `logo/<slug>` they were started on
 (Claude Code JSONL under ~/.claude*/projects, Codex rollouts under ~/.codex/sessions), sums
@@ -65,7 +66,7 @@ def head_value(path, getter, limit=60):
 def index_claude():
     index = {}
     for root in CLAUDE_ROOTS:
-        for path in root.glob("*logo*/**/*.jsonl") if root.exists() else []:
+        for path in root.glob("*/**/*.jsonl") if root.exists() else []:
             branch = head_value(path, lambda o: o.get("gitBranch"))
             if branch:
                 index.setdefault(branch, []).append(path)

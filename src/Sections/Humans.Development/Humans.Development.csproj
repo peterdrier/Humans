@@ -59,6 +59,9 @@
     <ProjectReference Include="..\Humans.Roles\Humans.Roles.csproj" />
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Users.Contracts\Humans.Users.Contracts.csproj" />
+    <!-- Component samples use the same categories and badges as the live widgets. -->
+    <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
+    <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -78,6 +81,8 @@
   <ItemGroup>
     <!-- The section owns its documentation; keep it visible in Solution Explorer. -->
     <None Include="**\*.md" />
+    <!-- /Development/ScreenRules reads the rules' words from the file itself; the Dockerfile copies it in. -->
+    <EmbeddedResource Include="..\..\..\docs\design\screen-rules.md" LogicalName="screen-rules.md" Link="Docs\screen-rules.md" />
   </ItemGroup>
 
   <ItemGroup>

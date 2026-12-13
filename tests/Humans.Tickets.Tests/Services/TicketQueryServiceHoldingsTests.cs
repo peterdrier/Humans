@@ -1,7 +1,6 @@
 using Humans.Governance.Contracts;
 using Humans.Audit.Contracts;
 using AwesomeAssertions;
-using Humans.Budget.Contracts;
 using Humans.Campaigns.Contracts;
 using Humans.Users.Contracts;
 using Humans.Tickets.Data;
@@ -19,6 +18,8 @@ namespace Humans.Tickets.Tests.Services;
 
 public sealed class TicketQueryServiceHoldingsTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private static readonly Guid UserA = Guid.NewGuid();
     private static readonly Guid UserB = Guid.NewGuid();
 
@@ -35,7 +36,6 @@ public sealed class TicketQueryServiceHoldingsTests
         _service = new TicketQueryService(
             FixedOrgTimeZone.Madrid, _ticketRepo,
             _transferRepo,
-            Substitute.For<IBudgetService>(),
             Substitute.For<ICampaignService>(),
             _users,
             Substitute.For<IUserEmailService>(),
@@ -45,7 +45,7 @@ public sealed class TicketQueryServiceHoldingsTests
             Substitute.For<IAuditLogService>(),
             SystemClock.Instance,
             Substitute.For<IEventParticipationRepository>(),
-            Substitute.For<ITicketCheckoutService>());
+            Substitute.For<ITicketCheckoutService>(), TestTicketsCaller.Create(Caller));
 
         // Default: no orders, no visible attendees
         _ticketRepo.GetOrdersMatchedToUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())

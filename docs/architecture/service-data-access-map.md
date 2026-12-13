@@ -191,13 +191,9 @@ Every table is owned by exactly one repository; there are no HUM0025
    `IProfilePictureService` implementation for picture-bytes IO.
 
 4. **Tickets ↔ Profiles email lookup.**
-   `TicketRepository` does not project `UserEmail` rows directly.
-   `TicketSyncService.BuildEmailLookupAsync` fans out over
-   `IUserService.GetAllUserInfosAsync` and synthesises the
-   verified-email → user-id map from the cached `UserInfo` slices.
-   `UserEmails` is read only by the consolidated `IUserRepository`
-   for `UserInfo` projection — internal to the unified Users+Profiles owner,
-   not a cross-section reach.
+   The Tickets archive stores the original attendee matches. For an unmatched address,
+   `TicketQueryService` checks the verified addresses from `IUserService.GetAllUserInfosAsync`.
+   An address verified by more than one person cannot establish a match.
 
 5. **Teams ↔ Google outbox goes through the owning service.**
    `TeamService` appends `GoogleSyncOutboxEvents` via
@@ -249,7 +245,7 @@ Every table is owned by exactly one repository; there are no HUM0025
      snapshots.
    - `CachingConsentService` → `UserConsentInfo` per user.
    - `CachingLegalDocumentSyncService` → `LegalDocumentInfo` per document.
-   - `CachingSystemRoleService` → `SystemRoleRow` set.
+   - `CachingSystemRoleService` → `HeldRoles` per user id.
    - `CachingRoleService` → `RoleInfo` per role.
    - `CachingGovernanceService` / `CachingGovernanceManagement` → tier per member, unvoted count per Board member.
    - `CachingSettingsService` → one settings snapshot (events, timezone, key/value pairs).
@@ -393,7 +389,7 @@ separately below the key table.
 | `TrackedCache<Guid, UserInfo>` | Users (+Profiles) | `User.UserInfo` | Per-User | CachingUserService warmup + lazy load | own write pass-throughs + section-internal `IUserInfoSliceRefresher` (`UserInfoSaveChangesInterceptor`, Users' own services) |
 | `TrackedCache<Guid, TeamReadSnapshot>` | Teams | `Team.TeamInfo` | Per-Entity | CachingTeamService warmup + lazy load | own writes, `IUserMerge`, GDPR erasure; member display data resolves live from Users |
 | `TrackedCache<Guid, ShiftAdminRota>` | Shifts | `Shifts.Rota` | Per-Entity | CachingShiftService warmup | reload after every rota, shift or signup write; user-wide writes, merge, erasure and event deletion reload every rota |
-| `TrackedCache<Guid, TicketOrderInfo>` | Tickets | `Tickets.Orders` | Per-Entity | CachingTicketQueryService warmup + lazy load | own write pass-throughs (clear-all on sync, transfer, contact import, erasure, merge) |
+| `TrackedCache<Guid, TicketOrderInfo>` | Tickets | `Tickets.Orders` | Per-Entity | CachingTicketQueryService warmup + lazy load | own write pass-throughs (clear-all on contact import, erasure, merge) |
 | `TrackedCache<Guid, CachedUserTicketHoldings>` | Tickets | `Tickets.UserHoldings` | Per-User (5-min freshness in value) | CachingTicketQueryService lazy load | own write pass-throughs (both users on merge; clear-all otherwise) |
 | `TrackedCache<Guid, CampInfo>` + settings slot | Camps | `Camp.CampInfo` | Per-Entity / Static | CachingCampService warmup + lazy load | own writes, role writes, merge, GDPR erasure (`RefreshAll`) |
 | `TrackedCache<Guid, RoleInfo>` | Roles | `Roles.Role` | Per-Entity | CachingRoleService warmup | full `Clear()` after every write, merge and GDPR erasure |
@@ -401,10 +397,10 @@ separately below the key table.
 | `TrackedCache<Guid, ApprovedEventView>` + category/venue/settings snapshots | Events | `Event.ApprovedEventView` | Per-Entity / Static | CachingEventService warmup + lazy load | inline per write |
 | `TrackedCache<Guid, UserConsentInfo>` | Consent | `Consent.UserConsentInfo` | Per-User | CachingConsentService lazy load | synchronous per-user evict on submit; merge reloads via `UserInfo.AllUserIds` |
 | `TrackedCache<Guid, ActiveRequiredLegalDocumentSnapshot>` | Legal | `Legal.LegalDocumentInfo` | Per-Entity | CachingLegalDocumentSyncService warmup + lazy load | `CachingLegalDocumentSyncService.InvalidateAll` (called directly by `LegalDocumentSyncService` after each write) |
-| `TrackedCache<Guid, SystemRoleRow>` | Auth | `Auth.SystemRoleRow` | Per-Entity | CachingSystemRoleService warmup + lazy load | wholesale `Clear()` by the inner `SystemRoleService` after each repository write |
+| `TrackedCache<Guid, HeldRoles>` | Auth | `Auth.HeldRoles` | Per-Entity | CachingSystemRoleService warmup + lazy load | wholesale `Clear()` by the inner `SystemRoleService` after each repository write |
 | `TrackedCache<Guid, RideshareSnapshot>` | Rideshare | `Rideshare.Snapshot` | Per-Event | CachingRideshareService lazy load | full `Clear()` after every delegated write |
 | `TrackedCache<byte, IReadOnlyList<WorkgroupInfo>>` | Workgroups | `Workgroups.Register` | Single entry | CachingWorkgroupService lazy load | full `Clear()` after every delegated write |
-| `TrackedCache<string, CachedVendorEventSummary>` | Tickets | `Tickets.VendorEventSummary` | Per-Entity (15-min freshness in value) | CachingTicketVendorService lazy load | own `GetOrdersAsync` pass-through (per event, after a successful pull) |
+| `TrackedCache<string, CachedVendorEventSummary>` | Tickets | `Tickets.VendorEventSummary` | Per-Entity (15-min freshness in value) | CachingTicketVendorService lazy load | expiry, checked on read |
 | `TrackedCache<string, Dictionary<string, int>>` | Finance | `Finance.SepaStuckBankLines` | Single entry | Finance `Service` sweep | Finance `Service` (cleared when no line is stuck) |
 | `TrackedCache<Guid, MembershipTier>` | Governance | `Governance.MembershipTiers` | Per-User | CachingGovernanceService lazy load | full `Clear()` by `MembershipTierService` (expiry, merge) and `ApplicationDecisionService` (tier grant) |
 | `TrackedCache<Guid, int>` | Governance | `Governance.UnvotedApplicationCounts` | Per-User | CachingGovernanceManagement lazy load | `ApplicationDecisionService`: full `Clear()` on submit, withdraw, decision and merge; per-voter evict on a Board vote |
@@ -419,10 +415,9 @@ separately below the key table.
 
 2. **Ticket user holdings are tracked, not `IMemoryCache` keys.**
    `CachingTicketQueryService` keeps user holdings in `Tickets.UserHoldings`,
-   a `TrackedCache` keyed by user id. Transfer, contact import, account merge,
-   and full ticket sync paths clear the affected tracked entries in the
-   decorator's own write pass-throughs; stale entries also reload after the 5-minute
-   freshness deadline stored in the tracked value.
+   a `TrackedCache` keyed by user id. Contact import, erasure, changes to
+   the post-event hold, account merges and checkout changes evict affected entries.
+   Stale entries also reload after five minutes.
 
 3. **Caching decorators live beside their inner service in each section's
    own project**, not in a shared Infrastructure layer. Every decorator

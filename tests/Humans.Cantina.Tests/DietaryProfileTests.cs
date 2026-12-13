@@ -1,5 +1,5 @@
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
-using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Cantina.Contracts;
@@ -368,7 +368,7 @@ public class DietaryProfileTests
         var shifts = Substitute.For<IShiftService>();
         shifts.HasQualifyingCantinaSignupAsync(id, Arg.Any<CancellationToken>()).Returns(qualifying);
 
-        var entries = await ((ISectionThingsToDo)new Section()).EntriesAsync(NudgeServices(shifts), Principal(id));
+        var entries = await ((ISectionThingsToDo)new Section()).EntriesAsync(NudgeServices(shifts, id));
 
         var entry = entries.Should().ContainSingle().Subject;
         entry.Key.Should().Be("dietary");
@@ -385,7 +385,7 @@ public class DietaryProfileTests
         await _sut.SaveAsync(id, Answers(id));
 
         var entries = await ((ISectionThingsToDo)new Section()).EntriesAsync(
-            NudgeServices(Substitute.For<IShiftService>()), Principal(id));
+            NudgeServices(Substitute.For<IShiftService>(), id));
 
         entries.Should().BeEmpty();
     }
@@ -398,22 +398,21 @@ public class DietaryProfileTests
         await _sut.DeclineAsync(id);
 
         var entries = await ((ISectionThingsToDo)new Section()).EntriesAsync(
-            NudgeServices(Substitute.For<IShiftService>()), Principal(id));
+            NudgeServices(Substitute.For<IShiftService>(), id));
 
         entries.Should().BeEmpty();
     }
 
-    private IServiceProvider NudgeServices(IShiftService shifts)
+    private IServiceProvider NudgeServices(IShiftService shifts, Guid userId)
     {
         var localizer = Substitute.For<IStringLocalizer<SharedResource>>();
         localizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
         return new ServiceCollection()
             .AddSingleton<ICantinaService>(_sut)
+            .AddSingleton<ICurrentUserContext>(new FakeCurrentUserContext().AsUser(userId))
             .AddSingleton(shifts)
             .AddSingleton(localizer)
             .BuildServiceProvider();
     }
 
-    private static ClaimsPrincipal Principal(Guid userId) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
 }

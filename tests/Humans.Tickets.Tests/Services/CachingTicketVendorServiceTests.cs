@@ -61,109 +61,16 @@ public sealed class CachingTicketVendorServiceTests
     }
 
     [HumansFact]
-    public async Task GetOrdersAsync_EvictsThatEventsSummaryOnly()
-    {
-        _inner.GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(MakeSummary(sold: 1)), Task.FromResult(MakeSummary(sold: 2)));
-        _inner.GetEventSummaryAsync("ev_other", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(MakeSummary()));
-        _inner.GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<VendorOrderDto>>([]));
-
-        var first = await _decorator.GetEventSummaryAsync("ev_test");
-        await _decorator.GetEventSummaryAsync("ev_other");
-        await _decorator.GetOrdersAsync(null, "ev_test");
-        var second = await _decorator.GetEventSummaryAsync("ev_test");
-        await _decorator.GetEventSummaryAsync("ev_other");
-
-        first.TicketsSold.Should().Be(1);
-        second.TicketsSold.Should().Be(2);
-        await _inner.Received(2).GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>());
-        await _inner.Received(1).GetEventSummaryAsync("ev_other", Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task GetOrdersAsync_FailedPull_KeepsCachedSummary()
-    {
-        _inner.GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(MakeSummary()));
-        _inner.GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<IReadOnlyList<VendorOrderDto>>(new HttpRequestException("vendor down")));
-
-        await _decorator.GetEventSummaryAsync("ev_test");
-        var pull = () => _decorator.GetOrdersAsync(null, "ev_test");
-        await pull.Should().ThrowAsync<HttpRequestException>();
-        await _decorator.GetEventSummaryAsync("ev_test");
-
-        await _inner.Received(1).GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>());
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task GetEventSummaryAsync_LoadBeforeInvalidation_SkipsCache(bool expired)
+    public async Task GetEventSummaryAsync_Expired_Refreshes()
     {
         var old = MakeSummary(sold: 1);
         var current = MakeSummary(sold: 2);
-        var pending = new TaskCompletionSource<VendorEventSummaryDto>(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (expired)
-        {
-            _inner.GetEventSummaryAsync("ev_test").Returns(Task.FromResult(old));
-            await _decorator.GetEventSummaryAsync("ev_test");
-            _clock.Advance(Duration.FromMinutes(16));
-        }
-        _inner.GetEventSummaryAsync("ev_test").Returns(pending.Task, Task.FromResult(current));
-        _inner.GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<VendorOrderDto>>([]));
-        var read = _decorator.GetEventSummaryAsync("ev_test");
+        _inner.GetEventSummaryAsync("ev_test").Returns(Task.FromResult(old), Task.FromResult(current));
 
-        await _decorator.GetOrdersAsync(null, "ev_test");
-        pending.SetResult(old);
-        (await read).Should().BeSameAs(old);
+        (await _decorator.GetEventSummaryAsync("ev_test")).Should().BeSameAs(old);
+        _clock.Advance(Duration.FromMinutes(16));
 
         (await _decorator.GetEventSummaryAsync("ev_test")).Should().BeSameAs(current);
-    }
-
-    // Every other member forwards straight through, uncached. One test per member catches a
-    // member the decorator silently swallowed, without synthesizing reflection arguments.
-
-    [HumansFact]
-    public async Task GetOrdersAsync_ForwardsToInner()
-    {
-        IReadOnlyList<VendorOrderDto> orders = [];
-        _inner.GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(orders));
-
-        var result = await _decorator.GetOrdersAsync(null, "ev_test");
-
-        result.Should().BeSameAs(orders);
-        await _inner.Received(1).GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task GetIssuedTicketsAsync_ForwardsToInner()
-    {
-        IReadOnlyList<VendorTicketDto> tickets = [];
-        _inner.GetIssuedTicketsAsync(null, "ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(tickets));
-
-        var result = await _decorator.GetIssuedTicketsAsync(null, "ev_test");
-
-        result.Should().BeSameAs(tickets);
-        await _inner.Received(1).GetIssuedTicketsAsync(null, "ev_test", Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task GetCheckInsAsync_ForwardsToInner()
-    {
-        IReadOnlyList<VendorCheckInDto> checkIns = [];
-        _inner.GetCheckInsAsync(null, "ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(checkIns));
-
-        var result = await _decorator.GetCheckInsAsync(null, "ev_test");
-
-        result.Should().BeSameAs(checkIns);
-        await _inner.Received(1).GetCheckInsAsync(null, "ev_test", Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

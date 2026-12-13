@@ -5,13 +5,14 @@
 Folder: `src/Sections/Humans.Auth/Services/`, including `SignInLinkService`
 and its two collaborators. **DbContext:** `AuthDbContext`, internal to the
 section. `SystemRoleRepository` injects `IDbContextFactory<AuthDbContext>`
-directly. Owns `RoleAssignments`.
+directly. Owns `RoleAssignments` (`auth_role_assignments`) and `SystemRolePermissions`
+(`auth_role_permissions`).
 
 `ISystemRoleService`, `ISystemRoleWrite` and the internal
 `ISystemRoleManagement` all alias the same singleton.
 The inner `ISystemRoleManagement` is wrapped by
 `Humans.Auth.Services.CachingSystemRoleService`
-(Singleton decorator inheriting `TrackedCache<Guid, SystemRoleRow>`).
+(Singleton decorator inheriting `TrackedCache<Guid, HeldRoles>`).
 The full `auth_role_assignments` row set is held in memory so
 every active-role read (`GetActiveCountsByRoleAsync`, `GetActiveForUserAsync`,
 `HasActiveRoleAsync` and its `IsUser*` shorthands, `HasAnyActiveAssignmentAsync`,
@@ -27,6 +28,18 @@ No repository, no table. Both read `ISystemRoleService` and write only through
 `ISystemRoleWrite` (whose service writes the audit entries); display names come
 from `IUserService`.
 
+### SystemRolePermissionsController
+
+No repository, no table. Reads and writes role keys through the internal
+`ISystemRoleManagement` (`GetRolePermissionsAsync`, `SetRolePermissionsAsync`, whose
+service writes the audit entries); the declared permissions come from every
+`ISectionPermissions` (Base), their titles through `IStringLocalizerFactory`.
+
+### AuthDemoStory (Scoped, non-production only)
+
+No repository. Ticks every system-wide permission onto Teams Admin through
+`ISystemRoleManagement.SetRolePermissionsAsync`, and unticks only the rows it made.
+
 ### SystemRoleService (Scoped — wrapped by CachingSystemRoleService Singleton decorator)
 
 Repository: `ISystemRoleRepository`.
@@ -34,10 +47,13 @@ Repository: `ISystemRoleRepository`.
 | Table | R/W |
 |-------|-----|
 | RoleAssignments | R/W |
+| SystemRolePermissions | R/W |
 
 | Cache | Invalidate |
 |-------|------------|
-| `Auth.SystemRoleRow` TrackedCache (`CachingSystemRoleService`, injected concretely) | yes (wholesale `Clear()` right after each repository write) |
+| `Auth.HeldRoles` TrackedCache (`CachingSystemRoleService`, injected concretely) | yes (wholesale `Clear()` right after each repository write) |
+
+Role keys are read with every stored role name mapped to its current one (`RoleCatalog.Canonical`).
 
 Cross-section calls via `IUserService`, `ISystemTeamSync`,
 `IAuditLogService`, `INotificationEmitter`. Implements `IUserDataContributor` for GDPR exports
@@ -47,9 +63,11 @@ and `IUserMerge` for account merges.
 
 | Cache | Type | Read | Write | Invalidate |
 |-------|------|------|-------|------------|
-| `TrackedCache<Guid, SystemRoleRow>` (`Auth.SystemRoleRow`, in-process, no `IMemoryCache`) | Per-Entity (warmed on startup) | yes | yes | yes (wholesale `Clear()`, called by the inner `SystemRoleService`) |
+| `TrackedCache<Guid, HeldRoles>` (`Auth.HeldRoles`, in-process, no `IMemoryCache`) | Per-user (warmed on startup) | yes | yes | yes (wholesale `Clear()`, called by the inner `SystemRoleService`) |
+| `TrackedCache<byte, …SystemRolePermissionRow…>` (`Auth.SystemRolePermissions`, composed, one snapshot of every role key) | Lazy, loaded on first read | yes | no | yes (`Clear()` after every `SetRolePermissionsAsync`, whatever it returned) |
 
-Implements `ISystemRoleManagement` (hence `ISystemRoleService`, `ISystemRoleWrite`).
+Implements `ISystemRoleManagement` (hence `ISystemRoleService`, `ISystemRoleWrite`) and
+`IPermissionSource` (Base): one system-wide `Holding` per active assignment of a role that carries keys.
 Resolves the keyed Scoped inner per-call via `IServiceScopeFactory`.
 Surfaced on `/Debug/CacheStats`.
 
@@ -68,23 +86,6 @@ redeem through the same `magic_link_used:` sentinel — login tokens on
 and their strings come from different DataProtection purposes, so they cannot
 collide. Survey and unsubscribe tokens have their own providers and never
 reach this limiter.
-
-### AdminAuthorizationService (Scoped)
-
-Repository: `ISystemRoleRepository`.
-
-| Table | R/W |
-|-------|-----|
-| RoleAssignments | R |
-
-Read-only, and narrower than it sounds: the one method
-(`RequireCurrentUserIsAdminAsync`) hardcodes `RoleNames.Admin` and throws
-`UnauthorizedAccessException` for everyone else. It is a full-Admin guard in
-front of destructive cross-section actions — it answers no Board or
-Coordinator question. The caller comes from Base's `ICurrentUserContext`.
-Cycle-safe (does not pull `IAuthorizationService`). No
-cache (reads route through the inner repo; hot reads can migrate to the cached
-row set incrementally).
 
 ### AuthMetricsService (Singleton, hosted)
 

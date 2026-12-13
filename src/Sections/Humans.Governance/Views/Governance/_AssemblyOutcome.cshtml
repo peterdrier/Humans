@@ -1,0 +1,23 @@
+@model AssemblyItemResult
+@* What one agenda item decided, as a badge; an item not yet decided shows its status. *@
+@switch (Model.Outcome)
+{
+    case AssemblyItemOutcome.Passed:
+        <span class="badge bg-success"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>@Localizer["Governance_Votes_Verdict_Passed"]</span>
+        break;
+    case AssemblyItemOutcome.NotPassed:
+        <span class="badge bg-danger"><i class="fa-solid fa-xmark me-1" aria-hidden="true"></i>@Localizer["Governance_Results_NotPassed"]</span>
+        break;
+    case AssemblyItemOutcome.Tied:
+        <span class="badge bg-warning"><i class="fa-solid fa-scale-balanced me-1" aria-hidden="true"></i>@Localizer["Governance_Results_Tied"]</span>
+        break;
+    case AssemblyItemOutcome.Elected:
+        <span class="badge bg-success text-wrap text-start"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>@Localizer["Governance_Results_ElectedNames", string.Join(", ", Model.Elected)]</span>
+        break;
+    case AssemblyItemOutcome.NobodyElected:
+        <span class="badge bg-secondary">@Localizer["Governance_Results_NobodyElected"]</span>
+        break;
+    default:
+        <span class="badge @EnumBadgeMap.For(Model.Item.Status)">@Localizer["Governance_Votes_Status_" + Model.Item.Status]</span>
+        break;
+}

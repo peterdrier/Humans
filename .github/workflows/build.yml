@@ -23,6 +23,15 @@ on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+    inputs:
+      fork_pr:
+        description: 'Fork PR number (run from main). Leave both fields blank for integration tests.'
+        type: string
+        required: false
+      fork_sha:
+        description: 'Full 40-character commit SHA reviewed on the fork PR'
+        type: string
+        required: false
 
 # Cancel superseded runs: agent-driven PRs push in bursts, and merges to main
 # come in batches. A newer push to the same PR, or a newer merge to main, cancels
@@ -51,18 +60,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
       actions: read
     outputs:
       contexts: ${{ steps.affected.outputs.contexts }}
       image: ${{ steps.filter.outputs.image }}
-      code: ${{ steps.code.outputs.code }}
+      # Skip only a nonempty, entirely editorial diff. A promotion's path list
+      # can exceed Linux's size limit for a single environment variable.
+      code: ${{ steps.filter.outputs.any != 'true' || steps.filter.outputs.editorial_count != steps.filter.outputs.any_count }}
       qa_verified: ${{ steps.qa.outputs.qa_verified }}
       qa_migrations_verified: ${{ steps.qa.outputs.qa_migrations_verified }}
       qa_sha: ${{ steps.qa.outputs.qa_sha }}
       promote_from: ${{ steps.qa.outputs.promote_from }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Find the last main run that finished
         # A newer merge cancels an older merge's run (see concurrency), so on main
@@ -82,9 +94,24 @@ jobs:
       - uses: dorny/paths-filter@v4
         id: filter
         with:
+          # Diff the checked-out merge against its base. The PR files API
+          # stops at 3,000 files, which can hide part of a promotion.
+          token: ''
           base: ${{ steps.base.outputs.sha }}
           list-files: shell
+          predicate-quantifier: some-with-excludes
           filters: |
+            any:
+              - '**'
+            editorial:
+              - '*.md'
+              - 'memory/**/*.md'
+              - 'docs/**/*.md'
+              # Runtime and test inputs still build.
+              - '!docs/{guide,features,scripts,maintenance}/**'
+              - '!docs/design/screen-rules.md'
+            workflow:
+              - '.github/workflows/build.yml'
             migrations:
               - 'src/Humans.Web/Migrations/**'
               # SystemDbContext + its factory live here (not under Migrations/**);
@@ -119,6 +146,7 @@ jobs:
             # ghcr.io only when this matches.
             image:
               - 'src/**'
+              - 'docs/design/screen-rules.md'
               - 'Directory.Build.props'
               - 'Directory.Packages.props'
               - 'global.json'
@@ -126,34 +154,6 @@ jobs:
               - '.dockerignore'
               - 'docker-entrypoint.sh'
               - '.github/workflows/build.yml'
-
-      - uses: dorny/paths-filter@v4
-        id: changed
-        with:
-          base: ${{ steps.base.outputs.sha }}
-          list-files: json
-          filters: |
-            any:
-              - '**'
-
-      - name: Decide whether anything needs building
-        # `code` is false only when every changed file is documentation that neither
-        # the build nor a test reads: a root-level *.md, memory/**, or docs/** outside
-        # docs/guide and docs/features. Those two folders are read by tests, as is
-        # every *.md under src/ (embedded help, the Agent's section docs), so they
-        # build. Anything unrecognised builds, and so does an empty file list.
-        id: code
-        env:
-          FILES: ${{ steps.changed.outputs.any_files }}
-        run: |
-          files=$(jq -r '.[]' <<<"${FILES:-[]}")
-          code=true
-          if [ -n "$files" ] \
-            && ! grep -qvE '^([^/]+\.md|memory/.*|docs/.*)$' <<<"$files" \
-            && ! grep -qE '^docs/(guide|features)/|^docs/docs\.csproj$' <<<"$files"; then
-            code=false
-          fi
-          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 
       - name: Map changed files to affected DB contexts
         id: affected
@@ -213,7 +213,7 @@ jobs:
             github.event.pull_request.base.ref == 'main'))
         env:
           GH_TOKEN: ${{ github.token }}
-          FILES: ${{ steps.changed.outputs.any_files }}
+          WORKFLOW_CHANGED: ${{ steps.filter.outputs.workflow }}
           IMAGE_CHANGED: ${{ steps.filter.outputs.image }}
           CONTEXTS: ${{ steps.affected.outputs.contexts }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -233,7 +233,7 @@ jobs:
           }
           trap finish EXIT
 
-          if jq -e 'index(".github/workflows/build.yml") != null' <<<"${FILES:-[]}" >/dev/null 2>&1; then
+          if [ "$WORKFLOW_CHANGED" = "true" ]; then
             echo "build.yml changed; requiring full CI."
             exit 0
           fi
@@ -363,7 +363,8 @@ jobs:
     needs: detect-migration-changes
     if: >-
       !cancelled() &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && inputs.fork_pr == '' && inputs.fork_sha == '') ||
        (needs.detect-migration-changes.result == 'success' &&
         needs.detect-migration-changes.outputs.image == 'true' &&
         (github.event_name == 'push' ||
@@ -716,20 +717,37 @@ jobs:
     # needs the cheap detect job (~8s) so docs-only changes skip entirely and the
     # EF chain verify checks only affected contexts instead of all 29.
     needs: detect-migration-changes
-    # Skipped on nightly integration runs and for changes touching only
-    # documentation no build or test reads.
-    if: (github.event_name == 'push' || github.event_name == 'pull_request') && needs.detect-migration-changes.outputs.code == 'true'
-    runs-on: ${{ fromJSON((needs.detect-migration-changes.outputs.qa_verified != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    # A maintainer can test one reviewed commit without running the fork's workflow.
+    # Dispatch skips detection. Never route it through the private build runner.
+    if: >-
+      !cancelled() &&
+      ((github.event_name == 'workflow_dispatch' && (inputs.fork_pr != '' || inputs.fork_sha != '')) ||
+       (needs.detect-migration-changes.result == 'success' && needs.detect-migration-changes.outputs.code == 'true'))
+    runs-on: ${{ fromJSON((github.event_name != 'workflow_dispatch' && needs.detect-migration-changes.outputs.qa_verified != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))) && vars.BUILD_RUNS_ON || '["ubuntu-latest"]') }}
+    # A dispatch runs in main's cache scope. Only trusted jobs may populate it.
+    cache-mode: read
     permissions:
       contents: read
 
     steps:
-    - name: Verified on QA
-      if: needs.detect-migration-changes.outputs.qa_verified == 'true'
-      run: echo "build already passed on peterdrier/Humans for identical tree (${{ needs.detect-migration-changes.outputs.qa_sha }})."
+    - name: Verify build source
+      if: github.event_name == 'workflow_dispatch' || needs.detect-migration-changes.outputs.qa_verified == 'true'
+      env:
+        FORK_PR: ${{ inputs.fork_pr }}
+        FORK_SHA: ${{ inputs.fork_sha }}
+      run: |
+        if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+          echo "build already passed on peterdrier/Humans for identical tree (${{ needs.detect-migration-changes.outputs.qa_sha }})."
+        elif [[ "$GITHUB_REF" != refs/heads/main || ! "$FORK_PR" =~ ^[1-9][0-9]*$ || ! "$FORK_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::error::Run from main with the PR number and the full SHA of the reviewed commit."
+          exit 1
+        fi
 
     - uses: actions/checkout@v7
       if: needs.detect-migration-changes.outputs.qa_verified != 'true'
+      with:
+        ref: ${{ inputs.fork_pr && format('refs/pull/{0}/head', inputs.fork_pr) || '' }}
+        persist-credentials: false
 
     - name: Setup .NET
       if: needs.detect-migration-changes.outputs.qa_verified != 'true'
@@ -737,9 +755,9 @@ jobs:
       with:
         dotnet-version: ${{ env.DOTNET_VERSION }}
 
-    - name: Cache NuGet packages
-      if: needs.detect-migration-changes.outputs.qa_verified != 'true'
-      uses: actions/cache@v6
+    - name: Restore NuGet cache
+      if: github.event_name != 'workflow_dispatch' && needs.detect-migration-changes.outputs.qa_verified != 'true'
+      uses: actions/cache/restore@v6
       with:
         path: ~/.nuget/packages
         key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
@@ -747,7 +765,14 @@ jobs:
 
     - name: Restore dependencies
       if: needs.detect-migration-changes.outputs.qa_verified != 'true'
-      run: dotnet restore Humans.slnx
+      env:
+        FORK_SHA: ${{ inputs.fork_sha }}
+      run: |
+        if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          [[ "$(git rev-parse HEAD)" == "$FORK_SHA" ]] || { echo "::error::PR head differs from reviewed commit. Review the new head before testing."; exit 1; }
+          echo "Testing reviewed commit $FORK_SHA"
+        fi
+        dotnet restore Humans.slnx
 
     - name: Build
       # Analyzers are off here to keep build+test off the critical path;
@@ -761,6 +786,7 @@ jobs:
       uses: actions/setup-node@v7
       with:
         node-version: '24'
+        package-manager-cache: false
 
     - name: Test section browser modules
       if: needs.detect-migration-changes.outputs.qa_verified != 'true'
@@ -810,7 +836,7 @@ jobs:
 
     - name: Upload test results
       uses: actions/upload-artifact@v7
-      if: always() && needs.detect-migration-changes.outputs.qa_verified != 'true'
+      if: always() && github.event_name != 'workflow_dispatch' && needs.detect-migration-changes.outputs.qa_verified != 'true'
       with:
         name: test-results
         path: '**/test-results.trx'

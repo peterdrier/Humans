@@ -55,14 +55,14 @@ internal interface IEventManagement : IEventService
     /// Allowed whenever the submitter could withdraw; otherwise returns false and writes nothing. Appends a
     /// <see cref="EventModerationActionType.Withdrawn"/> row naming the moderator.
     /// </summary>
-    Task<bool> ModeratorWithdrawAsync(Guid eventId, Guid actorUserId, CancellationToken ct = default);
+    Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default);
 
     /// <summary>
     /// Leaves <see cref="Event.Status"/> untouched (an Approved event stays published), unlike
     /// <see cref="ResubmitAsync"/>. Appends an <see cref="EventModerationActionType.Edited"/> row with
     /// <paramref name="note"/> as its reason.
     /// </summary>
-    Task AdminUpdateAsync(Guid eventId, EventEdit edit, Guid actorUserId, string? note, CancellationToken ct = default);
+    Task AdminUpdateAsync(Guid eventId, EventEdit edit, string? note, CancellationToken ct = default);
 
     /// <summary>
     /// All or nothing: creates new events (empty Id) and re-queues edited ones only when every row passes; otherwise
@@ -92,7 +92,7 @@ internal interface IEventManagement : IEventService
     Task<EventInfo?> GetEventForModerationAsync(Guid eventId, CancellationToken ct = default);
     // Also emails the submitter the outcome; a null submitterEditUrl opts out. Refuses when a reason is missing or
     // the event is not pending.
-    Task<ModerationOutcome> ApplyModerationAsync(Guid eventId, Guid actorUserId, EventModerationActionType actionType, string? reason, string? submitterEditUrl = null, CancellationToken ct = default);
+    Task<ModerationOutcome> ApplyModerationAsync(Guid eventId, EventModerationActionType actionType, string? reason, string? submitterEditUrl = null, CancellationToken ct = default);
 
     // On the interface so the caching decorator, which carries these (erasure edits cached rows), reaches the inner
     // service.
@@ -103,7 +103,7 @@ internal interface IEventManagement : IEventService
 
     Task<IReadOnlyList<EventInfo>> GetAllEventsForDashboardAsync(CancellationToken ct = default);
     /// <summary>Audits the expanded row count and recipient.</summary>
-    Task<byte[]> GetApprovedEventsForExportAsync(Guid actorUserId, CancellationToken ct = default);
+    Task<byte[]> GetApprovedEventsForExportAsync(CancellationToken ct = default);
 }
 
 internal sealed record EventSaveResult(string? ErrorKey = null, string? Field = null);

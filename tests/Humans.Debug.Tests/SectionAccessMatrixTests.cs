@@ -15,8 +15,6 @@ public class SectionAccessMatrixTests
         matrix.Roles.Should().Equal("Board", "Admin");
         matrix.Features
             .Select(f => $"{f.Name}: {string.Join(", ", f.RoleAccess.Select(kv => $"{kv.Key}={kv.Value}"))}")
-            .Should().Equal(
-                "Configuration status: Board=Allowed, Admin=Allowed",
-                "Background jobs: Board=Limited, Admin=Allowed");
+            .Should().Equal("Configuration status: Board=Allowed, Admin=Allowed");
     }
 }

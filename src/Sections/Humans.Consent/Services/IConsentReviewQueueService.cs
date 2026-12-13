@@ -11,14 +11,14 @@ internal interface IConsentReviewQueueService : IApplicationService
 
     Task<ReviewDetailData> GetReviewDetailAsync(Guid userId, CancellationToken ct = default);
 
-    Task<OnboardingResult> ClearAsync(Guid userId, Guid reviewerId, string? notes, CancellationToken ct = default);
+    Task<OnboardingResult> ClearAsync(Guid userId, string? notes, CancellationToken ct = default);
 
     /// <summary>Clears only the selected ids that are rows in the queue; returns how many it cleared.</summary>
-    Task<int> BulkClearAsync(IReadOnlyCollection<Guid> userIds, Guid reviewerId, CancellationToken ct = default);
+    Task<int> BulkClearAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 
     /// <summary>
     /// Inert for a Volunteer, not for a Colaborador/Asociado: it clears the review's IsApproved, which gates their
     /// tier team on the next sync (Docs/health.md).
     /// </summary>
-    Task<OnboardingResult> FlagAsync(Guid userId, Guid reviewerId, string? notes, CancellationToken ct = default);
+    Task<OnboardingResult> FlagAsync(Guid userId, string? notes, CancellationToken ct = default);
 }

@@ -49,7 +49,7 @@ public sealed record SectionInfo(string Name, bool IsActive)
 
     /// <summary>
     /// The section's public <c>&lt;Section&gt;Resource</c> marker, null when it carries no <c>.resx</c> set of its own.
-    /// A <see cref="Type"/> so <c>/Debug/Translations</c> can read every set through <c>IStringLocalizerFactory</c>
+    /// A <see cref="Type"/> so <c>/Development/Translations</c> can read every set through <c>IStringLocalizerFactory</c>
     /// without referencing the sections.
     /// </summary>
     public Type? ResourceType { get; init; }

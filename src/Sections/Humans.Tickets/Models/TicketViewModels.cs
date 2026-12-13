@@ -6,12 +6,7 @@ namespace Humans.Tickets.Models;
 internal sealed class TicketDashboardViewModel
 {
     public TicketDashboardStats Stats { get; init; } = new();
-    public int TotalCapacity { get; set; }
-    public string? BreakEvenDetail { get; set; }
-    public int TicketsRemaining { get; set; }
-    public int BreakEvenTarget { get; set; }
     public string Currency { get; set; } = "EUR";
-    public bool IsConfigured { get; set; }
 }
 
 internal sealed class TicketOrdersViewModel() : PagedListViewModel(25)

@@ -201,7 +201,7 @@ a single cached read-model fanning out over the User + Profile section's
 unified persistence layer. Implements `IUserDataContributor`,
 `IUserMerge`.
 
-Cross-section calls via `IAdminAuthorizationService` and `IAuditLogService` (admin stub-profile creation after save). No direct
+Cross-section calls via `IAuditLogService` (admin stub-profile creation after save). No direct
 `IMemoryCache` — caching is in the Singleton decorator.
 
 ### CachingUserService (Singleton, `Humans.Users.Data`)
@@ -335,14 +335,6 @@ create), `IUserEmailService` (`ReconcileOAuthIdentityAsync` — the sole
 caller, pinned by HUM0005; `FindByAddressAsync` for the verified-email
 owner), and `IClock`. No direct DB access, no
 `IMemoryCache`. Implements `IExternalLoginService`.
-
-### UsersAudienceService (Scoped)
-
-No repository. Pure read orchestration over `IUserService`
-(`GetAllUserInfosAsync`) and Tickets' `ITicketService`
-(`GetTicketOrdersAsync`) to segment accounts by profile-completion /
-ticket-purchase status for the admin audience dashboard. No direct DB
-access, no cache.
 
 ---
 

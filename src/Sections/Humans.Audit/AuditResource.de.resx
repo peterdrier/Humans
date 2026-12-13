@@ -304,6 +304,8 @@
   <data name="Enum_AuditAction_HoldedCreditorBound" xml:space="preserve"><value>Holded-Gläubiger verknüpft</value></data>
   <data name="Enum_AuditAction_HoldedCreditorUnbound" xml:space="preserve"><value>Holded-Gläubiger-Verknüpfung aufgehoben</value></data>
   <data name="Enum_AuditAction_HoldedCreditorAccountNumChanged" xml:space="preserve"><value>Holded-Gläubigerkonto geändert</value></data>
+  <data name="Enum_AuditAction_HoldedCreditorDriftDetected" xml:space="preserve"><value>Abweichung beim Holded-Gläubiger erkannt</value></data>
+  <data name="Enum_AuditAction_HoldedCreditorContactUpdated" xml:space="preserve"><value>Holded-Gläubigerkontakt aktualisiert</value></data>
   <data name="Enum_AuditAction_HoldedCategoryAccountProvisioned" xml:space="preserve"><value>Holded-Kategoriekonto eingerichtet</value></data>
   <data name="Enum_AuditAction_CampaignCreated" xml:space="preserve"><value>Kampagne erstellt</value></data>
   <data name="Enum_AuditAction_CampaignUpdated" xml:space="preserve"><value>Kampagne aktualisiert</value></data>

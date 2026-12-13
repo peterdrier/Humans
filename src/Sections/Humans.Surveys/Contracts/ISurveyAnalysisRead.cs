@@ -18,9 +18,11 @@ public interface ISurveyAnalysisRead : IApplicationService
 
     /// <summary>
     /// Null when unavailable. Ordinary surveys order by submission time; Asociado votes order by response id and
-    /// suppress identity and timestamps. Audits the actor and response count before returning.
+    /// suppress identity and timestamps. Only a Surveys Admin, an Admin, or who reads a closed survey's results may
+    /// export; anyone else gets <see cref="Humans.Base.Authorization.AccessDeniedException"/>. Audits the caller and
+    /// response count before returning.
     /// </summary>
-    Task<SurveyResponseExport?> GetResponseExportAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default);
+    Task<SurveyResponseExport?> GetResponseExportAsync(Guid surveyId, CancellationToken ct = default);
 
     /// <summary>Null when missing.</summary>
     Task<SurveyResultsView?> GetResultsAsync(Guid surveyId, CancellationToken ct = default);

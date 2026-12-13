@@ -55,6 +55,8 @@ public sealed class Section :
             .RemoveAllLoggers();
 
         services.AddKeyedScoped<IRideshareService, RideshareService>(CachingRideshareService.InnerServiceKey);
+        services.AddScoped<INotificationMeterContributor>(sp =>
+            (RideshareService)sp.GetRequiredKeyedService<IRideshareService>(CachingRideshareService.InnerServiceKey));
         services.AddSingleton<CachingRideshareService>();
         services.AddSingleton<IRideshareService>(sp => sp.GetRequiredService<CachingRideshareService>());
 

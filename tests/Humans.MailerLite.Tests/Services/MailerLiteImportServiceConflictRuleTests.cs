@@ -32,7 +32,7 @@ public class MailerLiteImportServiceConflictRuleTests
             updatedAt: Instant.FromUtc(2026, 5, 12, 0, 0));
 
         var plan = MakePlan("user@x.com", "bounced", SubscriberOutcome.VerifiedFlipToOptOut, userId);
-        await harness.Service.ApplyAsync(plan, Guid.NewGuid());
+        await harness.Service.ApplyAsync(plan);
 
         await harness.Prefs.AssertUpdatedAsync(userId, MessageCategory.Marketing, optedOut: true, source: "MailerLiteSync");
     }
@@ -58,7 +58,7 @@ public class MailerLiteImportServiceConflictRuleTests
             updatedAt: Instant.FromUtc(2026, 5, 12, 0, 0)); // Humans is newer
 
         var plan = MakePlan("user@x.com", "unsubscribed", SubscriberOutcome.VerifiedKeepHumansPref, userId);
-        await harness.Service.ApplyAsync(plan, Guid.NewGuid());
+        await harness.Service.ApplyAsync(plan);
 
         await harness.Prefs.AssertNotUpdatedAsync(userId, MessageCategory.Marketing);
     }
@@ -84,7 +84,7 @@ public class MailerLiteImportServiceConflictRuleTests
             updatedAt: Instant.FromUtc(2026, 5, 12, 0, 0));
 
         var plan = MakePlan("user@x.com", "unsubscribed", SubscriberOutcome.VerifiedFlipToOptOut, userId);
-        await harness.Service.ApplyAsync(plan, Guid.NewGuid());
+        await harness.Service.ApplyAsync(plan);
 
         await harness.Prefs.AssertUpdatedAsync(userId, MessageCategory.Marketing, optedOut: true, source: "MailerLiteSync");
     }
@@ -140,7 +140,7 @@ internal sealed class ApplyHarness
             _audit,
             InMemoryMailerLiteRepository.New(),
             new FakeClock(Instant.FromUtc(2026, 5, 12, 12, 0)),
-            NullLogger<MailerLiteImportService>.Instance);
+            TestCaller.Admin(), NullLogger<MailerLiteImportService>.Instance);
     }
 
     /// <summary>Sets the subscriber list returned by ML.</summary>

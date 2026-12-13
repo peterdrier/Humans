@@ -19,7 +19,6 @@ public sealed class CachingTicketQueryServiceTests
     private static readonly Guid UserC = Guid.NewGuid();
 
     private readonly ITicketManagement _inner;
-    private readonly ITicketSyncService _sync = Substitute.For<ITicketSyncService>();
     private readonly IAttendeeContactImportService _import = Substitute.For<IAttendeeContactImportService>();
     private readonly FakeClock _clock;
     private readonly CachingTicketQueryService _decorator;
@@ -32,7 +31,6 @@ public sealed class CachingTicketQueryServiceTests
         services.AddKeyedScoped<ITicketManagement>(
             CachingTicketQueryService.InnerServiceKey,
             (_, _) => _inner);
-        services.AddKeyedScoped<ITicketSyncService>(CachingTicketQueryService.InnerServiceKey, (_, _) => _sync);
         services.AddKeyedScoped<IAttendeeContactImportService>(CachingTicketQueryService.InnerServiceKey, (_, _) => _import);
         var scopeFactory = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
         _clock = new FakeClock(Instant.FromUtc(2026, 5, 1, 0, 0));
@@ -64,7 +62,8 @@ public sealed class CachingTicketQueryServiceTests
             MakeAttendee(UserB, TicketAttendeeStatus.Valid) with { Barcode = "old-event" })
             with
         { IsCurrentEvent = false };
-        SeedOrders(past, MakeOrder(Guid.NewGuid(), null, hit));
+        SeedOrders(past);
+        SeedCheckout(MakeOrder(Guid.NewGuid(), null, hit) with { IsCheckout = true });
 
         var result = await _decorator.FindCurrentEventAttendeeByBarcodeAsync(
             barcode);
@@ -76,7 +75,7 @@ public sealed class CachingTicketQueryServiceTests
     [HumansFact]
     public async Task GetTicketOrdersAsync_ProjectionDerivesCurrentTicketHolders()
     {
-        SeedOrders(MakeOrder(Guid.NewGuid(), matchedUserId: null, attendees: [
+        SeedCheckout(MakeOrder(Guid.NewGuid(), matchedUserId: null, attendees: [
             MakeAttendee(matchedUserId: UserA, status: TicketAttendeeStatus.Valid),
             MakeAttendee(matchedUserId: UserB, status: TicketAttendeeStatus.CheckedIn),
             MakeAttendee(matchedUserId: UserC, status: TicketAttendeeStatus.Void),
@@ -128,17 +127,6 @@ public sealed class CachingTicketQueryServiceTests
     }
 
     [HumansFact]
-    public async Task GetTicketOrdersAsync_ActiveEventInHumans_VendorNotCurrent()
-    {
-        SeedOrders(MakeOrder(Guid.NewGuid(), matchedUserId: UserA));
-        SeedCheckout(activeEventSellsInHumans: true);
-
-        var orders = await _decorator.GetTicketOrdersAsync();
-
-        orders.Should().ContainSingle().Which.IsCurrentEvent.Should().BeFalse();
-    }
-
-    [HumansFact]
     public async Task BarcodeLookup_CheckoutTicket_Found()
     {
         var ticket = MakeAttendee(UserA, TicketAttendeeStatus.Valid) with { Barcode = "HUM-1" };
@@ -180,12 +168,10 @@ public sealed class CachingTicketQueryServiceTests
     }
 
     [HumansTheory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task GetUserTicketHoldingsAsync_LoadBeforeEviction_SkipsCache(
-        bool expired, bool viaSync)
+        bool expired)
     {
         var old = new UserTicketHoldings(1, [], TicketCount: 1);
         var current = new UserTicketHoldings(0, []);
@@ -199,8 +185,7 @@ public sealed class CachingTicketQueryServiceTests
         _inner.GetUserTicketHoldingsAsync(UserA).Returns(pending.Task, Task.FromResult(current));
         var read = _decorator.GetUserTicketHoldingsAsync(UserA);
 
-        if (viaSync) await _decorator.SyncAsync();
-        else await _decorator.EraseForUserAsync(UserA, CancellationToken.None);
+        await _decorator.EraseForUserAsync(UserA, CancellationToken.None);
         pending.SetResult(old);
         (await read).Should().BeSameAs(old);
 
@@ -210,20 +195,23 @@ public sealed class CachingTicketQueryServiceTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task SyncOrdersAndAttendeesAsync_LaterStageThrows_DropsCaches(bool throws)
+    public async Task GetTicketOrders_RetiredMirror_StaysHistorical(bool activeCheckout)
     {
-        await PrimeAsync(UserA, UserB);
-        if (throws)
-        {
-            _sync.SyncAsync(Arg.Any<CancellationToken>())
-                .Returns(Task.FromException<TicketSyncResult>(new InvalidOperationException("redemption failed")));
-        }
+        var vendor = MakeOrder(Guid.NewGuid(), UserA,
+            MakeAttendee(UserA, TicketAttendeeStatus.Valid) with { Barcode = "historic" }) with
+        { IsCurrentEvent = false };
+        SeedOrders(vendor);
+        if (activeCheckout)
+            SeedCheckout(MakeOrder(Guid.NewGuid(), UserB) with { IsCheckout = true });
+        await _decorator.GetTicketOrdersAsync();
+        SeedOrders(); // The second read must use the warm snapshot.
 
-        var sync = () => _decorator.SyncAsync();
-        if (throws) await sync.Should().ThrowAsync<InvalidOperationException>();
-        else await sync();
+        var orders = await _decorator.GetTicketOrdersAsync();
 
-        await AssertReloadedAsync(orders: true, reloaded: [UserA, UserB], kept: []);
+        orders.Should().ContainSingle(o => !o.IsCheckout).Which.Should().BeEquivalentTo(vendor);
+        orders.Count(o => o.IsCurrentEvent).Should().Be(activeCheckout ? 1 : 0);
+        (await _decorator.FindCurrentEventAttendeeByBarcodeAsync("historic")).Should().BeNull();
+        await _inner.Received(1).GetVendorTicketOrdersAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -235,11 +223,11 @@ public sealed class CachingTicketQueryServiceTests
         var plan = new AttendeeImportPlan([], 0);
         if (throws)
         {
-            _import.ApplyAsync(plan, Arg.Any<IReadOnlySet<Guid>>(), UserC, Arg.Any<CancellationToken>())
+            _import.ApplyAsync(plan, Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException<AttendeeImportResult>(new InvalidOperationException("participation failed")));
         }
 
-        var apply = () => _decorator.ApplyAsync(plan, new HashSet<Guid>(), UserC);
+        var apply = () => _decorator.ApplyAsync(plan, new HashSet<Guid>());
         if (throws) await apply.Should().ThrowAsync<InvalidOperationException>();
         else await apply();
 
@@ -265,7 +253,7 @@ public sealed class CachingTicketQueryServiceTests
 
         await _decorator.ReassignAsync(UserA, UserB, UserC, now, CancellationToken.None);
 
-        await _sync.Received(1).ReassignAsync(UserA, UserB, UserC, now, Arg.Any<CancellationToken>());
+        await _inner.Received(1).ReassignAsync(UserA, UserB, UserC, now, Arg.Any<CancellationToken>());
         await AssertReloadedAsync(orders: true, reloaded: [UserA, UserB], kept: [UserC]);
     }
 
@@ -274,9 +262,9 @@ public sealed class CachingTicketQueryServiceTests
     {
         await PrimeAsync(UserA, UserB);
 
-        await _decorator.SetPostEventHoldDaysAsync(60, UserC);
+        await _decorator.SetPostEventHoldDaysAsync(60);
 
-        await _sync.Received(1).SetPostEventHoldDaysAsync(60, UserC, Arg.Any<CancellationToken>());
+        await _inner.Received(1).SetPostEventHoldDaysAsync(60, Arg.Any<CancellationToken>());
         await AssertReloadedAsync(orders: false, reloaded: [UserA, UserB], kept: []);
     }
 
@@ -285,8 +273,6 @@ public sealed class CachingTicketQueryServiceTests
     {
         await PrimeAsync(UserA);
 
-        await _decorator.IsInErrorStateAsync();
-        await _decorator.ResetSyncStateForFullResyncAsync();
         await _decorator.BuildPlanAsync();
         await _decorator.ContributeForUserAsync(UserA, CancellationToken.None);
 
@@ -328,11 +314,9 @@ public sealed class CachingTicketQueryServiceTests
             .Returns(Task.FromResult<IReadOnlyList<TicketOrderInfo>>(orders));
     }
 
-    private void SeedCheckout(params TicketOrderInfo[] orders) => SeedCheckout(false, orders);
-
-    private void SeedCheckout(bool activeEventSellsInHumans, params TicketOrderInfo[] orders) =>
+    private void SeedCheckout(params TicketOrderInfo[] orders) =>
         _inner.GetCheckoutTicketOrdersAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new CheckoutTicketOrders(orders, activeEventSellsInHumans)));
+            .Returns(Task.FromResult<IReadOnlyList<TicketOrderInfo>>(orders));
 
     private void SeedHoldings(Guid userId, UserTicketHoldings holdings) =>
         _inner.GetUserTicketHoldingsAsync(userId, Arg.Any<CancellationToken>())

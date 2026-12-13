@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using AwesomeAssertions;
 using Humans.Base.Interfaces;
 using Humans.Users.Contracts;
@@ -50,13 +51,14 @@ public sealed class MyWorkgroupsViewComponentTests
         var localizer = Substitute.For<IStringLocalizer<WorkgroupsResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         using var services = new ServiceCollection().AddSingleton(users).AddSingleton(workgroups)
-            .AddSingleton<IClock>(SystemClock.Instance).AddSingleton(localizer).BuildServiceProvider();
+            .AddSingleton<IClock>(SystemClock.Instance).AddSingleton(localizer)
+            .AddSingleton<ICurrentUserContext>(new FakeCurrentUserContext().AsUser(cookieId)).BuildServiceProvider();
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
         async Task ReadAsync()
         {
             if (surface == MemberSurface.Tasks)
             {
-                var tasks = (await ((ISectionThingsToDo)new Section()).EntriesAsync(services, principal)).ToList();
+                var tasks = (await ((ISectionThingsToDo)new Section()).EntriesAsync(services)).ToList();
                 if (account == AccountScenario.Merged)
                     tasks.Should().Contain(entry => entry.Key == $"workgroup-requests-{group.Id}");
                 else tasks.Should().BeEmpty();

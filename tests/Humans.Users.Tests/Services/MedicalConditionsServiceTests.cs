@@ -1,18 +1,10 @@
-using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Base;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Users.Contracts;
-using Humans.Users.Controllers;
 using Humans.Users.Data.Repositories;
 using Humans.Users.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Humans.Camps.Contracts;
-using Humans.Shifts.Contracts;
-using Humans.Teams.Contracts;
-using Microsoft.Extensions.Localization;
 using NSubstitute;
 
 namespace Humans.Users.Tests.Services;
@@ -22,17 +14,25 @@ public class MedicalConditionsServiceTests
     private readonly IUserRepository _repo = Substitute.For<IUserRepository>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+    private readonly FakeCurrentUserContext _caller = new();
     private readonly MedicalConditionsService _sut;
-    private readonly Guid _actorId = Guid.NewGuid();
+    private readonly Guid _actorId;
 
-    public MedicalConditionsServiceTests() => _sut = new MedicalConditionsService(_repo, _userService, _audit);
+    public MedicalConditionsServiceTests()
+    {
+        _actorId = StubMember(null);
+        _caller.AsUser(_actorId);
+        _roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        _sut = new MedicalConditionsService(_repo, _userService, _audit, new UsersCaller(_caller, _userService, _roles));
+    }
 
     [HumansFact]
     public async Task Reveal_TextOnFile_AuditsWithoutText()
     {
         var subjectId = StubMember("Epilepsy");
 
-        var text = await _sut.RevealAsync(subjectId, _actorId);
+        var text = await _sut.RevealAsync(subjectId);
 
         text.Should().Be("Epilepsy");
         await _audit.Received(1).LogAsync(UsersAuditActions.MedicalConditionsRevealed, AuditSubjectTypes.User,
@@ -47,7 +47,7 @@ public class MedicalConditionsServiceTests
     {
         var subjectId = StubMember(onFile);
 
-        (await _sut.RevealAsync(subjectId, _actorId)).Should().BeNull();
+        (await _sut.RevealAsync(subjectId)).Should().BeNull();
 
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
     }
@@ -55,7 +55,7 @@ public class MedicalConditionsServiceTests
     [HumansFact]
     public async Task Reveal_UnknownMember_ReturnsNull()
     {
-        (await _sut.RevealAsync(Guid.NewGuid(), _actorId)).Should().BeNull();
+        (await _sut.RevealAsync(Guid.NewGuid())).Should().BeNull();
 
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
     }
@@ -68,57 +68,49 @@ public class MedicalConditionsServiceTests
         _userService.GetUserInfoAsync(mergedId, Arg.Any<CancellationToken>())
             .Returns(UserInfoFixtures.FromUser(new User { Id = survivorId, PreferredLanguage = "en" }));
 
-        (await _sut.RevealAsync(mergedId, _actorId)).Should().Be("Asthma");
+        (await _sut.RevealAsync(mergedId)).Should().Be("Asthma");
 
         await _audit.Received(1).LogAsync(UsersAuditActions.MedicalConditionsRevealed, AuditSubjectTypes.User,
             survivorId, Arg.Any<string>(), _actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task RevealEndpoint_MergedAwaySession_AuditsTheSurvivingActor()
+    public async Task Reveal_MergedAwayCaller_AuditsSurvivingActor()
     {
         var subjectId = StubMember("Epilepsy");
-        var survivorActor = Guid.NewGuid();
-        var controller = Controller(_actorId);
-        _userService.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(new User { Id = survivorActor, PreferredLanguage = "en" }));
+        var mergedActor = Guid.NewGuid();
+        _userService.GetUserInfoAsync(mergedActor, Arg.Any<CancellationToken>())
+            .Returns(UserInfoFixtures.FromUser(new User { Id = _actorId, PreferredLanguage = "en" }));
+        _caller.AsUser(mergedActor);
 
-        await controller.RevealMedical(subjectId);
+        await _sut.RevealAsync(subjectId);
 
         await _audit.Received(1).LogAsync(UsersAuditActions.MedicalConditionsRevealed, AuditSubjectTypes.User,
-            subjectId, Arg.Any<string>(), survivorActor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            subjectId, Arg.Any<string>(), _actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task RevealEndpoint_MissingActor_ForbidsBeforeHealthRead()
+    public async Task Reveal_GoneCaller_IsDeniedBeforeHealthRead()
     {
         var subjectId = StubMember("Epilepsy");
+        _caller.AsUser(Guid.NewGuid());
 
-        var result = await Controller(_actorId).RevealMedical(subjectId);
+        var reveal = () => _sut.RevealAsync(subjectId);
 
-        result.Should().BeOfType<ForbidResult>();
+        await reveal.Should().ThrowAsync<AccessDeniedException>();
         await _repo.DidNotReceiveWithAnyArgs().GetByUserIdReadOnlyAsync(default);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
     }
 
-    private ProfileViewController Controller(Guid viewerId)
+    [HumansFact]
+    public async Task Reveal_NotBoardOrAdmin_IsDenied()
     {
-        var users = Substitute.For<IUserManagement>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(ci => _userService.GetUserInfoAsync(ci.ArgAt<Guid>(0), ci.ArgAt<CancellationToken>(1)));
-        var controller = new ProfileViewController(users, Substitute.For<IProfilePictureService>(),
-            Substitute.For<IShiftService>(),
-            Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting(), Substitute.For<ITeamService>(),
-            Substitute.For<ICampService>(), Substitute.For<IAuthorizationService>(), _sut);
-        controller.ControllerContext = new ControllerContext
-        {
-            HttpContext = new DefaultHttpContext
-            {
-                User = new ClaimsPrincipal(new ClaimsIdentity(
-                    [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "test")),
-            },
-        };
-        return controller;
+        var subjectId = StubMember("Epilepsy");
+        _roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        var reveal = () => _sut.RevealAsync(subjectId);
+
+        await reveal.Should().ThrowAsync<AccessDeniedException>();
+        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
     }
 
     private Guid StubMember(string? medical)

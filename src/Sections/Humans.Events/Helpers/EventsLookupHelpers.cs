@@ -16,12 +16,11 @@ internal static class EventsLookupHelpers
         for (var offset = 0; offset <= burn.EventEndOffset; offset++)
         {
             var date = burn.GateOpeningDate.PlusDays(offset);
-            var dt = date.AtStartOfDayInZone(burn.TimeZone).ToDateTimeUnspecified();
             days.Add(new EventDayOptionViewModel
             {
                 DayOffset = offset,
                 Label = date.ToWeekdayDayMonth(),
-                Date = dt
+                Date = date
             });
         }
         return days;

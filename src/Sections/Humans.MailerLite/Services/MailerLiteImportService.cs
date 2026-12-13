@@ -19,6 +19,7 @@ internal sealed class MailerLiteImportService(
     IAuditLogService audit,
     IMailerLiteRepository repository,
     IClock clock,
+    MailerLiteCaller caller,
     ILogger<MailerLiteImportService> logger) : IMailerLiteImportService
 {
     public async Task<MailerLiteSyncSnapshot?> GetLastReconciliationAsync(CancellationToken ct = default)
@@ -173,8 +174,9 @@ internal sealed class MailerLiteImportService(
     }
 
     public async Task<ImportResult> ApplyAsync(
-        ImportPlan plan, Guid actorUserId, int? maxPerOutcome = null, CancellationToken ct = default)
+        ImportPlan plan, int? maxPerOutcome = null, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         var start = clock.GetCurrentInstant();
         int created = 0, flippedIn = 0, flippedOut = 0, preserved = 0,
             replacedUnverified = 0, vanishedBetweenPlanAndApply = 0, marketingReset = 0, erasedSkipped = 0, errors = 0;

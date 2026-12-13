@@ -18,7 +18,6 @@
 | `ProfileApiController.BurnerNameCount` | Action | `[Authorize]` inherited (`[HttpGet("burner-name-count")]`) | — (excludes the authenticated viewer; self-exclusion uses session identity, not a caller-supplied id) |
 | `ProfileApiController.GetByUserId` | Action | `[Authorize]` inherited (`[HttpGet("by-userid/{userId:guid}")]`) | — |
 | `UsersAdminController.PurgeHuman` | Action | `Admin` | `PolicyNames.AdminOnly` (override on the class-level `UsersPolicies.Read` controller) |
-| `UsersAdminController.Audience` | Action | `Admin` | `PolicyNames.AdminOnly` (override on the class-level `UsersPolicies.Read` controller) |
 | `UsersAdminAccountMergesController` | Class | `Admin` | `PolicyNames.AdminOnly` (account-merge surface at `/Users/Admin/AccountMerges`; `Index` and `Merge` inherit) |
 | `UsersAdminErasedAddressesController` | Class | `Admin` | `PolicyNames.AdminOnly` (erased list at `/Users/Admin/ErasedAddresses`; `Index`, `Check` and `Remove` inherit) |
 | `ProfileAdminController` | Class | `Admin` | `PolicyNames.AdminOnly` |
@@ -27,6 +26,6 @@
 
 | Handler | Requirement | Resource | Path |
 |---|---|---|---|
-| `UserEmailAuthorizationHandler` | `UserEmailOperationRequirement` (`View`: self, UsersAdmin, Admin, Board; `Edit`: self, UsersAdmin, Admin) | `Guid` (target user id) | `Authorization/UserEmailAuthorizationHandler.cs` (registered in `Section.cs`) |
+| `UserEmailAuthorizationHandler` | `UserEmailOperationRequirement` (`View`: self, UsersAdmin, Admin, Board; `Edit`: self, UsersAdmin, Admin) | `Guid` (target user id) | `Authorization/UserEmailAuthorizationHandler.cs` (registered in `Section.cs`; an adapter over `UsersCaller.CanReachEmailsAsync`, so the rule lives once in the service layer) |
 
 Email self-access compares the resolved actor's surviving id with the exact target id; it never expands credential ownership to merged-away ids. A missing actor has no self grant. Role grants do not require an actor lookup.

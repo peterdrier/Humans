@@ -256,7 +256,7 @@ internal sealed class VolunteerHistoryEntryViewModel
     {
         get
         {
-            return Date.AtMidnight().ToDateTimeUnspecified().ToMonthYear();
+            return Date.ToYearMonth().ToMonthYear();
         }
     }
 }

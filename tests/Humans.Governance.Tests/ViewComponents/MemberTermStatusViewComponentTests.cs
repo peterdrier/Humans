@@ -63,7 +63,7 @@ public sealed class MemberTermStatusViewComponentTests
 
         var model = result.Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model
             .Should().BeOfType<MemberTermStatusViewModel>().Subject;
-        model.TermExpiresAt.Should().Be(expiry.AtMidnight().InUtc().ToDateTimeUtc());
+        model.TermExpiresAt.Should().Be(expiry);
         model.TermExpiresSoon.Should().Be(soon);
         model.TermExpired.Should().Be(expired);
         model.HasPendingApplication.Should().BeTrue();

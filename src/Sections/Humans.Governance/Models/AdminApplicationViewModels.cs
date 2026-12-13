@@ -1,6 +1,7 @@
 using Humans.Governance.Domain;
 using Humans.Governance.Contracts;
 using Humans.Base.Models;
+using NodaTime;
 
 namespace Humans.Governance.Models;
 
@@ -19,7 +20,7 @@ internal sealed class AdminApplicationViewModel
     public string UserEmail { get; set; } = string.Empty;
     public ApplicationStatus Status { get; set; }
     public string StatusBadgeClass { get; set; } = "bg-secondary";
-    public DateTime SubmittedAt { get; set; }
+    public Instant SubmittedAt { get; set; }
     public string MotivationPreview { get; set; } = string.Empty;
     public MembershipTier MembershipTier { get; set; }
 }

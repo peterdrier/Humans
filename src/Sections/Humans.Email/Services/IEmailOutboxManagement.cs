@@ -23,14 +23,14 @@ internal interface IEmailOutboxManagement : IApplicationService
         int recentMessageCount = 50, CancellationToken cancellationToken = default);
 
     /// <summary>Returns the recipient address, or null when the message doesn't exist.</summary>
-    Task<string?> RetryMessageAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<string?> RetryMessageAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>Returns the recipient address, or null when the message doesn't exist.</summary>
-    Task<string?> DiscardMessageAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<string?> DiscardMessageAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<bool> IsEmailPausedAsync(CancellationToken cancellationToken = default);
 
-    Task SetEmailPausedAsync(bool paused, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task SetEmailPausedAsync(bool paused, CancellationToken cancellationToken = default);
 
     /// <summary>Includes the top templates by volume within the window.</summary>
     Task<DailySendCountsDto> GetDailySendCountsAsync(int days = 90, CancellationToken cancellationToken = default);
@@ -44,7 +44,7 @@ internal interface IEmailOutboxManagement : IApplicationService
     /// <summary>
     /// Adds only keys with no row yet, so processor counts are never overwritten and a re-run is safe.
     /// </summary>
-    Task<int> BackfillDailySendCountsAsync(Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<int> BackfillDailySendCountsAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>Totals for one UTC day, summed across templates.</summary>

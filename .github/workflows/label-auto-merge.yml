@@ -3,8 +3,8 @@ name: Label PRs that could merge themselves
 # Trial (from 2026-12-02): every PR gets exactly one label, "auto-merge: yes" or
 # "auto-merge: no", so Peter can judge the call before anything merges itself.
 # Labels only: nothing here merges, and GitHub auto-merge stays off.
-# The call comes from changed files only, never from PR text. A PR is "yes" when
-# no file is on the never list and every file fits ONE of the kinds below.
+# The trial uses changed files and, for same-repository debt branches, an
+# owner review of this exact revision. No label confers merge authority.
 
 on:
   pull_request_target:
@@ -35,8 +35,7 @@ jobs:
             const YES = 'auto-merge: yes';
             const NO = 'auto-merge: no';
             const pull_number = context.payload.pull_request?.number ?? context.payload.issue.number;
-            const pr = context.payload.pull_request
-              ?? (await github.rest.pulls.get({ owner, repo, pull_number })).data;
+            const pr = (await github.rest.pulls.get({ owner, repo, pull_number })).data;
             const files = await github.paginate(github.rest.pulls.listFiles,
               { owner, repo, pull_number, per_page: 100 });
             const paths = files.flatMap(f => f.previous_filename ? [f.filename, f.previous_filename] : [f.filename]);
@@ -54,8 +53,8 @@ jobs:
             ];
 
             const image = /\.(png|jpe?g|gif|svg|webp|ico)$/i;
-            const isDocs = p => /^([^/]+\.md|memory\/.*|docs\/.*)$/.test(p)
-              && !/^docs\/(guide|features)\/|^docs\/docs\.csproj$/.test(p);
+            const isDocs = p => /^([^/]+\.md|docs\/.+\.md)$/.test(p)
+              && !/^((AGENTS|CLAUDE|CODEX|GEMINI|REVIEW)\.md$|docs\/(guide\/|features\/|scripts\/|maintenance\/|architecture\/|design\/screen-rules\.md$))/.test(p);
             const isDependency = p => /^(Directory\.Packages\.props|\.config\/dotnet-tools\.json|(tests\/e2e|tools\/look-audit)\/package(-lock)?\.json)$/.test(p);
             const isTest = p => /^tests\/(Humans\.[^/]+\.Tests|e2e)\/.+/.test(p)
               && !/^tests\/Humans\.Analyzers\.Tests\/|\/Architecture\/|ArchitectureTests\.cs$/.test(p)
@@ -65,28 +64,32 @@ jobs:
             async function debtReviewSaysMerge() {
               const comments = await github.paginate(github.rest.issues.listComments,
                 { owner, repo, issue_number: pull_number, per_page: 100 });
-              const reviews = comments.filter(c => c.body.startsWith('## Debt review')
-                && c.user.login === owner);
+              const reviews = comments.filter(c => c.user?.login === owner
+                && c.body?.startsWith('## Debt review'));
               const latest = reviews.at(-1);
-              if (!latest || !/^\W*Recommendation\W*merge\W*$/im.test(latest.body)) return false;
-              // A push after the review is unreviewed code.
-              const head = (await github.rest.repos.getCommit({ owner, repo, ref: pr.head.sha })).data;
-              return new Date(latest.created_at) > new Date(head.commit.committer.date);
+              if (!latest || pr.draft || !/^[0-9a-f]{40}$/.test(pr.head.sha)) return false;
+              // Parse a fixed, unquoted header block. Treat repeated fields as ambiguous.
+              const lines = latest.body.replace(/\r\n/g, '\n').split('\n');
+              return lines[0] === '## Debt review'
+                && lines[1] === `Reviewed-Head = ${pr.head.sha}`
+                && lines[2] === 'Recommendation = merge'
+                && !lines.slice(3).some(s => /^\s*(Reviewed-Head|Recommendation)\b/i.test(s));
             }
 
             async function decide() {
               if (paths.length === 0) return 'no changed files';
               const blocked = paths.find(p => never.some(re => re.test(p)));
               if (blocked) return `never list: ${blocked}`;
+              // Check debt before the docs shortcut, even for pure prose.
+              const sameRepo = pr.head.repo?.full_name === `${owner}/${repo}`;
+              if (sameRepo && /^codex\/daily-debt\//.test(pr.head.ref)) {
+                return (await debtReviewSaysMerge()) ? null : 'no clear owner merge recommendation for this head';
+              }
               const all = test => paths.every(test);
               if (all(isDocs)) return null;
-              // Branch names are only trusted on branches pushed to this repo, not forks.
-              const sameRepo = pr.head.repo?.full_name === `${owner}/${repo}`;
               const depsBranch = pr.user.login === 'dependabot[bot]' || (sameRepo && /^deps\/weekly-/.test(pr.head.ref));
               if (depsBranch && all(isDependency)) return null;
-              if (sameRepo && /^codex\/daily-debt\//.test(pr.head.ref)) {
-                return (await debtReviewSaysMerge()) ? null : 'debt PR without a Debt review that says merge';
-              }
+              // Other kinds retain their file and author checks.
               if (all(isTest)) {
                 const added = files.reduce((n, f) => n + f.additions, 0);
                 const removed = files.reduce((n, f) => n + f.deletions, 0);

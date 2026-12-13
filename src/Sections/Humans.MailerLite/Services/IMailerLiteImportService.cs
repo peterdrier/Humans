@@ -20,5 +20,5 @@ internal interface IMailerLiteImportService : IApplicationService
     /// </summary>
     [ExternalWrite]
     Task<ImportResult> ApplyAsync(
-        ImportPlan plan, Guid actorUserId, int? maxPerOutcome = null, CancellationToken ct = default);
+        ImportPlan plan, int? maxPerOutcome = null, CancellationToken ct = default);
 }

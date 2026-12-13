@@ -1,0 +1,11 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Fable",
+  "version": "5.1",
+  "effort": "high",
+  "brief": "v1",
+  "notes": {
+    "en": "Aimed for a figure that reads as a stocky Renaissance study rather than a stick glyph: a filled gold body with broad shoulders, eight-head proportions on the brief's frame, both arm poses rooted at the same shoulder with a visible deltoid, and both leg poses sharing the hips, each limb keeping its own ink contour so the overlay stays legible. Hands got a palm, three finger separators and a detached-looking thumb fixed by stopping the forearm contour at the wrist; the face is kept to lids, a nose line and a closed mouth so it never turns into a smiley. Still weak: the hair falls like a bob rather than Leonardo's curls, the thigh overlap is a flat gold mass with little modelling, the spread feet are blocky wedges on the circle, and the frame lines fade at 16px."
+  }
+}

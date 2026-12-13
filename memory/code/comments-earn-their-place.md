@@ -1,6 +1,6 @@
 ---
 name: comments-earn-their-place
-description: Writing or editing any code comment or XML doc block: a comment says what the code can't (why, a warning, a contract), never what the code does or how it got here.
+description: "Writing or editing any code comment or XML doc block: a comment says what the code can't (why, a warning, a contract), never what the code does or how it got here."
 ---
 
 A comment exists for the next person changing this code. Keep it only if it tells them something they need and can't get from the code, names, types, or git. Test: delete it. Would a competent reader new to this file be misled or slowed down? If not, it goes.

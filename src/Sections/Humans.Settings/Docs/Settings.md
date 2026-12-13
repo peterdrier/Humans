@@ -129,6 +129,8 @@ named by `SectionMigrationsHistory.TableFor`.
 
 ## Invariants
 
+- **Writes read the signed-in member themselves** and refuse system and anonymous
+  callers. Settings sits below Auth, so the Admin check stays on the route.
 - **At most one `Active` row in `settings_events`; zero is legal** (a cycle ends
   by deactivation). An admin save is refused while another row is active
   (`AnyOtherActiveEventSettingsAsync(excludingId)`); this is the only home of the
@@ -151,7 +153,7 @@ named by `SectionMigrationsHistory.TableFor`.
   strike-end window (inclusive days) overlaps any other non-Deleted event's,
   naming that event. Several events in one year are allowed. Seeded activation
   skips the check.
-- **The timezone is a known IANA id.** `SaveTimeZoneAsync` refuses anything else.
+- **The timezone is a known IANA id.** `SaveTimeZoneAsync` refuses anything else. Organization and event zone reads resolve it directly; an unknown stored id fails when used.
 - **Admin save refusals are results.** Invalid dates, early-entry offsets,
   overlaps and competing active cycles return refusal results before any write,
   audit or listener notification. Unexpected dependency failures propagate.

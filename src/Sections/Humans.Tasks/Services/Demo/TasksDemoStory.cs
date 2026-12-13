@@ -13,7 +13,7 @@ namespace Humans.Tasks.Services.Demo;
 /// Tasks with an event attach to the active event and never change its settings; with none, only the event-less
 /// task is made and the report says so.
 /// </summary>
-internal sealed class TasksDemoStory(ITaskService tasks, ISettingsService settings, IClock clock) : IDemoStory
+internal sealed class TasksDemoStory(ITaskSeeding seeding, ISettingsService settings, IClock clock) : IDemoStory
 {
     private const string TaskKeyPrefix = "tasks:task:";
 
@@ -48,7 +48,7 @@ internal sealed class TasksDemoStory(ITaskService tasks, ISettingsService settin
             var key = $"{TaskKeyPrefix}{spec.Slug}";
             made[spec.Slug] = await world.EnsureAsync(
                 key,
-                async (id, token) => await tasks.GetTaskAsync(id, token) is not null,
+                async (id, token) => await seeding.GetTaskAsync(id, token) is not null,
                 async (_, token) => await CreateAsync(spec, teamId, activeEvent, world.ActorUserId, token),
                 ct);
         }
@@ -65,8 +65,8 @@ internal sealed class TasksDemoStory(ITaskService tasks, ISettingsService settin
     {
         foreach (var (key, taskId) in await world.MadeAsync(TaskKeyPrefix, ct))
         {
-            if (await tasks.GetTaskAsync(taskId, ct) is not null)
-                await tasks.DeleteAsync(taskId, world.ActorUserId, ct);
+            if (await seeding.GetTaskAsync(taskId, ct) is not null)
+                await seeding.DeleteAsync(taskId, world.ActorUserId, ct);
             await world.MarkRetiredAsync(key, ct);
         }
     }
@@ -74,7 +74,7 @@ internal sealed class TasksDemoStory(ITaskService tasks, ISettingsService settin
     private async Task<Guid> CreateAsync(
         TaskSpec spec, Guid teamId, EventSettingsInfo? activeEvent, Guid actorUserId, CancellationToken ct)
     {
-        var result = await tasks.CreateAsync(new TaskInput(
+        var result = await seeding.CreateAsync(new TaskInput(
             teamId, spec.Title, spec.Description, spec.NeedsEvent ? activeEvent?.Id : null,
             spec.Start, spec.Due, spec.Priority, spec.Slots, spec.NeedsApproval, spec.ApprovalReason, spec.IsHidden),
             actorUserId, ct);
@@ -87,31 +87,31 @@ internal sealed class TasksDemoStory(ITaskService tasks, ISettingsService settin
         TaskSpec spec, Guid taskId, IReadOnlyDictionary<string, Guid> made, IReadOnlyList<Guid> people,
         Guid actorUserId, CancellationToken ct)
     {
-        var task = await tasks.GetTaskAsync(taskId, ct);
+        var task = await seeding.GetTaskAsync(taskId, ct);
         if (task is null)
             return;
 
         foreach (var userId in people.Skip(spec.PeopleOffset).Take(spec.People)
                      .Where(p => task.Assignments.All(a => a.UserId != p)))
         {
-            await tasks.AssignAsync(taskId, userId, actorUserId, ct);
+            await seeding.AssignAsync(taskId, userId, actorUserId, ct);
         }
 
         // A request is made by the person themselves, so the audit trail shows them as its actor.
         foreach (var userId in people.Skip(spec.RequestsOffset).Take(spec.Requests)
                      .Where(p => task.Assignments.All(a => a.UserId != p)))
         {
-            await tasks.ClaimAsync(taskId, userId, ct);
+            await seeding.ClaimAsync(taskId, userId, ct);
         }
 
         foreach (var otherId in (spec.WaitsOn ?? []).Where(made.ContainsKey).Select(slug => made[slug])
                      .Where(id => task.WaitingOn.All(l => l.Id != id)))
         {
-            await tasks.AddDependencyAsync(taskId, otherId, actorUserId, ct);
+            await seeding.AddDependencyAsync(taskId, otherId, actorUserId, ct);
         }
 
         if (spec.Status != TaskItemStatus.Todo && task.Status != spec.Status)
-            await tasks.SetStatusAsync(taskId, spec.Status, spec.BlockedNote, actorUserId, ct);
+            await seeding.SetStatusAsync(taskId, spec.Status, spec.BlockedNote, actorUserId, ct);
     }
 
     private static IReadOnlyList<TaskSpec> Specs(EventSettingsInfo? ev, LocalDate today)

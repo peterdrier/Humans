@@ -89,6 +89,8 @@ personal staff logins or PINs, a staff leaderboard, and writing check-ins to the
   overrides, refused and undone, against tickets held (Ticket Tailor non-void plus checkout tickets
   valid or on resale), and each check-in of the chosen day. A scan counts only when its ticket
   belongs to the active event. The report links to the on-site roster (`/Tickets/Admin/Onsite`).
+  The Admin dashboard uses the same read policy and shows the event's admission total after
+  undos. Without an active event, Gate contributes no total.
 - **Verdict precedence** (`GateAdmissionRules.Evaluate`, fresh per scan): not-found/void → STOP;
   already-admitted-locally or vendor-checked-in → STOP duplicate; **cutoff not configured →
   AMBER**; `now ≥ cutoff` → needs-ID; before cutoff + unmatched → AMBER (Early Entry unknown,
@@ -157,6 +159,9 @@ The write actions (`Decision`, `Undo`) require the dedicated
 the Scanner read gate. `GateAdmit` admits the shared gate-terminal account and leaves out Board,
 which reads the gate but admits no one. Decision and Undo overrides are authorized by the shared
 PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
+`GateService` checks the same again through `GateCaller`: decisions and the kiosk undo need the
+gate-terminal account, Tickets Admin or Admin, and the report undo needs Tickets Admin or Admin. The
+service records the caller as scanner and undoer; no actor is passed in.
 
 ## Invariants
 
@@ -229,7 +234,8 @@ PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
     transferred, or refunded at the door won't scan correctly until the next Tickets sync.
 - **Early Entry** — `IEarlyEntryService.GetForUserAsync`.
 - **Settings** — `ISettingsService.GetActiveEventSettings` (event time zone for "today"; active
-  event/year for the Attended write).
+  event/year for the Attended write). Admission dates and arrivals reports use Settings’ validated
+  `TimeZone` contract; unknown configured IDs fail lookup. Evaluation without an active event retains UTC.
 - **Users** — `IUserService` (resolving the signed-in account to its survivor for scanner/actor
   attribution; the kiosk name search by burner or legal name; names render via `<vc:human>`).
 

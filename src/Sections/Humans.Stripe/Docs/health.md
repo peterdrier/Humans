@@ -52,7 +52,7 @@ exception: they never throw but on cancellation, so a fee never holds up a paid 
 
 ```
 Contracts/IStripeService.cs        the live seam and its DTOs
-Contracts/IStripeMirrorService.cs  the mirror's one public read
+Contracts/IStripeMirrorService.cs  the mirror's public reads
 Services/StripeService.cs          the live seam's implementation + StripeSettings
 Services/StripeMirrorClient.cs     the sweep's Stripe reads + mirror account config
 Services/StripeMirrorService.cs    sweep, page reads, GDPR contributor; internal IStripeMirrorAdminService

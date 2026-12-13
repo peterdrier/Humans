@@ -129,4 +129,10 @@
     <AdditionalFiles Include="$(MSBuildProjectDirectory)/NameBaseline.txt" />
   </ItemGroup>
 
+  <!-- Code not yet moved to the caller context (HUM0049-HUM0051, HUM0054), one "HUMxxxx key" per line.
+       The list only shrinks: a stale line is HUM0053. -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/CallerBaseline.txt')">
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/CallerBaseline.txt" />
+  </ItemGroup>
+
 </Project>

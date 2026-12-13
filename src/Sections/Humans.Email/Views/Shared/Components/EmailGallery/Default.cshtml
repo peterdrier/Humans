@@ -1,4 +1,4 @@
-@model Guid
+@model CommunicationPreferencesViewModel
 
 @* The wg-* CSS classes belong to the gallery page this renders inside. *@
 
@@ -32,14 +32,21 @@
         ("readOnly", "<code>bool</code> — default <code>false</code>; <code>true</code> hides forms and adds attribution columns")
     )
     <div class="wg-variants">
-        <div class="wg-variant-label">read-only="false"<span class="wg-variant-sub">default — toggleable</span></div>
+        <div class="wg-variant-label">read-only="false"<span class="wg-variant-sub">controls disabled in this example</span></div>
         <div class="wg-variant-render" style="display:block;">
-            @await Component.InvokeAsync(typeof(Humans.Email.ViewComponents.CommunicationPreferencesPanelViewComponent), new { userId = Model })
+            <fieldset disabled>
+                @await Html.PartialAsync("Components/CommunicationPreferencesPanel/Default", Model)
+            </fieldset>
         </div>
 
         <div class="wg-variant-label">read-only="true"<span class="wg-variant-sub">admin view</span></div>
         <div class="wg-variant-render" style="display:block;">
-            @await Component.InvokeAsync(typeof(Humans.Email.ViewComponents.CommunicationPreferencesPanelViewComponent), new { userId = Model, readOnly = true })
+            @await Html.PartialAsync("Components/CommunicationPreferencesPanel/Default", new CommunicationPreferencesViewModel
+            {
+                Categories = Model.Categories,
+                ReadOnly = true,
+                TicketingYear = Model.TicketingYear,
+            })
         </div>
     </div>
 </div>

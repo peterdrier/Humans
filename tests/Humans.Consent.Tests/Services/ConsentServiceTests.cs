@@ -126,7 +126,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         _legalDocumentSyncService
             .GetRequiredDocumentVersionsForTeamAsync(SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
             .Returns([new RequiredDocumentVersionSnapshot(
-                versionId, "Doc", 7, Clock.GetCurrentInstant())]);
+                versionId, 7, Clock.GetCurrentInstant())]);
 
     private async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> ResolveUserInfosAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken ct)

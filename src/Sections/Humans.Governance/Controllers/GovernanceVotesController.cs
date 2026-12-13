@@ -220,26 +220,17 @@ internal sealed class GovernanceVotesController(
     [HttpGet("{voteId:guid}/Results")]
     public async Task<IActionResult> Results(Guid voteId)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
-        var results = await voteService.GetResultsAsync(voteId, userId, IsViewerBoardOrAdmin());
+        var results = await voteService.GetResultsAsync(voteId);
         if (results is null) return NotFound();
 
         return View("~/Views/Governance/Votes/Results.cshtml", results);
     }
 
     /// <summary>The same stored tally as <see cref="Results"/>, as a CSV of the YesNo counts, pair counts or IRV rounds.</summary>
-    /// <remarks>
-    /// Asks as a plain member even for Board or Admin: requesting disclosure would load every
-    /// ballot and write an <c>AssemblyBallotsViewed</c> audit entry for a download that shows
-    /// nobody's ballot.
-    /// </remarks>
     [HttpGet("{voteId:guid}/Results.csv")]
     public async Task<IActionResult> ResultsCsv(Guid voteId)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
-        var results = await voteService.GetResultsAsync(voteId, userId, viewerIsBoardOrAdmin: false);
+        var results = await voteService.GetResultsAsync(voteId);
         if (results is null) return NotFound();
 
         var bytes = WriteResultsCsv(results);

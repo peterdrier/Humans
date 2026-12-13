@@ -1,21 +1,21 @@
-using Humans.Base.Extensions;
-using System.Security.Claims;
+using Humans.Base.Interfaces;
 using Humans.Issues.Contracts;
+using Humans.Web.Hosting;
 using Microsoft.AspNetCore.Authentication;
 
 namespace Humans.Web.Middleware;
 
 /// <summary>Applies access gates before the static-file middleware can serve private uploads.</summary>
-internal sealed class PrivateUploadMiddleware(RequestDelegate next)
+internal sealed class PrivateUploadMiddleware(RequestDelegate next, IClientStatsTracker tracker)
 {
     public async Task InvokeAsync(HttpContext context)
     {
-        var path = NormalizePath(context.Request.Path);
+        var path = GatedUploadsFileProvider.NormalizePath(context.Request.Path.Value ?? string.Empty);
         // Feedback is removed; its historical screenshots are never served.
         if (path.StartsWithSegments("/uploads/profile-pictures", StringComparison.OrdinalIgnoreCase)
             || path.StartsWithSegments("/uploads/feedback", StringComparison.OrdinalIgnoreCase))
         {
-            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            Reject(context);
             return;
         }
 
@@ -28,19 +28,17 @@ internal sealed class PrivateUploadMiddleware(RequestDelegate next)
             if (authentication.Succeeded && authentication.Principal is { } principal)
             {
                 context.User = principal;
-                if (principal.GetUserId() is { } userId
-                    && Guid.TryParse(remaining.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(), out var issueId))
+                if (Guid.TryParse(remaining.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(), out var issueId))
                 {
-                    var viewer = new IssueViewer(userId, principal.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList());
                     var detail = await context.RequestServices.GetRequiredService<IIssueTriage>()
-                        .GetIssueByIdAsync(issueId, viewer);
+                        .GetIssueByIdAsync(issueId);
                     allowed = detail is not null && string.Equals(detail.ScreenshotStoragePath, path.Value![1..], StringComparison.Ordinal);
                 }
             }
 
             if (!allowed)
             {
-                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                Reject(context);
                 return;
             }
         }
@@ -48,18 +46,13 @@ internal sealed class PrivateUploadMiddleware(RequestDelegate next)
         await next(context);
     }
 
-    private static PathString NormalizePath(PathString path)
+    private void Reject(HttpContext context)
     {
-        var segments = new List<string>();
-        foreach (var segment in (path.Value ?? string.Empty).Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries))
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        // These requests stop before ClientStatsMiddleware. Keep the private path and query out of the buffer.
+        tracker.RecordError(ClientStatsMiddleware.BuildEntry(context, StatusCodes.Status404NotFound) with
         {
-            if (string.Equals(segment, ".", StringComparison.Ordinal)) continue;
-            if (string.Equals(segment, "..", StringComparison.Ordinal))
-            {
-                if (segments.Count > 0) segments.RemoveAt(segments.Count - 1);
-            }
-            else segments.Add(segment);
-        }
-        return new PathString("/" + string.Join('/', segments));
+            Url = "/uploads/[private]"
+        });
     }
 }

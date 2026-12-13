@@ -16,10 +16,10 @@ internal interface IBackdoorConnectionService : IApplicationService
         Guid userId, BackdoorOAuthClient client, string resource, CancellationToken ct = default);
 
     /// <summary>Visible connections that still work, unordered: all for Board/Admin, otherwise the viewer's own.</summary>
-    Task<IReadOnlyList<BackdoorConnectionRow>> ListAsync(ClaimsPrincipal viewer, CancellationToken ct = default);
+    Task<IReadOnlyList<BackdoorConnectionRow>> ListAsync(CancellationToken ct = default);
 
     /// <summary>Stops the connection and its tokens at once. Only its owner or an Admin may revoke it. Returns false if missing, forbidden or already revoked.</summary>
-    Task<bool> RevokeAsync(Guid connectionId, ClaimsPrincipal actor, CancellationToken ct = default);
+    Task<bool> RevokeAsync(Guid connectionId, CancellationToken ct = default);
 }
 
 internal sealed record BackdoorConnectionRow(Guid Id, Guid UserId, string ClientName, Instant CreatedAt, bool ViewerMayManage);

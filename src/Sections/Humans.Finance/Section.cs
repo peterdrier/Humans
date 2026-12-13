@@ -4,10 +4,12 @@ using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
+using Humans.Base.Models.Tables;
 using Humans.Email.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Finance.Data;
 using Humans.Finance.Jobs;
+using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Finance.ViewComponents;
 using Humans.Gdpr.Contracts;
@@ -42,6 +44,15 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [SupplierDocPayment.Paid] = "bg-success",
+            [SupplierDocPayment.PartlyPaid] = "bg-warning text-dark",
+            [SupplierDocPayment.Unpaid] = "bg-secondary",
+            [SupplierDocPayment.Draft] = "bg-info text-dark",
+            [SupplierDocPayment.Unknown] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, FinanceAuditActions>();
         services.AddSectionDbContext<FinanceDbContext>(sentinelTable: "holded_category_map");
 
@@ -64,12 +75,14 @@ public sealed class Section :
             sp.GetRequiredService<ILogger<Service>>()));
         services.AddSingleton<ICacheStats>(sp =>
             sp.GetRequiredService<TrackedCache<string, Dictionary<string, int>>>());
+        services.AddScoped<FinanceCaller>();
         services.AddScoped<Service>();
         services.AddScoped<IFinanceService>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IFinanceWrite>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IFinanceAdminService>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<SepaBankBookingJob>();
         services.AddScoped<ExpenseReconJob>();
+        services.AddScoped<CreditorLinkCheckJob>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<Service>());
 
@@ -95,11 +108,14 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<FinanceController>("Overview", nameof(FinanceController.Index), "fa-solid fa-landmark", FinancePolicies.Read),
-            AdminLink<FinanceController>("Cash flow", nameof(FinanceController.CashFlow), "fa-solid fa-chart-line", FinancePolicies.Read),
+            AdminLink<FinanceController>("Statements", nameof(FinanceController.Statements), "fa-solid fa-scale-balanced", FinancePolicies.Read),
+            AdminLink<FinanceController>("Cash forecast", nameof(FinanceController.CashFlow), "fa-solid fa-chart-line", FinancePolicies.Read),
             AdminLink<FinanceController>("Creditors", nameof(FinanceController.Creditors), "fa-solid fa-users", FinancePolicies.Read),
             AdminLink<FinanceController>("SEPA payouts", nameof(FinanceController.Sepa), "fa-solid fa-money-bill-transfer", FinancePolicies.Read),
             AdminLink<FinanceController>("Pleo reconcile", nameof(FinanceController.Pleo), "fa-solid fa-credit-card", FinancePolicies.Read),
             AdminLink<FinanceController>("Expense recon", nameof(FinanceController.ExpenseRecon), "fa-solid fa-scale-balanced", FinancePolicies.Read),
+            AdminLink<FinanceController>("Supplier recon", nameof(FinanceController.SupplierRecon), "fa-solid fa-file-invoice", FinancePolicies.Read),
+            AdminLink<FinanceController>("Stripe recon", nameof(FinanceController.StripeRecon), "fa-brands fa-stripe-s", FinancePolicies.Read),
             AdminLink<FinanceController>("Account map", nameof(FinanceController.HoldedAccounts), "fa-solid fa-diagram-project", FinancePolicies.Read),
             AdminLink<FinanceController>("Unmatched docs", nameof(FinanceController.HoldedUnmatched), "fa-solid fa-question", FinancePolicies.Read)
         ])
@@ -140,6 +156,11 @@ public sealed class Section :
         yield return new RecurringJobDescriptor(
             "expense-recon", typeof(ExpenseReconJob), "30 3 * * *",
             "Recomputes the check of expense reports against Holded (shown at `/Finance/ExpenseRecon`) and logs its totals.");
+
+        // After Holded's nightly sync, off the expense recon's minute.
+        yield return new RecurringJobDescriptor(
+            CreditorLinkCheckJob.JobId, typeof(CreditorLinkCheckJob), "45 3 * * *",
+            "Checks every creditor binding against its Holded contact: flags a contact that is gone or carries another account on `/Finance/Creditors` (never rebinds), and carries a changed legal name or IBAN to Holded.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

@@ -20,6 +20,12 @@ internal sealed class PreapprovalNotices(
 
     internal static string FileBySourceKey(Guid grantId) => $"pre-grant:{grantId}";
     internal static string RequestSourceKey(Guid grantId) => $"pre-request:{grantId}";
+    internal static string CorrectionSourceKey(Guid grantId, Guid reportId) => $"pre-revoked:{grantId}:{reportId}";
+
+    internal Task ResolveCorrectionAsync(Guid grantId, Guid reportId, Guid actorUserId, CancellationToken ct) =>
+        SafeAsync(() => notificationResolve.ResolveBySourceKeyAsync(
+            PreapprovalsNotificationSources.PreapprovalGrantDecided, CorrectionSourceKey(grantId, reportId), actorUserId, ct),
+            "resolve revoked grant", grantId);
 
     private static string MemberUrl(Guid programId) => $"/Preapprovals/{programId}";
     private static string ManageUrl(Guid programId) => $"/Preapprovals/Admin/{programId}";
@@ -42,7 +48,7 @@ internal sealed class PreapprovalNotices(
             priority, titleKey, info, "Preapprovals_Notice_FileBy_Body", MemberUrl(info.ProgramId),
             FileBySourceKey(info.Id), ct, propagateFailures: propagateFailures);
 
-    /// <summary>Informational unless revocation affects a holding report; no source key.</summary>
+    /// <summary>Informational unless revocation affects a holding report; that prompt identifies both grant and report.</summary>
     internal Task NotifyDecidedAsync(GrantInfo info, string titleKey, string? detail, CancellationToken ct,
         decimal? previousAmount = null, Guid? holdingReportId = null) =>
         NotifyAsync([info.BeneficiaryUserId], PreapprovalsNotificationSources.PreapprovalGrantDecided,
@@ -53,7 +59,7 @@ internal sealed class PreapprovalNotices(
             holdingReportId is { } reportId
                 ? $"/Expenses/{reportId}"
                 : MemberUrl(info.ProgramId),
-            sourceKey: null, ct, detail, previousAmount);
+            holdingReportId is { } held ? CorrectionSourceKey(info.Id, held) : null, ct, detail, previousAmount);
 
     /// <summary>To every manager of the program: someone applied. Resolved on decision.</summary>
     internal async Task NotifyManagersAsync(ProgramInfo program, GrantInfo info, CancellationToken ct)

@@ -54,7 +54,7 @@ public sealed class CachingRideshareServiceTests
         _inner.GetSnapshotAsync(Event2026).Returns(pending.Task, Task.FromResult(current));
         var read = _service.GetSnapshotAsync(Event2026);
 
-        await _service.CancelOfferAsync(Guid.NewGuid(), Guid.NewGuid());
+        await _service.CancelOfferAsync(Guid.NewGuid());
 
         pending.SetResult(old);
         (await read).Should().BeSameAs(old);
@@ -79,7 +79,7 @@ public sealed class CachingRideshareServiceTests
         var settings = new SettingsSave("Elsewhere", 43.2, -2.4, July3, July3, July3, July3);
         var before = await _service.GetSnapshotAsync(Event2026);
 
-        await _service.SaveSettingsAsync(Event2026, settings, Guid.NewGuid());
+        await _service.SaveSettingsAsync(Event2026, settings);
 
         (await _service.GetSnapshotAsync(Event2026)).Should().NotBeSameAs(before);
         await _inner.Received(2).GetSnapshotAsync(Event2026);
@@ -106,8 +106,8 @@ public sealed class CachingRideshareServiceTests
         {
             var actor = Guid.NewGuid();
             var settings = new SettingsSave("Elsewhere", 43.2, -2.4, July3, July3, July3, July3);
-            _inner.SaveSettingsAsync(Event2026, settings, actor).Returns(Task.FromException<RideshareMutationResult>(failure));
-            return () => _service.SaveSettingsAsync(Event2026, settings, actor);
+            _inner.SaveSettingsAsync(Event2026, settings).Returns(Task.FromException<RideshareMutationResult>(failure));
+            return () => _service.SaveSettingsAsync(Event2026, settings);
         });
 
     [HumansTheory]

@@ -8,6 +8,17 @@ internal interface ISystemRoleManagement : ISystemRoleService, ISystemRoleWrite
     Task<SystemRoleDetailSnapshot?> GetByIdAsync(Guid assignmentId, CancellationToken ct = default);
 
     Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default);
+
+    /// <summary>Every permission key every system role carries.</summary>
+    Task<IReadOnlyList<SystemRolePermissionRow>> GetRolePermissionsAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Makes <paramref name="permissionKeys"/> exactly the keys the role carries, auditing each key added or removed.
+    /// Only an Admin or a system caller may: anyone else gets <c>AccessDeniedException</c>. False, changing nothing,
+    /// for an unknown role or one that cannot carry keys (<c>SystemRoleRules.CarriesPermissionKeys</c>).
+    /// </summary>
+    Task<bool> SetRolePermissionsAsync(
+        string roleName, IReadOnlyCollection<string> permissionKeys, CancellationToken ct = default);
 }
 
 internal sealed record SystemRoleDetailSnapshot(

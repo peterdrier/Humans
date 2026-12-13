@@ -1,4 +1,3 @@
-using Humans.Users.Contracts;
 using Humans.Teams.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -12,37 +11,13 @@ namespace Humans.Camps.Tests.Authorization;
 
 public sealed class CampComplianceAccessHandlerTests
 {
-    private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IShiftService _shiftManagement = Substitute.For<IShiftService>();
     private readonly CampComplianceAccessHandler _handler;
 
     public CampComplianceAccessHandlerTests()
     {
-        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new CampComplianceAccessHandler(_shiftManagement, _users);
-        _shiftManagement.CanManageOrApproveAnyShiftsAsync(Arg.Any<Guid>()).Returns(false);
-    }
-
-    [HumansTheory]
-    [InlineData(true, true)]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    public async Task MembershipAccess_MissingAccount_IsDenied(
-        bool accountExists, bool survivorAuthorized)
-    {
-        var coordinatorId = Guid.NewGuid();
-        var cookieId = survivorAuthorized ? Guid.NewGuid() : coordinatorId;
-        var survivorId = survivorAuthorized ? coordinatorId : Guid.NewGuid();
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(accountExists
-            ? UserInfo.Create(new User { Id = survivorId }, [], [], null)
-            : null);
-        _shiftManagement.CanManageOrApproveAnyShiftsAsync(coordinatorId, Arg.Any<CancellationToken>())
-            .Returns(true);
-
-        var allowed = await EvaluateAsync(CreateUserInRole(cookieId, "SomeNonAdminRole"));
-
-        allowed.Should().Be(accountExists && survivorAuthorized);
+        _handler = new CampComplianceAccessHandler(_shiftManagement);
+        _shiftManagement.CanManageOrApproveAnyShiftsAsync().Returns(false);
     }
 
     [HumansTheory]
@@ -61,7 +36,7 @@ public sealed class CampComplianceAccessHandlerTests
     public async Task Handle_CoordinatedTeams_Allows()
     {
         var userId = Guid.NewGuid();
-        _shiftManagement.CanManageOrApproveAnyShiftsAsync(userId).Returns(true);
+        _shiftManagement.CanManageOrApproveAnyShiftsAsync().Returns(true);
 
         var result = await EvaluateAsync(CreateUserInRole(userId, "SomeNonAdminRole"));
 
@@ -72,7 +47,7 @@ public sealed class CampComplianceAccessHandlerTests
     public async Task Handle_NoRoleNoTeams_Denies()
     {
         var userId = Guid.NewGuid();
-        _shiftManagement.CanManageOrApproveAnyShiftsAsync(userId).Returns(false);
+        _shiftManagement.CanManageOrApproveAnyShiftsAsync().Returns(false);
 
         var result = await EvaluateAsync(CreateUserInRole(userId, "SomeNonAdminRole"));
 
@@ -85,7 +60,7 @@ public sealed class CampComplianceAccessHandlerTests
         var result = await EvaluateAsync(CreateUserWithRole(CampsRoles.CampsAdmin));
 
         result.Should().BeTrue();
-        await _shiftManagement.DidNotReceive().CanManageOrApproveAnyShiftsAsync(Arg.Any<Guid>());
+        await _shiftManagement.DidNotReceive().CanManageOrApproveAnyShiftsAsync();
     }
 
     private async Task<bool> EvaluateAsync(ClaimsPrincipal user)

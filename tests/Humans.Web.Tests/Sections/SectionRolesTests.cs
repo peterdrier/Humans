@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
+using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
@@ -10,6 +12,8 @@ using Humans.Web.Tests.Architecture.Ratchet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Humans.Web.Tests.Sections;
@@ -118,6 +122,25 @@ public class SectionRolesTests
 
         allowed.Should().BeEquivalentTo(Catalog.Roles.Where(r => r.OpensAdminShell).Select(r => r.Name));
         allowed.Should().Contain([RoleNames.Admin, RoleNames.Board]);
+    }
+
+    /// <summary>The Staff page shows each role's blurb from SharedResource, keyed by role name.</summary>
+    [HumansFact]
+    public void RoleBlurbs_EveryRole_HasMatchingResource()
+    {
+        var localizer = new ResourceManagerStringLocalizerFactory(
+            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance).Create(typeof(SharedResource));
+        var english = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+        try
+        {
+            foreach (var role in Catalog.Roles)
+                localizer["About_Staff_Blurb_" + role.Name].Value.Should().Be(role.Blurb);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = english;
+        }
     }
 
     private static readonly Regex Heading = new(@"^##\s+As\s+an?\s.*?\((?<paren>[^()]*)\)\s*$", RegexOptions.Compiled, TimeSpan.FromSeconds(1));

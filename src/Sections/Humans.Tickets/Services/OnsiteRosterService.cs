@@ -1,7 +1,9 @@
 using Humans.Auth.Contracts;
+using Humans.Base;
 using Humans.Camps.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
+using Microsoft.Extensions.Localization;
 
 namespace Humans.Tickets.Services;
 
@@ -11,17 +13,20 @@ internal sealed class OnsiteRosterService : IOnsiteRosterService
     private readonly ICampService _camps;
     private readonly ITeamService _teams;
     private readonly ISystemRoleService _roles;
+    private readonly IStringLocalizer<SharedResource> _sharedLocalizer;
 
     public OnsiteRosterService(
         ITicketService participations,
         ICampService camps,
         ITeamService teams,
-        ISystemRoleService roles)
+        ISystemRoleService roles,
+        IStringLocalizer<SharedResource> sharedLocalizer)
     {
         _participations = participations;
         _camps = camps;
         _teams = teams;
         _roles = roles;
+        _sharedLocalizer = sharedLocalizer;
     }
 
     public async Task<OnsiteRosterResult> GetRosterAsync(
@@ -78,18 +83,12 @@ internal sealed class OnsiteRosterService : IOnsiteRosterService
         Guid eventSettingsId, HashSet<Guid> onsiteIds, CancellationToken ct)
     {
         var result = new Dictionary<Guid, HashSet<string>>();
-        var camps = await _camps.GetCampsForEventAsync(eventSettingsId, ct);
-        foreach (var camp in camps)
+        var camping = await _camps.GetVisibleCampingAsync(eventSettingsId, ct);
+        foreach (var (userId, camp) in camping)
         {
-            foreach (var season in camp.Seasons)
-            {
-                foreach (var m in season.Members)
-                {
-                    if (!onsiteIds.Contains(m.UserId)) continue;
-                    if (m.Status != CampMemberStatus.Active) continue;
-                    Add(result, m.UserId, season.Name);
-                }
-            }
+            if (!onsiteIds.Contains(userId)) continue;
+            var name = camp.CampId is null ? _sharedLocalizer["Settings_TabFreeCamping"].Value : camp.CampName;
+            if (name is not null) Add(result, userId, name);
         }
         return result;
     }

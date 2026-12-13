@@ -26,18 +26,18 @@ public class MailerLiteImportServiceIdempotencyTests
     public async Task ApplyAsync_RunTwice_AddsNoRowEntries()
     {
         var harness = new IdempotencyHarness();
-        var actorUserId = Guid.NewGuid();
+        var actorUserId = TestCaller.AdminId;
 
         // Pass 1 – subscriber exists, no human user yet.
         var plan1 = await harness.Service.BuildPlanAsync();
-        await harness.Service.ApplyAsync(plan1, actorUserId);
+        await harness.Service.ApplyAsync(plan1);
         var perRowAfterFirst = harness.Audit.PerRowCount;
 
         // Now wire the harness so the subscriber is "known" on the second pass.
         harness.PromoteToVerifiedUser();
 
         var plan2 = await harness.Service.BuildPlanAsync();
-        var result2 = await harness.Service.ApplyAsync(plan2, actorUserId);
+        var result2 = await harness.Service.ApplyAsync(plan2);
 
         var perRowDelta = harness.Audit.PerRowCount - perRowAfterFirst;
         perRowDelta.Should().Be(0, "second pass over unchanged state must not log per-row events");
@@ -120,7 +120,7 @@ internal sealed class IdempotencyHarness
             Audit.Mock,
             InMemoryMailerLiteRepository.New(),
             new FakeClock(Instant.FromUtc(2026, 5, 12, 12, 0)),
-            NullLogger<MailerLiteImportService>.Instance);
+            TestCaller.Admin(), NullLogger<MailerLiteImportService>.Instance);
     }
 
     /// <summary>

@@ -1,0 +1,11 @@
+{
+  "date": "2026-12",
+  "family": "GPT",
+  "model": "Astra",
+  "version": "6.3",
+  "effort": "high",
+  "brief": "v1",
+  "notes": {
+    "en": "I wanted the two poses to read at a glance, even at navbar size. I widened the gap between the standing legs and tapered the ink where the shoulders and thighs overlap. The curls and short cuts along the calves reward a closer look. The hands are still stiff, and at 16px the raised fingertips disappear into the circle."
+  }
+}

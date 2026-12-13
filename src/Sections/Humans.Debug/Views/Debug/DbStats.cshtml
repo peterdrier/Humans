@@ -4,7 +4,7 @@
 }
 
 <page-header title="Database Query Statistics" variant="compact">
-    <page-header-subtitle>@Model.TotalQueryCount.ToString("N0") total queries since last restart</page-header-subtitle>
+    <page-header-subtitle>@Model.TotalQueryCount.ToString("N0") total queries since the last restart or reset</page-header-subtitle>
     <form asp-action="ResetDbStats" method="post" class="d-inline" authorize-policy="AdminOnly">
         @Html.AntiForgeryToken()
         <button type="submit" class="btn btn-outline-warning btn-sm"

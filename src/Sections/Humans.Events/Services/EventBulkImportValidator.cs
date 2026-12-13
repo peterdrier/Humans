@@ -42,8 +42,8 @@ internal static class EventBulkImportValidator
 
             ValidateCategory(row, categories, rowErrors, localizer);
 
-            var date = LocalDatePattern.Iso.Parse(row.Date ?? string.Empty);
-            var time = DateFormattingExtensions.TimeOfDayPattern.Parse(row.StartTime ?? string.Empty);
+            var date = LocalDatePattern.Iso.Parse(row.Date);
+            var time = DateFormattingExtensions.TimeOfDayPattern.Parse(row.StartTime);
             if (string.IsNullOrWhiteSpace(row.Date)) rowErrors.Add(localizer["Events_Upload_DateRequired"].Value);
             else if (!date.Success)
                 rowErrors.Add(localizer["Events_Upload_DateFormat"].Value);

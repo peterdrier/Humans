@@ -32,8 +32,8 @@
                     </span>
                 </div>
                 <div class="mt-1 small text-muted">
-                    <i class="fa-solid fa-clock me-1"></i>@row.StartAt.ToWeekdayDayMonth() &middot;
-                    @row.StartAt.ToTime() — @row.StartAt.AddMinutes(row.DurationMinutes).ToTime()
+                    <i class="fa-solid fa-clock me-1"></i>@row.StartAt.Date.ToWeekdayDayMonth() &middot;
+                    @row.StartAt.ToTime() — @row.StartAt.PlusMinutes(row.DurationMinutes).ToTime()
                     (@EventDurationFormatter.Format(row.DurationMinutes, Localizer))
                     @if (row.VenueName != null)
                     {

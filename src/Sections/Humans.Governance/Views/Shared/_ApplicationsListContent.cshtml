@@ -4,6 +4,11 @@
     <span class="text-muted">@SharedLocalizer["Admin_TotalCount", Model.TotalCount]</span>
 </page-header>
 
+@if (Model.UserIdFilter is null && string.IsNullOrEmpty(Model.StatusFilter) && string.IsNullOrEmpty(Model.TierFilter))
+{
+    @await Component.InvokeAsync(typeof(Humans.Governance.ViewComponents.TierApplicationsCardViewComponent), arguments: null)
+}
+
 @if (Model.UserIdFilter is { } userIdFilter)
 {
     @* One person's applications in every status; Users' admin page links here. *@

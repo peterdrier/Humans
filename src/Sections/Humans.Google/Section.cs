@@ -39,6 +39,7 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionHelp,
     ISectionAdminNav,
+    ISectionChrome,
     ISectionConfiguration,
     ISectionHealthChecks,
     ISectionJobs,
@@ -46,6 +47,9 @@ public sealed class Section :
     ISectionSettings,
     IUserPart
 {
+    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
+        [new("community-latest", typeof(CommunityGoogleActivityViewComponent), Weight: 30)];
+
     IReadOnlyList<AccessMatrixData> ISectionAccessMatrix.AccessMatrices =>
     [
         new()
@@ -82,7 +86,6 @@ public sealed class Section :
 
         services.AddSingleton<IAuditActionContributor, GoogleAuditActions>();
         services.AddSingleton<INotificationSourceContributor, GoogleNotificationSources>();
-        services.AddScoped<INotificationMeterContributor, GoogleNotificationMeters>();
         services.Configure<GoogleWorkspaceSettings>(configuration.GetSection(GoogleWorkspaceSettings.SectionName));
         services.Configure<GoogleWorkspaceOptions>(configuration.GetSection(GoogleWorkspaceOptions.SectionName));
 
@@ -131,6 +134,7 @@ public sealed class Section :
             return opts;
         });
 
+        services.AddScoped<GoogleCaller>();
         services.AddScoped<ITeamResourceManagement, TeamResourceService>();
         services.AddScoped<ITeamResourceService>(sp => sp.GetRequiredService<ITeamResourceManagement>());
         services.AddScoped<IAuthorizationHandler, TeamResourceAuthorizationHandler>();

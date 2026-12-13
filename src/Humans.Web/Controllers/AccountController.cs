@@ -1,6 +1,7 @@
 using Humans.Base.Interfaces;
 using Humans.Auth.Contracts;
 using Humans.Base.Controllers;
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -119,7 +120,7 @@ public class AccountController(
 
             case ExternalLoginOutcome.SetupFailed:
             default:
-                return LoginViewWithModelError(returnUrl);
+                return LoginViewWithErrors(returnUrl, [localizer["Login_SetupFailed"].Value]);
         }
     }
 
@@ -147,21 +148,14 @@ public class AccountController(
             EmailVerified: bool.TryParse(info.Principal.FindFirstValue("email_verified"), out var verified) && verified,
             ProviderSignInSucceeded: providerSignInSucceeded,
             ProviderSignInLockedOut: providerSignInLockedOut,
-            CurrentUserId: currentUserId);
+            CurrentUserId: currentUserId,
+            Language: CultureInfo.CurrentUICulture.Name);
 
     private IActionResult LoginViewWithErrors(string returnUrl, IEnumerable<string> errors)
     {
         foreach (var error in errors)
             ModelState.AddModelError(string.Empty, error);
 
-        ViewData["ReturnUrl"] = returnUrl;
-        return View(nameof(Login));
-    }
-
-    private IActionResult LoginViewWithModelError(string returnUrl)
-    {
-        ModelState.AddModelError(string.Empty,
-            localizer["Login_SetupFailed"].Value);
         ViewData["ReturnUrl"] = returnUrl;
         return View(nameof(Login));
     }
@@ -311,7 +305,8 @@ public class AccountController(
                 redeemedEmail,
                 burnerName,
                 firstName,
-                lastName);
+                lastName,
+                CultureInfo.CurrentUICulture.Name);
         }
         catch (Exception ex)
         {

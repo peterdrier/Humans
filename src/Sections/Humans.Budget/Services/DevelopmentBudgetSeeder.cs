@@ -127,7 +127,7 @@ internal sealed class DevelopmentBudgetSeeder(
             ])
     ];
 
-    public async Task<string> SeedAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<string> SeedAsync(CancellationToken cancellationToken = default)
     {
         var now = clock.GetCurrentInstant();
         var campSettings = await campService.GetSettingsAsync(cancellationToken);
@@ -154,7 +154,7 @@ internal sealed class DevelopmentBudgetSeeder(
 
         if (budgetYearSummary is null)
         {
-            var createdBudgetYear = await budgetService.CreateYearAsync(budgetYearCode, budgetYearName, actorUserId);
+            var createdBudgetYear = await budgetService.CreateYearAsync(budgetYearCode, budgetYearName);
             budgetYearId = (createdBudgetYear.Value ?? throw new InvalidOperationException(createdBudgetYear.Refusal)).Id;
         }
         else
@@ -167,13 +167,13 @@ internal sealed class DevelopmentBudgetSeeder(
             }
         }
 
-        await budgetService.SyncDepartmentsAsync(budgetYearId, actorUserId);
-        await budgetService.EnsureTicketingGroupAsync(budgetYearId, actorUserId);
+        await budgetService.SyncDepartmentsAsync(budgetYearId);
+        await budgetService.EnsureTicketingGroupAsync(budgetYearId);
 
         var activeYear = await budgetService.GetActiveYearAsync();
         if (activeYear is null)
         {
-            var activation = await budgetService.UpdateYearStatusAsync(budgetYearId, BudgetYearStatus.Active, actorUserId);
+            var activation = await budgetService.UpdateYearStatusAsync(budgetYearId, BudgetYearStatus.Active);
             if (!activation.Succeeded) throw new InvalidOperationException(activation.Refusal);
         }
 
@@ -181,7 +181,7 @@ internal sealed class DevelopmentBudgetSeeder(
             ?? throw new InvalidOperationException($"Budget year {budgetYearId} not found after creation");
 
         var departmentGroup = currentYear.Groups.Single(g => g.IsDepartmentGroup);
-        var departmentUpdate = await budgetService.UpdateGroupAsync(departmentGroup.Id, departmentGroup.Name, 0, departmentGroup.IsRestricted, actorUserId);
+        var departmentUpdate = await budgetService.UpdateGroupAsync(departmentGroup.Id, departmentGroup.Name, 0, departmentGroup.IsRestricted);
         if (departmentUpdate.Refusal is not null)
             throw new InvalidOperationException(departmentUpdate.Refusal);
 
@@ -192,7 +192,7 @@ internal sealed class DevelopmentBudgetSeeder(
         bool sharedServicesGroupRestricted;
         if (sharedServicesGroup is null)
         {
-            var createdGroup = await budgetService.CreateGroupAsync(budgetYearId, "Shared Services", false, actorUserId);
+            var createdGroup = await budgetService.CreateGroupAsync(budgetYearId, "Shared Services", false);
             var savedGroup = createdGroup.Value ?? throw new InvalidOperationException(createdGroup.Refusal);
             sharedServicesGroupId = savedGroup.Id;
             sharedServicesGroupRestricted = savedGroup.IsRestricted;
@@ -203,12 +203,12 @@ internal sealed class DevelopmentBudgetSeeder(
             sharedServicesGroupRestricted = sharedServicesGroup.IsRestricted;
         }
 
-        var sharedServicesUpdate = await budgetService.UpdateGroupAsync(sharedServicesGroupId, "Shared Services", 1, sharedServicesGroupRestricted, actorUserId);
+        var sharedServicesUpdate = await budgetService.UpdateGroupAsync(sharedServicesGroupId, "Shared Services", 1, sharedServicesGroupRestricted);
         if (sharedServicesUpdate.Refusal is not null)
             throw new InvalidOperationException(sharedServicesUpdate.Refusal);
 
         var ticketingGroup = currentYear.Groups.Single(g => g.IsTicketingGroup);
-        var ticketingUpdate = await budgetService.UpdateGroupAsync(ticketingGroup.Id, ticketingGroup.Name, 2, ticketingGroup.IsRestricted, actorUserId);
+        var ticketingUpdate = await budgetService.UpdateGroupAsync(ticketingGroup.Id, ticketingGroup.Name, 2, ticketingGroup.IsRestricted);
         if (ticketingUpdate.Refusal is not null)
             throw new InvalidOperationException(ticketingUpdate.Refusal);
 
@@ -232,12 +232,12 @@ internal sealed class DevelopmentBudgetSeeder(
             if (category is null)
             {
                 var created = await budgetService.CreateCategoryAsync(
-                    departmentGroup.Id, teamSeed.Name, teamSeed.AllocatedAmount, teamSeed.ExpenditureType, team.Id, actorUserId);
+                    departmentGroup.Id, teamSeed.Name, teamSeed.AllocatedAmount, teamSeed.ExpenditureType, team.Id);
                 category = created.Value ?? throw new InvalidOperationException(created.Refusal ?? "Category creation returned no value.");
                 categoriesCreated++;
             }
 
-            await SeedLineItemsAsync(category, teamSeed.LineItems, actorUserId, () => lineItemsCreated++);
+            await SeedLineItemsAsync(category, teamSeed.LineItems, () => lineItemsCreated++);
         }
 
         foreach (var sharedSeed in SharedServicesCategories)
@@ -248,12 +248,12 @@ internal sealed class DevelopmentBudgetSeeder(
             if (category is null)
             {
                 var created = await budgetService.CreateCategoryAsync(
-                    sharedServicesGroup.Id, sharedSeed.Name, sharedSeed.AllocatedAmount, sharedSeed.ExpenditureType, null, actorUserId);
+                    sharedServicesGroup.Id, sharedSeed.Name, sharedSeed.AllocatedAmount, sharedSeed.ExpenditureType, null);
                 category = created.Value ?? throw new InvalidOperationException(created.Refusal ?? "Category creation returned no value.");
                 categoriesCreated++;
             }
 
-            await SeedLineItemsAsync(category, sharedSeed.LineItems, actorUserId, () => lineItemsCreated++);
+            await SeedLineItemsAsync(category, sharedSeed.LineItems, () => lineItemsCreated++);
         }
 
         foreach (var ticketSeed in TicketingCategories)
@@ -264,12 +264,12 @@ internal sealed class DevelopmentBudgetSeeder(
             if (category is null)
             {
                 var created = await budgetService.CreateCategoryAsync(
-                    ticketingGroup.Id, ticketSeed.Name, ticketSeed.AllocatedAmount, ticketSeed.ExpenditureType, null, actorUserId);
+                    ticketingGroup.Id, ticketSeed.Name, ticketSeed.AllocatedAmount, ticketSeed.ExpenditureType, null);
                 category = created.Value ?? throw new InvalidOperationException(created.Refusal ?? "Category creation returned no value.");
                 categoriesCreated++;
             }
 
-            await SeedLineItemsAsync(category, ticketSeed.LineItems, actorUserId, () => lineItemsCreated++);
+            await SeedLineItemsAsync(category, ticketSeed.LineItems, () => lineItemsCreated++);
         }
 
         var projection = await budgetService.UpdateTicketingProjectionAsync(
@@ -282,8 +282,7 @@ internal sealed class DevelopmentBudgetSeeder(
             vatRate: 10,
             stripeFeePercent: 1.50m,
             stripeFeeFixed: 0.25m,
-            platformFeePercent: 3.00m,
-            actorUserId);
+            platformFeePercent: 3.00m);
         if (projection.Refusal is not null)
             throw new InvalidOperationException(projection.Refusal);
 
@@ -327,11 +326,10 @@ internal sealed class DevelopmentBudgetSeeder(
     private async Task SeedLineItemsAsync(
         BudgetCategoryDetail category,
         IReadOnlyList<BudgetLineItemSeed> lineItems,
-        Guid actorUserId,
         Action onLineItemCreated)
     {
         var allocation = await budgetService.UpdateCategoryAsync(category.Id, category.Name,
-            lineItems.Sum(li => li.Amount), category.ExpenditureType, actorUserId);
+            lineItems.Sum(li => li.Amount), category.ExpenditureType);
         if (allocation.Refusal is not null)
             throw new InvalidOperationException(allocation.Refusal);
 
@@ -349,8 +347,7 @@ internal sealed class DevelopmentBudgetSeeder(
                     responsibleTeamId: category.TeamId,
                     notes: lineItem.Notes,
                     expectedDate: lineItem.ExpectedDate,
-                    vatRate: lineItem.VatRate,
-                    actorUserId);
+                    vatRate: lineItem.VatRate);
 
                 if (result.Refusal is not null)
                     throw new InvalidOperationException(result.Refusal);
@@ -366,8 +363,7 @@ internal sealed class DevelopmentBudgetSeeder(
                 responsibleTeamId: category.TeamId,
                 notes: lineItem.Notes,
                 expectedDate: lineItem.ExpectedDate,
-                vatRate: lineItem.VatRate,
-                actorUserId);
+                vatRate: lineItem.VatRate);
             if (update.Refusal is not null)
                 throw new InvalidOperationException(update.Refusal);
         }

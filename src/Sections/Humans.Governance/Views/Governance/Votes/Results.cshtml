@@ -9,12 +9,6 @@
 
     string OptionLabel(string? key) => key is null ? string.Empty : (optionLabels.TryGetValue(key, out var label) ? label : key);
 
-    string RankingSummary(IReadOnlyList<string>? ranking)
-    {
-        if (ranking is null || ranking.Count == 0) return Localizer["Governance_Votes_NoRanking"].Value;
-        return string.Join(", ", ranking.Select((key, i) => $"{i + 1}. {OptionLabel(key)}"));
-    }
-
     var audiences = new List<(AssemblyVoteAudienceResult Audience, string HeadingKey, bool IsOfficial)>
     {
         (results.Result.Official, "Governance_Votes_OfficialResultHeading", true)
@@ -184,56 +178,3 @@
         }
     </div>
 </div>
-
-@if (vote.IsOnRoster && vote.OwnBallot is { } ownBallot)
-{
-    <div class="card mb-4">
-        <div class="card-header">@Localizer["Governance_Votes_YourBallotResultHeading"]</div>
-        <div class="card-body">
-            <dl class="row mb-0">
-                <dt class="col-sm-4">@Localizer["Governance_Votes_Choice_" + ownBallot.Choice]</dt>
-                <dd class="col-sm-8">
-                    @if (vote.Kind == AssemblyVoteKind.RankedChoice && ownBallot.Choice == AssemblyBallotChoice.Ranked)
-                    {
-                        @RankingSummary(ownBallot.Ranking)
-                    }
-                </dd>
-            </dl>
-        </div>
-    </div>
-}
-
-@if (results.DisclosedBallots is { Count: > 0 } disclosed)
-{
-    <div class="card mb-4">
-        <div class="card-header">@Localizer["Governance_Votes_DisclosedBallotsHeading"]</div>
-        <div class="card-body p-0">
-            @{
-                Func<AssemblyBallotDisclosureRow, IHtmlContent> disclosedMemberCell = @<text>
-                    @if (item.UserId is { } userId)
-                    {
-                        <vc:human user-id="@userId" />
-                    }
-                    else
-                    {
-                        <text>—</text>
-                    }
-                </text>;
-                Func<AssemblyBallotDisclosureRow, IHtmlContent> disclosedChoiceCell = @<text>
-                    @Localizer["Governance_Votes_Choice_" + item.Choice]
-                    @if (vote.Kind == AssemblyVoteKind.RankedChoice && item.Choice == AssemblyBallotChoice.Ranked)
-                    {
-                        <div class="small text-muted">@RankingSummary(item.Ranking)</div>
-                    }
-                </text>;
-                var disclosedTable = TableModel.For(disclosed.OrderByDescending(r => r.IsOfficial).ThenBy(r => r.DisplayName, StringComparer.CurrentCulture).ToList())
-                    .Template(Localizer["Governance_Votes_DisclosedMemberHeader"].Value, disclosedMemberCell)
-                    .Column(Localizer["Governance_Votes_DisclosedAudienceHeader"].Value, r => r.IsOfficial ? Localizer["Governance_Votes_AudienceOfficial"].Value : Localizer["Governance_Votes_AudienceIndicative"].Value)
-                    .Template(Localizer["Governance_Votes_DisclosedChoiceHeader"].Value, disclosedChoiceCell)
-                    .Column(Localizer["Governance_Votes_DisclosedRevisionHeader"].Value, r => r.Revision)
-                    .Build();
-            }
-            <partial name="_Table" model="disclosedTable" />
-        </div>
-    </div>
-}

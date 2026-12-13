@@ -316,7 +316,7 @@ internal sealed class DocumentFormViewModel
     public WorkgroupDocumentKind Kind { get; set; }
 
     /// <summary>Markdown, sanitized on render.</summary>
-    public string Body { get; set; } = string.Empty;
+    public string? Body { get; set; }
 
     public static DocumentFormViewModel FromDocument(string slug, WorkgroupDocumentInfo d) => new()
     {
@@ -327,7 +327,7 @@ internal sealed class DocumentFormViewModel
         Body = d.Body
     };
 
-    public WorkgroupDocumentSave ToSave() => new(Title, Kind, Body);
+    public WorkgroupDocumentSave ToSave() => new(Title, Kind, Body ?? string.Empty);
 }
 
 internal sealed class DocumentPageViewModel

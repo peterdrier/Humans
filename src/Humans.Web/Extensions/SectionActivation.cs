@@ -2,22 +2,10 @@ using System.Reflection;
 
 namespace Humans.Web.Extensions;
 
-/// <summary>
-/// The dependency check behind <c>ISection.IsActive</c>: a section this deployment does not run should be one nothing
-/// running consumes. A breach is reported, not refused.
-/// </summary>
-/// <remarks>
-/// No section name is written down anywhere in Shell. The graph is derived from real
-/// assembly references, so it cannot drift from what the sections actually reference, and
-/// there is nothing to misspell.
-/// </remarks>
+/// <summary>Reports direct dependencies on inactive sections, including those consumed by the Shell.</summary>
 internal static class SectionActivation
 {
-    /// <summary>
-    /// Section name to the sections it consumes, derived from real assembly references, never declared: a section
-    /// reaches another only through its separate <c>.Contracts</c> assembly, so <c>Humans.X.Contracts</c> maps to
-    /// section <c>X</c> by name.
-    /// </summary>
+    /// <summary>Compiled references to a section or its contracts leaf count as dependencies.</summary>
     internal static IReadOnlyDictionary<string, IReadOnlyList<string>> DependencyGraph(
         IReadOnlyList<Assembly> discovered)
     {
@@ -29,26 +17,13 @@ internal static class SectionActivation
             StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// The sections Shell itself consumes, read the same way as a section's own edges.
-    /// Shell always runs — <c>HomeController</c> names <c>IUserService</c> — so these are
-    /// dependencies no section-to-section edge records, and deactivating one composes an
-    /// app that fails per request.
-    /// </summary>
+    /// <summary>Shell dependencies are absent from the graph of section-to-section references.</summary>
     internal static IReadOnlyList<string> ShellDependencies(
         IReadOnlyList<Assembly> discovered,
         Assembly shell) =>
         ConsumedSections(shell, SectionNames(discovered));
 
-    /// <summary>
-    /// Each deactivated section that Shell or a section this deployment runs still consumes, mapped to those consumers.
-    /// Transitivity needs no extra pass: every active section is checked, so a chain breaks at whichever link is
-    /// missing.
-    /// </summary>
-    /// <remarks>
-    /// Reported, never thrown (<c>no-startup-guards</c>): the app boots, the deactivated section's routes 404, and
-    /// whatever injects its services fails at that request. Boot logs it and <c>/Debug/Sections</c> shows it.
-    /// </remarks>
+    /// <summary>Groups active consumers by inactive dependency for the startup log and <c>/Debug/Sections</c>.</summary>
     internal static IReadOnlyDictionary<string, IReadOnlyList<string>> UnmetDependencies(
         IReadOnlyList<Assembly> discovered,
         Assembly shell,

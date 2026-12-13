@@ -10,6 +10,7 @@ using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Google.Contracts;
 using Humans.Issues.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -22,7 +23,7 @@ using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
 using Humans.Camps.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
+[assembly: Humans.Base.Demo.NoDemoStory("Camping declarations require a ticketed event and an authenticated attendee. The demo cast has no vendor tickets.")]
 
 namespace Humans.Camps;
 
@@ -36,15 +37,23 @@ public sealed class Section :
     ISectionRoles,
     ISectionAccessMatrix,
     ISectionAdminNav,
+    ISectionAdminTiles,
     ISectionChrome,
     ISectionDataMigrations,
     ISectionHelp,
     ISectionNav,
+    ISectionPermissions,
     ISectionPolicies,
     ISectionSettings,
     ISearchContributor,
     IUserPart
 {
+    internal const string FreeCampingManage = "FreeCamping.Manage";
+
+    internal static readonly Permission FreeCampingPermission = new(FreeCampingManage,
+        "Camps_FreeCampingPermission_Title", "Camps_FreeCampingPermission_Blurb",
+        OwnerKinds: [], TopLevelOnly: false, AdminRoles: [], typeof(CampsResource));
+
     public override string DisplayName => "Barrios";
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -103,8 +112,10 @@ public sealed class Section :
         services.AddSingleton<ICampRoleService>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddScoped<ICampRoleSeeding>(sp => sp.GetRequiredService<CampRoleService>());
         services.AddScoped<IGoogleGroupMembershipSource>(sp => sp.GetRequiredService<CampRoleService>());
-        // Lazy<ICampRoleService> resolves a circular dep: CampService -> ICampRoleService -> ICampRoleCampAccess.
-        services.AddTransient(sp => new Lazy<ICampRoleService>(sp.GetRequiredService<ICampRoleService>));
+        services.AddScoped<ICampRoleAssignment>(sp => sp.GetRequiredService<CampRoleService>());
+        // Lazy resolves a circular dep: CampService -> CampRoleService -> ICampRoleCampAccess.
+        services.AddTransient(sp => new Lazy<ICampRoleAssignment>(sp.GetRequiredService<ICampRoleAssignment>));
+        services.AddScoped<CampCaller>();
         // Lazy: a deletion listener (City Planning) injects ICampService, so resolving them eagerly would be circular.
         services.AddTransient(sp => new Lazy<IEnumerable<ICampDeletionListener>>(sp.GetServices<ICampDeletionListener>));
 
@@ -145,10 +156,18 @@ public sealed class Section :
         }
     ];
 
+    private static readonly AdminNavItem OverviewLink =
+        AdminLink<CampAdminController>("Overview", nameof(CampAdminController.Index), "fa-solid fa-tents", CampsPolicies.Read);
+
+    IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
+    [
+        new("camps.overview", "Barrios", null, Weight: 30) { Tools = [OverviewLink with { Label = "Barrios" }] }
+    ];
+
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<CampAdminController>("Overview", nameof(CampAdminController.Index), "fa-solid fa-tents", CampsPolicies.Read, weight: 0),
+            OverviewLink,
             AdminLink<CampAdminController>("Roles", nameof(CampAdminController.Roles), "fa-solid fa-user-tag", CampsPolicies.Read, weight: 10),
             AdminLink<CampComplianceController>("Compliance", nameof(CampComplianceController.Compliance), "fa-solid fa-clipboard-check", CampsPolicies.Compliance, weight: 20)
         ])
@@ -189,7 +208,7 @@ public sealed class Section :
         var camps = sp.GetRequiredService<ICampManagement>();
         var pending = await PendingRegistrationInfoCopiesAsync(sp, ct);
         foreach (var (ev, info) in pending)
-            await camps.SetRegistrationInfoAsync(ev.EventSettingsId, info, actorUserId, ct);
+            await camps.SetRegistrationInfoAsync(ev.EventSettingsId, info, ct);
         return pending.Count;
     }
 
@@ -204,6 +223,8 @@ public sealed class Section :
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
         [new("Camp_Plural", Controller: "Camp", Action: "Index", Weight: 10)];
 
+    IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } = [FreeCampingPermission];
+
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
         options.AddPolicy(CampsPolicies.Read, policy =>
@@ -211,6 +232,9 @@ public sealed class Section :
 
         options.AddPolicy(CampsPolicies.Manage, policy =>
             policy.RequireRole(CampsRoles.CampsAdmin, RoleNames.Admin));
+
+        options.AddPolicy(FreeCampingManage, policy =>
+            policy.AddRequirements(new PermissionRequirement(FreeCampingPermission)));
 
         // CampsAdmin, Board, Admin OR any team coordinator — the OR lives in
         // CampComplianceAccessHandler so the policy is a single requirement
@@ -221,7 +245,8 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("barrios", "Settings_TabBarrios", typeof(CampBarriosSettingsTabViewComponent), CampsPolicies.Manage)
+        new SettingsTab("barrios", "Settings_TabBarrios", typeof(CampBarriosSettingsTabViewComponent), CampsPolicies.Manage),
+        new SettingsTab("free-camping", "Settings_TabFreeCamping", typeof(FreeCampingSettingsTabViewComponent), FreeCampingManage)
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() => [new(UserPartSlots.Profile, typeof(MyCampsViewComponent))];

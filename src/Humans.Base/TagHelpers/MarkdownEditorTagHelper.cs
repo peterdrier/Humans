@@ -9,7 +9,7 @@ namespace Humans.Base.TagHelpers;
 /// <summary>
 /// Renders a <c>&lt;textarea&gt;</c> upgraded with the EasyMDE Markdown editor. A pure client-side upgrade: the
 /// textarea posts raw Markdown and <c>HtmlHelperExtensions.SanitizedMarkdown</c> owns rendering, so if EasyMDE fails
-/// to load the bare textarea still submits. Emits the EasyMDE assets (jsDelivr, with SRI) and the
+/// to load the bare textarea still submits. Emits the EasyMDE assets and the
 /// <c>_MarkdownHelp</c> modal once per request, so callers include neither.
 /// </summary>
 [HtmlTargetElement("markdown-editor", Attributes = "asp-for", TagStructure = TagStructure.WithoutEndTag)]
@@ -21,10 +21,8 @@ public class MarkdownEditorTagHelper(
     IHtmlHelper htmlHelper) : TagHelper
 {
     // EasyMDE 2.21.0 — MIT, actively maintained fork of SimpleMDE.
-    private const string EasyMdeCssHref = "https://cdn.jsdelivr.net/npm/easymde@2.21.0/dist/easymde.min.css";
-    private const string EasyMdeCssIntegrity = "sha384-ZoLYv3S+AsZX+zhbN1D1+WPpc8f+DmLfxfgw+qn0Nq8wJPOYQQXEW5ZrRhcGozlG";
-    private const string EasyMdeJsSrc = "https://cdn.jsdelivr.net/npm/easymde@2.21.0/dist/easymde.min.js";
-    private const string EasyMdeJsIntegrity = "sha384-mTM6vzy+/UiHrMBClNGViM9qEv0/26iCGqpJKhSzdnjrxbKjO3vkT62ujXQ8B5iv";
+    private const string EasyMdeCssHref = "/lib/easymde/2.21.0/easymde.min.css";
+    private const string EasyMdeJsSrc = "/lib/easymde/2.21.0/easymde.min.js";
 
     private const string AssetsEmittedKey = "MarkdownEditor.AssetsEmitted";
     private const string InstanceCounterKey = "MarkdownEditor.InstanceCounter";
@@ -189,11 +187,9 @@ public class MarkdownEditorTagHelper(
             }
 
             output.Content.AppendHtml(
-                $"<link rel=\"stylesheet\" href=\"{EasyMdeCssHref}\" " +
-                $"integrity=\"{EasyMdeCssIntegrity}\" crossorigin=\"anonymous\">");
+                $"<link rel=\"stylesheet\" href=\"{EasyMdeCssHref}\">");
             output.Content.AppendHtml(
-                $"<script src=\"{EasyMdeJsSrc}\" " +
-                $"integrity=\"{EasyMdeJsIntegrity}\" crossorigin=\"anonymous\" defer{nonceAttr}></script>");
+                $"<script src=\"{EasyMdeJsSrc}\" defer{nonceAttr}></script>");
 
             // Force the toolbar to a single horizontally-scrollable row instead of wrapping
             // into 2–3 ragged rows when the container is narrower than the full button strip.

@@ -37,7 +37,7 @@ internal sealed class ProfileApiController(
             : PersonSearchFields.PublicAll;
 
         // A deleted user with a still-valid session fails closed with 401.
-        if (GetCurrentUserId() is not { } viewerUserId)
+        if (GetCurrentUserId() is null)
             return Unauthorized();
 
         // An exact verified-email match resolves at most one person: no enumeration or substring leak, so it is safe on
@@ -53,7 +53,7 @@ internal sealed class ProfileApiController(
                 return Ok(Array.Empty<HumanLookupSearchResult>());
 
             var matchedUserId = matchedInfo.Id;
-            var emailDetail = await GetSharedDetailAsync(matchedUserId, viewerUserId);
+            var emailDetail = await GetSharedDetailAsync(matchedUserId);
             return Ok(new[]
             {
                 new HumanLookupSearchResult(
@@ -66,9 +66,7 @@ internal sealed class ProfileApiController(
         var response = new List<HumanLookupSearchResult>(results.Count);
         foreach (var result in results.OrderByRelevance())
         {
-            var detail = await GetSharedDetailAsync(
-                result.UserId,
-                viewerUserId);
+            var detail = await GetSharedDetailAsync(result.UserId);
 
             response.Add(new HumanLookupSearchResult(
                 result.UserId,
@@ -100,7 +98,7 @@ internal sealed class ProfileApiController(
     [HttpGet("by-userid/{userId:guid}")]
     public async Task<IActionResult> GetByUserId(Guid userId)
     {
-        if (GetCurrentUserId() is not { } viewerUserId)
+        if (GetCurrentUserId() is null)
             return Unauthorized();
 
         var info = await _userService.GetUserInfoAsync(userId);
@@ -108,9 +106,7 @@ internal sealed class ProfileApiController(
             return NotFound();
         userId = info.Id; // a merged-away id answers as its survivor
 
-        var detail = await GetSharedDetailAsync(
-            userId,
-            viewerUserId);
+        var detail = await GetSharedDetailAsync(userId);
 
         return Ok(new HumanLookupSearchResult(
             userId,
@@ -120,13 +116,9 @@ internal sealed class ProfileApiController(
     }
 
     // Visible primary email, else the highest-priority visible contact field. Never the legal name.
-    private async Task<string?> GetSharedDetailAsync(
-        Guid userId,
-        Guid viewerUserId)
+    private async Task<string?> GetSharedDetailAsync(Guid userId)
     {
-        var accessLevel = await contactFieldService.GetViewerAccessLevelAsync(
-            userId,
-            viewerUserId);
+        var accessLevel = await contactFieldService.GetViewerAccessLevelAsync(userId);
         var visibleEmails = await userEmailService.GetVisibleEmailsAsync(userId, accessLevel);
         var visibleEmail = visibleEmails
             .OrderByDescending(e => e.IsPrimary)
@@ -137,9 +129,7 @@ internal sealed class ProfileApiController(
         if (!string.IsNullOrWhiteSpace(visibleEmail))
             return visibleEmail;
 
-        var visibleContactFields = await contactFieldService.GetVisibleContactFieldsAsync(
-            userId,
-            viewerUserId);
+        var visibleContactFields = await contactFieldService.GetVisibleContactFieldsAsync(userId);
 
         return visibleContactFields
 #pragma warning disable CS0618 // UserEmail is the email source; the obsolete Email type is skipped.

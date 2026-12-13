@@ -90,7 +90,7 @@ Each finding: severity (BLOCK / IMPORTANT / NIT), location, what's wrong, propos
 
 1. **Dead INDEX entries.** Every `memory/INDEX.md` line → verify file exists. Missing → BLOCK.
 2. **Orphan atoms.** Every `memory/<bucket>/*.md` → verify INDEX entry exists. Missing → BLOCK.
-3. **Description sanity.** Each atom needs non-empty `description:` frontmatter (BLOCK if missing). The INDEX line is the atom's description verbatim (`memory/META.md`); regenerate the INDEX from the atoms rather than hand-reconciling drift.
+3. **Description sanity.** Strictly parse every YAML header. Block invalid or missing names and descriptions. Quote ambiguous scalars. Compare both triggers before rebuilding and reconcile lost discovery terms in the atom. Keep descriptions within 180 characters. Hold unresolved differences. Project only decoded description text into matching bucket/slug rows, preserve surrounding prose and check that a second pass is byte-identical. Keep the survival check above.
 4. **Bucket misplacement.** Atom lives under wrong bucket (`architecture/`, `code/`, `process/`, `product/`) per `META.md` definitions → IMPORTANT.
 5. **Content duplication.** Two or more atoms, or an atom plus a skill, hook or doc, stating the same rule → IMPORTANT. Merge into one atom and leave one-line pointers everywhere else; a rule restated in many places drifts and reads as many rules.
 5a. **Stale code references.** Grep atoms and `.claude/**` for project, namespace and path names, and check each still exists in `src/`/`tests/` → IMPORTANT.

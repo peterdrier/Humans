@@ -50,8 +50,7 @@ never queries GitHub itself. Main builds that file before dispatch:
    gh issue view --repo peterdrier/Humans 1494
    ```
 
-   (the GitHub MCP `issue_read` where `gh` is absent; the issue need not still be open, the
-   read only has to prove access). A probe that fails for **any** reason — scope, auth,
+   (the issue need not still be open, the read only has to prove access). A probe that fails for **any** reason — scope, auth,
    network, rate limit, missing tool — marks that repo `not covered: <reason>`; don't reason
    about the cause, and don't infer one repo's reach from the other's.
 2. **List the section's open issues** in every repo that proved reachable, into the file:

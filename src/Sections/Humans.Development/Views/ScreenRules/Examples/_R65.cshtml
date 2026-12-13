@@ -1,0 +1,12 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Title Case on the heading, the label and the button.";
+    }
+}
+<div class="h5 mb-3">@(Model.Do ? "Shift details" : "Shift Details")</div>
+<label class="form-label" for="@Model.Id("r65-start")">@(Model.Do ? "Start time" : "Start Time")</label>
+<input type="time" class="form-control mb-3" id="@Model.Id("r65-start")" value="14:00" />
+<button type="button" class="btn btn-primary">@(Model.Do ? "Save shift" : "Save Shift")</button>

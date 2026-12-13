@@ -10,7 +10,7 @@ namespace Humans.Google.Controllers;
 
 /// <summary>
 /// Designates which verified address is a member's Google Workspace identity, from the Emails grid.
-/// Same self-or-HumanAdmin/Board/Admin gate as the grid.
+/// The service allows the person or a Users Admin.
 /// </summary>
 [Authorize]
 [Route("Google")]
@@ -29,7 +29,7 @@ internal sealed class WorkspaceIdentityController(
         if (user is null)
             return NotFound();
 
-        await SetAsync(user, emailId, user.Id);
+        await SetAsync(user, emailId);
         return RedirectToAction("Emails", "ProfileEmails");
     }
 
@@ -38,23 +38,20 @@ internal sealed class WorkspaceIdentityController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AdminSet(Guid id, Guid emailId)
     {
-        if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
-
         var target = await FindUserInfoByIdAsync(id);
         if (target is null || target.Id != id)
             return NotFound();
 
-        await SetAsync(target, emailId, actorId);
+        await SetAsync(target, emailId);
         return RedirectToAction("AdminEmails", "ProfileEmails", new { id });
     }
 
-    private async Task SetAsync(UserInfo target, Guid emailId, Guid actorId)
+    private async Task SetAsync(UserInfo target, Guid emailId)
     {
         var address = target.UserEmails.FirstOrDefault(e => e.Id == emailId)?.Email;
         var refusal = address is null
             ? WorkspaceIdentityRefusal.NotTheirEmail
-            : await identities.SetAsync(target.Id, address, actorId);
+            : await identities.SetAsync(target.Id, address);
         if (refusal is null)
         {
             SetSuccess(localizer["Google_Identity_Updated"].Value);

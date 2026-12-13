@@ -27,10 +27,7 @@ internal sealed class CronController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RunNow(string id, string? returnTo)
     {
-        if (GetCurrentUserId() is not { } userId)
-            return Challenge();
-
-        switch (await cron.RunNowAsync(id, userId))
+        switch (await cron.RunNowAsync(id))
         {
             case RunNowResult.NotFound:
                 return NotFound();

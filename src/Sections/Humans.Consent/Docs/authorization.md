@@ -2,9 +2,9 @@
 
 | Controller | Scope | Roles | Source |
 |---|---|---|---|
-| `AdminLegalDocumentsController` | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin` (`/Legal/Admin` — Documents CRUD, Archive, Sync, Versions/Summary all inherit) |
+| `AdminLegalDocumentsController` | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin` (`/Legal/Admin` — Documents CRUD, Archive, Sync, Versions/Summary all inherit); the writes check `Board, Admin` again in `ConsentCaller` |
 | `ConsentReviewQueueController` | Class | `ConsentAdmin, Board, Admin` | `PolicyNames.ReviewQueueAccess` (`/Consent/ReviewQueue` and its detail page) |
-| `ConsentReviewQueueController.Clear` / `.BulkClear` / `.Flag` / `.Reject` | Action | `ConsentAdmin, Board, Admin` | `PolicyNames.ConsentAdminBoardOrAdmin`; a Shifts Admin may read the queue but not act on it |
+| `ConsentReviewQueueController.Clear` / `.BulkClear` / `.Flag` / `.Reject` | Action | `ConsentAdmin, Board, Admin` | `PolicyNames.ConsentAdminBoardOrAdmin`; a Shifts Admin may read the queue but not act on it; Clear, BulkClear and Flag check the same roles again in `ConsentCaller` |
 | `ConsentController` | Class | `[Authorize]` (authenticated) | `[AllowBeforeActiveMembership]` — the consent wall is reachable before admission |
 | `LegalController` | Class | `AllowAnonymous` | — |
 | `MyDataController` | Class | `[Authorize]` (authenticated) | `Index` carries `[AllowBeforeActiveMembership]` (the caller's own My Data page at `/Consent/MyData`; never takes a user id) |

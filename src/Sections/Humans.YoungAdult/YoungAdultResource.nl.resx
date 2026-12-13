@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="0" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>1.3</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="YoungAdult_Banner_Title" xml:space="preserve"><value>Jonger dan 26?</value></data>
+  <data name="YoungAdult_Banner_Body" xml:space="preserve"><value>Controleer je leeftijd voor het goedkopere ticket. Didit, onze partner voor ID-controles, bekijkt je ID-bewijs en een selfie; Humans bewaart alleen de uitkomst.</value></data>
+  <data name="YoungAdult_Banner_Cta" xml:space="preserve"><value>Mijn leeftijd controleren</value></data>
+  <data name="YoungAdult_Result_Title" xml:space="preserve"><value>Controle onder 26</value></data>
+  <data name="YoungAdult_Result_Qualified" xml:space="preserve"><value>Je komt in aanmerking. De prijs voor onder 26 staat nu klaar als je koopt.</value></data>
+  <data name="YoungAdult_Result_TooYoung" xml:space="preserve"><value>Je moet op de eerste dag van het evenement minstens 18 zijn.</value></data>
+  <data name="YoungAdult_Result_TooOld" xml:space="preserve"><value>De prijs is voor mensen die vandaag jonger zijn dan 26.</value></data>
+  <data name="YoungAdult_Result_NameMismatch" xml:space="preserve"><value>De naam op je ID-bewijs komt niet overeen met de wettelijke naam in je profiel. Pas je profiel aan of gebruik een ander ID-bewijs en probeer het opnieuw.</value></data>
+  <data name="YoungAdult_Result_Pending" xml:space="preserve"><value>Didit controleert je ID-bewijs nog. Laad deze pagina over een paar minuten opnieuw.</value></data>
+  <data name="YoungAdult_Result_CheckFailed" xml:space="preserve"><value>Didit kon je ID-bewijs niet bevestigen. Je kunt het opnieuw proberen.</value></data>
+  <data name="YoungAdult_Result_NotYours" xml:space="preserve"><value>Deze controle is gestart vanaf een ander account. Start een nieuwe vanaf het jouwe.</value></data>
+  <data name="YoungAdult_Result_Unavailable" xml:space="preserve"><value>De prijs voor onder 26 wordt nu niet aangeboden.</value></data>
+  <data name="YoungAdult_Result_TryAgain" xml:space="preserve"><value>Opnieuw proberen</value></data>
+  <data name="YoungAdult_Result_BackToTickets" xml:space="preserve"><value>Terug naar tickets</value></data>
+</root>

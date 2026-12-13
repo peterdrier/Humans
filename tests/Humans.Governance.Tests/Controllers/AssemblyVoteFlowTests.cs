@@ -163,8 +163,8 @@ public sealed class AssemblyVoteFlowTests
                 AssemblyVoteStatus.Open, []))], ClosesAt);
 
     private AssemblyVoteListItem Mine(Guid voteId, bool onRoster = true, bool hasBallot = false) =>
-        new(voteId, "Item", AssemblyVoteStatus.Open, AssemblyVoteKind.YesNo, ClosesAt, null,
-            IsOnRoster: onRoster, IsOfficial: true, HasBallot: hasBallot, Participation(), _assemblyId);
+        new(voteId, "Item", AssemblyVoteStatus.Open, ClosesAt,
+            IsOnRoster: onRoster, HasBallot: hasBallot, Participation(), _assemblyId);
 
     private AssemblyVoteDetail Detail(Guid voteId, AssemblyVoteKind kind = AssemblyVoteKind.YesNo) =>
         new(voteId, "Item", "Text", "en", false, null, kind, RequiredMajority.Simple, AssemblyVoteStatus.Open,

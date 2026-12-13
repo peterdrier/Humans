@@ -10,22 +10,15 @@ public class User : IdentityUser<Guid>
     [Obsolete("Rendering callers must use UserInfo.BurnerName / <vc:human> per memory/architecture/burnername-is-the-display-name.md. Legitimate consumers: creation-time BurnerName fallback, repository merge/purge/delete labels, GDPR export, debug screens.", DiagnosticId = "HUM_USER_DISPLAYNAME", UrlFormat = "https://github.com/nobodies-collective/Humans/issues/691")]
     public string DisplayName { get; set; } = string.Empty;
 
-    /// <summary>
-    /// The name we render, and the sole source for <c>UserInfo.BurnerName</c>. Dual-written from Profile; null until
-    /// backfilled.
-    /// </summary>
     [PersonalData]
     public string? BurnerName { get; set; }
 
-    /// <summary>Dual-written from Profile; null until backfilled.</summary>
     [PersonalData]
     public string? FirstName { get; set; }
 
-    /// <summary>Dual-written from Profile; null until backfilled.</summary>
     [PersonalData]
     public string? LastName { get; set; }
 
-    /// <summary>Defaults to English.</summary>
     [PersonalData]
     public string PreferredLanguage { get; set; } = "en";
 

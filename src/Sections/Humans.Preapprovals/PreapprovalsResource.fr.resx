@@ -112,4 +112,6 @@
   <data name="Preapprovals_Error_AmountPrecision" xml:space="preserve"><value>Les montants doivent avoir au maximum deux décimales.</value></data>
   <data name="Preapprovals_Error_AmountTooLarge" xml:space="preserve"><value>Le montant est trop élevé.</value></data>
   <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Ce compte de membre n’est plus disponible.</value></data>
+  <data name="Preapprovals_Work_Applications" xml:space="preserve"><value>Examiner les demandes</value></data>
+  <data name="Preapprovals_Work_Manager" xml:space="preserve"><value>Responsable du programme : {0}</value></data>
 </root>

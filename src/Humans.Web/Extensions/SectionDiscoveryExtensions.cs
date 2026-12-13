@@ -24,9 +24,7 @@ public static class SectionDiscoveryExtensions
             section.Register(services, configuration);
         }
 
-        // A section is now silently absent when it fails to load or when it deactivates
-        // itself, where the by-name call was a compile error — so both sets are logged: that
-        // is what you check when one of its pages 404s.
+        // The inventory distinguishes an inactive section from one discovery could not load.
         var inactive = AllSections.Value
             .Select(s => s.Name)
             .Except(sections.Select(s => s.Name), StringComparer.Ordinal)
@@ -85,24 +83,18 @@ public static class SectionDiscoveryExtensions
     /// Every implementation of <typeparamref name="T"/> an active section declares, activated.
     /// </summary>
     /// <remarks>
-    /// Concrete, parameterless constructor, stateless — but <em>internal</em>, unlike
-    /// <see cref="ISection"/>. Walks <c>GetTypes()</c> rather than <c>GetExportedTypes()</c>
-    /// precisely so a contribution need not be public: Shell reaches it by reflection, no
-    /// other section ever names it, and a section's public surface stays what
-    /// <c>Contracts/</c> exposes (design: minimal public surface, HUM0034).
-    /// Ordered by section name then type name so composition order is stable.
+    /// Contributions can be internal, so discovery includes non-public types.
+    /// Active assemblies are ordered by section name. Sort within each for stable composition.
     /// </remarks>
     public static IReadOnlyList<T> DiscoverImplementations<T>() where T : class =>
         [.. ActiveSectionAssemblies()
             .SelectMany(a => a.GetTypes()
                 .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(T).IsAssignableFrom(t))
-                .Select(t => (Section: SectionName(a), Type: t)))
-            .OrderBy(x => x.Section, StringComparer.Ordinal)
-            .ThenBy(x => x.Type.FullName, StringComparer.Ordinal)
-            .Select(x => (T)Activator.CreateInstance(x.Type)!)];
+                .OrderBy(t => t.FullName, StringComparer.Ordinal))
+            .Select(t => (T)Activator.CreateInstance(t)!)];
 
     /// <summary>The seam interfaces a contribution type implements — the marker itself is not one.</summary>
-    private static IEnumerable<Type> SeamInterfaces(Type contributionType) =>
+    internal static IEnumerable<Type> SeamInterfaces(Type contributionType) =>
         contributionType.GetInterfaces()
             .Where(i => i != typeof(ISectionContribution) && typeof(ISectionContribution).IsAssignableFrom(i));
 
@@ -123,10 +115,7 @@ public static class SectionDiscoveryExtensions
 
     /// <summary>Every shipped section's entry point, paired with its section name and assembly.</summary>
     /// <remarks>
-    /// Named by the assembly rather than by the type. The types are distinct —
-    /// <c>Humans.Store.Section</c>, <c>Humans.Agent.Section</c> — but <c>Humans.Store</c>
-    /// <em>is</em> section Store, so one identity serves discovery, logging and the
-    /// analyzers without anything having to declare it twice.
+    /// Assembly names identify sections even when their entry point types share the name Section.
     /// </remarks>
     private static readonly Lazy<IReadOnlyList<(string Name, Assembly Assembly, ISection Section)>> AllSections =
         new(() =>
@@ -150,9 +139,7 @@ public static class SectionDiscoveryExtensions
     /// The sections this deployment runs. An unmet dependency is logged at Error, never thrown.
     /// </summary>
     /// <remarks>
-    /// A process-wide cache is right here where a config allowlist would have made it wrong:
-    /// <see cref="ISection.IsActive"/> is a property of the shipped code, so every host in a
-    /// process resolves the same set.
+    /// The shipped code determines <see cref="ISection.IsActive"/> for the whole process.
     /// </remarks>
     private static readonly Lazy<IReadOnlyList<(string Name, Assembly Assembly, ISection Section)>> ActiveSections =
         new(() =>
@@ -220,12 +207,8 @@ public static class SectionDiscoveryExtensions
     /// project cannot be a section for one and not the other.
     /// </summary>
     /// <remarks>
-    /// Walks <see cref="DependencyContext"/>, not <c>GetReferencedAssemblies()</c>. A
-    /// section is referenced by Shell only as a ProjectReference — no Shell code names a
-    /// type in it, by design — so the compiler elides the assembly reference and
-    /// <c>GetReferencedAssemblies()</c> returns nothing. Public so tests that sweep the
-    /// app's controllers use the same discovery this does; a sweep with its own copy is a
-    /// sweep that can silently stop seeing sections.
+    /// A project reference can ship a section without leaving a compiled assembly reference.
+    /// Use <see cref="DependencyContext"/> so the host and architecture tests see those sections too.
     /// </remarks>
     public static IReadOnlyList<Assembly> SectionAssemblies()
     {
@@ -238,7 +221,7 @@ public static class SectionDiscoveryExtensions
         return [.. candidates.Where(a => SectionEntryPoints(a).Any())];
     }
 
-    private static Assembly? TryLoad(string name)
+    internal static Assembly? TryLoad(string name)
     {
         try
         {

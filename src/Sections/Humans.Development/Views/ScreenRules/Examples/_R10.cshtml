@@ -1,0 +1,22 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@using Humans.Base.Enums
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "The status comes last: the reader finds out the request was rejected after reading all of it.";
+    }
+}
+<div class="d-flex align-items-center gap-2 mb-2">
+    <div class="h5 mb-0">Early entry request</div>
+    @if (Model.Do)
+    {
+        <status-badge value="@EmailOutboxStatus.Failed" text="Rejected" />
+    }
+</div>
+<p class="mb-2">Two build days for the Bar team, from Monday.</p>
+<p class="text-muted mb-0">Reason: the site opens on Wednesday this year.</p>
+@if (!Model.Do)
+{
+    <div class="mt-2"><status-badge value="@EmailOutboxStatus.Failed" text="Rejected" /></div>
+}

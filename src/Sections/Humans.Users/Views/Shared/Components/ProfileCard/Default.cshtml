@@ -24,7 +24,7 @@
 
 <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span>@Localizer["Users_Profile_Information"]</span>
+        <h2 class="h6 mb-0">@Localizer["Users_Profile_Information"]</h2>
         @if (Model.IsOwnProfile)
         {
             <a asp-controller="Profile" asp-action="Edit" class="btn btn-sm btn-outline-primary">@SharedLocalizer["Common_Edit"]</a>
@@ -38,7 +38,7 @@
                           size="160" />
             </div>
             <div class="col">
-                <h4>@humanHtml</h4>
+                <h3 class="h4">@humanHtml</h3>
                 @if (!string.IsNullOrEmpty(Model.Pronouns))
                 {
                     <span class="text-muted me-2">@Model.Pronouns</span>
@@ -109,7 +109,7 @@
         @if (Model.PublicUserEmails.Count > 0 || Model.ContactFields.Count > 0)
         {
             <hr />
-            <h6 class="text-muted mb-2">@Localizer["Users_Profile_ContactInformation"]</h6>
+            <h3 class="h6 text-muted mb-2">@Localizer["Users_Profile_ContactInformation"]</h3>
             <dl class="row mb-0">
                 @foreach (var email in Model.PublicUserEmails)
                 {
@@ -173,29 +173,31 @@
         @if (!string.IsNullOrEmpty(Model.Bio))
         {
             <hr />
-            <h6 class="text-muted mb-2">@Localizer["Users_Profile_Bio"]</h6>
+            <h3 class="h6 text-muted mb-2">@Localizer["Users_Profile_Bio"]</h3>
             <div class="mb-0">@Html.SanitizedMarkdown(Model.Bio)</div>
         }
 
         @if (!string.IsNullOrEmpty(Model.ContributionInterests))
         {
             <hr />
-            <h6 class="text-muted mb-2">@Localizer["Users_Profile_ContributionInterests"]</h6>
+            <h3 class="h6 text-muted mb-2">@Localizer["Users_Profile_ContributionInterests"]</h3>
             <p class="mb-0 pre-line">@Model.ContributionInterests</p>
         }
 
-        @if (Model.VolunteerHistory.Count > 0)
+        @if (Model.VolunteerHistory.Count > 0 || Model.IsOwnProfile)
         {
             <hr />
-            <h6 class="text-muted mb-2">@Localizer["Users_Profile_BurnerCV"]</h6>
-            <partial name="_ProfileCvEntries" model="Model.VolunteerHistory" />
-        }
-        else if (Model.IsOwnProfile)
-        {
-            <hr />
-            <p class="text-muted mb-0">
-                @Localizer["Users_Profile_NoCVEntries"] <a asp-controller="Profile" asp-action="Edit">@Localizer["Users_Profile_AddFirstEntry"]</a>
-            </p>
+            <h3 class="h6 text-muted mb-2">@Localizer["Users_Profile_BurnerCV"]</h3>
+            @if (Model.VolunteerHistory.Count > 0)
+            {
+                <partial name="_ProfileCvEntries" model="Model.VolunteerHistory" />
+            }
+            else
+            {
+                <p class="text-muted mb-0">
+                    @Localizer["Users_Profile_NoCVEntries"] <a asp-controller="Profile" asp-action="Edit">@Localizer["Users_Profile_AddFirstEntry"]</a>
+                </p>
+            }
         }
     </div>
 </div>

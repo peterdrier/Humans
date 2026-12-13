@@ -32,6 +32,7 @@
 @if (hasRecipientLine)
 {
     <div class="mb-3 email-composer-to @(warnLargeSend ? "alert alert-warning py-2" : "form-control bg-body-tertiary")"
+         role="@(warnLargeSend ? "status" : null)"
          data-warn="@(warnLargeSend ? "true" : "false")" data-recipient-count="@Model.RecipientCount">
         <span class="fw-semibold me-1">@Localizer["EmailComposer_To"]:</span>
         @if (Model.RecipientUserId is { } recipientUserId)

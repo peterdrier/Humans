@@ -1,4 +1,4 @@
-@model IReadOnlyList<EarlyEntryRosterRowVm>
+@model EarlyEntryRosterPageVm
 @{
     ViewData["Title"] = "Early Entry Roster";
 }
@@ -8,15 +8,47 @@
         <span class="badge bg-warning text-dark">multiple</span> hold EE from more than one source —
         one slot is redundant and can be reallocated.
     </page-header-subtitle>
+    <a authorize-policy="@EarlyEntryPolicies.Manage" asp-action="Xlsx" asp-route-from="@Model.From?.ToInvariantDate()" asp-route-to="@Model.To?.ToInvariantDate()"
+       class="btn btn-outline-secondary"><i class="fa-solid fa-file-excel me-1" aria-hidden="true"></i>Download spreadsheet</a>
 </page-header>
 
-@if (Model.Count == 0)
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
+    <div class="col-auto">
+        <label class="form-label" for="from">Enters from</label>
+        <input type="date" id="from" name="from" class="form-control" value="@Model.From?.ToInvariantDate()" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label" for="to">to</label>
+        <input type="date" id="to" name="to" class="form-control" value="@Model.To?.ToInvariantDate()" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        @if (Model.IsFiltered)
+        {
+            <a asp-action="Index" class="btn btn-link">Show all</a>
+        }
+    </div>
+</form>
+
+@if (Model.Rows.Count == 0)
 {
-    <p>No early entry grants for the active event.</p>
+    <p>@(Model.IsFiltered ? "No early entry grants in this date range." : "No early entry grants for the active event.")</p>
 }
 else
 {
-    var numbered = Model.Select((r, i) => new { Row = r, Num = i + 1 }).ToList();
+    <h2 class="h5">Arrivals by day</h2>
+    var daysTable = TableModel.For(Model.Days)
+        .Template("Day", @<text><a asp-action="Index" asp-route-from="@item.Date.ToInvariantDate()" asp-route-to="@item.Date.ToInvariantDate()">@item.Date.ToWeekdayDayMonth()</a></text>, c => c.Css("text-nowrap"), sortBy: d => d.Date.ToInvariantDate())
+        .Column("Arriving", d => d.Arriving, c => c.End())
+        .Column("On site", d => d.OnSite, c => c.End())
+        .Build();
+    <div class="mb-4 col-lg-6">
+        <partial name="_Table" model="daysTable" />
+        <p class="small text-muted mb-0">On site counts everyone who has arrived by that day, including before the range shown.</p>
+    </div>
+
+    <h2 class="h5">@Model.Rows.Count @(Model.Rows.Count == 1 ? "human" : "humans")</h2>
+    var numbered = Model.Rows.Select((r, i) => new { Row = r, Num = i + 1 }).ToList();
     var rosterTable = TableModel.For(numbered)
         .RowCss(x => x.Row.HasMultiple ? "table-warning" : null)
         .Column("#", x => x.Num, c => c.End())

@@ -3,18 +3,25 @@
 @{
     ViewData["Title"] = "General Assemblies";
     var orgZone = OrgTimeZone.Zone;
-    ITableModel BuildTable(IReadOnlyList<GeneralAssemblyListItem> rows, string empty) => TableModel.For(rows)
-        .Link($"Starts ({orgZone.Id})", a => a.StartsAt.ToDateTime(orgZone),
-            a => Url.Action("Edit", new { assemblyId = a.Id }), o => o.NoSort())
-        .Column("Place", a => a.Location)
-        .Column("Announced", a => a.AnnouncedAt is { } at ? at.ToDateTime(orgZone) : "Not yet", o => o.NoSort())
-        .Column("Voting opened", a => a.VotingOpenedAt is { } at ? at.ToDateTime(orgZone) : "Not yet", o => o.NoSort())
-        .Column("Agenda items", a => a.ItemCount)
-        .Column("Voters", a => a.Voters)
-        .Empty(empty)
-        .Build();
+    ITableModel BuildTable(IReadOnlyList<GeneralAssemblyListItem> rows, string empty, bool withResults = false)
+    {
+        var table = TableModel.For(rows)
+            .Link($"Starts ({orgZone.Id})", a => a.StartsAt.ToDateTime(orgZone),
+                a => Url.Action("Edit", new { assemblyId = a.Id }), o => o.NoSort())
+            .Column("Place", a => a.Location)
+            .Column("Announced", a => a.AnnouncedAt is { } at ? at.ToDateTime(orgZone) : "Not yet", o => o.NoSort())
+            .Column("Voting opened", a => a.VotingOpenedAt is { } at ? at.ToDateTime(orgZone) : "Not yet", o => o.NoSort())
+            .Column("Agenda items", a => a.ItemCount)
+            .Column("Voters", a => a.Voters);
+        if (withResults)
+        {
+            table.Link("", a => a.VotingOpenedAt is null ? null : "Results",
+                a => a.VotingOpenedAt is null ? null : Url.Action("Results", "Governance", new { assemblyId = a.Id }), o => o.NoSort());
+        }
+        return table.Empty(empty).Build();
+    }
     var currentTable = BuildTable(Model.Current, Model.Archive.Count > 0 ? "No upcoming assemblies." : "No assemblies yet.");
-    var archiveTable = BuildTable(Model.Archive, string.Empty);
+    var archiveTable = BuildTable(Model.Archive, string.Empty, withResults: true);
 }
 
 @* Admin routes are localization-exempt — plain English literals throughout. *@

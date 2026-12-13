@@ -10,6 +10,16 @@ namespace Humans.Audit.Contracts;
 /// </summary>
 public interface IAuditLogService : IApplicationService
 {
+    /// <summary>
+    /// Attributed to the current caller: the signed-in person, else the system caller's name.
+    /// Throws <see cref="InvalidOperationException"/> when there is neither: an audited action always has an actor.
+    /// </summary>
+    Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId, string description);
+
+    /// <inheritdoc cref="LogAsync(AuditActionDefinition, string, Guid, string)" />
+    Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId, string description,
+        Guid? targetId, string? targetType);
+
     /// <summary>For a background job: no actor.</summary>
     Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
         string description, string jobName,

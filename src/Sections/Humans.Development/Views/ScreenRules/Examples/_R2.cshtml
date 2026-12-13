@@ -1,0 +1,26 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "A member's page carrying an admin's count and export: two readers, so two pages.";
+    }
+}
+<div class="h5 mb-3">Your shifts</div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <div class="fw-semibold">Kitchen</div>
+        <div class="small text-muted">Friday, 10:00 to 14:00</div>
+    </div>
+</div>
+@if (!Model.Do)
+{
+    <p class="small text-muted mb-3">37 shifts unfilled across all teams.</p>
+}
+<div class="d-flex gap-2">
+    <button type="button" class="btn btn-primary">Find more shifts</button>
+    @if (!Model.Do)
+    {
+        <button type="button" class="btn btn-outline-secondary">Export CSV</button>
+    }
+</div>

@@ -1,0 +1,11 @@
+<div class="alert alert-info d-flex flex-wrap align-items-center gap-2 mb-4" role="status">
+    <i class="fa-solid fa-id-card me-2"></i>
+    <div class="flex-grow-1">
+        <strong>@Localizer["YoungAdult_Banner_Title"]</strong>
+        <div class="small">@Localizer["YoungAdult_Banner_Body"]</div>
+    </div>
+    <form asp-controller="YoungAdult" asp-action="Start" method="post" class="m-0">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-sm btn-outline-secondary">@Localizer["YoungAdult_Banner_Cta"]</button>
+    </form>
+</div>

@@ -15,15 +15,21 @@ internal interface IFinanceAdminService : IApplicationService
 
     /// <summary>Additive only.</summary>
     [ExternalWrite]
-    Task<int> ProvisionAsync(int blockStart, bool addAll, Guid actorUserId, CancellationToken ct = default);
+    Task<int> ProvisionAsync(int blockStart, bool addAll, CancellationToken ct = default);
 
     /// <summary>Writes nothing when the account is already bound or no Holded contact carries it.</summary>
     Task<CreditorBindResult> SetCreditorContactAsync(
-        Guid userId, int supplierAccountNum, Guid actorUserId, CancellationToken ct = default);
+        Guid userId, int supplierAccountNum, CancellationToken ct = default);
 
     /// <summary>Removes the whole row, not just the number: the contact id alone merges two members' payables too.
     /// The next push re-resolves. False when nothing was bound.</summary>
-    Task<bool> ClearCreditorContactAsync(Guid userId, Guid actorUserId, CancellationToken ct = default);
+    Task<bool> ClearCreditorContactAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>The nightly link check: refreshes the contact mirror, flags (never rebinds) each numbered binding whose
+    /// contact is gone or carries another number, and carries a healthy binding's legal name and IBAN to Holded when
+    /// they differ. Every drift and update is audited; an unchanged drift is audited once.</summary>
+    [ExternalWrite]
+    Task<CreditorLinkCheckResult> CheckCreditorLinksAsync(CancellationToken ct = default);
 
     /// <summary>Expense accounts created outside the budget map. Unordered.</summary>
     Task<IReadOnlyList<HoldedManagedAccountVm>> GetManagedAccountsAsync(CancellationToken ct = default);
@@ -40,7 +46,7 @@ internal interface IFinanceAdminService : IApplicationService
     /// settlement closes through Holded and the next ledger sync. The caller has validated
     /// <paramref name="maxPerTransfer"/> is positive.</summary>
     Task<SepaPayoutResult> GenerateSepaPayoutAsync(
-        IReadOnlyList<SepaPayoutSelection> selections, decimal maxPerTransfer, Guid actorUserId,
+        IReadOnlyList<SepaPayoutSelection> selections, decimal maxPerTransfer,
         CancellationToken ct = default);
 
     /// <summary>Pairs over Holded's bank-feed mirror as it stands (no Holded call); <c>BankFeedSyncedAt</c> is when
@@ -61,7 +67,7 @@ internal interface IFinanceAdminService : IApplicationService
 
     /// <summary>Re-validates the pairing, pays open documents oldest first (dated the bank line), settles any
     /// remainder as one journal entry, stamps the row and reconciles. A run Holded refuses mid-way is retryable and
-    /// posts only the difference. A null <paramref name="actorUserId"/> is the sweep. No <c>CancellationToken</c> on
+    /// posts only the difference. <paramref name="actorUserId"/> is the finance admin who started the run, carried as data because the run is the system caller; null is the sweep. No <c>CancellationToken</c> on
     /// purpose: a booking that has posted a payment must run to the end.</summary>
     [ExternalWrite]
     Task<SepaBookingResult> BookSepaTransferAsync(
@@ -90,16 +96,16 @@ internal interface IFinanceAdminService : IApplicationService
 
     /// <summary>Flagged, never deleted. Refused once the row is booked, tied to a bank line or has posted a payment.
     /// Audits and tells the member.</summary>
-    Task<SepaBookingResult> WithdrawSepaTransferAsync(Guid transferId, Guid actorUserId, CancellationToken ct = default);
+    Task<SepaBookingResult> WithdrawSepaTransferAsync(Guid transferId, CancellationToken ct = default);
 
     /// <summary>Withdraws every live transfer of a file the bank rejected whole. Refused if any of them could not be
     /// withdrawn alone. Audits each transfer; emails nobody.</summary>
-    Task<SepaBookingResult> CancelSepaFileAsync(Guid fileId, Guid actorUserId, CancellationToken ct = default);
+    Task<SepaBookingResult> CancelSepaFileAsync(Guid fileId, CancellationToken ct = default);
 
     Task<HoldedDuplicatesVm> GetHoldedDuplicatesAsync(CancellationToken ct = default);
 
     /// <summary>Recomputed when it runs: documents first, then contacts left empty, one audit entry per id, then a
     /// ledger sync. No <c>CancellationToken</c>: a run that has deleted one document finishes the rest.</summary>
     [ExternalWrite]
-    Task<HoldedDuplicateApplyResult> RemoveHoldedDuplicatesAsync(Guid actorUserId);
+    Task<HoldedDuplicateApplyResult> RemoveHoldedDuplicatesAsync();
 }

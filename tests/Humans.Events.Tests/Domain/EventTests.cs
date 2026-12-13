@@ -136,10 +136,10 @@ public sealed class EventTests
         bool isAllDay, int requestedMinutes, int expectedMinutes)
     {
         var (startTime, durationMinutes) = Event.ResolveAllDaySchedule(
-            isAllDay, new TimeSpan(14, 30, 0), requestedMinutes);
+            isAllDay, new LocalTime(14, 30), requestedMinutes);
 
         durationMinutes.Should().Be(expectedMinutes);
-        startTime.Should().Be(isAllDay ? TimeSpan.Zero : new TimeSpan(14, 30, 0));
+        startTime.Should().Be(isAllDay ? LocalTime.Midnight : new LocalTime(14, 30));
     }
 
     // Keep the internal moderation-action type out of public test signatures.

@@ -8,8 +8,8 @@ public sealed record ExpenseAttachmentDownload(
     string OriginalFileName);
 
 /// <summary>
-/// The payment half (for the submitter) comes from the cached Holded creditor ledger; the push half (for finance
-/// admins) from the report's outbox event.
+/// The payment half comes from the cached Holded creditor ledger, the push half from the report's outbox event. Both
+/// go to everyone who may view the report.
 /// </summary>
 public sealed record ExpenseHoldedTimeline
 {

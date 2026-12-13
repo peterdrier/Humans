@@ -16,8 +16,6 @@
 | `StoreAdminController.BookTransfers` | Action | `StoreAdmin, FinanceAdmin, Admin` (`[HttpPost("Transfers/Book")]`) | `StorePolicies.Manage` (posts transfer journal entries to Holded) |
 | `StoreAdminController.OrderYears` | Action | `StoreAdmin, FinanceAdmin, Board, Admin` inherited (`[HttpGet("OrderYears")]`) | `StorePolicies.Read` (reviews legacy order-year repairs) |
 | `StoreAdminController.RepairOrderYears` | Action | `StoreAdmin, FinanceAdmin, Admin` (`[HttpPost("OrderYears/Repair")]`) | `StorePolicies.Manage` (repairs reviewed legacy order years) |
-| `StoreAdminController.PaymentMethods` | Action | `StoreAdmin, FinanceAdmin, Board, Admin` inherited (`[HttpGet("PaymentMethods")]`) | `StorePolicies.Read` (reviews payments missing a method name) |
-| `StoreAdminController.RepairPaymentMethods` | Action | `StoreAdmin, FinanceAdmin, Admin` (`[HttpPost("PaymentMethods/Repair")]`) | `StorePolicies.Manage` (backfills `Payment.MethodName`) |
 | `StoreStripeWebhookController` | Class | `AllowAnonymous` (Stripe signature-verified) | — |
 
 `IssueInvoice` is Store-admin-only on every order — no camp lead, department coordinator or

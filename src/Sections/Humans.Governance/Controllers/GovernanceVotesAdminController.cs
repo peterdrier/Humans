@@ -218,25 +218,6 @@ internal sealed class GovernanceVotesAdminController(
         });
     }
 
-    [HttpGet("{voteId:guid}/Ballots")]
-    public async Task<IActionResult> Ballots(Guid voteId)
-    {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
-        var ballots = await voteService.GetBallotsForBoardAsync(voteId, actorId);
-        if (ballots is null) return NotFound();
-
-        // Ballots store option keys; the member-facing read supplies the labels.
-        var vote = await voteService.GetVoteForMemberAsync(voteId, actorId);
-
-        return View("~/Views/Governance/Votes/Admin/Ballots.cshtml", new AssemblyVoteBallotsViewModel
-        {
-            VoteId = voteId,
-            Ballots = ballots,
-            Options = vote?.Options ?? []
-        });
-    }
-
     private const string AgendaLockedMessage =
         "Voting on that assembly has opened, so no items can be added to its agenda.";
 

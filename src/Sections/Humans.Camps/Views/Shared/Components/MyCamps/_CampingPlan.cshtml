@@ -1,0 +1,132 @@
+@using Humans.Camps.Domain
+@model MyCampingPlan
+@{
+    var selectedCamp = Model.Camps.FirstOrDefault(camp => camp.CampId == Model.CampId);
+    var feedback = TempData[FreeCampingController.PlanFeedbackKey] as string;
+    var saved = string.Equals(feedback, "Camps_Plans_Saved", StringComparison.Ordinal);
+    var choiceKey = Model.Choice switch
+    {
+        CampingChoice.Named => "Camps_Plans_Named",
+        CampingChoice.Free => "Camps_Plans_Free",
+        CampingChoice.Decline => "Camps_Plans_Hidden",
+        _ => null
+    };
+    var visibilityKey = Model.Visibility switch
+    {
+        CampingVisibility.Group => "Camps_Plans_Group",
+        CampingVisibility.Everyone => "Camps_Plans_Everyone",
+        _ => "Camps_Plans_Private"
+    };
+    var choices = new[]
+    {
+        (CampingChoice.Named, "Camps_Plans_Named"),
+        (CampingChoice.Free, "Camps_Plans_Free"),
+        (CampingChoice.Decline, "Camps_Plans_Decline")
+    };
+    var visibilities = new[]
+    {
+        (CampingVisibility.Private, "Camps_Plans_Private"),
+        (CampingVisibility.Group, "Camps_Plans_Group"),
+        (CampingVisibility.Everyone, "Camps_Plans_Everyone")
+    };
+}
+
+<section class="card mb-3" id="camping-plans" aria-labelledby="camping-plans-title">
+    <div class="card-body">
+        <h2 class="h5" id="camping-plans-title">
+            @Localizer[Model.Choice is null ? "Camps_Plans_Title" : "Camps_Plans_Edit"]
+        </h2>
+        <p class="text-muted mb-3">@Model.EventName</p>
+        @if (choiceKey is not null)
+        {
+            <p class="mb-2">
+                @(selectedCamp?.Name ?? Localizer[choiceKey].Value)
+                @if (Model.Choice != CampingChoice.Decline)
+                {
+                    <span class="text-muted">· @Localizer[visibilityKey]</span>
+                }
+            </p>
+        }
+        @if (feedback is not null)
+        {
+            <p class="@(saved ? "alert alert-success" : "alert alert-danger")" role="@(saved ? "status" : "alert")">
+                @Localizer[feedback]
+            </p>
+        }
+        @if (Model.Pending)
+        {
+            <p class="text-muted">@Localizer["Camps_Plans_Pending"]</p>
+        }
+        <details open="@(Model.Choice is null || feedback is not null && !saved)">
+            <summary class="py-2">@Localizer[Model.Choice is null ? "Camps_Plans_Edit" : "Camps_Plans_Change"]</summary>
+            <form asp-controller="FreeCamping" asp-action="Declare" method="post" class="mt-3">
+                <input type="hidden" name="eventSettingsId" value="@Model.EventSettingsId" />
+                <fieldset class="mb-3">
+                    <legend class="visually-hidden">@Localizer["Camps_Plans_Title"]</legend>
+                    @foreach (var (choice, label) in choices)
+                    {
+                        if (choice == CampingChoice.Named && Model.Camps.Count == 0)
+                            continue;
+
+                        <div class="form-check">
+                            <input type="radio" name="choice" value="@choice" id="camping-choice-@choice"
+                                   class="form-check-input" checked="@(Model.Choice == choice)" required />
+                            <label class="form-check-label d-block pb-3" for="camping-choice-@choice">@Localizer[label]</label>
+                        </div>
+                    }
+                </fieldset>
+
+                @if (Model.Camps.Count > 0)
+                {
+                    <fieldset class="mb-3" data-named-camp>
+                        <label class="form-label" for="camping-camp">@Localizer["Camps_Plans_Choose"]</label>
+                        <select name="campId" id="camping-camp" class="form-select" aria-describedby="camping-confirm-help">
+                            <option value="">@Localizer["Camps_Plans_Choose"]</option>
+                            @foreach (var camp in Model.Camps.OrderBy(camp => camp.Name, StringComparer.CurrentCultureIgnoreCase))
+                            {
+                                <option value="@camp.CampId" selected="@(camp.CampId == Model.CampId)">@camp.Name</option>
+                            }
+                        </select>
+                        <p id="camping-confirm-help" class="form-text mb-0">@Localizer["Camps_Plans_Confirm"]</p>
+                    </fieldset>
+                }
+
+                <fieldset class="mb-3" data-camping-visibility aria-describedby="camping-visibility-help">
+                    <legend class="form-label">@Localizer["Camps_Plans_Visibility"]</legend>
+                    @foreach (var (visibility, label) in visibilities)
+                    {
+                        <div class="form-check">
+                            <input type="radio" name="visibility" value="@visibility" id="camping-visibility-@visibility"
+                                   class="form-check-input" checked="@(Model.Visibility == visibility)" />
+                            <label class="form-check-label d-block pb-3" for="camping-visibility-@visibility">@Localizer[label]</label>
+                        </div>
+                    }
+                    <p class="form-text mb-0" id="camping-visibility-help">
+                        @Localizer["Camps_Plans_PrivateHelp"] @Localizer["Camps_Plans_GroupHelp"]
+                    </p>
+                </fieldset>
+                <button type="submit" class="btn btn-primary">@Localizer["Camps_Plans_Save"]</button>
+            </form>
+            <script>
+                (() => {
+                    const form = document.currentScript.previousElementSibling;
+                    const named = form.querySelector('[data-named-camp]');
+                    const audience = form.querySelector('[data-camping-visibility]');
+
+                    function showFields() {
+                        const choice = form.querySelector('[name="choice"]:checked')?.value;
+                        if (named) {
+                            named.hidden = named.disabled = choice !== 'Named';
+                            named.querySelector('select').required = choice === 'Named';
+                        }
+                        audience.hidden = audience.disabled = choice !== 'Named' && choice !== 'Free';
+                    }
+
+                    form.addEventListener('change', showFields);
+                    showFields();
+                })();
+            </script>
+        </details>
+        <p class="mt-3 mb-0"><a class="btn btn-outline-primary" asp-controller="FreeCamping" asp-action="Index">@Localizer["Camps_Plans_Explore"]</a></p>
+    </div>
+</section>

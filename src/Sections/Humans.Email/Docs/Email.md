@@ -156,7 +156,7 @@ Outbox configuration lives under `Email`: `OutboxBatchSize` and `OutboxMaxRetrie
 | `POST /Email/SendMessage/{id}` | authenticated, anti-forgery | `FacilitatedMessageController.SendMessage` — relays the message through `IEmailMessageFactory.FacilitatedMessage` and `IEmailService`, then audits `FacilitatedMessageSent`. Same guards as the GET, re-checked. |
 | `GET /Email/Admin/{id}/Outbox` | `UsersPolicies.Read` | `MemberOutboxController.AdminOutbox` — another user's outbox history. |
 | `GET /Email/CommunicationPreferences` | authenticated | `CommunicationPreferencesController.Index` — the member's own preferences; takes no user id. Carries `[AllowBeforeActiveMembership]`. |
-| `POST /Email/CommunicationPreferences/Update` | authenticated, anti-forgery | `CommunicationPreferencesController.UpdatePreference` — one category's email flag, carrying the stored inbox flag through (`[BindRequired]`; 400 on malformed binding or an always-on category); source `Profile`, actor the member. |
+| `POST /Email/CommunicationPreferences/Update` | authenticated, anti-forgery | `CommunicationPreferencesController.UpdatePreference` — one category's email flag, carrying the stored inbox flag through (`[BindRequired]`; 400 on malformed binding or an always-on category); source `Profile`, through `UpdateOwnPreferenceAsync`, which reads the member from the caller and audits them. |
 | `GET /Email/Guest/CommunicationPreferences` | `[AllowAnonymous]` | `GuestAccountController.CommunicationPreferences` — the profileless and unsubscribe-link variant; a valid `utoken` stands in for a session. |
 | `POST /Email/Guest/CommunicationPreferences/Update` | `[AllowAnonymous]`, anti-forgery | `GuestAccountController.UpdatePreference` — source `Guest` when signed in, `MagicLink` via token. |
 | `GET /Email/Unsubscribe/{token}`, `POST /Email/Unsubscribe/{token}` | anonymous | `UnsubscribeController` — confirm page (legacy campaign tokens) or redirect to the guest page (category tokens). |
@@ -176,6 +176,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 
 ## Invariants
 
+- Only Admin sees the Community dashboard's email activity. It uses the outbox's daily send counts for the last 28 complete UTC days and shows the latest UTC day with recorded successful sends in the outbox dashboard's 90-day window.
 - A queued personal facilitated message retains its success redirect if auditing fails afterward. The failure logs Critical with sender, recipient and contact-sharing details for reconciliation; queueing failures still propagate.
 
 - Missing or empty unsubscribe tokens are invalid before Data Protection or user reads, including the new-category validator. The anonymous one-click path refuses a missing token rather than surfacing a token-decoding exception. Both token formats and the guest page's signed-in path reject an erased account, which the Users read returns as null. A merged ID that resolves to a living survivor remains valid.
@@ -212,6 +213,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 - **Urgent mail jumps the queue.** `GetProcessingBatchAsync` orders rows whose `Urgent` column is true ahead of every other row, then by `CreatedAt` within each of the two classes. Without this, a magic-link login lands behind whatever bulk mail is already queued and drains at the 1 send/second throttle — the user is locked out until the backlog clears (nobodies-collective/Humans#1122). The sender sets `EmailMessage.Urgent`: email verification (Users), magic-link login and signup (Auth), workspace credentials (Google). The immediate drain reads the same flag, so the two cannot disagree (nobodies-collective/Humans#1247).
 - On success the row becomes `Status = Sent`, `SentAt = now`, `PickedUpAt = null`. On failure the row becomes `Status = Failed`, `RetryCount += 1`, `LastError = ex.Message` (bounded to 4000 UTF-16 code units without splitting a Unicode surrogate pair), `NextRetryAt = now + 2^(RetryCount+1) minutes`, `PickedUpAt = null`. Failed rows with `RetryCount >= OutboxMaxRetries` stop being picked up by future scans (they remain `Status = Failed` forever unless an admin retries or discards them). The job does not distinguish hard vs soft transport failures — preparation/transport exceptions increment the retry counter. Sent-state persistence and throttle failures propagate out of the batch without recording a failed delivery; a committed Sent row stays Sent even if its save acknowledgement fails.
 - `Status = Sent` / `SentAt` records SMTP-server acceptance, **not** inbox delivery. Bounce processing is not built yet (the known gap above) — a message marked `Sent` may still bounce silently at the recipient's mail server. Admins watching the outbox dashboard see SMTP outcomes, not inbox outcomes.
+- The Admin-only Operations row uses the same outbox statistics. It shows sends in the trailing 24 hours and either the queued count or the paused state. The Outbox link keeps its Admin-only policy.
 - Admin retry resets a row to `Status = Queued`, `RetryCount = 0`, `LastError = null`, `NextRetryAt = null`, `PickedUpAt = null`.
 - Recipient addresses ending in `@localhost` or `@ticketstub.local` are short-circuit-marked `Sent` without contacting the transport (test addresses; sending real mail to them would damage sender reputation). `EmailTestAddress` is the single definition used by the processor, daily-count backfill and direct `DoNotPersist` sends. Direct sends to these addresses skip the transport without a row or delivery metric; their skip log contains only the template name.
 - `IEmailBodyComposer` is a section-internal abstraction so `OutboxEmailService` stays free of `IHostEnvironment`/configuration dependencies; the implementation (`BrandedEmailBodyComposer`) is section-internal too. `IImmediateOutboxProcessor` (`CronImmediateOutboxProcessor`) is section-internal the same way and registered in `Section.cs`.
@@ -242,7 +244,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 
 ## Triggers
 
-- Admin outbox backfill confirmation, pause, resume, retry and discard resolve the actor through Users before mutation. Merged sessions use the surviving account ID; missing accounts return 401 without a write.
+- Admin outbox backfill confirmation, pause, resume, retry and discard read their caller in `EmailOutboxService` and resolve it through Users before mutation. Merged sessions use the surviving account ID; anonymous, system and missing callers are denied without a write. Email sits below Auth and cannot read roles, so the Admin check is the route's `AdminOnly` policy.
 
 - **On enqueue (`OutboxEmailService`):** row inserted with `Status = Queued`, `CreatedAt = now`, `RetryCount = 0`, `NextRetryAt = null`, `PickedUpAt = null`. Every message gets a `Feedback-ID` header (`<templateName>:<campaignId-or-none>:<category-or-none>:humans-nobodies`) serialised into `ExtraHeaders`, so Google Postmaster's spam-rate feedback loop can be attributed per template/category/campaign. For categories that are opt-outable and a message that names its user, the row is suppressed entirely if the recipient has opted out; otherwise unsubscribe headers (`List-Unsubscribe`, `List-Unsubscribe-Post`) join `Feedback-ID` in `ExtraHeaders` and a footer link is wrapped into the body. `DoNotPersist` messages get the same `Feedback-ID` on the direct-to-transport path (no outbox row).
 - **On enqueue of an `EmailMessage.Urgent` message:** after the row is added (with `Urgent = true`), `IImmediateOutboxProcessor.TriggerImmediate()` is called to run the processor without waiting for the next minute tick. A trigger failure is logged without failing the successfully queued send; the recurring drain still delivers that row, and callers retain their send cooldowns. The one flag drives both the immediate run and the batch-priority ordering, so the two cannot drift. See the batch-ordering bullet above.
@@ -255,7 +257,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 - **On admin discard:** row is deleted from `email_outbox_messages`, then audited as `EmailOutboxDiscarded`.
 - **`CleanupEmailOutboxJob` (Cron, weekly Sunday 02:15 UTC — `15 2 * * 0`):** deletes `Status = Sent` rows whose `SentAt` is older than `OutboxRetentionDays` (120 by default). Failures show on its Cron run history.
 
-- Admin retry, discard, pause and resume require a parseable actor ID before mutation. The service audits successful writes as `EmailOutboxRetried`, `EmailOutboxDiscarded`, `EmailSendingPaused` or `EmailSendingResumed`; missing messages and failed saves emit no success entry. Audit descriptions contain no recipient address or message content.
+- Admin retry, discard, pause and resume require a signed-in caller before mutation. The service audits successful writes as `EmailOutboxRetried`, `EmailOutboxDiscarded`, `EmailSendingPaused` or `EmailSendingResumed`; missing messages and failed saves emit no success entry. Audit descriptions contain no recipient address or message content.
 
 ## Cross-Section Dependencies
 
@@ -289,7 +291,8 @@ The communication-preference routes moved from Users in decomposition commit 14 
   - `IEmailPreviewContributor` + `EmailPreviewPersona` + `EmailPreviewSample` — the fan-out a sending
     section implements to put its own templates in the `/Email/EmailPreview` gallery, so the gallery
     no longer names other sections' templates (peterdrier/Humans#1651). The gallery is built from the
-    registered contributors alone, ordered ordinally by sample id; Email contributes the two
+    registered contributors alone, ordered ordinally by sample id, by the section-internal
+    `IEmailPreviewManagement.RenderGallery` (the page never calls the fan-out itself); Email contributes the two
     facilitated-message samples through `FacilitatedMessagePreviews`, like any other section.
   - `IEmailPreviewService` + `RenderedEmailPreview` — read-only final-body rendering for
     authorized cross-section preview pages. It applies the same internal branded composer as the

@@ -47,7 +47,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
             _userService, Substitute.For<IUserEmailService>(), Substitute.For<ITeamWrite>(),
             Substitute.For<ISystemRoleWrite>(), _gdprService, _tickets,
             Substitute.For<IUserInfoSliceRefresher>(), _auditLogService, _emailService,
-            _emailMessages, _clock, Substitute.For<IHostEnvironment>(), NullLogger<AccountDeletionService>.Instance);
+            _emailMessages, _clock, Substitute.For<IHostEnvironment>(), TestUsersCaller.Create(new FakeCurrentUserContext()), NullLogger<AccountDeletionService>.Instance);
 
         _job = new ProcessAccountDeletionsJob(
             _userService, _accountDeletionService, _emailService, _emailMessages, _auditLogService, _logger, _clock);

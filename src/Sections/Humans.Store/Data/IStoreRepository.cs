@@ -68,10 +68,6 @@ internal interface IStoreRepository : IRepository
     /// <summary>The bare write: the service owns the transition rules.</summary>
     Task UpdatePaymentStatusAsync(Guid paymentId, PaymentStatus status, CancellationToken ct = default);
 
-    Task<IReadOnlyList<Payment>> GetPaymentsMissingMethodNameAsync(CancellationToken ct = default);
-
-    Task SetPaymentMethodNameAsync(Guid paymentId, PaymentMethod methodName, CancellationToken ct = default);
-
     /// <summary>The service enforces any status precondition.</summary>
     Task DeletePaymentAsync(Guid paymentId, CancellationToken ct = default);
 

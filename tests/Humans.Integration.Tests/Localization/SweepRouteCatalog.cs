@@ -21,7 +21,8 @@ internal enum Audience
     Restricted,
 }
 
-internal sealed record RouteCandidate(string Url, Audience Audience, string Controller, string Action);
+internal sealed record RouteCandidate(string Url, Audience Audience, string Controller, string Action,
+    string Actor, string? Template = null);
 
 /// <summary>
 /// The crawlable GET pages, built from the MVC action descriptors so the inventory and the public/admin split are
@@ -29,14 +30,13 @@ internal sealed record RouteCandidate(string Url, Audience Audience, string Cont
 /// </summary>
 internal static class SweepRouteCatalog
 {
-    // Dev tooling, not member pages: a GET is noise, and a GET to a seeder could mutate state. ColorPalette is the
-    // English-only design reference.
+    // Dev tooling, not member pages: a GET is noise, and a GET to a seeder could mutate state.
     private static readonly HashSet<string> ExcludedControllers = new(StringComparer.OrdinalIgnoreCase)
     {
-        "DevLogin", "DevSeed", "ColorPalette",
+        "DevLogin", "DevSeed",
     };
 
-    public static SweepCatalog Build(IServiceProvider services)
+    public static SweepCatalog Build(IServiceProvider services, ScreenExamples examples)
     {
         var provider = services.GetRequiredService<IActionDescriptorCollectionProvider>();
         var crawlable = new Dictionary<string, RouteCandidate>(StringComparer.OrdinalIgnoreCase);
@@ -53,11 +53,37 @@ internal static class SweepRouteCatalog
 
             if (!TryBuildUrl(action, out var url, out var reason))
             {
-                skipped.Add($"{action.ControllerName}/{action.ActionName} — {reason}");
+                if (examples.For(action) is { } sample)
+                    crawlable.TryAdd(sample.Url, sample);
+                else
+                    skipped.Add($"{action.ControllerName}/{action.ActionName} — {reason}");
                 continue;
             }
 
-            var candidate = new RouteCandidate(url, Classify(action.EndpointMetadata), action.ControllerName, action.ActionName);
+            if (SweepAllowList.IsEnglishOnly(url))
+                continue;
+
+            var audience = Classify(action.EndpointMetadata);
+            // These actions check the map permission inside the action, not in IAuthorizeData.
+            var mapAdmin = url.StartsWith("/CityPlanning/BarrioMap/Admin", StringComparison.OrdinalIgnoreCase);
+            if (mapAdmin)
+                audience = Audience.Restricted;
+            var actor = action.ControllerName switch
+            {
+                "CityPlanning" when mapAdmin => "city-planning",
+                "GovernanceApplications" when action.ActionName is "Create" => "coordinator", // no existing application
+                "ConsentReviewQueue" => "consent-admin",
+                "Team" when audience == Audience.Restricted => "teams-admin",
+                "ShiftDashboard" or "Shifts" when audience == Audience.Restricted => "shifts-admin",
+                "EventsAdmin" or "EventsModeration" => "events-admin",
+                "StoreAdmin" => "store-admin",
+                "TicketsSalesAdmin" or "TicketsSupportAdmin" => "tickets-admin",
+                "BudgetAdmin" or "Holded" or "Pleo" or "Stripe" => "finance-admin",
+                "AdminLegalDocuments" or "GovernanceBoardVoting" => "board",
+                "Preapprovals" => "volunteer",
+                _ => audience == Audience.Public ? "volunteer" : "admin"
+            };
+            var candidate = new RouteCandidate(url, audience, action.ControllerName, action.ActionName, actor);
             crawlable.TryAdd(url, candidate); // first action wins when several map to the same URL
         }
 

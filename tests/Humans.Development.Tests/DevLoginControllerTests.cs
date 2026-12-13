@@ -229,7 +229,7 @@ public class DevLoginControllerTests
         Substitute.For<ITeamService>(),
         Substitute.For<ITeamWrite>(),
         Substitute.For<ITeamSeeding>(),
-        Substitute.For<Humans.Roles.Contracts.IRoleSeeding>(),
+        Substitute.For<Roles.Contracts.IRoleSeeding>(),
         Substitute.For<ISystemTeamSync>(),
         _users,
         Substitute.For<IUserWrite>(),

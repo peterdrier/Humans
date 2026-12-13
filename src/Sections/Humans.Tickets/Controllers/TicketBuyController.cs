@@ -224,7 +224,7 @@ internal sealed class TicketBuyController(
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        if (await checkout.GetBuyOrderAsync(id, userId) is not { } order)
+        if (await checkout.GetBuyOrderAsync(id) is not { } order)
             return NotFound();
         return View("~/Views/Tickets/Buy/Order.cshtml", order with
         {

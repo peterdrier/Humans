@@ -59,7 +59,11 @@ internal sealed class UsersAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition StubProfileBackfilled = new("StubProfileBackfilled", AuditKept.Forever);
 
+    public static readonly AuditActionDefinition ProfilePictureRekeyed = new("ProfilePictureRekeyed", AuditKept.Forever);
+
     public static readonly AuditActionDefinition AccountMarkedFake = new("AccountMarkedFake", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition TombstoneStateRecorded = new("TombstoneStateRecorded", AuditKept.Forever);
 
     // Never quotes the address: only the fingerprint's first characters and its date.
     public static readonly AuditActionDefinition ErasedAddressRemoved = new("ErasedAddressRemoved", AuditKept.Forever);

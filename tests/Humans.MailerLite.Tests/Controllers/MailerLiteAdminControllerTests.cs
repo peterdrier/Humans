@@ -87,10 +87,10 @@ public class MailerLiteAdminControllerTests
         audience.DisplayName.Returns("Test audience");
         static Task<T> TimeoutAsync<T>() => Task.FromException<T>(new TaskCanceledException("HTTP timeout"));
         if (all)
-            _audienceSync.SyncAllAsync(_actorUserId, Arg.Any<CancellationToken>())
+            _audienceSync.SyncAllAsync(Arg.Any<CancellationToken>())
                 .Returns(_ => TimeoutAsync<IReadOnlyList<AudienceSyncResult>>());
         else
-            _audienceSync.SyncAsync(audience, _actorUserId, Arg.Any<CancellationToken>())
+            _audienceSync.SyncAsync(audience, Arg.Any<CancellationToken>())
                 .Returns(_ => TimeoutAsync<AudienceSyncResult>());
         var controller = BuildSut(audiences: [audience]);
 
@@ -99,9 +99,9 @@ public class MailerLiteAdminControllerTests
         result.Should().BeOfType<RedirectToActionResult>();
         controller.TempData["Banner"].Should().BeOfType<string>().Which.Should().Contain("timed out");
         if (all)
-            await _audienceSync.Received(1).SyncAllAsync(_actorUserId, CancellationToken.None);
+            await _audienceSync.Received(1).SyncAllAsync(CancellationToken.None);
         else
-            await _audienceSync.Received(1).SyncAsync(audience, _actorUserId, CancellationToken.None);
+            await _audienceSync.Received(1).SyncAsync(audience, CancellationToken.None);
     }
 
     [HumansFact]
@@ -109,7 +109,7 @@ public class MailerLiteAdminControllerTests
     {
         var plan = new ImportPlan([Decision(SubscriberOutcome.CreateNewHuman)], TotalPulled: 1);
         _importService.BuildPlanAsync(Arg.Any<CancellationToken>()).Returns(plan);
-        _importService.ApplyAsync(Arg.Any<ImportPlan>(), Arg.Any<Guid>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+        _importService.ApplyAsync(Arg.Any<ImportPlan>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(StubResult());
         var controller = BuildSut();
         controller.ModelState.AddModelError("maxPerOutcome", "Not an integer.");
@@ -152,7 +152,7 @@ public class MailerLiteAdminControllerTests
             "Plan changed since preview — review and re-confirm.",
             ctrl.TempData["Banner"]);
         await _importService.DidNotReceive().ApplyAsync(
-            Arg.Any<ImportPlan>(), Arg.Any<Guid>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
+            Arg.Any<ImportPlan>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -299,7 +299,7 @@ public class MailerLiteAdminControllerTests
         var freshPlan = new ImportPlan(freshDecisions, TotalPulled: 17);
 
         _importService.BuildPlanAsync(Arg.Any<CancellationToken>()).Returns(freshPlan);
-        _importService.ApplyAsync(Arg.Any<ImportPlan>(), Arg.Any<Guid>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+        _importService.ApplyAsync(Arg.Any<ImportPlan>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(StubResult());
 
         var ctrl = BuildSut(snapshot);
@@ -308,7 +308,7 @@ public class MailerLiteAdminControllerTests
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(MailerLiteAdminController.Index), redirect.ActionName);
-        await _importService.Received(1).ApplyAsync(freshPlan, _actorUserId, limit, CancellationToken.None);
+        await _importService.Received(1).ApplyAsync(freshPlan, limit, CancellationToken.None);
     }
 
     [HumansFact]

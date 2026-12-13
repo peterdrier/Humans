@@ -68,6 +68,8 @@ Admin page: English only, no localization keys. Linked from the admin nav as "Cr
 - On shutdown, runs in flight are waited for; a job that stops on the shutdown signal is recorded as Interrupted.
 - A failed run is recorded as Failed with its exception type and shows red on `/Cron`. It is not retried before its
   next scheduled time.
+- Every run is the system caller named after its job class, never the person who asked for it: a Run now does not
+  carry the admin's request into the job.
 - Every Run now on `/Cron` writes a `CronJobRunByHand` audit entry naming the admin and the run (a job can delete
   members' data).
 - Sections start their own jobs through `ICronRunNow` (Email's urgent mail, the Tickets sync buttons, ticket delivery,

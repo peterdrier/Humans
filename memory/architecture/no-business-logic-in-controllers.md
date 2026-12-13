@@ -1,6 +1,6 @@
 ---
 name: No business logic in controllers
-description: Writing or reviewing a controller method: it parses, authorizes, dispatches and formats. Domain decisions go to the service. The 40-statement / complexity-15 limits are fixed.
+description: "Writing or reviewing a controller method: it parses, authorizes, dispatches and formats. Domain decisions go to the service. The 40-statement / complexity-15 limits are fixed."
 ---
 
 A controller parses input, authorizes, calls a service and shapes the response. *A controller may change how a fact looks, never what the fact is:* sorting, filtering, formatting and time zones are presentation; tax owed, eligibility and next status are facts.
@@ -13,4 +13,4 @@ A controller parses input, authorizes, calls a service and shapes the response. 
 
 **Why:** logic in a controller can't be tested without HTTP, can't be shared between MVC and API surfaces, and has repeatedly hidden inconsistent role checks.
 
-**Related:** [`display-sort-in-controllers`](display-sort-in-controllers.md) · [`controller-base-conventions`](../code/controller-base-conventions.md)
+**Related:** [`display-sort-in-controllers`](display-sort-in-controllers.md)

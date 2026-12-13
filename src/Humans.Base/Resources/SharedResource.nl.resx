@@ -444,12 +444,12 @@
   <data name="Login_SignInWithProvider" xml:space="preserve">
     <value>Inloggen met {0}</value>
   </data>
-  <data name="Login_SetupFailed" xml:space="preserve"><value>We konden je account niet helemaal instellen. Probeer het opnieuw.</value></data>
+  <data name="Login_SetupFailed" xml:space="preserve"><value>We konden je account niet volledig instellen. Probeer het opnieuw.</value></data>
   <data name="Login_SignInFailed" xml:space="preserve">
     <value>Inloggen mislukt. Probeer het opnieuw.</value>
   </data>
   <data name="Login_Cancelled" xml:space="preserve"><value>Het inloggen is bij de inlogprovider geannuleerd.</value></data>
-  <data name="Login_CookieMissing" xml:space="preserve"><value>Inloggen mislukt: je browser stuurde zijn inlogcookie niet mee toen de inlogprovider je hierheen terugstuurde. Probeer het opnieuw.</value></data>
+  <data name="Login_CookieMissing" xml:space="preserve"><value>Je browser heeft de inlogcookie niet teruggestuurd. Log opnieuw in.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Dit account is geblokkeerd. Neem contact op met een beheerder als je hulp nodig hebt bij het inloggen.</value></data>
   <data name="Login_AddressErased" xml:space="preserve"><value>Dit adres is uit ons systeem verwijderd. Neem contact op met het bestuur als je terug wilt komen.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
@@ -462,7 +462,7 @@
     <value>Fout</value>
   </data>
   <data name="Error_Oops" xml:space="preserve">
-    <value>Oeps!</value>
+    <value>Verzoek mislukt</value>
   </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Er is iets misgegaan</value>
@@ -471,7 +471,7 @@
     <value>Fout {0} · Referentie {1}</value>
   </data>
   <data name="Error_TryAgainLater" xml:space="preserve">
-    <value>Er is een fout opgetreden bij het verwerken van je verzoek. Probeer het later opnieuw.</value>
+    <value>We konden je verzoek niet verwerken. Probeer het later opnieuw.</value>
   </data>
   <data name="Error404_Title" xml:space="preserve">
     <value>Pagina niet gevonden</value>
@@ -686,21 +686,6 @@
   <data name="ApplicationStatus_Withdrawn" xml:space="preserve">
     <value>Ingetrokken</value>
   </data>
-  <data name="Admin_ApplicationStats" xml:space="preserve">
-    <value>Aanvraagstatistieken</value>
-  </data>
-  <data name="Admin_StatsTotal" xml:space="preserve">
-    <value>Totaal</value>
-  </data>
-  <data name="Admin_StatsApproved" xml:space="preserve">
-    <value>Goedgekeurd</value>
-  </data>
-  <data name="Admin_StatsRejected" xml:space="preserve">
-    <value>Afgewezen</value>
-  </data>
-  <data name="Admin_StatsPending" xml:space="preserve">
-    <value>In afwachting</value>
-  </data>
   <data name="Teams_Title" xml:space="preserve">
     <value>Teams</value>
   </data>
@@ -716,17 +701,11 @@
   <data name="MyTeams_View" xml:space="preserve">
     <value>Bekijken</value>
   </data>
-  <data name="Admin_ProvideRejectionReason" xml:space="preserve">
-    <value>Geef een reden voor de afwijzing op.</value>
-  </data>
   <data name="Admin_MemberSuspended" xml:space="preserve">
     <value>Human is geschorst.</value>
   </data>
   <data name="Admin_MemberUnsuspended" xml:space="preserve">
     <value>De schorsing van de human is opgeheven.</value>
-  </data>
-  <data name="Admin_VolunteerApproved" xml:space="preserve">
-    <value>Human is goedgekeurd.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
     <value>Team "{0}" is aangemaakt.</value>
@@ -756,75 +735,12 @@
     <value>Rol '{0}' beëindigd voor {1}.</value>
     <comment>{0} = role name, {1} = user display name</comment>
   </data>
-  <data name="Admin_GoogleSyncSuccess" xml:space="preserve">
-    <value>Google-resources zijn gesynchroniseerd.</value>
-  </data>
-  <data name="Admin_GoogleSyncFailed" xml:space="preserve">
-    <value>Synchronisatie mislukt. Bekijk de logs voor details.</value>
-  </data>
-  <data name="Admin_TotalMembers" xml:space="preserve">
-    <value>Totaal aantal humans</value>
-  </data>
-  <data name="Admin_ActiveMembers" xml:space="preserve">
-    <value>Actieve humans</value>
-  </data>
-  <data name="Admin_PendingVolunteers" xml:space="preserve">
-    <value>Vrijwilligers in afwachting</value>
-  </data>
-  <data name="Admin_PendingApplications" xml:space="preserve">
-    <value>Aanvragen in afwachting</value>
-  </data>
-  <data name="Admin_PendingConsents" xml:space="preserve">
-    <value>Overeenkomsten in afwachting</value>
-  </data>
-  <data name="Admin_QuickActions" xml:space="preserve">
-    <value>Snelle acties</value>
-  </data>
-  <data name="Admin_ReviewPendingVolunteers" xml:space="preserve">
-    <value>Vrijwilligers in afwachting beoordelen</value>
-  </data>
-  <data name="Admin_ReviewApplications" xml:space="preserve">
-    <value>Aanvragen beoordelen</value>
-  </data>
-  <data name="Admin_ManageMembers" xml:space="preserve">
-    <value>Humans beheren</value>
-  </data>
-  <data name="Admin_ManageTeams" xml:space="preserve">
-    <value>Teams beheren</value>
-  </data>
-  <data name="Admin_ManageRoles" xml:space="preserve">
-    <value>Rollen beheren</value>
-  </data>
-  <data name="Admin_GoogleSyncStatus" xml:space="preserve">
-    <value>Status Google-synchronisatie</value>
-  </data>
-  <data name="Admin_BackgroundJobs" xml:space="preserve">
-    <value>Achtergrondtaken</value>
-  </data>
-  <data name="Admin_SystemHealth" xml:space="preserve">
-    <value>Systeemstatus</value>
-  </data>
-  <data name="Admin_DatabaseConnection" xml:space="preserve">
-    <value>Databaseverbinding</value>
-  </data>
-  <data name="Admin_ViewHealthCheck" xml:space="preserve">
-    <value>Statuscontrole bekijken</value>
-  </data>
-  <data name="Admin_RecentActivity" xml:space="preserve">
-    <value>Recente activiteit</value>
-  </data>
-  <data name="Admin_NoRecentActivity" xml:space="preserve">
-    <value>Geen recente activiteit vastgelegd.</value>
-  </data>
   <data name="Admin_TotalCount" xml:space="preserve">
     <value>{0} in totaal</value>
     <comment>{0} = count</comment>
   </data>
   <data name="Admin_SearchPlaceholder" xml:space="preserve">
     <value>Zoek op e-mailadres of naam...</value>
-  </data>
-  <data name="Admin_Search" xml:space="preserve">
-    <value>Zoeken</value>
   </data>
   <data name="Admin_Clear" xml:space="preserve">
     <value>Wissen</value>
@@ -840,9 +756,6 @@
   </data>
   <data name="Admin_Never" xml:space="preserve">
     <value>Nooit</value>
-  </data>
-  <data name="Admin_NoProfile" xml:space="preserve">
-    <value>Geen profiel</value>
   </data>
   <data name="AdminHuman_Approved" xml:space="preserve">
     <value>Goedgekeurd</value>
@@ -897,7 +810,7 @@
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpiresSoon" xml:space="preserve">
-    <value>Je lidmaatschapstermijn verloopt op {0}. Dien een verlengingsaanvraag in om lid te blijven.</value>
+    <value>Je huidige termijn eindigt op {0}. Je kunt verlenging aanvragen.</value>
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpired" xml:space="preserve">
@@ -1163,7 +1076,7 @@
     <value>Voor onbepaalde tijd bewaard zoals vereist voor naleving van de AVG</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Geanonimiseerd na een bedenktijd van {0} dagen</value>
+    <value>Je account kan op zijn vroegst {0} dagen na je verzoek worden verwijderd. Een ticket kan die datum uitstellen, ook als je het pas later krijgt.</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Je rechten</value>
@@ -1272,7 +1185,6 @@
   </data>
   <data name="Todo_DietaryMedical_Title" xml:space="preserve"><value>Vertel ons over je dieetwensen</value></data>
   <data name="Todo_DietaryMedical_Pending" xml:space="preserve"><value>We hebben dit nodig om de maaltijden in de cantina te plannen</value></data>
-  <data name="Todo_DietaryMedical_Done" xml:space="preserve"><value>Bedankt — we hebben het ontvangen</value></data>
   <data name="Todo_DietaryMedical_Action" xml:space="preserve"><value>Invullen</value></data>
   <data name="Todo_DietaryMedical_NoShift_Pending" xml:space="preserve"><value>Vertel ons over je dieetwensen, zodat we voorbereid zijn wanneer je je aanmeldt.</value></data>
   <data name="Common_Optional" xml:space="preserve"><value>Optioneel</value></data>
@@ -1454,7 +1366,6 @@
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burnernaam</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Officiële voornaam</value></data>
   <data name="Onboarding_LegalLastNameLabel" xml:space="preserve"><value>Officiële achternaam of -namen</value></data>
-  <data name="Nav_Votes" xml:space="preserve"><value>Stemmingen</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Breng je stem uit</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>"{0}" staat open voor stemming.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Stemmen</value></data>
@@ -1495,6 +1406,9 @@
   </data>
   <data name="Settings_TabBarrios" xml:space="preserve">
     <value>Barrio's</value>
+  </data>
+  <data name="Settings_TabFreeCamping" xml:space="preserve">
+    <value>Vrij kamperen</value>
   </data>
   <data name="Settings_TabEventGuide" xml:space="preserve">
     <value>Evenementengids</value>
@@ -1559,4 +1473,24 @@
   <data name="Validation_Format_Date" xml:space="preserve"><value>Gebruik jaar-maand-dag, bijvoorbeeld 2026-06-05.</value></data>
   <data name="Validation_Format_DateTime" xml:space="preserve"><value>Gebruik jaar-maand-dag en de 24-uursnotatie, bijvoorbeeld 2026-06-05T14:30.</value></data>
   <data name="Validation_Format_Time" xml:space="preserve"><value>Gebruik de 24-uursnotatie, bijvoorbeeld 14:30.</value></data>
+  <data name="About_Staff_Blurb_Board" xml:space="preserve"><value>De gekozen hoeders van het collectief. Ze bepalen de strategie, keuren niveau-aanvragen goed en nemen de grote beslissingen, zodat de rest zich kan richten op dingen voor elkaar krijgen.</value></data>
+  <data name="About_Staff_Blurb_Admin" xml:space="preserve"><value>Degenen die de lichten aan houden. Volledige toegang tot het systeem, alle sleutels, alle verantwoordelijkheid. Gaat er om 3 uur 's nachts iets stuk, dan zijn dit de humans die het repareren.</value></data>
+  <data name="About_Staff_Blurb_CampsAdmin" xml:space="preserve"><value>Meesters van het barrio-universum. Ze beoordelen aanmeldingen, beheren de instellingen en houden het barrio-ecosysteem seizoen na seizoen soepel draaiende.</value></data>
+  <data name="About_Staff_Blurb_CantinaAdmin" xml:space="preserve"><value>De maaltijdplanners. Ze lezen het weekrooster, het dieetoverzicht en de allergiesamenvattingen, zodat de keuken kookt voor de mensen die echt op het terrein zijn.</value></data>
+  <data name="About_Staff_Blurb_ConsentAdmin" xml:space="preserve"><value>Hoeders van vertrouwen en veiligheid. Ze beoordelen het toestemmingstraject van elke nieuwe human en zorgen dat onze communityregels vanaf dag één worden begrepen en nageleefd.</value></data>
+  <data name="About_Staff_Blurb_EarlyEntryAdmin" xml:space="preserve"><value>Poortwachters vóór de poort. Ze verlenen, wijzigen en trekken early-entry-passen in voor elk team dat eerder begint, zodat de opbouwploegen aankomen wanneer het plan dat zegt.</value></data>
+  <data name="About_Staff_Blurb_EventsAdmin" xml:space="preserve"><value>De smaakmakers van het programma. Ze beoordelen inzendingen voor de evenementengids, vragen om aanpassingen en loodsen het programma van ruwe versie naar klaar voor publicatie.</value></data>
+  <data name="About_Staff_Blurb_FinanceAdmin" xml:space="preserve"><value>Hoeders van de kas. Ze beheren budgetten, volgen uitgaven en zorgen dat elke euro wordt verantwoord met de transparantie die een vereniging zonder winstoogmerk verdient.</value></data>
+  <data name="About_Staff_Blurb_GrantsAdmin" xml:space="preserve"><value>Eigenaars van de toekenningsprogramma's. Ze maken programma's aan, wijzen per programma de beheerders aan en kunnen in elk programma toekenningen uitgeven, intrekken en opnieuw versturen.</value></data>
+  <data name="About_Staff_Blurb_RideshareAdmin" xml:space="preserve"><value>De wegkapiteins. Ze stellen de bestemming van het evenement en de reisperiodes in, houden de seizoenscijfers in de gaten en beheren het dagoverzicht van ritten en meerijders.</value></data>
+  <data name="About_Staff_Blurb_RolesAdmin" xml:space="preserve"><value>Richt per team de coördinatorrol in en bepaalt wie die vervult, en kan de rollen van elk team beheren. Heeft zelf geen rechten.</value></data>
+  <data name="About_Staff_Blurb_ShiftsAdmin" xml:space="preserve"><value>Het welkomstcomité en de roosterbewakers. Ze begeleiden nieuwe humans door de onboarding, regelen het shiftbeheer voor het hele systeem en zorgen dat niemand onderweg verdwaalt.</value></data>
+  <data name="About_Staff_Blurb_StoreAdmin" xml:space="preserve"><value>De kwartiermeesters van de winkel van het collectief. Ze verzorgen de catalogus, houden de bestellingen in de gaten, sluiten de betalingen aan en houden de kas gelijk.</value></data>
+  <data name="About_Staff_Blurb_SurveysAdmin" xml:space="preserve"><value>De beheerders van de enquêtes. Ze keuren ingediende enquêtes goed of af, kunnen elke enquête bewerken, openen en sluiten ze, versturen de uitnodigingen en lezen alle resultaten.</value></data>
+  <data name="About_Staff_Blurb_TasksAdmin" xml:space="preserve"><value>Beheert de taken van alle teams en kan de beheerpagina voor taken bekijken. Teams beheren hun eigen taken ook zonder deze rol.</value></data>
+  <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architecten van samenwerking. Ze organiseren de werkgroepen, regelen middelen en zorgen dat elk team heeft wat het nodig heeft om te bloeien.</value></data>
+  <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Ze toveren tickets uit de API's van de leverancier, koppelen aankopen aan humans en zorgen dat de cijfers kloppen voordat de poorten opengaan.</value></data>
+  <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>De hoeders van het humans-register. Ze beheren profielen, regelen roltoewijzingen en maken Workspace-accounts aan. Besta je in dit systeem, dan hebben zij waarschijnlijk geholpen.</value></data>
+  <data name="Common_TableEmpty" xml:space="preserve"><value>Geen gegevens om weer te geven.</value></data>
+  <data name="Common_TableNoMatches" xml:space="preserve"><value>Geen overeenkomende resultaten. Wijzig of wis de filters.</value></data>
 </root>

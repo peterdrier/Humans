@@ -1,6 +1,5 @@
 using CsvHelper;
 using Humans.Base.Csv;
-using Humans.Tickets.Contracts;
 using Humans.Tickets.Models;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Dtos;
@@ -8,7 +7,6 @@ using NodaTime;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -32,6 +30,18 @@ public class TicketControllerTests
     }
 
     [HumansFact]
+    public void AdminActions_ExcludeRetiredImports()
+    {
+        var posts = typeof(TicketController).GetMethods()
+            .SelectMany(method => method.GetCustomAttributes(typeof(HttpPostAttribute), false).Cast<HttpPostAttribute>())
+            .Select(post => post.Template)
+            .ToList();
+
+        posts.Should().Contain("PostEventHold");
+        posts.Should().NotIntersectWith(["Sync", "FullResync", "ScheduledSync"]);
+    }
+
+    [HumansFact]
     public async Task ExportDonations_Rows_OrderByPurchaseInstant()
     {
         var actorId = Guid.NewGuid();
@@ -41,16 +51,15 @@ public class TicketControllerTests
         var queries = Substitute.For<ITicketManagement>();
         var earlier = Instant.FromUtc(2026, 3, 31, 23, 30);
         var later = Instant.FromUtc(2026, 4, 1, 10, 0);
-        queries.GetDonationExportDataAsync(actorId, Arg.Any<CancellationToken>()).Returns(
+        queries.GetDonationExportDataAsync(Arg.Any<CancellationToken>()).Returns(
         [
             new(later, "2026-04-01", "later", "Buyer", "buyer@example.com", DonationExportRow.VipTicket, 85m),
             new(earlier, "2026-04-01", "earlier", "Buyer", "buyer@example.com", DonationExportRow.VipTicket, 85m),
             new(earlier, "2026-04-01", "earlier", "Buyer", "buyer@example.com", DonationExportRow.SeparateDonation, 50m),
         ]);
-        var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
-            Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
-        var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
-            Substitute.For<IUserParticipationBackfillService>(), dashboard, users, null!, NullLogger<TicketController>.Instance)
+        var dashboard = new TicketDashboardPageBuilder(queries);
+        var controller = new TicketController(queries,
+            Substitute.For<IUserParticipationBackfillService>(), dashboard, users, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -122,11 +131,10 @@ public class TicketControllerTests
                 new() { CampaignTitle = "Newest", CreatedAt = later },
             ]
         });
-        var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
-            Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
-        var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
+        var dashboard = new TicketDashboardPageBuilder(queries);
+        var controller = new TicketController(queries,
             Substitute.For<IUserParticipationBackfillService>(), dashboard, Substitute.For<IUserService>(),
-            null!, NullLogger<TicketController>.Instance)
+            NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -160,11 +168,10 @@ public class TicketControllerTests
         var queries = Substitute.For<ITicketManagement>();
         queries.GetWhoHasntBoughtAsync(null, null, null, null, 1, 25, Arg.Any<CancellationToken>())
             .Returns(new WhoHasntBoughtResult { AvailableTeams = ["Zebra", "alpha", "Bravo"] });
-        var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
-            Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
-        var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
+        var dashboard = new TicketDashboardPageBuilder(queries);
+        var controller = new TicketController(queries,
             Substitute.For<IUserParticipationBackfillService>(), dashboard, Substitute.For<IUserService>(),
-            null!, NullLogger<TicketController>.Instance)
+            NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -176,11 +183,9 @@ public class TicketControllerTests
     }
 
     [HumansTheory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task ParticipationImport_Review_WritesNothing(bool hasActor, bool confirmed)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ParticipationImport_Review_WritesNothing(bool confirmed)
     {
         var actorId = Guid.NewGuid();
         var eventId = Guid.NewGuid();
@@ -188,18 +193,17 @@ public class TicketControllerTests
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var backfill = Substitute.For<IUserParticipationBackfillService>();
-        backfill.BackfillFromCsvAsync(eventId, "input", actorId, default, confirmed)
+        backfill.BackfillFromCsvAsync(eventId, "input", default, confirmed)
             .Returns(new ParticipationBackfillResult(true, "Processed", 1, confirmed ? null : "parsed rows"));
         var queries = Substitute.For<ITicketManagement>();
-        var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
-            Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
+        var dashboard = new TicketDashboardPageBuilder(queries);
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(hasActor
-                ? [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())] : [], "Test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "Test"))
         };
-        var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
-            backfill, dashboard, users, null!, NullLogger<TicketController>.Instance)
+        var controller = new TicketController(queries,
+            backfill, dashboard, users, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
@@ -211,13 +215,7 @@ public class TicketControllerTests
 
         var result = await controller.ParticipationBackfill(model);
 
-        if (!hasActor)
-        {
-            result.Should().BeOfType<ForbidResult>();
-            backfill.ReceivedCalls().Should().BeEmpty();
-            return;
-        }
-        await backfill.Received(1).BackfillFromCsvAsync(eventId, "input", actorId, default, confirmed);
+        await backfill.Received(1).BackfillFromCsvAsync(eventId, "input", default, confirmed);
         if (confirmed)
             result.Should().BeOfType<RedirectToActionResult>();
         else
@@ -231,31 +229,28 @@ public class TicketControllerTests
     }
 
     [HumansTheory]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    public async Task PersonalDataExport_Actor_ReachesAuditedService(bool attendees, bool hasActor)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PersonalDataExport_Actor_ReachesAuditedService(bool attendees)
     {
         var actor = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
         var queries = Substitute.For<ITicketManagement>();
-        queries.GetAttendeeExportDataAsync(actor).Returns([]);
-        queries.GetOrderExportDataAsync(actor).Returns([]);
-        var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
-            Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
-        var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
+        queries.GetAttendeeExportDataAsync().Returns([]);
+        queries.GetOrderExportDataAsync().Returns([]);
+        var dashboard = new TicketDashboardPageBuilder(queries);
+        var controller = new TicketController(queries,
             Substitute.For<IUserParticipationBackfillService>(), dashboard, users,
-            null!, NullLogger<TicketController>.Instance)
+            NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    User = new ClaimsPrincipal(new ClaimsIdentity(hasActor
-                        ? [new Claim(ClaimTypes.NameIdentifier, actor.ToString())] : [], "Test")),
+                    User = new ClaimsPrincipal(new ClaimsIdentity(
+                        [new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "Test")),
                 },
             },
         };
@@ -263,21 +258,13 @@ public class TicketControllerTests
 
         var result = attendees ? await controller.ExportAttendees() : await controller.ExportOrders();
 
-        if (!hasActor)
-        {
-            result.Should().BeOfType<ForbidResult>();
-            queries.ReceivedCalls().Should().BeEmpty();
-        }
+        result.Should().BeOfType<FileContentResult>().Which.FileDownloadName
+            .Should().Be(attendees ? "attendees-export.csv" : "orders-export.csv");
+        queries.ReceivedCalls().Should().ContainSingle();
+        if (attendees)
+            await queries.Received(1).GetAttendeeExportDataAsync();
         else
-        {
-            result.Should().BeOfType<FileContentResult>().Which.FileDownloadName
-                .Should().Be(attendees ? "attendees-export.csv" : "orders-export.csv");
-            queries.ReceivedCalls().Should().ContainSingle();
-            if (attendees)
-                await queries.Received(1).GetAttendeeExportDataAsync(actor);
-            else
-                await queries.Received(1).GetOrderExportDataAsync(actor);
-        }
+            await queries.Received(1).GetOrderExportDataAsync();
     }
 
     [HumansTheory]
@@ -290,23 +277,22 @@ public class TicketControllerTests
         users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
         var queries = Substitute.For<ITicketManagement>();
-        queries.GetAttendeeExportDataAsync(actor, Arg.Any<CancellationToken>()).Returns(
+        queries.GetAttendeeExportDataAsync(Arg.Any<CancellationToken>()).Returns(
         [
             new AttendeeExportRow { AttendeeName = "Zara" },
             new AttendeeExportRow { AttendeeName = "Alice" },
             new AttendeeExportRow { AttendeeName = "Marta" },
         ]);
-        queries.GetOrderExportDataAsync(actor, Arg.Any<CancellationToken>()).Returns(
+        queries.GetOrderExportDataAsync(Arg.Any<CancellationToken>()).Returns(
         [
             new OrderExportRow { BuyerName = "Mid", PurchasedAt = Instant.FromUtc(2026, 2, 1, 0, 0) },
             new OrderExportRow { BuyerName = "Old", PurchasedAt = Instant.FromUtc(2026, 1, 1, 0, 0) },
             new OrderExportRow { BuyerName = "New", PurchasedAt = Instant.FromUtc(2026, 3, 1, 0, 0) },
         ]);
-        var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
-            Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
-        var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
+        var dashboard = new TicketDashboardPageBuilder(queries);
+        var controller = new TicketController(queries,
             Substitute.For<IUserParticipationBackfillService>(), dashboard, users,
-            null!, NullLogger<TicketController>.Instance)
+            NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext
             {

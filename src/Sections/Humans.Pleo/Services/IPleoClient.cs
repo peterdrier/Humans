@@ -1,3 +1,5 @@
+using NodaTime;
+using NodaTime.Serialization.SystemTextJson;
 using Humans.Pleo.Contracts;
 using System.Text.Json;
 
@@ -46,11 +48,11 @@ internal sealed record PleoEntryWire(
     string? Status,
     string? ExportStatus,
     string? ReviewStatus,
-    DateTimeOffset? PerformedAt,
-    DateTimeOffset? SettledAt,
-    DateTimeOffset? BookkeepingDate,
-    DateTimeOffset? CreatedAt,
-    DateTimeOffset? UpdatedAt,
+    [property: NodaTimeDefaultJsonConverter] OffsetDateTime? PerformedAt,
+    [property: NodaTimeDefaultJsonConverter] OffsetDateTime? SettledAt,
+    [property: NodaTimeDefaultJsonConverter] OffsetDateTime? BookkeepingDate,
+    [property: NodaTimeDefaultJsonConverter] OffsetDateTime? CreatedAt,
+    [property: NodaTimeDefaultJsonConverter] OffsetDateTime? UpdatedAt,
     PleoMoneyWire? TransactionValue,
     PleoMoneyWire? TotalBillValue,
     PleoMerchantWire? Merchant,

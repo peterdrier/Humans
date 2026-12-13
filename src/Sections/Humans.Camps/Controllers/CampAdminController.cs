@@ -32,7 +32,7 @@ internal sealed class CampAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await campService.ApproveSeasonAsync(seasonId, userId, notes);
+        var result = await campService.ApproveSeasonAsync(seasonId, notes);
         if (result.Succeeded)
         {
             SetSuccess("Season approved.");
@@ -59,7 +59,7 @@ internal sealed class CampAdminController(
             return RedirectToAction(nameof(Index));
         }
 
-        var result = await campService.RejectSeasonAsync(seasonId, userId, notes);
+        var result = await campService.RejectSeasonAsync(seasonId, notes);
         if (result.Succeeded)
         {
             SetSuccess("Season rejected.");
@@ -80,7 +80,7 @@ internal sealed class CampAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        await campService.OpenSeasonAsync(eventSettingsId, userId);
+        await campService.OpenSeasonAsync(eventSettingsId);
         SetSuccess("Camp registration opened.");
         // Posted from the /Settings#barrios tab, so post-redirect-get lands back there.
         return Redirect("/Settings#barrios");
@@ -93,7 +93,7 @@ internal sealed class CampAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        await campService.SetRegistrationInfoAsync(eventSettingsId, registrationInfo, userId);
+        await campService.SetRegistrationInfoAsync(eventSettingsId, registrationInfo);
         SetSuccess("Registration info saved.");
         return Redirect("/Settings#barrios");
     }
@@ -105,7 +105,7 @@ internal sealed class CampAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        await campService.CloseSeasonAsync(eventSettingsId, userId);
+        await campService.CloseSeasonAsync(eventSettingsId);
         SetSuccess("Camp registration closed.");
         // Posted from the /Settings#barrios tab, so post-redirect-get lands back there.
         return Redirect("/Settings#barrios");
@@ -126,7 +126,7 @@ internal sealed class CampAdminController(
             return RedirectToAction(nameof(Index));
         }
 
-        await campService.SetNameLockDateAsync(eventSettingsId, parseResult.Value, userId);
+        await campService.SetNameLockDateAsync(eventSettingsId, parseResult.Value);
         SetSuccess(string.Create(CultureInfo.CurrentCulture, $"Name lock date set to {parseResult.Value}."));
         return RedirectToAction(nameof(Index));
     }
@@ -141,7 +141,7 @@ internal sealed class CampAdminController(
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var result = await campService.SetCampSeasonEeSlotCountAsync(
-            seasonId, slotCount, userId);
+            seasonId, slotCount);
         if (result.Succeeded)
         {
             SetSuccess($"EE slot count set to {slotCount}.");
@@ -164,7 +164,7 @@ internal sealed class CampAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await campService.ReactivateSeasonAsync(seasonId, actorUserId: userId);
+        var result = await campService.ReactivateSeasonAsync(seasonId);
         if (result.Succeeded)
         {
             SetSuccess("Season status updated.");
@@ -197,7 +197,7 @@ internal sealed class CampAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var result = await campService.DeleteCampAsync(campId, actorUserId: userId);
+        var result = await campService.DeleteCampAsync(campId);
         if (result.Succeeded)
         {
             SetSuccess("Camp deleted.");
@@ -294,7 +294,7 @@ internal sealed class CampAdminController(
         {
             var input = new CampRoleDefinitionInput(
                 form.Name, form.Slug, form.Description, form.SlotCount, form.MinimumRequired, form.SortOrder);
-            var result = await campRoleService.CreateDefinitionAsync(input, userId);
+            var result = await campRoleService.CreateDefinitionAsync(input);
             if (!result.Succeeded)
             {
                 logger.LogWarning("CreateRole rejected for actor {UserId}: {Reason}", userId, result.ErrorMessage);
@@ -345,7 +345,7 @@ internal sealed class CampAdminController(
         {
             var input = new CampRoleDefinitionInput(
                 form.Name, form.Slug, form.Description, form.SlotCount, form.MinimumRequired, form.SortOrder);
-            var result = await campRoleService.UpdateDefinitionAsync(id, input, userId);
+            var result = await campRoleService.UpdateDefinitionAsync(id, input);
             if (result.Status == UpdateCampRoleDefinitionStatus.Updated)
             {
                 SetSuccess(result.SuccessMessage);
@@ -381,7 +381,7 @@ internal sealed class CampAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var ok = await campRoleService.DeactivateDefinitionAsync(id, userId);
+        var ok = await campRoleService.DeactivateDefinitionAsync(id);
         if (!ok) return NotFound();
         SetSuccess("Camp role deactivated.");
         return RedirectToAction(nameof(Roles));
@@ -394,7 +394,7 @@ internal sealed class CampAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var ok = await campRoleService.ReactivateDefinitionAsync(id, userId);
+        var ok = await campRoleService.ReactivateDefinitionAsync(id);
         if (!ok) return NotFound();
         SetSuccess("Camp role reactivated.");
         return RedirectToAction(nameof(Roles));
@@ -405,9 +405,9 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SeedSystemRoles()
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is null) return Unauthorized();
 
-        var definitionsCreated = await campRoleService.SeedSystemRolesAsync(userId);
+        var definitionsCreated = await campRoleService.SeedSystemRolesAsync();
         SetSuccess($"System roles: {definitionsCreated} created.");
         return RedirectToAction(nameof(Index));
     }

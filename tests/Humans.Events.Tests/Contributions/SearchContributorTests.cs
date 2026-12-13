@@ -36,6 +36,19 @@ public sealed class SearchContributorTests
     public void Category_IsEnabledOnlyWithTheEventsFeatureFlag(bool eventsEnabled) =>
         Category().IsEnabled!(Services(eventsEnabled)).Should().Be(eventsEnabled);
 
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AdminLinks_FeatureSwitch_MatchSearchVisibility(bool eventsEnabled)
+    {
+        using var services = Services(eventsEnabled);
+        var links = ((ISectionAdminNav)new Section()).Groups().SelectMany(group => group.Items).ToList();
+
+        links.Should().NotBeEmpty();
+        foreach (var link in links)
+            (link.IsEnabled?.Invoke(services) ?? true).Should().Be(eventsEnabled, link.Label);
+    }
+
     private static SearchCategory Category() =>
         ((ISearchContributor)new Section()).Categories().Should().ContainSingle().Subject;
 

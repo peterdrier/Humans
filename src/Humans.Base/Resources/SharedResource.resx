@@ -56,7 +56,7 @@
   <data name="EmailComposer_Preview" xml:space="preserve"><value>Preview</value></data>
   <data name="EmailComposer_PreviewModalTitle" xml:space="preserve"><value>Email preview</value></data>
   <data name="EmailComposer_PreviewLoading" xml:space="preserve"><value>Loading preview…</value></data>
-  <data name="EmailComposer_PreviewError" xml:space="preserve"><value>Couldn't load the preview. Please try again.</value></data>
+  <data name="EmailComposer_PreviewError" xml:space="preserve"><value>The preview didn't load. Try again.</value></data>
   <data name="EmailComposer_MarkdownSupported" xml:space="preserve"><value>Supports Markdown — bold, links, lists, images.</value></data>
   <data name="EmailComposer_PreviewSubjectLabel" xml:space="preserve"><value>Subject</value></data>
   <data name="Common_General" xml:space="preserve"><value>General</value></data>
@@ -149,7 +149,7 @@
   <data name="Common_Back" xml:space="preserve"><value>Back</value></data>
   <data name="Common_ExportGeoJson" xml:space="preserve"><value>Export GeoJSON</value></data>
   <data name="Common_NotProvided" xml:space="preserve"><value>Not provided</value></data>
-  <data name="Common_Error" xml:space="preserve"><value>Something went wrong. Please try again later.</value></data>
+  <data name="Common_Error" xml:space="preserve"><value>Something went wrong. Try again later.</value></data>
   <data name="Common_ActInPlaceUnknown" xml:space="preserve"><value>We couldn't confirm whether that worked, so the page was reloaded. Check the current state.</value></data>
   <data name="Common_Unknown" xml:space="preserve"><value>Unknown</value></data>
 
@@ -249,10 +249,10 @@
   <data name="LinkPreview_Welcome_Title" xml:space="preserve"><value>Welcome</value></data>
   <data name="LinkPreview_Welcome_Description" xml:space="preserve"><value>Get set up on Humans.</value></data>
   <data name="Login_SignInWithProvider" xml:space="preserve"><value>Sign in with {0}</value></data>
-  <data name="Login_SetupFailed" xml:space="preserve"><value>We couldn't finish setting up your account. Please try again.</value></data>
-  <data name="Login_SignInFailed" xml:space="preserve"><value>Sign-in failed. Please try again.</value></data>
+  <data name="Login_SetupFailed" xml:space="preserve"><value>We couldn't finish setting up your account. Try again.</value></data>
+  <data name="Login_SignInFailed" xml:space="preserve"><value>Sign-in failed. Try again.</value></data>
   <data name="Login_Cancelled" xml:space="preserve"><value>Sign-in was cancelled at the sign-in provider.</value></data>
-  <data name="Login_CookieMissing" xml:space="preserve"><value>Sign-in failed: your browser did not send back its sign-in cookie when the sign-in provider returned you here. Please try again.</value></data>
+  <data name="Login_CookieMissing" xml:space="preserve"><value>Your browser didn’t return the sign-in cookie. Try signing in again.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>This account is locked. Contact an admin if you need help signing in.</value></data>
   <data name="Login_AddressErased" xml:space="preserve"><value>This address was deleted from our system. Contact the Board if you want to come back.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve"><value>Access Denied</value></data>
@@ -262,9 +262,9 @@
   <!-- Error Pages              -->
   <!-- ======================== -->
   <data name="Error_Title" xml:space="preserve"><value>Error</value></data>
-  <data name="Error_Oops" xml:space="preserve"><value>Oops!</value></data>
+  <data name="Error_Oops" xml:space="preserve"><value>Request failed</value></data>
   <data name="Error_SomethingWentWrong" xml:space="preserve"><value>Something went wrong</value></data>
-  <data name="Error_TryAgainLater" xml:space="preserve"><value>An error occurred while processing your request. Please try again later.</value></data>
+  <data name="Error_TryAgainLater" xml:space="preserve"><value>We couldn't process your request. Try again later.</value></data>
   <data name="Error_CodeAndReference" xml:space="preserve"><value>Error {0} · Reference {1}</value></data>
   <data name="Error404_Title" xml:space="preserve"><value>Page Not Found</value></data>
   <data name="Error404_Description" xml:space="preserve"><value>The page you're looking for doesn't exist or has been moved.</value></data>
@@ -349,7 +349,7 @@
   <data name="ProfileEdit_TierAsociadoSubtitle" xml:space="preserve"><value>voting member</value></data>
 
   <!-- Profile Controller TempData -->
-  <data name="Profile_Updated" xml:space="preserve"><value>Profile updated successfully.</value></data>
+  <data name="Profile_Updated" xml:space="preserve"><value>Profile updated.</value></data>
 
   <!-- ======================== -->
   <!-- Application / Governance -->
@@ -362,13 +362,6 @@
   <data name="ApplicationStatus_Approved" xml:space="preserve"><value>Approved</value></data>
   <data name="ApplicationStatus_Rejected" xml:space="preserve"><value>Rejected</value></data>
   <data name="ApplicationStatus_Withdrawn" xml:space="preserve"><value>Withdrawn</value></data>
-
-  <!-- Admin Application Statistics -->
-  <data name="Admin_ApplicationStats" xml:space="preserve"><value>Application Statistics</value></data>
-  <data name="Admin_StatsTotal" xml:space="preserve"><value>Total</value></data>
-  <data name="Admin_StatsApproved" xml:space="preserve"><value>Approved</value></data>
-  <data name="Admin_StatsRejected" xml:space="preserve"><value>Rejected</value></data>
-  <data name="Admin_StatsPending" xml:space="preserve"><value>Pending</value></data>
 
   <!-- Governance Create View -->
 
@@ -416,10 +409,8 @@
   <!-- ======================== -->
 
   <!-- Admin Controller TempData -->
-  <data name="Admin_ProvideRejectionReason" xml:space="preserve"><value>Please provide a reason for rejection.</value></data>
   <data name="Admin_MemberSuspended" xml:space="preserve"><value>Human has been suspended.</value></data>
   <data name="Admin_MemberUnsuspended" xml:space="preserve"><value>Human has been unsuspended.</value></data>
-  <data name="Admin_VolunteerApproved" xml:space="preserve"><value>Human has been approved.</value></data>
   <data name="Admin_TeamCreated" xml:space="preserve"><value>Team "{0}" created successfully.</value><comment>{0} = team name</comment></data>
   <data name="Admin_TeamCreateError" xml:space="preserve"><value>An error occurred while creating the team.</value></data>
   <data name="Admin_TeamUpdated" xml:space="preserve"><value>Team updated successfully.</value></data>
@@ -428,8 +419,6 @@
   <data name="Admin_RoleAssigned" xml:space="preserve"><value>System role '{0}' assigned.</value><comment>{0} = role name</comment></data>
   <data name="Admin_RoleNotActive" xml:space="preserve"><value>This role assignment is not currently active.</value></data>
   <data name="Admin_RoleRevoked" xml:space="preserve"><value>System role '{0}' revoked for {1}.</value><comment>{0} = role name, {1} = user display name</comment></data>
-  <data name="Admin_GoogleSyncSuccess" xml:space="preserve"><value>Google resources synced successfully.</value></data>
-  <data name="Admin_GoogleSyncFailed" xml:space="preserve"><value>Sync failed. Check logs for details.</value></data>
 
   <!-- ======================== -->
   <!-- Email Subjects           -->
@@ -447,40 +436,17 @@
   <!-- Team Detail (missing)    -->
   <!-- ======================== -->
 
-  <!-- ======================== -->
-  <!-- Admin Dashboard View     -->
-  <!-- ======================== -->
-  <data name="Admin_TotalMembers" xml:space="preserve"><value>Total Humans</value></data>
-  <data name="Admin_ActiveMembers" xml:space="preserve"><value>Active Humans</value></data>
-  <data name="Admin_PendingVolunteers" xml:space="preserve"><value>Pending Volunteers</value></data>
-  <data name="Admin_PendingApplications" xml:space="preserve"><value>Pending Applications</value></data>
-  <data name="Admin_PendingConsents" xml:space="preserve"><value>Pending Agreements</value></data>
-  <data name="Admin_QuickActions" xml:space="preserve"><value>Quick Actions</value></data>
-  <data name="Admin_ReviewPendingVolunteers" xml:space="preserve"><value>Review Pending Volunteers</value></data>
-  <data name="Admin_ReviewApplications" xml:space="preserve"><value>Review Applications</value></data>
-  <data name="Admin_ManageMembers" xml:space="preserve"><value>Manage Humans</value></data>
-  <data name="Admin_ManageTeams" xml:space="preserve"><value>Manage Teams</value></data>
-  <data name="Admin_ManageRoles" xml:space="preserve"><value>Manage Roles</value></data>
-  <data name="Admin_GoogleSyncStatus" xml:space="preserve"><value>Google Sync Status</value></data>
-  <data name="Admin_BackgroundJobs" xml:space="preserve"><value>Background Jobs</value></data>
-  <data name="Admin_SystemHealth" xml:space="preserve"><value>System Health</value></data>
-  <data name="Admin_DatabaseConnection" xml:space="preserve"><value>Database Connection</value></data>
-  <data name="Admin_ViewHealthCheck" xml:space="preserve"><value>View Health Check</value></data>
-  <data name="Admin_RecentActivity" xml:space="preserve"><value>Recent Activity</value></data>
-  <data name="Admin_NoRecentActivity" xml:space="preserve"><value>No recent activity recorded.</value></data>
 
   <!-- ======================== -->
   <!-- Admin Humans View        -->
   <!-- ======================== -->
   <data name="Admin_TotalCount" xml:space="preserve"><value>{0} total</value><comment>{0} = count</comment></data>
   <data name="Admin_SearchPlaceholder" xml:space="preserve"><value>Search by email or name...</value></data>
-  <data name="Admin_Search" xml:space="preserve"><value>Search</value></data>
   <data name="Admin_Clear" xml:space="preserve"><value>Clear</value></data>
   <data name="Admin_NoMembersFound" xml:space="preserve"><value>No humans found.</value></data>
   <data name="Admin_Joined" xml:space="preserve"><value>Joined</value></data>
   <data name="Admin_LastSignIn" xml:space="preserve"><value>Last sign-in</value></data>
   <data name="Admin_Never" xml:space="preserve"><value>Never</value></data>
-  <data name="Admin_NoProfile" xml:space="preserve"><value>No Profile</value></data>
 
   <!-- ======================== -->
   <!-- Admin Human Detail View  -->
@@ -546,7 +512,7 @@
 
   <!-- Term Renewal -->
   <data name="Dashboard_TermExpires" xml:space="preserve"><value>Term expires: {0}</value><comment>{0} = formatted date</comment></data>
-  <data name="Dashboard_TermExpiresSoon" xml:space="preserve"><value>Your membership term expires on {0}. Please submit a renewal application to continue.</value><comment>{0} = formatted date</comment></data>
+  <data name="Dashboard_TermExpiresSoon" xml:space="preserve"><value>Your current term ends on {0}. You can apply for renewal.</value><comment>{0} = formatted date</comment></data>
   <data name="Dashboard_TermExpired" xml:space="preserve"><value>Your membership term has expired. Submit a renewal application to restore your tier.</value></data>
   <data name="Dashboard_RenewNow" xml:space="preserve"><value>Renew Now</value></data>
 
@@ -598,7 +564,7 @@
   <data name="CompleteSignup_LastNameLabel" xml:space="preserve"><value>Legal last name</value></data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve"><value>We ask for your legal name so we can tell who's who behind everyone's burner names, and so you can sign the volunteer agreement later. It is visible only to admins inside Humans, is never shared outside the app, and everywhere else you'll only ever be shown by your burner name.</value></data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve"><value>Read our privacy policy</value></data>
-  <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve"><value>Please fill in your burner name and your legal first and last name.</value></data>
+  <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve"><value>Enter your burner name and your legal first and last names.</value></data>
   <data name="CompleteSignup_Submit" xml:space="preserve"><value>Create account</value></data>
   <data name="SignInLinkSent_BackToLogin" xml:space="preserve"><value>Back to sign in</value></data>
   <data name="SignInLinkSent_Expiry" xml:space="preserve"><value>Your link expires at {0}.</value></data>
@@ -685,7 +651,7 @@
   <data name="Privacy_Retention_Active" xml:space="preserve"><value>Data retained while your account is active</value></data>
   <data name="Privacy_Retention_Inactive" xml:space="preserve"><value>Data retained for up to 7 years for legal compliance</value></data>
   <data name="Privacy_Retention_Consent" xml:space="preserve"><value>Retained indefinitely as required for GDPR compliance</value></data>
-  <data name="Privacy_Retention_Deleted" xml:space="preserve"><value>Anonymized after {0}-day grace period</value></data>
+  <data name="Privacy_Retention_Deleted" xml:space="preserve"><value>Account deletion can start {0} days after your request at the earliest. A ticket can delay this date, even one you get later.</value></data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve"><value>Your Rights</value></data>
   <data name="Privacy_YourRightsIntro" xml:space="preserve"><value>Under GDPR, you have the following rights:</value></data>
   <data name="Privacy_Rights_Access" xml:space="preserve"><value>Request a copy of your personal data</value></data>
@@ -733,7 +699,6 @@
   <data name="Profile_BuildStrip_Title" xml:space="preserve"><value>Build availability &amp; tracking</value></data>
   <data name="Todo_DietaryMedical_Title" xml:space="preserve"><value>Tell us about your food needs</value></data>
   <data name="Todo_DietaryMedical_Pending" xml:space="preserve"><value>We need this to plan cantina meals</value></data>
-  <data name="Todo_DietaryMedical_Done" xml:space="preserve"><value>Thanks — we've got it</value></data>
   <data name="Todo_DietaryMedical_Action" xml:space="preserve"><value>Fill out</value></data>
   <data name="Todo_DietaryMedical_NoShift_Pending" xml:space="preserve"><value>Tell us about your food needs so we're ready when you sign up.</value></data>
   <data name="Common_Optional" xml:space="preserve"><value>Optional</value></data>
@@ -915,7 +880,6 @@
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Legal First Name</value></data>
   <data name="Onboarding_LegalLastNameLabel" xml:space="preserve"><value>Legal Last Name(s)</value></data>
-  <data name="Nav_Votes" xml:space="preserve"><value>Votes</value></data>
   <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Cast your vote</value></data>
   <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>"{0}" is open for voting.</value><comment>{0} = vote title</comment></data>
   <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Vote</value></data>
@@ -932,6 +896,7 @@
   <data name="Settings_TabStore" xml:space="preserve"><value>Store</value></data>
   <data name="Settings_TabFinance" xml:space="preserve"><value>Finance</value></data>
   <data name="Settings_TabBarrios" xml:space="preserve"><value>Barrios</value></data>
+  <data name="Settings_TabFreeCamping" xml:space="preserve"><value>Free Camping</value></data>
   <data name="Settings_TabEventGuide" xml:space="preserve"><value>Event Guide</value></data>
   <data name="Settings_TabShifts" xml:space="preserve"><value>Shifts</value></data>
   <data name="EmailComposer_To" xml:space="preserve"><value>To</value></data>
@@ -991,4 +956,24 @@
   <data name="Validation_Format_Date" xml:space="preserve"><value>Use year-month-day, like 2026-06-05.</value></data>
   <data name="Validation_Format_DateTime" xml:space="preserve"><value>Use year-month-day and 24-hour time, like 2026-06-05T14:30.</value></data>
   <data name="Validation_Format_Time" xml:space="preserve"><value>Use 24-hour time, like 14:30.</value></data>
+  <data name="About_Staff_Blurb_Board" xml:space="preserve"><value>Elected stewards of the collective. They guide strategy, approve tier applications, and make the big decisions so the rest of us can focus on making things happen.</value></data>
+  <data name="About_Staff_Blurb_Admin" xml:space="preserve"><value>The ones who keep the lights on. Full system access, all the keys, all the responsibility. When something breaks at 3am, these are the humans who fix it.</value></data>
+  <data name="About_Staff_Blurb_CampsAdmin" xml:space="preserve"><value>Masters of the camp universe. They review registrations, manage settings, and keep the camp ecosystem running smoothly season after season.</value></data>
+  <data name="About_Staff_Blurb_CantinaAdmin" xml:space="preserve"><value>Meal planners. They read the weekly roster, the dietary breakdown and the allergy rollups so the kitchen cooks for the people who are actually on site.</value></data>
+  <data name="About_Staff_Blurb_ConsentAdmin" xml:space="preserve"><value>Guardians of trust and safety. They review every new human's consent journey, ensuring our community standards are understood and upheld from day one.</value></data>
+  <data name="About_Staff_Blurb_EarlyEntryAdmin" xml:space="preserve"><value>Gatekeepers before the gate. They grant, edit and revoke early-entry passes across every team that opens early, so build crews arrive when the plan says.</value></data>
+  <data name="About_Staff_Blurb_EventsAdmin" xml:space="preserve"><value>Tastemakers of the program. They review event guide submissions, request edits, and shepherd the schedule from rough draft to ready-for-prime-time.</value></data>
+  <data name="About_Staff_Blurb_FinanceAdmin" xml:space="preserve"><value>Stewards of the purse. They manage budgets, track expenditures, and ensure every euro is accounted for with the transparency a nonprofit deserves.</value></data>
+  <data name="About_Staff_Blurb_GrantsAdmin" xml:space="preserve"><value>Grant program owners. They create grant programs, name each program's managers, and issue, revoke and resend grants on any program.</value></data>
+  <data name="About_Staff_Blurb_RideshareAdmin" xml:space="preserve"><value>Road captains. They set the event's destination and travel windows, watch the season statistics, and keep the day roster of trips and riders.</value></data>
+  <data name="About_Staff_Blurb_RolesAdmin" xml:space="preserve"><value>Sets up each team's coordinator role and who holds it, and can manage any team's roles. Holds no permissions itself.</value></data>
+  <data name="About_Staff_Blurb_ShiftsAdmin" xml:space="preserve"><value>The welcoming committee and the rota keepers. They shepherd new humans through onboarding, run shift management system-wide, and make sure no one gets lost along the way.</value></data>
+  <data name="About_Staff_Blurb_StoreAdmin" xml:space="preserve"><value>Quartermasters of the collective shop. They curate the catalog, mind the orders, reconcile the payments, and keep the treasury in sync.</value></data>
+  <data name="About_Staff_Blurb_SurveysAdmin" xml:space="preserve"><value>Survey stewards. They approve or reject submitted surveys, edit any survey, open and close them, send the invitations, and read every survey's results.</value></data>
+  <data name="About_Staff_Blurb_TasksAdmin" xml:space="preserve"><value>Manages the tasks of every team, and reads the tasks admin page. Teams manage their own tasks without it.</value></data>
+  <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architects of collaboration. They organize the working groups, provision resources, and make sure every team has what it needs to thrive.</value></data>
+  <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>They conjure tickets from vendor APIs, match purchases to humans, and make sure the numbers add up before the gates open.</value></data>
+  <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Keepers of the human directory. They manage profiles, handle role assignments, and provision workspace accounts. If you exist in this system, they probably helped.</value></data>
+  <data name="Common_TableEmpty" xml:space="preserve"><value>No data to display.</value></data>
+  <data name="Common_TableNoMatches" xml:space="preserve"><value>No matching results. Change or clear the filters.</value></data>
 </root>

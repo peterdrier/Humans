@@ -47,12 +47,7 @@ internal sealed class EventSettingsConfiguration : IEntityTypeConfiguration<Even
     {
         if (a is null || b is null) return a is null && b is null;
         if (a.Count != b.Count) return false;
-        foreach (var kv in a)
-        {
-            if (!b.TryGetValue(kv.Key, out var val) || val != kv.Value)
-                return false;
-        }
-        return true;
+        return a.All(kv => b.TryGetValue(kv.Key, out var val) && val == kv.Value);
     }
 
     // Dictionary equality ignores insertion order; combine entry hashes commutatively.

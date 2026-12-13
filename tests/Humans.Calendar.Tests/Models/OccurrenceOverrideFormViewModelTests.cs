@@ -18,15 +18,13 @@ public sealed class OccurrenceOverrideFormViewModelTests
         OccurrenceOverrideFormViewModel.TryParseOriginalDate("2026-03-29T14:00:00Z").Should().BeNull();
         var form = new OccurrenceOverrideFormViewModel
         {
-            OverrideStartDateLocal = new DateTime(2026, 3, 29),
-            OverrideEndDateLocal = new DateTime(2026, 3, 29),
+            OverrideStartDateLocal = new LocalDate(2026, 3, 29),
+            OverrideEndDateLocal = new LocalDate(2026, 3, 29),
         };
         form.TryBuildOverride(DateTimeZoneProviders.Tzdb["America/Los_Angeles"], out var dto).Should().BeTrue();
         dto.OverrideStartDate.Should().Be(new LocalDate(2026, 3, 29));
         dto.OverrideEndDateExclusive.Should().Be(new LocalDate(2026, 3, 30));
         dto.OverrideStartUtc.Should().BeNull();
-        form.OverrideStartDateLocal = new DateTime(2026, 3, 29, 14, 0, 0);
-        form.TryBuildOverride(DateTimeZone.Utc, out _).Should().BeFalse();
     }
 
     [HumansTheory]
@@ -36,8 +34,8 @@ public sealed class OccurrenceOverrideFormViewModelTests
     {
         var form = new OccurrenceOverrideFormViewModel
         {
-            OverrideStartLocal = endOnly ? null : new DateTime(9999, 12, 31, 23, 0, 0),
-            OverrideEndLocal = new DateTime(9999, 12, 31, 23, 30, 0),
+            OverrideStartLocal = endOnly ? null : new LocalDateTime(9999, 12, 31, 23, 0),
+            OverrideEndLocal = new LocalDateTime(9999, 12, 31, 23, 30),
         };
 
         form.TryBuildOverride(DateTimeZoneProviders.Tzdb["America/Los_Angeles"], out var dto).Should().BeFalse();

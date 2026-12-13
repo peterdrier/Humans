@@ -209,7 +209,7 @@ internal sealed class CachingUserService(
         foreach (var id in ids)
         {
             if (cached.TryGetValue(id, out var info)
-                && info.Profile is not null && !info.IsGdprAnonymized
+                && info.Profile is not null && info.State != UserState.Deleted
                 && !string.IsNullOrWhiteSpace(info.BurnerName))
             {
                 result[id] = new EntityName(info.BurnerName);

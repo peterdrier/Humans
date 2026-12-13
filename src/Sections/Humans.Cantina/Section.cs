@@ -1,5 +1,4 @@
-using Humans.Base.Extensions;
-using System.Security.Claims;
+using Humans.Base.Authorization;
 using Humans.Base;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
@@ -69,9 +68,9 @@ public sealed class Section :
             policy.RequireRole(CantinaRoles.CantinaAdmin, RoleNames.Admin));
     }
 
-    async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+    async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId)
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
             return [];
 
         var profile = await services.GetRequiredService<ICantinaService>().GetDietaryProfileAsync(userId, ct);

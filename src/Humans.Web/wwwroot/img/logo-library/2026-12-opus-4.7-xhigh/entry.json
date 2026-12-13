@@ -1,0 +1,11 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Opus",
+  "version": "4.7",
+  "effort": "xhigh",
+  "brief": "v1",
+  "notes": {
+    "en": "Aimed for a bold gold silhouette that survives at navbar size, with the four-arm/four-leg overlay built as separate limb paths branching from the shoulders and hip so each pose stays distinguishable. Horizontal arms span the square edges, raised arms reach up toward the circle, legs together drop to the square's bottom and spread legs reach the circle's lower flanks. Tiered ink layers add engraved anatomy on top: single sternum line and a central ab groove instead of horizontal stripes to avoid the torso-reading-as-bars failure. Face kept subtle with brow/eye shadows, nose ridge, straight lip and a small beard hint rather than a smile. Hair drawn as wavy ink strokes inside the head oval, not a separate cap, but it still reads a little like a toupee at large sizes. Spread legs feel a bit tent-pole thin against the solid together-legs, and the raised-arm hands are small enough that at 38px they're mostly implied by the stub where the arm ends."
+  }
+}

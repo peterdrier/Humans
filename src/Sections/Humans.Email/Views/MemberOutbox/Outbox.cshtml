@@ -51,7 +51,7 @@
                                 <tr data-bs-toggle="collapse" data-bs-target="#@collapseId" role="button" style="cursor: pointer;">
                                     <td>@msg.Subject</td>
                                     <td><status-badge value="@msg.Status" /></td>
-                                    <td>@msg.CreatedAt.ToDateTimeUtc().ToDateTime()</td>
+                                    <td>@msg.CreatedAt.ToDateTime()</td>
                                 </tr>
                                 <tr class="collapse" id="@collapseId">
                                     <td colspan="3" class="p-0">

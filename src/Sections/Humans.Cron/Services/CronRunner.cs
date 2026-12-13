@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Cron.Domain;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,10 +9,12 @@ namespace Humans.Cron.Services;
 
 /// <summary>
 /// Runs one job at a time per job id, each in its own DI scope, off the request, and records each run. One process on
-/// one server, so an in-process lock is the whole overlap guard: nothing is stored that could go stale.
+/// one server, so an in-process lock is the whole overlap guard: nothing is stored that could go stale. A run is the
+/// system caller named after its job class, never the person whose request started it.
 /// </summary>
 internal sealed class CronRunner(
     IServiceScopeFactory scopes,
+    ISystemCallerScope systemCaller,
     IHostApplicationLifetime lifetime,
     CronSettings settings,
     ILogger<CronRunner> logger)
@@ -39,7 +42,7 @@ internal sealed class CronRunner(
         }
 
         var runId = Guid.NewGuid();
-        Track(Task.Run(() => RunAsync(runId, job, trigger, null, gate)));
+        Track(RunDetachedAsync(() => RunAsync(runId, job, trigger, null, gate)));
         return runId;
     }
 
@@ -50,7 +53,7 @@ internal sealed class CronRunner(
     public void Queue(CronJob job, TimeSpan delay, Func<IServiceProvider, CancellationToken, Task> work)
     {
         var gate = Gate(job.Id);
-        Track(Task.Run(async () =>
+        Track(RunDetachedAsync(async () =>
         {
             if (delay > TimeSpan.Zero)
             {
@@ -87,6 +90,7 @@ internal sealed class CronRunner(
     {
         // The app's shutdown signal: a job checks it between units of work.
         var stopping = lifetime.ApplicationStopping;
+        using var caller = systemCaller.Enter(job.JobType.Name);
         try
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -141,6 +145,13 @@ internal sealed class CronRunner(
         {
             logger.LogError(ex, "Cron could not record a skipped run of {JobId}", jobId);
         }
+    }
+
+    /// <summary>Starts the work without the caller's execution context, so a run never sees the request that started it.</summary>
+    private static Task RunDetachedAsync(Func<Task> work)
+    {
+        using (ExecutionContext.SuppressFlow())
+            return Task.Run(work);
     }
 
     private SemaphoreSlim Gate(string jobId) => _gates.GetOrAdd(jobId, _ => new SemaphoreSlim(1, 1));

@@ -5,7 +5,8 @@ using NodaTime;
 
 namespace Humans.Google.Services;
 
-internal sealed class SyncSettingsService(ISyncSettingsRepository repository, IClock clock, IAuditLogService audit) : ISyncSettingsService
+internal sealed class SyncSettingsService(
+    ISyncSettingsRepository repository, IClock clock, IAuditLogService audit, GoogleCaller caller) : ISyncSettingsService
 {
     public async Task<IReadOnlyList<SyncServiceSettingsInfo>> GetAllAsync(CancellationToken ct = default)
     {
@@ -23,8 +24,9 @@ internal sealed class SyncSettingsService(ISyncSettingsRepository repository, IC
         => repository.GetModeAsync(serviceType, ct);
 
     public async Task UpdateModeAsync(
-        SyncServiceType serviceType, SyncMode mode, Guid actorUserId, CancellationToken ct = default)
+        SyncServiceType serviceType, SyncMode mode, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         var updated = await repository.UpdateModeAsync(
             serviceType, mode, actorUserId, clock.GetCurrentInstant(), ct);
         if (updated is null)

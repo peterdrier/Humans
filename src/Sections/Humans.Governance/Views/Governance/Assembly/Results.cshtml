@@ -1,0 +1,198 @@
+@model AssemblyResultsViewModel
+@inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
+@* One assembly's results: totals of the closed items, nobody's ballot, not even the viewer's, so it can go on a projector. *@
+@{
+    var orgZone = OrgTimeZone.Zone;
+    var agenda = Model.Agenda;
+    var assemblyTitle = $"{Localizer["Governance_Assembly_Title"].Value} · {agenda.StartsAt.ToDate(orgZone)}";
+    var resultsTitle = Localizer["Governance_Votes_ResultsHeading"].Value;
+    ViewData["Title"] = $"{resultsTitle} · {assemblyTitle}";
+    var counted = Model.Items.Where(i => i.Result is not null).ToList();
+    var peeks = counted
+        .SelectMany(i => i.Result!.Peeks.Select(p => (i.Number, Peek: p)))
+        .OrderBy(x => x.Peek.PeekedAt)
+        .ToList();
+    var acta = string.Join("\n\n", counted.Select(i => i.Result!.ActaText.TrimEnd()));
+}
+
+@section Crumbs {
+    <a asp-controller="Governance" asp-action="Index">@Localizer["Governance_Title"]</a>
+    <a asp-controller="Governance" asp-action="Assembly" asp-route-assemblyId="@agenda.Id">@assemblyTitle</a>
+    <span>@resultsTitle</span>
+}
+
+<page-header title="@resultsTitle" subtitle="@($"{assemblyTitle} · {agenda.StartsAt.ToTime(orgZone)}")">
+    <a asp-controller="Governance" asp-action="Assembly" asp-route-assemblyId="@agenda.Id" class="btn btn-outline-secondary">@Localizer["Governance_Assembly_FullAgenda"]</a>
+</page-header>
+
+<div class="row g-4 mb-4">
+    @* First on a phone, beside the cards on a laptop. *@
+    <div class="col-lg-4 order-lg-last">
+        <div class="card">
+            <div class="card-header fw-semibold">@Localizer["Governance_Results_Decided"]</div>
+            <div class="card-body">
+                @if (Model.Items.Count == 0)
+                {
+                    <empty-state class="mb-0">@Localizer["Governance_Assembly_NoItems"]</empty-state>
+                }
+                else
+                {
+                    <ol class="mb-0 ps-3">
+                        @foreach (var item in Model.Items)
+                        {
+                            <li class="mb-2">
+                                <a href="#item-@item.Number">@item.Item.Title</a><br />
+                                <partial name="~/Views/Governance/_AssemblyOutcome.cshtml" model="item" />
+                            </li>
+                        }
+                    </ol>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        @foreach (var item in Model.Items)
+        {
+            var vote = item.Result?.Vote;
+            <div class="card mb-4" id="item-@item.Number">
+                <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                    <span class="fw-semibold flex-grow-1">@item.Number. @item.Item.Title</span>
+                    <span class="small text-muted">
+                        @Localizer[Humans.Governance.Services.AssemblyVotePresentation.AgendaKindKey(item.Item.Kind, item.Item.RequiredMajority)]@if (item.Item.Seats is { } seats)
+                        {
+                            <text> · @Localizer[seats == 1 ? "Governance_Results_OneSeat" : "Governance_Results_Seats", seats]</text>
+                        }
+                    </span>
+                </div>
+                <div class="card-body">
+                    @if (item.Result is not { } result)
+                    {
+                        <partial name="~/Views/Governance/_AssemblyOutcome.cshtml" model="item" />
+                    }
+                    else if (result.Result.Method == AssemblyVoteMethod.YesNo)
+                    {
+                        <partial name="~/Views/Governance/Assembly/_MotionResult.cshtml" model="item" />
+                    }
+                    else if (result.Result.Method == AssemblyVoteMethod.RankedPairs)
+                    {
+                        <partial name="~/Views/Governance/Assembly/_ElectionResult.cshtml" model="item" />
+                    }
+                    else
+                    {
+                        @* Counted round by round before ranked pairs: its own page shows the rounds. *@
+                        <p class="mb-2"><partial name="~/Views/Governance/_AssemblyOutcome.cshtml" model="item" /></p>
+                        <a asp-controller="GovernanceVotes" asp-action="Results" asp-route-voteId="@item.Item.VoteId">@Localizer["Governance_Votes_ViewResults"]</a>
+                    }
+
+                    @if (item.Result?.Result.Indicative is { } indicative && vote is not null)
+                    {
+                        <details class="mt-3">
+                            <summary class="fw-semibold">@Localizer["Governance_Votes_IndicativeResultHeading"]</summary>
+                            <div class="mt-2">
+                                <p class="mb-2">@Localizer["Governance_Votes_Turnout", indicative.BallotsCast, indicative.RosterSize]</p>
+                                @if (indicative.YesNo is { } yesNo)
+                                {
+                                    <p class="mb-0">
+                                        @Localizer["Governance_Votes_Choice_Yes"] @yesNo.Yes · @Localizer["Governance_Votes_Choice_No"] @yesNo.No · @Localizer["Governance_Votes_Choice_Abstain"] @yesNo.Abstain ·
+                                        <span class="badge @EnumBadgeMap.For(indicative.Verdict)">@Localizer["Governance_Votes_Verdict_" + indicative.Verdict]</span>
+                                    </p>
+                                }
+                                else if (item.Result.Elections?.Indicative is { } indicativeElection)
+                                {
+                                    <partial name="~/Views/Governance/Votes/_RankedOutcome.cshtml" model="new RankedOutcomeViewModel(indicative, indicativeElection, vote.Options)" />
+                                }
+                            </div>
+                        </details>
+                    }
+
+                    @if (vote is not null && !string.IsNullOrWhiteSpace(vote.OfficialText))
+                    {
+                        <details class="mt-3">
+                            <summary class="fw-semibold">@Localizer["Governance_Votes_OfficialTextVotedHeading"]</summary>
+                            <div class="mt-2">
+                                @if (vote.IsTranslation)
+                                {
+                                    <p class="alert alert-warning small">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
+                                }
+                                @Html.SanitizedMarkdown(vote.OfficialText)
+                            </div>
+                        </details>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (counted.Count > 0)
+        {
+            <details class="card mb-4">
+                <summary class="card-header fw-semibold">@Localizer["Governance_Results_Minutes"]</summary>
+                <div class="card-body">
+                    <p class="small text-muted">@Localizer["Governance_Votes_ActaHint"]</p>
+                    <pre class="user-select-all border rounded p-3 bg-body-secondary mb-3">@acta</pre>
+                    <ul class="list-unstyled small mb-0">
+                        @foreach (var item in counted)
+                        {
+                            <li class="mb-1">
+                                <a asp-controller="GovernanceVotes" asp-action="ResultsCsv" asp-route-voteId="@item.Item.VoteId">@Localizer["Governance_Results_Csv", item.Number, item.Item.Title]</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </details>
+
+            <div class="small text-muted mb-3">
+                @if (peeks.Count == 0)
+                {
+                    <p class="mb-1">@Localizer["Governance_Results_NobodyPeeked"]</p>
+                }
+                else
+                {
+                    <p class="mb-1">@Localizer["Governance_Results_Peeked"]</p>
+                    <ul class="mb-1">
+                        @foreach (var (number, peek) in peeks)
+                        {
+                            <li><vc:human user-id="@peek.AdminUserId" /> · @Localizer["Governance_Results_PeekedItem", number, peek.PeekedAt.ToDateTime(orgZone)]</li>
+                        }
+                    </ul>
+                }
+                <p class="mb-0">@Localizer["Governance_Results_Secret"]</p>
+            </div>
+        }
+
+        <p><a asp-controller="Governance" asp-action="Index">&larr; @Localizer["Governance_Title"]</a></p>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+    (function () {
+        var canvases = document.querySelectorAll('canvas[data-ga-donut]');
+        if (canvases.length === 0) return;
+        var token = function (name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
+        Humans.loadChartJs().then(function (Chart) {
+            var colors = [token('--h-sage'), token('--h-rust'), token('--h-parchment-dark')];
+            canvases.forEach(function (canvas) {
+                new Chart(canvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: canvas.dataset.gaLabels.split('|'),
+                        datasets: [{
+                            data: canvas.dataset.gaDonut.split(',').map(Number),
+                            backgroundColor: colors,
+                            hoverBackgroundColor: colors,
+                            borderWidth: 2,
+                            borderColor: token('--h-bg-elevated')
+                        }]
+                    },
+                    options: {
+                        responsive: false,
+                        cutout: '68%',
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            });
+        });
+    })();
+    </script>
+}

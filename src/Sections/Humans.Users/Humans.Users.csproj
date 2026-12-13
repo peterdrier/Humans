@@ -61,7 +61,7 @@
       suspended human from their teams' Drive/Groups). Acyclic: it names no Humans.Users type.
     -->
     <ProjectReference Include="..\Humans.Google\Humans.Google.csproj" />
-    <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Notifications\Humans.Notifications.csproj" />
     <ProjectReference Include="..\Humans.Onboarding.Contracts\Humans.Onboarding.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Shifts\Humans.Shifts.csproj" />
     <!--

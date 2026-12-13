@@ -62,10 +62,9 @@ internal sealed class PreapprovalsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(ProgramFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
-        var result = await preapprovals.CreateProgramAsync(model.ToSave(), userId);
+        var result = await preapprovals.CreateProgramAsync(model.ToSave());
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Preapprovals admin New: rule {Rule}", refusal.Key);
@@ -103,14 +102,13 @@ internal sealed class PreapprovalsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid programId, ProgramFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
         var (program, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Administer);
         if (forbidden is not null) return forbidden;
         model.Id = programId;
         model.KindLocked = program!.KindLocked;
         if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
-        var result = await preapprovals.UpdateProgramAsync(programId, model.ToSave(), userId);
+        var result = await preapprovals.UpdateProgramAsync(programId, model.ToSave());
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Preapprovals admin Edit: rule {Rule}", refusal.Key);
@@ -124,36 +122,36 @@ internal sealed class PreapprovalsAdminController(
     [HttpPost("{programId:guid}/Issue")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Issue(Guid programId, Guid? userId, decimal? amount, string? label) =>
-        ManageAsync(programId, actor => userId is { } id
-                ? preapprovals.IssueAsync(programId, id, amount, label, actor)
+        ManageAsync(programId, () => userId is { } id
+                ? preapprovals.IssueAsync(programId, id, amount, label)
                 : Task.FromResult(new PreapprovalMutationResult<Guid>(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.NoBeneficiaries))),
             "Pre-approval issued");
 
     [HttpPost("{programId:guid}/IssueMany")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> IssueMany(Guid programId, Guid[] userIds) =>
-        ManageAsync(programId, actor => preapprovals.IssueManyAsync(programId, userIds, actor),
+        ManageAsync(programId, () => preapprovals.IssueManyAsync(programId, userIds),
             "Pre-approvals issued");
 
     [HttpPost("{programId:guid}/Grants/{grantId:guid}/Approve")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Approve(Guid programId, Guid grantId, decimal? amount) =>
-        ManageAsync(programId, actor => preapprovals.ApproveAsync(programId, grantId, amount, actor), "Application approved", grantId);
+        ManageAsync(programId, () => preapprovals.ApproveAsync(programId, grantId, amount), "Application approved", grantId);
 
     [HttpPost("{programId:guid}/Grants/{grantId:guid}/Decline")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Decline(Guid programId, Guid grantId, string? note) =>
-        ManageAsync(programId, actor => preapprovals.DeclineAsync(programId, grantId, note, actor), "Application declined", grantId);
+        ManageAsync(programId, () => preapprovals.DeclineAsync(programId, grantId, note), "Application declined", grantId);
 
     [HttpPost("{programId:guid}/Grants/{grantId:guid}/Revoke")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Revoke(Guid programId, Guid grantId, string? reason) =>
-        ManageAsync(programId, actor => preapprovals.RevokeAsync(programId, grantId, reason, actor), "Pre-approval revoked", grantId);
+        ManageAsync(programId, () => preapprovals.RevokeAsync(programId, grantId, reason), "Pre-approval revoked", grantId);
 
     [HttpPost("{programId:guid}/Grants/{grantId:guid}/Amount")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Amount(Guid programId, Guid grantId, decimal amount) =>
-        ManageAsync(programId, actor => preapprovals.ChangeAmountAsync(programId, grantId, amount, actor), "Amount changed", grantId);
+        ManageAsync(programId, () => preapprovals.ChangeAmountAsync(programId, grantId, amount), "Amount changed", grantId);
 
     /// <summary>Loads the program and checks the operation against it; 404 and 403 as results.</summary>
     private async Task<(ProgramInfo? Program, IActionResult? Error)> AuthorizedAsync(
@@ -167,7 +165,7 @@ internal sealed class PreapprovalsAdminController(
 
     /// <summary>A grant of another program is 404, so a manager of A never acts on B's grants.</summary>
     private async Task<IActionResult> ManageAsync(
-        Guid programId, Func<Guid, Task<PreapprovalMutationResult>> act, string success,
+        Guid programId, Func<Task<PreapprovalMutationResult>> act, string success,
          Guid? grantId = null)
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
@@ -180,7 +178,7 @@ internal sealed class PreapprovalsAdminController(
             return BadRequest(ModelState);
         }
 
-        var result = await act(userId);
+        var result = await act();
         if (result.Refusal is { Key: PreapprovalErrorKeys.NotFound }) return NotFound();
         if (result.Refusal is { } refusal)
         {
@@ -195,8 +193,8 @@ internal sealed class PreapprovalsAdminController(
     }
 
     private async Task<IActionResult> ManageAsync<T>(
-        Guid programId, Func<Guid, Task<PreapprovalMutationResult<T>>> act, string success) =>
-        await ManageAsync(programId, async actor => (PreapprovalMutationResult)await act(actor), success);
+        Guid programId, Func<Task<PreapprovalMutationResult<T>>> act, string success) =>
+        await ManageAsync(programId, async () => (PreapprovalMutationResult)await act(), success);
 
     private async Task<ProgramFormViewModel> FillAsync(ProgramFormViewModel model)
     {

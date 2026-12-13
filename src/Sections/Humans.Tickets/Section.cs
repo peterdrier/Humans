@@ -12,7 +12,6 @@ using Humans.Base.Models.Tables;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Issues.Contracts;
-using Humans.Notifications.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Data;
 using Humans.Tickets.Domain.Checkout;
@@ -33,7 +32,7 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Tickets.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: ticket data arrives through the ticket vendor sync.")]
+[assembly: Humans.Base.Demo.NoDemoStory("The vendor archive contains only historical orders.")]
 
 namespace Humans.Tickets;
 
@@ -77,24 +76,19 @@ public sealed class Section :
         });
 
         services.AddSingleton<IAuditActionContributor, TicketsAuditActions>();
-        services.AddScoped<INotificationMeterContributor, TicketsNotificationMeters>();
         services.AddSectionDbContext<TicketsDbContext>(sentinelTable: "ticket_orders");
 
         services.AddSingleton<ITicketRepository, TicketRepository>();
         // Gate-terminal account management, provisioned from /Tickets/Admin/Gate.
         services.AddScoped<GateTerminalAccountSeeder>();
-        // Every service that writes cached ticket rows is a keyed inner behind the one Singleton decorator, which
-        // evicts on its own write pass-through; the unkeyed interfaces resolve to the decorator.
-        // interfaces (and the GDPR / merge fan-outs) resolve to the decorator.
+        // Route writes, including erasure and account merges, through the decorator so both caches are invalidated.
         services.AddKeyedScoped<ITicketManagement, TicketQueryService>(CachingTicketQueryService.InnerServiceKey);
-        services.AddKeyedScoped<ITicketSyncService, TicketSyncService>(CachingTicketQueryService.InnerServiceKey);
         services.AddKeyedScoped<IAttendeeContactImportService, AttendeeContactImportService>(
             CachingTicketQueryService.InnerServiceKey);
 
         services.AddSingleton<CachingTicketQueryService>();
         services.AddSingleton<ITicketManagement>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddSingleton<ITicketService>(sp => sp.GetRequiredService<CachingTicketQueryService>());
-        services.AddSingleton<ITicketSyncService>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddSingleton<IAttendeeContactImportService>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingTicketQueryService>());
@@ -163,11 +157,12 @@ public sealed class Section :
             [RefundState.ManualRequired] = "bg-danger",
         });
 
-        services.AddScoped<TicketSyncJob>();
 
         // The checkout lane: each ticketing platform is its own adapter section registering an ITicketingPlatform.
         services.AddSingleton<ITicketCheckoutRepository, TicketCheckoutRepository>();
         services.AddSingleton<ITicketRulesSource, GitHubTicketRulesSource>();
+        services.AddScoped<TicketHolderParticipation>();
+        services.AddScoped<TicketsCaller>();
         services.AddScoped<TicketCheckoutService>();
         services.AddScoped<ITicketCheckoutService>(sp => sp.GetRequiredService<TicketCheckoutService>());
         services.AddScoped<ITicketingPlatformEvents>(sp => sp.GetRequiredService<TicketCheckoutService>());
@@ -204,11 +199,17 @@ public sealed class Section :
             Features =
             [
                 Of("View tickets & orders", ("Board", Allowed), ("TicketsAdmin", Allowed)),
-                Of("Sync operations", ("Board", Denied), ("TicketsAdmin", Allowed)),
+                Of("Post-event hold", ("Board", Denied), ("TicketsAdmin", Allowed)),
                 Of("Discount codes", ("Board", Allowed), ("TicketsAdmin", Allowed)),
             ]
         }
     ];
+
+    private static readonly AdminNavItem SalesLink =
+        AdminLink<TicketsSalesAdminController>("Sales", nameof(TicketsSalesAdminController.Index), "fa-solid fa-cash-register", TicketsPolicies.Read, weight: 40);
+
+    private static readonly AdminNavItem FindOrderLink =
+        AdminLink<TicketsSupportAdminController>("Find an order", nameof(TicketsSupportAdminController.Lookup), "fa-solid fa-magnifying-glass", TicketsPolicies.Read, weight: 50);
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
@@ -216,27 +217,31 @@ public sealed class Section :
             AdminLink<TicketController>("Tickets", nameof(TicketController.Index), "fa-solid fa-ticket", TicketsPolicies.Read, weight: 0),
             AdminLink<TicketsContactsAdminController>("Attendee contacts", nameof(TicketsContactsAdminController.Index), "fa-solid fa-address-book", TicketsPolicies.Read, weight: 20),
             AdminLink<TicketsOnsiteAdminController>("Onsite roster", nameof(TicketsOnsiteAdminController.Index), "fa-solid fa-clipboard-list", PolicyNames.ScannerAccess, weight: 30),
-            AdminLink<TicketsSalesAdminController>("Sales", nameof(TicketsSalesAdminController.Index), "fa-solid fa-cash-register", TicketsPolicies.Read, weight: 40),
+            SalesLink,
             // Also places the support pages (report, refunds, resale queue, ticket) in the admin shell; they name Sales as their parent.
-            AdminLink<TicketsSupportAdminController>("Find an order", nameof(TicketsSupportAdminController.Lookup), "fa-solid fa-magnifying-glass", TicketsPolicies.Read, weight: 50)
+            FindOrderLink
         ])
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
-        [new AdminTile("tickets.holders", "Ticket holders", TicketHoldersAsync, Weight: 30)];
+    [
+        new AdminTile("tickets.holders", "Tickets", TicketHoldersAsync, TicketsPolicies.Read, Weight: 20)
+        {
+            Tools = [FindOrderLink, SalesLink]
+        }
+    ];
 
     private static async ValueTask<AdminTileValue?> TicketHoldersAsync(IServiceProvider sp, CancellationToken ct)
     {
         var activeEvent = sp.GetRequiredService<ISettingsService>().GetActiveEventSettings();
-        var count = 0;
-        if (activeEvent is not null)
-        {
-            var living = (await sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct))
-                .Select(u => u.Id).ToHashSet();
-            count = (await sp.GetRequiredService<ITicketService>().GetAllParticipationsAsync(ct))
-                .Count(p => p.EventSettingsId == activeEvent.Id && p.HasTicket && living.Contains(p.UserId));
-        }
-        return new AdminTileValue(count.ToString(CultureInfo.CurrentCulture), Summary: $"{count} with ticket");
+        if (activeEvent is null)
+            return new AdminTileValue("—", Detail: "no active event");
+
+        var living = (await sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct))
+            .Select(u => u.Id).ToHashSet();
+        var count = (await sp.GetRequiredService<ITicketService>().GetAllParticipationsAsync(ct))
+            .Count(p => p.EventSettingsId == activeEvent.Id && p.HasTicket && living.Contains(p.UserId));
+        return new AdminTileValue(count.ToString("N0", CultureInfo.CurrentCulture), Detail: "ticket holders");
     }
 
     internal const string EventIdsKey = "tickets.event-ids";
@@ -261,7 +266,6 @@ public sealed class Section :
     {
         configuration.GetOptionalSetting(registry, "TicketVendor:EventId", "Ticket Vendor");
         configuration.GetOptionalSetting(registry, "TicketVendor:Provider", "Ticket Vendor");
-        configuration.GetOptionalSetting(registry, "TicketVendor:SyncIntervalMinutes", "Ticket Vendor");
 
         registry.RegisterEnvironmentVariable("TICKET_VENDOR_API_KEY", "Ticket Vendor", isSensitive: true,
             importance: ConfigurationImportance.Recommended);
@@ -281,15 +285,6 @@ public sealed class Section :
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        var configuration = services.GetRequiredService<IConfiguration>();
-        var registry = services.GetRequiredService<ConfigurationRegistry>();
-        var syncIntervalMinutes = configuration.GetSettingValue(
-            registry, "TicketVendor:SyncIntervalMinutes", "Ticket Vendor", defaultValue: 15);
-
-        yield return new RecurringJobDescriptor(
-            "tickets-vendor-sync", typeof(TicketSyncJob), $"*/{syncIntervalMinutes} * * * *",
-            "Pulls ticket orders from the ticket vendor. Skipped while the scheduled sync is off on `/Settings#tickets`.");
-
         // Catches webhooks that never arrived; the webhook is only a nudge.
         yield return new RecurringJobDescriptor(
             "tickets-checkout-reconcile", typeof(TicketCheckoutReconcileJob), "*/5 * * * *",

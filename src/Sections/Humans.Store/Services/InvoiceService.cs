@@ -3,6 +3,7 @@ using Humans.Base.Attributes;
 using Humans.Base.Interfaces;
 using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
+using Humans.Store.Authorization;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
 using Humans.Store.Domain;
@@ -22,17 +23,25 @@ internal sealed class InvoiceService(
     IStripeService stripeService,
     IFinanceService finance,
     Service orders,
+    StoreCaller storeCaller,
     ILogger<InvoiceService> logger) : IApplicationService
 {
 
     /// <summary>Issues and approves the invoice, then books the order's money onto it in Holded at once. A refused
     /// issuance books nothing; a booking that waits or stops leaves the invoice issued, with the reason on the order.</summary>
     [ExternalWrite]
-    public async Task<AdminMutationResult> IssueInvoiceAsync(Guid orderId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<AdminMutationResult> IssueInvoiceAsync(Guid orderId, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireUserIdAsync(ct);
         var result = await IssueInvoiceCoreAsync(orderId, actorUserId, ct);
-        if (result.Succeeded) await BookAsync(orderId, actorUserId, CancellationToken.None);
+        if (result.Succeeded) await BookCoreAsync(orderId, actorUserId, CancellationToken.None);
         return result;
+    }
+
+    private async Task<Guid> RequireAsync(Guid orderId, OrderOperationRequirement op, CancellationToken ct)
+    {
+        var order = await repo.GetOrderByIdAsync(orderId, ct);
+        return await storeCaller.RequireAsync(order is null ? null : OrderAccess.Of(order), op, ct);
     }
 
     /// <summary>What issuing would invoice, and why it may not yet; null for an order that can't be invoiced at all.</summary>
@@ -53,8 +62,9 @@ internal sealed class InvoiceService(
         (await repo.GetInvoicesForOrdersAsync([orderId], ct)).SingleOrDefault();
 
     [ExternalWrite]
-    public async Task<AdminMutationResult> ResendInvoiceAsync(Guid orderId, Guid actorUserId)
+    public async Task<AdminMutationResult> ResendInvoiceAsync(Guid orderId)
     {
+        var actorUserId = await RequireAsync(orderId, OrderOperationRequirement.RecordFinancePayment, CancellationToken.None);
         var order = await repo.GetOrderByIdAsync(orderId, CancellationToken.None);
         var invoice = await GetInvoiceAsync(orderId, CancellationToken.None);
         if (order is null || invoice is null) return AdminMutationResult.Refused("This order has no invoice yet.");
@@ -95,6 +105,7 @@ internal sealed class InvoiceService(
             return Refuse(orderId, actorUserId, "Order not found.");
         if (order.TeamId is not null)
             return Refuse(orderId, actorUserId, "Team orders are non-billable.");
+        await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.IssueInvoice, ct);
 
         // Before any Holded call, so a double-submit can't create a second document.
         if (order.IssuedInvoiceId is not null || order.State != OrderState.Open)
@@ -176,7 +187,7 @@ internal sealed class InvoiceService(
                 string.Create(CultureInfo.InvariantCulture, $"An order of EUR {totalDue:0.00} needs a full factura: fill in the counterparty's ")
                 + "name, address and tax id (or passport number) first.");
         // Money beyond the total books as a collection and a refund as a payment, both on the contact a receipt lacks.
-        if (counterparty is null && order.Payments.Any(p => p.Method == PaymentMethod.Refund && p.Status != PaymentStatus.Failed))
+        if (counterparty is null && order.Payments.Any(p => p.MethodName == PaymentMethod.Refund && p.Status != PaymentStatus.Failed))
             return Refuse(order.Id, actorUserId,
                 "This order had a refund, which can only be booked against a contact: fill in the counterparty's "
                 + "name, address and tax id (or passport number) so it gets a full factura.");
@@ -431,7 +442,13 @@ internal sealed class InvoiceService(
 
     /// <summary>Not the request token from here on: every step writes to Holded.</summary>
     [ExternalWrite]
-    public async Task<InvoiceBookingState> BookAsync(Guid orderId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<InvoiceBookingState> BookAsync(Guid orderId, CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(orderId, OrderOperationRequirement.RecordFinancePayment, ct);
+        return await BookCoreAsync(orderId, actorUserId, ct);
+    }
+
+    private async Task<InvoiceBookingState> BookCoreAsync(Guid orderId, Guid actorUserId, CancellationToken ct)
     {
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         var invoice = order?.IssuedInvoiceId is null ? null
@@ -466,18 +483,18 @@ internal sealed class InvoiceService(
         var bank = finance.BankTreasuryAccountId;
 
         var legs = new List<Leg>();
-        foreach (var p in order.Payments.Where(p => p.Method is PaymentMethod.Stripe or PaymentMethod.BankTransfer
+        foreach (var p in order.Payments.Where(p => p.MethodName is PaymentMethod.Stripe or PaymentMethod.BankTransfer
                      or PaymentMethod.Refund or PaymentMethod.Manual))
         {
             if (p.Status == PaymentStatus.Failed || (p.Status == PaymentStatus.Pending && p.AmountEur > 0m)) continue;
             if (p.Status == PaymentStatus.Pending)
                 return (InvoiceBookingState.WaitingForFeed, "A refund is still pending in Stripe.");
-            if (p.Method == PaymentMethod.Manual)
+            if (p.MethodName == PaymentMethod.Manual)
                 return (InvoiceBookingState.Stopped,
                     string.Create(CultureInfo.InvariantCulture, $"Payment of EUR {p.AmountEur:0.00} is a manual one; it names no treasury to book it on."));
 
-            var isStripe = p.Method == PaymentMethod.Stripe
-                || (p.Method == PaymentMethod.Refund && p.ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true);
+            var isStripe = p.MethodName == PaymentMethod.Stripe
+                || (p.MethodName == PaymentMethod.Refund && p.ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true);
             var treasury = isStripe ? gateway : bank;
             if (string.IsNullOrWhiteSpace(treasury))
                 return (InvoiceBookingState.Stopped, isStripe
@@ -663,7 +680,7 @@ internal sealed class InvoiceService(
 
     private static string Describe(Payment p) => p.AmountEur < 0m
         ? string.Create(CultureInfo.InvariantCulture, $"refund of EUR {-p.AmountEur:0.00} ({p.ExternalRef})")
-        : string.Create(CultureInfo.InvariantCulture, $"{(p.Method == PaymentMethod.Stripe ? "Stripe charge" : "bank transfer")} of EUR {p.AmountEur:0.00} ")
+        : string.Create(CultureInfo.InvariantCulture, $"{(p.MethodName == PaymentMethod.Stripe ? "Stripe charge" : "bank transfer")} of EUR {p.AmountEur:0.00} ")
           + $"({p.StripePaymentIntentId ?? p.ExternalRef})";
 
     private static HoldedPaymentDetailDto? Claim(

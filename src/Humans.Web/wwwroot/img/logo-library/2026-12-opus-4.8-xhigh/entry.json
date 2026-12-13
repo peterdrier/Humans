@@ -1,0 +1,9 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Opus",
+  "version": "4.8",
+  "effort": "xhigh",
+  "brief": "v1",
+  "notes": { "en": "Built as a bold gold silhouette under a tiered aged-ink engraving: each limb is laid down as its own gold stroke over a slightly wider ink underlay, so every arm and leg carries its own contour and the four-pose overlay stays readable where limbs cross. Geometry follows the brief exactly — navel-centred circle, square resting on it, eight-head proportions, horizontal arms to the square and raised arms plus spread legs to the circle. I aimed for a contemplative engraved face rather than a glyph-smiley, and faint gold construction (axes, navel compass, eighth-head ticks) that enriches large sizes and vanishes small. Still weak: the hip/groin junction reads a little like shorts, the horizontal forearms thin out near the navbar's 38px, and the hands are more suggestion than true fingers below ~150px." }
+}

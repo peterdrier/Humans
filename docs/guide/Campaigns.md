@@ -8,7 +8,7 @@
   src/Sections/Humans.Email/Controllers/UnsubscribeController.cs
   src/Sections/Humans.Email/Services/UnsubscribeService.cs
   src/Sections/Humans.Users/Controllers/ProfileController.cs
-  src/Sections/Humans.Tickets/Services/TicketSyncService.cs
+  src/Sections/Humans.Tickets/Services/TicketVendorGateway.cs
 -->
 <!-- freshness:flag-on-change
   Campaign lifecycle (Draft/Active/Completed), code import, wave send, grant assignment, unsubscribe flow, and My Codes profile section. Review when campaign views, services, or entities change.
@@ -73,7 +73,7 @@ On an Active campaign, choose Send Wave and pick a target [team](Glossary.md#tea
 
 ### Watch redemption
 
-The campaign detail page shows how many codes are imported, available, and — for campaigns tied to ticket purchases — redeemed. Redemption is updated by the ticket sync job when it sees a granted code used in a purchase. Campaigns does not track whether each email was delivered; the email outbox does. From the grants table you can **Resend** a single grant's email.
+The campaign detail page shows how many codes are imported, available, and — for campaigns tied to ticket purchases — redeemed. Redemption figures for Ticket Tailor purchases reflect the imported records. Campaigns does not track whether each email was delivered; the email outbox does. From the grants table you can **Resend** a single grant's email.
 
 ### Complete
 

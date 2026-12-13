@@ -1,5 +1,7 @@
 # Moving team roles into Roles — design
 
+> **Historical proposal · checked 2026-12-12.** [Teams](../../../src/Sections/Humans.Teams/Section.cs) registers `teams.move-roles`. [Tests](../../../tests/Humans.Teams.Tests/Services/TeamRoleMoveTests.cs) cover repeat application. Verify completion separately for each deployment and retain the [upgrade path](../../architecture/database-changes.md#other-deployments).
+
 Status: design agreed with Peter 2026-11-29. Nothing here is built. Revised 2026-11-29 after review (cut back on Peter's instruction: nothing new in Permissions, no new permissions, no new hooks; then tightened against the codebase for card visibility, Step 2 read/UI sites, dev seeding, migration edge cases, and PR #2805 retirement).
 
 ## Problem
@@ -77,7 +79,7 @@ Once #2805 is in and production's `/api/data-migrations` reports `teams.move-rol
 
 ### 4. Drop
 
-Its own destructive PR with Peter's approval, after the checkpoint: `team_role_definitions` and `team_role_assignments`. The PR lists every row still in them, and names this drop migration as `Before` on `teams.remove-governance-body-roles` (a SQL copy declaring both role tables on #2805's branch, so `SqlCopyRegistrationTests` passes).
+Its own destructive PR with Peter's approval, after the checkpoint: `team_role_definitions` and `team_role_assignments`. The PR lists every row still in them, and names this drop migration as `Before` on `teams.remove-governance-body-roles` (a handover declaring both role tables on #2805's branch, so `HandoverRegistrationTests` passes).
 
 ### 5. Later: the coordinator column goes
 

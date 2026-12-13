@@ -1,4 +1,5 @@
 using Humans.Users.Services;
+using NodaTime;
 
 namespace Humans.Users.Models;
 
@@ -40,6 +41,6 @@ internal sealed class MergeAccountCardViewModel
     public int ShiftsWorked { get; init; }
     public int Tickets { get; init; }
     public IReadOnlyList<string> SignIns { get; init; } = [];
-    public DateTime Created { get; init; }
-    public DateTime? LastSignIn { get; init; }
+    public Instant Created { get; init; }
+    public Instant? LastSignIn { get; init; }
 }

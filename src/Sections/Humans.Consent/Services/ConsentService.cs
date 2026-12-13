@@ -94,6 +94,18 @@ internal sealed class ConsentService(
             "User {UserId} consented to document {DocumentName} version {Version}",
             userId, version.LegalDocumentName, version.VersionNumber);
 
+        try
+        {
+            var resolve = serviceProvider.GetRequiredService<Humans.Notifications.Contracts.INotificationAutoResolve>();
+            var key = ConsentNotificationSources.Key(documentVersionId);
+            await resolve.ResolveBySourceAsync(userId, ConsentNotificationSources.LegalDocumentPublished, CancellationToken.None, key);
+            await resolve.ResolveBySourceAsync(userId, ConsentNotificationSources.ReConsentRequired, CancellationToken.None, key);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to close signature prompt for document version {VersionId}", documentVersionId);
+        }
+
         // Consent is committed: finish suspension cleanup even if the request ends.
         try
         {

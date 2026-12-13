@@ -1,4 +1,5 @@
 using System.Transactions;
+using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
 using Humans.Users.Data.Repositories;
 using Humans.Users.Contracts;
@@ -46,7 +47,7 @@ internal sealed class AccountProvisioningService(
                 var row = rows.SingleOrDefault(r => r.Id == emailId && r.UserId == userId);
                 if (rows.Count != 1 || row is null || row.IsVerified || !string.IsNullOrEmpty(row.Provider))
                     throw new InvalidOperationException("The unverified email replacement plan is stale.");
-                if (!(await userEmailService.DeleteEmailAsync(userId, emailId, ct)).Succeeded)
+                if (!(await userEmailService.DeletePlainEmailAsync(userId, emailId, ct)).Succeeded)
                     throw new InvalidOperationException("The planned unverified email could not be removed.");
                 provisioned = await FindOrCreateCoreAsync(email, displayName, source, ct, affectedUsers);
                 transaction.Complete();
@@ -198,6 +199,7 @@ internal sealed class AccountProvisioningService(
         string burnerName,
         string firstName,
         string lastName,
+        string language,
         CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
@@ -250,6 +252,7 @@ internal sealed class AccountProvisioningService(
         {
             Id = Guid.NewGuid(),
             BurnerName = burnerName,
+            PreferredLanguage = language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode,
             CreatedAt = now,
             LastSignInAt = now
         };

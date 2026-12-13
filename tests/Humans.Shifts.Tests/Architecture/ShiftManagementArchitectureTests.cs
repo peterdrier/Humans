@@ -3,7 +3,6 @@ using Microsoft.Extensions.Hosting;
 using Humans.Base.Data;
 using Npgsql;
 using Humans.Audit.Contracts;
-using Humans.Auth.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
@@ -54,7 +53,6 @@ public class ShiftManagementArchitectureTests
         services.AddSingleton(Substitute.For<IClock>());
         services.AddSingleton(Substitute.For<ISettingsService>());
         services.AddSingleton(Substitute.For<IAuditLogService>());
-        services.AddSingleton(Substitute.For<IAdminAuthorizationService>());
         services.AddSingleton(Substitute.For<IUserService>());
         services.AddSingleton(Substitute.For<ITicketService>());
         // Only constructed, never connected: the repositories build their contexts lazily.

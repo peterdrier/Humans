@@ -28,7 +28,7 @@
                     </form>
                 </div>
                 <div class="card-footer text-muted small">
-                    Last updated: @setting.UpdatedAt.ToDateTimeUtc().ToDateTime()
+                    Last updated: @setting.UpdatedAt.ToDateTime()
                     @if (setting.UpdatedByUserId is { } updatedBy)
                     {
                         <text> by </text><vc:human user-id="@updatedBy" />

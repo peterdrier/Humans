@@ -1,9 +1,13 @@
-@model IReadOnlyList<AssemblyVotingViewModel>
+@model AssemblyCardsViewModel
 <div class="row justify-content-center mb-4">
     <div class="col-lg-8">
-        @foreach (var assembly in Model)
+        @foreach (var assembly in Model.Upcoming)
         {
             <partial name="~/Views/Governance/_AssemblyCard.cshtml" model="assembly" />
+        }
+        @foreach (var results in Model.Recent)
+        {
+            <partial name="~/Views/Governance/_AssemblyResultsCard.cshtml" model="results" />
         }
     </div>
 </div>

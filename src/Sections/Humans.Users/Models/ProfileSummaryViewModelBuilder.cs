@@ -9,7 +9,7 @@ internal static class ProfileSummaryViewModelBuilder
     public static ProfileSummaryViewModel BuildWithProfile(
         UserInfo info,
         IReadOnlyList<TeamMembership> memberships,
-        CampUserInfo? camp = null)
+        CampingInfo? camping = null)
     {
         var profile = info.Profile!;
 
@@ -30,8 +30,9 @@ internal static class ProfileSummaryViewModelBuilder
             Teams = orderedMemberships.Where(m => !m.IsHidden).Select(m => m.TeamName).ToList(),
             HiddenTeams = orderedMemberships.Where(m => m.IsHidden).Select(m => m.TeamName).ToList(),
             Languages = ProfileLanguageDisplayViewModel.FromLanguages(profile.Languages),
-            CampName = camp?.Season?.Name,
-            CampRoles = camp?.Roles
+            CampName = camping?.CampName,
+            IsFreeCamping = camping is { CampId: null },
+            CampRoles = camping?.Roles
                 .OrderBy(role => role.SortOrder)
                 .ThenBy(role => role.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(role => role.Name)

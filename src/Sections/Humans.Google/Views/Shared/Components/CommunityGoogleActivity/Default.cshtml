@@ -1,0 +1,16 @@
+@model (string? Latest, int? Pending)
+
+<div class="d-flex justify-content-between gap-2 py-2 border-bottom">
+    <strong>Last successful Google sync action</strong>
+    <div class="small text-muted text-end">
+        @if (Model.Pending is { } pending)
+        {
+            <div>@(Model.Latest is { } latest ? $"{latest} UTC" : "None recorded")</div>
+            <div>@pending pending sync events</div>
+        }
+        else
+        {
+            <span>Unavailable</span>
+        }
+    </div>
+</div>

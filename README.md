@@ -7,7 +7,7 @@ Membership management system for Nobodies Collective, a Spanish nonprofit organi
 - **Members**: Guided Volunteer onboarding, profiles with burner and legal names, contact fields with per-field visibility, role assignments, and account merging
 - **Governance**: Colaborador/Asociado applications with Board voting, binding assembly votes, and the working-groups register
 - **Volunteer Operations**: Teams and sub-teams, shifts and rotas, Early Entry, cantina rosters, camp (barrio) registration, City Planning and container maps, and rideshare
-- **Event & Tickets**: Ticket vendor sync and transfers, ticket scanner and gate admissions, campaign codes and grants, event guide, community calendar with iCal feeds, and a Stripe-backed store
+- **Event & Tickets**: Ticket vendor sync, named tickets, resale and directed resale links, ticket scanner and gate admissions, campaign codes and grants, event guide, community calendar with iCal feeds, and a Stripe-backed store
 - **Finance**: Budgets, expense reports, pre-approvals, Holded accounting sync, and SEPA payouts
 - **Compliance**: GDPR consent tracking, data export and erasure, legal document sync from GitHub, re-consent workflows, and audit logs
 - **Communication & Support**: Email outbox, in-app notifications, MailerLite audiences, surveys, in-app Issues, an AI help agent, and the in-app Guide
@@ -113,6 +113,7 @@ Defaults live in `src/Humans.Web/appsettings.json`; override them with user secr
 | `TICKET_VENDOR_API_KEY` | Ticket vendor API key (`TicketVendor__*` sets provider and event) |
 | `STRIPE_TICKETS_KEY`, `STRIPE_STORE_KEY`, `STRIPE_STORE_WEBHOOK_SECRET` | Stripe keys for tickets and the store |
 | `HOLDED_API_KEY_V2` | Holded accounting API |
+| `Didit__ApiKey` / `Didit__WorkflowId` | Didit ID check for the young-adult price (ID document and selfie workflow). Without both, non-production hosts use a fake |
 | `MAILERLITE_API_KEY` or `MailerLite__ApiKey` | MailerLite audiences |
 | `ORS_API_KEY` | OpenRouteService geocoding and routes for Rideshare |
 | `Sepa__*`, `SEPA_CREDITOR_IBAN` | Creditor details for SEPA payout files |

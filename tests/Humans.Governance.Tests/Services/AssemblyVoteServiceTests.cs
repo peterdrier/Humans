@@ -1,3 +1,4 @@
+using Humans.Base.ModelBinding;
 using Humans.Governance.Contracts;
 using Humans.Base.Extensions;
 using AwesomeAssertions;
@@ -72,8 +73,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             .Returns(UserInfo.Create(new User { Id = userId }, [], [], null));
         var now = Instant.FromUtc(2026, 10, 1, 0, 0);
         AssemblyVoteListItem Item(AssemblyVoteStatus status, int days) =>
-            new(Guid.NewGuid(), "Vote", status, AssemblyVoteKind.YesNo, now + Duration.FromDays(days),
-                null, false, false, false, new(0, 0, 0, 0, 0, 0, null));
+            new(Guid.NewGuid(), "Vote", status, now + Duration.FromDays(days),
+                false, false, new(0, 0, 0, 0, 0, 0, null));
         var closed = Item(AssemblyVoteStatus.Closed, 3);
         var early = Item(AssemblyVoteStatus.Open, 1);
         var late = Item(AssemblyVoteStatus.Open, 2);
@@ -494,8 +495,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         // Long enough ago that no request could still be finishing this close.
         _fx.Clock.AdvanceMinutes(10);
 
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, userId, viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results.Should().NotBeNull("a process that died between the two writes must not leave the page blank forever");
         (await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id)).ResultJson.Should().NotBeNull();
@@ -512,8 +512,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.Db.ChangeTracker.Clear();
         _fx.Clock.AdvanceMinutes(10);
 
-        await _fx.Service.GetResultsAsync(
-            vote.Id, adminId, viewerIsBoardOrAdmin: false);
+        await _fx.Service.GetResultsAsync(vote.Id);
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyVoteStopped, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
@@ -997,14 +996,14 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             RequiredMajority = majority,
             IndicativeAudience = audience,
             BallotDisclosure = disclosure,
-            ClosesAt = new DateTime(2026, 9, 2, 15, 0, 0),
+            ClosesAt = new LocalDateTime(2026, 9, 2, 15, 0),
             Options = [new() { Key = "a", Label = new(StringComparer.Ordinal) { ["en"] = "A", ["es"] = "A" } },
                 new() { Key = "b", Label = new(StringComparer.Ordinal) { ["en"] = "B", ["es"] = "B" } }]
         };
         var voteId = edit ? (await _fx.Service.CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone), actor)).VoteId : null;
         if (edit) voteId.Should().NotBeNull();
         var registrations = new ServiceCollection().AddLogging();
-        registrations.AddControllers();
+        registrations.AddControllers(options => options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider()));
         using var services = registrations.BuildServiceProvider();
         var http = new DefaultHttpContext
         {
@@ -1054,7 +1053,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", model);
         model.Title.Should().ContainKey("en").WhoseValue.Should().Be("Changed");
         model.OfficialText.Should().ContainKey("es").WhoseValue.Should().Be("Moción");
-        model.ClosesAt.Should().Be(new DateTime(2026, 9, 2, 15, 0, 0));
+        model.ClosesAt.Should().Be(new LocalDateTime(2026, 9, 2, 15, 0));
         if (omitted.Length == 0) controller.ModelState.IsValid.Should().BeTrue();
         _fx.Audit.ClearReceivedCalls();
 
@@ -1152,8 +1151,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         _fx.Clock.AdvanceMinutes(10);
 
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, userId, viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results!.Result.ComputedAt.Should().NotBe(Instant.MinValue,
             "an Instant needs NodaTime's converters — the default ones silently read back MinValue");

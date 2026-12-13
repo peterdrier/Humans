@@ -23,14 +23,12 @@
 <div class="card mb-3">
     <div class="card-body d-flex flex-column gap-3">
         <div class="text-center">
-            <div class="d-flex justify-content-center">
+            <div class="d-flex justify-content-center mb-3">
                 <vc:human user-id="@Model.UserId" layout="Avatar" size="160" />
             </div>
-            <h1 class="h2 mt-3 mb-1">@humanHtml</h1>
-            @if (!string.IsNullOrEmpty(Model.Pronouns))
-            {
-                <div class="text-muted">@Model.Pronouns</div>
-            }
+            <page-header subtitle="@Model.Pronouns">
+                <page-header-title><span class="h2">@humanHtml</span></page-header-title>
+            </page-header>
             <vc:nobodies-email-badge user-id="@Model.UserId" mode="badge" />
         </div>
 

@@ -27,4 +27,4 @@ Both policy names live in this section (`Authorization/PreapprovalsPolicies.cs`)
 
 | Handler | Requirement | Resource | Path |
 |---|---|---|---|
-| `ProgramAuthorizationHandler` | `ProgramOperationRequirement` (`View` — the program page: Admin/Board/FinanceAdmin or a manager of this program; `Manage` — issue, approve, decline, revoke, change amount: Admin/FinanceAdmin or a manager of this program; `Administer` — edit the program and its managers: Admin/FinanceAdmin only) | `ProgramInfo` | `Authorization/ProgramOperationRequirement.cs` (registered in `Section.cs`) |
+| `ProgramAuthorizationHandler` | `ProgramOperationRequirement` (`View` — the program page: Admin/Board/FinanceAdmin or a manager of this program; `Manage` — issue, approve, decline, revoke, change amount: Admin/FinanceAdmin or a manager of this program; `Administer` — edit the program and its managers: Admin/FinanceAdmin only) | `ProgramInfo` | `Authorization/ProgramOperationRequirement.cs` (registered in `Section.cs`); an adapter over `PreapprovalsCaller`, which the service's writes call too |

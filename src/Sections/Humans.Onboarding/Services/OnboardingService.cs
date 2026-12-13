@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Resources;
 using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Consent.Contracts;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
@@ -26,13 +28,27 @@ internal sealed class OnboardingService(
     IHumanLifecycleService humanLifecycleService,
     IAuditLogService auditLogService,
     IAccountDeletionService accountDeletionService,
+    ICurrentUserContext caller,
+    ISystemRoleService roles,
     ILogger<OnboardingService> logger) : IOnboardingService
 {
     private static readonly ResourceManager NoticeResources = new(typeof(OnboardingResource));
 
-    public async Task<OnboardingResult> RejectSignupAsync(
-        Guid userId, Guid reviewerId, string? reason, CancellationToken ct = default)
+    /// <summary>Consent Admin, Users Admin, Board or Admin, checked on the survivor of a merged-away cookie.</summary>
+    private async Task<Guid> RequireRejecterAsync(CancellationToken ct)
     {
+        var id = caller.RequireUserId();
+        id = (await userService.GetUserInfoAsync(id, ct))?.Id ?? id;
+        if (await roles.IsUserAdminAsync(id, ct) || await roles.IsUserBoardMemberAsync(id, ct)
+            || await roles.HasActiveRoleAsync(id, ConsentRoles.ConsentAdmin, ct)
+            || await roles.HasActiveRoleAsync(id, UsersRoles.UsersAdmin, ct))
+            return id;
+        throw new AccessDeniedException("Only a Consent Admin, Users Admin, the Board or an Admin rejects a signup.");
+    }
+
+    public async Task<OnboardingResult> RejectSignupAsync(Guid userId, string? reason, CancellationToken ct = default)
+    {
+        var reviewerId = await RequireRejecterAsync(ct);
         // Two writes: Consent records the rejection (reason, time, reviewer), Users the state.
         var result = await consentWrite.RecordRejectionAsync(userId, reviewerId, reason, ct);
         if (!result.Success)

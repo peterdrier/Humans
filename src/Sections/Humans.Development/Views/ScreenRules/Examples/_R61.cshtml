@@ -1,0 +1,13 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@using Humans.Base.Enums
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "A sentence in a badge: it no longer reads at a glance, and it looks like something to press.";
+    }
+}
+<div class="d-flex justify-content-between align-items-center gap-3">
+    <span>Shift reminder</span>
+    <status-badge value="@EmailOutboxStatus.Sent" text="@(Model.Do ? null : "Sent to 86 humans, see who opened it")" />
+</div>

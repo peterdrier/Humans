@@ -8,7 +8,8 @@ namespace Humans.Tickets.Services;
 
 internal sealed class UserParticipationBackfillService(
     IEventParticipationManagement participations,
-    ISettingsService settingsService) : IUserParticipationBackfillService
+    ISettingsService settingsService,
+    TicketsCaller ticketsCaller) : IUserParticipationBackfillService
 {
     public async Task<IReadOnlyList<EventSettingsInfo>> GetEventsAsync(CancellationToken ct = default) =>
         [.. (await settingsService.GetAllEventSettingsAsync(ct))
@@ -18,10 +19,10 @@ internal sealed class UserParticipationBackfillService(
     public async Task<ParticipationBackfillResult> BackfillFromCsvAsync(
         Guid eventSettingsId,
         string? csvData,
-        Guid actorUserId,
         CancellationToken ct = default,
         bool apply = false)
     {
+        var actorUserId = await ticketsCaller.RequireAdminAsync(ct);
         if (await settingsService.GetEventSettingsByIdAsync(eventSettingsId, ct) is not { } evt)
             return ParticipationBackfillResult.Failure("Please choose an event.");
 

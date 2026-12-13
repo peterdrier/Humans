@@ -6,7 +6,7 @@ namespace Humans.Base.Models;
 /// <summary>
 /// Every SharedResource key with its value in each supported culture, grouped by key
 /// prefix, so translation coverage and drift are visible at a glance. Powers
-/// <c>/Debug/Translations</c>. Enumerated through the real localizer — not a hand list —
+/// <c>/Development/Translations</c>. Enumerated through the real localizer — not a hand list —
 /// so a new key can never hide from the audit.
 /// </summary>
 /// <remarks>

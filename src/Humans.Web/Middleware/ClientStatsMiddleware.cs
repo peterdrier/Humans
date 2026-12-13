@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http.Extensions;
@@ -7,16 +7,9 @@ using NodaTime;
 namespace Humans.Web.Middleware;
 
 /// <summary>
-/// Tallies one page view per HTML response in <see cref="IClientStatsTracker"/>,
-/// classifying the client by its User-Agent. Only <c>text/html</c> responses
-/// count, so static assets, JSON APIs, health/metrics probes and the beacon
-/// endpoint are naturally excluded. Feeds the <c>/Admin/ClientStats</c> screen.
-/// Also records every error response (status &gt; 399, plus aborted requests as
-/// 499 — except authenticated profile-picture loads, see
-/// <see cref="MaybeRecordError"/>) into the tracker's rolling buffer for
-/// <c>/Debug/HttpErrors</c>. 429s are
-/// recorded by the rate limiter's OnRejected callback instead — its rejection
-/// short-circuits before this middleware runs.
+/// For <c>/Debug/ClientStats</c>, a page view is an HTML GET response with status 200–399.
+/// <c>/Debug/HttpErrors</c> includes errors seen here and client aborts, with routine authenticated picture aborts excluded.
+/// The rate limiter and private-upload gate record their own rejections because they run earlier.
 /// </summary>
 public sealed class ClientStatsMiddleware(RequestDelegate next, IClientStatsTracker tracker)
 {
@@ -88,13 +81,6 @@ public sealed class ClientStatsMiddleware(RequestDelegate next, IClientStatsTrac
     /// </summary>
     internal static ClientErrorEntry BuildEntry(HttpContext context, int statusCode)
     {
-        Guid? userId = null;
-        if (context.User.FindFirst(ClaimTypes.NameIdentifier) is { } claim
-            && Guid.TryParse(claim.Value, out var id))
-        {
-            userId = id;
-        }
-
         // Unhandled exceptions are recorded during UseExceptionHandler's re-execute
         // at /Home/Error; the feature carries the failing request's real path.
         var url = context.Features.Get<IExceptionHandlerPathFeature>() is { } exceptionFeature
@@ -107,7 +93,7 @@ public sealed class ClientStatsMiddleware(RequestDelegate next, IClientStatsTrac
             Method: context.Request.Method,
             Url: url,
             IpAddress: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            UserId: userId,
+            UserId: context.User.GetUserId(),
             UserAgent: context.Request.Headers.UserAgent.ToString());
     }
 }

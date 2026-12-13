@@ -1,6 +1,6 @@
 ---
 name: names-short-no-and
-description: Naming or renaming a method: a verb phrase of at most 6 words, no "And", nothing about the caller, the return shape or saving.
+description: "Naming or renaming a method: a verb phrase of at most 6 words, no \"And\", nothing about the caller, the return shape or saving."
 ---
 
 A method name is a short verb phrase that says the one thing the method does: at most 6 words not counting `Async`, and no "And".

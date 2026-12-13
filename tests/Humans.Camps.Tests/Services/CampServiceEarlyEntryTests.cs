@@ -24,7 +24,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 
         var repo = new CampRepository(CampsDbFactory);
 
-        var campRoleService = Substitute.For<ICampRoleService>();
+        var campRoleService = Substitute.For<ICampRoleAssignment>();
 
         var userService = Substitute.For<IUserService>();
 
@@ -38,12 +38,12 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
             Substitute.For<ISystemTeamSync>(),
             fileStorage,
             Notifier,
-            new Lazy<ICampRoleService>(() => campRoleService),
+            new Lazy<ICampRoleAssignment>(() => campRoleService),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => []),
             userService,
             _tickets,
             settingsService,
-            Clock,
+            CampCaller, Clock,
             NullLogger<CampService>.Instance);
     }
 
@@ -58,8 +58,8 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var (_, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 3);
         var auditCalls = AuditLog.ReceivedCalls().Count();
 
-        var result = await _service.SetCampSeasonEeSlotCountAsync(
-            missing ? Guid.NewGuid() : season.Id, slotCount, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).SetCampSeasonEeSlotCountAsync(
+            missing ? Guid.NewGuid() : season.Id, slotCount);
 
         await CampsDb.Entry(season).ReloadAsync();
         if (slotCount < 0 || missing)
@@ -84,7 +84,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var (camp, season) = await SeedCampWithSeasonAsync();
         var actor = Guid.NewGuid();
 
-        await _service.SetCampSeasonEeSlotCountAsync(season.Id, 13, actor);
+        await _service.As(Caller, actor).SetCampSeasonEeSlotCountAsync(season.Id, 13);
 
         var reloaded = await CampsDb.CampSeasons.AsNoTracking().FirstAsync(s => s.Id == season.Id);
         reloaded.EeSlotCount.Should().Be(13);
@@ -106,7 +106,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
             await SeedActiveMemberWithEarlyEntryAsync(season.Id);
 
         var actor = Guid.NewGuid();
-        await _service.SetCampSeasonEeSlotCountAsync(season.Id, 3, actor);
+        await _service.As(Caller, actor).SetCampSeasonEeSlotCountAsync(season.Id, 3);
 
         var reloaded = await CampsDb.CampSeasons.AsNoTracking().FirstAsync(s => s.Id == season.Id);
         reloaded.EeSlotCount.Should().Be(3);
@@ -217,7 +217,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberAsync(season.Id);
         var actor = Guid.NewGuid();
 
-        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: true, actor);
+        var outcome = await _service.As(Caller, actor).SetEarlyEntryAsync(camp.Id, member.Id, granted: true);
 
         outcome.Should().Be(SetEarlyEntryOutcome.Success);
         var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
@@ -238,7 +238,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         var actor = Guid.NewGuid();
 
-        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: false, actor);
+        var outcome = await _service.As(Caller, actor).SetEarlyEntryAsync(camp.Id, member.Id, granted: false);
 
         outcome.Should().Be(SetEarlyEntryOutcome.Success);
         var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
@@ -260,7 +260,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         var newMember = await SeedActiveMemberAsync(season.Id);
 
-        var outcome = await _service.SetEarlyEntryAsync(camp.Id, newMember.Id, granted: true, Guid.NewGuid());
+        var outcome = await _service.As(Caller, Guid.NewGuid()).SetEarlyEntryAsync(camp.Id, newMember.Id, granted: true);
 
         outcome.Should().Be(SetEarlyEntryOutcome.SlotCapExceeded);
 
@@ -290,7 +290,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         CampsDb.CampMembers.Add(member);
         await SaveAllAsync();
 
-        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: true, Guid.NewGuid());
+        var outcome = await _service.As(Caller, Guid.NewGuid()).SetEarlyEntryAsync(camp.Id, member.Id, granted: true);
 
         outcome.Should().Be(SetEarlyEntryOutcome.MemberNotActive);
 
@@ -305,7 +305,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var (camp, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
 
-        var outcome = await _service.SetEarlyEntryAsync(camp.Id, member.Id, granted: true, Guid.NewGuid());
+        var outcome = await _service.As(Caller, Guid.NewGuid()).SetEarlyEntryAsync(camp.Id, member.Id, granted: true);
 
         outcome.Should().Be(SetEarlyEntryOutcome.NoChange);
 
@@ -325,8 +325,8 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var memberInB = await SeedActiveMemberAsync(seasonB.Id);
 
         // Attacker scopes the call to campA but targets campB's member.
-        var outcome = await _service.SetEarlyEntryAsync(
-            campA.Id, memberInB.Id, granted: true, Guid.NewGuid());
+        var outcome = await _service.As(Caller, Guid.NewGuid()).SetEarlyEntryAsync(
+            campA.Id, memberInB.Id, granted: true);
 
         outcome.Should().Be(SetEarlyEntryOutcome.MemberNotFound);
 
@@ -342,7 +342,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var (camp, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
 
-        await _service.RemoveCampMemberAsync(camp.Id, member.Id, Guid.NewGuid());
+        await _service.As(Caller, Guid.NewGuid()).RemoveCampMemberAsync(camp.Id, member.Id);
 
         var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.HasEarlyEntry.Should().BeFalse();
@@ -356,7 +356,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var (_, season) = await SeedCampWithSeasonAsync(initialEeSlotCount: 5);
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
 
-        var result = await _service.LeaveCampAsync(member.Id, member.UserId);
+        var result = await _service.As(Caller, member.UserId).LeaveCampAsync(member.Id);
 
         result.Succeeded.Should().BeTrue();
 
@@ -380,8 +380,8 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         SetUserParticipation(member.UserId, season.EventSettingsId, ParticipationStatus.Attended);
 
-        var outcome = await _service.SetEarlyEntryAsync(
-            camp.Id, member.Id, granted: false, Guid.NewGuid());
+        var outcome = await _service.As(Caller, Guid.NewGuid()).SetEarlyEntryAsync(
+            camp.Id, member.Id, granted: false);
 
         outcome.Should().Be(SetEarlyEntryOutcome.MemberAlreadyEntered);
 
@@ -403,8 +403,8 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         SetUserParticipation(member.UserId, season.EventSettingsId, ParticipationStatus.Ticketed);
 
-        var outcome = await _service.SetEarlyEntryAsync(
-            camp.Id, member.Id, granted: false, Guid.NewGuid());
+        var outcome = await _service.As(Caller, Guid.NewGuid()).SetEarlyEntryAsync(
+            camp.Id, member.Id, granted: false);
 
         outcome.Should().Be(SetEarlyEntryOutcome.Success);
 
@@ -420,8 +420,8 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         SetUserParticipation(member.UserId, Guid.NewGuid(), ParticipationStatus.Attended);
 
-        var outcome = await _service.SetEarlyEntryAsync(
-            camp.Id, member.Id, granted: false, Guid.NewGuid());
+        var outcome = await _service.As(Caller, Guid.NewGuid()).SetEarlyEntryAsync(
+            camp.Id, member.Id, granted: false);
 
         outcome.Should().Be(SetEarlyEntryOutcome.Success);
     }
@@ -434,7 +434,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         SetUserParticipation(member.UserId, season.EventSettingsId, ParticipationStatus.Attended);
 
-        await _service.RemoveCampMemberAsync(camp.Id, member.Id, Guid.NewGuid());
+        await _service.As(Caller, Guid.NewGuid()).RemoveCampMemberAsync(camp.Id, member.Id);
 
         var reloaded = await CampsDb.CampMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.Status.Should().Be(CampMemberStatus.Removed);
@@ -449,7 +449,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var member = await SeedActiveMemberWithEarlyEntryAsync(season.Id);
         SetUserParticipation(member.UserId, season.EventSettingsId, ParticipationStatus.Attended);
 
-        var result = await _service.LeaveCampAsync(member.Id, member.UserId);
+        var result = await _service.As(Caller, member.UserId).LeaveCampAsync(member.Id);
 
         result.Succeeded.Should().BeTrue();
 
@@ -470,7 +470,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 
         // The cheat: remove the member who already entered, then try to hand
         // the freed slot to someone else.
-        await _service.RemoveCampMemberAsync(camp.Id, entered.Id, Guid.NewGuid());
+        await _service.As(Caller, Guid.NewGuid()).RemoveCampMemberAsync(camp.Id, entered.Id);
         var second = await SeedActiveMemberAsync(season.Id);
 
         var editData = await _service.GetCampEditDataAsync(camp.Id, season.EventSettingsId);
@@ -479,8 +479,8 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         display!.Seasons.Single().EeGrantedCount.Should().Be(0);
         display.Seasons.Single().Members.Should().NotContain(m => m.Id == entered.Id);
 
-        var outcome = await _service.SetEarlyEntryAsync(
-            camp.Id, second.Id, granted: true, Guid.NewGuid());
+        var outcome = await _service.As(Caller, Guid.NewGuid()).SetEarlyEntryAsync(
+            camp.Id, second.Id, granted: true);
 
         outcome.Should().Be(hasCapacity ? SetEarlyEntryOutcome.Success : SetEarlyEntryOutcome.SlotCapExceeded);
 

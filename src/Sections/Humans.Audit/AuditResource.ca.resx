@@ -304,6 +304,8 @@
   <data name="Enum_AuditAction_HoldedCreditorBound" xml:space="preserve"><value>Creditor de Holded vinculat</value></data>
   <data name="Enum_AuditAction_HoldedCreditorUnbound" xml:space="preserve"><value>Creditor de Holded desvinculat</value></data>
   <data name="Enum_AuditAction_HoldedCreditorAccountNumChanged" xml:space="preserve"><value>Compte de creditor de Holded canviat</value></data>
+  <data name="Enum_AuditAction_HoldedCreditorDriftDetected" xml:space="preserve"><value>Desajust de creditor de Holded detectat</value></data>
+  <data name="Enum_AuditAction_HoldedCreditorContactUpdated" xml:space="preserve"><value>Contacte de creditor de Holded actualitzat</value></data>
   <data name="Enum_AuditAction_HoldedCategoryAccountProvisioned" xml:space="preserve"><value>Compte de categoria de Holded configurat</value></data>
   <data name="Enum_AuditAction_CampaignCreated" xml:space="preserve"><value>Campanya creada</value></data>
   <data name="Enum_AuditAction_CampaignUpdated" xml:space="preserve"><value>Campanya actualitzada</value></data>

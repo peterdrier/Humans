@@ -69,7 +69,7 @@
         @if (Model.Votes.Count > 0)
         {
             Func<BoardVoteRow, IHtmlContent> votedAtCell =
-                @<text><small>@item.VotedAt.ToDateTimeUtc().ToDate()</small></text>;
+                @<text><small>@item.VotedAt.ToDate()</small></text>;
             Func<BoardVoteRow, IHtmlContent> noteCell =
                 @<text><small class="text-muted">@item.Note</small></text>;
             var votesTable = TableModel.For(Model.Votes)

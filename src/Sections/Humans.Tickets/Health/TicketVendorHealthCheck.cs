@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Humans.Tickets.Health;
 
-/// <summary>A broken vendor connector shows in <c>/health</c> instead of failing silently at gate time.</summary>
+/// <summary>Reports whether the vendor connector can reach its configured event.</summary>
 internal sealed class TicketVendorHealthCheck(
     ITicketVendorService vendorService,
     IOptions<TicketVendorSettings> settings,
@@ -21,7 +21,7 @@ internal sealed class TicketVendorHealthCheck(
             var unset = string.IsNullOrEmpty(_settings.EventId)
                 ? string.IsNullOrEmpty(_settings.ApiKey) ? "EventId and API key are" : "EventId is"
                 : "API key is";
-            return HealthCheckResult.Degraded($"Ticket vendor not configured: {unset} not set. Ticket sync will be skipped.");
+            return HealthCheckResult.Degraded($"Ticket vendor not configured: {unset} not set.");
         }
 
         try

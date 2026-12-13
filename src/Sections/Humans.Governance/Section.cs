@@ -2,7 +2,6 @@ using System.Security.Claims;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
-using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Audit.Contracts;
 using Humans.Calendar.Contracts;
@@ -46,6 +45,7 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionAdminNav,
     ISectionChrome,
+    ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
     ISectionMemberDashboard,
@@ -184,18 +184,14 @@ public sealed class Section :
             AdminLink<GovernanceBoardVotingController>("Voting", nameof(GovernanceBoardVotingController.BoardVoting), "fa-solid fa-check-to-slot", PolicyNames.BoardOrAdmin,
                  pillCount: PillCounts.VotingQueueAsync),
             AdminLink<GovernanceApplicationsController>("Applications", nameof(GovernanceApplicationsController.Admin), "fa-solid fa-file-signature", PolicyNames.BoardOrAdmin),
-            AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin),
-            // Temporary: term-expiry repair for rows approved under the pre-September-2026 rule.
-            AdminLink<GovernanceApplicationsController>("Term expiry (temp)", nameof(GovernanceApplicationsController.AdminTermExpiry), "fa-solid fa-calendar-check", PolicyNames.AdminOnly)
+            AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin)
         ])
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [
-            new(ChromeSlots.AdminDashboard, typeof(TierApplicationsCardViewComponent), Weight: 30),
-            new(ChromeSlots.WidgetGallery, typeof(GovernanceGalleryViewComponent)),
-        ];
+        [new(ChromeSlots.WidgetGallery, typeof(GovernanceGalleryViewComponent))];
 
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [GovernanceBodyLinksHandover.FromTeams];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 
@@ -235,9 +231,9 @@ public sealed class Section :
     ];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId)
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
         {
             return [];
         }

@@ -46,6 +46,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
 
         services.AddSingleton<IGrantRepository, GrantRepository>();
 
+        services.AddScoped<GrantsCaller>();
         services.AddScoped<GrantService>();
         services.AddScoped<IGrantManagement>(sp => sp.GetRequiredService<GrantService>());
         services.AddScoped<IGrantWrite>(sp => sp.GetRequiredService<GrantService>());

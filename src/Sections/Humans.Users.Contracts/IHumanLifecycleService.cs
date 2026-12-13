@@ -8,14 +8,14 @@ public interface IHumanLifecycleService
 {
     /// <summary>
     /// Sets <c>AdminSuspended</c>, records the audit metadata, sends an <c>AccessSuspended</c> notification and
-    /// counts it in <c>members_suspended{source="admin"}</c>.
+    /// counts it in <c>members_suspended{source="admin"}</c>. For a Users Admin.
     /// </summary>
     Task<OnboardingResult> SuspendAsync(
-        Guid userId, Guid adminId, string? notes, CancellationToken ct = default);
+        Guid userId, string? notes, CancellationToken ct = default);
 
-    /// <summary>Also resolves open <c>AccessSuspended</c> notifications.</summary>
+    /// <summary>Also resolves open <c>AccessSuspended</c> notifications. For a Users Admin.</summary>
     Task<OnboardingResult> UnsuspendAsync(
-        Guid userId, Guid adminId, CancellationToken ct = default);
+        Guid userId, CancellationToken ct = default);
 
     /// <summary>After a consent-suspended human completes all required consents. No-op for <c>AdminSuspended</c>.</summary>
     Task<OnboardingResult> RestoreConsentSuspensionAsync(

@@ -169,19 +169,19 @@ public class BackdoorSurveysControllerTests
     public async Task Responses_MissingSurvey_IsNotFound()
     {
         var id = Guid.NewGuid();
-        _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((SurveyResponseExport?)null);
+        _surveys.GetResponseExportAsync(id, Arg.Any<CancellationToken>()).Returns((SurveyResponseExport?)null);
 
-        var result = await _sut.Responses(id, null, null, 100, null, null);
+        var result = await _sut.Responses(id, null, null);
 
         result.Should().BeOfType<NotFoundResult>();
-        await _surveys.Received(1).GetResponseExportAsync(id, _actor);
+        await _surveys.Received(1).GetResponseExportAsync(id);
     }
 
     [HumansFact]
     public async Task Responses_AnonymityFilter_IsApplied()
     {
         var id = Guid.NewGuid();
-        _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
+        _surveys.GetResponseExportAsync(id, Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
             id, "T", "en", [],
             [
                 Row(ResponseAnonymity.Identified, Submitted, Guid.NewGuid(), "Sparkle"),
@@ -189,7 +189,7 @@ public class BackdoorSurveysControllerTests
             ]));
 
         var result = await _sut.Responses(
-            id, ResponseAnonymity.Anonymous, null, 100, null, null);
+            id, ResponseAnonymity.Anonymous, null);
 
         var items = Items(result);
         items.Should().HaveCount(1);
@@ -201,14 +201,14 @@ public class BackdoorSurveysControllerTests
     {
         var id = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
+        _surveys.GetResponseExportAsync(id, Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
             id, "T", "en", [],
             [
                 Row(ResponseAnonymity.Identified, Submitted, userId, "Sparkle"),
                 Row(ResponseAnonymity.Anonymous, Submitted, null, null),
             ]));
 
-        var items = Items(await _sut.Responses(id, null, null, 100, null, null));
+        var items = Items(await _sut.Responses(id, null, null));
 
         items[0].GetType().GetProperty("userName")!.GetValue(items[0]).Should().Be("Sparkle");
         items[1].GetType().GetProperty("userId")!.GetValue(items[1]).Should().BeNull();
@@ -219,7 +219,7 @@ public class BackdoorSurveysControllerTests
     public async Task Responses_SinceFilter_IsApplied()
     {
         var id = Guid.NewGuid();
-        _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
+        _surveys.GetResponseExportAsync(id, Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
             id, "T", "en", [],
             [
                 Row(ResponseAnonymity.Anonymous, Instant.FromUtc(2026, 1, 1, 0, 0), null, null),
@@ -227,7 +227,7 @@ public class BackdoorSurveysControllerTests
             ]));
 
         var result = await _sut.Responses(
-            id, null, "2026-03-01T00:00:00Z", 100, null, null);
+            id, null, "2026-03-01T00:00:00Z");
 
         Items(result).Should().HaveCount(1);   // only the June row survives the March cutoff
     }
@@ -236,10 +236,10 @@ public class BackdoorSurveysControllerTests
     public async Task Responses_MalformedSince_IsRejected()
     {
         var id = Guid.NewGuid();
-        _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _surveys.GetResponseExportAsync(id, Arg.Any<CancellationToken>())
             .Returns(new SurveyResponseExport(id, "T", "en", [], []));
 
-        var result = await _sut.Responses(id, null, "not-a-date", 100, null, null);
+        var result = await _sut.Responses(id, null, "not-a-date");
 
         result.Should().BeOfType<BadRequestObjectResult>();
     }
@@ -248,7 +248,7 @@ public class BackdoorSurveysControllerTests
     public async Task Responses_Cursor_PagesResults()
     {
         var id = Guid.NewGuid();
-        _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
+        _surveys.GetResponseExportAsync(id, Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
             id, "T", "en", [],
             [.. Enumerable.Range(0, 3).Select(_ => Row(ResponseAnonymity.Anonymous, Submitted, null, null))]));
 
@@ -271,7 +271,7 @@ public class BackdoorSurveysControllerTests
     {
         var id = Guid.NewGuid();
         var questionId = Guid.NewGuid();
-        _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
+        _surveys.GetResponseExportAsync(id, Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
             id, "T", "en",
             [Choice(questionId, "Pick", ("a", "Apple"), ("b", "Banana"))],
             [Row(ResponseAnonymity.Anonymous, Submitted, null, null,
@@ -290,7 +290,7 @@ public class BackdoorSurveysControllerTests
     {
         var id = Guid.NewGuid();
         var questionId = Guid.NewGuid();
-        _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
+        _surveys.GetResponseExportAsync(id, Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
             id, "T", "en",
             [
                 new SurveyExportQuestion(
@@ -307,7 +307,7 @@ public class BackdoorSurveysControllerTests
                         [new ResolvedGridSelection("monday", "Monday", ["morning"], ["Morning"])])),
             ]));
 
-        var result = await _sut.Responses(id, null, null, 100, null, null);
+        var result = await _sut.Responses(id, null, null);
 
         var json = JsonSerializer.Serialize(result.Should().BeOfType<OkObjectResult>().Subject.Value);
         json.Should().Contain(@"""gridSelections"":{""monday"":[""morning""]}");

@@ -11,7 +11,8 @@ namespace Humans.Tickets.Jobs;
 /// The standing financial check: every platform in use, reconciled over the whole sale up to the start of today, so a
 /// refund made late on an old order is caught too: its orders against the platform's list, and its payment account's
 /// fees and payouts where Humans can read them. Changes nothing. Whatever is out of balance or could not be checked is
-/// logged and mailed to the ticketing team in one message, every night until it balances.
+/// logged and mailed to the ticketing team in one message, every night until it balances. It also sends the daily
+/// reminder of chargebacks still open, re-reading those orders from their platform first.
 /// </summary>
 internal sealed class TicketReconJob(
     ITicketCheckoutService checkout,
@@ -42,6 +43,15 @@ internal sealed class TicketReconJob(
                     () => reconService.ReconcilePaymentsAsync(key, from, to, cancellationToken), cancellationToken) is { } payments
                 && Finding(payments) is { } paymentFinding)
                 findings.Add(paymentFinding);
+        }
+
+        try
+        {
+            await checkout.RemindOpenChargebacksAsync(cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogError(ex, "Open chargeback reminder could not be sent");
         }
 
         if (findings.Count == 0)

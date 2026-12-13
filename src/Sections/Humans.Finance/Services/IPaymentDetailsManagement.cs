@@ -14,5 +14,5 @@ internal interface IPaymentDetailsManagement : IApplicationService
     Task<bool> SetIbanAsync(Guid userId, string? iban, CancellationToken ct = default);
 
     /// <summary>Audited as <c>IbanReveal</c>. Null, and no audit, when none is on record.</summary>
-    Task<string?> RevealIbanAsync(Guid userId, Guid actorUserId, CancellationToken ct = default);
+    Task<string?> RevealIbanAsync(Guid userId, CancellationToken ct = default);
 }

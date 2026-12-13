@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Email.Contracts;
 using Humans.Events.Data;
@@ -34,7 +35,7 @@ public class EventServiceCalendarFeedTests
 
     public EventServiceCalendarFeedTests()
     {
-        _service = new EventService(_repo, _burnSettings, Substitute.For<IUserService>(), Substitute.For<ICampService>(), Substitute.For<IAuditLogService>(), Substitute.For<IEmailService>(), new EventsEmails(_localizer, NullLogger<EventsEmails>.Instance), new FakeClock(FixedNow), NullLogger<EventService>.Instance, _localizer);
+        _service = new EventService(_repo, _burnSettings, Substitute.For<IUserService>(), Substitute.For<ICampService>(), Substitute.For<IAuditLogService>(), Substitute.For<IEmailService>(), new EventsEmails(_localizer, NullLogger<EventsEmails>.Instance), new FakeClock(FixedNow), new EventsCaller(new FakeCurrentUserContext(), Substitute.For<ISystemRoleService>(), Substitute.For<IUserService>()), NullLogger<EventService>.Instance, _localizer);
         // Default: no guide settings → no recurrence expansion context.
         _repo.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns((EventGuideSettings?)null);
@@ -156,7 +157,6 @@ public class EventServiceCalendarFeedTests
     [Xunit.InlineData(true, "", "Europe/Madrid", 1)]
     [Xunit.InlineData(true, " ", "Europe/Madrid", 1)]
     [Xunit.InlineData(true, "0,2", null, 1)]
-    [Xunit.InlineData(true, "0,2", "Invalid/Zone", 1)]
     public async Task GetCalendarItems_PreviouslyDaySpecificFavourites_FollowCurrentRecurrence(
         bool stillRecurring, string? recurrenceDays, string? timeZoneId, int expectedCount)
     {

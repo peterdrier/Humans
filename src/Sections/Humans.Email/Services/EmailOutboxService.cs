@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Audit.Contracts;
 using Humans.Email.Data;
 using Humans.Base.Configuration;
@@ -20,7 +21,8 @@ internal sealed class EmailOutboxService(
     IOptions<EmailSettings> settings,
     IClock clock,
     IAuditLogService audit,
-    IUserService userService) : IEmailOutboxManagement, IUserDataContributor, IUserMerge
+    IUserService userService,
+    ICurrentUserContext caller) : IEmailOutboxManagement, IUserDataContributor, IUserMerge
 {
     internal const string EmailOutbox = "EmailOutbox";
     internal const string EmailOutboxMergedAccounts = "EmailOutboxMergedAccounts";
@@ -35,8 +37,9 @@ internal sealed class EmailOutboxService(
         return repo.DeleteSentOlderThanAsync(cutoff, cancellationToken);
     }
 
-    public async Task<string?> RetryMessageAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<string?> RetryMessageAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
         var recipient = await repo.RetryAsync(id, cancellationToken);
         if (recipient is not null)
             await audit.LogAsync(EmailAuditActions.EmailOutboxRetried, nameof(EmailOutboxMessage), id,
@@ -44,14 +47,23 @@ internal sealed class EmailOutboxService(
         return recipient;
     }
 
-    public async Task<string?> DiscardMessageAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<string?> DiscardMessageAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
         var recipient = await repo.DiscardAsync(id, cancellationToken);
         if (recipient is not null)
             await audit.LogAsync(EmailAuditActions.EmailOutboxDiscarded, nameof(EmailOutboxMessage), id,
                 "Discarded outbox message.", actorUserId);
         return recipient;
     }
+
+    /// <summary>
+    /// Email sits below Auth, so it cannot read roles: the Admin gate is the route's. The service still refuses
+    /// system and anonymous callers and attributes the write to the surviving account.
+    /// </summary>
+    private async Task<Guid> RequireSignedInCallerAsync(CancellationToken ct) =>
+        (await userService.GetUserInfoAsync(caller.RequireUserId(), ct))?.Id
+        ?? throw new AccessDeniedException("Only a signed-in member does this.");
 
     public async Task<EmailOutboxStats> GetOutboxStatsAsync(
         int recentMessageCount = 50, CancellationToken cancellationToken = default)
@@ -109,8 +121,9 @@ internal sealed class EmailOutboxService(
         return string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
     }
 
-    public async Task SetEmailPausedAsync(bool paused, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task SetEmailPausedAsync(bool paused, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
         await settingsStore.SetValueAsync(SettingKeys.IsEmailSendingPaused,
             paused ? "true" : "false", cancellationToken);
         await audit.LogAsync(paused ? EmailAuditActions.EmailSendingPaused : EmailAuditActions.EmailSendingResumed,
@@ -151,8 +164,9 @@ internal sealed class EmailOutboxService(
                 .ToList());
     }
 
-    public async Task<int> BackfillDailySendCountsAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<int> BackfillDailySendCountsAsync(CancellationToken cancellationToken = default)
     {
+        var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
         var rows = await ComputeMissingBackfillRowsAsync(cancellationToken);
         if (rows.Count > 0)
             await repo.AddDailySendCountsAsync(rows, cancellationToken);

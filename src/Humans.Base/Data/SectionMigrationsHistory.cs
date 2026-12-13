@@ -22,6 +22,12 @@ public static class SectionMigrationsHistory
     /// at runtime, e.g. <c>PhysicalDefaultParityTests</c>).
     /// </summary>
     public static string TableFor(Type contextType) =>
-        "__EFMigrationsHistory_" +
+        "__EFMigrationsHistory_" + NameFor(contextType);
+
+    /// <summary>
+    /// The name a section's chain goes by, in its history table and in a <c>MigrationStep</c>:
+    /// <c>AgentDbContext</c> → <c>Agent</c>.
+    /// </summary>
+    public static string NameFor(Type contextType) =>
         contextType.Name.Replace("DbContext", "", StringComparison.Ordinal);
 }

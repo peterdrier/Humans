@@ -9,7 +9,7 @@ namespace Humans.Teams.Services.Demo;
 /// coordinators. Membership is checked on every run, so a member a tester removed comes back.
 /// </summary>
 internal sealed class TeamsDemoStory(
-    ITeamManagementService teams, ITeamService teamReads, IRoleService roles, IRoleSeeding roleSeeding) : IDemoStory
+    ITeamManagementService teams, ITeamDemoWrites demoWrites, ITeamService teamReads, IRoleService roles, IRoleSeeding roleSeeding) : IDemoStory
 {
     private const string NameSuffix = " (demo)";
     private const int CoordinatorCount = 2;
@@ -55,7 +55,7 @@ internal sealed class TeamsDemoStory(
             if (!made.TryGetValue(team.Key, out var teamId))
                 continue;
 
-            var result = await teams.DeleteTeamAsync(teamId, world.ActorUserId, ct);
+            var result = await demoWrites.RetireTeamAsync(teamId, world.ActorUserId, ct);
             if (result.Succeeded)
                 await world.MarkRetiredAsync(team.Key, ct);
             else
@@ -88,7 +88,7 @@ internal sealed class TeamsDemoStory(
 
         foreach (var userId in members.Where(id => !current.Contains(id)))
         {
-            var added = await teams.AddMemberToTeamAsync(teamId, userId, actorUserId, ct);
+            var added = await demoWrites.AddMemberAsync(teamId, userId, actorUserId, ct);
             if (!added.Succeeded)
                 throw new InvalidOperationException($"Could not add a demo member to '{team.Name}': {added.Refusal ?? added.ErrorKey}");
         }

@@ -248,7 +248,7 @@ A section that calls its vendor's HTTP API directly derives its typed client fro
 
 **History.** Two earlier attempts at service-layer authorization crashed DI validation on `Service → SystemRoleService → IAuthorizationService → Handler → Service`; lazy `IServiceProvider` resolution hid the cycle rather than removing it. What is different now: the caller comes from a context that injects no service, and services never inject `IAuthorizationService`, so the graph has no loop to hide. Never break a cycle with lazy resolution. The old premise, "one UI, no public API", is gone: the Backdoor API and MCP tools call services directly, so a check that lives only in a controller is skipped.
 
-**Rollout.** This lands section by section (the caller-context plan, peterdrier/Humans#2978). Code not yet migrated — actor parameters, rules in handlers or controllers, `IAdminAuthorizationService` — is debt tracked by an analyzer baseline that only shrinks, never precedent.
+**Rollout.** This lands section by section (the caller-context plan, peterdrier/Humans#2978). Code not yet migrated — actor parameters, rules in handlers or controllers — is debt tracked by an analyzer baseline that only shrinks, never precedent.
 
 ## Append-only entities
 

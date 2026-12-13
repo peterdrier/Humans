@@ -18,7 +18,7 @@ namespace Humans.Integration.Tests.Controllers;
 /// own set, so a call site left on it renders the raw key on a green 200.
 /// </para>
 /// <para>
-/// <c>/Debug/WidgetGallery</c> renders three of them against sample data on one request. <c>_FavouriteButton</c> needs
+/// <c>/Development/Components</c> renders three of them against sample data on one request. <c>_FavouriteButton</c> needs
 /// a published guide event, so only the view-engine lookup covers it.
 /// </para>
 /// </remarks>
@@ -62,13 +62,13 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Debug/WidgetGallery");
+        var response = await Client.GetAsync("/Development/Components");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
         // Content only each partial's markup produces from the sample data, so an empty-state page can't pass.
         html.Should().Contain("Welding",
-            because: "_VolunteerProfileBadges (Humans.Shifts) renders WidgetGalleryController's hard-coded sample skill");
+            because: "_VolunteerProfileBadges (Humans.Shifts) renders the gallery's sample skill");
         html.Should().Contain("aria-valuenow=\"70\"",
             because: "_TeamShiftsCard (Humans.Shifts) renders 17 of 24 slots as a progress bar");
         html.Should().Contain("<span class=\"badge bg-warning text-dark\">Coordinator</span>",
@@ -87,7 +87,7 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
                      "Search_MatchedIn",
                  })
         {
-            html.Should().NotContain(key, $"/Debug/WidgetGallery rendered the raw key {key}");
+            html.Should().NotContain(key, $"/Development/Components rendered the raw key {key}");
         }
     }
 
@@ -107,7 +107,7 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
     {
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Debug/WidgetGallery");
+        var response = await Client.GetAsync("/Development/Components");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
@@ -135,7 +135,7 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
                  })
         {
             html.Should().NotContain(literal,
-                $"GET /Debug/WidgetGallery shipped {literal} as literal markup instead of binding it");
+                $"GET /Development/Components shipped {literal} as literal markup instead of binding it");
         }
     }
 }

@@ -6,19 +6,21 @@ namespace Humans.Issues.Services;
 
 internal interface IIssuesService : IIssueTriage
 {
+    Task<IReadOnlyList<Humans.Users.Contracts.UserInfo>> GetAssignableUsersAsync(Guid issueId, CancellationToken ct = default);
+
     /// <summary>
     /// Deletes issues terminal for at least 6 months, with their screenshot files. Returns rows removed.
     /// </summary>
     Task<int> PurgeExpiredAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// Open + Triage issues in the viewer's sections, plus their own; all of them for Admin. <c>InProgress</c>
-    /// counts for nobody.
+    /// Open + Triage issues in the caller's sections, plus their own; all of them for Admin; none for system callers.
+    /// <c>InProgress</c> counts for nobody.
     /// </summary>
-    Task<int> GetActionableCountForViewerAsync(IssueViewer viewer, CancellationToken ct = default);
+    Task<int> GetActionableCountAsync(CancellationToken ct = default);
 
+    /// <summary>Filed by the signed-in caller, their active roles noted in the context.</summary>
     Task<IssueSubmissionResult> SubmitIssueAsync(
-        Guid reporterUserId,
         IssueCategory category,
         string title,
         string description,
@@ -28,9 +30,9 @@ internal interface IIssuesService : IIssueTriage
         string? additionalContext,
         IFormFile? screenshot,
         LocalDate? dueDate = null,
-        IReadOnlyList<string>? reporterRoles = null,
         CancellationToken ct = default);
 
+    /// <summary>Empty unless the caller is an Admin.</summary>
     Task<IReadOnlyList<DistinctReporterRow>> GetDistinctReportersAsync(CancellationToken ct = default);
 }
 

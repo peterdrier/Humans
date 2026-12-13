@@ -32,19 +32,14 @@ internal interface IGoogleSyncManagement : IGoogleSyncService, IGoogleSyncWrite
     [ExternalWrite]
     Task<int> EnforceInheritedAccessRestrictionsAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Audited against <paramref name="actorUserId"/> only when the event was found and reset.</summary>
-    Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <summary>Admin only. Audited only when the event was found and reset.</summary>
+    Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, CancellationToken cancellationToken = default);
 
-    /// <summary>Audited against <paramref name="actorUserId"/> even when nothing was reset.</summary>
-    Task<int> RequeueAllFailedOutboxEventsAsync(Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <summary>Admin only. Audited even when nothing was reset.</summary>
+    Task<int> RequeueAllFailedOutboxEventsAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Audited against <paramref name="actorUserId"/> even when nothing was enqueued.
-    /// </summary>
-    Task<int> EnqueueUserSyncAsync(Guid userId, Guid actorUserId, CancellationToken cancellationToken = default);
-
-    /// <summary>Unprocessed events with a <c>LastError</c>.</summary>
-    Task<int> GetFailedSyncEventCountAsync(CancellationToken cancellationToken = default);
+    /// <summary>Admin only. Audited even when nothing was enqueued.</summary>
+    Task<int> EnqueueUserSyncAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<int> GetPendingSyncEventCountAsync(CancellationToken cancellationToken = default);
 

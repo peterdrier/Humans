@@ -1,6 +1,5 @@
 using Humans.Auth.Domain;
 using Humans.Auth.Data;
-using Humans.Auth.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Teams.Data;
@@ -47,7 +46,6 @@ public abstract class TeamsTestHarness : IDisposable
 
     private protected IAuditLogService AuditLog { get; } = Substitute.For<IAuditLogService>();
     private protected INotificationEmitter Notifier { get; } = Substitute.For<INotificationEmitter>();
-    private protected IAdminAuthorizationService AdminAuthorization { get; } = Substitute.For<IAdminAuthorizationService>();
 
     protected TeamsTestHarness(Instant? now = null)
     {
@@ -101,6 +99,7 @@ public abstract class TeamsTestHarness : IDisposable
             UserName = $"test-{userId}@test.com",
             Email = $"test-{userId}@test.com",
             PreferredLanguage = "en",
+            State = UserState.Active,
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = displayName,
         };

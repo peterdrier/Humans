@@ -1,7 +1,4 @@
-@model Guid
-
-@* The wg-* classes are the gallery page's (Debug's /Debug/WidgetGallery); this renders inside its
-   ChromeSlots.WidgetGallery slot, so the section owns its own cards and Debug names nothing here. *@
+@model Humans.Calendar.ViewComponents.UserCalendarViewModel
 
 @functions {
     private static Microsoft.AspNetCore.Html.IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
@@ -37,7 +34,7 @@
         ("userId", "<code>Guid</code> — required")
     )
     <div class="wg-card-example">
-        @await Component.InvokeAsync(typeof(Humans.Calendar.ViewComponents.UserCalendarViewComponent), new { userId = Model })
+        @await Html.PartialAsync("Components/UserCalendar/Default", Model)
     </div>
 </div>
 

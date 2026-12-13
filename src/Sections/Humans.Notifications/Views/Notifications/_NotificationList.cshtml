@@ -1,0 +1,52 @@
+@model NotificationInboxViewModel
+@if (Model.Incomplete)
+{
+    <div class="alert alert-warning m-2" role="alert">
+        @Localizer["Notifications_Incomplete"]
+        <a asp-controller="Notifications" asp-action="Index" asp-route-tab="@Model.ActiveTab"
+           asp-route-search="@Model.SearchTerm">@Localizer["Notifications_Retry"]</a>
+    </div>
+}
+@if (Model.ActiveTab == "unread" && Model.Rows.Count > 0)
+{
+    <form method="post" asp-controller="Notifications" asp-action="MarkAllRead" class="px-3 py-2 text-end border-bottom">
+        @foreach (var row in Model.Rows)
+        {
+            <input type="hidden" name="selectedIds" value="@row.Id" />
+        }
+        <button type="submit" class="btn btn-sm btn-outline-primary" data-mark-read data-error="@Localizer["Notifications_SaveError"]">
+            @(Model.SearchTerm is null ? Localizer["Notifications_MarkAllRead"] : Localizer["Notifications_MarkResultsRead"])
+        </button>
+    </form>
+}
+@if (Model.ActiveTab == "work")
+{
+    @foreach (var meter in Model.Meters)
+    {
+        <a href="@meter.ActionUrl" class="notification-meter-row text-decoration-none gap-2">
+            <div class="notification-meter-text">
+                <span class="notification-meter-title">@meter.Title</span>
+                <div class="notification-audience">@Localizer["Notifications_SentTo", meter.Audience]</div>
+            </div>
+            <span class="fw-semibold">@meter.Count</span>
+            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        </a>
+    }
+}
+else
+{
+    @foreach (var item in Model.Rows)
+    {
+        <partial name="_NotificationRow" model="item" />
+    }
+}
+@if (!Model.Incomplete && (Model.ActiveTab == "work" ? Model.Meters.Count : Model.Rows.Count) == 0)
+{
+    var empty = Model.SearchTerm is not null ? "Notifications_NoMatches" : Model.ActiveTab switch
+    {
+        "work" => "Notifications_NoWork",
+        "history" => "Notifications_NoHistory",
+        _ => "Notifications_Popup_NoUnread",
+    };
+    <empty-state class="py-4">@Localizer[empty]</empty-state>
+}

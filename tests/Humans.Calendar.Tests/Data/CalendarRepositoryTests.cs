@@ -41,7 +41,7 @@ public sealed class CalendarRepositoryTests : IDisposable
         var date = new LocalDate(2026, 3, 28);
         var result = await service.CreateEventWithResultAsync(new CreateCalendarEventDto(
             "All day", null, null, null, Guid.NewGuid(), null, null, true, rule, null,
-            date, date.PlusDays(1)), Guid.NewGuid());
+            date, date.PlusDays(1)));
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         var stored = await _repo.GetEventByIdAsync(result.Event!.Id);
         stored!.StartUtc.Should().BeNull();
@@ -52,7 +52,7 @@ public sealed class CalendarRepositoryTests : IDisposable
         var info = (await service.GetEventInfoAsync(stored.Id))!;
         var resultOccurrences = CalendarOccurrenceExpander.Expand([info],
             Instant.FromUtc(2026, 3, 27, 0, 0), Instant.FromUtc(2026, 3, 31, 0, 0),
-            new Dictionary<Guid, string>(), NullLogger.Instance);
+            new Dictionary<Guid, string>());
         resultOccurrences.Should().HaveCount(3);
     }
 
@@ -68,7 +68,7 @@ public sealed class CalendarRepositoryTests : IDisposable
         var service = CreateService();
         var timed = new OverrideOccurrenceDto(Instant.FromUtc(2026, 3, 28, 14, 0),
             Instant.FromUtc(2026, 3, 28, 16, 0), null, null, null, null);
-        var rejectTime = await service.OverrideOccurrenceAsync(ev.Id, null, timed, Guid.NewGuid(), originalDate: ev.StartDate);
+        var rejectTime = await service.OverrideOccurrenceAsync(ev.Id, null, timed, originalDate: ev.StartDate);
         rejectTime.Should().BeFalse();
         var invalid = timed with
         {
@@ -77,7 +77,7 @@ public sealed class CalendarRepositoryTests : IDisposable
             OverrideStartDate = ev.StartDate,
             OverrideEndDateExclusive = ev.StartDate
         };
-        var rejectRange = await service.OverrideOccurrenceAsync(ev.Id, null, invalid, Guid.NewGuid(), originalDate: ev.StartDate);
+        var rejectRange = await service.OverrideOccurrenceAsync(ev.Id, null, invalid, originalDate: ev.StartDate);
         rejectRange.Should().BeFalse();
         (await _repo.GetEventByIdAsync(ev.Id))!.Exceptions.Should().BeEmpty();
     }
@@ -97,16 +97,14 @@ public sealed class CalendarRepositoryTests : IDisposable
         var service = CreateService();
         if (existingOverride)
             await service.OverrideOccurrenceAsync(ev.Id, ev.StartUtc,
-                new OverrideOccurrenceDto(null, null, "Previous title", null, null, null),
-                Guid.NewGuid());
+                new OverrideOccurrenceDto(null, null, "Previous title", null, null, null));
 
         var original = ev.StartUtc!.Value;
         var invalid = new OverrideOccurrenceDto(
             moveStart ? original.Plus(Duration.FromHours(2)) : null,
             original.Plus(Duration.FromHours(moveStart ? 1 : -1)),
             "Invalid replacement", null, null, null);
-        var result = await service.OverrideOccurrenceAsync(ev.Id, original, invalid,
-            Guid.NewGuid());
+        var result = await service.OverrideOccurrenceAsync(ev.Id, original, invalid);
 
         result.Should().BeFalse();
         var stored = (await _repo.GetEventByIdAsync(ev.Id))!;
@@ -149,7 +147,7 @@ public sealed class CalendarRepositoryTests : IDisposable
 
         var result = await CreateService().OverrideOccurrenceAsync(ev.Id,
             allDay ? null : invalidOriginal ? boundary : ev.StartUtc,
-            dto, Guid.NewGuid(),
+            dto,
             originalDate: allDay ? invalidOriginal ? LocalDate.MaxIsoValue : date : null);
 
         result.Should().BeFalse();
@@ -178,15 +176,14 @@ public sealed class CalendarRepositoryTests : IDisposable
         var service = CreateService();
         var saved = await service.OverrideOccurrenceAsync(ev.Id, ev.StartUtc,
             new OverrideOccurrenceDto(allDay ? null : Instant.MaxValue.Minus(Duration.FromHours(2)),
-                null, null, null, null, null, allDay ? LocalDate.MaxIsoValue.PlusDays(-1) : null),
-            Guid.NewGuid(), originalDate: ev.StartDate);
+                null, null, null, null, null, allDay ? LocalDate.MaxIsoValue.PlusDays(-1) : null), originalDate: ev.StartDate);
         saved.Should().BeTrue();
 
         var result = await service.UpdateEventWithResultAsync(ev.Id,
             new CreateCalendarEventDto(ev.Title, null, null, null, ev.OwningTeamId,
                 ev.StartUtc, allDay ? null : ev.StartUtc!.Value.Plus(Duration.FromHours(3)),
                 allDay, ev.RecurrenceRule, ev.RecurrenceTimezone, ev.StartDate,
-                allDay ? date.PlusDays(2) : null), Guid.NewGuid());
+                allDay ? date.PlusDays(2) : null));
 
         result.Succeeded.Should().BeFalse();
         var stored = (await _repo.GetEventByIdAsync(ev.Id))!;
@@ -208,12 +205,11 @@ public sealed class CalendarRepositoryTests : IDisposable
         var moved = original.Plus(Duration.FromHours(2));
         await CreateService().OverrideOccurrenceAsync(ev.Id, original,
             new OverrideOccurrenceDto(moveStart ? moved : null,
-                setEnd ? (moveStart ? moved : original) : null, null, null, null, null),
-            Guid.NewGuid());
+                setEnd ? (moveStart ? moved : original) : null, null, null, null, null));
 
         var stored = (await _repo.GetEventByIdAsync(ev.Id))!;
         var occurrence = CalendarOccurrenceExpander.Expand([CalendarOccurrenceExpander.ToInfo(stored)],
-            original, original.Plus(Duration.FromDays(1)), new Dictionary<Guid, string>(), NullLogger.Instance)
+            original, original.Plus(Duration.FromDays(1)), new Dictionary<Guid, string>())
             .Should().ContainSingle().Subject;
         occurrence.OccurrenceStartUtc.Should().Be(moveStart ? moved : original);
         occurrence.OccurrenceEndUtc.Should().Be(setEnd
@@ -232,8 +228,8 @@ public sealed class CalendarRepositoryTests : IDisposable
         var service = CreateService();
         await service.OverrideOccurrenceAsync(ev.Id, null,
             new OverrideOccurrenceDto(null, null, "Moved", null, null, null,
-                new LocalDate(2026, 4, 1)), Guid.NewGuid(), originalDate: ev.StartDate);
-        await service.CancelOccurrenceAsync(ev.Id, null, Guid.NewGuid(), originalDate: ev.StartDate);
+                new LocalDate(2026, 4, 1)), originalDate: ev.StartDate);
+        await service.CancelOccurrenceAsync(ev.Id, null, originalDate: ev.StartDate);
         var stored = (await _repo.GetEventByIdAsync(ev.Id))!.Exceptions.Should().ContainSingle().Subject;
         stored.IsCancelled.Should().BeTrue();
         stored.OriginalOccurrenceDate.Should().Be(ev.StartDate);
@@ -250,7 +246,7 @@ public sealed class CalendarRepositoryTests : IDisposable
         await _repo.AddAsync(ev);
         await _repo.UpsertExceptionAsync(ev.Id, old, Guid.NewGuid(), old,
             x => x.OverrideStartUtc = old.Plus(Duration.FromHours(14)));
-        await CreateService().CancelOccurrenceAsync(ev.Id, null, Guid.NewGuid(), originalDate: date);
+        await CreateService().CancelOccurrenceAsync(ev.Id, null, originalDate: date);
         var stored = (await _repo.GetEventByIdAsync(ev.Id))!.Exceptions.Should().ContainSingle().Subject;
         stored.IsCancelled.Should().BeTrue();
         stored.OriginalOccurrenceDate.Should().Be(date);
@@ -273,15 +269,14 @@ public sealed class CalendarRepositoryTests : IDisposable
         var service = CreateService();
         var result = await service.UpdateEventWithResultAsync(ev.Id, new CreateCalendarEventDto(
             "Edited", null, null, null, ev.OwningTeamId, null, null, true, "FREQ=DAILY", null,
-            day, day.PlusDays(1)), Guid.NewGuid());
+            day, day.PlusDays(1)));
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         var stored = (await _repo.GetEventByIdAsync(ev.Id))!;
         stored.StartUtc.Should().BeNull();
         stored.RecurrenceTimezone.Should().BeNull();
         stored.Exceptions.Should().ContainSingle().Subject.OriginalOccurrenceDate.Should().Be(day);
         var changeType = await service.UpdateEventWithResultAsync(ev.Id, new CreateCalendarEventDto(
-            "Timed", null, null, null, ev.OwningTeamId, ev.StartUtc, ev.EndUtc, false, "FREQ=DAILY", zone.Id),
-            Guid.NewGuid());
+            "Timed", null, null, null, ev.OwningTeamId, ev.StartUtc, ev.EndUtc, false, "FREQ=DAILY", zone.Id));
         changeType.Succeeded.Should().BeFalse();
         changeType.ErrorMessage.Should().Be("Calendar_CannotChangeEventType");
         var unchanged = (await _repo.GetEventByIdAsync(ev.Id))!;
@@ -299,15 +294,14 @@ public sealed class CalendarRepositoryTests : IDisposable
     {
         var result = await CreateService().CreateEventWithResultAsync(new CreateCalendarEventDto(
             "All day", null, null, null, Guid.NewGuid(), null, null, true, rule, null,
-            new LocalDate(2026, 3, 28), new LocalDate(2026, 3, 29)),
-            Guid.NewGuid());
+            new LocalDate(2026, 3, 28), new LocalDate(2026, 3, 29)));
         result.Succeeded.Should().BeFalse();
         (await _repo.GetAllAsync()).Should().BeEmpty();
     }
 
     private CalendarService CreateService() => new(_repo, Services.CalendarServiceValidationTests.ActiveTeams(),
         new FakeClock(Instant.FromUtc(2026, 3, 1, 0, 0)),
-        Substitute.For<IAuditLogService>(),
+        Substitute.For<IAuditLogService>(), new FakeCurrentUserContext().AsUser(Guid.NewGuid()),
         NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
 
     public void Dispose()

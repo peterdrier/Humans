@@ -62,7 +62,7 @@
     Func<CreditorStatementLineVm, IHtmlContent> balanceCell =
         @<span class="@(item.RunningBalance > 0 ? "finance-positive" : item.RunningBalance < 0 ? "finance-negative" : "")">@item.RunningBalance.ToEuro()</span>;
     var ledgerTable = TableModel.For(lines)
-        .Column("Date", r => r.Line.Date.InZone(orgZone).ToDateTimeUnspecified().ToInvariantDate(), o => o.Css("text-nowrap"))
+        .Column("Date", r => r.Line.Date.InZone(orgZone).Date.ToInvariantDate(), o => o.Css("text-nowrap"))
         .Column("Description", r => r.Description ?? "")
         .Column("Type", r => r.Line.Type, o => o.Css("text-muted small"))
         .Template("In", creditCell, o => o.End(), sortBy: r => r.Credit)
@@ -98,7 +98,7 @@
     <div class="col-md-3">
         <div class="card text-center"><div class="card-body">
             <h6 class="card-subtitle mb-2 text-muted">Balance</h6>
-            <span class="fs-4 @(Model.OwedBalance > 0 ? "finance-positive" : Model.OwedBalance < 0 ? "finance-negative" : "")">@Model.OwedBalance.ToEuro()</span>
+            <span class="h4 @(Model.OwedBalance > 0 ? "finance-positive" : Model.OwedBalance < 0 ? "finance-negative" : "")">@Model.OwedBalance.ToEuro()</span>
             <div class="text-muted small mt-1">positive = owed to the member</div>
         </div></div>
     </div>

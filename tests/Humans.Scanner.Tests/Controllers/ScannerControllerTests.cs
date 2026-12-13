@@ -183,7 +183,7 @@ public class ScannerControllerTests
     {
         var ctrl = NewController(TicketsWithAttendee(Attendee()));
 
-        var result = await ctrl.Card(barcode!);
+        var result = await ctrl.Card(barcode);
 
         var vm = result.Should().BeOfType<PartialViewResult>().Subject
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;

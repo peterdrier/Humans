@@ -192,8 +192,8 @@ internal sealed class VolunteerTrackingExportService(
         var sb = new System.Text.StringBuilder(nfd.Length);
         foreach (var ch in nfd)
         {
-            var cat = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch);
-            if (cat == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            var cat = CharUnicodeInfo.GetUnicodeCategory(ch);
+            if (cat == UnicodeCategory.NonSpacingMark) continue;
             sb.Append(ch);
         }
         var slug = SlugHelper.GenerateSlug(sb.ToString());

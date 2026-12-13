@@ -75,6 +75,29 @@ public sealed class GatedUploadsFileProviderTests : IDisposable
     }
 
     [HumansTheory]
+    [InlineData("uploads/issues")]
+    [InlineData("/uploads//./PROFILE-PICTURES")]
+    [InlineData(@"uploads\camps\..\expense-attachments")]
+    public void GetDirectoryContents_PrivateFolder_HidesListing(string path)
+    {
+        var files = Substitute.For<IFileProvider>();
+        var provider = new GatedUploadsFileProvider(files);
+
+        provider.GetDirectoryContents(path).Exists.Should().BeFalse();
+        files.DidNotReceive().GetDirectoryContents(Arg.Any<string>());
+    }
+
+    [HumansFact]
+    public void GetDirectoryContents_SimilarPublicName_IsVisible()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "uploads", "issues-public"));
+        using var files = new PhysicalFileProvider(_root);
+        var provider = new GatedUploadsFileProvider(files);
+
+        provider.GetDirectoryContents("/uploads/issues-public").Exists.Should().BeTrue();
+    }
+
+    [HumansTheory]
     [InlineData("/css/site.css")]
     [InlineData("/uploads/camps/c.jpg")]
     [InlineData("//css/site.css")]

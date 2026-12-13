@@ -20,6 +20,7 @@ internal sealed partial class LegalDocumentSyncService(
     INotificationEmitter notificationService,
     ITeamService teamService,
     IUserService userService,
+    ConsentCaller consentCaller,
     CachingLegalDocumentSyncService cache,
     IAuditLogService audit,
     IOptions<GitHubSettings> githubSettings,
@@ -28,9 +29,8 @@ internal sealed partial class LegalDocumentSyncService(
 {
     private readonly GitHubSettings _githubSettings = githubSettings.Value;
 
-    public Task<string?> SyncLegalDocumentAsync(
-        Guid documentId, Guid actorUserId, CancellationToken cancellationToken = default) =>
-        SyncDocumentAsync(documentId, actorUserId, cancellationToken);
+    public async Task<string?> SyncLegalDocumentAsync(Guid documentId, CancellationToken cancellationToken = default) =>
+        await SyncDocumentAsync(documentId, await consentCaller.RequireBoardOrAdminAsync(cancellationToken), cancellationToken);
 
     public async Task<IReadOnlyList<LegalDocument>> SyncAllDocumentsAsync(
         CancellationToken cancellationToken = default, ICollection<Exception>? failures = null)
@@ -150,9 +150,9 @@ internal sealed partial class LegalDocumentSyncService(
 
     public async Task<AdminLegalDocumentCreateResult?> CreateLegalDocumentWithInitialSyncAsync(
         AdminLegalDocumentUpsertRequest request,
-        Guid actorUserId,
         CancellationToken cancellationToken = default)
     {
+        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         if (await teamService.GetTeamAsync(request.TeamId, cancellationToken) is null)
         {
             logger.LogWarning("Rejected legal-document creation for missing team {TeamId} by user {ActorUserId}",
@@ -195,9 +195,9 @@ internal sealed partial class LegalDocumentSyncService(
     public async Task<LegalDocument?> UpdateLegalDocumentAsync(
         Guid documentId,
         AdminLegalDocumentUpsertRequest request,
-        Guid actorUserId,
         CancellationToken cancellationToken = default)
     {
+        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         if (await teamService.GetTeamAsync(request.TeamId, cancellationToken) is null)
         {
             logger.LogWarning("Rejected legal-document edit {DocumentId} for missing team {TeamId} by user {ActorUserId}",
@@ -237,9 +237,9 @@ internal sealed partial class LegalDocumentSyncService(
 
     public async Task<LegalDocument?> ArchiveLegalDocumentAsync(
         Guid documentId,
-        Guid actorUserId,
         CancellationToken cancellationToken = default)
     {
+        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         LegalDocument? archived;
         bool? changed = null;
         try
@@ -264,9 +264,9 @@ internal sealed partial class LegalDocumentSyncService(
         Guid documentId,
         Guid versionId,
         string? changesSummary,
-        Guid actorUserId,
         CancellationToken cancellationToken = default)
     {
+        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         var summary = string.IsNullOrWhiteSpace(changesSummary) ? null : changesSummary.Trim();
         if (summary?.Length > 2000)
         {
@@ -472,7 +472,7 @@ internal sealed partial class LegalDocumentSyncService(
         if (isNew && document.IsRequired)
         {
             await TryFanoutAsync(
-                document,
+                document, newVersion.Id,
                 ConsentNotificationSources.LegalDocumentPublished,
                 "Consent_Notification_Published",
                 "Consent_Notification_PublishedBody",
@@ -482,7 +482,7 @@ internal sealed partial class LegalDocumentSyncService(
         if (newVersion.RequiresReConsent && document.IsRequired)
         {
             await TryFanoutAsync(
-                document,
+                document, newVersion.Id,
                 ConsentNotificationSources.ReConsentRequired,
                 "Consent_Notification_ReConsentRequired",
                 "Consent_Notification_ReConsentRequiredBody",
@@ -493,7 +493,7 @@ internal sealed partial class LegalDocumentSyncService(
     }
 
     private async Task TryFanoutAsync(
-        LegalDocument document,
+        LegalDocument document, Guid versionId,
         NotificationSourceDefinition source,
         string titleKey,
         string bodyKey,
@@ -528,6 +528,7 @@ internal sealed partial class LegalDocumentSyncService(
                         body: body,
                         actionUrl: "/Consent",
                         actionLabel: NoticeResources.GetString("Consent_ReviewAndConsent", culture),
+                        sourceKey: ConsentNotificationSources.Key(versionId),
                         cancellationToken: cancellationToken);
                 }
                 catch (Exception ex)
@@ -615,18 +616,6 @@ internal sealed partial class LegalDocumentSyncService(
                 .ToList());
     }
 
-    public async Task<IReadOnlyList<RequiredDocumentVersionSnapshot>> GetRequiredVersionsAsync(
-        CancellationToken cancellationToken = default)
-    {
-        var now = clock.GetCurrentInstant();
-        var requiredDocuments = await repository.GetActiveRequiredDocumentsAsync(cancellationToken);
-
-        return requiredDocuments
-            .Select(d => ToLatestRequiredVersionSnapshot(d, now))
-            .OfType<RequiredDocumentVersionSnapshot>()
-            .ToList();
-    }
-
     public async Task<LegalDocumentVersionSnapshot?> GetVersionByIdAsync(
         Guid versionId, CancellationToken cancellationToken = default)
     {
@@ -651,7 +640,6 @@ internal sealed partial class LegalDocumentSyncService(
         var version = CurrentVersionAt(document, now);
         return version is null ? null : new(
             version.Id,
-            document.Name,
             document.GracePeriodDays,
             version.EffectiveFrom);
     }

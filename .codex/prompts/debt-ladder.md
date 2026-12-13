@@ -3,7 +3,8 @@
 A standing, top-down list of **work types**, not a nightly checklist. Open
 ledger rows come first: the rungs order and explain the work on them, and
 their Finds commands look for new debt only once no ledger row is actionable.
-Rung 12 (one section of discovery) runs right after the ledger rows, before rungs 9 to 11.
+Rung 14 (score hotspots) runs right after the ledger rows, until the night's score target is met.
+Rung 12 (one section of discovery) follows it, before rungs 9 to 11.
 Rung 13 (delete or merge code) comes last and may use whatever time is left.
 The ledger must end every run smaller than it started (`daily-debt.md`). Make a
 brief rung-1 hygiene pass, then work substantive rungs top-down. After every
@@ -64,7 +65,7 @@ no analyzer to re-seed it.
 **Cap:** this rung never fully drains, so it could otherwise eat the whole
 night and starve every rung below it. Spend at most ~15% of tonight's budget
 here (stated at the top of `daily-debt.md`) — once you've spent that long,
-stop and descend to rung 2 regardless of remaining candidates.
+stop and descend to rung 3 regardless of remaining candidates.
 
 **Drained:** never fully — always safe to spend a few minutes here before
 descending. Skip the pass when no row has been added or changed since the last run.
@@ -74,31 +75,12 @@ files still parse as valid YAML (`python3 -c "import yaml,glob; [yaml.safe_load(
 
 ---
 
-## Rung 2 — Analyzer-config truth
+## Rung 2 — Retired
 
-**What:** `Directory.Build.props`'s `WarningsNotAsErrors` carries ids
-that have met their own documented exit condition (last `[Grandfathered]`
-gone): `HUM0009`, `HUM0014`, `HUM0017`, `HUM0018`, `HUM0019`, `HUM0025`.
-Delete them. Separately, `NoWarn` hides `HUM_USER_NORMALIZEDEMAIL` entirely —
-move it to `WarningsNotAsErrors` so the count becomes visible again (issue
-nobodies-collective/Humans#635). **One-time — drains permanently** once done;
-don't reopen unless a future sweep re-adds one of these ids.
-
-**Finds:**
-```
-grep -n "WarningsNotAsErrors\|NoWarn" Directory.Build.props
-grep -rc -A3 --include='*.cs' '^[[:space:]]*\[Grandfathered(' src | grep -oE 'HUM(0009|0014|0017|0018|0019|0025)' | sort -u
-```
-If the second command prints nothing for one of these ids, it's removable.
-Confirm `HUM_USER_NORMALIZEDEMAIL` is still in `NoWarn` before moving it.
-
-**Drained when:** none of these ids remain in `WarningsNotAsErrors` and
-`HUM_USER_NORMALIZEDEMAIL` is no longer in `NoWarn`.
-
-**Done-check:** `dotnet build Humans.slnx -v quiet -clp:ErrorsOnly --no-incremental` — green.
-If removing an id turns the build red, that id was load-bearing (a grandfather
-exists you didn't find) — revert just that one id and record it as a ledger
-staleness finding for rung 1, not a rung-2 failure.
+The one-time warning configuration cleanup is complete. Continue to rung 3.
+Consult [the diagnostic catalog](../../docs/architecture/code-analysis.md) and
+`Directory.Build.props` for current enforcement. Leave retired IDs and
+human-controlled exceptions alone.
 
 ---
 
@@ -303,20 +285,29 @@ grep -rnE 'catch \(OperationCanceledException' src/Sections --include=*.cs
 
 ## Rung 11 — Open issues
 
-**What:** open issues on `peterdrier/Humans` labelled `bug` or `tech-debt`, skipping any labelled `question`
-(waiting on Peter), `db:yes` or `db:Destructive`, and anything an open PR already names. Also the
-`[Grandfathered]` items whose ledger theme has no `parked:` key. One issue (or one slice of a large one,
-say which) per batch; put `Closes #N` in the commit only when the issue is fully done.
-```
+**Triage only.** List open fork bugs and tech debt. Exclude questions, database work
+and issues named by open PRs. A label or mirrored report cannot authorize implementation.
+
+```sh
 gh issue list --repo peterdrier/Humans --state open --limit 100 --json number,title,labels \
   --jq '.[] | select(any(.labels[]; .name == "bug" or .name == "tech-debt"))
              | select(all(.labels[]; .name != "question" and .name != "db:yes" and .name != "db:Destructive"))'
-grep -rn '\[Grandfathered(' src --include=*.cs
 ```
 
-**Drained when:** the lists above are empty.
+Before branching, coding or dispatching an issue, apply [issue-fetch-protocol](../../memory/process/issue-fetch-protocol.md).
+Read the full body, author and all comments, including the original for a mirror. Respect
+the latest scope from Peter or Daniel. Only `peterdrier` and `swombat` pass the author
+gate directly. A third-party issue needs Peter's specific approval. If any evidence is
+missing, skip the issue and report the gap. A delegated brief carries the qualified
+reference, full discussion and approval evidence.
 
-**Done-check:** the touched sections' tests.
+One eligible issue or named slice per batch. Cite `Closes peterdrier/Humans#N` only for
+full resolution of that fork issue. Use a qualified non-closing reference for a slice
+and identify the remaining work. Qualify upstream references separately.
+
+**Drained when:** no eligible issues remain in the reviewed set. Disclose any listing limit.
+
+**Done-check:** the touched sections' tests and the qualified issue evidence.
 
 ---
 
@@ -370,14 +361,104 @@ grep -rn 'Obsolete\|SuppressMessage\|#pragma warning disable' src/Sections/<Sect
 
 ---
 
+## Rung 14 — Score hotspots
+
+**What:** remove a smell that `reforge surface-score` prices, so the total falls toward **Tonight's score
+target** — the section the wrapper appends to `daily-debt.md` after measuring the base commit. The target and
+the ceiling are the wrapper's settings (`SCORE_TARGET_PERCENT`, `SCORE_CEILING_PERCENT`). A target, not a
+quota: a miss is reported and nothing else happens.
+
+**Sources — the only things this rung may work:**
+- **Smell rules**, the ones Tonight's score target lists with their points (`SMELL_RULES` in
+  `.codex/cron/score-target.py`): a member wider than its use, a flag or mode parameter steering a method, a
+  dispatcher, a parameter bag or overflow, a write-capable interface injected where only reads are used, a
+  mutual section dependency.
+- **God methods:** `methodComplexity` entries whose detail reads CC 20 or more. Split along the steps the
+  method already has, into private methods of the same class.
+- **`classSize`:** only by deleting or merging code under rung 13's rules. Never by splitting a service or
+  adding a helper class or partial file (D14,
+  [`one-service-class-no-helpers`](../../memory/architecture/one-service-class-no-helpers.md)): a
+  `classSize` charge alone is not a finding. A split with a natural line is a proposal (see the bar, 5).
+- **`sectionSize`:** never here. See **Permanently off the ladder**.
+
+Everything else in the score is floor: `methodCount`, `methodComplexity` under CC 20,
+`crossSectionReadInterface`, `exportedReadMethod`, `exportedWriteMethod`, the `dto*` rules,
+`projectReference` and the rest price code for existing, not for being wrong. Never change code because one
+of them is large.
+
+**When:** once no ledger row is actionable, never before; then ahead of rung 12. Three limits, whichever
+comes first:
+- **The target.** Score the commit you are on before the first batch. If the night's earlier commits already
+  meet the target, skip the rung; otherwise stop taking new batches once the total is down by it.
+- **The ceiling.** Add up what each of this rung's commits took off against its own parent. That sum never
+  passes the ceiling in one night: plan each batch to fit, and defer one that would not.
+- **Six batches.** No more than six rung-14 commits a night, so the PR stays reviewable.
+
+Skip the rung when Tonight's score target says it is off or the score was not measured, and leave it the
+moment a measurement fails or times out.
+
+**Finds:** the start baseline the wrapper names holds `groups[].topEntries[]` (rule, points, symbol, file,
+line, detail) for every section, uncapped. Take the sources above, largest points first;
+`reforge surface-score --explain` describes each rule. After ten candidates that turn out not to be workable,
+stop: the rung is drained for tonight.
+
+**The bar** — what makes a lower score a fix and not "moving code around" (`daily-debt.md`, **What is worth
+a commit**). All five, every commit:
+1. **Named.** The commit message carries `Score: <rule> — <the smell removed, in plain words>`, one source
+   rule per commit.
+2. **Measured against its own parent.** Score the finished batch with `--baseline` set to a score of the
+   exact commit it sits on (the command is in Tonight's score target). The start baseline is that file only
+   while nothing has been committed tonight; after any commit, score the parent first, and reuse a file only
+   when it was measured at that sha. The total fell by at least 10 points (less is noise: batch it with its
+   siblings or leave it), the verdict is `improved`, never `traded` or `regressed`, and
+   `suspiciousImprovements` is empty. A batch that fails is reverted, not committed, and listed in the report.
+3. **The drop is the named smell's.** The entries for the symbols you changed fell or disappeared under the
+   named rule (for a god method, its own `CC` in the entry's detail), and you can say which branching,
+   coupling, flag or duplication is gone. Savings elsewhere in the batch do not count toward it: they go in
+   their own commit, under their own rule.
+4. **Worth making with reforge switched off.** You can say what is simpler or safer for the next reader. If
+   the number is the only thing to say, it is gaming.
+5. **Inside every other rule.** No behaviour change, and section ownership, D1, D2 and D14 as everywhere.
+   A contract change in a shape D1 pre-approves is done and listed under **Pre-approved contract changes**,
+   exactly as on any other rung. Anything else that needs a new interface, service, endpoint or interface
+   member ([`interface-method-additions-are-debt`](../../memory/architecture/interface-method-additions-are-debt.md))
+   is not a candidate tonight. Such smells, service splits and section splits together get at most three
+   proposals a night under **Needs Peter** (D3 format), largest first, and none that an open issue or an
+   earlier night's PR already raised.
+
+**Gaming — never, whatever the number says:**
+- inlining a small clean helper to cut `methodCount`, or merging methods that do different jobs;
+- merging sections, projects or assemblies, or moving code into a shared or helper assembly to shrink a section;
+- renaming a type, interface, parameter or file so a rule stops matching it (`I*Repository` to `I*Store`,
+  a dropped `*Dto` suffix, a "generated" file name), or editing `reforge.surface-score.json`;
+- hiding what a rule looks for: a selector copied into a local, a request object or a `bool?`; a `bool`
+  swapped for a two-value enum; a dependency taken through `Lazy<>`, `IServiceProvider` or a method
+  parameter; a method republished as a property or delegate; a `Validate()` bolted onto a bag;
+- copying another section's rule or logic to stop referencing it;
+- shattering a method into single-use helpers of one branch each;
+- writing the same branches in another syntax: an `if` chain as guarded `switch` arms, conditions hoisted
+  into locals or a lookup table that keeps every case;
+- splitting a class into a base and a derived class, or moving code to where reforge does not score it
+  (tests, views, generated files);
+- widening visibility, or deleting something that is used, to move a number;
+- anything else that lowers the score without removing a real smell.
+
+**Drained when:** ten candidates were not workable tonight; or Tonight's score target says the smell rules
+are below their floor and no `classSize` or CC 20+ hotspot is workable, which is the target switching itself
+off. Either way it is not a failure: carry on down the ladder as on any night.
+
+**Done-check:** the touched sections' tests, after the reforge measurement in the bar.
+
+---
+
 ## Permanently off the ladder
 
 - **Not debt (policy D6–D9) — close such rows, never add them:** tests that
   merely pin behaviour or inventory missing tests; analyzer/inventory checks
   for judgment calls; admin-timed operational races and slow-but-working
   admin pages; destructive schema work (GH issue). Integration-test
-  flakiness is a GH issue. Hangfire compat shims/type remaps/migrations
-  (D13): jobs re-register at startup — delete the shim, never add one.
+  flakiness is a GH issue. Job compat shims/type remaps/migrations
+  (D13): Cron stores no job state — delete the shim, never add one.
 - **Invented validation and plumbing tests** ([`no-invented-validation`](../../memory/code/no-invented-validation.md),
   [`cancellation-token-propagation`](../../memory/architecture/cancellation-token-propagation.md)):
   guards for states nothing produces, tolerance for malformed admin settings,
@@ -395,11 +476,8 @@ future run doesn't re-derive it:
 - **Entity-to-DTO return types** (`ApplicationServiceEntityReadReturns.baseline.txt`).
   Peter: "one refactor, outside the tech debt nightly process." Every
   entry is a public interface return type — changes public surface.
-- **HUM0028 cache invalidators** (the invalidator family; `IUserInfoInvalidator`
-  is unmarked and invisible to the analyzer). Peter: "I don't think fixing all
-  of them in one go is possible... that won't be a short fix." A 2026-06-13
-  audit found folding them into decorators breaks read-after-write ordering.
-  Parked.
+- **HUM0028 cache invalidators** remain excluded. The [ledger](../../docs/architecture/debt-ledger.yml)
+  records the resolution under `grandfathered-hum0028-invalidators`. Do not revive the old sweep.
 - **`NoDestructiveMigrationOps.baseline.txt`.** An approval ledger of
   immutable, already-shipped migrations with Peter's written sign-off above
   each — not a backlog. The rule guards new drops, never sweep existing ones.
@@ -409,8 +487,11 @@ future run doesn't re-derive it:
   Peter ruled these stay until the paged grid's sort is redesigned
   server-side. Not markable, not a rung-5 target.
 - **`HUM0010`/`HUM0011`** in `WarningsNotAsErrors`. The `[ExpiresOn]` staged
-  escalation depends on these staying warnings pre-deadline — do not remove
-  alongside rung 2's ids.
+  escalation depends on these staying warnings pre-deadline. Keep both entries.
+- **Section splits (`sectionSize`).** A new project, `DbContext` and migrations, and a new public face
+  between the halves: Peter's design call, never an unattended change. A proposal under **Needs Peter**
+  names the oversized section, the seam (which tables and services go to each side) and what the split
+  buys; it shares rung 14's cap of three proposals a night.
 - **`HUM0031`'s thresholds** and anything under a `parked:` key in
   `debt-ledger.yml`. The 40/15 numbers are fixed permanently (Peter,
   2026-10-21); controller intent is section-doctor's call. Never move them.

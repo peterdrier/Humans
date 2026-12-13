@@ -1,4 +1,9 @@
+using Humans.Auth.Contracts;
+using Humans.Base.Constants;
 using Humans.Base.Interfaces;
+using Humans.CityPlanning.Services;
+using Humans.Teams.Contracts;
+using Microsoft.Extensions.Options;
 using Humans.CityPlanning.Authorization;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Data;
@@ -23,6 +28,13 @@ public abstract class CityPlanningTestBase : IDisposable
     private protected CityPlanningDbContext CityPlanningDb { get; }
     private protected TestDbContextFactory<CityPlanningDbContext> CityPlanningDbFactory { get; }
 
+    /// <summary>Who the services see as the caller; <see cref="ActAs"/> sets it.</summary>
+    private protected FakeCurrentUserContext Caller { get; } = new();
+
+    private protected ISystemRoleService Roles { get; } = Substitute.For<ISystemRoleService>();
+
+    private readonly Dictionary<Guid, HashSet<string>> _roles = [];
+
     private protected CityPlanningTestBase(Instant? now = null)
     {
         var dbOptions = TestDbOptions.InMemory<CityPlanningDbContext>();
@@ -30,6 +42,36 @@ public abstract class CityPlanningTestBase : IDisposable
         CityPlanningDb = new CityPlanningDbContext(dbOptions);
         CityPlanningDbFactory = new TestDbContextFactory<CityPlanningDbContext>(dbOptions);
         Clock = new FakeClock(now ?? Instant.FromUtc(2026, 3, 1, 12, 0));
+        Roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => Holds(call.ArgAt<Guid>(0), RoleNames.Admin));
+        Roles.HasActiveRoleAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => Holds(call.ArgAt<Guid>(0), call.ArgAt<string>(1)));
+    }
+
+    /// <summary>The caller becomes <paramref name="userId"/>, holding exactly <paramref name="roles"/>.</summary>
+    private protected void ActAs(Guid userId, params string[] roles)
+    {
+        Caller.AsUser(userId);
+        _roles[userId] = [.. roles];
+    }
+
+    /// <summary>The caller becomes an Admin, <paramref name="userId"/> or a fresh one.</summary>
+    private protected T AsAdmin<T>(T service, Guid? userId = null)
+    {
+        ActAs(userId ?? Guid.NewGuid(), RoleNames.Admin);
+        return service;
+    }
+
+    private bool Holds(Guid userId, string role) => _roles.TryGetValue(userId, out var held) && held.Contains(role);
+
+    /// <summary>A caller over <see cref="Caller"/> and <see cref="Roles"/>; the team slug defaults to city-planning.</summary>
+    private protected CityPlanningCaller NewCaller(ITeamService? teams = null, IOptions<CityPlanningOptions>? options = null)
+    {
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
+        return new CityPlanningCaller(Caller, users, Roles, teams ?? Substitute.For<ITeamService>(),
+            options ?? Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }));
     }
 
     /// <summary>The test event of <paramref name="year"/>: one per year, with a fixed id.</summary>
@@ -56,18 +98,15 @@ public abstract class CityPlanningTestBase : IDisposable
     }
 
     /// <summary>
-    /// The section's real <c>CityPlanningMapAdmin</c> policy over <paramref name="cityPlanning"/>,
+    /// The section's real <c>CityPlanningMapAdmin</c> policy over <see cref="NewCaller"/>,
     /// so a controller test runs the same gate production does.
     /// </summary>
-    private protected static IAuthorizationService MapAdminAuthorization(ICityPlanningService cityPlanning)
+    private protected IAuthorizationService MapAdminAuthorization(ITeamService? teams = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAuthorizationCore(((ISectionPolicies)new Section()).AddPolicies);
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], profile: null));
-        services.AddSingleton<IAuthorizationHandler>(new CityPlanningMapAdminHandler(cityPlanning, users));
+        services.AddSingleton<IAuthorizationHandler>(new CityPlanningMapAdminHandler(NewCaller(teams)));
         return services.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
     }
 

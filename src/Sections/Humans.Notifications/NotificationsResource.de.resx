@@ -156,4 +156,15 @@
   <data name="Notifications_Audience_ShiftsAdmin" xml:space="preserve">
     <value>Schicht-Admins</value>
   </data>
+  <data name="Notifications_MyWork" xml:space="preserve"><value>Meine Aufgaben</value></data>
+  <data name="Notifications_History" xml:space="preserve"><value>Verlauf</value></data>
+  <data name="Notifications_MarkRead" xml:space="preserve"><value>Als gelesen markieren</value></data>
+  <data name="Notifications_MarkResultsRead" xml:space="preserve"><value>Ergebnisse als gelesen markieren</value></data>
+  <data name="Notifications_SaveError" xml:space="preserve"><value>Markieren fehlgeschlagen. Versuche es erneut.</value></data>
+  <data name="Notifications_Incomplete" xml:space="preserve"><value>Einige Einträge konnten nicht geprüft werden.</value></data>
+  <data name="Notifications_Retry" xml:space="preserve"><value>Erneut versuchen</value></data>
+  <data name="Notifications_NoMatches" xml:space="preserve"><value>Keine Treffer.</value></data>
+  <data name="Notifications_NoHistory" xml:space="preserve"><value>Keine gelesenen Neuigkeiten in den letzten 30 Tagen.</value></data>
+  <data name="Notifications_NoWork" xml:space="preserve"><value>Keine offenen Aufgaben.</value></data>
+  <data name="Notifications_OptionalSettings" xml:space="preserve"><value>Optionale Nachrichten für deinen Posteingang auswählen</value></data>
 </root>

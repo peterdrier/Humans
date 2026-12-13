@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Octokit;
 using Humans.Base.Configuration;
 using Humans.Base.Extensions;
+using NodaTime;
 
 namespace Humans.Consent.Health;
 
@@ -77,7 +78,7 @@ internal sealed class GitHubHealthCheck(IOptions<GitHubSettings> settings, ILogg
         {
             logger.LogWarning(ex, "GitHub rate limit exceeded");
             return HealthCheckResult.Unhealthy(
-                $"GitHub rate limit exceeded. Resets at {ex.Reset.ToTimeWithSeconds()}",
+                $"GitHub rate limit exceeded. Resets at {Instant.FromDateTimeOffset(ex.Reset).ToInvariantTimestamp()} UTC",
                 ex);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)

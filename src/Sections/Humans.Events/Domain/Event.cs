@@ -57,9 +57,9 @@ internal sealed class Event
     public const int AllDayDurationMinutes = 1440;
 
     /// <summary>All-day ⇒ midnight start + <see cref="AllDayDurationMinutes"/>.</summary>
-    public static (TimeSpan StartTime, int DurationMinutes) ResolveAllDaySchedule(
-        bool isAllDay, TimeSpan startTime, int durationMinutes) =>
-        isAllDay ? (TimeSpan.Zero, AllDayDurationMinutes) : (startTime, durationMinutes);
+    public static (LocalTime StartTime, int DurationMinutes) ResolveAllDaySchedule(
+        bool isAllDay, LocalTime startTime, int durationMinutes) =>
+        isAllDay ? (LocalTime.Midnight, AllDayDurationMinutes) : (startTime, durationMinutes);
 
     public bool IsAllDay => DurationMinutes == AllDayDurationMinutes;
 

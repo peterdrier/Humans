@@ -59,6 +59,8 @@ public abstract class WorkgroupsTestHarness : IDisposable
         Roles = Substitute.For<ISystemRoleService>();
         Roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([]);
+        // Callers are Admin unless a test says otherwise, so each test exercises its own rule.
+        Roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
 
         Teams = Substitute.For<ITeamService>();
         Teams.GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((TeamInfo?)null);
@@ -82,7 +84,6 @@ public abstract class WorkgroupsTestHarness : IDisposable
                 Created: call.Arg<int?>() is null));
 
         Notifications = Substitute.For<INotificationEmitter>();
-        RoleNotifications = Substitute.For<INotificationService>();
         Email = Substitute.For<IEmailService>();
         EmailFactory = TestWorkgroupsEmails.Create();
 
@@ -102,6 +103,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
     private protected FakeClock Clock { get; }
     private protected IUserService Users { get; }
     private protected ISystemRoleService Roles { get; }
+    private protected FakeCurrentUserContext Caller { get; } = new();
     private protected ITeamService Teams { get; }
     private protected ISettingsService Settings { get; }
     private protected IGoogleSyncService GoogleSyncRead { get; }
@@ -110,11 +112,10 @@ public abstract class WorkgroupsTestHarness : IDisposable
     private protected IFinanceWrite Finance { get; }
     private protected IHoldedService Holded { get; }
     private protected INotificationEmitter Notifications { get; }
-    private protected INotificationService RoleNotifications { get; }
 
-    /// <summary>Every notification the service sent, personal and role-addressed.</summary>
+    /// <summary>Every notification the service sent, personal.</summary>
     private protected IEnumerable<ICall> NotificationCalls() =>
-        Notifications.ReceivedCalls().Concat(RoleNotifications.ReceivedCalls());
+        Notifications.ReceivedCalls();
     private protected IEmailService Email { get; }
     private protected WorkgroupsEmails EmailFactory { get; }
     private protected IAuditLogService AuditLog { get; }
@@ -123,7 +124,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
     /// <summary>The undecorated service over the real repository and the substitutes above.</summary>
     private protected WorkgroupService NewService(IWorkgroupRepository? repository = null) => new(
         repository ?? new WorkgroupRepository(DbFactory), Users, Roles, Settings, GoogleSyncRead,
-        GoogleSync, GoogleGroupSync, Finance, Holded, RoleNotifications, Notifications, Email, EmailFactory, AuditLog, Clock, Logger);
+        GoogleSync, GoogleGroupSync, Finance, Holded, Notifications, Email, EmailFactory, AuditLog, Caller, Clock, Logger);
 
     /// <summary>A fresh context over the same store — what a test reads back through.</summary>
     private protected WorkgroupsDbContext OpenContext() => DbFactory.CreateDbContext();
@@ -307,7 +308,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
 
     private static UserInfo UserInfoFor(
         Guid id, string burnerName, ProfileInfo? profile, string language) => new(
-        id, burnerName, false, language, Instant.FromUtc(2026, 1, 1, 0, 0),
+        id, burnerName, language, Instant.FromUtc(2026, 1, 1, 0, 0),
         null, null, null, null, null, null,
         null, null, $"{id}@example.org", [], [],
         profile ?? UserFixtures.Profile());

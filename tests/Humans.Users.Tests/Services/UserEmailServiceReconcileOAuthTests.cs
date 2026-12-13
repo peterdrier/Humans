@@ -49,7 +49,7 @@ public class UserEmailServiceReconcileOAuthTests
             TestUsersEmails.Create(),
             Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }),
             Substitute.For<IEmailService>(),
-            NullLogger<UserEmailService>.Instance);
+            TestUsersCaller.Create(new FakeCurrentUserContext()), NullLogger<UserEmailService>.Instance);
 
         _userService.ApplyUserEmailReconcilePlanAsync(
                 Arg.Any<Guid>(),

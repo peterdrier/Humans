@@ -15,7 +15,11 @@
     return;
 }
 
-@if (!anyFinding)
+@if (result.Readings < result.Questions.Count)
+{
+    <div class="alert alert-warning" role="status">@Localizer["Surveys_Check_Partial", result.Readings, result.Questions.Count]</div>
+}
+else if (!anyFinding)
 {
     <div class="alert alert-success" role="status">@Localizer["Surveys_Check_NoFindings"]</div>
 }
@@ -59,7 +63,7 @@
     <div class="card mb-3">
         <div class="card-header">@Localizer["Surveys_Check_Question", question.Number]: @question.Prompt</div>
         <div class="card-body">
-            @if (string.IsNullOrEmpty(question.Hears))
+            @if (string.IsNullOrWhiteSpace(question.Hears))
             {
                 <p class="text-muted mb-0">@Localizer["Surveys_Check_NothingReturned"]</p>
             }

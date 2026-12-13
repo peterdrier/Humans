@@ -35,7 +35,6 @@ public sealed class ProfileCardViewComponent(
 
         var isOwnProfile = viewMode == ProfileCardViewMode.Self;
         var canViewLegalName = viewMode != ProfileCardViewMode.Public;
-        var viewerUserId = userId; // default for self/admin
 
         if (viewMode == ProfileCardViewMode.Public)
         {
@@ -44,15 +43,14 @@ public sealed class ProfileCardViewComponent(
             var viewer = await userService.GetUserInfoAsync(viewerId);
             if (viewer is null) return Content(string.Empty);
 
-            viewerUserId = viewer.Id;
-            canViewLegalName = await systemRoleService.IsUserBoardMemberAsync(viewerUserId);
+            canViewLegalName = await systemRoleService.IsUserBoardMemberAsync(viewer.Id);
         }
 
         var contactFields = profile is not null
-            ? await contactFieldService.GetVisibleContactFieldsAsync(userId, viewerUserId)
+            ? await contactFieldService.GetVisibleContactFieldsAsync(userId)
             : [];
 
-        var accessLevel = await contactFieldService.GetViewerAccessLevelAsync(userId, viewerUserId);
+        var accessLevel = await contactFieldService.GetViewerAccessLevelAsync(userId);
         var visibleEmails = await userEmailService.GetVisibleEmailsAsync(userId, accessLevel);
 
         var teamsById = await teamService.GetTeamsAsync();

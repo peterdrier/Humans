@@ -107,7 +107,7 @@ internal sealed class NonCompliantMemberSuspension(
             {
                 await notificationService.SendAsync(
                     UsersNotificationSources.AccessSuspended,
-                    NotificationClass.Actionable,
+                    NotificationClass.Informational,
                     NotificationPriority.Critical,
                     NoticeResources.GetString("Users_AccountStatus_HeadingSuspended", culture)!,
                     [user.Id],

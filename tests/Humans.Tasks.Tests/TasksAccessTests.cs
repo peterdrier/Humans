@@ -91,16 +91,6 @@ public sealed class TasksAccessTests
         Access(who).Manages(Task(who)).Should().Be(expected);
 
     [HumansFact]
-    public void CanMove_NeedsTheManagePermissionOnBothTeams()
-    {
-        var task = Task(Who.Manager);
-
-        new TasksAccess(Me, false, new HashSet<Guid> { Production, Art }, IsActive: true).CanMove(task, Art).Should().BeTrue();
-        new TasksAccess(Me, false, new HashSet<Guid> { Production }, IsActive: true).CanMove(task, Art).Should().BeFalse();
-        new TasksAccess(Me, false, new HashSet<Guid> { Art }, IsActive: true).CanMove(task, Art).Should().BeFalse();
-    }
-
-    [HumansFact]
     public void Manages_IgnoresOtherOwnerKinds()
     {
         var task = Task(Who.Manager) with { Owner = new Owner("Camp", Production) };

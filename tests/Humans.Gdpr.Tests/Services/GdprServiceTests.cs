@@ -47,7 +47,6 @@ public class GdprServiceTests
     private static UserInfo MinimalUserInfo(Guid id) => new(
         Id: id,
         BurnerName: "Nobody",
-        IsGdprAnonymized: false,
         PreferredLanguage: "en",
         CreatedAt: FixedNow,
         LastSignInAt: null,

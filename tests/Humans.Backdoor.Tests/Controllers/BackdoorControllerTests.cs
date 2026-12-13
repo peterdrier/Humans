@@ -31,7 +31,7 @@ public class BackdoorControllerTests
 
     public BackdoorControllerTests()
     {
-        _keys.ListAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<CancellationToken>()).Returns([]);
+        _keys.ListAsync(Arg.Any<CancellationToken>()).Returns([]);
         _keys.GetOwnerCandidatesAsync(Arg.Any<CancellationToken>()).Returns([_activeAdmin]);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
@@ -103,7 +103,7 @@ public class BackdoorControllerTests
     {
         var goodKey = Guid.NewGuid();
         var strandedKey = Guid.NewGuid();
-        _keys.ListAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<CancellationToken>()).Returns([
+        _keys.ListAsync(Arg.Any<CancellationToken>()).Returns([
             Row(goodKey, _activeAdmin, ownerEligible: true),
             Row(strandedKey, _suspendedAdmin, ownerEligible: false),
         ]);

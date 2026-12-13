@@ -35,8 +35,8 @@ internal static class AdminHumanListAssembler
                 u.Id,
                 email,
                 u.BurnerName,
-                u.CreatedAt.ToDateTimeUtc(),
-                u.LastSignInAt?.ToDateTimeUtc(),
+                u.CreatedAt,
+                u.LastSignInAt,
                 u.State);
         }).ToList();
     }

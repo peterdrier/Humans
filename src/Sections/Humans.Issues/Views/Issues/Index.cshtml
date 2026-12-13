@@ -142,7 +142,7 @@
                             </div>
                         </td>
                         <td class="text-muted small text-end">
-                            <div>@issue.UpdatedAt.ToDateTimeUtc().ToWeekdayDayMonth()</div>
+                            <div>@issue.UpdatedAt.ToWeekdayDayMonth()</div>
                             @if (issue.CommentCount > 0)
                             {
                                 <div><i class="fa-solid fa-comment fa-xs"></i> @issue.CommentCount</div>

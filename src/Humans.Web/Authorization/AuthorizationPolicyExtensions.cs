@@ -32,7 +32,7 @@ public static class AuthorizationPolicyExtensions
             options.AddPolicy(PolicyNames.BoardOrAdmin, policy =>
                 policy.RequireRole(RoleNames.Board, RoleNames.Admin));
 
-            // Cross-section: Permissions owns /Permissions/Admin; Roles owns RolesAdmin and depends on Permissions.
+            // Cross-section: Permissions owns /Permissions/Admin; RolesAdmin is Roles', which Permissions doesn't reference.
             options.AddPolicy(PermissionsPolicies.Read, policy =>
                 policy.RequireRole(RolesSystemRoles.RolesAdmin, RoleNames.Board, RoleNames.Admin));
 

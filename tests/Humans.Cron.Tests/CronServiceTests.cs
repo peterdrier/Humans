@@ -1,9 +1,13 @@
+using Humans.Users.Contracts;
+using Humans.Base.Authorization;
+using Humans.Auth.Contracts;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Cron.Data;
 using Humans.Cron.Domain;
 using Humans.Cron.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -31,15 +35,29 @@ public sealed class CronServiceTests
             [new("cron-runs-prune", typeof(Job), "50 3 * * *", ""), new("notifications-cleanup", typeof(Job), "30 4 * * *", "")];
     }
 
+    [HumansFact]
+    public async Task RunNow_NonAdmin_IsDenied()
+    {
+        _caller.AsUser(Guid.NewGuid());
+
+        await FluentActions.Awaiting(() => CreateService().RunNowAsync("notifications-cleanup"))
+            .Should().ThrowAsync<AccessDeniedException>();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private readonly FakeCurrentUserContext _caller = new();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+
     private CronService CreateService()
     {
         var services = new ServiceCollection().AddScoped<Job>().AddScoped(_ => Substitute.For<ICronService>())
             .BuildServiceProvider();
         var runner = new CronRunner(
-            services.GetRequiredService<IServiceScopeFactory>(), Substitute.For<IHostApplicationLifetime>(),
+            services.GetRequiredService<IServiceScopeFactory>(), new TestCallerContext(new HttpContextAccessor()),
+            Substitute.For<IHostApplicationLifetime>(),
             new CronSettings(true), NullLogger<CronRunner>.Instance);
         return new CronService(_repo, new CronJobs([new Contributor()], services), runner, _audit, new FakeClock(Now),
-            FixedOrgTimeZone.Madrid);
+            FixedOrgTimeZone.Madrid, _caller, Substitute.For<IUserService>(), _roles);
     }
 
     private static CronRun Run(string jobId, Instant startedAt) => new()
@@ -85,8 +103,10 @@ public sealed class CronServiceTests
     public async Task RunNow_Started_AuditsActor()
     {
         var actor = Guid.NewGuid();
+        _caller.AsUser(actor);
+        _roles.IsUserAdminAsync(actor, Arg.Any<CancellationToken>()).Returns(true);
 
-        var result = await CreateService().RunNowAsync("notifications-cleanup", actor, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateService().RunNowAsync("notifications-cleanup", Xunit.TestContext.Current.CancellationToken);
 
         result.Should().Be(RunNowResult.Started);
         await _audit.Received(1).LogAsync(

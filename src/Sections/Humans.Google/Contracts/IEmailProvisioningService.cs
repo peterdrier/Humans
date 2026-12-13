@@ -8,12 +8,14 @@ namespace Humans.Google.Contracts;
 /// </summary>
 public interface IEmailProvisioningService : IApplicationService
 {
-    /// <summary>When <paramref name="teamId"/> is supplied, the target must be a current member before provisioning. Authorization remains the caller's responsibility.</summary>
+    /// <summary>
+    /// With <paramref name="teamId"/>, the caller manages that team and the target is a current member of it; without,
+    /// the caller is Users Admin or Admin.
+    /// </summary>
     [ExternalWrite]
     Task<EmailProvisioningResult> ProvisionNobodiesEmailAsync(
         Guid userId,
         string emailPrefix,
-        Guid provisionedByUserId,
         Guid? teamId = null);
 }
 

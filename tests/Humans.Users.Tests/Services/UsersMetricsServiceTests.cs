@@ -3,6 +3,7 @@ using System.Reflection;
 using AwesomeAssertions;
 using Humans.Users.Contracts;
 using Humans.Users.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -42,7 +43,8 @@ public class UsersMetricsServiceTests
         });
         listener.Start();
         using var service = new UsersMetricsService(
-            provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<UsersMetricsService>.Instance);
+            provider.GetRequiredService<IServiceScopeFactory>(), new TestCallerContext(new HttpContextAccessor()),
+            NullLogger<UsersMetricsService>.Instance);
 
         await (Task)typeof(UsersMetricsService)
             .GetMethod("RefreshAsync", BindingFlags.Instance | BindingFlags.NonPublic)!

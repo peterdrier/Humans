@@ -62,7 +62,7 @@
                 .Template("Active", activeCell, c => c.NoSort())
                 .Column("Grace Period", r => $"{r.GracePeriodDays} days")
                 .Column("Current Version", r => r.CurrentVersion ?? "No versions")
-                .Column("Last Synced", r => r.LastSyncedAt?.ToDateTimeUtc().ToDateTime() ?? "Never")
+                .Column("Last Synced", r => r.LastSyncedAt?.ToDateTime() ?? "Never")
                 .Template("Actions", actionsCell, c => c.NoSort())
                 .RowCss(r => !r.IsActive ? "table-secondary" : null)
                 .Empty("No legal documents found.")

@@ -1,7 +1,6 @@
+using Humans.Problems.Contracts;
 using Humans.Permissions.Contracts;
-using Humans.Base.Extensions;
 using System.Globalization;
-using System.Security.Claims;
 using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Audit.Contracts;
@@ -41,12 +40,10 @@ public sealed class Section :
     ISectionMemberDashboard,
     ISectionThingsToDo
 {
-    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
-    [
-        AdminGroup([
-            AdminLink<WorkgroupsAdminController>("Workgroups", nameof(WorkgroupsAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin)
-        ])
-    ];
+    private static readonly AdminNavItem RegisterLink =
+        AdminLink<WorkgroupsAdminController>("Workgroups", nameof(WorkgroupsAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin);
+
+    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() => [AdminGroup([RegisterLink])];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -68,6 +65,9 @@ public sealed class Section :
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingWorkgroupService>());
 
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingWorkgroupService>().RegisterCacheStats);
+
+        services.AddScoped<IProblemsFanout, WorkgroupProblems>();
+        services.AddScoped<INotificationMeterContributor, WorkgroupNotificationMeters>();
 
         services.AddScoped<ICalendarFeedContributor, WorkgroupCalendarContributor>();
         services.AddScoped<IGoogleDriveAccessSource, WorkgroupDriveAccessSource>();
@@ -107,6 +107,9 @@ public sealed class Section :
     [
         new AdminTile("workgroups.queue", "Workgroups", QueueAsync,
             Policy: PolicyNames.BoardOrAdmin, Weight: 55)
+        {
+            Tools = [RegisterLink with { Label = "View register" }]
+        }
     ];
 
     private static async ValueTask<AdminTileValue?> QueueAsync(IServiceProvider sp, CancellationToken ct)
@@ -122,30 +125,35 @@ public sealed class Section :
         if (pending == 0 && awaiting == 0)
             return null;
 
-        return new AdminTileValue(
-            pending.ToString(CultureInfo.CurrentCulture),
-            Detail: awaiting == 0 ? null : $"{awaiting} awaiting a disposition",
-            Severity: overdue > 0 ? TileSeverity.Warning : TileSeverity.Normal,
-            Summary: $"{pending} working groups waiting on the Secretary");
+        var secondary = pending > 0 && awaiting > 0
+            ? string.Create(CultureInfo.CurrentCulture, $"{awaiting:N0} awaiting a disposition") : null;
+        if (overdue > 0)
+            secondary = secondary is null ? "Overdue" : $"{secondary} (overdue work)";
+        return new AdminTileValue((pending > 0 ? pending : awaiting).ToString("N0", CultureInfo.CurrentCulture),
+            Detail: pending > 0 ? "pending registration" : "awaiting a disposition",
+            Severity: overdue > 0 ? TileSeverity.Warning : TileSeverity.Normal, Secondary: secondary);
     }
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new ChromeComponent(ChromeSlots.GovernanceDashboard, typeof(GovernanceWorkgroupsViewComponent), Weight: 20)];
+    [
+        new(ChromeSlots.GovernanceDashboard, typeof(GovernanceWorkgroupsViewComponent), Weight: 20),
+        new("community-groups", typeof(CommunityWorkgroupsViewComponent), Weight: 20),
+    ];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
             WorkgroupRhythmJob.JobId, typeof(WorkgroupRhythmJob), "0 6 * * *",
-            "Nudges coordinators of workgroups quiet for 30 days, and tells the Board about applications waiting 14 days. Never changes a workgroup itself.");
+            "Nudges coordinators of workgroups quiet for 30 days, and audits applications waiting 14 days. Never changes a workgroup itself.");
     }
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
         [new ChromeComponent(ChromeSlots.MemberDashboard, typeof(MyWorkgroupsViewComponent), Weight: 35)];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId)
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
             return [];
 
         var viewer = await services.GetRequiredService<IUserService>().GetUserInfoAsync(userId, ct);

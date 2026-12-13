@@ -25,23 +25,20 @@ public sealed class AdminLegalDocumentsControllerTests
     }
 
     [HumansTheory]
-    [InlineData((int)VersionSummaryUpdateResult.NotFound, true)]
-    [InlineData((int)VersionSummaryUpdateResult.Updated, true)]
-    [InlineData((int)VersionSummaryUpdateResult.TooLong, true)]
-    [InlineData((int)VersionSummaryUpdateResult.TooLong, false)]
-    public async Task SummaryUpdates_NoActorOrRefusal_AreSurfaced(int outcome, bool signedIn)
+    [InlineData((int)VersionSummaryUpdateResult.NotFound)]
+    [InlineData((int)VersionSummaryUpdateResult.Updated)]
+    [InlineData((int)VersionSummaryUpdateResult.TooLong)]
+    public async Task SummaryUpdates_Refusal_IsSurfaced(int outcome)
     {
         var actor = Guid.NewGuid();
         var documentId = Guid.NewGuid();
         var versionId = Guid.NewGuid();
         var documents = Substitute.For<IAdminLegalDocumentService>();
-        documents.UpdateVersionSummaryAsync(documentId, versionId, "Summary", actor, CancellationToken.None)
+        documents.UpdateVersionSummaryAsync(documentId, versionId, "Summary", CancellationToken.None)
             .Returns((VersionSummaryUpdateResult)outcome);
         var http = new DefaultHttpContext
         {
-            User = signedIn
-                ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
-                : new ClaimsPrincipal()
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
         };
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
@@ -56,12 +53,7 @@ public sealed class AdminLegalDocumentsControllerTests
 
         var result = await controller.UpdateVersionSummary(documentId, versionId, "Summary");
 
-        if (!signedIn)
-        {
-            Assert.IsType<UnauthorizedResult>(result);
-            Assert.Empty(documents.ReceivedCalls());
-        }
-        else if ((VersionSummaryUpdateResult)outcome == VersionSummaryUpdateResult.NotFound)
+        if ((VersionSummaryUpdateResult)outcome == VersionSummaryUpdateResult.NotFound)
             Assert.IsType<NotFoundResult>(result);
         else
         {

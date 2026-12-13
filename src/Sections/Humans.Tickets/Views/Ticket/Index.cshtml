@@ -13,40 +13,14 @@
 
     <partial name="_TicketNav" />
 
-    @if (!Model.IsConfigured)
-    {
-        <div class="alert alert-warning">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-            Ticket vendor not configured. Set <code>TicketVendor:EventId</code> in appsettings and
-            <code>TICKET_VENDOR_API_KEY</code> environment variable to enable sync.
-        </div>
-        return;
-    }
+    <p class="text-muted">All-event sales, including retained Ticket Tailor history. Ticket Tailor synchronization is retired.</p>
 
-
-    <div class="row row-cols-1 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+    <div class="row row-cols-1 row-cols-md-3 row-cols-xl-4 g-3 mb-4">
         <div class="col">
             <div class="card h-100">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Tickets Sold</h6>
                     <h3 class="card-title">@stats.TicketsSold.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</h3>
-                    @if (Model.TotalCapacity > 0)
-                    {
-                        var soldPct = (int)(stats.TicketsSold * 100.0 / Model.TotalCapacity);
-                        <div class="progress mt-2" style="height: 10px;">
-                            <div class="progress-bar @(stats.TicketsSold >= Model.BreakEvenTarget ? "bg-success" : "bg-primary")" style="width: @(soldPct)%"></div>
-                        </div>
-                        <div class="d-flex justify-content-between mt-1" style="font-size: 0.75rem;">
-                            <span class="text-muted">0</span>
-                            @if (Model.BreakEvenTarget > 0)
-                            {
-                                <span class="@(stats.TicketsSold >= Model.BreakEvenTarget ? "text-success fw-bold" : "text-warning")"
-                                      title="@Model.BreakEvenDetail"
-                                      aria-label="@Model.BreakEvenDetail">@Model.BreakEvenTarget.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture) break-even</span>
-                            }
-                            <span class="text-muted">@Model.TotalCapacity.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture) capacity</span>
-                        </div>
-                    }
                 </div>
             </div>
         </div>
@@ -95,14 +69,6 @@
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Avg. Gross Price</h6>
                     <h3 class="card-title">@Model.Currency @stats.GrossAveragePrice.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h6 class="card-subtitle mb-2 text-muted">Remaining</h6>
-                    <h3 class="card-title">@Model.TicketsRemaining.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture) tickets left</h3>
                 </div>
             </div>
         </div>
@@ -168,20 +134,6 @@
                                 </a>
                             </li>
                         }
-                        @if (stats.SyncStatus == TicketSyncStatus.Error)
-                        {
-                            <li class="mb-2">
-                                <span class="badge bg-danger">Error</span>
-                                Last sync failed: @stats.SyncError
-                            </li>
-                        }
-                        @if (Model.TotalCapacity > 0 && Model.TicketsRemaining < Model.TotalCapacity * 0.1m)
-                        {
-                            <li class="mb-2">
-                                <span class="badge bg-info">Low</span>
-                                Less than 10% of tickets remaining
-                            </li>
-                        }
                         <li>
                             <a asp-action="WhoHasntBought">
                                 <i class="fa-solid fa-user-xmark"></i> Who hasn't bought?
@@ -219,7 +171,7 @@
                             .Template("Amount", recentAmountCell, c => c.Css("text-nowrap"))
                             .Column("Status", o => o.PaymentStatus, c => c.EnumBadge())
                             .Template("Matched", recentMatchedCell, c => c.NoSort())
-                            .Empty("No orders synced yet")
+                            .Empty("No orders yet")
                             .Build();
                     }
                     <partial name="_Table" model="recentOrdersTable" />
@@ -238,34 +190,13 @@
             <span class="text-muted">
                 @if (stats.LastSyncAt.HasValue)
                 {
-                    <text>Last synced: @stats.LastSyncAt.Value.ToInvariantTimestamp() UTC</text>
+                    <text>Last Ticket Tailor sync: @stats.LastSyncAt.Value.ToInvariantTimestamp() UTC</text>
                 }
                 else
                 {
-                    <text>Never synced</text>
-                }
-                @if (stats.SyncStatus == TicketSyncStatus.Running)
-                {
-                    <span class="badge bg-primary ms-2"><i class="fa-solid fa-sync fa-spin"></i> Syncing...</span>
-                }
-                else if (stats.SyncStatus == TicketSyncStatus.Error)
-                {
-                    <span class="badge bg-danger ms-2">Error</span>
+                    <text>No Ticket Tailor sync recorded</text>
                 }
             </span>
-            <form asp-action="Sync" method="post" class="d-inline" authorize-policy="@TicketsPolicies.Manage">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-primary">
-                    <i class="fa-solid fa-sync"></i> Sync Now <i class="fa-solid fa-lock auth-lock-icon"></i>
-                </button>
-            </form>
-            <form asp-action="FullResync" method="post" class="d-inline ms-2" authorize-policy="AdminOnly"
-                  data-confirm="This will re-fetch ALL orders from the vendor. Continue?">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-danger">
-                    <i class="fa-solid fa-arrows-rotate"></i> Full Re-sync <i class="fa-solid fa-lock auth-lock-icon"></i>
-                </button>
-            </form>
             <a asp-controller="TicketsContactsAdmin" asp-action="Index"
                class="btn btn-sm btn-outline-primary ms-2" authorize-policy="@TicketsPolicies.Read">
                 <i class="fa-solid fa-user-plus"></i> Import Attendee Contacts <i class="fa-solid fa-lock auth-lock-icon"></i>

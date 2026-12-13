@@ -1,0 +1,91 @@
+@model AssemblyItemResult
+@using System.Globalization
+@* A Yes/No item's result: who voted, the verdict, and the counts. Totals only: no one's ballot. *@
+@{
+    var result = Model.Result!;
+    var official = result.Result.Official;
+    var tally = official.YesNo ?? new YesNoTally(0, 0, 0);
+    var culture = CultureInfo.CurrentCulture;
+    var decided = tally.Yes + tally.No;
+    var twoThirds = result.Vote.RequiredMajority == RequiredMajority.TwoThirds;
+    // The same rule the count uses: ceil(2/3 of Yes plus No).
+    var yesNeeded = (2 * decided + 2) / 3;
+    string Percent(int part) => (100.0 * part / decided).ToString("0.###", CultureInfo.InvariantCulture);
+    const string TwoThirdsAt = "66.667";
+    var (verdictIcon, verdictKey) = official.Verdict switch
+    {
+        AssemblyVoteVerdict.Passed => ("fa-circle-check text-success", "Governance_Votes_Verdict_Passed"),
+        AssemblyVoteVerdict.Failed => ("fa-circle-xmark text-danger", "Governance_Results_NotPassed"),
+        _ => ("fa-scale-balanced text-muted", "Governance_Results_Tied")
+    };
+    IHtmlContent Swatch(string css) => new HtmlString(
+        $"<div class=\"progress progress-mini mt-2\" aria-hidden=\"true\"><div class=\"progress-bar w-100 {css}\"></div></div>");
+    StatTileViewModel[] tiles =
+    [
+        new(Localizer["Governance_Votes_Choice_Yes"].Value, tally.Yes.ToString(culture), Extra: Swatch("bg-success")),
+        new(Localizer["Governance_Votes_Choice_No"].Value, tally.No.ToString(culture), Extra: Swatch("bg-danger")),
+        new(Localizer["Governance_Votes_Choice_Abstain"].Value, tally.Abstain.ToString(culture), Extra: Swatch("d-none")),
+    ];
+}
+
+<div class="d-flex flex-wrap align-items-center gap-4 mb-3">
+    @if (official.BallotsCast > 0)
+    {
+        <div class="position-relative flex-shrink-0">
+            <canvas width="176" height="176" aria-hidden="true"
+                    data-ga-donut="@tally.Yes,@tally.No,@tally.Abstain"
+                    data-ga-labels="@Localizer["Governance_Votes_Choice_Yes"]|@Localizer["Governance_Votes_Choice_No"]|@Localizer["Governance_Votes_Choice_Abstain"]"></canvas>
+            <div class="position-absolute top-50 start-50 translate-middle text-center">
+                <div class="h2 mb-0">@official.BallotsCast</div>
+                <div class="small text-muted text-nowrap">@Localizer["Governance_Results_OfVoted", official.RosterSize]</div>
+            </div>
+        </div>
+    }
+    <div class="flex-grow-1">
+        <p class="h2 mb-2"><i class="fa-solid @verdictIcon me-2" aria-hidden="true"></i>@Localizer[verdictKey]</p>
+        @if (official.BallotsCast == 0)
+        {
+            <p class="text-muted mb-0">@Localizer["Governance_Results_NoBallots"]</p>
+        }
+        else
+        {
+            <p class="mb-3">
+                @Localizer["Governance_Results_YesAgainstNo", tally.Yes, tally.No]
+                @if (twoThirds && decided > 0)
+                {
+                    @Localizer["Governance_Results_TwoThirdsNeeded", yesNeeded, decided]
+                }
+            </p>
+            @if (twoThirds && decided > 0)
+            {
+                <div class="mw-540 mb-3" aria-hidden="true">
+                    <div class="progress-stacked">
+                        <div class="progress" style="--share: @Percent(tally.Yes)%"><div class="progress-bar bg-success"></div></div>
+                        <div class="progress" style="--share: @Percent(tally.No)%"><div class="progress-bar bg-danger"></div></div>
+                    </div>
+                    @* The mark rides a see-through stacked bar: an empty segment two thirds wide pushes it into place. *@
+                    <div class="progress-stacked bg-transparent overflow-visible h-auto small text-muted">
+                        <div class="progress bg-transparent" style="--share: @TwoThirdsAt%"></div>
+                        <span class="translate-middle-x text-nowrap"><i class="fa-solid fa-caret-up me-1"></i>@Localizer["Governance_Results_TwoThirdsMark"]</span>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@if (official.BallotsCast > 0)
+{
+    <div class="stats mb-3" style="--stats-cols: 3">
+        @foreach (var tile in tiles)
+        {
+            <partial name="_StatTile" model="tile" />
+        }
+    </div>
+}
+
+@* Art. 10.2 attaches to the binding result only. *@
+@if (official.Verdict == AssemblyVoteVerdict.Tie)
+{
+    <p class="alert alert-warning mb-3">@Localizer["Governance_Votes_TieNotice"]</p>
+}

@@ -1,6 +1,6 @@
 ---
 name: Documentation has one source of truth
-description: Writing or moving documentation: each fact lives in one doc. Other docs link to it or give a different view; they never restate it. Two copies is usually one too many.
+description: "Writing or moving documentation: each fact lives in one doc. Other docs link to it or give a different view; they never restate it. Two copies is usually one too many."
 ---
 
 Every fact about the system is written down in exactly one place. A second doc that needs it links there. Finding the same thing in two docs means one of them is deleted, not synced.

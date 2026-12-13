@@ -97,9 +97,6 @@ The shapes imply the layered split that exists:
 - **Generated line items are keyed by description**: the sync matches an existing row by
   its exact English description, so descriptions are written under an English
   `CultureScope` whatever the operator's UI language.
-- **`TicketingBudgetSyncJob` is public with an internal constructor**: Shell names the type
-  for Hangfire, HUM0034 forbids other public types, so DI registration is a factory in
-  `Section.Register` (ruling 43).
 - **Processing-fee VAT is a constant 21%** (Spanish IVA on Stripe/TicketTailor fees);
   ticket-revenue VAT comes from the projection row (typically 10).
 - **Scaffold names are contracts**: the `Ticket Revenue`/`Processing Fees` category names

@@ -48,6 +48,7 @@ internal sealed partial class PleoBooking(
     IFinanceRepository repo,
     IAuditLogService audit,
     PleoBookingState state,
+    FinanceCaller financeCaller,
     IClock clock,
     ILogger<PleoBooking> logger) : IApplicationService
 {
@@ -371,8 +372,9 @@ internal sealed partial class PleoBooking(
     }
 
     /// <summary>Blank clears a value, which switches Pleo booking off. Audited.</summary>
-    public async Task SaveSettingsAsync(string? contactId, string? treasuryId, Guid actorUserId, CancellationToken ct = default)
+    public async Task SaveSettingsAsync(string? contactId, string? treasuryId, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
         var settings = await repo.GetSettingsAsync(ct);
         settings.PleoHoldedContactId = Clean(contactId);

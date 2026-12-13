@@ -30,7 +30,7 @@ public class GateControllerOverridePinTests
     {
         _users.GetUserInfoAsync(_gateAccount, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = _gateAccount }, [], [], null));
-        _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<CancellationToken>())
             .Returns(new GateDecisionResult(GateVerdict.AdmittedEarlyOverride, "Guest", IsEarly: true));
     }
 
@@ -75,13 +75,13 @@ public class GateControllerOverridePinTests
         if (authenticated) Assert.IsType<BadRequestResult>(result);
         else Assert.IsType<UnauthorizedResult>(result);
         await _gate.DidNotReceive().RecordDecisionAsync(
-            Arg.Any<GateDecisionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            Arg.Any<GateDecisionInput>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task Decision_OverlongInput_ReturnsBadRequest()
     {
-        _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<CancellationToken>())
             .Returns(new GateDecisionResult(GateVerdict.Unresolved, null, false, InputTooLong: true));
         var controller = BuildController();
 
@@ -99,7 +99,7 @@ public class GateControllerOverridePinTests
             overrideEarly: false, supervisorPin: null, laneId: null);
 
         await _gate.Received(1).RecordDecisionAsync(
-            Arg.Is<GateDecisionInput>(i => i.IdConfirmed), _gateAccount, Arg.Any<CancellationToken>());
+            Arg.Is<GateDecisionInput>(i => i.IdConfirmed), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -113,7 +113,7 @@ public class GateControllerOverridePinTests
 
         await _gate.Received(1).RecordDecisionAsync(
             Arg.Is<GateDecisionInput>(i => i.SupervisorPin == Pin && i.OverrideEarly == early
-                && i.ChildWithAdult == child), _gateAccount, Arg.Any<CancellationToken>());
+                && i.ChildWithAdult == child), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -125,7 +125,7 @@ public class GateControllerOverridePinTests
         int failureValue, bool child, string reason, bool allowOverride)
     {
         var failure = (GateOverrideFailure)failureValue;
-        _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<CancellationToken>())
             .Returns(new GateDecisionResult(GateVerdict.Unresolved, null, false,
                 OverrideFailure: failure, RetryAfterSeconds: failure == GateOverrideFailure.LockedOut ? 60 : null));
 

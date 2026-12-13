@@ -75,7 +75,7 @@ internal sealed class GateTerminalAccountSeeder(
             }
         }
 
-        // Names via the canonical profile path so UserStateClassifier yields Active
+        // Names via the canonical profile path so the save promotes it to Active
         // (the membership filter requires it); no email, no teams, no roles.
         var profileSave = await profileEditorService.SaveProfileAsync(
             SystemUserIds.GateTerminal,

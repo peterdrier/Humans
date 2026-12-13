@@ -128,16 +128,31 @@ public sealed class HumanSummaryViewComponentTests
         users.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = id, BurnerName = name }, [], [], null));
         var publicModel = new PublicPopoverViewModel { UserId = id, RoleLabels = ["Coordinator · Team"] };
-        var fullModel = new ProfileSummaryViewModel { UserId = id, HiddenTeams = ["Private team"], CampName = "Private camp" };
+        var fullModel = new ProfileSummaryViewModel { UserId = id, HiddenTeams = ["Private team"], CampName = "Visible camp" };
         var full = await RenderAsync("/Views/Shared/_HumanPopover.cshtml", fullModel, users);
         var reduced = await RenderAsync("/Views/Shared/_HumanPopoverPublic.cshtml", publicModel, users);
         foreach (var html in new[] { full, reduced })
             html.Should().Contain(HtmlEncoder.Default.Encode(name)).And.NotContain("<script>")
-                .And.NotContain("Private team").And.NotContain("Private camp");
-        reduced.Should().Contain("Coordinator").And.NotContain("fa-location-dot");
+                .And.NotContain("Private team");
+        full.Should().Contain("Visible camp");
+        reduced.Should().Contain("Coordinator").And.NotContain("fa-location-dot").And.NotContain("Visible camp");
         var missing = await RenderAsync("/Views/Shared/_HumanPopoverPublic.cshtml", new PublicPopoverViewModel { UserId = Guid.NewGuid() }, users);
         var unknown = new ResourceManager(typeof(SharedResource)).GetString("Common_Unknown", CultureInfo.CurrentUICulture)!;
         missing.Should().Contain(HtmlEncoder.Default.Encode(unknown));
+    }
+
+    [HumansFact]
+    public async Task Popover_FreeCamping_IsLocalized()
+    {
+        using var culture = new CultureScope("es");
+        var users = Substitute.For<IUserService>();
+        var model = new ProfileSummaryViewModel { UserId = Guid.NewGuid(), IsFreeCamping = true };
+
+        var html = await RenderAsync("/Views/Shared/_HumanPopover.cshtml", model, users);
+
+        var label = new ResourceManager(typeof(SharedResource)).GetString(
+            "Settings_TabFreeCamping", CultureInfo.CurrentUICulture)!;
+        html.Should().Contain(HtmlEncoder.Default.Encode(label));
     }
 
     [HumansFact]

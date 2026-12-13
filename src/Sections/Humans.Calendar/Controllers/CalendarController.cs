@@ -150,8 +150,8 @@ internal sealed class CalendarController : HumansControllerBase
 
     [HttpGet("Agenda")]
     public async Task<IActionResult> Agenda(
-        [FromQuery] DateTime? from,
-        [FromQuery] DateTime? to,
+        [FromQuery] LocalDate? from,
+        [FromQuery] LocalDate? to,
         [FromQuery] Guid? teamId)
     {
         if (!ModelState.IsValid)
@@ -164,8 +164,8 @@ internal sealed class CalendarController : HumansControllerBase
         try
         {
             var today = _clock.GetCurrentInstant().InZone(zone).Date;
-            var start = from is null ? today : LocalDate.FromDateTime(from.Value);
-            var end = to is null ? today.PlusDays(60) : LocalDate.FromDateTime(to.Value);
+            var start = from ?? today;
+            var end = to ?? today.PlusDays(60);
             if (end < start)
             {
                 _logger.LogWarning("Rejected reversed calendar agenda range from {From} to {To}", from, to);
@@ -266,8 +266,7 @@ internal sealed class CalendarController : HumansControllerBase
             return View(form);
         }
 
-        var result = await _calendar.CreateEventWithResultAsync(ToDto(form, times),
-            createdByUserId: userId);
+        var result = await _calendar.CreateEventWithResultAsync(ToDto(form, times));
 
         if (result.Succeeded && result.Event is not null)
         {
@@ -330,8 +329,7 @@ internal sealed class CalendarController : HumansControllerBase
             return View(form);
         }
 
-        var result = await _calendar.UpdateEventWithResultAsync(id, ToDto(form, times),
-            updatedByUserId: userId);
+        var result = await _calendar.UpdateEventWithResultAsync(id, ToDto(form, times));
 
         if (result.NotFound) return NotFound();
         if (result.Succeeded) return RedirectToAction(nameof(Event), new { id });
@@ -350,12 +348,10 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
 
-        await _calendar.DeleteEventAsync(id, deletedByUserId: userId);
+        await _calendar.DeleteEventAsync(id);
         return RedirectToAction(nameof(Index));
     }
 
@@ -363,8 +359,6 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelOccurrence(Guid id, string originalStartUtc)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
 
@@ -372,7 +366,7 @@ internal sealed class CalendarController : HumansControllerBase
         var originalDate = ev.IsAllDay ? OccurrenceOverrideFormViewModel.TryParseOriginalDate(originalStartUtc) : null;
         if (original is null && originalDate is null) return NotFound();
 
-        if (!await _calendar.CancelOccurrenceAsync(id, original, userId, originalDate: originalDate))
+        if (!await _calendar.CancelOccurrenceAsync(id, original, originalDate: originalDate))
             SetError(_localizer["Calendar_InvalidOccurrenceOverride"]);
         return RedirectToAction(nameof(Event), new { id });
     }
@@ -396,10 +390,10 @@ internal sealed class CalendarController : HumansControllerBase
             IsAllDay = ev.IsAllDay,
             OriginalOccurrenceStartUtc = originalStartUtc,
             RecurrenceTimezone = zone.Id,
-            OverrideStartLocal = exception?.OverrideStartUtc?.InZone(zone).LocalDateTime.ToDateTimeUnspecified(),
-            OverrideEndLocal = exception?.OverrideEndUtc?.InZone(zone).LocalDateTime.ToDateTimeUnspecified(),
-            OverrideStartDateLocal = exception?.OverrideStartDate?.ToDateTimeUnspecified(),
-            OverrideEndDateLocal = exception?.OverrideEndDateExclusive?.PlusDays(-1).ToDateTimeUnspecified(),
+            OverrideStartLocal = exception?.OverrideStartUtc?.InZone(zone).LocalDateTime,
+            OverrideEndLocal = exception?.OverrideEndUtc?.InZone(zone).LocalDateTime,
+            OverrideStartDateLocal = exception?.OverrideStartDate,
+            OverrideEndDateLocal = exception?.OverrideEndDateExclusive?.PlusDays(-1),
             OverrideTitle = exception?.OverrideTitle,
             OverrideDescription = exception?.OverrideDescription,
             OverrideLocation = exception?.OverrideLocation,
@@ -411,8 +405,6 @@ internal sealed class CalendarController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditOccurrence(Guid id, string originalStartUtc, OccurrenceOverrideFormViewModel form)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var ev = await _calendarRead.GetEventInfoAsync(id);
         if (ev is null) return NotFound();
         var original = ev.IsAllDay ? null : OccurrenceOverrideFormViewModel.TryParseOriginal(originalStartUtc);
@@ -432,7 +424,7 @@ internal sealed class CalendarController : HumansControllerBase
             return View("OccurrenceEdit", form);
         }
         if (!await _calendar.OverrideOccurrenceAsync(id, original,
-                dto, userId, originalDate: originalDate))
+                dto, originalDate: originalDate))
         {
             _logger.LogWarning("Rejected calendar occurrence override for event {EventId}", id);
             ModelState.AddModelError(string.Empty, _localizer["Calendar_InvalidOccurrenceOverride"]);

@@ -25,6 +25,9 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     /// <summary>Every owner of every registered kind, with its place in the tree.</summary>
     Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default);
 
+    /// <summary>Active owners where this person may plan roles, including those without roles yet.</summary>
+    Task<IReadOnlyList<OwnerView>> GetManagedOwnersAsync(Guid userId, CancellationToken ct = default);
+
     /// <summary>
     /// The roles this person may see: public roles on active, visible owners, plus private roles and hidden owners'
     /// roles where they manage the roles, or are Board. Never an inactive owner's roles.
@@ -37,16 +40,16 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     /// <summary>The declared permissions a role on this owner may carry.</summary>
     Task<IReadOnlyList<Permission>> GetPermissionChoicesAsync(Owner owner, CancellationToken ct = default);
 
-    Task<RoleResult> CreateAsync(Owner owner, RoleInput input, Guid actorUserId, CancellationToken ct = default);
+    Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default);
 
-    Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, Guid actorUserId, CancellationToken ct = default);
+    Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default);
 
-    Task<RoleResult> DeleteAsync(Guid roleId, Guid actorUserId, CancellationToken ct = default);
+    Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default);
 
     /// <summary>Puts the person in the lowest open slot, after the owner's section has made them a member.</summary>
-    Task<RoleResult> AssignAsync(Guid roleId, Guid userId, Guid actorUserId, CancellationToken ct = default);
+    Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 
-    Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, Guid actorUserId, CancellationToken ct = default);
+    Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 }
 
 /// <summary>An owner with its link key and place in the tree.</summary>

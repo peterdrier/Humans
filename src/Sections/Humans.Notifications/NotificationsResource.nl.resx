@@ -156,4 +156,15 @@
   <data name="Notifications_Audience_ShiftsAdmin" xml:space="preserve">
     <value>Dienstenbeheerders</value>
   </data>
+  <data name="Notifications_MyWork" xml:space="preserve"><value>Mijn werk</value></data>
+  <data name="Notifications_History" xml:space="preserve"><value>Geschiedenis</value></data>
+  <data name="Notifications_MarkRead" xml:space="preserve"><value>Markeer als gelezen</value></data>
+  <data name="Notifications_MarkResultsRead" xml:space="preserve"><value>Markeer resultaten als gelezen</value></data>
+  <data name="Notifications_SaveError" xml:space="preserve"><value>Markeren als gelezen mislukt. Probeer het opnieuw.</value></data>
+  <data name="Notifications_Incomplete" xml:space="preserve"><value>Sommige items konden niet worden gecontroleerd.</value></data>
+  <data name="Notifications_Retry" xml:space="preserve"><value>Opnieuw proberen</value></data>
+  <data name="Notifications_NoMatches" xml:space="preserve"><value>Geen resultaten.</value></data>
+  <data name="Notifications_NoHistory" xml:space="preserve"><value>Geen gelezen updates in de afgelopen 30 dagen.</value></data>
+  <data name="Notifications_NoWork" xml:space="preserve"><value>Geen openstaande taken.</value></data>
+  <data name="Notifications_OptionalSettings" xml:space="preserve"><value>Kies welke optionele updates je ontvangt</value></data>
 </root>

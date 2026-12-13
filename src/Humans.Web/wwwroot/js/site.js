@@ -57,9 +57,7 @@
         if (!chartPromise) {
             chartPromise = new Promise(function (resolve, reject) {
                 var script = document.createElement('script');
-                script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js';
-                script.integrity = 'sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ';
-                script.crossOrigin = 'anonymous';
+                script.src = '/lib/chart.js/4.6.3/chart.umd.min.js';
                 script.onload = function () { resolve(window.Chart); };
                 script.onerror = function () {
                     chartPromise = null;
@@ -261,7 +259,7 @@ document.addEventListener('click', function (e) {
                 if (activeIndicator) activeIndicator.textContent = nextDirection === 'asc' ? ' ▲' : ' ▼';
 
                 // A _Table detail row (data-table-detail) is not sorted itself: it follows its row.
-                var rows = Array.from(tbody.rows).filter(function (row) { return !row.hasAttribute('data-table-detail'); });
+                var rows = Array.from(tbody.rows).filter(function (row) { return !row.hasAttribute('data-table-detail') && !row.hasAttribute('data-table-empty'); });
                 var details = new Map();
                 rows.forEach(function (row) {
                     var next = row.nextElementSibling;
@@ -306,14 +304,18 @@ document.addEventListener('click', function (e) {
     // _Table helper rows: a detail row shows and hides with the row above it; a group
     // heading hides when every row under it is hidden.
     function isHelperRow(row) {
-        return row.hasAttribute('data-table-detail') || row.hasAttribute('data-table-group');
+        return row.hasAttribute('data-table-detail') || row.hasAttribute('data-table-group')
+            || row.hasAttribute('data-table-empty');
     }
 
-    function applyFilters(table, search, filters) {
+    function applyFilters(table, search, filters, noMatches) {
         var term = norm(search && search.value);
         var rows = Array.from(table.tBodies[0].rows);
+        var total = 0;
+        var matches = 0;
         rows.forEach(function (row) {
             if (isHelperRow(row)) return;
+            total++;
             var visible = !term || norm(row.textContent).indexOf(term) !== -1;
             filters.forEach(function (filter) {
                 if (!visible) return;
@@ -324,6 +326,7 @@ document.addEventListener('click', function (e) {
                 visible = filter.exact ? text === wanted : text.indexOf(wanted) !== -1;
             });
             row.style.display = visible ? '' : 'none';
+            if (visible) matches++;
         });
         var heading = null;
         var headingVisible = false;
@@ -334,11 +337,12 @@ document.addEventListener('click', function (e) {
                 if (heading) heading.style.display = headingVisible ? '' : 'none';
                 heading = row;
                 headingVisible = false;
-            } else if (row.style.display !== 'none') {
+            } else if (!isHelperRow(row) && row.style.display !== 'none') {
                 headingVisible = true;
             }
         });
         if (heading) heading.style.display = headingVisible ? '' : 'none';
+        if (noMatches) noMatches.hidden = total === 0 || matches > 0;
     }
 
     document.querySelectorAll('.table-component').forEach(function (root) {
@@ -346,6 +350,7 @@ document.addEventListener('click', function (e) {
         if (!table || !table.tBodies[0]) return;
 
         var search = root.querySelector('input[data-table-search]');
+        var noMatches = root.querySelector(':scope > [data-table-no-matches]');
         var filters = [];
 
         root.querySelectorAll('[data-filter-col]').forEach(function (input) {
@@ -370,7 +375,7 @@ document.addEventListener('click', function (e) {
 
             filters.push({ input: input, col: col, exact: exact });
             input.addEventListener(exact ? 'change' : 'input', function () {
-                applyFilters(table, search, filters);
+                applyFilters(table, search, filters, noMatches);
             });
         });
 
@@ -378,7 +383,7 @@ document.addEventListener('click', function (e) {
             var debounce;
             search.addEventListener('input', function () {
                 clearTimeout(debounce);
-                debounce = setTimeout(function () { applyFilters(table, search, filters); }, 150);
+                debounce = setTimeout(function () { applyFilters(table, search, filters, noMatches); }, 150);
             });
         }
     });
@@ -414,10 +419,15 @@ document.addEventListener('click', function (e) {
     var popupRequestVersion = 0;
 
     function openPopup() {
-        var requestVersion = ++popupRequestVersion;
-        popup.style.display = 'block';
+        popup.hidden = false;
+        if (closeBtn) closeBtn.focus();
         btn.setAttribute('aria-expanded', 'true');
         isOpen = true;
+        refreshPopup(false);
+    }
+
+    function refreshPopup(afterReceipt) {
+        var requestVersion = ++popupRequestVersion;
         var content = document.getElementById('notificationPopupContent');
         if (content) content.innerHTML = '<div class="text-center py-3 text-muted"><i class="fa-solid fa-spinner fa-spin"></i></div>';
         fetch('/Notifications/Popup', { redirect: 'error' })
@@ -426,11 +436,12 @@ document.addEventListener('click', function (e) {
                 return r.text();
             })
             .then(function (html) {
-                if (!isOpen || requestVersion !== popupRequestVersion) return;
-                if (content) content.innerHTML = html;
-                bindPopupClose();
-                bindPopupMarkAllRead();
-                trapFocus();
+                if (requestVersion !== popupRequestVersion || !content || (!isOpen && !afterReceipt)) return;
+                content.innerHTML = html;
+                var badge = document.getElementById('notificationBadge');
+                var update = document.getElementById('notificationPopupBadge');
+                if (badge && update) badge.replaceChildren(update.content);
+                bindReceipts(popup);
             })
             .catch(function () {
                 if (!isOpen || requestVersion !== popupRequestVersion) return;
@@ -442,27 +453,28 @@ document.addEventListener('click', function (e) {
     }
 
     function closePopup() {
-        popup.style.display = 'none';
+        popup.hidden = true;
         btn.setAttribute('aria-expanded', 'false');
         isOpen = false;
         btn.focus();
     }
 
-    function bindPopupClose() {
-        var closeBtn = document.getElementById('notificationPopupClose');
-        if (closeBtn) {
-            closeBtn.addEventListener('click', closePopup);
-        }
-    }
+    var closeBtn = document.getElementById('notificationPopupClose');
+    if (closeBtn) closeBtn.addEventListener('click', closePopup);
 
-    function bindPopupMarkAllRead() {
-        popup.querySelectorAll('[data-ajax-markallread]').forEach(function (markBtn) {
+    function bindReceipts(container) {
+        if (!container) return;
+        var buttons = container.querySelectorAll('[data-mark-read]');
+        function setPending(pending) {
+            buttons.forEach(function (button) { button.disabled = pending; });
+        }
+        buttons.forEach(function (markBtn) {
             markBtn.addEventListener('click', function (e) {
                 e.preventDefault();
                 if (markBtn.disabled) return;
                 var form = markBtn.closest('form');
-                var requestVersion = popupRequestVersion;
-                markBtn.disabled = true;
+                var version = popupRequestVersion;
+                setPending(true);
                 fetch(form.action, {
                     method: 'POST',
                     redirect: 'error',
@@ -470,22 +482,23 @@ document.addEventListener('click', function (e) {
                     body: new FormData(form)
                 }).then(function (r) {
                     if (!r.ok) throw new Error(r.status);
-                    var badge = btn.querySelector('.notification-badge');
-                    if (badge) badge.remove();
-                    if (isOpen && requestVersion === popupRequestVersion) closePopup();
+                    // A newer arrival may still be unread. Only the server knows the new count.
+                    if (container === popup && (!document.getElementById('notificationInboxBody') || (isOpen && version !== popupRequestVersion))) {
+                        if (isOpen && version === popupRequestVersion && closeBtn) closeBtn.focus();
+                        refreshPopup(true);
+                        return;
+                    }
+                    window.location.reload();
                 }).catch(function () {
                     showToast(markBtn.getAttribute('data-error') || '', 'danger');
                 }).finally(function () {
-                    markBtn.disabled = false;
+                    setPending(false);
                 });
             });
         });
     }
 
-    function trapFocus() {
-        var focusable = popup.querySelectorAll('a, button, input, [tabindex]:not([tabindex="-1"])');
-        if (focusable.length > 0) focusable[0].focus();
-    }
+    bindReceipts(document.getElementById('notificationInboxBody'));
 
     btn.addEventListener('click', function (e) {
         e.stopPropagation();

@@ -1,5 +1,6 @@
 @using Humans.Tickets.Domain.Checkout
 @model IReadOnlyList<Humans.Tickets.Services.Checkout.BuyPage>
+@inject IEnumerable<ITicketsBuyBanner> BuyBanners
 @{
     ViewData["Title"] = Localizer["Tickets_Buy_Title"].Value;
     var directedToken = ViewData["DirectedToken"] as string;
@@ -44,6 +45,13 @@
 @if (directedToken is not null)
 {
     <div class="alert alert-info">@Localizer[Model[0].InviteTaken ? "Tickets_Resale_InviteTaken" : "Tickets_Resale_DirectedIntro"]</div>
+}
+else if (User.GetUserId() is { } bannerUserId)
+{
+    foreach (var banner in BuyBanners)
+    {
+        @await Component.InvokeAsync(banner.Banner, new TicketsBuyBannerArgs(bannerUserId))
+    }
 }
 
 @foreach (var sale in Model)

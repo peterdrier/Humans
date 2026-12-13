@@ -14,7 +14,8 @@ internal sealed class WorkspaceIdentityService(
     IWorkspaceIdentityRepository repo,
     IUserService users,
     IAuditLogService audit,
-    IClock clock) : IWorkspaceIdentityManagement, IUserDataContributor, IUserMerge, IUserEmailRemovalListener
+    IClock clock,
+    GoogleCaller caller) : IWorkspaceIdentityManagement, IUserDataContributor, IUserMerge, IUserEmailRemovalListener
 {
     internal const string WorkspaceIdentitySlice = "WorkspaceIdentity";
     internal const string NobodiesTeamSuffix = "@nobodies.team";
@@ -40,6 +41,9 @@ internal sealed class WorkspaceIdentityService(
         }
         return result;
     }
+
+    public async Task<WorkspaceIdentityRefusal?> SetAsync(Guid userId, string email, CancellationToken ct = default) =>
+        await SetAsync(userId, email, await caller.RequireSelfOrUsersAdminAsync(userId, ct), ct);
 
     public async Task<WorkspaceIdentityRefusal?> SetAsync(Guid userId, string email, Guid actorUserId, CancellationToken ct = default)
     {

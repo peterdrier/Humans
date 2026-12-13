@@ -27,7 +27,7 @@ else
         .Column("Min (ms)", r => Math.Round(r.MinMs, 2).ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
         .Column("Max (ms)", r => Math.Round(r.MaxMs, 2).ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
         .Column("Total (ms)", r => Math.Round(r.TotalMs, 2).ToString("F2", System.Globalization.CultureInfo.CurrentCulture), c => c.End())
-        .Column("Last At (UTC)", r => r.LastAt.ToDateTimeUtc() == default ? "—" : r.LastAt.ToInvariantTimestamp(), c => c.End())
+        .Column("Last At (UTC)", r => r.LastAt == default ? "—" : r.LastAt.ToInvariantTimestamp(), c => c.End())
         .Id("timingsTable")
         .Build();
     <partial name="_Table" model="timingsTable" />

@@ -28,8 +28,7 @@ public class NotificationRetentionTests : IDisposable
         _clock = new FakeClock(Instant.FromUtc(2026, 4, 10, 12, 0));
 
         var repo = new NotificationRepository(new TestDbContextFactory<NotificationsDbContext>(options));
-        _retention = new NotificationInboxService(
-            repo, TestSources.Registry, _clock);
+        _retention = NotificationTestFixtures.Inbox(repo, _clock, Guid.NewGuid());
     }
 
     public void Dispose()
@@ -93,7 +92,7 @@ public class NotificationRetentionTests : IDisposable
     }
 
     [HumansFact(Timeout = 10000)]
-    public async Task Purge_InformationalOver30Days_IsDeleted()
+    public async Task Purge_OpenAlertsOver30Days_AreDeleted()
     {
         var now = _clock.GetCurrentInstant();
 
@@ -119,8 +118,6 @@ public class NotificationRetentionTests : IDisposable
             CreatedAt = now - Duration.FromDays(10),
         };
 
-        // Unresolved actionable of a LIVE source, 60 days old — should NOT be deleted
-        // (actionable of live sources are never auto-cleaned).
         var oldActionable = new Notification
         {
             Id = Guid.NewGuid(),
@@ -137,9 +134,7 @@ public class NotificationRetentionTests : IDisposable
         await _retention.PurgeExpiredAsync();
 
         var remaining = await _dbContext.Notifications.ToListAsync();
-        remaining.Should().HaveCount(2);
-        remaining.Select(n => n.Title).Should().Contain("Recent informational");
-        remaining.Select(n => n.Title).Should().Contain("Old actionable");
+        remaining.Should().ContainSingle().Which.Title.Should().Be("Recent informational");
     }
 
     [HumansFact]
@@ -179,4 +174,3 @@ public class NotificationRetentionTests : IDisposable
         remaining.Should().ContainSingle().Which.Title.Should().Be("Live issue");
     }
 }
-

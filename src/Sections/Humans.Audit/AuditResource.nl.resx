@@ -304,6 +304,8 @@
   <data name="Enum_AuditAction_HoldedCreditorBound" xml:space="preserve"><value>Holded-crediteur gekoppeld</value></data>
   <data name="Enum_AuditAction_HoldedCreditorUnbound" xml:space="preserve"><value>Holded-crediteur ontkoppeld</value></data>
   <data name="Enum_AuditAction_HoldedCreditorAccountNumChanged" xml:space="preserve"><value>Rekening van Holded-crediteur gewijzigd</value></data>
+  <data name="Enum_AuditAction_HoldedCreditorDriftDetected" xml:space="preserve"><value>Afwijking bij Holded-crediteur gedetecteerd</value></data>
+  <data name="Enum_AuditAction_HoldedCreditorContactUpdated" xml:space="preserve"><value>Contact van Holded-crediteur bijgewerkt</value></data>
   <data name="Enum_AuditAction_HoldedCategoryAccountProvisioned" xml:space="preserve"><value>Holded-categorierekening ingericht</value></data>
   <data name="Enum_AuditAction_CampaignCreated" xml:space="preserve"><value>Campagne aangemaakt</value></data>
   <data name="Enum_AuditAction_CampaignUpdated" xml:space="preserve"><value>Campagne bijgewerkt</value></data>

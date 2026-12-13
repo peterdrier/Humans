@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Finance.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -21,8 +22,16 @@ public sealed class AuthorizationHandlerTests : PreapprovalsTestHarness
 
     private async Task<bool> ProgramAllowedAsync(ClaimsPrincipal user, ProgramInfo program, ProgramOperationRequirement requirement)
     {
+        CallerIsAdmin = false;
+        if (user.GetUserId() is { } userId)
+        {
+            Caller.AsUser(userId);
+            GrantRoles(userId, user.FindAll(ClaimTypes.Role).Select(c => c.Value).ToArray());
+        }
+        else
+            Caller.AsNobody();
         var context = new AuthorizationHandlerContext([requirement], user, program);
-        await new ProgramAuthorizationHandler(Users).HandleAsync(context);
+        await new ProgramAuthorizationHandler(NewCaller()).HandleAsync(context);
         return context.HasSucceeded;
     }
 

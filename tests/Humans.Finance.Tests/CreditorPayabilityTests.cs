@@ -27,6 +27,7 @@ namespace Humans.Finance.Tests;
 /// </summary>
 public class CreditorPayabilityTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
     private static readonly Instant FixedNow = Instant.FromUtc(2026, 10, 18, 14, 0);
     private const int Account = 41000060;
     private static readonly Guid UserId = Guid.NewGuid();
@@ -46,10 +47,10 @@ public class CreditorPayabilityTests
 
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, _write, _expenses, new FakeClock(FixedNow),
-        Substitute.For<IAuditLogService>(), _users,
+        Substitute.For<IAuditLogService>(), Substitute.For<IAuditViewerService>(), _users,
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
         Options.Create(_sepa), new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
+        Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller), NullLogger<Service>.Instance);
 
     public CreditorPayabilityTests()
     {
@@ -89,7 +90,7 @@ public class CreditorPayabilityTests
         var service = MakeService();
 
         var (rows, _, _) = await service.ListCreditorAccountsAsync();
-        var result = await service.GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m, Guid.NewGuid());
+        var result = await service.As(Caller, Guid.NewGuid()).GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m);
 
         var row = rows.Should().ContainSingle().Subject;
         row.PendingPayoutFileName.Should().Be("m929.xml");
@@ -114,7 +115,7 @@ public class CreditorPayabilityTests
         var service = MakeService();
 
         var (rows, _, _) = await service.ListCreditorAccountsAsync();
-        var result = await service.GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m, Guid.NewGuid());
+        var result = await service.As(Caller, Guid.NewGuid()).GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m);
 
         rows.Should().ContainSingle().Which.PendingPayoutFileName.Should().BeNull();
         rows[0].NotPayableReason.Should().BeNull();
@@ -129,7 +130,7 @@ public class CreditorPayabilityTests
         var service = MakeService();
 
         var (rows, _, _) = await service.ListCreditorAccountsAsync();
-        var result = await service.GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m, Guid.NewGuid());
+        var result = await service.As(Caller, Guid.NewGuid()).GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m);
 
         var row = rows.Should().ContainSingle().Subject;
         row.HasDuplicateDocuments.Should().BeTrue();
@@ -147,7 +148,7 @@ public class CreditorPayabilityTests
         var service = MakeService();
 
         var (rows, _, _) = await service.ListCreditorAccountsAsync();
-        var result = await service.GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m, Guid.NewGuid());
+        var result = await service.As(Caller, Guid.NewGuid()).GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m);
 
         rows.Should().ContainSingle().Which.HasDuplicateDocuments.Should().BeNull();
         new CreditorsPageVm([new CreditorAccountRowVm(Account, "Paul", 4800m, [new CreditorBindingVm(UserId, "Paul", "Auto")], "x", null, null, null)],
@@ -192,7 +193,7 @@ public class CreditorPayabilityTests
         var service = MakeService();
 
         var (rows, _, _) = await service.ListCreditorAccountsAsync();
-        var result = await service.GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 1m)], 10000m, Guid.NewGuid());
+        var result = await service.As(Caller, Guid.NewGuid()).GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 1m)], 10000m);
 
         rows.Should().ContainSingle().Which.NotPayableReason.Should().Contain(reason);
         result.ErrorMessage.Should().Be(rows[0].NotPayableReason);

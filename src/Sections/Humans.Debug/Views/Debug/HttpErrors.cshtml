@@ -54,7 +54,7 @@
         Func<ClientErrorEntry, IHtmlContent> timestampCell = @<text>@item.Timestamp.ToInvariantTimestamp()</text>;
         Func<ClientErrorEntry, IHtmlContent> clientCell = @<text><span title="@item.UserAgent">@item.ClientLabel</span></text>;
         var errorsTable = TableModel.For(Model.Entries)
-            .Template("Timestamp (UTC)", timestampCell, o => o.Css("text-nowrap"), sortBy: e => e.Timestamp.ToDateTimeUtc())
+            .Template("Timestamp (UTC)", timestampCell, o => o.Css("text-nowrap"), sortBy: e => e.Timestamp)
             .Column("Code", e => e.StatusCode)
             .Column("Method", e => e.Method)
             .Column("URL", e => e.Url, o => o.Css("text-break"))

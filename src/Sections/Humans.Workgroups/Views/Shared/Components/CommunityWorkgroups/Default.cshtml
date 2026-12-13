@@ -1,0 +1,22 @@
+@model (int? Recent, int Active)
+
+<div class="col-12 col-md">
+    @if (Model.Recent is not { } recent)
+    {
+        <div class="h3 mb-1">Unavailable</div>
+    }
+    else if (Model.Active == 0)
+    {
+        <div class="h3 mb-1">No active workgroups</div>
+    }
+    else
+    {
+        var active = Model.Active;
+        var share = 100 * recent / active;
+        <div class="h3 mb-1">@recent <small class="text-muted">/ @active</small></div>
+        <div class="progress-stacked mb-2" aria-hidden="true">
+            <div class="progress" style="--share: @share%"><div class="progress-bar"></div></div>
+        </div>
+    }
+    <div class="small text-muted">Workgroups with activity in 30 days</div>
+</div>

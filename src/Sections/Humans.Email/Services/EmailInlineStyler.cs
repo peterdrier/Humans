@@ -12,13 +12,11 @@ internal static class EmailInlineStyler
 {
     private static readonly IReadOnlyDictionary<string, string> TagStyles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
-        ["h1"] = "font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;color:#3d2b1f;font-weight:600;margin:0 0 12px 0;",
-        ["h2"] = "font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;color:#3d2b1f;font-weight:600;margin:0 0 12px 0;",
+        ["h1, h2"] = "font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;color:#3d2b1f;font-weight:600;margin:0 0 12px 0;",
         ["h3"] = "font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;color:#3d2b1f;font-weight:600;margin:0 0 10px 0;",
         ["p"] = "margin:0 0 12px 0;color:#3d2b1f;line-height:1.6;",
         ["a"] = "color:#8b6914;",
-        ["ul"] = "margin:0 0 12px 0;padding-left:20px;color:#3d2b1f;",
-        ["ol"] = "margin:0 0 12px 0;padding-left:20px;color:#3d2b1f;",
+        ["ul, ol"] = "margin:0 0 12px 0;padding-left:20px;color:#3d2b1f;",
         ["li"] = "margin:0 0 4px 0;",
         ["blockquote"] = "margin:0 0 12px 0;padding:8px 16px;border-left:3px solid #c9a96e;color:#6b5a4e;background:#f0e2c8;",
         ["table"] = "border-collapse:collapse;margin:0 0 12px 0;width:100%;",
@@ -44,9 +42,9 @@ internal static class EmailInlineStyler
             return html;
         }
 
-        foreach (var (tag, style) in TagStyles)
+        foreach (var (selector, style) in TagStyles)
         {
-            foreach (var element in document.Body.QuerySelectorAll(tag))
+            foreach (var element in document.Body.QuerySelectorAll(selector))
             {
                 var existing = element.GetAttribute("style");
                 // Palette first, the element's own style last: later declarations win in CSS, so a

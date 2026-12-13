@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="1" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Development_Title" xml:space="preserve"><value>Desarrollo</value></data>
+  <data name="Development_ColorPalette" xml:space="preserve"><value>Paleta de colores</value></data>
+  <data name="Development_Components" xml:space="preserve"><value>Componentes</value></data>
+  <data name="Development_ScreenRules" xml:space="preserve"><value>Reglas de diseño</value></data>
+  <data name="Development_DateFormats" xml:space="preserve"><value>Formatos de fecha</value></data>
+  <data name="Development_Translations" xml:space="preserve"><value>Traducciones</value></data>
+  <data name="Development_DesignSystem" xml:space="preserve"><value>Sistema de diseño de Humans</value></data>
+  <data name="Development_PaletteIntro" xml:space="preserve"><value>Consulta los colores, controles y tipografías de Humans.</value></data>
+  <data name="Development_Contrast" xml:space="preserve"><value>Vista previa del contraste</value></data>
+  <data name="Development_Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Development_HighContrast" xml:space="preserve"><value>Contraste alto</value></data>
+  <data name="Development_ComponentsIntro" xml:space="preserve"><value>Los ejemplos usan tu cuenta, información pública o datos de prueba.</value></data>
+  <data name="Development_Withdraw" xml:space="preserve"><value>Retirar</value></data>
+  <data name="Development_Approve" xml:space="preserve"><value>Aprobar</value></data>
+  <data name="Development_Rule" xml:space="preserve"><value>Regla</value></data>
+  <data name="Development_Says" xml:space="preserve"><value>Descripción</value></data>
+  <data name="Development_CheckedBy" xml:space="preserve"><value>Verificación</value></data>
+  <data name="Development_AllShown" xml:space="preserve"><value>Todas las reglas de esta sección se ilustran arriba.</value></data>
+  <data name="Development_RulesIntro" xml:space="preserve"><value>Los ejemplos son solo una vista previa. Archivo de origen</value></data>
+  <data name="Development_RuleSections" xml:space="preserve"><value>Secciones de reglas</value></data>
+  <data name="Development_NoPicture" xml:space="preserve"><value>Reglas sin ilustraciones</value></data>
+  <data name="Development_NotShown" xml:space="preserve"><value>Sin ejemplo</value></data>
+  <data name="Development_Do" xml:space="preserve"><value>Recomendado</value></data>
+  <data name="Development_Dont" xml:space="preserve"><value>Evitar</value></data>
+  <data name="Development_Sample" xml:space="preserve"><value>Ejemplo</value></data>
+  <data name="Development_Localized" xml:space="preserve"><value>Varía según el idioma</value></data>
+  <data name="Development_Stable" xml:space="preserve"><value>Igual en español e inglés</value></data>
+  <data name="Development_Formatter" xml:space="preserve"><value>Formateador</value></data>
+  <data name="Development_Input" xml:space="preserve"><value>Entrada</value></data>
+  <data name="Development_SameOutput" xml:space="preserve"><value>Mismo resultado</value></data>
+  <data name="Development_Patterns" xml:space="preserve"><value>Patrones de análisis y formato</value></data>
+  <data name="Development_Pattern" xml:space="preserve"><value>Patrón</value></data>
+  <data name="Development_ValueType" xml:space="preserve"><value>Tipo de valor</value></data>
+  <data name="Development_PatternText" xml:space="preserve"><value>Texto del patrón</value></data>
+  <data name="Development_Total" xml:space="preserve"><value>{0} claves en {1} conjuntos de recursos</value></data>
+  <data name="Development_Complete" xml:space="preserve"><value>completo</value></data>
+  <data name="Development_Missing" xml:space="preserve"><value>faltan {0}</value></data>
+  <data name="Development_Query" xml:space="preserve"><value>Buscar por clave o texto…</value></data>
+  <data name="Development_Set" xml:space="preserve"><value>Conjunto de recursos</value></data>
+  <data name="Development_AllSets" xml:space="preserve"><value>Todos los conjuntos</value></data>
+  <data name="Development_OnlyMissing" xml:space="preserve"><value>Solo las que faltan</value></data>
+  <data name="Development_Search" xml:space="preserve"><value>Buscar</value></data>
+  <data name="Development_Clear" xml:space="preserve"><value>Borrar búsqueda</value></data>
+  <data name="Development_SearchHint" xml:space="preserve"><value>Busca en todos los conjuntos o selecciona uno.</value></data>
+  <data name="Development_Orphans" xml:space="preserve"><value>Estas claves faltan en el archivo de recursos en inglés.</value></data>
+  <data name="Development_Key" xml:space="preserve"><value>Clave</value></data>
+  <data name="Development_Fallback" xml:space="preserve"><value>Falta la traducción. Se muestra en inglés.</value></data>
+</root>

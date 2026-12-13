@@ -45,7 +45,6 @@ const sidebarMatrix: SidebarExpectation[] = [
         items: [
           'Logs', 'HTTP errors', 'Database', 'DB stats', 'Cache stats', 'Client stats', 'Timings', 'Sections',
           'Configuration', 'All users', 'Data migrations', 'Health',
-          'Color palette', 'Components', 'Date formats', 'Translations',
         ],
       },
       { label: 'Early Entry', items: ['Early entry'] },
@@ -53,13 +52,13 @@ const sidebarMatrix: SidebarExpectation[] = [
       {
         label: 'Finance',
         items: [
-          'Overview', 'Cash flow', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon', 'Account map',
-          'Unmatched docs',
+          'Overview', 'Statements', 'Cash forecast', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon',
+          'Supplier recon', 'Stripe recon', 'Account map', 'Unmatched docs',
         ],
       },
       { label: 'Gate', items: ['Terminal', 'Arrivals'] },
       { label: 'Google', items: ['Resource sync'] },
-      { label: 'Governance', items: ['Voting', 'Applications', 'Assembly Votes', 'General Assemblies'] },
+      { label: 'Governance', items: ['Voting', 'Applications', 'General Assemblies'] },
       { label: 'Hi.Events', items: ['Hi.Events'] },
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
       { label: 'Issues', items: ['Issues'] },
@@ -70,7 +69,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       { label: 'Rideshare', items: ['Settings & stats', 'Day roster'] },
       { label: 'Roles', items: ['Roles'] },
       { label: 'Scanner', items: ['Scanner'] },
-      { label: 'Store', items: ['Catalog', 'Summary', 'Payments', 'Team transfers', 'Order years', 'Payment methods'] },
+      { label: 'Store', items: ['Catalog', 'Summary', 'Payments', 'Team transfers', 'Order years'] },
       { label: 'Stripe', items: ['Accounts', 'Transactions', 'Payouts', 'Reserves'] },
       // Board also sees Approvals, but the Surveys index is app-access and renders outside the admin
       // shell, so its page has no tab strip to assert against.
@@ -134,14 +133,14 @@ const sidebarMatrix: SidebarExpectation[] = [
       {
         label: 'Finance',
         items: [
-          'Overview', 'Cash flow', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon', 'Account map',
-          'Unmatched docs',
+          'Overview', 'Statements', 'Cash forecast', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon',
+          'Supplier recon', 'Stripe recon', 'Account map', 'Unmatched docs',
         ],
       },
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
       { label: 'Issues', items: ['Issues'] },
       { label: 'Pleo', items: ['Summary', 'Entries', 'Categories'] },
-      { label: 'Store', items: ['Catalog', 'Summary', 'Payments', 'Team transfers', 'Order years', 'Payment methods'] },
+      { label: 'Store', items: ['Catalog', 'Summary', 'Payments', 'Team transfers', 'Order years'] },
       { label: 'Stripe', items: ['Accounts', 'Transactions', 'Payouts', 'Reserves'] },
       { label: 'Surveys', items: ['Surveys'] },
     ],
@@ -241,22 +240,16 @@ test.describe('Admin shell — chrome', () => {
     await expect(page.locator('body.admin-shell')).toHaveCount(0);
   });
 
-  test('dashboard tiles render: active profiles, shift coverage', async ({ page }) => {
+  test('Board sees the operations desk with staffing and ticket status', async ({ page }) => {
     await loginAs(page, 'board');
     await page.goto('/Admin');
 
-    // Tiles from _DashboardStats. The "Active humans" tile was renamed to
-    // "Active (has profile)" by #546 (UserInfo-driven stats); the test was never
-    // updated, so this assertion had been failing against a label that no longer exists.
-    // The "Recent activity" card is authorize-policy
-    // ="AdminOnly" (#977): Board reaches /Admin but is deliberately not shown it,
-    // so it is asserted in-process instead (AdminLayoutRenderTests).
-    const stats = page.locator('.stats');
-    await expect(stats).toBeVisible();
-    await expect(stats.locator('.stat .label', { hasText: 'Active (has profile)' })).toBeVisible();
-    await expect(stats.locator('.stat .label', { hasText: /Shifts staffed/ })).toBeVisible();
-
-    // Shift coverage delta (drives the system-health-style summary line).
-    await expect(page.locator('.page-head .sub')).toContainText('shift coverage');
+    const desk = page.getByRole('main');
+    await expect(desk.getByRole('heading', { name: 'Operations', exact: true })).toBeVisible();
+    await expect(desk.getByRole('heading', { name: 'Active users', exact: true })).toBeVisible();
+    await expect(desk.getByRole('link', { name: 'Outbox', exact: true })).toHaveCount(0);
+    await expect(desk).toContainText(/of slots filled|no scheduled slots/);
+    await expect(desk.getByText('Humans', { exact: true }).first()).toBeVisible();
+    await expect(desk.getByText('Tickets', { exact: true }).first()).toBeVisible();
   });
 });

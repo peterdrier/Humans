@@ -60,8 +60,8 @@ internal interface IHoldedClient
     Task<IReadOnlyList<HoldedPurchaseDocListItemDto>> ListPurchaseDocumentsAsync(
         CancellationToken ct = default);
 
-    /// <summary>Creates only, never updates: v2's contact PUT is a full replacement that would reset the
-    /// contact's creditor account.</summary>
+    /// <summary>Creates only. v2's contact PUT is a full replacement that would reset the contact's creditor account
+    /// unless sent whole; <see cref="UpdateContactIdentityAsync"/> is the one update.</summary>
     Task<string> CreateContactAsync(HoldedContactInput input, CancellationToken ct = default);
 
     /// <summary>A draft books nothing: follow with <see cref="ApproveSalesDocumentAsync"/>.</summary>
@@ -96,6 +96,13 @@ internal interface IHoldedClient
         string? description, CancellationToken ct = default);
 
     Task<HoldedContactDto> GetContactAsync(string contactId, CancellationToken ct = default);
+
+    /// <summary>Read-merge-write: GETs the whole contact, sets the non-null of <paramref name="name"/> and
+    /// <paramref name="iban"/>, and PUTs every other field back verbatim, since v2's PUT is a full replacement.
+    /// Throws <see cref="HoldedPermanentException"/> without writing when the contact is unreadable or its
+    /// <c>supplier_record.num</c> is not <paramref name="expectedSupplierAccountNum"/>.</summary>
+    Task UpdateContactIdentityAsync(
+        string contactId, int expectedSupplierAccountNum, string? name, string? iban, CancellationToken ct = default);
 
     /// <summary>A contact already gone (404) is success. Holded keeps a contact's documents, so deleting one that
     /// owns any is the caller's bug.</summary>

@@ -3,8 +3,8 @@
 #
 # Verifies that every service class under src/Sections/*/Services/ and the
 # cross-section orchestrators in src/Humans.Web/Services/ appear as a
-# `### <ServiceName>` heading in the map that OWNS them. Split per-section
-# 2026-08-18.
+# `### <ServiceName>` heading in the map that OWNS them. Tableless implementations still use an H3 naming the delegate. Multiple
+# adapters can share the heading derived from their service interface.
 #
 # Ownership is derived from the class's own path, not searched for across every
 # map: a section service must be documented in its own

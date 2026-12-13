@@ -183,6 +183,24 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         await ctx.SaveChangesAsync(ct);
     }
 
+    public async Task AddRotasAsync(
+        IReadOnlyList<(Rota Rota, IReadOnlyList<Guid> TagIds)> rotas, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var tagIds = rotas.SelectMany(r => r.TagIds).Distinct().ToList();
+        var tags = await ctx.ShiftTags.Where(t => tagIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
+        foreach (var (rota, rotaTagIds) in rotas)
+        {
+            foreach (var tagId in rotaTagIds)
+            {
+                if (tags.TryGetValue(tagId, out var tag))
+                    rota.Tags.Add(tag);
+            }
+            ctx.Rotas.Add(rota);
+        }
+        await ctx.SaveChangesAsync(ct);
+    }
+
     public async Task<Shift?> GetShiftAsync(Guid shiftId, ShiftReadShape shape, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
@@ -616,7 +634,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         Guid eventSettingsId, int buildStartOffset, CancellationToken ct = default)
     {
         // The enums are stored as strings, so an explicit || chain keeps the SQL a literal IN, never a lexicographic
-        // >= (memory/code/no-enum-compare-in-ef.md).
+        // >= (HUM0057).
         return await _dbContext.ShiftSignups
             .Where(s => s.Status == SignupStatus.Confirmed || s.Status == SignupStatus.Pending)
             .Where(s => s.Shift.DayOffset >= buildStartOffset && s.Shift.DayOffset < 0)

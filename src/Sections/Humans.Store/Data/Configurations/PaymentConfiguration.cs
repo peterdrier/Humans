@@ -11,7 +11,6 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.ToTable("store_payments");
         b.HasKey(x => x.Id);
         b.Property(x => x.AmountEur).HasColumnType("numeric(12,2)");
-        b.Property(x => x.Method).HasConversion<int>();
         b.Property(x => x.MethodName)
             .HasConversion<string>()
             .HasMaxLength(50);

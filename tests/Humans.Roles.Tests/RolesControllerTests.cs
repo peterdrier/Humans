@@ -115,8 +115,8 @@ public sealed class RolesControllerTests
         roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner]);
         roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([role]);
         roles.CanManageAsync(owner.Owner, actorId, Arg.Any<CancellationToken>()).Returns(manages);
-        roles.CreateAsync(owner.Owner, Arg.Any<RoleInput>(), actorId, Arg.Any<CancellationToken>()).Returns(new RoleResult(role));
-        roles.UpdateAsync(role.Id, Arg.Any<RoleInput>(), actorId, Arg.Any<CancellationToken>()).Returns(new RoleResult(role));
+        roles.CreateAsync(owner.Owner, Arg.Any<RoleInput>(), Arg.Any<CancellationToken>()).Returns(new RoleResult(role));
+        roles.UpdateAsync(role.Id, Arg.Any<RoleInput>(), Arg.Any<CancellationToken>()).Returns(new RoleResult(role));
         var localizer = Substitute.For<IStringLocalizer<RolesResource>>();
         localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
         var controller = new RolesController(roles, users, localizer, NullLogger<RolesController>.Instance);
@@ -172,11 +172,11 @@ public sealed class RolesControllerTests
             if (editing)
                 await roles.Received(1).UpdateAsync(role.Id, Arg.Is<RoleInput>(input => input.SlotCount == 3
                     && input.Period == RolePeriod.Event && !input.IsPublic && !input.IsCoordinator && input.SortOrder == 0
-                    && input.EstimatedHours == expectedHours && input.Priorities.Count == expectedPriorities), actorId, Arg.Any<CancellationToken>());
+                    && input.EstimatedHours == expectedHours && input.Priorities.Count == expectedPriorities), Arg.Any<CancellationToken>());
             else
                 await roles.Received(1).CreateAsync(owner.Owner, Arg.Is<RoleInput>(input => input.SlotCount == 3
                     && input.Period == RolePeriod.Event && !input.IsPublic && !input.IsCoordinator && input.SortOrder == 0
-                    && input.EstimatedHours == expectedHours && input.Priorities.Count == expectedPriorities), actorId, Arg.Any<CancellationToken>());
+                    && input.EstimatedHours == expectedHours && input.Priorities.Count == expectedPriorities), Arg.Any<CancellationToken>());
         }
         else
         {

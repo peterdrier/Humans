@@ -1,7 +1,7 @@
-@model Humans.Teams.ViewComponents.TeamsGalleryViewModel
+@model Humans.Teams.ViewComponents.TeamsSearchResultViewModel
 
-@* The wg-* classes are the gallery page's (Debug's /Debug/WidgetGallery); this renders inside its
-   ChromeSlots.WidgetGallery slot, so the section owns its own cards and Debug names nothing here. *@
+@* The wg-* classes are the gallery page's (/Development/Components); this renders inside its
+   ChromeSlots.WidgetGallery slot, so the section owns its own cards and the host names nothing here. *@
 
 @functions {
     private static IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
@@ -58,15 +58,8 @@
         ("team-id", "<code>Guid</code> — the matched team")
     )
     <div class="wg-card-example">
-        @if (Model.TeamId is { } teamId)
-        {
-            <div class="list-group">
-                <vc:teams-search-result key="@teamId" />
-            </div>
-        }
-        else
-        {
-            <div class="text-muted small">No team in this environment to key the row from.</div>
-        }
+        <div class="list-group" inert>
+            <partial name="~/Views/Shared/Components/TeamsSearchResult/Default.cshtml" model="Model" />
+        </div>
     </div>
 </div>

@@ -25,6 +25,7 @@ namespace Humans.Finance.Tests;
 
 public class PaymentDetailsTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
     private const string Iban = "ES9121000418450200051332";
     private const string OtherIban = "ES1000750000010000000000";
     private static readonly Instant Now = Instant.FromUtc(2026, 10, 20, 12, 0);
@@ -38,7 +39,7 @@ public class PaymentDetailsTests
     {
         var options = TestDbOptions.InMemory<FinanceDbContext>();
         _repo = new PaymentDetailsRepository(new Factory(options));
-        _sut = new PaymentDetailsService(_repo, _users, _audit, new FakeClock(Now));
+        _sut = new PaymentDetailsService(_repo, _users, _audit, TestFinanceCaller.Create(Caller), new FakeClock(Now));
     }
 
     private sealed class Factory(DbContextOptions<FinanceDbContext> options)
@@ -85,7 +86,7 @@ public class PaymentDetailsTests
         SeedUser(survivor);
         await _repo.UpsertAsync(survivor, Iban, Now);
 
-        (await _sut.RevealIbanAsync(source, admin)).Should().Be(Iban);
+        (await _sut.As(Caller, admin).RevealIbanAsync(source)).Should().Be(Iban);
 
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.IbanReveal, nameof(User), survivor,
@@ -152,7 +153,7 @@ public class PaymentDetailsTests
         SeedUser(target);
         await _sut.SetIbanAsync(target, Iban);
 
-        (await _sut.RevealIbanAsync(target, admin)).Should().Be(Iban);
+        (await _sut.As(Caller, admin).RevealIbanAsync(target)).Should().Be(Iban);
 
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.IbanReveal, nameof(User), target,
@@ -166,7 +167,7 @@ public class PaymentDetailsTests
         var target = Guid.NewGuid();
         SeedUser(target);
 
-        (await _sut.RevealIbanAsync(target, Guid.NewGuid())).Should().BeNull();
+        (await _sut.As(Caller, Guid.NewGuid()).RevealIbanAsync(target)).Should().BeNull();
 
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(
             null!, default!, default, default!, default(Guid));
@@ -254,6 +255,7 @@ public class PaymentDetailsTests
         SeedUser(target);
         await _sut.SetIbanAsync(target, Iban);
         var controller = BuildController(admin);
+        Caller.AsUser(admin);
 
         var result = await controller.RevealIban(target);
 
@@ -268,7 +270,9 @@ public class PaymentDetailsTests
     {
         var target = Guid.NewGuid();
         SeedUser(target);
-        var controller = BuildController(Guid.NewGuid());
+        var admin = Guid.NewGuid();
+        var controller = BuildController(admin);
+        Caller.AsUser(admin);
 
         await controller.RevealIban(target);
 

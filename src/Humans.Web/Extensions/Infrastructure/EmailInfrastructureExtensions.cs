@@ -3,8 +3,7 @@ using Humans.Base.Configuration;
 namespace Humans.Web.Extensions.Infrastructure;
 
 /// <summary>
-/// The <c>EmailSettings</c> binding stays in Shell because other sections read it (Auth's magic-link URL builder,
-/// Profiles' unsubscribe tokens).
+/// Shell binds shared <c>EmailSettings</c> for consumers including Auth's sign-in links and Email's unsubscribe tokens.
 /// </summary>
 internal static class EmailInfrastructureExtensions
 {

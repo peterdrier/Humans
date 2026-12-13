@@ -77,7 +77,7 @@ public class HoldedNightlySyncTests
         var action = () => MakeSync(holded, "k").RunAsync();
         var error = await action.Should().ThrowAsync<AggregateException>();
         error.Which.InnerExceptions.Should().Equal(ledgerFails ? [docs, contacts, ledger] : [docs, contacts]);
-        await holded.Received(1).SyncLedgerAsync(false);
+        await holded.Received(1).SyncLedgerAsync();
     }
 
     [HumansTheory]

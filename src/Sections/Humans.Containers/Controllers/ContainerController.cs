@@ -67,13 +67,8 @@ internal sealed class ContainerController(
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
     public async Task<IActionResult> Create(string slug, ContainerFormModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var camp = await campService.GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
-
-        var target = new ContainerAuthorizationTarget(camp.Id);
-        if (!await AuthorizeAsync(target, ContainerOperationRequirement.Manage)) return Forbid();
 
         if (!ModelState.IsValid)
         {
@@ -82,7 +77,7 @@ internal sealed class ContainerController(
         }
 
         return await TryRunContainerWriteAsync(
-            () => containerService.CreateAsync(model.ToContainerData(camp.Id), userId),
+            () => containerService.CreateAsync(model.ToContainerData(camp.Id)),
             slug,
             localizer["Containers_Added"].Value);
     }
@@ -92,10 +87,8 @@ internal sealed class ContainerController(
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
     public async Task<IActionResult> Edit(string slug, Guid id, ContainerFormModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
-        var (notFound, container) = await GetAuthorizedContainerAsync(id, ContainerOperationRequirement.Manage);
-        if (notFound is not null) return notFound;
+        var container = await containerService.GetByIdAsync(id);
+        if (container is null) return NotFound();
 
         if (!ModelState.IsValid)
         {
@@ -104,7 +97,7 @@ internal sealed class ContainerController(
         }
 
         return await TryRunContainerWriteAsync(
-            () => containerService.UpdateAsync(id, model.ToContainerData(container!.CampId), userId),
+            () => containerService.UpdateAsync(id, model.ToContainerData(container.CampId)),
             slug,
             localizer["Containers_Updated"].Value);
     }
@@ -113,27 +106,11 @@ internal sealed class ContainerController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string slug, Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (await containerService.GetByIdAsync(id) is null) return NotFound();
 
-        var (notFound, _) = await GetAuthorizedContainerAsync(id, ContainerOperationRequirement.Manage);
-        if (notFound is not null) return notFound;
-
-        await containerService.DeleteAsync(id, userId);
+        await containerService.DeleteAsync(id);
         SetSuccess(localizer["Containers_Deleted"].Value);
         return RedirectToAction(nameof(Index), new { slug });
-    }
-
-    private async Task<(IActionResult? Error, ContainerDto? Container)> GetAuthorizedContainerAsync(
-        Guid id, ContainerOperationRequirement requirement)
-    {
-        var dto = await containerService.GetByIdAsync(id);
-        if (dto is null) return (NotFound(), null);
-
-        if (!await AuthorizeAsync(ContainerAuthorizationTarget.For(dto), requirement))
-        {
-            return (Forbid(), null);
-        }
-        return (null, dto);
     }
 
     private async Task<IActionResult> TryRunContainerWriteAsync(

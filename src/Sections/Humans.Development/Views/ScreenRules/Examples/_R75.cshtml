@@ -1,0 +1,17 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Body text in the display serif: harder to read at this size, and the title no longer stands apart.";
+    }
+}
+<div class="h5 mb-2">Kitchen</div>
+@if (Model.Do)
+{
+    <p class="mb-0">Cooks breakfast and dinner for the build crew. Shifts are four hours, and everyone on a shift eats first.</p>
+}
+else
+{
+    <p class="mb-0" style="font-family: var(--h-font-display)">Cooks breakfast and dinner for the build crew. Shifts are four hours, and everyone on a shift eats first.</p>
+}

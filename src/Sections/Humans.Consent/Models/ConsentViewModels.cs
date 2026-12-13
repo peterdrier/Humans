@@ -1,4 +1,5 @@
 using Humans.Consent.Services;
+using NodaTime;
 
 namespace Humans.Consent.Models;
 
@@ -11,7 +12,7 @@ internal sealed class ConsentDetailViewModel
     public string? ChangesSummary { get; set; }
     public bool HasAlreadyConsented { get; set; }
     public string? ConsentedByFullName { get; set; }
-    public DateTime? ConsentedAt { get; set; }
+    public Instant? ConsentedAt { get; set; }
     public string? ReturnUrl { get; set; }
 }
 
@@ -39,6 +40,6 @@ internal sealed class ConsentReviewFormViewModel
 internal sealed class MyDataViewModel
 {
     public bool IsDeletionPending { get; set; }
-    public DateTime? DeletionScheduledFor { get; set; }
+    public Instant? DeletionScheduledFor { get; set; }
     public IReadOnlyList<ConsentDashboardHistoryItem> SignedDocuments { get; set; } = [];
 }

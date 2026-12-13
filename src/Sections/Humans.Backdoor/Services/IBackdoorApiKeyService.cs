@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Humans.Base.Interfaces;
 using Humans.Auth.Contracts;
 using NodaTime;
@@ -12,21 +11,21 @@ internal interface IBackdoorApiKeyService : IApplicationService
     /// a key that expires after <see cref="BackdoorApiKeyService.ShortKeyLifetime"/>.
     /// </summary>
     Task<BackdoorKeyCreateResult> CreateAsync(
-        Guid ownerUserId, string label, ClaimsPrincipal actor, CancellationToken ct = default);
+        Guid ownerUserId, string label, CancellationToken ct = default);
 
     /// <summary>Revokes an active key for its owner or an Admin. Null on success; otherwise a missing, forbidden or revoked result.</summary>
-    Task<BackdoorKeyError?> RevokeAsync(Guid keyId, ClaimsPrincipal actor, CancellationToken ct = default);
+    Task<BackdoorKeyError?> RevokeAsync(Guid keyId, CancellationToken ct = default);
 
     /// <summary>
     /// Replaces the key with one for the same owner and label, its expiry worked out afresh. Fails as
     /// <see cref="RevokeAsync"/> does, and when its owner no longer qualifies.
     /// </summary>
     Task<BackdoorKeyCreateResult> RotateAsync(
-        Guid keyId, ClaimsPrincipal actor, CancellationToken ct = default);
+        Guid keyId, CancellationToken ct = default);
 
     /// <summary>Visible keys, revoked included, unordered: all for Board/Admin, otherwise the viewer's own. Each row carries its effective expiry and whether
     /// <see cref="IsEligibleAsync"/> admits its owner.</summary>
-    Task<IReadOnlyList<BackdoorKeyRow>> ListAsync(ClaimsPrincipal viewer, CancellationToken ct = default);
+    Task<IReadOnlyList<BackdoorKeyRow>> ListAsync(CancellationToken ct = default);
 
     /// <summary>Active Admin and Board accounts offered as owners when an Admin creates a key, unordered.</summary>
     Task<IReadOnlyList<Guid>> GetOwnerCandidatesAsync(CancellationToken ct = default);

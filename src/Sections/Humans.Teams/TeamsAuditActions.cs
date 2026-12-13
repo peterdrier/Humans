@@ -5,6 +5,10 @@ namespace Humans.Teams;
 /// <summary>The audit actions Teams writes. Names are stored on audit rows: never rename one.</summary>
 internal sealed class TeamsAuditActions : AuditActionContributor
 {
+    public static readonly AuditActionDefinition TeamCreated = new("TeamCreated", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition TeamUpdated = new("TeamUpdated", AuditKept.Forever);
+
     public static readonly AuditActionDefinition TeamMemberAdded = new("TeamMemberAdded", AuditKept.Forever, Verb: "added");
 
     public static readonly AuditActionDefinition TeamMemberRemoved = new("TeamMemberRemoved", AuditKept.Forever, Verb: "removed");

@@ -73,7 +73,7 @@ internal sealed class ProfileViewController(
 
         var isOwnProfile = viewerId == id;
         var viewerRunsShifts = !isOwnProfile
-            && await shiftMgmt.CanManageOrApproveAnyShiftsAsync(viewerId);
+            && await shiftMgmt.CanManageOrApproveAnyShiftsAsync();
 
         var canViewSentMessages = await CanViewSentMessagesAsync(isOwnProfile, viewerRunsShifts);
         bool? hasMedicalConditions = !isOwnProfile
@@ -118,9 +118,8 @@ internal sealed class ProfileViewController(
             .Where(m => m.IsProfileMembership)
             .Select(m => new TeamMembership(m.TeamName, m.Role) { IsHidden = m.IsHidden })
             .ToList();
-        // Rendered admin-only in the view.
-        var camp = await campService.GetCampUserInfoAsync(id);
-        var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships, camp);
+        var camping = await campService.GetVisibleCampingAsync(ct: HttpContext.RequestAborted);
+        var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships, camping.GetValueOrDefault(id));
 
         return PartialView("_HumanPopover", vm);
     }
@@ -165,11 +164,8 @@ internal sealed class ProfileViewController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevealMedical(Guid id)
     {
-        // Resolved, so a merged-away session audits the survivor and a gone account reads nothing.
-        if (await GetCurrentUserInfoAsync() is not { } actor) return Forbid();
-
         // The page offers the button only when something is on file; null text still answers a stale page.
-        var text = await medicalConditions.RevealAsync(id, actor.Id);
+        var text = await medicalConditions.RevealAsync(id);
         return Json(new { text });
     }
 }

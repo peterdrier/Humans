@@ -83,11 +83,11 @@ public class ProfileAdminControllerTests
     public async Task DeleteOrphanEmail_RowExists_PassesActor()
     {
         var emailId = Guid.NewGuid();
-        _userEmails.DeleteByIdAsync(emailId, Arg.Any<CancellationToken>(), _adminUserId).Returns(true);
+        _userEmails.DeleteByIdAsync(emailId, Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await BuildController().DeleteOrphanEmail(emailId);
 
-        await _userEmails.Received(1).DeleteByIdAsync(emailId, Arg.Any<CancellationToken>(), _adminUserId);
+        await _userEmails.Received(1).DeleteByIdAsync(emailId, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>();
     }
 
@@ -95,7 +95,7 @@ public class ProfileAdminControllerTests
     public async Task DeleteOrphanEmail_RowGone_NoAudit()
     {
         var emailId = Guid.NewGuid();
-        _userEmails.DeleteByIdAsync(emailId, Arg.Any<CancellationToken>(), _adminUserId).Returns(false);
+        _userEmails.DeleteByIdAsync(emailId, Arg.Any<CancellationToken>()).Returns(false);
 
         var result = await BuildController().DeleteOrphanEmail(emailId);
 

@@ -97,7 +97,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var count = await budgetService.SyncDepartmentsAsync(id, userId);
+            var count = await budgetService.SyncDepartmentsAsync(id);
             if (count > 0)
                 SetSuccess($"Synced {count} new department(s) into budget.");
             else
@@ -119,7 +119,7 @@ internal sealed class BudgetAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await budgetService.CreateYearAsync(year, name, userId);
+        var result = await budgetService.CreateYearAsync(year, name);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Budget CreateYear refused for {EntityId}, actor {ActorId}: {Reason}", year, userId, refusal);
@@ -143,7 +143,7 @@ internal sealed class BudgetAdminController(
             return BadRequest(ModelState);
         }
 
-        var result = await budgetService.UpdateYearStatusAsync(id, status, userId);
+        var result = await budgetService.UpdateYearStatusAsync(id, status);
         if (result.Succeeded)
             SetSuccess($"Budget year status updated to {status}.");
         else
@@ -161,7 +161,7 @@ internal sealed class BudgetAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await budgetService.UpdateYearAsync(id, year, name, platformEventId, userId);
+        var result = await budgetService.UpdateYearAsync(id, year, name, platformEventId);
         if (result.Succeeded)
             SetSuccess("Budget year updated.");
         else
@@ -179,7 +179,7 @@ internal sealed class BudgetAdminController(
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await budgetService.ArchiveYearAsync(id, userId);
+        var result = await budgetService.ArchiveYearAsync(id);
         if (result.Succeeded)
             SetSuccess("Budget year archived.");
         else
@@ -205,7 +205,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await budgetService.CreateGroupAsync(budgetYearId, name, isRestricted, userId);
+            var result = await budgetService.CreateGroupAsync(budgetYearId, name, isRestricted);
             if (result.Refusal is { } refusal)
             {
                 logger.LogWarning("Budget CreateGroup refused for {EntityId}, actor {ActorId}: {Reason}", budgetYearId, userId, refusal);
@@ -238,7 +238,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await budgetService.UpdateGroupAsync(id, name, sortOrder, isRestricted, userId);
+            var result = await budgetService.UpdateGroupAsync(id, name, sortOrder, isRestricted);
             if (result.Refusal is { } refusal)
             {
                 logger.LogWarning("Budget UpdateGroup refused for {EntityId}, actor {ActorId}: {Reason}", id, userId, refusal);
@@ -265,7 +265,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await budgetService.DeleteGroupAsync(id, userId);
+            var result = await budgetService.DeleteGroupAsync(id);
             if (result.Refusal is { } refusal)
             {
                 logger.LogWarning("Budget DeleteGroup refused for {EntityId}, actor {ActorId}: {Reason}", id, userId, refusal);
@@ -299,7 +299,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await budgetService.CreateCategoryAsync(budgetGroupId, name, allocatedAmount, expenditureType, teamId, userId);
+            var result = await budgetService.CreateCategoryAsync(budgetGroupId, name, allocatedAmount, expenditureType, teamId);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget category input for actor {ActorId}", userId);
@@ -333,7 +333,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await budgetService.UpdateCategoryAsync(id, name, allocatedAmount, expenditureType, userId);
+            var result = await budgetService.UpdateCategoryAsync(id, name, allocatedAmount, expenditureType);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget category input for actor {ActorId}", userId);
@@ -360,7 +360,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await budgetService.DeleteCategoryAsync(id, userId);
+            var result = await budgetService.DeleteCategoryAsync(id);
             if (result.Refusal is { } refusal)
             {
                 logger.LogWarning("Budget DeleteCategory refused for {EntityId}, actor {ActorId}: {Reason}", id, userId, refusal);
@@ -382,7 +382,7 @@ internal sealed class BudgetAdminController(
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateLineItem(Guid budgetCategoryId, string description, [BindRequired] decimal amount,
-        Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate)
+        Guid? responsibleTeamId, string? notes, LocalDate? expectedDate, [BindRequired] int vatRate)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
@@ -392,11 +392,10 @@ internal sealed class BudgetAdminController(
             return BadRequest(ModelState);
         }
 
-        var nodaDate = expectedDate.HasValue ? LocalDate.FromDateTime(expectedDate.Value) : (LocalDate?)null;
 
         try
         {
-            var result = await budgetService.CreateLineItemAsync(budgetCategoryId, description, amount, responsibleTeamId, notes, nodaDate, vatRate, userId);
+            var result = await budgetService.CreateLineItemAsync(budgetCategoryId, description, amount, responsibleTeamId, notes, expectedDate, vatRate);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
@@ -418,7 +417,7 @@ internal sealed class BudgetAdminController(
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateLineItem(Guid id, string description, [BindRequired] decimal amount,
-        Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate, Guid budgetCategoryId)
+        Guid? responsibleTeamId, string? notes, LocalDate? expectedDate, [BindRequired] int vatRate, Guid budgetCategoryId)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
@@ -428,11 +427,10 @@ internal sealed class BudgetAdminController(
             return BadRequest(ModelState);
         }
 
-        var nodaDate = expectedDate.HasValue ? LocalDate.FromDateTime(expectedDate.Value) : (LocalDate?)null;
 
         try
         {
-            var result = await budgetService.UpdateLineItemAsync(id, description, amount, responsibleTeamId, notes, nodaDate, vatRate, userId);
+            var result = await budgetService.UpdateLineItemAsync(id, description, amount, responsibleTeamId, notes, expectedDate, vatRate);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
@@ -459,7 +457,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await budgetService.DeleteLineItemAsync(id, userId);
+            var result = await budgetService.DeleteLineItemAsync(id);
             if (result.Refusal is { } refusal)
             {
                 logger.LogWarning("Budget DeleteLineItem refused for {EntityId}, actor {ActorId}: {Reason}", id, userId, refusal);
@@ -486,7 +484,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await budgetService.EnsureTicketingGroupAsync(id, userId);
+            var result = await budgetService.EnsureTicketingGroupAsync(id);
             if (result.Created)
                 SetSuccess(result.Message);
             else
@@ -519,16 +517,15 @@ internal sealed class BudgetAdminController(
                 new TicketingProjectionUpdateCommand(
                     groupId,
                     form.BudgetYearId,
-                    form.StartDate.HasValue ? LocalDate.FromDateTime(form.StartDate.Value) : null,
-                    form.EventDate.HasValue ? LocalDate.FromDateTime(form.EventDate.Value) : null,
+                    form.StartDate,
+                    form.EventDate,
                     form.InitialSalesCount,
                     form.DailySalesRate,
                     form.AverageTicketPrice,
                     form.VatRate,
                     form.StripeFeePercent,
                     form.StripeFeeFixed,
-                    form.PlatformFeePercent),
-                userId);
+                    form.PlatformFeePercent));
             if (result is null) return NotFound();
             if (result.Value.Refusal is { } refusal)
             {
@@ -555,7 +552,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var count = await ticketingBudgetService.SyncActualsAsync(yearId, userId);
+            var count = await ticketingBudgetService.SyncActualsAsync(yearId);
             if (count > 0)
                 SetSuccess($"Synced {count} ticketing line item(s) from ticket sales data.");
             else

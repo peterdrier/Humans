@@ -1,3 +1,6 @@
+using Humans.Users.Contracts;
+using Humans.Base.Authorization;
+using Humans.Auth.Contracts;
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
 using Humans.LLMs.Contracts;
@@ -26,17 +29,24 @@ public sealed class LLMsServiceTests
     private readonly ILLMsRepository _repo = Substitute.For<ILLMsRepository>();
     private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+    private readonly Guid _adminId = Guid.NewGuid();
+    private readonly FakeCurrentUserContext _caller = new();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private LLMCall? _logged;
 
-    public LLMsServiceTests() =>
+    public LLMsServiceTests()
+    {
         _repo.AddAsync(Arg.Do<LLMCall>(c => _logged = c), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        _caller.AsUser(_adminId);
+        _roles.IsUserAdminAsync(_adminId, Arg.Any<CancellationToken>()).Returns(true);
+    }
 
     private LLMsService CreateService(params LLMStreamEvent[] events) => CreateService(null, events);
 
     private LLMsService CreateService(Action<LLMRequest>? onRequest, params LLMStreamEvent[] events) => new(
         new ScriptedClient(events, onRequest), _repo, Options.Create(new AnthropicOptions { ApiKey = "key" }),
         new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, _audit,
-        NullLogger<LLMsService>.Instance);
+        _caller, Substitute.For<IUserService>(), _roles, NullLogger<LLMsService>.Instance);
 
     private void StoreDefault(string? model, string? effort)
     {
@@ -82,7 +92,7 @@ public sealed class LLMsServiceTests
         client.CountTokensAsync(OpusNow, "System", Arg.Any<CancellationToken>()).Returns(42);
         var service = new LLMsService(client, _repo, Options.Create(new AnthropicOptions()),
             new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, Substitute.For<IAuditLogService>(),
-            NullLogger<LLMsService>.Instance);
+            _caller, Substitute.For<IUserService>(), _roles, NullLogger<LLMsService>.Instance);
 
         (await service.CountTokensAsync(null, "System")).Should().Be(42);
     }
@@ -270,7 +280,7 @@ public sealed class LLMsServiceTests
     [HumansFact]
     public async Task SetDefault_ValidPair_SavesBothSettings()
     {
-        var saved = await CreateService().SetDefaultAsync("opus", "xhigh", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var saved = await CreateService().SetDefaultAsync("opus", "xhigh", Xunit.TestContext.Current.CancellationToken);
 
         saved.Should().BeTrue();
         await _settings.Received().SetValueAsync(SettingKeys.LLMsDefaultModel, "opus", Arg.Any<CancellationToken>());
@@ -281,12 +291,10 @@ public sealed class LLMsServiceTests
     public async Task SetDefault_ValidPair_AuditsTheChange()
     {
         StoreDefault("sonnet", "high");
-        var actor = Guid.NewGuid();
-
-        await CreateService().SetDefaultAsync("opus", "xhigh", actor, Xunit.TestContext.Current.CancellationToken);
+        await CreateService().SetDefaultAsync("opus", "xhigh", Xunit.TestContext.Current.CancellationToken);
 
         await _audit.Received().LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, Arg.Any<string>(), Guid.Empty,
-            "Default model changed from sonnet at high effort to opus at xhigh effort", actor,
+            "Default model changed from sonnet at high effort to opus at xhigh effort", _adminId,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -297,10 +305,10 @@ public sealed class LLMsServiceTests
     [Xunit.InlineData("opus", "")]
     public async Task SetDefault_PairNotInCatalog_SavesNothing(string family, string effort)
     {
-        var saved = await CreateService().SetDefaultAsync(family, effort, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var saved = await CreateService().SetDefaultAsync(family, effort, Xunit.TestContext.Current.CancellationToken);
 
         saved.Should().BeFalse();
-        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, "", Guid.Empty, "", Guid.Empty);
     }
 
@@ -309,9 +317,19 @@ public sealed class LLMsServiceTests
     {
         StoreDefault("opus", "xhigh");
 
-        var saved = await CreateService().SetDefaultAsync("opus", "xhigh", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var saved = await CreateService().SetDefaultAsync("opus", "xhigh", Xunit.TestContext.Current.CancellationToken);
 
         saved.Should().BeTrue();
+        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
+    }
+
+    [HumansFact]
+    public async Task SetDefault_NonAdmin_IsDenied()
+    {
+        _caller.AsUser(Guid.NewGuid());
+
+        await FluentActions.Awaiting(() => CreateService().SetDefaultAsync("opus", "xhigh"))
+            .Should().ThrowAsync<AccessDeniedException>();
         await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
     }
 

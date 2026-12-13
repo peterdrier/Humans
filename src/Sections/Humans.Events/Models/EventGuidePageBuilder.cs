@@ -47,7 +47,7 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                     DayOffset = dayOffset,
                     DayLabel = gateOpeningDate != null
                         ? gateOpeningDate.Value.PlusDays(dayOffset).ToWeekdayDayMonth()
-                        : localStart.ToWeekdayDayMonth(),
+                        : localStart.Date.ToWeekdayDayMonth(),
                     StartInstant = startInstant,
                     FavouriteDayOffset = f.DayOffset,
                     HasConflict = false
@@ -149,7 +149,7 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                 {
                     DayLabel = gateOpeningDate != null
                         ? gateOpeningDate.Value.PlusDays(g.Key).ToWeekdayDayMonth()
-                        : g.First().StartAt.ToWeekdayDayMonth(),
+                        : g.First().StartAt.Date.ToWeekdayDayMonth(),
                     Items = g.OrderBy(i => i.StartAt).ToList()
                 }).ToList()
         };

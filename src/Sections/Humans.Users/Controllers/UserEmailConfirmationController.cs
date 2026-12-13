@@ -28,7 +28,7 @@ internal sealed class UserEmailConfirmationController(
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        return await PageAsync(token, userId, await confirmation.ReadAsync(token, userId), choiceMissing: false);
+        return await PageAsync(token, userId, await confirmation.ReadAsync(token), choiceMissing: false);
     }
 
     [HttpPost("Confirm")]
@@ -39,7 +39,7 @@ internal sealed class UserEmailConfirmationController(
         if (GetCurrentUserId() is not { } userId) return Challenge();
 
         // Once pressed, finish even if the browser goes away.
-        var result = await confirmation.ConfirmAsync(token, userId);
+        var result = await confirmation.ConfirmAsync(token);
         if (result.State != EmailConfirmationState.Confirm)
             return await PageAsync(token, userId, result, choiceMissing: false);
 
@@ -54,12 +54,12 @@ internal sealed class UserEmailConfirmationController(
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var outcome = await confirmation.MergeAsync(token, userId, keepUserId);
+        var outcome = await confirmation.MergeAsync(token, keepUserId);
         if (outcome.KeptUserId is not { } keptUserId)
             return await PageAsync(
                 token, userId,
                 outcome.ChoiceMissing
-                    ? await confirmation.ReadAsync(token, userId)
+                    ? await confirmation.ReadAsync(token)
                     : new EmailConfirmation(outcome.State),
                 outcome.ChoiceMissing);
 

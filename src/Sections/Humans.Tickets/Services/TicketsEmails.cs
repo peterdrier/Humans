@@ -36,6 +36,39 @@ internal sealed class TicketsEmails(
             "ticket_reconciliation_alert", MessageCategory.System);
     }
 
+    /// <summary>
+    /// Always English, to the ticketing team's mailbox: a chargeback just opened or grew (<paramref name="reminder"/>
+    /// false, one order), or the daily list of those still open.
+    /// </summary>
+    public EmailMessage ChargebackAlert(IReadOnlyList<ChargebackMail> chargebacks, bool reminder)
+    {
+        var baseUrl = _settings.BaseUrl.TrimEnd('/');
+        var items = string.Concat(chargebacks.Select(c => $"""
+            <li><a href="{WebUtility.HtmlEncode($"{baseUrl}/Tickets/Admin/Sales/Order/{c.OrderId}")}">Order {WebUtility.HtmlEncode(c.Reference)}</a>,
+            {WebUtility.HtmlEncode(c.EventName)}: {WebUtility.HtmlEncode(FormatMinor(c.ChargedBackMinor))} {WebUtility.HtmlEncode(c.Currency)} taken back
+            by the bank of {WebUtility.HtmlEncode(c.BuyerName)} ({WebUtility.HtmlEncode(c.BuyerEmail)}).
+            Tickets: {(c.Tickets.Count == 0 ? "none" : WebUtility.HtmlEncode(string.Join(", ", c.Tickets)))}</li>
+            """));
+        var (subject, intro, repeat) = reminder
+            ? ($"{chargebacks.Count} ticket chargeback(s) still open",
+                "These chargebacks are still open and their orders still hold working tickets:",
+                "This mail repeats every day while a chargeback stays open and its order holds a working ticket.")
+            : ($"Ticket chargeback on order {chargebacks[0].Reference}",
+                "A buyer's bank took money back from a ticket order:",
+                "A reminder follows every day while it stays open.");
+        return new EmailMessage(
+            TicketConstants.TicketsTeamEmail, "Ticket team", UserId: null, subject,
+            $"""
+                <p>{intro}</p>
+                <ul>{items}</ul>
+                <p>The tickets keep working until the team decides: follow the chargeback procedure on each order.</p>
+                <p>{repeat}</p>
+                """,
+            reminder ? "ticket_chargeback_reminder" : "ticket_chargeback_alert", MessageCategory.System);
+    }
+
+    private static string FormatMinor(long minor) => (minor / 100m).ToString("0.00", CultureInfo.InvariantCulture);
+
     /// <summary>The invited person may have no account yet, so it goes to the address the holder typed.</summary>
     public EmailMessage ResaleInvitation(
         string toEmail, string holderName, string eventName, string claimUrl, string? culture = null)
@@ -257,6 +290,17 @@ internal sealed class TicketsEmails(
     private static string Money(long minor) =>
         WebUtility.HtmlEncode((minor / 100m).ToString("N2", CultureInfo.CurrentCulture) + " €");
 }
+
+/// <summary>One order with an open chargeback; <paramref name="Tickets"/> reads "barcode (kind, state)".</summary>
+internal sealed record ChargebackMail(
+    Guid OrderId,
+    string Reference,
+    string EventName,
+    string BuyerName,
+    string BuyerEmail,
+    long ChargedBackMinor,
+    string Currency,
+    IReadOnlyList<string> Tickets);
 
 /// <summary><paramref name="Tickets"/> starts with the holder's own ticket.</summary>
 internal sealed record IssuedTicketMail(

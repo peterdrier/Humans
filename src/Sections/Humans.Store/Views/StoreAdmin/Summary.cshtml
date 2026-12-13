@@ -27,6 +27,16 @@
     </form>
 </page-header>
 
+@if (s.EventSettingsId is not null)
+{
+    <div class="stats" style="--stats-cols: 2">
+        <partial name="_StatTile"
+                 model="@(new Humans.Base.Models.StatTileViewModel("Orders", s.ByCounterparty.Count.ToString("N0")))" />
+        <partial name="_StatTile"
+                 model="@(new Humans.Base.Models.StatTileViewModel("Order total", s.OrderTotalDueEur.ToEuro(), Subline: "Camps and teams"))" />
+    </div>
+}
+
 <section class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h2 class="h5 mb-0">By counterparty</h2>

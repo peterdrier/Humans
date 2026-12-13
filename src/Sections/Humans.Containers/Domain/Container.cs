@@ -6,7 +6,9 @@ internal sealed class Container
 {
     public Guid Id { get; init; }
 
-    public Guid CampId { get; init; }
+    public Guid? CampId { get; set; }
+    public Guid? DepartmentId { get; set; }
+    public string? RegistrationNumber { get; set; }
 
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }

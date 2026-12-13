@@ -1,0 +1,36 @@
+@model string
+@{
+    ViewData["Title"] = "Fake ID check";
+}
+
+<page-header title="Fake ID check" subtitle="Stands in for Didit on this test host" />
+
+<div class="row">
+    <div class="col-lg-6">
+        <form asp-action="Complete" asp-route-sessionId="@Model" method="post" class="card card-body">
+            @Html.AntiForgeryToken()
+            <p class="text-muted">
+                Play the document Didit would read, as if you held it up to the camera.
+            </p>
+            <div class="mb-3">
+                <label class="form-label" for="birthDate">Birth date on the document</label>
+                <input class="form-control" type="date" id="birthDate" name="birthDate" required />
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="nameMatches" name="nameMatches" value="true" checked />
+                <label class="form-check-label" for="nameMatches">The name on the document matches the account</label>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="status">Didit's decision</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="@DiditStatus.Approved">Approved</option>
+                    <option value="@DiditStatus.Declined">Declined</option>
+                    <option value="@DiditStatus.Pending">Still in review</option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary btn-lg">Finish the check</button>
+            </div>
+        </form>
+    </div>
+</div>

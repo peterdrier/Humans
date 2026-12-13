@@ -205,7 +205,6 @@ internal sealed class SurveyAudience(
     private static bool IsEligibleAsociado(UserInfo? user)
         => user is
         {
-            IsGdprAnonymized: false,
             IsDeletionPending: false,
             IsMerged: false,
             State: UserState.Active,

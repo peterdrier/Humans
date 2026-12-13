@@ -7,21 +7,32 @@ using NSubstitute;
 namespace Humans.Teams.Tests.Infrastructure;
 
 /// <summary>
-/// Stands in for Permissions with today's Teams rule, so service tests keep setting up coordinators and admins:
-/// Admin, Teams Admin, or a coordinator of the team or its department holds <c>Teams.Manage</c>.
+/// Stands in for Permissions with today's Teams rule, so service tests keep setting up coordinators and admins: the
+/// system, Admin, Teams Admin, or a coordinator of the team or its department holds every Teams permission.
 /// </summary>
 internal static class TestTeamPermissions
 {
-    public static IPermissionService Create(ISystemRoleService roles, Func<ITeamService> teams)
+    public static IPermissionService Create(ISystemRoleService roles, Func<ITeamService> teams, ICurrentUserContext caller)
     {
+        async Task<bool> HoldsAsync(Owner owner)
+        {
+            if (caller.SystemName is not null)
+                return true;
+            if (caller.UserId is not { } userId)
+                return false;
+            return await roles.IsUserAdminAsync(userId)
+                || await roles.IsUserTeamsAdminAsync(userId)
+                || await teams().IsUserCoordinatorOfTeamAsync(owner.Id, userId);
+        }
+
         var permissions = Substitute.For<IPermissionService>();
-        permissions.HasAsync(Arg.Any<Guid>(), TeamsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+        permissions.HasAsync(Arg.Any<string>(), Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            .Returns(call => HoldsAsync(call.ArgAt<Owner>(1)));
+        permissions.RequireAsync(Arg.Any<string>(), Arg.Any<Owner>(), Arg.Any<CancellationToken>())
             .Returns(async call =>
             {
-                var userId = call.ArgAt<Guid>(0);
-                return await roles.IsUserAdminAsync(userId)
-                    || await roles.IsUserTeamsAdminAsync(userId)
-                    || await teams().IsUserCoordinatorOfTeamAsync(call.ArgAt<Owner>(2).Id, userId);
+                if (!await HoldsAsync(call.ArgAt<Owner>(1)))
+                    throw new AccessDeniedException();
             });
         return permissions;
     }

@@ -10,12 +10,17 @@ internal interface ICommunicationPreferenceManagement
         Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Idempotent. Audits the actor when given, else the service. Refuses unavailable accounts and categories
-    /// locked by <see cref="ICommunicationPreferenceLock"/> without writing.
+    /// For an unsubscribe-link holder: the edge checked the token. Idempotent and audited as the service. Refuses
+    /// unavailable accounts and categories locked by <see cref="ICommunicationPreferenceLock"/> without writing.
     /// </summary>
     Task<PreferenceUpdateOutcome> UpdatePreferenceAsync(
         Guid userId, MessageCategory category, bool optedOut, bool inboxEnabled, string source,
-        Guid? actorUserId = null, CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The signed-in caller's own preference, audited as them; otherwise as <see cref="UpdatePreferenceAsync"/>.</summary>
+    Task<PreferenceUpdateOutcome> UpdateOwnPreferenceAsync(
+        MessageCategory category, bool optedOut, bool inboxEnabled, string source,
+        CancellationToken cancellationToken = default);
 
     (TokenValidationStatus Status, Guid UserId, MessageCategory Category) ValidateUnsubscribeToken(string token);
 

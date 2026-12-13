@@ -2,6 +2,7 @@ using Humans.Base.Enums;
 using Humans.Consent.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Mvc;
+using NodaTime;
 
 namespace Humans.Consent.ViewComponents;
 
@@ -25,7 +26,7 @@ public sealed class ConsentReviewCardViewComponent(
             info.State == UserState.Rejected,
             review.Status,
             review.RejectionReason,
-            review.RejectedAt?.ToDateTimeUtc(),
+            review.RejectedAt,
             review.RejectedByUserId));
     }
 }
@@ -34,5 +35,5 @@ internal sealed record ConsentReviewCardViewModel(
     bool IsRejected,
     ConsentCheckStatus? Status,
     string? RejectionReason,
-    DateTime? RejectedAt,
+    Instant? RejectedAt,
     Guid? RejectedByUserId);

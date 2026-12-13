@@ -17,6 +17,8 @@ namespace Humans.Store.Tests.Services;
 /// change since the last entry, keyed so a rerun never books a month twice.</summary>
 public class TransferBookingTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private static readonly Guid Team = Guid.NewGuid();
     private static readonly Guid Ice = Guid.NewGuid();
     private static readonly Guid DeptCategory = Guid.NewGuid();
@@ -131,9 +133,10 @@ public class TransferBookingTests
 
         var sut = new StoreTransferBooking(FixedOrgTimeZone.Madrid, orders, repo, budget, finance, holded, write,
             Substitute.For<IAuditLogService>(), new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)),
+            TestStoreCaller.Create(Caller),
             NullLogger<StoreTransferBooking>.Instance);
 
-        var (lines, refused) = await sut.BookAsync(2026, Guid.NewGuid());
+        var (lines, refused) = await sut.As(Caller, Guid.NewGuid()).BookAsync(2026);
 
         refused.Should().BeNull();
         lines.Should().ContainSingle().Which.Outcome.Should().Be(TransferOutcome.Posted);
@@ -182,12 +185,12 @@ public class TransferBookingTests
             .ReturnsForAnyArgs(new HoldedJournalEntryOutcome(true));
         var audit = Substitute.For<IAuditLogService>();
         var sut = new StoreTransferBooking(FixedOrgTimeZone.Madrid, orders, repo, budget, finance, holded, write,
-            audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)), NullLogger<StoreTransferBooking>.Instance);
+            audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)), TestStoreCaller.Create(Caller), NullLogger<StoreTransferBooking>.Instance);
 
         var preview = await sut.GetPlanAsync(2026);
         preview.Rows.Should().BeEmpty();
         preview.Unavailable.Should().Contain("invalid transfer key");
-        var (lines, refused) = await sut.BookAsync(2026, Guid.NewGuid());
+        var (lines, refused) = await sut.As(Caller, Guid.NewGuid()).BookAsync(2026);
         lines.Should().BeEmpty();
         refused.Should().Contain(TransferAccount.ToString(System.Globalization.CultureInfo.InvariantCulture));
         refused.Should().Contain("8");
@@ -196,7 +199,7 @@ public class TransferBookingTests
 
         holded.GetLedgerLinesAsync(TransferAccount, Arg.Any<CancellationToken>()).Returns(
             [validLine, new HoldedLedgerLineInfo(9, 2, TransferAccount, Instant.MinValue, null, "Unrelated journal entry", 0m, 999m)]);
-        var (recovered, recoveryRefusal) = await sut.BookAsync(2026, Guid.NewGuid());
+        var (recovered, recoveryRefusal) = await sut.As(Caller, Guid.NewGuid()).BookAsync(2026);
         recoveryRefusal.Should().BeNull();
         recovered.Should().ContainSingle().Which.Row.Amount.Should().Be(20m);
         await write.Received(1).PostJournalEntryAsync(new LocalDate(2026, 6, 30), DeptAccount, TransferAccount, 20m,

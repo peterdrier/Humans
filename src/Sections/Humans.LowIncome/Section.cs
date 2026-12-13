@@ -3,10 +3,11 @@ using Humans.Base.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.LowIncome.Controllers;
+using Humans.LowIncome.Services;
 
 namespace Humans.LowIncome;
 
-/// <summary>Owns no tables or services: its one page writes through Grants' <c>IGrantWrite</c>.</summary>
+/// <summary>Owns no tables: its one page checks the Admin in <c>LowIncomeService</c> and writes through Grants' <c>IGrantWrite</c>.</summary>
 public sealed class Section : SectionBase, ISectionAdminNav
 {
     public override string DisplayName => "Low Income";
@@ -23,5 +24,6 @@ public sealed class Section : SectionBase, ISectionAdminNav
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddScoped<LowIncomeService>();
     }
 }

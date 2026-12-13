@@ -51,7 +51,7 @@ contribution, role understanding) and reviewer prose on `Applications` and
 Board member — the tier/status/date skeleton stays (Ley Orgánica 1/2002
 Art. 14, GDPR Art. 17(3)(b)).
 
-Tier reads, the grant on approval, term-expiry sync and expiry downgrades
+Tier reads, the grant on approval and expiry downgrades
 delegate to `MembershipTierService`.
 
 ### MembershipTierService (Scoped, internal)
@@ -99,7 +99,9 @@ Repository: `IGovernanceBodyRepository` (`GovernanceBodyRepository`).
 
 Each body's (Asociados, Colaboradores, Board) Google group prefix and Google files, and their edits from the
 Manage card (audited, then `GovernanceBodySync`). Cross-section read: for adding a file,
-`ITeamResourceService.LookUpDriveLinkAsync`. Writes `IAuditLogService`. No personal data.
+`ITeamResourceService.LookUpDriveLinkAsync`. The retired `governance.body-links-from-teams` copy is a handover
+(`Data/GovernanceBodyLinksHandover.cs`): its statements read `teams` (the old system team's `GoogleGroupPrefix`) and
+`google_resources` (its active non-Group resources) directly, which only a handover may do. Writes `IAuditLogService`. No personal data.
 
 ### GovernanceBodyRosters (Scoped, internal)
 
@@ -169,10 +171,9 @@ mail reaches the survivor of a merge and one human gets one email however
 many roster rows they hold.
 
 **The embargo is a data-access property, not a UI one.** Only
-`GetResultsAsync` (stored result, Closed only), `PeekAsync` (AdminOnly,
-audited, writes its peek row in the same unit of work) and
-`GetBallotsForBoardAsync` (Closed only, audited) return anything derived
-from ballot content. `IAssemblyVoteRepository.GetParticipationAsync`
+`GetResultsAsync` (stored result, Closed only) and `PeekAsync` (AdminOnly,
+audited, writes its peek row in the same unit of work) return anything derived
+from ballot content, and both return totals only. `IAssemblyVoteRepository.GetParticipationAsync`
 aggregates roster and ballot rows without reading `Choice` or `Ranking`,
 which is what makes the live stats safe to show to everyone.
 

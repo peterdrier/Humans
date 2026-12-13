@@ -12,6 +12,16 @@
 
 <page-header title="@(Localizer["Expenses_ReviewQueue"].Value)" />
 
+@if (Model.AllReportTotals is { } totals)
+{
+    <div class="stats" style="--stats-cols: 2">
+        <partial name="_StatTile"
+                 model="@(new Humans.Base.Models.StatTileViewModel("Expense reports", totals.Count.ToString("N0"), Subline: "All statuses"))" />
+        <partial name="_StatTile"
+                 model="@(new Humans.Base.Models.StatTileViewModel("Total requested", totals.Requested.ToEuro(), Subline: "All statuses"))" />
+    </div>
+}
+
 @* A written-off push looks healthy everywhere else, so without this it is only found by reconciling Holded by hand.
    Finance admins are the only ones who can act on it. *@
 @if (Model.FailedHoldedPushReportIds.Count > 0)

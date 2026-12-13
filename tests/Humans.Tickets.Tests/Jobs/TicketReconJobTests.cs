@@ -82,4 +82,24 @@ public sealed class TicketReconJobTests
         await _recon.Received(1).ReconcilePaymentsAsync("boxoffice", Opened, Instant.FromUtc(2027, 1, 9, 23, 0),
             Arg.Any<CancellationToken>());
     }
+
+    [HumansFact]
+    public async Task ExecuteAsync_AllBalanced_RemindsOpenChargebacks()
+    {
+        await Job().ExecuteAsync();
+
+        await _checkout.Received(1).RemindOpenChargebacksAsync(Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task ExecuteAsync_ReminderFails_StillMailsFindings()
+    {
+        _checkout.RemindOpenChargebacksAsync(Arg.Any<CancellationToken>()).Throws(new InvalidOperationException("boom"));
+        _recon.ReconcilePlatformAsync("pretix", Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
+            .Throws(new InvalidOperationException("down"));
+
+        await Job().ExecuteAsync();
+
+        _sent.Should().ContainSingle().Which.TemplateName.Should().Be("ticket_reconciliation_alert");
+    }
 }

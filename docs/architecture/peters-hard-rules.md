@@ -17,5 +17,5 @@ These supersede all other docs and are the final word on how to write code in th
 ## The absolutes
 
 - No surgical fixes. Fix it right, or record an issue to track fixing it later.
-- Never touch another section's tables.  Startup migrations are the only exception, so other events using Humans can keep their DBs up to date when upgrading. There's a strict process for adding these exceptions!
+- Never touch another section's tables.  Handovers are the only exception, so other events using Humans can keep their DBs up to date when upgrading. There's a strict process for adding these exceptions!
 - Fix at the source, never hand-edit runtime state or reach for bypass flags (see the working rules).

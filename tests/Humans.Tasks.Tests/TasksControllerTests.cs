@@ -3,16 +3,12 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
-using Humans.Base.Interfaces;
-using Humans.Permissions.Contracts;
-using Humans.Tasks.Contracts;
 using Humans.Tasks.Controllers;
 using Humans.Tasks.Domain;
 using Humans.Tasks.Models;
 using Humans.Tasks.Services;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -33,26 +29,15 @@ public sealed class TasksControllerTests
     private readonly TaskTestKit _kit = new();
     private readonly Guid _me = Guid.NewGuid();
 
-    /// <summary>The section's own registered policies, evaluated for real.</summary>
-    private static readonly IAuthorizationService Authorization = new ServiceCollection()
-        .AddLogging()
-        .AddAuthorizationCore(o => ((ISectionPolicies)new Section()).AddPolicies(o))
-        .BuildServiceProvider()
-        .GetRequiredService<IAuthorizationService>();
-
     /// <summary>A signed-in human who manages the given teams and holds the given roles.</summary>
     private TasksController As(Guid[] manages, params string[] roles)
     {
-        var permissions = Substitute.For<IPermissionService>();
-        permissions.GetOwnersAsync(_me, TasksPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns([.. manages.Select(id => new Owner(TeamOwner.Kind, id))]);
+        _kit.SignIn(_me, manages, roles);
 
-        var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, _me.ToString()), new Claim(RoleChecks.UserStateClaimType, nameof(UserState.Active)),
-                .. roles.Select(r => new Claim(ClaimTypes.Role, r))], "test");
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _me.ToString())], "test");
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
         return new TasksController(
-            _kit.Service, permissions, _kit.Teams, _kit.Settings, Substitute.For<IUserService>(), Authorization, new TaskTestKit.KeyLocalizer(), NullLogger<TasksController>.Instance)
+            _kit.Service, _kit.Teams, _kit.Settings, Substitute.For<IUserService>(), new TaskTestKit.KeyLocalizer(), NullLogger<TasksController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
@@ -70,6 +55,9 @@ public sealed class TasksControllerTests
     }
 
     private TasksController Human() => As([]);
+
+    /// <summary>The service refuses: the app answers that with 403.</summary>
+    private static Task DeniedAsync(Func<Task> act) => act.Should().ThrowAsync<AccessDeniedException>();
 
     private TasksController ManagerOfProduction() => As([TaskTestKit.Production]);
 
@@ -337,9 +325,9 @@ public sealed class TasksControllerTests
     [HumansFact]
     public async Task Add_NeedsManageOnThatTeam()
     {
-        (await Human().Add("production", FormFor(TaskTestKit.Production))).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Admin).Add("production", FormFor(TaskTestKit.Production))).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).Add("production", FormFor(TaskTestKit.Production))).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().Add("production", FormFor(TaskTestKit.Production)));
+        await DeniedAsync(() => As([], RoleNames.Admin).Add("production", FormFor(TaskTestKit.Production)));
+        await DeniedAsync(() => As([TaskTestKit.Art]).Add("production", FormFor(TaskTestKit.Production)));
         (await _kit.Service.GetTasksAsync()).Should().BeEmpty();
     }
 
@@ -412,9 +400,9 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        (await Human().Edit(task.Id, FormFor(TaskTestKit.Production, "Renamed"))).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).Edit(task.Id, FormFor(TaskTestKit.Production, "Renamed"))).Should().BeOfType<ForbidResult>();
-        (await ManagerOfProduction().Edit(task.Id, FormFor(TaskTestKit.Art, "Renamed"))).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().Edit(task.Id, FormFor(TaskTestKit.Production, "Renamed")));
+        await DeniedAsync(() => As([TaskTestKit.Art]).Edit(task.Id, FormFor(TaskTestKit.Production, "Renamed")));
+        await DeniedAsync(() => ManagerOfProduction().Edit(task.Id, FormFor(TaskTestKit.Art, "Renamed")));
         (await _kit.Service.GetTaskAsync(task.Id))!.Title.Should().Be("Build the bar");
         (await _kit.Service.GetTaskAsync(task.Id))!.Owner.Id.Should().Be(TaskTestKit.Production);
     }
@@ -446,8 +434,8 @@ public sealed class TasksControllerTests
         var task = await TaskOnAsync(TaskTestKit.Production);
         var form = new StatusForm { Status = TaskItemStatus.Done };
 
-        (await Human().SetStatus(task.Id, form)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Board).SetStatus(task.Id, form)).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().SetStatus(task.Id, form));
+        await DeniedAsync(() => As([], RoleNames.Board).SetStatus(task.Id, form));
         (await _kit.Service.GetTaskAsync(task.Id))!.Status.Should().Be(TaskItemStatus.Todo);
     }
 
@@ -456,7 +444,7 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        (await Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Cancelled })).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Cancelled }));
         (await Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Done })).Should().BeOfType<RedirectToActionResult>();
         (await _kit.Service.GetTaskAsync(task.Id))!.Status.Should().Be(TaskItemStatus.Done);
     }
@@ -488,8 +476,8 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        (await Human().Delete(task.Id)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Board).Delete(task.Id)).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().Delete(task.Id));
+        await DeniedAsync(() => As([], RoleNames.Board).Delete(task.Id));
         (await _kit.Service.GetTaskAsync(task.Id)).Should().NotBeNull();
 
         (await ManagerOfProduction().Delete(task.Id)).Should().BeOfType<RedirectToActionResult>();
@@ -503,8 +491,8 @@ public sealed class TasksControllerTests
         var someone = Guid.NewGuid();
         _kit.Users.GetUserInfoAsync(someone, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        (await Human().Assign(task.Id, someone)).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).Assign(task.Id, someone)).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().Assign(task.Id, someone));
+        await DeniedAsync(() => As([TaskTestKit.Art]).Assign(task.Id, someone));
 
         var refused = ManagerOfProduction();
         (await refused.Assign(task.Id, someone)).Should().BeOfType<RedirectToActionResult>();
@@ -517,7 +505,7 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        (await Human().Unassign(task.Id, _me)).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().Unassign(task.Id, _me));
         (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle();
 
         (await ManagerOfProduction().Unassign(task.Id, _me)).Should().BeOfType<RedirectToActionResult>();
@@ -531,8 +519,8 @@ public sealed class TasksControllerTests
         var other = await TaskOnAsync(TaskTestKit.Art);
         var secret = await TaskOnAsync(TaskTestKit.Art, hidden: true);
 
-        (await Human().AddDependency(waiting.Id, other.Id)).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).AddDependency(waiting.Id, other.Id)).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().AddDependency(waiting.Id, other.Id));
+        await DeniedAsync(() => As([TaskTestKit.Art]).AddDependency(waiting.Id, other.Id));
 
         await ManagerOfProduction().AddDependency(waiting.Id, secret.Id);
         (await _kit.Service.GetTaskAsync(waiting.Id))!.WaitingOn.Should().BeEmpty();
@@ -540,7 +528,7 @@ public sealed class TasksControllerTests
         await ManagerOfProduction().AddDependency(waiting.Id, other.Id);
         (await _kit.Service.GetTaskAsync(waiting.Id))!.WaitingOn.Should().ContainSingle();
 
-        (await Human().RemoveDependency(waiting.Id, other.Id)).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().RemoveDependency(waiting.Id, other.Id));
         (await _kit.Service.GetTaskAsync(waiting.Id))!.WaitingOn.Should().ContainSingle();
 
         await ManagerOfProduction().RemoveDependency(waiting.Id, other.Id);
@@ -560,7 +548,7 @@ public sealed class TasksControllerTests
         return task;
     }
 
-    private async Task<TaskInfo> ReloadAsync(Guid id) => (await _kit.Service.GetTaskAsync(id))!;
+    private async Task<TaskInfo> ReloadAsync(Guid id) => (await ((ITaskSeeding)_kit.Service).GetTaskAsync(id))!;
 
     [HumansFact]
     public async Task Details_OffersTheRightButtonToTheRightPerson()
@@ -884,10 +872,10 @@ public sealed class TasksControllerTests
         var asker = Guid.NewGuid();
         var task = await RequestedAsync(asker);
 
-        (await Human().Approve(task.Id, asker, null)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Board).Approve(task.Id, asker, null)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Admin).Approve(task.Id, asker, null)).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).Approve(task.Id, asker, null)).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().Approve(task.Id, asker, null));
+        await DeniedAsync(() => As([], RoleNames.Board).Approve(task.Id, asker, null));
+        await DeniedAsync(() => As([], RoleNames.Admin).Approve(task.Id, asker, null));
+        await DeniedAsync(() => As([TaskTestKit.Art]).Approve(task.Id, asker, null));
         (await ReloadAsync(task.Id)).Assignments.Should().ContainSingle().Which.IsConfirmed.Should().BeFalse();
 
         (await ManagerOfProduction().Approve(task.Id, asker, null)).Should().BeOfType<RedirectToActionResult>();
@@ -911,9 +899,9 @@ public sealed class TasksControllerTests
         _kit.GiveEmail(asker, "asker@example.org");
         var task = await RequestedAsync(asker);
 
-        (await Human().Decline(task.Id, asker, "no", null)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Board).Decline(task.Id, asker, "no", null)).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).Decline(task.Id, asker, "no", null)).Should().BeOfType<ForbidResult>();
+        await DeniedAsync(() => Human().Decline(task.Id, asker, "no", null));
+        await DeniedAsync(() => As([], RoleNames.Board).Decline(task.Id, asker, "no", null));
+        await DeniedAsync(() => As([TaskTestKit.Art]).Decline(task.Id, asker, "no", null));
         (await ReloadAsync(task.Id)).Assignments.Should().ContainSingle();
         _kit.SentEmails.Should().BeEmpty();
 
@@ -1022,8 +1010,7 @@ public sealed class TasksControllerTests
     {
         var http = new DefaultHttpContext();
         var signedOut = new TasksController(
-            _kit.Service, Substitute.For<IPermissionService>(), _kit.Teams, _kit.Settings, Substitute.For<IUserService>(), Authorization,
-            new TaskTestKit.KeyLocalizer(), NullLogger<TasksController>.Instance)
+            _kit.Service, _kit.Teams, _kit.Settings, Substitute.For<IUserService>(), new TaskTestKit.KeyLocalizer(), NullLogger<TasksController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
         };

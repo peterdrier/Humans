@@ -514,7 +514,9 @@ body.page-wide .main-content {
 }
 
 @media (max-width: 599px) {
-    .btn {
+    .btn,
+    .form-control,
+    .form-select {
         min-height: 40px;
     }
 }
@@ -538,11 +540,11 @@ body.page-wide .main-content {
 }
 
 .btn-outline-primary {
-    color: var(--h-gold-dark);
+    color: var(--h-umber);
     border-color: var(--h-gold);
     --bs-btn-disabled-bg: transparent;
     --bs-btn-disabled-border-color: var(--h-gold);
-    --bs-btn-disabled-color: var(--h-gold-dark);
+    --bs-btn-disabled-color: var(--h-umber);
 }
 
 .btn-outline-primary:hover,
@@ -1116,6 +1118,12 @@ body.page-wide .main-content {
     --bs-table-hover-bg: var(--h-vellum);
 }
 
+/* An empty header cell is a td (it labels nothing), but the header rule still runs under it. */
+.table > thead > tr:first-child > td {
+    border-bottom-width: 2px;
+    border-color: var(--h-border);
+}
+
 .table th {
     font-family: var(--h-font-body);
     font-weight: 700;
@@ -1330,17 +1338,16 @@ body.page-wide .main-content {
 
     .table-cards > tbody > tr > td[data-phone="key"],
     .table-cards > tbody > tr > td[data-phone="detail"] {
-        position: relative;
-        padding-inline-start: 45%;
         text-align: end;
     }
 
     .table-cards > tbody > tr > td[data-label]::before {
         content: attr(data-label);
         content: attr(data-label) / "";
-        position: absolute;
-        inset-inline-start: 1rem;
-        width: calc(45% - 1.5rem);
+        /* Wrapped labels must give the cell height even when the value is empty. */
+        float: inline-start;
+        width: calc(45% - 0.5rem);
+        margin-inline-end: 0.5rem;
         text-align: start;
         white-space: normal;
         font-size: 0.8rem;
@@ -1612,6 +1619,11 @@ footer {
     height: .6rem;
 }
 
+/* A stacked bar's segments size from the view as style="--share: 40%", so no view sets width itself. */
+.progress-stacked > .progress {
+    width: var(--share);
+}
+
 .spinner-border,
 .spinner-grow {
     color: var(--h-aged-ink);
@@ -1651,6 +1663,13 @@ footer {
 /* --- Profile Avatar --- */
 .rounded-circle {
     border: 2px solid var(--h-border);
+}
+
+/* A signup still waiting for approval: its avatar is ringed in dashes and faded. */
+.avatar-pending {
+    outline: 1px dashed var(--h-aged-ink);
+    outline-offset: 1px;
+    opacity: .5;
 }
 
 .bg-secondary.rounded-circle {
@@ -1726,6 +1745,7 @@ a:hover {
 .pre-wrap { white-space: pre-wrap; }
 .pre-line { white-space: pre-line; }
 .mw-240 { max-width: 240px; }
+.mw-280 { max-width: 280px; }
 .mw-540 { max-width: 540px; }
 .mw-600 { max-width: 600px; }
 .mw-720 { max-width: 720px; }
@@ -1821,6 +1841,10 @@ a:hover {
     width: 200px;
     height: 200px;
     margin-bottom: 0.75rem;
+}
+
+.logo-entry .about-mark img {
+    width: 90%;
 }
 
 .logo-entry-small {
@@ -2699,11 +2723,6 @@ a.notification-row-line:hover .notification-title {
     line-height: 1.3;
 }
 
-h1 .membership-badge {
-    font-size: 0.4em;
-    margin-left: 0.5rem;
-}
-
 .guest-explore-card {
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -3341,6 +3360,20 @@ body.city-map-fullscreen main {
 .budget-table {
     font-family: var(--h-font-body);
     font-variant-numeric: tabular-nums;
+}
+
+/* ── Heatmap cells (Volunteer Tracking, shift coverage): the soft state fills; a legend swatch takes the
+   same class. !important, like Bootstrap's bg-* utilities, because table cells paint their own background.
+   Strong states use Bootstrap's bg-success/-warning/-danger/-primary. ─────────────────── */
+
+.heat-quiet { background-color: var(--h-vellum) !important; }
+.heat-ok-soft { background-color: var(--h-alert-success-bg) !important; }
+.heat-warn-soft { background-color: var(--h-alert-warning-bg) !important; }
+
+/* A day off: striped grey, "known and not here" without competing with the strong states. */
+.heat-dayoff {
+    background-color: var(--h-muted-bg) !important;
+    background-image: repeating-linear-gradient(45deg, rgba(0, 0, 0, .18) 0 2px, transparent 2px 6px);
 }
 
 /* ── Stat tiles (_StatTile inside a .stats grid) ───────────────────────── */

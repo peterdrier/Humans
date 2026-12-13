@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Humans.Base;
 using Humans.Base.Configuration;
 using Humans.Base.Data;
 using Humans.Base.Interfaces;
@@ -11,9 +10,6 @@ using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
-using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using Serilog.Events;
 using Serilog.Parsing;
@@ -26,6 +22,7 @@ namespace Humans.Debug.Tests;
 /// </summary>
 public class DebugControllerTests
 {
+    private readonly ICacheStatsProvider _cache = Substitute.For<ICacheStatsProvider>();
     private readonly IClientStatsTracker _clientStats = Substitute.For<IClientStatsTracker>();
     private readonly IAdminDatabaseDiagnosticsService _diagnostics = Substitute.For<IAdminDatabaseDiagnosticsService>();
     private readonly CapturingLogger<DebugController> _logger = new();
@@ -90,21 +87,20 @@ public class DebugControllerTests
     }
 
     [HumansFact]
-    public void Translations_RendersGalleryPerResourceSet()
+    public void CacheStats_AfterReset_ShowsLiveEntries()
     {
-        _sectionCatalog.Sections.Returns(
-        [
-            new SectionInfo("Shifts", IsActive: true) { ResourceType = typeof(Shifts.ShiftsResource) },
-            new SectionInfo("Debug", IsActive: true),
-        ]);
-        var factory = new ResourceManagerStringLocalizerFactory(
-            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
+        _cache.GetSnapshot().Returns(Array.Empty<CacheStatEntry>());
+        _cache.GetActiveEntryCounts().Returns(new Dictionary<string, int>(StringComparer.Ordinal) { ["Guide"] = 2 });
+        _cache.TotalActiveEntries.Returns(2);
 
-        var model = BuildSut().Translations(new StringLocalizer<SharedResource>(factory), factory)
-            .Should().BeOfType<ViewResult>()
-            .Which.Model.Should().BeOfType<TranslationsPageViewModel>().Subject;
+        var model = BuildSut().CacheStats().Should().BeOfType<ViewResult>()
+            .Which.Model.Should().BeOfType<CacheStatsViewModel>().Subject;
 
-        model.Sets.Select(s => s.Name).Should().Equal(TranslationsPageModelBuilder.SharedName, "Shifts");
+        var row = model.Entries.Should().ContainSingle().Which;
+        row.KeyType.Should().Be("Guide");
+        row.ActiveEntries.Should().Be(2);
+        row.Hits.Should().Be(0);
+        row.Misses.Should().Be(0);
     }
 
     private DebugController BuildSut()
@@ -116,7 +112,7 @@ public class DebugControllerTests
             _logger,
             _configuration,
             new QueryStatistics(),
-            Substitute.For<ICacheStatsProvider>(),
+            _cache,
             [],
             _diagnostics,
             _sectionCatalog,

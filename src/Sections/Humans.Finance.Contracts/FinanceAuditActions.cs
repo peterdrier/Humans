@@ -39,6 +39,13 @@ public sealed class FinanceAuditActions : AuditActionContributor
     // Holded assigned or reassigned the 400000xx on a creditor binding. Written under the pushing job's name.
     public static readonly AuditActionDefinition HoldedCreditorAccountNumChanged = new("HoldedCreditorAccountNumChanged", AuditKept.Forever);
 
+    // A binding's Holded contact is gone or carries a different 400000xx than the binding. Never rebound
+    // automatically; written once per drifted state, by the push that met it or the nightly link check.
+    public static readonly AuditActionDefinition HoldedCreditorDriftDetected = new("HoldedCreditorDriftDetected", AuditKept.Forever);
+
+    // The link check carried a member's legal name or IBAN to their Holded contact. IBANs are masked.
+    public static readonly AuditActionDefinition HoldedCreditorContactUpdated = new("HoldedCreditorContactUpdated", AuditKept.Forever);
+
     public static readonly AuditActionDefinition HoldedCategoryAccountProvisioned = new("HoldedCategoryAccountProvisioned", AuditKept.Forever);
 
     // One per Pleo entry booked (or possibly booked) into Holded as its Pleo-{Id} purchase, or finished: names the

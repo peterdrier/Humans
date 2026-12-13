@@ -29,9 +29,11 @@ Administrators and the Board reach member support, governance and operational to
 **So that** I can identify items needing attention
 
 **Acceptance Criteria:**
-- See the tiles and cards contributed by enabled sections under my permissions.
-- See presence counts and links to the section tools available in the admin sidebar.
-- A failed tile does not take down the dashboard.
+- See current activity, per-section figures and the tools available under my permissions.
+- Open a queue with pending work directly or expand More statistics for breakdowns.
+- A failed read marks its figure unavailable and leaves the other figures and tools usable.
+
+The [Problems panel](../../../src/Sections/Humans.Problems/Docs/Problems.md) appears above the summary when an authorized check finds a problem or fails. Each section owns its checks through `IProblemsFanout`.
 
 ### US-9.2: Search and View Members
 **As an** administrator

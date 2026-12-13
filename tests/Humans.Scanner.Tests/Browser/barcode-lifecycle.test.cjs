@@ -41,7 +41,7 @@ function scanner({ native = true, slowPlay = false } = {}) {
     const source = readFileSync(resolve(__dirname,
         '../../../src/Sections/Humans.Scanner/wwwroot/js/scanner/barcode.js'), 'utf8')
         .replace('export function initBarcodeScanner', 'function initBarcodeScanner')
-        .replace('await import(ZXING_CDN_URL)', 'await loadZxingModule()');
+        .replace('await import(ZXING_URL)', 'await loadZxingModule()');
     const context = {
         window, console: { info() {}, warn() {}, debug() {}, error() {} },
         navigator: { mediaDevices: { getUserMedia() { const call = deferred(); cameraRequests.push(call); return call.promise; } } },

@@ -302,8 +302,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         await _googleSyncService.Received(1).AddUserToTeamResourcesAsync(
             outboxEvent.TeamId,
             outboxEvent.UserId,
-            Arg.Any<CancellationToken>(),
-            GoogleSyncSource.ManualSync);
+            Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -353,8 +352,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         await _googleSyncService.Received(1).AddUserToTeamResourcesAsync(
             outboxEvent.TeamId,
             outboxEvent.UserId,
-            Arg.Any<CancellationToken>(),
-            GoogleSyncSource.ManualSync);
+            Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

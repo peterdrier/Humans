@@ -25,7 +25,6 @@ internal sealed class UsersAdminController(
     IConsentService consentService,
     IHumanLifecycleService humanLifecycleService,
     IOnboardingIntake onboardingService,
-    IUsersAudienceService audienceService,
     IAccountDeletionService accountDeletionService,
     IGoogleService googleIdentities,
     IWebHostEnvironment environment,
@@ -117,10 +116,13 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SuspendHuman(Guid id, string? notes)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
+        var result = await humanLifecycleService.SuspendAsync(id, notes);
+        if (string.Equals(result.ErrorKey, Services.UserService.TransitionRefused, StringComparison.Ordinal))
+        {
+            SetError("This human can't be suspended in their current state.");
+            return RedirectToAction(nameof(AdminDetail), new { id });
+        }
 
-        var result = await humanLifecycleService.SuspendAsync(id, currentUserId, notes);
         if (!result.Success)
             return NotFound();
 
@@ -133,10 +135,13 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnsuspendHuman(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
+        var result = await humanLifecycleService.UnsuspendAsync(id);
+        if (string.Equals(result.ErrorKey, Services.UserService.TransitionRefused, StringComparison.Ordinal))
+        {
+            SetError("This human isn't suspended.");
+            return RedirectToAction(nameof(AdminDetail), new { id });
+        }
 
-        var result = await humanLifecycleService.UnsuspendAsync(id, currentUserId);
         if (!result.Success)
             return NotFound();
 
@@ -149,10 +154,7 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RejectSignup(Guid id, string? reason)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return Unauthorized();
-
-        var result = await onboardingService.RejectSignupAsync(id, currentUserId, reason);
+        var result = await onboardingService.RejectSignupAsync(id, reason);
         if (!result.Success)
         {
             if (string.Equals(result.ErrorKey, "ReviewTextTooLong", StringComparison.Ordinal))
@@ -172,37 +174,13 @@ internal sealed class UsersAdminController(
         return RedirectToAction(nameof(AdminDetail), new { id });
     }
 
-    // Stricter than the class-level Board-or-Admin gate.
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    [HttpGet("Audience")]
-    public async Task<IActionResult> Audience(int? year)
-    {
-        var segmentation = await audienceService.GetAudienceSegmentationAsync(year);
-
-        var model = new AudienceSegmentationViewModel
-        {
-            TotalAccounts = segmentation.TotalAccounts,
-            WithTicket = segmentation.WithTicket,
-            WithProfile = segmentation.WithProfile,
-            WithBoth = segmentation.WithBoth,
-            WithNeither = segmentation.WithNeither,
-            AvailableYears = segmentation.AvailableYears.OrderByDescending(availableYear => availableYear).ToList(),
-            SelectedYear = segmentation.SelectedYear,
-        };
-
-        return View(model);
-    }
-
     // For a person who asked by email; it starts their own request, with the same grace period and cancel.
     [HttpPost("{id:guid}/RequestDeletion")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestDeletionOnBehalf(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return Unauthorized();
-
-        var result = await accountDeletionService.RequestDeletionAsync(id, currentUserId);
+        var result = await accountDeletionService.RequestDeletionAsync(id);
         if (string.Equals(result.ErrorKey, "AlreadyPending", StringComparison.Ordinal))
         {
             SetError("A deletion is already pending for this human.");
@@ -212,7 +190,7 @@ internal sealed class UsersAdminController(
         if (!result.Success)
             return NotFound();
 
-        SetSuccess($"Deletion requested. It runs on {result.EffectiveDeletionDate?.ToDateTimeUtc().ToDate()} unless they cancel.");
+        SetSuccess($"Deletion requested. It runs on {result.EffectiveDeletionDate?.ToDate()} unless they cancel.");
         return RedirectToAction(nameof(AdminDetail), new { id });
     }
 
@@ -224,10 +202,8 @@ internal sealed class UsersAdminController(
     {
         // Before the purge collapses the identity.
         var displayName = (await _userService.GetRawUserInfoAsync(id))?.BurnerName;
-        var currentUserId = GetCurrentUserId();
-
         // AccountDeletionService.PurgeAsync owns the production and self-purge refusals.
-        var result = await accountDeletionService.PurgeAsync(id, currentUserId);
+        var result = await accountDeletionService.PurgeAsync(id);
         if (string.Equals(result.ErrorKey, AccountDeletionService.PurgeRefusedSelf, StringComparison.Ordinal))
         {
             SetError("You cannot purge your own account.");
@@ -239,7 +215,7 @@ internal sealed class UsersAdminController(
 
         logger.LogWarning(
             "Admin {AdminId} purged human {HumanId} ({DisplayName}) in {Environment}",
-            currentUserId, id, displayName, environment.EnvironmentName);
+            GetCurrentUserId(), id, displayName, environment.EnvironmentName);
 
         SetSuccess($"Purged {displayName}. They will get a fresh account on next login.");
         return RedirectToAction(nameof(AdminList));

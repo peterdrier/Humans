@@ -353,13 +353,13 @@ public sealed class WorkspaceIdentityServiceTests
     {
         var info = Seed(new Addr("alice@example.org", Primary: true), new Addr("alice@gmail.com"));
         var identities = Substitute.For<IWorkspaceIdentityManagement>();
-        identities.SetAsync(info.Id, "alice@gmail.com", info.Id, Arg.Any<CancellationToken>()).Returns((WorkspaceIdentityRefusal?)null);
+        identities.SetAsync(info.Id, "alice@gmail.com", Arg.Any<CancellationToken>()).Returns((WorkspaceIdentityRefusal?)null);
         var rowId = info.UserEmails.Single(e => string.Equals(e.Email, "alice@gmail.com", StringComparison.Ordinal)).Id;
 
         var result = await Controller(identities, info.Id).Set(rowId);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("Emails");
-        await identities.Received(1).SetAsync(info.Id, "alice@gmail.com", info.Id, Arg.Any<CancellationToken>());
+        await identities.Received(1).SetAsync(info.Id, "alice@gmail.com", Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

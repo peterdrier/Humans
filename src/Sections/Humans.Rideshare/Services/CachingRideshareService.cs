@@ -32,41 +32,41 @@ internal sealed class CachingRideshareService(
         await WithInnerAsync(inner => inner.GetSnapshotAsync(key, ct));
 
     public Task<RideshareMutationResult> CreateOfferAsync(
-        Guid userId, Guid? eventSettingsId, TripSave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.CreateOfferAsync(userId, eventSettingsId, save, ct));
+        Guid? eventSettingsId, TripSave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.CreateOfferAsync(eventSettingsId, save, ct));
 
-    public Task<RideshareMutationResult> UpdateOfferAsync(Guid tripId, Guid actorUserId, TripSave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.UpdateOfferAsync(tripId, actorUserId, save, ct));
+    public Task<RideshareMutationResult> UpdateOfferAsync(Guid tripId, TripSave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.UpdateOfferAsync(tripId, save, ct));
 
-    public Task<RideshareMutationResult> CancelOfferAsync(Guid tripId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.CancelOfferAsync(tripId, actorUserId, ct));
+    public Task<RideshareMutationResult> CancelOfferAsync(Guid tripId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.CancelOfferAsync(tripId, ct));
 
     public Task<RideshareMutationResult> CreateRequestAsync(
-        Guid userId, Guid? eventSettingsId, RequestSave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.CreateRequestAsync(userId, eventSettingsId, save, ct));
+        Guid? eventSettingsId, RequestSave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.CreateRequestAsync(eventSettingsId, save, ct));
 
-    public Task<RideshareMutationResult> UpdateRequestAsync(Guid requestId, Guid actorUserId, RequestSave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.UpdateRequestAsync(requestId, actorUserId, save, ct));
+    public Task<RideshareMutationResult> UpdateRequestAsync(Guid requestId, RequestSave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.UpdateRequestAsync(requestId, save, ct));
 
-    public Task<RideshareMutationResult> CancelRequestAsync(Guid requestId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.CancelRequestAsync(requestId, actorUserId, ct));
+    public Task<RideshareMutationResult> CancelRequestAsync(Guid requestId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.CancelRequestAsync(requestId, ct));
 
     public Task<RideshareMutationResult> ExpressInterestAsync(
-        Guid fromUserId, Guid tripId, Guid? requestId, int seats, string? message, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.ExpressInterestAsync(fromUserId, tripId, requestId, seats, message, ct));
+        Guid tripId, Guid? requestId, int seats, string? message, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.ExpressInterestAsync(tripId, requestId, seats, message, ct));
 
-    public Task<RideshareMutationResult> AcceptInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.AcceptInterestAsync(interestId, actorUserId, ct));
+    public Task<RideshareMutationResult> AcceptInterestAsync(Guid interestId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.AcceptInterestAsync(interestId, ct));
 
-    public Task<RideshareMutationResult> DeclineInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.DeclineInterestAsync(interestId, actorUserId, ct));
+    public Task<RideshareMutationResult> DeclineInterestAsync(Guid interestId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.DeclineInterestAsync(interestId, ct));
 
-    public Task<RideshareMutationResult> WithdrawInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.WithdrawInterestAsync(interestId, actorUserId, ct));
+    public Task<RideshareMutationResult> WithdrawInterestAsync(Guid interestId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.WithdrawInterestAsync(interestId, ct));
 
     public Task<RideshareMutationResult> SaveSettingsAsync(
-        Guid? eventSettingsId, SettingsSave save, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.SaveSettingsAsync(eventSettingsId, save, actorUserId, ct));
+        Guid? eventSettingsId, SettingsSave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.SaveSettingsAsync(eventSettingsId, save, ct));
 
     // Event metadata supplies the snapshot's name.
     public void EventSettingsChanged(Guid eventSettingsId) => Clear();

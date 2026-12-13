@@ -8,6 +8,7 @@
 | `AdminAgentController` (`/Agent/Admin`) | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin` (`Index`, `Status`, `Conversations/{id}/Prompt` inherit) |
 | `AdminAgentController.Settings` (POST) / `ReloadCommunityFaq` | Action | `Admin` | `PolicyNames.AdminOnly` (the `/Settings#agent` tab is gated `AdminOnly` by `ISectionSettings`) |
 | `BackdoorAgentController` (in `Humans.Backdoor`) | Class | `[ServiceFilter(typeof(BackdoorApiKeyAuthFilter))]` (personal-key auth) | `BackdoorApiKeyAuthFilter` (key-authed agent transcript read API at `/api/backdoor/agent` — `List`, `Get`, `GetMessages`; reads this section through `IAgentTranscriptRead`) |
+| `AgentConversationsTool` (MCP `agent_conversations`, `agent_conversation`) | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin`; Backdoor's MCP gate hides and refuses it for anyone else |
 
 ## Resource-Based Authorization Handler
 

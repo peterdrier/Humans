@@ -1,26 +1,10 @@
-using Humans.Base.Extensions;
-using System.Security.Claims;
-using Humans.Issues.Contracts;
 using Humans.Issues.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Issues.ViewComponents;
 
-/// <summary>Reads the viewer’s current actionable count through the section service.</summary>
+/// <summary>Reads the caller's current actionable count through the section service.</summary>
 internal sealed class IssuesUserMenuViewComponent(IIssuesService issuesService) : ViewComponent
 {
-    public async Task<IViewComponentResult> InvokeAsync()
-    {
-        if (UserClaimsPrincipal.GetUserId() is not { } currentUserId)
-            return View(0);
-
-        var roles = UserClaimsPrincipal.Claims
-            .Where(c => string.Equals(c.Type, ClaimTypes.Role, StringComparison.Ordinal))
-            .Select(c => c.Value)
-            .ToList();
-
-        var count = await issuesService.GetActionableCountForViewerAsync(
-            new IssueViewer(currentUserId, roles));
-        return View(count);
-    }
+    public async Task<IViewComponentResult> InvokeAsync() => View(await issuesService.GetActionableCountAsync());
 }

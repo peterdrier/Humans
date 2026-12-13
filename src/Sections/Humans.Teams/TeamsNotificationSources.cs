@@ -15,4 +15,5 @@ internal sealed class TeamsNotificationSources : NotificationSourceContributor
 
     /// <summary>Notifies the requester.</summary>
     public static readonly NotificationSourceDefinition TeamJoinRequestDecided = new("TeamJoinRequestDecided", MessageCategory.TeamUpdates, NotificationInboxGroup.Approvals);
+    internal static string Key(Guid requestId) => requestId.ToString();
 }

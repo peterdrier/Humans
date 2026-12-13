@@ -40,18 +40,14 @@ subscriber under the raw account's verified addresses plus the live account's em
 `IMailerLiteRepository` for the per-audience sync-state rows (upsert after
 each push, one read for the dashboard's last-sync column). Cross-section
 calls via `IMailerLiteService`, `IUserEmailService`, `IAuditLogService`,
-plus `IEnumerable<IMailerLiteAudience>` (audience definitions). Outbound
+plus `IEnumerable<IMailerLiteAudience>` (the group map). Outbound
 slice — pushes computed audiences back to MailerLite groups. No cache.
 
-### Audience definitions (`IMailerLiteAudience`)
+### MailerLiteGroupAudience (Scoped, implements `IMailerLiteAudience`)
 
-Audience-membership computation classes under `Services/Audiences/`:
-`HasShiftAudience` (all shifts or a selected period), `HasTicketAudience`,
-`MarketingAudience`, `MarketingNoTicketAudience`, `TicketNoShiftsAudience`,
-`MailerLiteAudienceBase`, `CurrentEventTicketHolders`.
-No repository; compute over read-split / section service interfaces
-(`ITicketService`, `IShiftView`, `IUserService`). No direct DB
-access, no cache.
+One per entry in `MailerLiteGroupAudience.Groups`: maps a MailingList audience key to its
+`"Humans - "` group and reads members through `IMailingListService`. Audience definitions
+live in MailingList. No repository, no direct DB access, no cache.
 
 ---
 

@@ -14,13 +14,13 @@
     <td>@es.GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth()</td>
     <td>@item.AbsoluteStart.ToTime(tz)</td>
     <td>@(shift.IsAllDay ? Localizer["Shifts_FullDay"].Value : $"{shift.DurationHours}h")</td>
-    <td style="min-width: 130px;">
+    <td>
         @{
             var fillPercent = shift.MaxVolunteers > 0 ? (int)Math.Round(100.0 * item.ConfirmedCount / shift.MaxVolunteers) : 0;
             var fillColor = fillPercent >= 80 ? "bg-success" : fillPercent >= 40 ? "bg-warning" : "bg-danger";
         }
         <div class="d-flex align-items-center gap-2">
-            <div class="progress flex-grow-1" style="height: 6px;">
+            <div class="progress progress-mini">
                 <div class="progress-bar @fillColor" aria-hidden="true" style="width: @fillPercent%;"></div>
             </div>
             <span class="shift-fill-count text-nowrap @(understaffed ? "text-danger" : "")">@item.ConfirmedCount/@shift.MaxVolunteers</span>
@@ -32,8 +32,7 @@
             <div class="d-flex flex-wrap gap-1">
                 @foreach (var signup in item.Signups)
                 {
-                    <span title="@signup.DisplayName@(signup.Status == SignupStatus.Pending ? $" {Localizer["Shifts_Pending"]}" : "")"
-                          style="@(signup.Status == SignupStatus.Pending ? "border: 1px dashed var(--h-muted-text); border-radius: 50%;" : "")"><vc:human user-id="@signup.UserId" layout="Avatar" size="26" css-class="@(signup.Status == SignupStatus.Pending ? "opacity-50" : "")" /></span>
+                    <span title="@signup.DisplayName@(signup.Status == SignupStatus.Pending ? $" {Localizer["Shifts_Pending"]}" : "")"><vc:human user-id="@signup.UserId" layout="Avatar" size="26" css-class="@(signup.Status == SignupStatus.Pending ? "avatar-pending" : "")" /></span>
                 }
             </div>
         </td>

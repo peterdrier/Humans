@@ -130,7 +130,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: providerSignInSucceeded,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id));
+                CurrentUserId: userA.Id, Language: "en"));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.LinkToCurrentUserFailed);
         result.SignInUserId.Should().BeNull();
@@ -158,7 +158,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id));
+                CurrentUserId: userA.Id, Language: "en"));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().BeNull();
@@ -186,7 +186,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id));
+                CurrentUserId: userA.Id, Language: "en"));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().BeNull();
@@ -216,7 +216,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id));
+                CurrentUserId: userA.Id, Language: "en"));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.LinkToCurrentUserFailed);
         (await _userManager.FindByLoginAsync(Provider, providerKey)).Should().BeNull();
@@ -242,7 +242,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: missingUserId));
+                CurrentUserId: missingUserId, Language: "en"));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.LinkToCurrentUserFailed);
         result.SignInUserId.Should().BeNull();
@@ -268,7 +268,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: true,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: null));
+                CurrentUserId: null, Language: "en"));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().BeNull();
@@ -296,7 +296,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: true,
-                CurrentUserId: null));
+                CurrentUserId: null, Language: "en"));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().Be(activeTarget.Id);
@@ -322,7 +322,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: null));
+                CurrentUserId: null, Language: "en"));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().Be(existingUser.Id);
@@ -345,7 +345,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: null));
+                CurrentUserId: null, Language: "en"));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().NotBeNull();
@@ -356,6 +356,26 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
             createdId, Provider, providerKey, "new@example.com", true, Arg.Any<CancellationToken>());
     }
 
+    [HumansTheory]
+    [Xunit.InlineData("fr", "fr")]
+    [Xunit.InlineData("en", "en")]
+    [Xunit.InlineData("pt", "en")]
+    public async Task CompleteExternalLogin_NewUser_UsesRequestLanguage(string language, string expected)
+    {
+        var result = await _service.CompleteExternalLoginAsync(
+            new ExternalLoginAttempt(
+                MakeLoginInfo("sub-language", "language@example.com"),
+                "language@example.com",
+                "Language Human",
+                EmailVerified: true,
+                ProviderSignInSucceeded: false,
+                ProviderSignInLockedOut: false,
+                CurrentUserId: null, Language: language));
+
+        (await _userManager.FindByIdAsync(result.SignInUserId!.Value.ToString()))!
+            .PreferredLanguage.Should().Be(expected);
+    }
+
     [HumansFact]
     public async Task CompleteExternalLogin_ErasedAddress_CreatesNothing()
     {
@@ -364,7 +384,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
         var result = await _service.CompleteExternalLoginAsync(
             new ExternalLoginAttempt(MakeLoginInfo("sub-erased", "erasedhuman@gmail.com"), "erasedhuman@gmail.com",
                 "Erased", EmailVerified: true, ProviderSignInSucceeded: false, ProviderSignInLockedOut: false,
-                CurrentUserId: null),
+                CurrentUserId: null, Language: "en"),
             Xunit.TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(ExternalLoginOutcome.ErasedAddress);
@@ -381,7 +401,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
         var result = await _service.CompleteExternalLoginAsync(
             new ExternalLoginAttempt(MakeLoginInfo("sub-old", "old@example.com"), "old@example.com", "Old",
                 EmailVerified: true, ProviderSignInSucceeded: false, ProviderSignInLockedOut: false,
-                CurrentUserId: current.Id),
+                CurrentUserId: current.Id, Language: "en"),
             Xunit.TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(ExternalLoginOutcome.ErasedAddress);

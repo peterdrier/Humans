@@ -1,15 +1,11 @@
-using Humans.Base.Extensions;
-using Humans.Users.Contracts;
-using Humans.Permissions.Contracts;
-using Humans.Teams.Contracts;
-using Humans.Finance.Contracts;
-using Humans.Base.Authorization;
 using Humans.Budget.Contracts;
+using Humans.Budget.Services;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Budget.Authorization;
 
-internal sealed class BudgetAuthorizationHandler(IPermissionService permissions, IUserService users)
+/// <summary>Adapts the service's rule for views and controllers; the service reads the same caller.</summary>
+internal sealed class BudgetAuthorizationHandler(IBudgetManagement budget)
     : AuthorizationHandler<BudgetOperationRequirement, BudgetCategorySnapshot>
 {
     protected override async Task HandleRequirementAsync(
@@ -17,32 +13,10 @@ internal sealed class BudgetAuthorizationHandler(IPermissionService permissions,
         BudgetOperationRequirement requirement,
         BudgetCategorySnapshot resource)
     {
-        if (FinanceRoles.IsFinanceAdmin(context.User))
-        {
+        var allowed = requirement == BudgetOperationRequirement.View
+            ? await budget.CanViewCategoryAsync(resource)
+            : await budget.CanEditCategoryAsync(resource);
+        if (allowed)
             context.Succeed(requirement);
-            return;
-        }
-
-        if (resource.BudgetGroup?.IsRestricted == true)
-            return;
-
-        if (resource.BudgetGroup?.IsTicketingGroup == true)
-            return;
-
-        var viewing = requirement == BudgetOperationRequirement.View;
-        if (!viewing && (resource.BudgetGroup?.BudgetYear?.IsArchived == true || !resource.TeamId.HasValue))
-            return;
-
-        if (context.User.GetUserId() is not { } userId)
-            return;
-
-        var viewer = await users.GetUserInfoAsync(userId);
-        if (viewer is null) return;
-        if (viewing
-                ? (await permissions.GetOwnersAsync(viewer.Id, BudgetPermissions.Edit)).Count > 0
-                : await permissions.HasAsync(viewer.Id, BudgetPermissions.Edit, new Owner(TeamOwner.Kind, resource.TeamId!.Value)))
-        {
-            context.Succeed(requirement);
-        }
     }
 }

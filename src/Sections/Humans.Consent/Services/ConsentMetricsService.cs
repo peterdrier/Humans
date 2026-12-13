@@ -1,5 +1,6 @@
 using System.Diagnostics.Metrics;
 using Humans.Base.Constants;
+using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Consent.Contracts;
 using Humans.Users.Contracts;
@@ -17,8 +18,9 @@ internal sealed class ConsentMetricsService : PolledGaugeService
 
     private volatile GaugeSnapshot _snapshot = GaugeSnapshot.Empty;
 
-    public ConsentMetricsService(IServiceScopeFactory scopeFactory, ILogger<ConsentMetricsService> logger)
-        : base(scopeFactory, logger)
+    public ConsentMetricsService(
+        IServiceScopeFactory scopeFactory, ISystemCallerScope systemCaller, ILogger<ConsentMetricsService> logger)
+        : base(scopeFactory, systemCaller, logger)
     {
         HumansMeter.CreateObservableGauge(
             "humans.legal_documents_active",

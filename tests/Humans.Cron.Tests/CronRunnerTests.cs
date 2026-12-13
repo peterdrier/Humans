@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Interfaces;
 using Humans.Cron.Domain;
 using Humans.Cron.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -14,6 +16,22 @@ public sealed class CronRunnerTests
     private readonly ICronService _cron = Substitute.For<ICronService>();
     private readonly IHostApplicationLifetime _lifetime = Substitute.For<IHostApplicationLifetime>();
     private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly HttpContextAccessor _http = new();
+    private readonly TestCallerContext _caller;
+
+    public CronRunnerTests() => _caller = new TestCallerContext(_http);
+
+    /// <summary>What the caller context said while the job ran.</summary>
+    private sealed class RecordingJob(CronRunnerTests test) : IRecurringJob
+    {
+        public Task ExecuteAsync(CancellationToken cancellationToken = default)
+        {
+            test.Seen = (test._caller.UserId, test._caller.SystemName, test._http.HttpContext);
+            return Task.CompletedTask;
+        }
+    }
+
+    private (Guid? UserId, string? SystemName, HttpContext? Request) Seen { get; set; }
 
     private sealed class FailingJob : IRecurringJob
     {
@@ -35,11 +53,46 @@ public sealed class CronRunnerTests
             .AddSingleton(this)
             .BuildServiceProvider();
         var runner = new CronRunner(
-            services.GetRequiredService<IServiceScopeFactory>(), _lifetime, new CronSettings(true),
+            services.GetRequiredService<IServiceScopeFactory>(), _caller, _lifetime, new CronSettings(true),
             NullLogger<CronRunner>.Instance);
         var id = "notifications-cleanup";
         return (runner, CronJobs.Describe("Test", new RecurringJobDescriptor(id, typeof(TJob), "30 4 * * *", "")));
     }
+
+    [HumansFact]
+    public async Task TryStart_FromAdminRequest_RunsAsSystem()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var (runner, job) = Create<RecordingJob>();
+        _http.HttpContext = AdminRequest();
+
+        runner.TryStart(job, CronRunTrigger.RunNow).Should().NotBeNull();
+        await runner.WaitForRunsAsync(ct);
+
+        Seen.UserId.Should().BeNull();
+        Seen.SystemName.Should().Be(nameof(RecordingJob));
+        Seen.Request.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task Queue_FromAdminRequest_RunsAsSystem()
+    {
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var (runner, job) = Create<RecordingJob>();
+        _http.HttpContext = AdminRequest();
+
+        runner.Queue(job, TimeSpan.Zero, (s, c) => s.GetRequiredService<RecordingJob>().ExecuteAsync(c));
+        await runner.WaitForRunsAsync(ct);
+
+        Seen.UserId.Should().BeNull();
+        Seen.SystemName.Should().Be(nameof(RecordingJob));
+        Seen.Request.Should().BeNull();
+    }
+
+    private static DefaultHttpContext AdminRequest() => new()
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "Test")),
+    };
 
     [HumansFact]
     public async Task TryStart_JobThrows_RecordsFailedWithTypeOnly()

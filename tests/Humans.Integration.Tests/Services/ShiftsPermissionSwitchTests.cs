@@ -27,7 +27,7 @@ public class ShiftsPermissionSwitchTests(HumansTestDatabase database) : Integrat
 
         using var scope = Factory.Services.CreateScope();
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
-        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionService>();
+        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionLookup>();
         var activeTeams = (await teams.GetTeamsAsync()).Values.Where(t => t.IsActive).ToList();
         var checkedHolding = false;
 
@@ -42,13 +42,13 @@ public class ShiftsPermissionSwitchTests(HumansTestDatabase database) : Integrat
                              || (team.ParentTeamId is { } parentId && coordinated.Contains(parentId));
                 var owner = new Owner(TeamOwner.Kind, team.Id);
 
-                (await permissions.HasAsync(userId, ShiftsPermissions.Manage, owner))
+                (await permissions.HoldsAsync(userId, ShiftsPermissions.Manage, owner))
                     .Should().Be(before, $"Shifts.Manage on {team.Name}");
-                (await permissions.HasAsync(userId, ShiftsPermissions.Approve, owner))
+                (await permissions.HoldsAsync(userId, ShiftsPermissions.Approve, owner))
                     .Should().Be(before, $"Shifts.Approve on {team.Name}");
             }
 
-            (await permissions.GetOwnersAsync(userId, ShiftsPermissions.Manage)).Count
+            (await permissions.GetOwnersOfAsync(userId, ShiftsPermissions.Manage)).Count
                 .Should().Be(activeTeams.Count(t => coordinated.Contains(t.Id)
                     || (t.ParentTeamId is { } p && coordinated.Contains(p))));
         }

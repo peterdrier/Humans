@@ -1,9 +1,11 @@
 using System.Net;
+using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Teams.Contracts;
 using Humans.Calendar.Services;
 using Humans.Calendar.Services.Dtos;
 using Humans.Integration.Tests.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using NodaTime.Text;
@@ -29,6 +31,11 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
     private async Task<(Guid EventId, Guid TeamId)> SeedRecurringEventAsync(Guid userId)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
+        // Calendar reads the caller itself; the event is created as the signed-in persona, as the page would.
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+        };
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
         var calendar = scope.ServiceProvider.GetRequiredService<ICalendarService>();
 
@@ -48,7 +55,6 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
                 IsAllDay: false,
                 RecurrenceRule: "FREQ=WEEKLY;COUNT=6",
                 RecurrenceTimezone: "Europe/Madrid"),
-            createdByUserId: userId,
             ct: CancellationToken.None);
 
         created.Succeeded.Should().BeTrue(created.ErrorMessage);
@@ -149,18 +155,15 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task Shell_Renders_UserCalendarComponent()
+    public async Task WidgetGallery_WithoutFeed_RendersSampleCalendar()
     {
-        // An @using doesn't import the tag helper: Shell needs its own @addTagHelper *, Humans.Calendar and the
-        // component must stay public, or the element ships inert. The card header renders only if the component ran,
-        // even for an empty feed.
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var response = await Client.GetAsync("/Debug/WidgetGallery");
+        var response = await Client.GetAsync("/Development/Components");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("Calendar Feed", "the component renders its own card header");
+        html.Should().Contain("Calendar Feed").And.Contain("Sample build shift");
     }
 
     [HumansFact(Timeout = 120000)]

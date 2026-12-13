@@ -54,7 +54,7 @@ own shape is a candidate for removal.
 | S5 | *Change who holds what* | `AssignRoleAsync`, `RevokeRoleAsync`, `RevokeAllActiveAsync` | The invariant-bearing shape; the overlap check is the repository's, asked only from inside `AssignRoleAsync` |
 | S6 | *Flush a cache on my behalf* | — (gone 2026-10-21, HUM0028) | Was `InvalidateClaimsCacheForUser` and `InvalidateRoleAssignmentCache` — see §3 |
 | S7 | *Sign this person in from an emailed link* | `SendSignInLinkAsync`, `VerifySignInTokenAsync`, `VerifySignupToken`, `ConsumeSignupTokenAsync`, `ReleaseSignupToken` | `ISignInLinkService`; the signup members split read (form prefill), redemption, and un-redemption when provisioning fails |
-| S8 | *Stop this request unless it is a full Admin* | `RequireCurrentUserIsAdminAsync` | `IAdminAuthorizationService` |
+| S8 | *Stop this request unless it is a full Admin* | — (gone 2026-12-11) | Was `IAdminAuthorizationService`; services now ask S1 for their own caller |
 | S9 | *May this principal manage this role name?* | `SystemRoleOperationRequirement` + its handler | ASP.NET resource-based, Shell-invoked |
 | S10 | *Who is the current user?* | `ICurrentUserContext.UserId` | Declared here, implemented in Shell |
 
@@ -111,7 +111,7 @@ Stated so a violation is recognisable, each with the line that enforces it. Thes
    (`Services/SystemRoleService.cs:172`).
 4. One *semantics* of "active at *t*" — `ValidFrom <= t && (ValidTo is null || ValidTo > t)` —
    governs every read, in SQL and in memory alike. It is necessarily implemented more than
-   once (`Domain/RoleAssignment.cs:38`, `Services/SystemRoleRow.cs`,
+   once (`Domain/RoleAssignment.cs:38`,
    `Contracts/ISystemRoleService.cs`, and the repository's EF expressions, which cannot
    call a method and be translated). What this forbids is a second *predicate*, not a second
    implementation: an in-memory read that spells the comparison out where a method is in reach

@@ -31,13 +31,13 @@ public sealed class MergedAccountsViewComponent(IUserService userService) : View
         MergedAccountViewModel Row(Guid id) => new()
         {
             UserId = id,
-            MergedAt = rows.TryGetValue(id, out var at) ? at.MergedAt?.ToDateTimeUtc() : null,
+            MergedAt = rows.TryGetValue(id, out var at) ? at.MergedAt : null,
         };
 
         return View("Default", new MergedAccountsViewModel
         {
             MergedInto = info.MergedToUserId is { } into ? Row(into) : null,
-            MergedAt = info.MergedAt?.ToDateTimeUtc(),
+            MergedAt = info.MergedAt,
             MergedIn = info.MergedUserIds.Select(Row).OrderBy(r => r.MergedAt).ToList(),
         });
     }

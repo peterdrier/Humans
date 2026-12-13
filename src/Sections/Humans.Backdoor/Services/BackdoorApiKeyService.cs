@@ -1,6 +1,3 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Humans.Base.Authorization;
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using Humans.Audit.Contracts;
@@ -20,11 +17,11 @@ namespace Humans.Backdoor.Services;
 internal sealed class BackdoorApiKeyService(
     IBackdoorApiKeyRepository repository,
     ISystemRoleService roles,
-    IPermissionService permissions,
+    IPermissionLookup permissions,
     IUserService users,
     IAuditLogService audit,
     IClock clock,
-    IAuthorizationService authorization,
+    BackdoorCaller caller,
     ILogger<BackdoorApiKeyService> logger) : IBackdoorApiKeyService, IUserDataContributor, IUserMerge
 {
     internal const string BackdoorApiKeys = "BackdoorApiKeys";
@@ -46,11 +43,10 @@ internal sealed class BackdoorApiKeyService(
     internal static readonly Duration ShortKeyLifetime = Duration.FromDays(30);
 
     public async Task<BackdoorKeyCreateResult> CreateAsync(
-        Guid ownerUserId, string label, ClaimsPrincipal actor, CancellationToken ct = default)
+        Guid ownerUserId, string label, CancellationToken ct = default)
     {
-        if (!await MayManageAsync(actor, ownerUserId))
+        if (await caller.GetManagerOfAsync(ownerUserId, ct) is not { } actorUserId)
             return BackdoorKeyCreateResult.Failed(BackdoorKeyError.NotAllowed);
-        var actorUserId = actor.GetUserId()!.Value;
 
         if (string.IsNullOrWhiteSpace(label))
             return BackdoorKeyCreateResult.Failed(BackdoorKeyError.LabelRequired);
@@ -74,13 +70,12 @@ internal sealed class BackdoorApiKeyService(
         return BackdoorKeyCreateResult.Success(plaintext);
     }
 
-    public async Task<BackdoorKeyError?> RevokeAsync(Guid keyId, ClaimsPrincipal actor, CancellationToken ct = default)
+    public async Task<BackdoorKeyError?> RevokeAsync(Guid keyId, CancellationToken ct = default)
     {
-        var (key, error) = await ActiveKeyAsync(keyId, actor, "revocable", ct);
+        var (key, actorUserId, error) = await ActiveKeyAsync(keyId, "revocable", ct);
         if (key is null)
             return error;
 
-        var actorUserId = actor.GetUserId()!.Value;
         if (!await repository.RevokeAsync(keyId, actorUserId, clock.GetCurrentInstant(), ct))
             return BackdoorKeyError.AlreadyRevoked;
 
@@ -88,28 +83,30 @@ internal sealed class BackdoorApiKeyService(
         return null;
     }
 
-    private async Task<(BackdoorApiKey? Key, BackdoorKeyError? Error)> ActiveKeyAsync(Guid keyId, ClaimsPrincipal actor, string action, CancellationToken ct)
+    /// <summary>The key and the caller managing it, or why not.</summary>
+    private async Task<(BackdoorApiKey? Key, Guid ActorUserId, BackdoorKeyError? Error)> ActiveKeyAsync(
+        Guid keyId, string action, CancellationToken ct)
     {
         var key = await repository.GetByIdAsync(keyId, ct);
         if (key is null)
         {
             logger.LogWarning("Backdoor key {KeyId} not {Action}: no such key", keyId, action);
-            return (null, BackdoorKeyError.NotFound);
+            return (null, default, BackdoorKeyError.NotFound);
         }
-        if (!await MayManageAsync(actor, key.UserId))
-            return (null, BackdoorKeyError.NotAllowed);
+        if (await caller.GetManagerOfAsync(key.UserId, ct) is not { } actorUserId)
+            return (null, default, BackdoorKeyError.NotAllowed);
         if (!key.IsActive)
         {
             logger.LogWarning("Backdoor key {KeyId} not {Action}: already revoked", keyId, action);
-            return (null, BackdoorKeyError.AlreadyRevoked);
+            return (null, default, BackdoorKeyError.AlreadyRevoked);
         }
-        return (key, null);
+        return (key, actorUserId, null);
     }
 
     public async Task<BackdoorKeyCreateResult> RotateAsync(
-        Guid keyId, ClaimsPrincipal actor, CancellationToken ct = default)
+        Guid keyId, CancellationToken ct = default)
     {
-        var (key, error) = await ActiveKeyAsync(keyId, actor, "rotatable", ct);
+        var (key, actorUserId, error) = await ActiveKeyAsync(keyId, "rotatable", ct);
         if (key is null)
             return BackdoorKeyCreateResult.Failed(error!.Value);
 
@@ -119,7 +116,6 @@ internal sealed class BackdoorApiKeyService(
             return BackdoorKeyCreateResult.Failed(BackdoorKeyError.NotEligible);
 
         var plaintext = NewPlaintext();
-        var actorUserId = actor.GetUserId()!.Value;
         var replacement = NewKey(key.UserId, key.Label, actorUserId, plaintext, await ExpiryForAsync(owner, ct));
         if (!await repository.RotateAsync(keyId, actorUserId, clock.GetCurrentInstant(), replacement, ct))
             return BackdoorKeyCreateResult.Failed(BackdoorKeyError.AlreadyRevoked);
@@ -129,16 +125,9 @@ internal sealed class BackdoorApiKeyService(
         return BackdoorKeyCreateResult.Success(plaintext);
     }
 
-    private async Task<bool> MayManageAsync(ClaimsPrincipal actor, Guid ownerUserId) =>
-        actor.GetUserId() is { } actorUserId
-        && (actorUserId == ownerUserId
-            || (await authorization.AuthorizeAsync(actor, PolicyNames.AdminOnly)).Succeeded);
-
-    public async Task<IReadOnlyList<BackdoorKeyRow>> ListAsync(ClaimsPrincipal viewer, CancellationToken ct = default)
+    public async Task<IReadOnlyList<BackdoorKeyRow>> ListAsync(CancellationToken ct = default)
     {
-        var viewerId = viewer.GetUserId();
-        var seesEveryKey = (await authorization.AuthorizeAsync(viewer, PolicyNames.BoardOrAdmin)).Succeeded;
-        var isAdmin = (await authorization.AuthorizeAsync(viewer, PolicyNames.AdminOnly)).Succeeded;
+        var (viewerId, seesEveryKey, isAdmin) = await caller.GetViewerAsync(ct);
         var keys = (await repository.GetAllAsync(ct))
             .Where(k => seesEveryKey || k.UserId == viewerId).ToList();
         var owners = new Dictionary<Guid, (bool Eligible, bool AdminOrBoard)>();
@@ -222,7 +211,7 @@ internal sealed class BackdoorApiKeyService(
         scope switch
         {
             BackdoorScope.AdminAndBoard => owner.Roles.Any(a => a.RoleName is RoleNames.Admin or RoleNames.Board),
-            BackdoorScope.Tasks => (await permissions.GetOwnersAsync(owner.UserId, TasksPermissions.Manage, ct)).Count > 0,
+            BackdoorScope.Tasks => (await permissions.GetOwnersOfAsync(owner.UserId, TasksPermissions.Manage, ct)).Count > 0,
             BackdoorScope.Member => await users.GetUserInfoAsync(owner.UserId, ct) is { State: UserState.Active, HasRequiredNameFields: true },
             _ => false,
         };

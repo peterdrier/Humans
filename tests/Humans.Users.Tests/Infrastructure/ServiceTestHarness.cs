@@ -1,5 +1,4 @@
 using Humans.Audit.Contracts;
-using Humans.Auth.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Base.Enums;
 using Humans.Teams.Data;
@@ -38,7 +37,6 @@ public abstract class ServiceTestHarness : IDisposable
 
     private protected IAuditLogService AuditLog { get; } = Substitute.For<IAuditLogService>();
     private protected INotificationEmitter Notifier { get; } = Substitute.For<INotificationEmitter>();
-    private protected IAdminAuthorizationService AdminAuthorization { get; } = Substitute.For<IAdminAuthorizationService>();
 
     protected ServiceTestHarness(Instant? now = null)
     {

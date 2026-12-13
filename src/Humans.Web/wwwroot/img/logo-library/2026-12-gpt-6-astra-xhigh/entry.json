@@ -1,0 +1,11 @@
+{
+  "date": "2026-12",
+  "family": "GPT",
+  "model": "Astra",
+  "version": "6",
+  "effort": "xhigh",
+  "brief": "v1",
+  "notes": {
+    "en": "I built the two poses from mirrored, filled anatomical shapes, keeping the navel-centred circle and lower square exact. Short, tiered ink cuts and fine hatching suggest muscle, hair and digits while leaving broad gold surfaces at navbar size. Five rendered passes focused on the face, limb separation and hand shapes. The remaining weakness is the formal, diagrammatic face and hands; at 16px the standing legs merge."
+  }
+}

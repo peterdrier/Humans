@@ -21,6 +21,8 @@ namespace Humans.Users.Tests.Services;
 
 public class AccountDeletionServiceTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly IUserManagement _userService = Substitute.For<IUserManagement>();
     private readonly IUserEmailService _userEmailService = Substitute.For<IUserEmailService>();
     private readonly ITeamWrite _teamService = Substitute.For<ITeamWrite>();
@@ -37,6 +39,7 @@ public class AccountDeletionServiceTests
 
     public AccountDeletionServiceTests()
     {
+        Caller.AsUser(Guid.NewGuid());
         _userService.SetDeletionPendingAsync(Arg.Any<Guid>(), Arg.Any<Instant>(), Arg.Any<Instant>(),
                 Arg.Any<Instant?>(), Arg.Any<CancellationToken>()).Returns(true);
         _ticketQueryService.GetUserTicketHoldingsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -54,7 +57,7 @@ public class AccountDeletionServiceTests
             _emailMessages,
             _clock,
             _environment,
-            NullLogger<AccountDeletionService>.Instance);
+            TestUsersCaller.Create(Caller), NullLogger<AccountDeletionService>.Instance);
     }
 
     [HumansFact]
@@ -79,7 +82,7 @@ public class AccountDeletionServiceTests
         var userId = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        var result = await _service.RequestDeletionAsync(userId);
+        var result = await _service.As(Caller, userId).RequestDeletionAsync(userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -94,7 +97,7 @@ public class AccountDeletionServiceTests
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(MakeUser(userId, deletionPending: true));
 
-        var result = await _service.RequestDeletionAsync(userId);
+        var result = await _service.As(Caller, userId).RequestDeletionAsync(userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("AlreadyPending");
@@ -122,11 +125,13 @@ public class AccountDeletionServiceTests
                 Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string>());
 
-        var result = await _service.RequestDeletionAsync(userId);
+        var result = await _service.As(Caller, userId).RequestDeletionAsync(userId);
 
         result.Success.Should().BeTrue();
 
         var expectedScheduledFor = _clock.GetCurrentInstant().Plus(Duration.FromDays(DeletionGracePeriod.Days));
+        result.EffectiveDeletionDate.Should().Be(expectedScheduledFor);
+        result.IsHeldForTicket.Should().BeFalse();
         await _userService.Received(1).SetDeletionPendingAsync(
             userId, _clock.GetCurrentInstant(), expectedScheduledFor,
             Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
@@ -173,7 +178,7 @@ public class AccountDeletionServiceTests
                 return Task.CompletedTask;
             });
 
-        var act = () => _service.RequestDeletionAsync(userId);
+        var act = () => _service.As(Caller, userId).RequestDeletionAsync(userId);
 
         await act.Should().ThrowAsync<IOException>();
         using (transaction)
@@ -223,7 +228,7 @@ public class AccountDeletionServiceTests
             return Task.CompletedTask;
         });
 
-        var result = await _service.RequestDeletionAsync(userId);
+        var result = await _service.As(Caller, userId).RequestDeletionAsync(userId);
 
         using (transaction)
         {
@@ -243,7 +248,7 @@ public class AccountDeletionServiceTests
         _userService.SetDeletionPendingAsync(userId, Arg.Any<Instant>(), Arg.Any<Instant>(),
             Arg.Any<Instant?>(), Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _service.RequestDeletionAsync(userId);
+        var result = await _service.As(Caller, userId).RequestDeletionAsync(userId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -263,7 +268,7 @@ public class AccountDeletionServiceTests
         _userEmailService.GetNotificationTargetEmailsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string>());
 
-        var result = await _service.RequestDeletionAsync(userId);
+        var result = await _service.As(Caller, userId).RequestDeletionAsync(userId);
 
         result.Success.Should().BeTrue();
         await _userService.Received(1).SetDeletionPendingAsync(userId, Arg.Any<Instant>(), Arg.Any<Instant>(),
@@ -285,7 +290,7 @@ public class AccountDeletionServiceTests
                 Arg.Any<Instant?>(), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var result = await _service.RequestDeletionAsync(userId, adminId, CancellationToken.None);
+        var result = await _service.As(Caller, adminId).RequestDeletionAsync(userId, CancellationToken.None);
 
         result.Success.Should().BeTrue();
         result.EffectiveDeletionDate.Should().Be(_clock.GetCurrentInstant().Plus(Duration.FromDays(DeletionGracePeriod.Days)));
@@ -317,7 +322,7 @@ public class AccountDeletionServiceTests
             _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(failure));
 
-        var result = await _service.RequestDeletionAsync(userId);
+        var result = await _service.As(Caller, userId).RequestDeletionAsync(userId);
 
         using (transaction)
         {
@@ -348,7 +353,7 @@ public class AccountDeletionServiceTests
                 Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [userId] = "notif@example.com" });
 
-        await _service.RequestDeletionAsync(userId);
+        await _service.As(Caller, userId).RequestDeletionAsync(userId);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == "deletion_requested"
@@ -358,6 +363,7 @@ public class AccountDeletionServiceTests
 
     [HumansTheory]
     [Xunit.InlineData(10)]
+    [Xunit.InlineData(DeletionGracePeriod.Days)]
     [Xunit.InlineData(30)]
     [Xunit.InlineData(60)]
     public async Task RequestDeletionAsync_TicketHolder_ReportsLaterDate(int holdDays)
@@ -371,13 +377,12 @@ public class AccountDeletionServiceTests
             .Returns(new UserTicketHoldings(
                 1,
                 [],
-                HasCurrentEventTicket: true,
                 PostEventHoldDate: holdDate));
         _userEmailService.GetNotificationTargetEmailsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string>());
 
-        var result = await _service.RequestDeletionAsync(userId);
+        var result = await _service.As(Caller, userId).RequestDeletionAsync(userId);
 
         result.Success.Should().BeTrue();
         result.IsHeldForTicket.Should().BeTrue();
@@ -409,6 +414,8 @@ public class AccountDeletionServiceTests
 
         result.Success.Should().BeTrue();
         await _userService.Received(1).ClearDeletionAsync(userId, Arg.Any<CancellationToken>());
+        _teamService.ReceivedCalls().Should().BeEmpty();
+        _systemRoleService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

@@ -1,7 +1,7 @@
 // Builds and manipulates container polygons.
 // A 20ft shipping container: 6m × 2.4m body + door triangle at door end.
 // The door triangle has a half-width base (1.2m) centered on the door face.
-// All functions depend on the global `turf` (loaded via CDN before this module).
+// All functions depend on the global `turf` (loaded before this module).
 
 const HALF_LEN_M      = 3;
 const HALF_W_M        = 1.2;

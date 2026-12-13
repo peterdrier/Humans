@@ -15,7 +15,7 @@ internal interface ILLMsCallLogService : IApplicationService
     Task<LLMsDefault> GetDefaultAsync(CancellationToken ct = default);
 
     /// <summary>False, and nothing saved, when the family or effort is not one the family's current model accepts.</summary>
-    Task<bool> SetDefaultAsync(string family, string effort, Guid actorUserId, CancellationToken ct = default);
+    Task<bool> SetDefaultAsync(string family, string effort, CancellationToken ct = default);
 
     /// <summary>Deletes calls older than 90 days; returns how many.</summary>
     Task<int> PruneAsync(CancellationToken ct = default);

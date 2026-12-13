@@ -4,7 +4,9 @@
 
 ### 1. What the section does
 
-Lets a running non-Production app be exercised without Google OAuth or hand-built fixture data:
+Signed-in users can open `/Development` in every environment. Admins also reach it from the admin sidebar.
+
+Outside Production the section also provides the following tools.
 
 - **Dev sign-in.** Anonymous links sign the visitor in as a named persona, or as any existing
   human. Persona identities are deterministic, so reruns reach the same user.
@@ -12,18 +14,17 @@ Lets a running non-Production app be exercised without Google OAuth or hand-buil
   system camp-role definitions, and the demo world (a crowd, departments, rotas, shifts and
   signups, told by each section's own story; reset retires it through existing actions).
 
-Nothing is reachable in Production; nothing is owned.
-
 ### 2. The shapes
 
 | Shape | Members | Auth gate | Post-gate action |
 |---|---|---|---|
+| Reference | `DevelopmentController` | Signed in, including before name entry | Design reference, sample widgets, date formats and translations |
 | Dev-login sign-in | `SignIn(persona)`, `SignInAsUser(id)` | dev-auth on, host non-Production; Admin persona/impersonation also needs `AdminSignInAllowed` | Seeder writes idempotently, then `IUserSignInService.SignInAsync` |
 | Dev-login chooser | `Users()` | dev-auth on, host non-Production | Read via `DevPersonaSeeder.GetUsersForChooserAsync` |
-| Dev-seed page | `Index()` | `AdminOnly` + dev-auth on, host non-Production | Renders the budget and camp-role seed buttons |
+| Dev-seed page | `Index()` | `AdminOnly` + dev-auth on, host non-Production | Renders the Seed data tab |
 | Dev-seed request (default) | `SeedBudget`, `SeedCampRoles` | `[Authorize(policy)]` + dev-auth on, host non-Production | Seeder call, redirect to `/Admin` |
-| Section boot | `Section.Register` | Non-Production env name only | Registers the three seeders (fail-closed on unknown env) |
-| Nav contribution | `ISectionAdminNav.Groups` | Environment gate: `env.IsDevelopment()` | Renders the "Development" admin group (one item, `/dev/seed`) |
+| Section boot | `Section.Register` | All environments | Registers the screen rule badges. Seed services require a known non-Production environment |
+| Nav contribution | `ISectionAdminNav.Groups` | `AdminOnly` | Opens `/Development`. Seed data comes last when the dev-auth gate is open |
 
 Everything else in the section is a helper reachable from one of these shapes.
 
@@ -34,14 +35,16 @@ Humans.Development/
 ├── Section.cs                 # DI entry point (fail-closed env check)
 ├── Section.cs         # Admin sidebar contribution ("Development" group)
 ├── Controllers/
+│   ├── DevelopmentController.cs  # Signed-in reference
 │   ├── DevLoginController.cs  # Dev sign-in surface
 │   └── DevSeedController.cs   # Fixture seeding surface + seed page
 ├── Services/
 │   ├── DevPersonaSeeder.cs           # Persona create + EnsureActive repair
 │   └── DevelopmentCampRoleSeeder.cs  # Camp-role definitions seeder
 ├── Views/
+│   ├── Development/                 # Reference tabs
 │   ├── DevLogin/Users.cshtml
-│   ├── DevSeed/Index.cshtml          # The seed page the admin nav links to
+│   ├── DevSeed/Index.cshtml          # Seed data tab
 │   ├── Shared/_DevLoginPanel.cshtml  # Rendered by Shell's /Account/Login
 │   └── _ViewImports.cshtml
 ├── Contracts/                 # Intentionally empty (no external consumers)
@@ -86,8 +89,7 @@ Humans.Development/
 
 - **No caching decorator.** The section owns no data.
 - **No repository.** No tables to guard.
-- **No resource set / `IStringLocalizer<T>` binding.** Dev copy stays English; not test-pinned
-  (Peter declined the pinning tests on the first run).
+- **Reference localization.** `DevelopmentResource` supplies tab labels and controls. Examples and source documents retain their original text.
 - **No `Humans.Infrastructure` reference.** All writes flow through other sections' service
   interfaces or contracts leaves.
 - **No renames of `Development*Seeder` → `Dev*Seeder`.** Half the section already uses the
@@ -104,9 +106,6 @@ Humans.Development/
   chooser separately checks `IsUserAdminAsync`, and the panel enumerates through the same
   `PersonasFor` predicate. Deliberate belt-and-braces: the failure mode is anonymous Admin
   against real Google Workspace data.
-- **The seed page answers on QA and previews, its nav link does not.** `/dev/seed` opens
-  wherever dev-auth is on, but the "Development" admin nav group shows only on `Development`
-  (Peter's choice in the admin-nav rework). On QA and previews the page is reached by URL.
 - **`docker-entrypoint.sh` (Ops) is the only place that can distinguish a per-PR preview from
   QA.** Both run `Staging`; the entrypoint sets `DevAuth__AllowAdmin=true` inside the same block
   that switches the connection string to the throwaway per-PR database.

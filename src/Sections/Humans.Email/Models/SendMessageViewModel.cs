@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Humans.Email.Models;
@@ -14,6 +15,7 @@ internal sealed class SendMessageViewModel
     // Normalising on bind keeps the length check and the relayed message in line with what they see.
     [Required(ErrorMessage = "Validation_Required")]
     [StringLength(2000, ErrorMessage = "Validation_MaxLength")]
+    [AllowNull]
     public string Message
     {
         get => _message;

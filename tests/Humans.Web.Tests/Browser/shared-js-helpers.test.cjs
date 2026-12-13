@@ -76,7 +76,7 @@ test('postForm adds the token to the body and header for plain objects, URLSearc
     assert.equal(calls[2].init.headers['X-Requested-With'], 'XMLHttpRequest');
 });
 
-test('loadChartJs appends one pinned, integrity-checked script and shares it across callers', async () => {
+test('loadChartJs appends one pinned script and shares it across callers', async () => {
     const appended = [];
     const { Humans } = humans({ document: {
         createElement: () => ({}),
@@ -84,9 +84,7 @@ test('loadChartJs appends one pinned, integrity-checked script and shares it acr
     } });
     const first = Humans.loadChartJs(), second = Humans.loadChartJs();
     assert.equal(appended.length, 1);
-    assert.match(appended[0].src, /^https:\/\/cdn\.jsdelivr\.net\/npm\/chart\.js@\d+\.\d+\.\d+\/dist\/chart\.umd\.min\.js$/);
-    assert.match(appended[0].integrity, /^sha384-/);
-    assert.equal(appended[0].crossOrigin, 'anonymous');
+    assert.match(appended[0].src, /^\/lib\/chart\.js\/\d+\.\d+\.\d+\/chart\.umd\.min\.js$/);
     appended[0].onload();
     await Promise.all([first, second]);
 });

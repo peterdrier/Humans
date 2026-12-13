@@ -1,0 +1,22 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Five buttons in a row: the eye has to read every one to find the right one.";
+    }
+}
+<div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-primary">Save changes</button>
+    <button type="button" class="btn btn-outline-secondary">Preview</button>
+    @if (Model.Do)
+    {
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle">More</button>
+    }
+    else
+    {
+        <button type="button" class="btn btn-outline-secondary">Duplicate</button>
+        <button type="button" class="btn btn-outline-secondary">Export</button>
+        <button type="button" class="btn btn-outline-secondary">Archive</button>
+    }
+</div>

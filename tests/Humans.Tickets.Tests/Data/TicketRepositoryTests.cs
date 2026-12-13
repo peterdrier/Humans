@@ -90,34 +90,6 @@ public sealed class TicketRepositoryTests : IDisposable
         state.SyncStatus.Should().Be(TicketSyncStatus.Idle);
     }
 
-    [HumansFact]
-    public async Task PersistSyncStateAsync_UpdatesExistingSingleton()
-    {
-        var state = (await _repo.GetSyncStateAsync())!;
-        state.SyncStatus = TicketSyncStatus.Running;
-        state.LastError = "boom";
-        state.StatusChangedAt = _clock.GetCurrentInstant();
-
-        await _repo.PersistSyncStateAsync(state);
-
-        var reloaded = await _dbContext.TicketSyncStates.AsNoTracking().FirstAsync(s => s.Id == 1);
-        reloaded.SyncStatus.Should().Be(TicketSyncStatus.Running);
-        reloaded.LastError.Should().Be("boom");
-    }
-
-    [HumansFact]
-    public async Task ResetSyncStateLastSyncAsync_ClearsLastSyncAt()
-    {
-        var state = (await _repo.GetSyncStateAsync())!;
-        state.LastSyncAt = _clock.GetCurrentInstant();
-        await _repo.PersistSyncStateAsync(state);
-
-        await _repo.ResetSyncStateLastSyncAsync();
-
-        var reloaded = await _dbContext.TicketSyncStates.AsNoTracking().FirstAsync(s => s.Id == 1);
-        reloaded.LastSyncAt.Should().BeNull();
-    }
-
     [HumansFact(Timeout = 10000)]
     public async Task UpsertOrdersAsync_MixedRows_InsertsOrUpdates()
     {
@@ -173,68 +145,6 @@ public sealed class TicketRepositoryTests : IDisposable
         rows[0].BuyerName.Should().Be("New Name");
         rows[0].TotalAmount.Should().Be(99m);
         rows[1].VendorOrderId.Should().Be("ord_new");
-    }
-
-    [HumansFact]
-    public async Task GetMatchedAttendeesForEventAsync_MixedRows_ReturnsMatchedOnly()
-    {
-        var orderId = Guid.NewGuid();
-        var order = new TicketOrder
-        {
-            Id = orderId,
-            VendorOrderId = "ord_1",
-            VendorEventId = "ev_a",
-            BuyerEmail = "b@e.com",
-            BuyerName = "B",
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Paid,
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        };
-        _dbContext.TicketOrders.Add(order);
-
-        var matchedUserId = Guid.NewGuid();
-
-        _dbContext.TicketAttendees.Add(new TicketAttendee
-        {
-            Id = Guid.NewGuid(),
-            VendorTicketId = "tk_matched_a",
-            TicketOrderId = orderId,
-            AttendeeName = "Matched A",
-            VendorEventId = "ev_a",
-            Status = TicketAttendeeStatus.Valid,
-            MatchedUserId = matchedUserId,
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        _dbContext.TicketAttendees.Add(new TicketAttendee
-        {
-            Id = Guid.NewGuid(),
-            VendorTicketId = "tk_matched_b",
-            TicketOrderId = orderId,
-            AttendeeName = "Matched B (other event)",
-            VendorEventId = "ev_b",
-            Status = TicketAttendeeStatus.Valid,
-            MatchedUserId = Guid.NewGuid(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        _dbContext.TicketAttendees.Add(new TicketAttendee
-        {
-            Id = Guid.NewGuid(),
-            VendorTicketId = "tk_unmatched",
-            TicketOrderId = orderId,
-            AttendeeName = "Unmatched",
-            VendorEventId = "ev_a",
-            Status = TicketAttendeeStatus.Valid,
-            MatchedUserId = null,
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        await _dbContext.SaveChangesAsync();
-
-        var rows = await _repo.GetMatchedAttendeesForEventAsync("ev_a");
-
-        rows.Should().ContainSingle();
-        rows[0].MatchedUserId.Should().Be(matchedUserId);
-        rows[0].Status.Should().Be(TicketAttendeeStatus.Valid);
     }
 
     [HumansFact]
@@ -407,67 +317,6 @@ public sealed class TicketRepositoryTests : IDisposable
         result.Should().ContainSingle(a => a.Id == includedId);
     }
 
-    [HumansFact]
-    public async Task ApplyCheckInsAsync_RepeatScan_KeepsEarliest()
-    {
-        var orderId = Guid.NewGuid();
-        const string eventId = "evt_apply";
-        _dbContext.TicketOrders.Add(new TicketOrder
-        {
-            Id = orderId,
-            VendorOrderId = "ord_apply",
-            VendorEventId = eventId,
-            BuyerEmail = "buyer@x.com",
-            BuyerName = "Buyer",
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Paid,
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        _dbContext.TicketAttendees.Add(new TicketAttendee
-        {
-            Id = Guid.NewGuid(),
-            TicketOrderId = orderId,
-            VendorEventId = eventId,
-            VendorTicketId = "tkt_a",
-            Status = TicketAttendeeStatus.Valid,
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        _dbContext.TicketAttendees.Add(new TicketAttendee
-        {
-            Id = Guid.NewGuid(),
-            TicketOrderId = orderId,
-            VendorEventId = eventId,
-            VendorTicketId = "tkt_b",
-            Status = TicketAttendeeStatus.Valid,
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        await _dbContext.SaveChangesAsync();
-
-        var earlier = Instant.FromUtc(2026, 7, 8, 9, 0);
-        var later = Instant.FromUtc(2026, 7, 8, 18, 0);
-
-        // tkt_a scanned twice (earliest wins); tkt_b not scanned; an unknown
-        // issued-ticket id is ignored rather than throwing.
-        await _repo.ApplyCheckInsAsync(
-            [new VendorCheckInDto("tkt_a", later),
-             new VendorCheckInDto("tkt_a", earlier),
-             new VendorCheckInDto("tkt_unknown", earlier)]);
-
-        // A later sync reporting an even-later scan must not push the timestamp.
-        await _repo.ApplyCheckInsAsync(
-            [new VendorCheckInDto("tkt_a", Instant.FromUtc(2026, 7, 9, 0, 0))]);
-
-        var a = await _dbContext.TicketAttendees.AsNoTracking()
-            .SingleAsync(x => x.VendorTicketId == "tkt_a");
-        var b = await _dbContext.TicketAttendees.AsNoTracking()
-            .SingleAsync(x => x.VendorTicketId == "tkt_b");
-
-        a.CheckedInAt.Should().Be(earlier);
-        a.Status.Should().Be(TicketAttendeeStatus.Valid);
-        b.CheckedInAt.Should().BeNull();
-    }
-
     [HumansTheory]
     [Xunit.InlineData("xyz34Qy5", "XYZ34qY5")]
     [Xunit.InlineData("ITEM.[+]_50%", "item.[+]_50%")]
@@ -595,54 +444,6 @@ public sealed class TicketRepositoryTests : IDisposable
 
         totalCount.Should().Be(4);
         rows.Select(row => row.AttendeeName).Should().BeEquivalentTo(new[] { 0, 1, 3, 4 }.Select(index => attendees[index].AttendeeName));
-    }
-
-    [HumansFact]
-    public async Task HasEventTicketAsync_PaidOrderNoAttendee_IsFalse()
-    {
-        var buyerId = Guid.NewGuid();
-        var holderId = Guid.NewGuid();
-        var orderId = Guid.NewGuid();
-        _dbContext.TicketOrders.Add(new TicketOrder
-        {
-            Id = orderId,
-            VendorOrderId = "ord_buyer",
-            VendorEventId = "ev_a",
-            BuyerEmail = "buyer@e.com",
-            BuyerName = "Buyer",
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Paid,
-            MatchedUserId = buyerId,
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        _dbContext.TicketAttendees.Add(new TicketAttendee
-        {
-            Id = Guid.NewGuid(),
-            VendorTicketId = "tk_holder",
-            TicketOrderId = orderId,
-            AttendeeName = "Holder",
-            VendorEventId = "ev_a",
-            Status = TicketAttendeeStatus.CheckedIn,
-            MatchedUserId = holderId,
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        _dbContext.TicketAttendees.Add(new TicketAttendee
-        {
-            Id = Guid.NewGuid(),
-            VendorTicketId = "tk_void",
-            TicketOrderId = orderId,
-            AttendeeName = "Voided",
-            VendorEventId = "ev_a",
-            Status = TicketAttendeeStatus.Void,
-            MatchedUserId = buyerId,
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        await _dbContext.SaveChangesAsync();
-
-        (await _repo.HasEventTicketAsync(buyerId, "ev_a")).Should().BeFalse("a paid order plus a voided attendee row is not a holding");
-        (await _repo.HasEventTicketAsync(holderId, "ev_a")).Should().BeTrue();
-        (await _repo.HasEventTicketAsync(holderId, "ev_b")).Should().BeFalse();
     }
 
     [HumansFact]

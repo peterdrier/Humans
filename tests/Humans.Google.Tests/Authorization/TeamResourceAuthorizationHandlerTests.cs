@@ -1,10 +1,11 @@
-using Humans.Users.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.Base.Constants;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Google.Authorization;
-using Humans.Google.Services;
+using Humans.Google.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using NodaTime;
@@ -15,113 +16,70 @@ namespace Humans.Google.Tests.Authorization;
 
 /// <summary>
 /// The team-resources gate: TeamsAdmin/Admin manage any team; everyone else, Board included, needs the
-/// resource-manager check on the team's department; a sub-team never checks itself.
+/// resource-manager permission on the team's department, and only while coordinators may manage resources.
 /// </summary>
 public sealed class TeamResourceAuthorizationHandlerTests
 {
     private readonly Guid _userId = Guid.NewGuid();
-    private readonly ITeamResourceManagement _resources = Substitute.For<ITeamResourceManagement>();
-    private readonly IUserService _users = Substitute.For<IUserService>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private FakeCurrentUserContext Caller { get; } = new();
 
-    public TeamResourceAuthorizationHandlerTests() =>
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = _userId }, [], [], null));
+    public TeamResourceAuthorizationHandlerTests() => Caller.AsUser(_userId);
 
     [HumansTheory]
-    [InlineData(RoleNames.Admin)]
-    [InlineData(TeamsRoles.TeamsAdmin)]
-    public async Task TeamsAdminOrAdmin_Succeeds_WithoutTheResourceManagerCheck(string role)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TeamsAdminOrAdmin_Succeeds_WithoutPermissionCheck(bool admin)
     {
-        var allowed = await EvaluateAsync(Principal(_userId, role), Team(Guid.NewGuid(), parentTeamId: null));
+        if (admin) _roles.IsUserAdminAsync(_userId, Arg.Any<CancellationToken>()).Returns(true);
+        else _roles.IsUserTeamsAdminAsync(_userId, Arg.Any<CancellationToken>()).Returns(true);
 
-        allowed.Should().BeTrue();
-        await _resources.DidNotReceive().CanManageTeamResourcesAsync(
-            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task Board_ManagesNoTeam()
-    {
-        var allowed = await EvaluateAsync(Principal(_userId, RoleNames.Board), Team(Guid.NewGuid(), parentTeamId: null));
-
-        allowed.Should().BeFalse();
+        (await EvaluateAsync(Team(Guid.NewGuid(), parentTeamId: null))).Should().BeTrue();
+        _permissions.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Department_FollowsTheResourceManagerCheck(bool manager)
-    {
-        var team = Team(Guid.NewGuid(), parentTeamId: null);
-        _resources.CanManageTeamResourcesAsync(team.Id, _userId, Arg.Any<CancellationToken>()).Returns(manager);
-
-        var allowed = await EvaluateAsync(Principal(_userId), team);
-
-        allowed.Should().Be(manager);
-    }
-
-    [HumansTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task SubTeam_IsCheckedAtItsDepartment_NeverItself(bool departmentManager)
+    public async Task SubTeam_IsCheckedAtItsDepartment(bool departmentManager)
     {
         var departmentId = Guid.NewGuid();
-        var subTeam = Team(Guid.NewGuid(), parentTeamId: departmentId);
-        _resources.CanManageTeamResourcesAsync(departmentId, _userId, Arg.Any<CancellationToken>()).Returns(departmentManager);
-        _resources.CanManageTeamResourcesAsync(subTeam.Id, _userId, Arg.Any<CancellationToken>()).Returns(true);
+        Holds(departmentId, departmentManager);
 
-        var allowed = await EvaluateAsync(Principal(_userId), subTeam);
-
-        allowed.Should().Be(departmentManager);
-        await _resources.DidNotReceive().CanManageTeamResourcesAsync(
-            subTeam.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        (await EvaluateAsync(Team(Guid.NewGuid(), parentTeamId: departmentId))).Should().Be(departmentManager);
     }
 
     [HumansFact]
-    public async Task MissingUserId_IsDenied()
+    public async Task CoordinatorsOff_PermissionHolder_IsDenied()
     {
-        _resources.CanManageTeamResourcesAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
-        var anonymous = new ClaimsPrincipal(new ClaimsIdentity([], "test"));
+        var team = Team(Guid.NewGuid(), parentTeamId: null);
+        Holds(team.Id, true);
 
-        var allowed = await EvaluateAsync(anonymous, Team(Guid.NewGuid(), parentTeamId: null));
-
-        allowed.Should().BeFalse();
+        (await EvaluateAsync(team, allowCoordinators: false)).Should().BeFalse();
     }
 
-    [HumansTheory]
-    [InlineData(AccountScenario.Merged)]
-    [InlineData(AccountScenario.Missing)]
-    public async Task CoordinatorCheck_MergedAccount_ResolvesSurvivor(AccountScenario account)
+    [HumansFact]
+    public async Task NobodyCaller_IsDenied()
     {
-        var survivor = Guid.NewGuid();
-        var team = Team(Guid.NewGuid(), null);
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
-                UserInfo.Create(new User { Id = survivor }, [], [], null));
-        });
-        _resources.CanManageTeamResourcesAsync(team.Id, survivor, Arg.Any<CancellationToken>()).Returns(true);
-        _resources.CanManageTeamResourcesAsync(team.Id, _userId, Arg.Any<CancellationToken>()).Returns(account == AccountScenario.Missing);
-        var check = () => EvaluateAsync(Principal(_userId), team);
+        Caller.AsNobody();
+        _roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
 
-        (await check()).Should().Be(account == AccountScenario.Merged);
-        if (account != AccountScenario.Merged)
-            _resources.ReceivedCalls().Should().BeEmpty();
+        (await EvaluateAsync(Team(Guid.NewGuid(), parentTeamId: null))).Should().BeFalse();
     }
 
-    private async Task<bool> EvaluateAsync(ClaimsPrincipal user, TeamInfo team)
+    private void Holds(Guid departmentId, bool holds) =>
+        _permissions.HasAsync(GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, departmentId),
+            Arg.Any<CancellationToken>()).Returns(holds);
+
+    private async Task<bool> EvaluateAsync(TeamInfo team, bool allowCoordinators = true)
     {
-        var handler = new TeamResourceAuthorizationHandler(_resources, _users);
+        var caller = TestGoogleCaller.Create(Caller, _roles, _permissions, allowCoordinators: allowCoordinators);
+        var handler = new TeamResourceAuthorizationHandler(caller);
+        var user = new ClaimsPrincipal(new ClaimsIdentity([], "test"));
         var context = new AuthorizationHandlerContext([TeamResourceManageRequirement.Instance], user, team);
         await handler.HandleAsync(context);
         return context.HasSucceeded;
-    }
-
-    private static ClaimsPrincipal Principal(Guid userId, string? role = null)
-    {
-        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
-        if (role is not null) claims.Add(new Claim(ClaimTypes.Role, role));
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
     }
 
     private static TeamInfo Team(Guid id, Guid? parentTeamId) =>

@@ -59,8 +59,7 @@ internal sealed class GateController(
 
         var decision = await gate.RecordDecisionAsync(
             new GateDecisionInput(barcode, confirmed, childWithAdult, laneId,
-                ClientScanAt: null, Note: null, OverrideEarly: overrideEarly, SupervisorPin: supervisorPin),
-            scannerId);
+                ClientScanAt: null, Note: null, OverrideEarly: overrideEarly, SupervisorPin: supervisorPin));
 
         if (decision.InputTooLong) return BadRequest();
 
@@ -81,10 +80,7 @@ internal sealed class GateController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Undo(string barcode, string? supervisorPin)
     {
-        if (GetCurrentUserId() is not { } scannerId)
-            return Unauthorized();
-
-        var result = await gate.UndoAdmitAtGateAsync(barcode, supervisorPin, scannerId);
+        var result = await gate.UndoAdmitAtGateAsync(barcode, supervisorPin);
         return PartialView("_VerdictCard", GateScanCardViewModel.FromUndo(result, barcode));
     }
 
@@ -100,7 +96,7 @@ internal sealed class GateController(
             return Redirect("/Settings#gate");
         }
 
-        var parsed = InstantPattern.ExtendedIso.Parse(model.GeneralEntryOpensAtUtc ?? string.Empty);
+        var parsed = InstantPattern.ExtendedIso.Parse(model.GeneralEntryOpensAtUtc);
         if (!parsed.Success)
         {
             SetError("Invalid date/time — use an ISO instant, e.g. 2026-07-06T10:00:00Z.");

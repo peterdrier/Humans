@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.LLMs.Contracts;
 using Humans.LLMs.Data;
@@ -7,6 +9,7 @@ using Humans.LLMs.Domain;
 using Humans.LLMs.Models;
 using Humans.LLMs.Services.Anthropic;
 using Humans.Settings.Contracts;
+using Humans.Users.Contracts;
 using Microsoft.Extensions.Options;
 using NodaTime;
 
@@ -20,6 +23,9 @@ internal sealed class LLMsService(
     IOrgTimeZone orgTimeZone,
     ISettingsService settings,
     IAuditLogService auditLog,
+    ICurrentUserContext caller,
+    IUserService users,
+    ISystemRoleService roles,
     ILogger<LLMsService> logger) : ILLMsService, ILLMsCallLogService
 {
     private static readonly Duration Retention = Duration.FromDays(90);
@@ -157,8 +163,9 @@ internal sealed class LLMsService(
         return new LLMsDefault(current.Family, current.DefaultEffort!, current.Id, current.DefaultEffort!, unusable);
     }
 
-    public async Task<bool> SetDefaultAsync(string family, string effort, Guid actorUserId, CancellationToken ct = default)
+    public async Task<bool> SetDefaultAsync(string family, string effort, CancellationToken ct = default)
     {
+        var actorUserId = await RequireAdminAsync(ct);
         if (LLMModelCatalog.FindCurrent(family)?.Efforts.Contains(effort, StringComparer.Ordinal) != true)
             return false;
         var previous = await GetDefaultAsync(ct);
@@ -174,6 +181,16 @@ internal sealed class LLMsService(
     }
 
     private const string AuditSubjectType = "LLMsSettings";
+
+    /// <summary>The signed-in Admin, checked on the survivor of a merged-away cookie.</summary>
+    private async Task<Guid> RequireAdminAsync(CancellationToken ct)
+    {
+        var userId = caller.RequireUserId();
+        userId = (await users.GetUserInfoAsync(userId, ct))?.Id ?? userId;
+        if (!await roles.IsUserAdminAsync(userId, ct))
+            throw new AccessDeniedException("Only an Admin does this.");
+        return userId;
+    }
 
     public Task<int> PruneAsync(CancellationToken ct = default) =>
         repo.DeleteStartedBeforeAsync(clock.GetCurrentInstant() - Retention, ct);

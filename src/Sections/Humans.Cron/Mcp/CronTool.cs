@@ -81,7 +81,7 @@ internal sealed record CronList(string Zone, bool SchedulerOn, IReadOnlyList<Cro
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record CronRow(
     string Id, CronJobState State, string Cron, string? When, string? Last, CronRunResult? Result, int? TookSec,
-    int Failed7d, bool? Running, string? Problem);
+    int Failed7Days, bool? Running, string? Problem);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record CronJobView(

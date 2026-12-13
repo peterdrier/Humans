@@ -19,47 +19,6 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Id == 1, ct), ct);
 
-    public async Task PersistSyncStateAsync(TicketSyncState state, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var existing = await ctx.TicketSyncStates.FirstOrDefaultAsync(s => s.Id == state.Id, ct);
-        if (existing is null)
-        {
-            ctx.TicketSyncStates.Add(state);
-        }
-        else
-        {
-            ctx.Entry(existing).CurrentValues.SetValues(state);
-        }
-        await ctx.SaveChangesAsync(ct);
-    }
-
-    public async Task ResetSyncStateLastSyncAsync(CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var syncState = await ctx.TicketSyncStates.FindAsync([1], ct);
-        if (syncState is null) return;
-        syncState.LastSyncAt = null;
-        await ctx.SaveChangesAsync(ct);
-    }
-
-    public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.TicketSettings.AsNoTracking()
-            .Where(s => s.Id == 1)
-            .Select(s => s.IsScheduledSyncEnabled)
-            .FirstOrDefaultAsync(ct), ct);
-
-    public async Task SetScheduledSyncEnabledAsync(bool enabled, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var row = await ctx.TicketSettings.FindAsync([1], ct);
-        if (row is null)
-            ctx.TicketSettings.Add(new TicketSettings { Id = 1, IsScheduledSyncEnabled = enabled });
-        else
-            row.IsScheduledSyncEnabled = enabled;
-        await ctx.SaveChangesAsync(ct);
-    }
-
     public async Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
@@ -80,86 +39,11 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyDictionary<string, TicketOrder>> GetOrdersByVendorIdsAsync(
-        IReadOnlyCollection<string> vendorOrderIds,
-        CancellationToken ct = default)
-    {
-        if (vendorOrderIds.Count == 0)
-            return new Dictionary<string, TicketOrder>(StringComparer.Ordinal);
-
-        await using var ctx = await CreateDbContextAsync(ct);
-        var ids = vendorOrderIds.ToList();
-        var orders = await ctx.TicketOrders
-            .AsNoTracking()
-            .Where(o => ids.Contains(o.VendorOrderId))
-            .ToListAsync(ct);
-        return orders.ToDictionary(o => o.VendorOrderId, StringComparer.Ordinal);
-    }
-
-    public async Task<IReadOnlyDictionary<string, TicketAttendee>> GetAttendeesByVendorIdsAsync(
-        IReadOnlyCollection<string> vendorTicketIds,
-        CancellationToken ct = default)
-    {
-        if (vendorTicketIds.Count == 0)
-            return new Dictionary<string, TicketAttendee>(StringComparer.Ordinal);
-
-        await using var ctx = await CreateDbContextAsync(ct);
-        var ids = vendorTicketIds.ToList();
-        var attendees = await ctx.TicketAttendees
-            .AsNoTracking()
-            .Where(a => ids.Contains(a.VendorTicketId))
-            .ToListAsync(ct);
-        return attendees.ToDictionary(a => a.VendorTicketId, StringComparer.Ordinal);
-    }
-
-    public async Task<IReadOnlyDictionary<string, Guid>> GetOrderIdsByVendorIdAsync(
-        CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var rows = await ctx.TicketOrders
-            .AsNoTracking()
-            .Select(o => new { o.VendorOrderId, o.Id })
-            .ToListAsync(ct);
-        return rows.ToDictionary(r => r.VendorOrderId, r => r.Id, StringComparer.Ordinal);
-    }
-
-    public async Task<IReadOnlyList<TicketOrder>> GetOrdersNeedingStripeEnrichmentAsync(
-        CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        // Exclude empty, whitespace and "--" placeholder ids in SQL, so bogus ids never reach Stripe.
-        return await ctx.TicketOrders
-            .AsNoTracking()
-            .Where(o => o.StripePaymentIntentId != null
-                        && o.StripePaymentIntentId.Trim() != ""
-                        && o.StripePaymentIntentId.Trim() != "--"
-                        && o.StripeFee == null)
-            .ToListAsync(ct);
-    }
-
     public async Task<IReadOnlyList<TicketOrder>> GetAllOrdersWithAttendeesAsync(
         CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketOrders
             .AsNoTracking()
             .Include(o => o.Attendees)
-            .ToListAsync(ct), ct);
-
-    public async Task<IReadOnlyList<OrderDiscountCodeRow>> GetOrderDiscountCodesAsync(
-        CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketOrders
-            .AsNoTracking()
-            .Where(o => o.DiscountCode != null)
-            .Select(o => new OrderDiscountCodeRow(o.DiscountCode!, o.PurchasedAt))
-            .ToListAsync(ct), ct);
-
-    public async Task<IReadOnlyList<MatchedAttendeeRow>> GetMatchedAttendeesForEventAsync(
-        string vendorEventId,
-        CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketAttendees
-            .AsNoTracking()
-            .Where(a => a.MatchedUserId != null && a.VendorEventId == vendorEventId)
-            .Select(a => new MatchedAttendeeRow(
-                a.MatchedUserId!.Value, a.Status, a.CheckedInAt))
             .ToListAsync(ct), ct);
 
     public async Task UpsertOrdersAsync(
@@ -178,7 +62,7 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
         {
             if (existing.TryGetValue(order.VendorOrderId, out var tracked))
             {
-                // Once GDPR-erased, sync never writes the buyer name/email back; every other field still syncs.
+                // Protect erased buyer names and emails when updating the archive.
                 if (tracked.PiiErasedAt is null
                     && !TicketPiiTombstone.IsTombstoned(tracked.BuyerName, tracked.BuyerEmail))
                 {
@@ -228,7 +112,7 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
         {
             if (existing.TryGetValue(attendee.VendorTicketId, out var tracked))
             {
-                // Once GDPR-erased, sync never writes the attendee name/email back; every other field still syncs.
+                // Protect erased attendee names and emails when updating the archive.
                 if (tracked.PiiErasedAt is null
                     && !TicketPiiTombstone.IsTombstoned(tracked.AttendeeName, tracked.AttendeeEmail))
                 {
@@ -258,33 +142,6 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task ApplyCheckInsAsync(
-        IReadOnlyList<VendorCheckInDto> checkIns,
-        CancellationToken ct = default)
-    {
-        if (checkIns.Count == 0) return;
-
-        // A full resync re-applies every check-in, so this must stay idempotent.
-        var earliestByTicket = checkIns
-            .GroupBy(c => c.VendorTicketId, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.Min(c => c.CheckedInAt), StringComparer.Ordinal);
-
-        await using var ctx = await CreateDbContextAsync(ct);
-        var vendorIds = earliestByTicket.Keys.ToList();
-        var attendees = await ctx.TicketAttendees
-            .Where(a => vendorIds.Contains(a.VendorTicketId))
-            .ToListAsync(ct);
-
-        foreach (var attendee in attendees)
-        {
-            var scan = earliestByTicket[attendee.VendorTicketId];
-            if (attendee.CheckedInAt is null || scan < attendee.CheckedInAt.Value)
-                attendee.CheckedInAt = scan;
-        }
-
-        await ctx.SaveChangesAsync(ct);
-    }
-
     private static readonly TicketAttendeeStatus[] ActiveAttendeeStatuses =
         [TicketAttendeeStatus.Valid, TicketAttendeeStatus.CheckedIn];
 
@@ -303,56 +160,6 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
         return attendees.Where(a => !TicketPiiTombstone.IsTombstoned(a.AttendeeName, a.AttendeeEmail)).ToList();
     }
 
-    public async Task UpdateOrderVatAmountsAsync(
-        IReadOnlyList<(Guid OrderId, decimal VatAmount)> updates,
-        CancellationToken ct = default)
-    {
-        if (updates.Count == 0) return;
-
-        await using var ctx = await CreateDbContextAsync(ct);
-        var ids = updates.Select(u => u.OrderId).ToList();
-        var tracked = await ctx.TicketOrders
-            .Where(o => ids.Contains(o.Id))
-            .ToDictionaryAsync(o => o.Id, ct);
-
-        foreach (var (orderId, vat) in updates)
-        {
-            if (tracked.TryGetValue(orderId, out var order))
-            {
-                order.VatAmount = vat;
-            }
-        }
-
-        await ctx.SaveChangesAsync(ct);
-    }
-
-    public async Task UpdateOrderStripeEnrichmentAsync(
-        IReadOnlyList<TicketOrder> orders,
-        CancellationToken ct = default)
-    {
-        if (orders.Count == 0) return;
-
-        await using var ctx = await CreateDbContextAsync(ct);
-        var ids = orders.Select(o => o.Id).ToList();
-        var tracked = await ctx.TicketOrders
-            .Where(o => ids.Contains(o.Id))
-            .ToDictionaryAsync(o => o.Id, ct);
-
-        foreach (var order in orders)
-        {
-            if (tracked.TryGetValue(order.Id, out var t))
-            {
-                t.PaymentMethod = order.PaymentMethod;
-                t.PaymentMethodDetail = order.PaymentMethodDetail;
-                t.StripeFee = order.StripeFee;
-                t.ApplicationFee = order.ApplicationFee;
-                t.FeeTax = order.FeeTax;
-                t.WithheldTax = order.WithheldTax;
-            }
-        }
-
-        await ctx.SaveChangesAsync(ct);
-    }
     public Task<int> CountValidAttendeesMatchedToUserAsync(
         Guid userId, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.TicketAttendees
@@ -371,31 +178,6 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
                          a.Status == TicketAttendeeStatus.CheckedIn))
             .Select(a => a.AttendeeEmail!)
             .ToListAsync(ct), ct);
-
-    public async Task<IReadOnlyList<Guid>> GetEventTicketHolderUserIdsAsync(
-        string vendorEventId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketAttendees
-            .AsNoTracking()
-            .Where(a => a.MatchedUserId != null &&
-                        a.VendorEventId == vendorEventId &&
-                        (a.Status == TicketAttendeeStatus.Valid || a.Status == TicketAttendeeStatus.CheckedIn))
-            .Select(a => a.MatchedUserId!.Value)
-            .Distinct()
-            .ToListAsync(ct), ct);
-
-    public async Task<bool> HasEventTicketAsync(
-        Guid userId, string vendorEventId, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-
-        // Attendee rows only: buying for someone else is not holding a ticket.
-        return await ctx.TicketAttendees
-            .AsNoTracking()
-            .AnyAsync(
-                a => a.MatchedUserId == userId &&
-                     a.VendorEventId == vendorEventId &&
-                     (a.Status == TicketAttendeeStatus.Valid || a.Status == TicketAttendeeStatus.CheckedIn), ct);
-    }
 
     public async Task<IReadOnlyList<string>> GetDistinctTicketTypesAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketAttendees
@@ -797,31 +579,6 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
                     .Sum(a => a.Price - TicketConstants.VipThresholdEuros),
             };
         }).ToList();
-    }
-
-    public async Task<TicketSyncState?> ResetStaleRunningStateAsync(
-        Instant olderThan,
-        Instant now,
-        string errorMessage,
-        CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var state = await ctx.TicketSyncStates.FindAsync([1], ct);
-        if (state is null)
-            return null;
-
-        if (state.SyncStatus == TicketSyncStatus.Running
-            && state.StatusChangedAt is { } changedAt
-            && changedAt <= olderThan)
-        {
-            state.SyncStatus = TicketSyncStatus.Error;
-            state.LastError = errorMessage;
-            state.StatusChangedAt = now;
-            await ctx.SaveChangesAsync(ct);
-        }
-
-        ctx.Entry(state).State = EntityState.Detached;
-        return state;
     }
 
     public async Task<int> EraseUserPiiAsync(Guid userId, CancellationToken ct = default)

@@ -1,5 +1,4 @@
 using Humans.Audit.Contracts;
-using Humans.Auth.Contracts;
 using Humans.Base.Enums;
 using Humans.Notifications.Contracts;
 using Humans.Settings.Contracts;
@@ -24,6 +23,12 @@ namespace Humans.Shifts.Tests.Infrastructure;
 /// </summary>
 public abstract class ShiftsTestHarness : IDisposable
 {
+    /// <summary>Whom the services under test take as the signed-in caller; nobody until a test says.</summary>
+    private protected FakeCurrentUserContext Caller { get; } = new();
+
+    /// <summary>While set, the signed-in caller holds every Shifts permission and Admin; clear it to test a denial.</summary>
+    private protected bool CallerHoldsAll { get; set; } = true;
+
     private static readonly System.Reflection.PropertyInfo LegacyDisplayNameProperty =
         typeof(User).GetProperty("DisplayName")
         ?? throw new InvalidOperationException("User.DisplayName property missing.");
@@ -45,7 +50,6 @@ public abstract class ShiftsTestHarness : IDisposable
 
     private protected IAuditLogService AuditLog { get; } = Substitute.For<IAuditLogService>();
     private protected INotificationEmitter Notifier { get; } = Substitute.For<INotificationEmitter>();
-    private protected IAdminAuthorizationService AdminAuthorization { get; } = Substitute.For<IAdminAuthorizationService>();
 
     protected ShiftsTestHarness(Instant? now = null)
     {

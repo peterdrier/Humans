@@ -163,6 +163,13 @@ main() {
   LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-30}"
   GATE_REPAIR_ATTEMPTS="${GATE_REPAIR_ATTEMPTS:-2}"            # cap on TOTAL Codex repair passes across the build and test gates
   GATE_REPAIR_BUDGET="${GATE_REPAIR_BUDGET:-15m}"              # work window for each repair pass
+  # Nightly reforge surface-score target (debt-ladder.md rung 14); score-target.py reads the exported ones.
+  SCORE_TARGET_PERCENT="${SCORE_TARGET_PERCENT:-0.25}"         # target drop, % of the run's start total; 0 = no target
+  SCORE_CEILING_PERCENT="${SCORE_CEILING_PERCENT:-0.5}"        # most that score-motivated commits may move in one night
+  SCORE_SMELL_FLOOR="${SCORE_SMELL_FLOOR:-750}"                # smell-rule points below which the target switches itself off
+  REFORGE_BIN="${REFORGE_BIN:-reforge}"                        # dotnet tool install --global reforge
+  export SCORE_TARGET_PERCENT SCORE_CEILING_PERCENT SCORE_SMELL_FLOOR REFORGE_BIN
+  SCORE_TIMEOUT="${SCORE_TIMEOUT:-30m}"                        # one deadline for a whole scoring run: server stop, restore, score
   # Applies to the wrapper and dotnet test commands launched by Codex.
   # Integration tests are outside nightly runs and manual runner trials.
   export VSTestTestCaseFilter='FullyQualifiedName!~Humans.Integration.Tests'
@@ -240,12 +247,19 @@ main() {
   # binary actually ran. Log resolved path + version for every tool this
   # script depends on, so a future PATH regression shows up in the log
   # instead of silently running the wrong binary.
-  for tool in codex dotnet git gh; do
+  for tool in codex dotnet git gh "$REFORGE_BIN"; do
     local tool_path tool_version
     tool_path="$(command -v "$tool" 2>/dev/null || echo "NOT FOUND")"
     tool_version="$("$tool" --version 2>&1 | head -n1 || true)"
     log "tool: $tool -> $tool_path ($tool_version)"
   done
+  # Reforge is the one optional tool: without it the night runs ledger-only and
+  # the PR says the score was not measured. It is last in the loop above, so
+  # `tool_version` still holds its answer.
+  local reforge_version="unknown"
+  if command -v "$REFORGE_BIN" >/dev/null 2>&1; then
+    reforge_version="${tool_version%%+*}"
+  fi
 
   # ---- preflight: fail fast, before spending any money -------------------
   if ! command -v codex >/dev/null 2>&1; then
@@ -371,13 +385,13 @@ main() {
 
   # ---- branch: one per calendar day ---------------------------------------
   local branch="$BRANCH_PREFIX/$run_date"
-  # The goal client saves Codex's final run report here. It lives in
-  # LOG_DIR, outside WORK_DIR, so `git clean` never touches it and it
-  # survives for the rest of the day — which is what lets the recovery path
-  # below re-use the report from the run that pushed this branch.
+  # Keep the cumulative report outside WORK_DIR. Publication also requires
+  # the wrapper's write-once validation record for this exact report and head.
   local last_message_file="$LOG_DIR/last-message-$run_date.md"
   export DEBT_SESSION_MANIFEST="$LOG_DIR/sessions-$run_date.jsonl"
-  if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+  local remote_slot remote_head
+  if remote_slot="$(git ls-remote --exit-code --heads origin "refs/heads/$branch")"; then
+    remote_head="${remote_slot%%$'\t'*}"
     # Branch already pushed today. If a PR exists for it in ANY state, today's
     # work is done — a PR Peter closed or merged during the day is finished
     # work, not missing work, and `--state open` alone would have a same-day
@@ -393,20 +407,15 @@ main() {
       write_summary "$run_date" "$exit_reason" "$commits_made" "$build_result" "$test_result" "$pr_url"
       exit 0
     fi
-    log "branch $branch exists on origin but has no open PR — opening one now instead of skipping"
-    # Recover the earlier run's report so the PR this path opens carries the
-    # rung, closed ledger ids and skip reasons that daily-debt.md requires —
-    # a PR opened on retry is no less reviewable than one opened first time.
-    local retry_draft=false
-    if [[ -f "$last_message_file" ]]; then
-      run_report="$(cat "$last_message_file")"
-      log "recovered run report from $last_message_file for the retried PR"
-      if grep -qE '^## Automated (gate|goal) warning$' "$last_message_file"; then
-        retry_draft=true
-        log "recovered report contains an automation warning — reopening as draft"
-      fi
-    fi
-    if pr_url="$(open_pr_for_branch "$branch" "$GH_BASE_BRANCH" "$run_date" "$log_file" "$run_report" "$gh_repo" "$retry_draft")"; then
+    local retry_draft metadata draft_reason publishing_run
+    metadata="$(debt_evidence read "$remote_head" "$last_message_file" "$gh_repo" "$branch" "$GH_BASE_BRANCH")" \
+      || die "missing or inconsistent publication evidence for $branch at $remote_head; no PR opened"
+    IFS='|' read -r build_result test_result draft_reason publishing_run <<<"$metadata"
+    retry_draft=true
+    if [[ "$draft_reason" == ready ]]; then retry_draft=false; fi
+    run_report="$(cat "$last_message_file")"
+    log "retry for $remote_head from run $publishing_run ($draft_reason)"
+    if pr_url="$(open_pr_for_branch "$branch" "$GH_BASE_BRANCH" "$run_date" "$log_file" "$run_report" "$gh_repo" "$retry_draft" "$remote_head" "$publishing_run" "$draft_reason")"; then
       exit_reason="pushed"
       log "opened PR for pre-existing branch: $pr_url"
       post_spend_comment "$pr_url" "$gh_repo" "$run_date" "$log_file"
@@ -419,6 +428,8 @@ main() {
     fi
     write_summary "$run_date" "$exit_reason" "$commits_made" "$build_result" "$test_result" "$pr_url"
     exit 0
+  elif [[ $? -ne 2 ]]; then
+    die "could not establish remote branch state"
   fi
   # ---- don't outrun the reviewer -----------------------------------------
   # Every run edits the same ledger files — bumping `next_id` in
@@ -455,6 +466,23 @@ main() {
   git checkout --quiet -B "$branch" "origin/$GH_BASE_BRANCH"
   log "working on branch $branch"
 
+  # ---- surface score at the base commit ------------------------------------
+  # Measured before the work window opens, so it costs the worker no time. The
+  # same tree is scored again after the gate: same base before and after, so
+  # feature growth on main never counts against the run.
+  local score_start="$LOG_DIR/score-start-$run_date.json" score_start_sum="" score_brief
+  if measure_score "$score_start" "" "$log_file" \
+      && score_brief="$(python3 "$script_dir/score-target.py" brief "$score_start" "$reforge_version" 2>>"$log_file")"; then
+    # The worker can write to LOG_DIR; the end report refuses a start score that changed.
+    score_start_sum="$(sha256sum <"$score_start")"
+  else
+    rm -f "$score_start"
+    score_brief="## Tonight's score target
+
+Off tonight: the wrapper could not measure the surface score. Skip rung 14."
+    log "WARNING: no score target tonight; see $log_file"
+  fi
+
   # ---- run Codex with a persistent timed goal -------------------------------------
   local head_before
   head_before="$(git rev-parse HEAD)"
@@ -473,6 +501,7 @@ main() {
     -e "s/__WORK_DEADLINE_UTC__/$(date -u -d "@$work_deadline" +%FT%TZ)/g" \
     -e "s/__WORK_DEADLINE_EPOCH__/$work_deadline/g" \
     "$prompt_file" >"$rendered_prompt_file"
+  printf '\n%s\n' "$score_brief" >>"$rendered_prompt_file"
   prompt_file="$rendered_prompt_file"
 
   log "starting one Codex session, work deadline $work_deadline, dangerous mode $CODEX_DANGEROUS"
@@ -627,6 +656,7 @@ main() {
   done
   log "build and test both passed"
   append_ledger_count "$head_before" "$last_message_file"
+  append_score_report "$head_before" "$last_message_file" "$log_file"
   # Wrapper timestamps, not the agent's estimate. Save this with the report
   # so a retry of PR creation preserves the original run's timing.
   local timing="Goal time: $TIME_BUDGET; actual worker time: $(format_duration "$work_elapsed"); total run through validation: $(format_duration "$(( $(date -u +%s) - run_started ))")."
@@ -646,6 +676,12 @@ main() {
     exit 1
   fi
 
+  # Preserve the wrapper's actual results even if PR creation fails after push.
+  local draft_reason=ready publishing_run="$run_started-$$"
+  if [[ "$goal_blocked" == true ]]; then draft_reason=goal-blocked; fi
+  debt_evidence write "$head_after" "$last_message_file" "$gh_repo" "$branch" "$GH_BASE_BRANCH" \
+    "$build_result" "$test_result" "$draft_reason" "$publishing_run" || die "cannot bind publication to validated head"
+
   # ---- push (retry on network failure only) -------------------------------
   if ! push_with_retry "$branch" "$log_file" "$PUSH_RETRIES"; then
     exit_reason="push-failed"
@@ -656,7 +692,7 @@ main() {
   log "pushed $branch to origin"
 
   # ---- open the PR (blocked work stays draft) -----------------------------
-  if pr_url="$(open_pr_for_branch "$branch" "$GH_BASE_BRANCH" "$run_date" "$log_file" "$run_report" "$gh_repo" "$goal_blocked")"; then
+  if pr_url="$(open_pr_for_branch "$branch" "$GH_BASE_BRANCH" "$run_date" "$log_file" "$run_report" "$gh_repo" "$goal_blocked" "$head_after" "$publishing_run" "$draft_reason")"; then
     exit_reason="pushed"
     if [[ "$goal_blocked" == true ]]; then
       exit_reason="pushed-draft-goal-blocked"
@@ -698,7 +734,12 @@ $(log_excerpt "$log_file")
 Goal time: $TIME_BUDGET; actual worker time: $(format_duration "$work_elapsed")."
   printf '\n\n%s\n' "$warning" >>"$last_message_file"
   append_ledger_count "$head_before" "$last_message_file"
+  printf '\n\n## Surface score\n\nNot measured: the final %s gate failed.\n' "$gate" >>"$last_message_file"
   report="$(cat "$last_message_file")"
+  local publishing_run="$run_started-$$"
+  [[ "$(git rev-parse HEAD)" == "$head_after" ]] || die "gate failure belongs to a different head"
+  debt_evidence write "$head_after" "$last_message_file" "$gh_repo" "$branch" "$base_branch" \
+    "$build" "$test" "$gate-failed" "$publishing_run" || die "cannot bind draft to failed head"
 
   if ! push_with_retry "$branch" "$log_file" "$PUSH_RETRIES"; then
     exit_reason="draft-push-failed"
@@ -706,7 +747,7 @@ Goal time: $TIME_BUDGET; actual worker time: $(format_duration "$work_elapsed").
     write_summary "$run_date" "$exit_reason" "$commits" "$build" "$test" "$pr_url"
     exit 1
   fi
-  if pr_url="$(open_pr_for_branch "$branch" "$base_branch" "$run_date" "$log_file" "$report" "$gh_repo" true)"; then
+  if pr_url="$(open_pr_for_branch "$branch" "$base_branch" "$run_date" "$log_file" "$report" "$gh_repo" true "$head_after" "$publishing_run" "$gate-failed")"; then
     exit_reason="pushed-draft-$gate-failed"
     log "opened draft PR for failed $gate gate: $pr_url"
     post_spend_comment "$pr_url" "$gh_repo" "$run_date" "$log_file"
@@ -735,12 +776,52 @@ post_spend_comment() {
   return 0
 }
 
-# Opens the daily-debt PR for an already-pushed branch. Prints the PR URL on
-# success. Shared by the normal push-then-PR flow and by the "branch already
-# exists on origin but has no open PR" recovery path, so a transient
-# `gh pr create` failure never leaves a pushed branch permanently invisible.
+# No inference from timestamps, warning text or the retry process's defaults.
+# Exclusive creation prevents another run rewriting a record for the same head.
+debt_evidence() {
+  python3 - "$@" <<'EVIDENCE'
+import hashlib, json, os, re, sys
+from pathlib import Path
+
+mode, head, filename, repo, branch, base, *values = sys.argv[1:]
+if not re.fullmatch("[0-9a-f]{40}", head):
+    raise SystemExit("invalid head")
+path = Path(filename)
+report = path.read_bytes()
+if not report.strip():
+    raise SystemExit("empty report")
+key = dict(head=head, repo=repo, branch=branch, base=base, report_sha256=hashlib.sha256(report).hexdigest())
+record = path.with_name(f"{path.stem}-{head}.validation.json")
+if mode == "read":
+    data = json.loads(record.read_text(encoding="utf-8"))
+    values = [data[k] for k in ("build", "test", "reason", "run")]
+elif mode != "write":
+    raise SystemExit("invalid mode")
+build, test, reason, run = values
+states = {"ready": ("pass", "pass"), "goal-blocked": ("pass", "pass"),
+          "build-failed": ("fail", "skipped"), "test-failed": ("pass", "fail")}
+if states.get(reason) != (build, test) or not re.fullmatch(r"[0-9]+-[0-9]+", run):
+    raise SystemExit("invalid validation record")
+expected = dict(key, build=build, test=test, reason=reason, run=run)
+if mode == "write":
+    with record.open("x", encoding="utf-8") as out:
+        json.dump(expected, out, sort_keys=True)
+        out.flush()
+        os.fsync(out.fileno())
+elif data != expected:
+    raise SystemExit("report or publication identity changed")
+else:
+    print("|".join(values))
+EVIDENCE
+}
+
+# One final comparison immediately before PR creation. Never replace a
+# missing report with a guessed verdict, even for a draft.
 open_pr_for_branch() {
   local branch="$1" base_branch="$2" run_date="$3" log_file="$4" run_report="${5:-}" gh_repo="${6:-}" draft="${7:-false}"
+  local expected_head="$8" publishing_run="$9" draft_reason="${10}" current_tip checked
+  checked="$(debt_evidence read "$expected_head" "$last_message_file" "$gh_repo" "$branch" "$base_branch")" || return 1
+  [[ "$checked" == "$build_result|$test_result|$draft_reason|$publishing_run" && "$run_report" == "$(cat "$last_message_file")" ]] || return 1
   local pr_title="Daily tech-debt sweep — $run_date"
   local pr_body_file
   pr_body_file="$(mktemp)"
@@ -753,7 +834,7 @@ open_pr_for_branch() {
   # GitHub rejects bodies over 65,536 characters. Bound bytes below that
   # limit too, and preserve automation warnings even when they sit in the
   # omitted middle of an unusually large agent report or recovered log.
-  python3 - "$pr_body_file" "${build_result:-skipped}" "${test_result:-skipped}" <<'PYTHON'
+  python3 - "$pr_body_file" "${build_result:-skipped}" "${test_result:-skipped}" "$expected_head" "$publishing_run" "$draft_reason" <<'PYTHON' || return 1
 from pathlib import Path
 import re
 import sys
@@ -761,6 +842,7 @@ import sys
 path = Path(sys.argv[1])
 report = path.read_text()
 footer = f"\n\nRunner validation: build {sys.argv[2]}, tests {sys.argv[3]}; Humans.Integration.Tests excluded.\n"
+footer += f"Validated head: {sys.argv[4]}. Publishing run: {sys.argv[5]}. Outcome: {sys.argv[6]}.\n"
 budget = 60000 - len(footer.encode("utf-8"))
 encoded = report.encode("utf-8")
 if len(encoded) > budget:
@@ -781,6 +863,12 @@ PYTHON
   local -a draft_args=()
   if [[ "$draft" == "true" ]]; then
     draft_args+=(--draft)
+  fi
+  current_tip="$(git ls-remote --exit-code --heads origin "refs/heads/$branch")" || return 1
+  if [[ "$current_tip" != "$expected_head"$'\t'"refs/heads/$branch" ]]; then
+    echo "Branch changed since validation. No PR opened." >&2
+    rm -f "$pr_body_file"
+    return 1
   fi
   if result="$(gh pr create --repo "$gh_repo" --base "$base_branch" --head "$branch" \
       --title "$pr_title" --body-file "$pr_body_file" "${draft_args[@]}" 2>>"$log_file")"; then
@@ -819,7 +907,7 @@ write_summary() {
 }
 
 prune_old_logs() {
-  find "$LOG_DIR" -maxdepth 1 -type f -name 'debt-*.log' -mtime "+$LOG_RETENTION_DAYS" -delete 2>/dev/null || true
+  find "$LOG_DIR" -maxdepth 1 -type f \( -name 'debt-*.log' -o -name 'score-*.json' \) -mtime "+$LOG_RETENTION_DAYS" -delete 2>/dev/null || true
 }
 
 # Whole-second work windows; reject typos rather than silently using the default.
@@ -850,6 +938,87 @@ append_ledger_count() {
   printf '\n\n## Ledger\n\nOpen rows: %s → %s (net %+d).\n' \
     "$before" "$after" "$(( after - before ))" >>"$2"
   log "ledger open rows: $before → $after"
+}
+
+# Start → end surface score, measured here and never taken from the agent's
+# report. Best effort, like the spend comment: a missing, slow or failing
+# reforge costs the PR its numbers, never its fixes.
+append_score_report() {
+  local head_before="$1" report_file="$2" log_file="$3"
+  local score_end="$LOG_DIR/score-end-$run_date.json" section reason=""
+  if [[ ! -s "$score_start" ]]; then
+    reason="there is no start score; reforge was unavailable or failed before the work began"
+  elif [[ "$(sha256sum <"$score_start")" != "$score_start_sum" ]]; then
+    reason="the start score file changed during the run"
+  elif ! git diff --quiet "$head_before" HEAD -- reforge.surface-score.json; then
+    reason="this run changed reforge.surface-score.json, so its start and end are not comparable"
+  elif ! measure_score "$score_end" "$score_start" "$log_file"; then
+    reason="reforge failed or timed out on the final commit"
+  elif ! section="$(python3 "$script_dir/score-target.py" report "$score_start" "$score_end" "$reforge_version" 2>>"$log_file")"; then
+    reason="reforge did not return a comparison against the start score"
+  fi
+  if [[ -z "$reason" ]]; then
+    printf '\n\n%s\n\nScore-motivated commits (a `Score:` line): %s.\n' "$section" \
+      "$(git log --format=%h --grep='^Score:' "$head_before..HEAD" | wc -l)" >>"$report_file"
+    log "surface score: $(sed -n 's/^- Total: //p' <<<"$section")"
+  else
+    printf '\n\n## Surface score\n\nNot measured: %s. See the runner log.\n' "$reason" >>"$report_file"
+    log "WARNING: surface score not reported: $reason"
+  fi
+}
+
+# Scores the checked-out commit into $1, against baseline $2 when given. Returns
+# non-zero, with the reason logged, when reforge is missing, slow, hung or
+# failing, the tree does not compile (reforge refuses a degraded build), or the
+# tree was not clean before and after: the number must belong to the commit.
+measure_score() {
+  local out="$1" baseline="$2" log_file="$3" seconds failed=0
+  # --all: the start file doubles as the worker's rung-14 Finds, so no entry may be cut off.
+  local -a args=(surface-score --solution Humans.slnx --format Json --all)
+  rm -f "$out"
+  if ! command -v "$REFORGE_BIN" >/dev/null 2>&1; then
+    log "WARNING: '$REFORGE_BIN' not found — surface score not measured. See .codex/cron/README.md"
+    return 1
+  fi
+  if ! seconds="$(parse_seconds "$SCORE_TIMEOUT")"; then
+    log "WARNING: SCORE_TIMEOUT must be a positive integer with optional s/m/h/d suffix — surface score not measured"
+    return 1
+  fi
+  if [[ -n "$(git status --porcelain)" ]]; then
+    log "WARNING: working tree is not clean — surface score not measured"
+    return 1
+  fi
+  if [[ -f reforge.surface-score.json ]]; then
+    args+=(--config reforge.surface-score.json)
+  fi
+  if [[ -n "$baseline" ]]; then
+    args+=(--baseline "$baseline")
+  fi
+  log "scoring $(git rev-parse --short HEAD) with $REFORGE_BIN $reforge_version"
+  # One deadline for all three steps, so a hung server shutdown or restore can
+  # never hold up publication. A stale server is stopped first so it cannot
+  # answer for the tree; only the score itself goes to stdout.
+  if ! timeout -k 30s "$seconds" bash -c '
+        "$0" stop >&2 || true
+        dotnet restore Humans.slnx -v quiet >&2 && exec "$0" "$@"' \
+      "$REFORGE_BIN" "${args[@]}" >"$out" 2>>"$log_file"; then
+    failed=1
+    log "WARNING: reforge scoring failed or ran past $SCORE_TIMEOUT — surface score not measured"
+  fi
+  # Checked on the failure path too: a run that litters and then dies must not
+  # leave the worker a dirty tree. The tree was clean going in, so everything
+  # here is scoring's own litter.
+  if [[ -n "$(git status --porcelain)" ]]; then
+    failed=1
+    git reset --quiet --hard
+    git clean -fd --quiet
+    log "WARNING: scoring changed the working tree — measurement discarded, tree restored"
+  fi
+  if (( failed )); then
+    rm -f "$out"
+    return 1
+  fi
+  return 0
 }
 
 # Open debt-ledger rows at a revision: inbox entries carry `<PREFIX>-<n>` ids

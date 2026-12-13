@@ -36,6 +36,25 @@ public sealed class MetersServiceTests
     }
 
     [HumansFact]
+    public void Declare_ListenerRedeclaresName_PublishesOnce()
+    {
+        using var meters = new MetersService(NullLogger<MetersService>.Instance);
+        var name = UniqueName("reentrant");
+        var publications = 0;
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, _) =>
+        {
+            if (string.Equals(instrument.Name, name, StringComparison.Ordinal) && ++publications == 1)
+                meters.Declare(name, Meta);
+        };
+        listener.Start();
+
+        meters.Declare(name, Meta);
+
+        publications.Should().Be(1);
+    }
+
+    [HumansFact]
     public void Declare_MultipleMeters_StayIndependent()
     {
         using var meters = new MetersService(NullLogger<MetersService>.Instance);

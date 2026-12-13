@@ -8,12 +8,10 @@ using Humans.Debug.Models;
 using Humans.Base.Data;
 using Humans.Base.Logging;
 using Humans.Base.Controllers;
-using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Localization;
 using Serilog.Events;
 using Humans.Users.Contracts;
 
@@ -23,7 +21,7 @@ namespace Humans.Debug.Controllers;
 /// Internal and still routed: Shell's <c>SectionControllerFeatureProvider</c> relaxes MVC's <c>IsPublic</c> check. Do
 /// not "fix" a 404 by making this public.
 /// </summary>
-// Board reads everything here; the three POSTs below stay Admin.
+// Board reads everything here; the POSTs below stay Admin.
 [Authorize(Policy = PolicyNames.BoardOrAdmin)]
 [Route("Debug")]
 internal sealed class DebugController(
@@ -181,8 +179,10 @@ internal sealed class DebugController(
     [HttpGet("CacheStats")]
     public IActionResult CacheStats()
     {
-        var snapshot = cacheStatsProvider.GetSnapshot();
         var entryCounts = cacheStatsProvider.GetActiveEntryCounts();
+        // A reset clears lookups but leaves the cache populated.
+        var snapshot = cacheStatsProvider.GetSnapshot()
+            .UnionBy(entryCounts.Keys.Select(key => new CacheStatEntry(key, 0, 0)), e => e.KeyType, StringComparer.Ordinal);
 
         var model = new CacheStatsViewModel
         {
@@ -283,18 +283,6 @@ internal sealed class DebugController(
 
         return View(entries);
     }
-
-    [HttpGet("FormatGallery")]
-    public IActionResult FormatGallery() => View(FormatGalleryModelBuilder.Build());
-
-    [HttpGet("Translations")]
-    public IActionResult Translations(
-        [FromServices] IStringLocalizer<SharedResource> shared,
-        [FromServices] IStringLocalizerFactory localizerFactory,
-        string? set = null,
-        string? q = null,
-        bool missing = false) =>
-        View(TranslationsPageModelBuilder.Build(shared, localizerFactory, sectionCatalog, set, q, missing));
 
     private static string StatusCategory(int statusCode) => statusCode switch
     {

@@ -4,7 +4,6 @@ using Humans.Shifts.Contracts;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services;
 using Humans.Teams.Contracts;
-using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 
@@ -17,8 +16,7 @@ namespace Humans.Shifts.ViewComponents;
 internal sealed class ProfileShiftsViewComponent(
     IShiftSignupService signups,
     IShiftService shifts,
-    ITeamService teams,
-    IUserService users) : ViewComponent
+    ITeamService teams) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId, ProfileCardViewMode viewMode)
     {
@@ -38,20 +36,13 @@ internal sealed class ProfileShiftsViewComponent(
             return new NoShowHistoryItem(
                 s.ShiftLabel,
                 teamNames.GetValueOrDefault(s.TeamId, ""),
-                s.ShiftStart.InZone(zone).ToDateTimeUnspecified().ToMonthDayTime(),
+                s.ShiftStart.InZone(zone).LocalDateTime.ToMonthDayTime(),
                 s.ReviewedByUserId,
-                s.ReviewedAt?.InZone(zone).ToDateTimeUnspecified().ToMonthDayTime());
+                s.ReviewedAt?.InZone(zone).LocalDateTime.ToMonthDayTime());
         }).ToList();
 
         return View(new ProfileShiftsViewModel(userId, history));
     }
 
-    private async Task<bool> IsCoordinatorAsync()
-    {
-        if (UserClaimsPrincipal.GetUserId() is not { } claimId)
-            return false;
-        // A session from a merged-away account asks as the survivor.
-        var viewer = await users.GetUserInfoAsync(claimId);
-        return viewer is not null && await shifts.CanManageOrApproveAnyShiftsAsync(viewer.Id);
-    }
+    private Task<bool> IsCoordinatorAsync() => shifts.CanManageOrApproveAnyShiftsAsync();
 }

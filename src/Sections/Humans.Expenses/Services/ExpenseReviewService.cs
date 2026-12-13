@@ -1,4 +1,5 @@
 using Humans.Base.Authorization;
+using Humans.Expenses.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
@@ -21,6 +22,7 @@ namespace Humans.Expenses.Services;
 internal sealed class ExpenseReviewService(
     IExpenseRepository repo,
     IExpenseReportManagement reports,
+    ExpenseCaller expenseCaller,
     IBudgetService budgetService,
     IPermissionService permissions,
     IUserService userService,
@@ -33,48 +35,67 @@ internal sealed class ExpenseReviewService(
     IClock clock,
     ILogger<ExpenseReviewService> logger) : IExpenseReview
 {
-    public Task<ExpenseMutationResult> CoordinatorEndorseAsync(
-        Guid reportId, Guid coordinatorUserId, decimal? maxAmount,
-        CancellationToken ct = default, string? auditReviewerLabel = null) =>
-        ExpenseReportService.RunMutationAsync(logger, ct, () => CoordinatorEndorseCoreAsync(reportId, coordinatorUserId, maxAmount, ct, auditReviewerLabel),
+    public async Task<ExpenseMutationResult> CoordinatorEndorseAsync(
+        Guid reportId, decimal? maxAmount,
+        CancellationToken ct = default, string? auditReviewerLabel = null)
+    {
+        var coordinatorUserId = await RequireAsync(reportId, ExpenseReportOperation.Endorse, ct);
+        return await ExpenseReportService.RunMutationAsync(logger, ct, () => CoordinatorEndorseCoreAsync(reportId, coordinatorUserId, maxAmount, ct, auditReviewerLabel),
             "Error endorsing expense report {ReportId}", reportId);
+    }
 
-    public Task<ExpenseMutationResult> CoordinatorRejectAsync(
-        Guid reportId, Guid coordinatorUserId, string reason,
-        CancellationToken ct = default, string? auditReviewerLabel = null) =>
-        ExpenseReportService.RunMutationAsync(logger, ct, () => CoordinatorRejectCoreAsync(reportId, coordinatorUserId, reason, ct, auditReviewerLabel),
+    public async Task<ExpenseMutationResult> CoordinatorRejectAsync(
+        Guid reportId, string reason,
+        CancellationToken ct = default, string? auditReviewerLabel = null)
+    {
+        var coordinatorUserId = await RequireAsync(reportId, ExpenseReportOperation.CoordinatorReject, ct);
+        return await ExpenseReportService.RunMutationAsync(logger, ct, () => CoordinatorRejectCoreAsync(reportId, coordinatorUserId, reason, ct, auditReviewerLabel),
             "Error coordinator-rejecting expense report {ReportId}", reportId);
+    }
 
-    public Task<ExpenseMutationResult> DeclineLineAsync(
-        Guid reportId, Guid actorUserId, Guid lineId, string reason,
-        CancellationToken ct = default) =>
-        ExpenseReportService.RunMutationAsync(logger, ct, () => DeclineLineCoreAsync(reportId, actorUserId, lineId, reason, ct),
+    public async Task<ExpenseMutationResult> DeclineLineAsync(
+        Guid reportId, Guid lineId, string reason,
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.DeclineLine, ct);
+        return await ExpenseReportService.RunMutationAsync(logger, ct, () => DeclineLineCoreAsync(reportId, actorUserId, lineId, reason, ct),
             "Error declining line {LineId} on report {ReportId}", lineId, reportId);
+    }
 
-    public Task<ExpenseMutationResult> UndoDeclineLineAsync(
-        Guid reportId, Guid actorUserId, Guid lineId,
-        CancellationToken ct = default) =>
-        ExpenseReportService.RunMutationAsync(logger, ct, () => UndoDeclineLineCoreAsync(reportId, actorUserId, lineId, ct),
+    public async Task<ExpenseMutationResult> UndoDeclineLineAsync(
+        Guid reportId, Guid lineId,
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.DeclineLine, ct);
+        return await ExpenseReportService.RunMutationAsync(logger, ct, () => UndoDeclineLineCoreAsync(reportId, actorUserId, lineId, ct),
             "Error undoing decline of line {LineId} on report {ReportId}", lineId, reportId);
+    }
 
-    public Task<ExpenseMutationResult> ApproveAsync(
-        Guid reportId, Guid actorUserId, int? overrideAccountNumber, decimal? maxAmount,
-        CancellationToken ct = default) =>
-        ExpenseReportService.RunMutationAsync(logger, ct, () => ApproveCoreAsync(reportId, actorUserId, overrideAccountNumber, maxAmount, ct),
+    public async Task<ExpenseMutationResult> ApproveAsync(
+        Guid reportId, int? overrideAccountNumber, decimal? maxAmount,
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Approve, ct);
+        return await ExpenseReportService.RunMutationAsync(logger, ct, () => ApproveCoreAsync(reportId, actorUserId, overrideAccountNumber, maxAmount, ct),
             "Error approving expense report {ReportId}", reportId);
+    }
 
-    public Task<ExpenseMutationResult> FinanceRejectAsync(
-        Guid reportId, Guid actorUserId, string reason,
-        CancellationToken ct = default) =>
-        ExpenseReportService.RunMutationAsync(logger, ct, () => FinanceRejectCoreAsync(reportId, actorUserId, reason, ct),
+    public async Task<ExpenseMutationResult> FinanceRejectAsync(
+        Guid reportId, string reason,
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.FinanceReject, ct);
+        return await ExpenseReportService.RunMutationAsync(logger, ct, () => FinanceRejectCoreAsync(reportId, actorUserId, reason, ct),
             "Error finance-rejecting expense report {ReportId}", reportId);
+    }
 
     public Task<IReadOnlyList<Guid>> GetFailedHoldedPushReportIdsAsync(CancellationToken ct = default)
         => repo.GetFailedOutboxReportIdsAsync(ct);
 
-    public Task<ExpenseMutationResult> RequeueHoldedPushAsync(
-        Guid reportId, Guid actorUserId, CancellationToken ct = default) =>
-        ExpenseReportService.RunMutationAsync(logger, ct, async () =>
+    public async Task<ExpenseMutationResult> RequeueHoldedPushAsync(Guid reportId, CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.RequeueHoldedPush, ct);
+        return await ExpenseReportService.RunMutationAsync(logger, ct, async () =>
         {
             var requeued = await repo.RequeueOutboxForReportAsync(reportId, ct);
             if (!requeued) return ExpenseMutationResult.OperatorFailure(
@@ -88,11 +109,15 @@ internal sealed class ExpenseReviewService(
 
             return ExpenseMutationResult.Success;
         }, "Error re-queuing Holded push for expense report {ReportId}", reportId);
+    }
 
-    public async Task<IReadOnlyList<ExpenseReportDto>> GetCoordinatorQueueAsync(
-        Guid coordinatorUserId, CancellationToken ct = default)
+    private async Task<Guid> RequireAsync(Guid reportId, ExpenseReportOperation op, CancellationToken ct) =>
+        await expenseCaller.RequireAsync(await repo.GetByIdAsync(reportId, ct), op, ct);
+
+    public async Task<IReadOnlyList<ExpenseReportDto>> GetCoordinatorQueueAsync(CancellationToken ct = default)
     {
-        var categoryIds = await GetCoordinatorCategoryIdsAsync(coordinatorUserId, ct);
+        if (await expenseCaller.GetUserIdAsync(ct) is not { } coordinatorUserId) return [];
+        var categoryIds = await GetCoordinatorCategoryIdsAsync(ct);
         var managedGrantIds = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, coordinatorUserId, ct);
 
         var queue = categoryIds.Count == 0
@@ -105,8 +130,7 @@ internal sealed class ExpenseReviewService(
         return queue;
     }
 
-    private async Task<IReadOnlyList<Guid>> GetCoordinatorCategoryIdsAsync(
-        Guid coordinatorUserId, CancellationToken ct)
+    private async Task<IReadOnlyList<Guid>> GetCoordinatorCategoryIdsAsync(CancellationToken ct)
     {
         var year = await budgetService.GetActiveYearAsync(ct);
         if (year is null) return [];
@@ -116,7 +140,7 @@ internal sealed class ExpenseReviewService(
         var coordinatedTeamIds = new HashSet<Guid>();
         foreach (var teamId in categories.Select(c => c.TeamId!.Value).Distinct())
         {
-            if (await permissions.HasAsync(coordinatorUserId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, teamId), ct))
+            if (await permissions.HasAsync(ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, teamId), ct))
                 coordinatedTeamIds.Add(teamId);
         }
 

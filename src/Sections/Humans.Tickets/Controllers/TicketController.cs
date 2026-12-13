@@ -1,11 +1,8 @@
 using Humans.Settings.Contracts;
 using System.ComponentModel.DataAnnotations;
 using Humans.Tickets.Contracts;
-using Humans.Finance.Contracts;
 using CsvHelper;
 using Humans.Base.Csv;
-using Humans.Base.Interfaces;
-using Humans.Tickets.Jobs;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Dtos;
 using Humans.Base.Authorization;
@@ -22,17 +19,15 @@ namespace Humans.Tickets.Controllers;
 [Route("Tickets")]
 internal sealed class TicketController(
     ITicketManagement ticketQueryService,
-    ITicketSyncService ticketSyncService,
     IUserParticipationBackfillService participationBackfillService,
     TicketDashboardPageBuilder dashboardPageBuilder,
     IUserService userService,
-    ICronRunNow cron,
     ILogger<TicketController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        return View(await dashboardPageBuilder.BuildAsync(FinanceRoles.IsFinanceAdmin(User)));
+        return View(await dashboardPageBuilder.BuildAsync());
     }
 
     [HttpGet("Orders")]
@@ -168,48 +163,6 @@ internal sealed class TicketController(
         return View(model);
     }
 
-    [HttpPost("Sync")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = TicketsPolicies.Manage)]
-    public IActionResult Sync()
-    {
-        StartSync();
-        SetSuccess("Ticket sync triggered. Data will update shortly.");
-        return RedirectToAction(nameof(Index));
-    }
-
-    [HttpPost("FullResync")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    public async Task<IActionResult> FullResync()
-    {
-        await ticketSyncService.ResetSyncStateForFullResyncAsync();
-
-        StartSync();
-        SetSuccess("Full re-sync triggered. All orders will be re-fetched.");
-        return RedirectToAction(nameof(Index));
-    }
-
-    private void StartSync() =>
-        cron.Run<TicketSyncJob>("tickets-vendor-sync", (job, ct) => job.RunNowAsync(ct));
-
-    [HttpPost("ScheduledSync")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = TicketsPolicies.Manage)]
-    public async Task<IActionResult> ScheduledSync(bool enabled)
-    {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-        if (!ModelState.IsValid)
-        {
-            logger.LogWarning("Rejected malformed scheduled ticket sync setting by {ActorUserId}", userId);
-            return BadRequest(ModelState);
-        }
-
-        await ticketSyncService.SetScheduledSyncEnabledAsync(enabled, userId);
-        SetSuccess(enabled ? "Scheduled ticket sync turned on." : "Scheduled ticket sync turned off.");
-        return Redirect("/Settings#tickets");
-    }
-
     [HttpPost("PostEventHold")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = TicketsPolicies.Manage)]
@@ -222,7 +175,7 @@ internal sealed class TicketController(
             return BadRequest(ModelState);
         }
 
-        await ticketSyncService.SetPostEventHoldDaysAsync(days, userId);
+        await ticketQueryService.SetPostEventHoldDaysAsync(days);
         SetSuccess($"Post-event hold set to {days} day(s).");
         return Redirect("/Settings#tickets");
     }
@@ -246,8 +199,6 @@ internal sealed class TicketController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> ParticipationBackfill(ParticipationBackfillViewModel model)
     {
-        if (GetCurrentUserId() is not { } actorId) return Forbid();
-
         model.Events = await participationBackfillService.GetEventsAsync();
         if (!ModelState.IsValid)
         {
@@ -257,7 +208,7 @@ internal sealed class TicketController(
 
         try
         {
-            var result = await participationBackfillService.BackfillFromCsvAsync(model.EventSettingsId, model.CsvData, actorId,
+            var result = await participationBackfillService.BackfillFromCsvAsync(model.EventSettingsId, model.CsvData,
                 apply: model.Confirmed);
             if (!result.Succeeded)
             {
@@ -290,10 +241,7 @@ internal sealed class TicketController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public async Task<IActionResult> ExportAttendees()
     {
-        if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
-
-        var rows = await ticketQueryService.GetAttendeeExportDataAsync(actorId);
+        var rows = await ticketQueryService.GetAttendeeExportDataAsync();
 
         var bytes = HumansCsv.WriteBytes(csv =>
         {
@@ -310,10 +258,7 @@ internal sealed class TicketController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public async Task<IActionResult> ExportOrders()
     {
-        if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
-
-        var rows = await ticketQueryService.GetOrderExportDataAsync(actorId);
+        var rows = await ticketQueryService.GetOrderExportDataAsync();
 
         var bytes = HumansCsv.WriteBytes(csv =>
         {
@@ -373,10 +318,7 @@ internal sealed class TicketController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> ExportDonations()
     {
-        if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
-
-        var rows = await ticketQueryService.GetDonationExportDataAsync(actorId);
+        var rows = await ticketQueryService.GetDonationExportDataAsync();
 
         var bytes = HumansCsv.WriteBytes(csv =>
         {

@@ -36,38 +36,38 @@ internal sealed class WorkgroupsAdminController(
     [HttpPost("{id:guid}/Register")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Register(Guid id) =>
-        ActAsync(actor => workgroups.RegisterAsync(id, actor), "Registered");
+        ActAsync(() => workgroups.RegisterAsync(id), "Registered");
 
     [HttpPost("{id:guid}/Refer")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Refer(Guid id, string? note, string? slug) =>
-        ActAsync(actor => workgroups.ReferAsync(id, actor, note), "Referred to the Board", id, slug, note);
+        ActAsync(() => workgroups.ReferAsync(id, note), "Referred to the Board", id, slug, note);
 
     [HttpPost("{id:guid}/Refuse")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Refuse(Guid id, string? reasons, string? slug) =>
-        ActAsync(actor => workgroups.RefuseAsync(id, actor, reasons ?? string.Empty), "Registration refused", id, slug, reasons);
+        ActAsync(() => workgroups.RefuseAsync(id, reasons ?? string.Empty), "Registration refused", id, slug, reasons);
 
     [HttpPost("{id:guid}/Withdraw")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Withdraw(Guid id, string? reasons, string? slug) =>
-        ActAsync(actor => workgroups.WithdrawAsync(id, actor, reasons ?? string.Empty), "Registration withdrawn", id, slug, reasons);
+        ActAsync(() => workgroups.WithdrawAsync(id, reasons ?? string.Empty), "Registration withdrawn", id, slug, reasons);
 
     [HttpPost("{id:guid}/Close")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Close(Guid id, string? reasons, string? slug) =>
-        ActAsync(actor => workgroups.CloseAsync(id, actor, reasons ?? string.Empty), "Group closed", id, slug, reasons);
+        ActAsync(() => workgroups.CloseAsync(id, reasons ?? string.Empty), "Group closed", id, slug, reasons);
 
     [HttpPost("{id:guid}/Reactivate")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Reactivate(Guid id, string? slug) =>
-        ActAsync(actor => workgroups.ReactivateAsync(id, actor), "Group reactivated", id, slug);
+        ActAsync(() => workgroups.ReactivateAsync(id), "Group reactivated", id, slug);
 
     /// <summary>The Board's override of the member-run handover; a coordinatorless group needs it.</summary>
     [HttpPost("{id:guid}/Coordinators")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Coordinators(Guid id, Guid?[] coordinatorUserIds, string? slug) =>
-        ActAsync(actor => workgroups.AppointCoordinatorsAsync(id, actor, coordinatorUserIds.OfType<Guid>().ToArray()),
+        ActAsync(() => workgroups.AppointCoordinatorsAsync(id, coordinatorUserIds.OfType<Guid>().ToArray()),
             "Coordinators set", id, slug);
 
     [HttpGet("RegisterExisting")]
@@ -91,7 +91,7 @@ internal sealed class WorkgroupsAdminController(
 
         // Midnight UTC is precise enough for a backdated start.
         var registeredAt = model.RegisteredOn.AtMidnight().InUtc().ToInstant();
-        var result = await workgroups.RegisterExistingAsync(userId,
+        var result = await workgroups.RegisterExistingAsync(
             new WorkgroupBootstrap(model.Application.ToApplication(), model.CoordinatorUserId, registeredAt,
                 model.Budget.ToSave()));
         if (result.Refusal is { } refusal)
@@ -118,7 +118,7 @@ internal sealed class WorkgroupsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Budget(Guid id, WorkgroupBudgetFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
+        if (GetCurrentUserId() is null) return Challenge();
 
         if (!ModelState.IsValid)
         {
@@ -127,7 +127,7 @@ internal sealed class WorkgroupsAdminController(
             return RedirectToAction("Details", "Workgroups", new { slug = id });
         }
 
-        var result = await workgroups.SetBudgetAsync(id, userId, model.ToSave());
+        var result = await workgroups.SetBudgetAsync(id, model.ToSave());
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Workgroups admin Budget: rule {Rule}", refusal.Key);
@@ -149,13 +149,13 @@ internal sealed class WorkgroupsAdminController(
     [HttpPost("{id:guid}/GoogleGroup")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> GoogleGroup(Guid id, string? prefix, string? slug) =>
-        ActAsync(actor => workgroups.SetGoogleGroupAsync(id, actor, prefix), "Email group saved", id, slug);
+        ActAsync(() => workgroups.SetGoogleGroupAsync(id, prefix), "Email group saved", id, slug);
 
     [HttpPost("Documents/{id:guid}/Disposition")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Disposition(
         Guid id, [BindRequired] WorkgroupDisposition disposition, string? note) =>
-        ActAsync(actor => workgroups.RecordDispositionAsync(id, actor, disposition, note ?? string.Empty),
+        ActAsync(() => workgroups.RecordDispositionAsync(id, disposition, note ?? string.Empty),
             "Disposition recorded");
 
     [HttpGet("Settings")]
@@ -169,10 +169,10 @@ internal sealed class WorkgroupsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Settings(WorkgroupsSettingsViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
+        if (GetCurrentUserId() is null) return Challenge();
         if (!ModelState.IsValid) return View(model);
 
-        var result = await workgroups.SetRootDriveFolderIdAsync(model.RootDriveFolderId, userId);
+        var result = await workgroups.SetRootDriveFolderIdAsync(model.RootDriveFolderId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Workgroups root Drive folder rejected: rule {Rule}", refusal.Key);
@@ -188,7 +188,7 @@ internal sealed class WorkgroupsAdminController(
 
     /// <summary>Lands on the group's Details page when the form carries its slug, otherwise on the queue.</summary>
     private async Task<IActionResult> ActAsync<T>(
-        Func<Guid, Task<T>> action, string success, Guid? id = null, string? slug = null, string? draft = null) where T : WorkgroupMutationResult
+        Func<Task<T>> action, string success, Guid? id = null, string? slug = null, string? draft = null) where T : WorkgroupMutationResult
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
 
@@ -199,7 +199,7 @@ internal sealed class WorkgroupsAdminController(
             return BadRequest(ModelState);
         }
 
-        var result = await action(userId);
+        var result = await action();
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Workgroups admin {Action}: rule {Rule}",

@@ -113,7 +113,7 @@ public class OnboardingWidgetControllerShiftsTests
     {
         var userId = Guid.NewGuid();
         var shiftId = Guid.NewGuid();
-        _signups.SignUpAsync(userId, shiftId)
+        _signups.SignUpAsync(shiftId)
             .Returns(SignupResult.Ok(Guid.NewGuid(), warning));
         var ctrl = BuildSut(userId);
 
@@ -122,7 +122,7 @@ public class OnboardingWidgetControllerShiftsTests
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(OnboardingWidgetController.Consents), redirect.ActionName);
         Assert.Equal(warning, ctrl.TempData[TempDataKeys.InfoMessage]);
-        await _signups.Received(1).SignUpAsync(userId, shiftId);
+        await _signups.Received(1).SignUpAsync(shiftId);
     }
 
     [HumansFact]
@@ -130,7 +130,7 @@ public class OnboardingWidgetControllerShiftsTests
     {
         var userId = Guid.NewGuid();
         var shiftId = Guid.NewGuid();
-        _signups.SignUpAsync(userId, shiftId)
+        _signups.SignUpAsync(shiftId)
             .Returns(SignupResult.Fail("nope"));
         var ctrl = BuildSut(userId);
 
@@ -148,7 +148,7 @@ public class OnboardingWidgetControllerShiftsTests
         var userId = Guid.NewGuid();
         var rotaId = Guid.NewGuid();
         const string warning = "localized warning naming full days omitted from signup";
-        _signups.SignUpRangeAsync(userId, rotaId, -3, -1)
+        _signups.SignUpRangeAsync(rotaId, -3, -1)
             .Returns(SignupResult.Ok(Guid.NewGuid(), warning));
         var ctrl = BuildSut(userId);
 
@@ -169,7 +169,7 @@ public class OnboardingWidgetControllerShiftsTests
     {
         var userId = Guid.NewGuid();
         var rotaId = Guid.NewGuid();
-        _signups.SignUpRangeAsync(userId, rotaId, 0, 0)
+        _signups.SignUpRangeAsync(rotaId, 0, 0)
             .Returns(SignupResult.Ok(Guid.NewGuid()));
         var ctrl = BuildSut(userId);
         if (field is not null && !missingOffset) ctrl.ModelState.AddModelError(field, "Not a number");
@@ -202,12 +202,12 @@ public class OnboardingWidgetControllerShiftsTests
         if (field is not null)
         {
             Assert.IsType<BadRequestObjectResult>(result);
-            await _signups.DidNotReceiveWithAnyArgs().SignUpRangeAsync(default, default, default, default);
+            await _signups.DidNotReceiveWithAnyArgs().SignUpRangeAsync(default, default, default);
         }
         else
         {
             Assert.IsType<RedirectToActionResult>(result);
-            await _signups.Received(1).SignUpRangeAsync(userId, rotaId, 0, 0);
+            await _signups.Received(1).SignUpRangeAsync(rotaId, 0, 0);
         }
     }
 

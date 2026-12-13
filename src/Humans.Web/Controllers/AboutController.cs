@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Humans.Auth.Contracts;
 using Humans.Base.Constants;
 using Humans.Base.Controllers;
@@ -19,7 +20,7 @@ public class AboutController(
     IClock clock,
     ILogger<AboutController> logger) : HumansControllerBase(userService)
 {
-    private readonly IUserService _userService = userService;
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     [AllowAnonymous]
     [HttpGet("")]
@@ -33,21 +34,16 @@ public class AboutController(
             if (file.Exists)
             {
                 using var stream = file.CreateReadStream();
-                stats = System.Text.Json.JsonSerializer.Deserialize<DevStatsViewModel>(
-                    stream, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                stats = JsonSerializer.Deserialize<DevStatsViewModel>(stream, JsonOptions);
             }
         }
-        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             logger.LogError(ex, "Failed to read dev-stats.json");
             stats = null;
         }
 
-        if (stats?.Contributors is null)
-        {
-            stats = null;
-        }
-        return View(stats);
+        return View(stats?.Contributors is null ? null : stats);
     }
 
     [AllowAnonymous]
@@ -74,14 +70,14 @@ public class AboutController(
             try
             {
                 using var stream = file.CreateReadStream();
-                var entry = System.Text.Json.JsonSerializer.Deserialize<LogoLibraryEntry>(
-                    stream, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                var entry = JsonSerializer.Deserialize<LogoLibraryEntry>(stream, JsonOptions);
                 if (entry is not null)
                 {
-                    entries.Add(entry with { Slug = dir.Name, Stats = ReadLogoStats(files, dir.Name) });
+                    var stats = ReadLogoFile<LogoRunStats>(files, $"img/logo-library/{dir.Name}/stats.json");
+                    entries.Add(entry with { Slug = dir.Name, Stats = stats });
                 }
             }
-            catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {
                 logger.LogError(ex, "Failed to read logo library entry {Slug}", dir.Name);
             }
@@ -95,7 +91,7 @@ public class AboutController(
             brief = reader.ReadToEnd();
         }
 
-        var releases = ReadLogoReleases(files);
+        var releases = ReadLogoFile<List<LogoModelRelease>>(files, "img/logo-library/models.json") ?? [];
         int ReleaseIndex(LogoLibraryEntry e) => releases.FindIndex(r =>
             string.Equals(r.Family, e.Family, StringComparison.OrdinalIgnoreCase)
             && string.Equals(r.Model, e.Model, StringComparison.OrdinalIgnoreCase)
@@ -131,29 +127,9 @@ public class AboutController(
         return View(new LogoLibraryViewModel(history, museum, brief));
     }
 
-    private List<LogoModelRelease> ReadLogoReleases(IFileProvider files)
+    private T? ReadLogoFile<T>(IFileProvider files, string path) where T : class
     {
-        var file = files.GetFileInfo("img/logo-library/models.json");
-        if (!file.Exists)
-        {
-            return [];
-        }
-        try
-        {
-            using var stream = file.CreateReadStream();
-            return System.Text.Json.JsonSerializer.Deserialize<List<LogoModelRelease>>(
-                stream, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
-        }
-        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
-        {
-            logger.LogError(ex, "Failed to read logo library models.json");
-            return [];
-        }
-    }
-
-    private LogoRunStats? ReadLogoStats(IFileProvider files, string slug)
-    {
-        var file = files.GetFileInfo($"img/logo-library/{slug}/stats.json");
+        var file = files.GetFileInfo(path);
         if (!file.Exists)
         {
             return null;
@@ -161,12 +137,11 @@ public class AboutController(
         try
         {
             using var stream = file.CreateReadStream();
-            return System.Text.Json.JsonSerializer.Deserialize<LogoRunStats>(
-                stream, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            return JsonSerializer.Deserialize<T>(stream, JsonOptions);
         }
-        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            logger.LogError(ex, "Failed to read logo library stats {Slug}", slug);
+            logger.LogError(ex, "Failed to read logo library file {Path}", path);
             return null;
         }
     }
@@ -184,11 +159,10 @@ public class AboutController(
         {
             var now = clock.GetCurrentInstant();
 
-            // Load all active role assignments with user data — small user base, fits in memory
             var (assignments, _) = await systemRoleService.GetFilteredAsync(
                 roleFilter: null, activeOnly: true, page: 1, pageSize: 500, now);
 
-            var assigneeInfos = await _userService.GetUserInfosAsync(
+            var assigneeInfos = await UserService.GetUserInfosAsync(
                 assignments.Select(ra => ra.UserId));
 
             // Board first, Admin last, the section roles between them by title.
@@ -197,19 +171,13 @@ public class AboutController(
                     : string.Equals(r.Name, RoleNames.Admin, StringComparison.Ordinal) ? 2 : 1)
                 .ThenBy(r => r.Title, StringComparer.OrdinalIgnoreCase);
 
+            var assignees = assignments.ToLookup(ra => ra.RoleName, ra => ra.UserId, StringComparer.Ordinal);
             var roleSections = new List<StaffRoleSectionViewModel>();
 
             foreach (var roleDef in roleDefinitions)
             {
-                var holders = assignments
-                    .Where(ra => string.Equals(ra.RoleName, roleDef.Name, StringComparison.Ordinal))
-                    .Select(ra => new
-                    {
-                        Holder = new StaffRoleHolderViewModel { UserId = ra.UserId },
-                        SortKey = assigneeInfos.GetValueOrDefault(ra.UserId)?.BurnerName ?? string.Empty
-                    })
-                    .OrderBy(h => h.SortKey, StringComparer.OrdinalIgnoreCase)
-                    .Select(h => h.Holder)
+                var holders = assignees[roleDef.Name]
+                    .OrderBy(id => assigneeInfos.GetValueOrDefault(id)?.BurnerName ?? string.Empty, StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
                 if (holders.Count > 0)
@@ -217,24 +185,19 @@ public class AboutController(
                     roleSections.Add(new StaffRoleSectionViewModel
                     {
                         DisplayTitle = roleDef.Title,
-                        Blurb = roleDef.Blurb,
+                        RoleName = roleDef.Name,
                         Icon = roleDef.Icon,
                         Holders = holders
                     });
                 }
             }
 
-            var viewModel = new StaffViewModel
-            {
-                RoleSections = roleSections
-            };
-
-            return View(viewModel);
+            return View(new StaffViewModel { RoleSections = roleSections });
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load staff page");
-            return View(new StaffViewModel { RoleSections = [] });
+            return View(new StaffViewModel());
         }
     }
 }

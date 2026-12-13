@@ -59,7 +59,7 @@ public sealed class TicketDeliveryServiceTests
             .Returns(new EventSettingsInfo(_ticketing.EventSettingsId, "Nowhere 2027", 2027, "Europe/Madrid",
                 new LocalDate(2027, 6, 1), 0, 5, 7, new Dictionary<int, int>(), null, null));
         _users.GetUserInfoAsync(PartnerId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
-            new UserInfo(PartnerId, "Ben", false, "de", Instant.MinValue, Instant.MinValue, null, null, null, null, null, null, null,
+            new UserInfo(PartnerId, "Ben", "de", Instant.MinValue, Instant.MinValue, null, null, null, null, null, null, null,
                 "ben@example.com", [], [], null)));
         _email.SendAsync(Arg.Do<EmailMessage>(_sent.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
     }
@@ -293,7 +293,7 @@ public sealed class TicketDeliveryServiceTests
     public async Task Deliver_HolderNeverSignedIn_UsesOrderLanguage()
     {
         _users.GetUserInfoAsync(PartnerId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
-            new UserInfo(PartnerId, "Ben", false, "en", Instant.MinValue, null, null, null, null, null, null, null, null,
+            new UserInfo(PartnerId, "Ben", "en", Instant.MinValue, null, null, null, null, null, null, null, null,
                 "ben@example.com", [], [], null)));
         Tickets(Ticket(PartnerId, "Ben Partner", "ben@example.com"));
 

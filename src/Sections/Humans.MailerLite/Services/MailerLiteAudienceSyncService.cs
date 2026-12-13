@@ -14,14 +14,15 @@ internal sealed class MailerLiteAudienceSyncService(
     IMailerLiteRepository repository,
     IClock clock,
     IEnumerable<IMailerLiteAudience> audiences,
+    MailerLiteCaller caller,
     ILogger<MailerLiteAudienceSyncService> logger) : IMailerLiteAudienceSyncService
 {
     private const string HumansGroupPrefix = "Humans - ";
     private const string JobName = nameof(MailerLiteAudienceSyncService);
 
-    public async Task<IReadOnlyList<AudienceSyncResult>> SyncAllAsync(
-        Guid? actorUserId = null, CancellationToken ct = default)
+    public async Task<IReadOnlyList<AudienceSyncResult>> SyncAllAsync(CancellationToken ct = default)
     {
+        var actorUserId = await caller.AdminOrSystemAsync(ct);
         var results = new List<AudienceSyncResult>();
         var failures = new List<Exception>();
         try
@@ -73,8 +74,11 @@ internal sealed class MailerLiteAudienceSyncService(
         return rows;
     }
 
-    public async Task<AudienceSyncResult> SyncAsync(
-        IMailerLiteAudience audience, Guid? actorUserId = null, CancellationToken ct = default)
+    public async Task<AudienceSyncResult> SyncAsync(IMailerLiteAudience audience, CancellationToken ct = default) =>
+        await SyncAsync(audience, await caller.AdminOrSystemAsync(ct), ct);
+
+    private async Task<AudienceSyncResult> SyncAsync(
+        IMailerLiteAudience audience, Guid? actorUserId, CancellationToken ct)
     {
         if (!audience.MailerLiteGroupName.StartsWith(HumansGroupPrefix, StringComparison.Ordinal))
             throw new InvalidOperationException(

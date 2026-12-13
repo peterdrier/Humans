@@ -33,15 +33,25 @@ gh api repos/peterdrier/Humans --jq .permissions.push   # true = collaborator, f
 1. **Fork** `peterdrier/Humans` (not the upstream repo)
 2. **Create a feature branch** from `main` on your fork
 3. **Open a PR** against `main` on `peterdrier/Humans`
-4. **No preview environment** — see below. A maintainer can deploy one by hand if the change needs QA
+4. A maintainer can test the reviewed commit on a GitHub-hosted runner. A preview needs a separate decision.
 
 Either way, after review and QA we promote tested changes to production via a separate upstream PR.
+
+### Testing a fork PR
+
+The QA repository restricts Actions to maintainers. Leave the fork's own workflows blocked. Approving them would let the contributor choose a runner, including project hardware.
+
+1. Review the diff, including workflow and build files, and copy the full 40-character commit SHA you reviewed.
+2. In [Build and Test](https://github.com/peterdrier/Humans/actions/workflows/build.yml), choose **Run workflow** on **main**. Enter the PR number in `fork_pr` and the SHA in `fork_sha`. Leaving both blank runs the usual integration tests.
+3. Check the Actions log for the reviewed SHA and the browser module and .NET unit test results. The run belongs to `main` and skips publishing and deployment. If the PR head changed before checkout, the build stops. Review each new SHA separately.
 
 ### Why Fork PRs Get No Preview Environment
 
 A preview runs the image CI builds for the PR: once the tests pass, the **Build and Test** workflow pushes `ghcr.io/peterdrier/humans:pr-<N>` and tells Coolify to deploy it. CI builds no image for a PR whose head branch lives outside `peterdrier/Humans`, or for a draft. Fork code is untrusted, and the preview runs on our hardware against a database cloned from QA, so **collaborator status alone does not restore the preview — the branch has to live in `peterdrier/Humans`.**
 
-To get a preview of a fork PR, a maintainer who has read the code pushes the fork's branch to `peterdrier/Humans` and opens a PR from it; that PR gets its image, database and preview like any other. Each new fork commit needs pushing again. The **Preview Database** workflow can also be run by hand (Actions → Run workflow, with the PR number) to re-create a preview's database.
+Only after approving the code for project hardware and QA data, push the **exact tested SHA** to a new branch in `peterdrier/Humans` and open a PR from it. Check the workflow files before pushing because that branch can run trusted automation. Later commits on the fork stay separate.
+
+To re-create a preview database, run **Preview Database** from `main` with the number of the open, ready, same-repository PR targeting `main`.
 
 ### Why Not PR Directly to Production?
 

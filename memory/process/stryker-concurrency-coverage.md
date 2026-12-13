@@ -1,6 +1,6 @@
 ---
 name: Stryker settings and chunking
-description: Running Stryker mutation tests: always `concurrency: 16` and `coverage-analysis: off`; chunk a large file by character span to fit the 10-minute cap.
+description: "Running Stryker mutation tests: always `concurrency: 16` and `coverage-analysis: off`; chunk a large file by character span to fit the 10-minute cap."
 ---
 
 **Every Stryker config runs `concurrency: 16` and `coverage-analysis: off`.** Never raise concurrency, never use `perTest`/`all`.

@@ -144,7 +144,7 @@ internal sealed class EventsController(
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
         ValidateSchedule(model.StartDate,
-            model.IsAllDay ? TimeOnly.MinValue : model.StartTime,
+            model.IsAllDay ? LocalTime.Midnight : model.StartTime,
             model.IsAllDay ? Event.AllDayDurationMinutes : model.DurationMinutes, eventSettings);
 
         if (!ModelState.IsValid)
@@ -155,7 +155,7 @@ internal sealed class EventsController(
 
         var tz = eventSettings.TimeZone;
         var (startTime, durationMinutes) = Event.ResolveAllDaySchedule(
-            model.IsAllDay, model.StartTime.ToTimeSpan(), model.DurationMinutes);
+            model.IsAllDay, model.StartTime, model.DurationMinutes);
 
         var guideEvent = new Event
         {
@@ -168,7 +168,7 @@ internal sealed class EventsController(
             Description = model.Description,
             LocationNote = model.LocationNote,
             Host = model.Host,
-            StartAt = ToInstant(model.StartDate.ToDateTime(TimeOnly.FromTimeSpan(startTime)), tz),
+            StartAt = ToInstant(model.StartDate + startTime, tz),
             DurationMinutes = durationMinutes,
             IsRecurring = model.IsRecurring,
             RecurrenceDays = model.IsRecurring ? model.RecurrenceDays : null,
@@ -247,7 +247,7 @@ internal sealed class EventsController(
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
         ValidateSchedule(model.StartDate,
-            model.IsAllDay ? TimeOnly.MinValue : model.StartTime,
+            model.IsAllDay ? LocalTime.Midnight : model.StartTime,
             model.IsAllDay ? Event.AllDayDurationMinutes : model.DurationMinutes, eventSettings);
 
         if (!ModelState.IsValid)
@@ -259,11 +259,11 @@ internal sealed class EventsController(
 
         var tz = eventSettings.TimeZone;
         var (startTime, durationMinutes) = Event.ResolveAllDaySchedule(
-            model.IsAllDay, model.StartTime.ToTimeSpan(), model.DurationMinutes);
+            model.IsAllDay, model.StartTime, model.DurationMinutes);
 
         var result = await guide.ResubmitAsync(eventId, new EventEdit(
             model.CategoryId, model.VenueId, model.Title, model.Description,
-            ToInstant(model.StartDate.ToDateTime(TimeOnly.FromTimeSpan(startTime)), tz), durationMinutes,
+            ToInstant(model.StartDate + startTime, tz), durationMinutes,
             model.LocationNote, model.Host, model.IsRecurring, model.RecurrenceDays, PriorityRank: null));
         if (result.ErrorKey is { } errorKey)
         {
@@ -341,10 +341,10 @@ internal sealed class EventsController(
     private bool IsSubmissionOpen(EventGuideSettingsView? settings) =>
         settings?.IsSubmissionOpenAt(clock.GetCurrentInstant()) ?? false;
 
-    private void ValidateSchedule(DateOnly date, TimeOnly time, int durationMinutes, EventSettingsInfo settings)
+    private void ValidateSchedule(LocalDate date, LocalTime time, int durationMinutes, EventSettingsInfo settings)
     {
         if (!ModelState.IsValid || CanDisplaySchedule(
-            LocalDateTime.FromDateTime(date.ToDateTime(time)), durationMinutes, settings.TimeZone)) return;
+            date + time, durationMinutes, settings.TimeZone)) return;
         logger.LogWarning("Event form rejected: schedule is outside the supported calendar range");
         ModelState.AddModelError(nameof(IndividualEventFormViewModel.StartDate),
             localizer["Events_Upload_DateRange"].Value);
@@ -358,14 +358,14 @@ internal sealed class EventsController(
             localizer["Events_RecurrenceDaysInvalid"].Value);
     }
 
-    private static void PopulateProposalForm(EventProposalFormViewModel model, EventInfo guideEvent, DateTime localStart)
+    private static void PopulateProposalForm(EventProposalFormViewModel model, EventInfo guideEvent, LocalDateTime localStart)
     {
         model.Id = guideEvent.Id;
         model.Title = guideEvent.Title;
         model.Description = guideEvent.Description;
         model.CategoryId = guideEvent.CategoryId;
-        model.StartDate = DateOnly.FromDateTime(localStart);
-        model.StartTime = TimeOnly.FromDateTime(localStart);
+        model.StartDate = localStart.Date;
+        model.StartTime = localStart.TimeOfDay;
         model.LocationNote = guideEvent.LocationNote;
         model.Host = guideEvent.Host;
         model.IsRecurring = guideEvent.IsRecurring;
@@ -456,7 +456,7 @@ internal sealed class EventsController(
             Description = model.Description,
             LocationNote = model.LocationNote,
             Host = model.Host,
-            StartAt = ToInstant(model.StartDate.ToDateTime(model.StartTime), tz),
+            StartAt = ToInstant(model.StartDate + model.StartTime, tz),
             DurationMinutes = model.DurationMinutes,
             IsRecurring = model.IsRecurring,
             RecurrenceDays = model.IsRecurring ? model.RecurrenceDays : null,
@@ -552,7 +552,7 @@ internal sealed class EventsController(
         var tz = eventSettings.TimeZone;
         var result = await guide.ResubmitAsync(eventId, new EventEdit(
             model.CategoryId, VenueId: null, model.Title, model.Description,
-            ToInstant(model.StartDate.ToDateTime(model.StartTime), tz), model.DurationMinutes,
+            ToInstant(model.StartDate + model.StartTime, tz), model.DurationMinutes,
             model.LocationNote, model.Host, model.IsRecurring, model.RecurrenceDays, model.PriorityRank));
         if (result.ErrorKey is { } errorKey)
         {

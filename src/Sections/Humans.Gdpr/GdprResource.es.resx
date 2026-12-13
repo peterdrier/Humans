@@ -53,11 +53,11 @@
   <data name="Gdpr_AccountStatus_ReferenceId" xml:space="preserve"><value>ID de referencia:</value></data>
   <data name="Gdpr_AccountDeletion_Title" xml:space="preserve"><value>Eliminación de cuenta pendiente</value></data>
   <data name="Gdpr_AccountDeletion_Heading" xml:space="preserve"><value>Tu cuenta está programada para eliminación</value></data>
-  <data name="Gdpr_AccountDeletion_ScheduledFor" xml:space="preserve"><value>Se eliminará permanentemente el {0} a menos que la canceles.</value></data>
-  <data name="Gdpr_AccountDeletion_Unscheduled" xml:space="preserve"><value>Se eliminará permanentemente a menos que la canceles.</value></data>
+  <data name="Gdpr_AccountDeletion_ScheduledFor" xml:space="preserve"><value>La eliminación está prevista para el {0}. Si cambias de opinión, cancela antes de esa fecha. Una entrada puede retrasar la fecha, incluso si la recibes después. Cancelar la solicitud no restablece automáticamente tus roles ni tu pertenencia a los equipos.</value></data>
+  <data name="Gdpr_AccountDeletion_Unscheduled" xml:space="preserve"><value>Cancela ahora si quieres conservar tu cuenta. Cancelar la solicitud no restablece automáticamente tus roles ni tu pertenencia a los equipos.</value></data>
   <data name="Gdpr_AccountDeletion_CancelButton" xml:space="preserve"><value>Cancelar solicitud de eliminación</value></data>
   <data name="Gdpr_Deletion_Requested" xml:space="preserve">
-    <value>Se ha solicitado la eliminación de la cuenta. Tu cuenta será eliminada el {0} a menos que canceles la solicitud.</value>
+    <value>La eliminación está prevista para el {0}. Si cambias de opinión, cancela antes de esa fecha. Una entrada puede retrasar la fecha, incluso si la recibes después.</value>
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Gdpr_Deletion_AlreadyPending" xml:space="preserve">
@@ -67,9 +67,9 @@
     <value>No hay ninguna solicitud de eliminación pendiente.</value>
   </data>
   <data name="Gdpr_Deletion_Cancelled" xml:space="preserve">
-    <value>La eliminación de la cuenta ha sido cancelada.</value>
+    <value>Eliminación de cuenta cancelada. Cancelar la solicitud no restablece automáticamente tus roles ni tu pertenencia a los equipos.</value>
   </data>
   <data name="Gdpr_Deletion_RequestFailed" xml:space="preserve"><value>No se pudo procesar la solicitud de eliminación. Inténtalo de nuevo.</value></data>
-  <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>Solicitud de eliminación registrada. Como tienes entradas para un próximo evento, tu cuenta se eliminará después del {0}.</value><comment>{0} = deletion date</comment></data>
+  <data name="Gdpr_Deletion_HeldForTicket" xml:space="preserve"><value>La eliminación está prevista para el {0}. Si cambias de opinión, cancela antes de esa fecha. Esta fecha tiene en cuenta tu entrada.</value><comment>{0} = deletion date</comment></data>
   <data name="Gdpr_Guest_CancelDeletionFailed" xml:space="preserve"><value>No se pudo cancelar la solicitud de eliminación. Inténtalo de nuevo.</value></data>
 </root>

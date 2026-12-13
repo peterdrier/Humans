@@ -28,6 +28,6 @@ public sealed class SectionSettingsTests
         var tabs = ((ISectionSettings)new Section()).Tabs().ToList();
 
         tabs.Should().ContainSingle(t => t.Key == "retention").Which.Policy
-            .Should().Be(Humans.Base.Authorization.PolicyNames.AdminOnly);
+            .Should().Be(Base.Authorization.PolicyNames.AdminOnly);
     }
 }

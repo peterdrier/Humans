@@ -46,10 +46,10 @@ internal sealed class TicketingProjection
             || AverageTicketPrice == 0 || today > EventDate.Value)
             yield break;
 
-        var currentMonday = today.PlusDays(1 - (int)today.DayOfWeek);
+        var currentMonday = today.With(DateAdjusters.PreviousOrSame(IsoDayOfWeek.Monday));
         var weekStart = currentMonday > StartDate.Value
             ? currentMonday
-            : StartDate.Value.PlusDays(1 - (int)StartDate.Value.DayOfWeek);
+            : StartDate.Value.With(DateAdjusters.PreviousOrSame(IsoDayOfWeek.Monday));
         var isFirstWeek = true;
 
         while (weekStart <= EventDate.Value)

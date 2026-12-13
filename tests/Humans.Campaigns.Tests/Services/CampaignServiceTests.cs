@@ -8,6 +8,8 @@ using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using System.Security.Claims;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using AwesomeAssertions;
 using Humans.Campaigns.Controllers;
 using Humans.Campaigns.Models;
@@ -50,6 +52,8 @@ public sealed class CampaignServiceTests
     private readonly Dictionary<Guid, TeamInfo> _teams = [];
 
     private readonly Guid _actorId = Guid.NewGuid();
+    private readonly FakeCurrentUserContext _caller = new();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly CampaignServiceImpl _service;
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
@@ -86,6 +90,12 @@ public sealed class CampaignServiceTests
                 .Where(_people.ContainsKey)
                 .ToDictionary(id => id, id => _people[id]));
 
+        _caller.AsUser(_actorId);
+        _roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        var callerUsers = Substitute.For<IUserService>();
+        callerUsers.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
+
         _service = new CampaignServiceImpl(
             repository,
             teamService,
@@ -96,6 +106,7 @@ public sealed class CampaignServiceTests
             _ticketDiscountCodes,
             _clock,
             _audit,
+            new CampaignsCaller(_caller, callerUsers, _roles),
             NullLogger<CampaignServiceImpl>.Instance);
     }
 
@@ -108,18 +119,18 @@ public sealed class CampaignServiceTests
                 var savedId = call.ArgAt<Guid>(2);
                 (await _campaignsDb.Campaigns.AnyAsync(campaign => campaign.Id == savedId)).Should().BeTrue();
             });
-        var created = await _service.CreateAsync("Audited campaign", null, "Code", "{{Code}}", null, _actorId);
+        var created = await _service.CreateAsync("Audited campaign", null, "Code", "{{Code}}", null);
         var campaignId = created.Campaign!.Id;
-        await _service.UpdateAsync(_actorId, campaignId, "Updated campaign", null, "Code", "{{Code}}", null);
-        await _service.ImportCodesAsync(_actorId, campaignId, ["AUDIT-1"]);
-        await _service.ActivateAsync(_actorId, campaignId);
+        await _service.UpdateAsync(campaignId, "Updated campaign", null, "Code", "{{Code}}", null);
+        await _service.ImportCodesAsync(campaignId, ["AUDIT-1"]);
+        await _service.ActivateAsync(campaignId);
         var user = SeedUser();
         var team = SeedTeam("Audited team");
         SeedTeamMember(team.Id, user.Id);
-        await _service.SendWaveAsync(_actorId, campaignId, team.Id);
+        await _service.SendWaveAsync(campaignId, team.Id);
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
-        await _service.ResendToGrantAsync(_actorId, grant.Id);
-        await _service.CompleteAsync(_actorId, campaignId);
+        await _service.ResendToGrantAsync(grant.Id);
+        await _service.CompleteAsync(campaignId);
 
         var entries = _audit.ReceivedCalls().Select(call => call.GetArguments()).ToList();
         entries.Select(args => (AuditActionDefinition)args[0]!).Should().Equal(
@@ -139,33 +150,30 @@ public sealed class CampaignServiceTests
     [HumansFact]
     public async Task RefusedMutations_Audit_RecordsNothing()
     {
-        (await _service.CreateAsync("", null, "Code", "{{Code}}", null, _actorId)).Success.Should().BeFalse();
-        (await _service.ActivateAsync(_actorId, Guid.NewGuid())).Success.Should().BeFalse();
+        (await _service.CreateAsync("", null, "Code", "{{Code}}", null)).Success.Should().BeFalse();
+        (await _service.ActivateAsync(Guid.NewGuid())).Success.Should().BeFalse();
         _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task AdminMutations_NoActor_ChangeNothing()
+    public async Task AdminMutations_NoCaller_ChangeNothing()
     {
-        var controller = new CampaignController(_service, Substitute.For<IUserService>(), NullLogger<CampaignController>.Instance)
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
-        };
+        _caller.AsNobody();
         var id = Guid.NewGuid();
-        Func<Task<IActionResult>>[] actions =
+        Func<Task>[] actions =
         [
-            () => controller.Create("Campaign", null, "Code", "{{Code}}", null),
-            () => controller.Edit(id, "Campaign", null, "Code", "{{Code}}", null),
-            () => controller.ImportCodes(id, null),
-            () => controller.GenerateCodes(id, 1, "Percentage", 10),
-            () => controller.Activate(id),
-            () => controller.Complete(id),
-            () => controller.SendWave(id, id),
-            () => controller.Resend(id)
+            () => _service.CreateAsync("Campaign", null, "Code", "{{Code}}", null),
+            () => _service.UpdateAsync(id, "Campaign", null, "Code", "{{Code}}", null),
+            () => _service.ImportCodesAsync(id, ["CODE"]),
+            () => _service.GenerateDiscountCodesAsync(id, 1, "Percentage", 10),
+            () => _service.ActivateAsync(id),
+            () => _service.CompleteAsync(id),
+            () => _service.SendWaveAsync(id, id),
+            () => _service.ResendToGrantAsync(id)
         ];
 
         foreach (var action in actions)
-            (await action()).Should().BeOfType<UnauthorizedResult>();
+            await action.Should().ThrowAsync<AccessDeniedException>();
         (await _campaignsDb.Campaigns.CountAsync()).Should().Be(0);
         _audit.ReceivedCalls().Should().BeEmpty();
         _emailService.ReceivedCalls().Should().BeEmpty();
@@ -377,11 +385,12 @@ public sealed class CampaignServiceTests
         var userId = Guid.NewGuid();
         SeedUser(userId);
         await SaveAllAsync();
+        _caller.AsUser(userId);
 
         var result = await _service.CreateAsync(
             "Test Campaign", "A description",
             "Your code: {{Code}}", "<p>Hi {{Name}}, your code is {{Code}}</p>",
-            null, userId);
+            null);
 
         result.Success.Should().BeTrue();
         result.Campaign.Should().NotBeNull();
@@ -457,7 +466,7 @@ public sealed class CampaignServiceTests
     public async Task EditForm_InvalidSubmission_PreservesClearedFieldsAlongsideStoredIdentity()
     {
         var created = await _service.CreateAsync("Existing title", "Existing description", "Existing subject",
-            "Existing body", "before@example.com", _actorId);
+            "Existing body", "before@example.com");
         var controller = CreateImportController();
 
         var result = (await controller.Edit(created.Campaign!.Id, null!, null, null!, null!, null))
@@ -480,12 +489,38 @@ public sealed class CampaignServiceTests
         var subject = new string('x', 1000);
         var replyTo = new string('x', 308) + "@example.com";
         var created = await _service.CreateAsync(" " + title + " ", " " + description + " ", " " + subject + " ",
-            "Body", " " + replyTo + " ", Guid.NewGuid());
+            "Body", " " + replyTo + " ");
         created.Success.Should().BeTrue();
         created.Campaign!.ReplyToAddress.Should().Be(replyTo);
-        var updated = await _service.UpdateAsync(_actorId, created.Campaign.Id, title, description, subject, "Body", "   ");
+        var updated = await _service.UpdateAsync(created.Campaign.Id, title, description, subject, "Body", "   ");
         updated.Success.Should().BeTrue();
         (await _service.GetByIdAsync(created.Campaign.Id))!.ReplyToAddress.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task CreateAsync_NotAdmin_IsDenied()
+    {
+        _roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        var act = () => _service.CreateAsync("Title", null, "Subject", "Body", null);
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        (await _campaignsDb.Campaigns.AnyAsync()).Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task GenerateDiscountCodesAsync_TicketsAdmin_IsAllowed()
+    {
+        var campaign = await SeedCampaignAsync();
+        _roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        _roles.HasActiveRoleAsync(_actorId, TicketsRoles.TicketsAdmin, Arg.Any<CancellationToken>()).Returns(true);
+        _ticketDiscountCodes
+            .GenerateAsync(Arg.Any<TicketDiscountCodeRequest>(), Arg.Any<CancellationToken>())
+            .Returns(["CODE-A"]);
+
+        var result = await _service.GenerateDiscountCodesAsync(campaign.Id, 1, "Fixed", 10m);
+
+        result.Success.Should().BeTrue();
     }
 
     [HumansFact]
@@ -494,7 +529,7 @@ public sealed class CampaignServiceTests
         var result = await _service.CreateAsync(
             "  ", "A description",
             "Subject", "Body",
-            null, Guid.NewGuid());
+            null);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("TitleRequired");
@@ -506,8 +541,8 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync(CampaignStatus.Active);
 
-        var first = await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE1", "CODE2", "CODE1"]);
-        var second = await _service.ImportCodesAsync(_actorId, campaign.Id, ["code2", "CODE3"]);
+        var first = await _service.ImportCodesAsync(campaign.Id, ["CODE1", "CODE2", "CODE1"]);
+        var second = await _service.ImportCodesAsync(campaign.Id, ["code2", "CODE3"]);
 
         first.Should().Be(new CampaignImportResult(true, Imported: 2, Skipped: 1));
         second.Should().Be(new CampaignImportResult(true, Imported: 1, Skipped: 1));
@@ -527,7 +562,6 @@ public sealed class CampaignServiceTests
             .Returns(["CODE-A", "CODE-B"]);
 
         var result = await _service.GenerateDiscountCodesAsync(
-            _actorId,
             campaign.Id, 2, "Fixed", 10m);
 
         result.Success.Should().BeTrue();
@@ -549,13 +583,12 @@ public sealed class CampaignServiceTests
     public async Task GenerateAndImportDiscountCodesAsync_CodeAlreadyInCampaign_Skipped()
     {
         var campaign = await SeedCampaignAsync();
-        await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE-A"]);
+        await _service.ImportCodesAsync(campaign.Id, ["CODE-A"]);
         _ticketDiscountCodes
             .GenerateAsync(Arg.Any<TicketDiscountCodeRequest>(), Arg.Any<CancellationToken>())
             .Returns(["CODE-A", "CODE-B"]);
 
         var result = await _service.GenerateDiscountCodesAsync(
-            _actorId,
             campaign.Id, 2, "Fixed", 10m);
 
         result.Success.Should().BeTrue();
@@ -573,7 +606,6 @@ public sealed class CampaignServiceTests
         var campaign = await SeedCampaignAsync(CampaignStatus.Active);
 
         var result = await _service.GenerateDiscountCodesAsync(
-            _actorId,
             campaign.Id, 2, "Fixed", 10m);
 
         result.Success.Should().BeFalse();
@@ -591,7 +623,6 @@ public sealed class CampaignServiceTests
         var campaign = await SeedCampaignAsync();
 
         var result = await _service.GenerateDiscountCodesAsync(
-            _actorId,
             campaign.Id, 2, discountType, 10m);
 
         result.Success.Should().BeFalse();
@@ -605,9 +636,9 @@ public sealed class CampaignServiceTests
     public async Task ActivateAsync_DraftWithCodes_TransitionsToActive()
     {
         var campaign = await SeedCampaignAsync();
-        await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE1"]);
+        await _service.ImportCodesAsync(campaign.Id, ["CODE1"]);
 
-        await _service.ActivateAsync(_actorId, campaign.Id);
+        await _service.ActivateAsync(campaign.Id);
 
         var updated = await _campaignsDb.Campaigns.FindAsync(campaign.Id);
         updated!.Status.Should().Be(CampaignStatus.Active);
@@ -618,7 +649,7 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync();
 
-        var result = await _service.ActivateAsync(_actorId, campaign.Id);
+        var result = await _service.ActivateAsync(campaign.Id);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NoCodes");
@@ -631,7 +662,7 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync(CampaignStatus.Active);
 
-        var result = await _service.ActivateAsync(_actorId, campaign.Id);
+        var result = await _service.ActivateAsync(campaign.Id);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotDraft");
@@ -643,7 +674,6 @@ public sealed class CampaignServiceTests
         var campaign = await SeedCampaignAsync();
 
         var updated = await _service.UpdateAsync(
-            _actorId,
             campaign.Id,
             "  Updated Campaign  ",
             "  Updated description  ",
@@ -668,7 +698,6 @@ public sealed class CampaignServiceTests
         var campaign = await SeedCampaignAsync();
 
         var updated = await _service.UpdateAsync(
-            _actorId,
             campaign.Id,
             "Title",
             null,
@@ -751,7 +780,7 @@ public sealed class CampaignServiceTests
         var team = SeedTeam("Grant Team");
         SeedTeamMember(team.Id, user.Id);
         await SaveAllAsync();
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        await _service.SendWaveAsync(campaign.Id, team.Id);
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
 
         var campaignId = await _service.GetCampaignIdForGrantAsync(grant.Id);
@@ -764,7 +793,7 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync(CampaignStatus.Active);
 
-        await _service.CompleteAsync(_actorId, campaign.Id);
+        await _service.CompleteAsync(campaign.Id);
 
         var updated = await _campaignsDb.Campaigns.FindAsync(campaign.Id);
         updated!.Status.Should().Be(CampaignStatus.Completed);
@@ -775,7 +804,7 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync();
 
-        var result = await _service.CompleteAsync(_actorId, campaign.Id);
+        var result = await _service.CompleteAsync(campaign.Id);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotActive");
@@ -795,7 +824,7 @@ public sealed class CampaignServiceTests
         SeedTeamMember(team.Id, user.Id);
         await SaveAllAsync();
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var result = await _service.SendWaveAsync(campaign.Id, team.Id);
 
         result.SentCount.Should().Be(1);
 
@@ -832,7 +861,7 @@ public sealed class CampaignServiceTests
         SeedTeamMember(team.Id, user.Id);
         await SaveAllAsync();
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var result = await _service.SendWaveAsync(campaign.Id, team.Id);
 
         result.SentCount.Should().Be(1);
         var call = _notifications.ReceivedCalls().Should().ContainSingle().Subject;
@@ -862,7 +891,7 @@ public sealed class CampaignServiceTests
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ => ++attempts == 1 ? Task.FromException(new InvalidOperationException("notification failure")) : Task.CompletedTask);
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var result = await _service.SendWaveAsync(campaign.Id, team.Id);
 
         result.SentCount.Should().Be(cultures.Count + 1);
         var calls = _notifications.ReceivedCalls().ToList();
@@ -897,7 +926,7 @@ public sealed class CampaignServiceTests
         SeedTeamMember(team.Id, user.Id);
         await SaveAllAsync();
 
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        await _service.SendWaveAsync(campaign.Id, team.Id);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
@@ -913,13 +942,13 @@ public sealed class CampaignServiceTests
     public async Task SendWaveAsync_NotActive_ReturnsNotActive()
     {
         var campaign = await SeedCampaignAsync();
-        await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE-1"]);
+        await _service.ImportCodesAsync(campaign.Id, ["CODE-1"]);
         var user = SeedUser(displayName: "Draft User");
         var team = SeedTeam("DraftTeam");
         SeedTeamMember(team.Id, user.Id);
         await SaveAllAsync();
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var result = await _service.SendWaveAsync(campaign.Id, team.Id);
 
         result.ErrorKey.Should().Be("NotActive");
         (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(0);
@@ -943,7 +972,7 @@ public sealed class CampaignServiceTests
                 ? Task.FromException(new InvalidOperationException("enqueue boom"))
                 : Task.CompletedTask);
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var result = await _service.SendWaveAsync(campaign.Id, team.Id);
 
         // The wave survives the throw: both grants exist and the second send still ran.
         result.SentCount.Should().Be(2);
@@ -1012,7 +1041,7 @@ public sealed class CampaignServiceTests
                 throw new OperationCanceledException(cancellation.Token);
             });
 
-        var act = () => _service.SendWaveAsync(_actorId, campaign.Id, team.Id, cancellation.Token);
+        var act = () => _service.SendWaveAsync(campaign.Id, team.Id, cancellation.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
@@ -1034,11 +1063,11 @@ public sealed class CampaignServiceTests
         await SaveAllAsync();
 
         // First wave sends to both
-        var wave1 = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var wave1 = await _service.SendWaveAsync(campaign.Id, team.Id);
         wave1.SentCount.Should().Be(2);
 
         // Second wave should send to nobody (both already granted)
-        var wave2 = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var wave2 = await _service.SendWaveAsync(campaign.Id, team.Id);
         wave2.SentCount.Should().Be(0);
     }
 
@@ -1054,7 +1083,7 @@ public sealed class CampaignServiceTests
         SeedTeamMember(team.Id, user2.Id);
         await SaveAllAsync();
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var result = await _service.SendWaveAsync(campaign.Id, team.Id);
 
         result.ErrorKey.Should().Be("NotEnoughCodes");
         result.CodesNeeded.Should().Be(2);
@@ -1073,12 +1102,12 @@ public sealed class CampaignServiceTests
         SeedTeamMember(team.Id, user.Id);
         await SaveAllAsync();
 
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        await _service.SendWaveAsync(campaign.Id, team.Id);
         _emailService.ClearReceivedCalls();
 
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
 
-        await _service.ResendToGrantAsync(_actorId, grant.Id);
+        await _service.ResendToGrantAsync(grant.Id);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.UserId == user.Id && m.CampaignId == campaign.Id),
@@ -1098,7 +1127,7 @@ public sealed class CampaignServiceTests
         var team = SeedTeam("Resend");
         SeedTeamMember(team.Id, user.Id);
         await SaveAllAsync();
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        await _service.SendWaveAsync(campaign.Id, team.Id);
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
         _emailService.ClearReceivedCalls();
         if (string.Equals(failure, "user", StringComparison.Ordinal))
@@ -1109,7 +1138,7 @@ public sealed class CampaignServiceTests
             _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(new InvalidOperationException("enqueue unavailable")));
 
-        var act = () => _service.ResendToGrantAsync(_actorId, grant.Id);
+        var act = () => _service.ResendToGrantAsync(grant.Id);
         await act.Should().ThrowAsync<InvalidOperationException>();
 
         ClearAllTrackers();
@@ -1147,7 +1176,7 @@ public sealed class CampaignServiceTests
         preview.CodesAvailable.Should().Be(1);
         preview.CodesRemainingAfterSend.Should().Be(0);
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var result = await _service.SendWaveAsync(campaign.Id, team.Id);
 
         result.ErrorKey.Should().BeNull();
         result.SentCount.Should().Be(1);
@@ -1159,21 +1188,20 @@ public sealed class CampaignServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(UserState.Deleted, false)]
-    [Xunit.InlineData(UserState.Merged, false)]
-    [Xunit.InlineData(UserState.Active, true)]
-    public async Task SendWaveAsync_TombstoneMember_SkipsAllocation(UserState state, bool legacy)
+    [Xunit.InlineData(UserState.Deleted)]
+    [Xunit.InlineData(UserState.Merged)]
+    public async Task SendWaveAsync_TombstoneMember_SkipsAllocation(UserState state)
     {
         var campaign = await SeedActiveCampaignWithCodesAsync(["AVAILABLE"]);
         var user = SeedUser();
-        _people[user.Id] = user with { State = state, IdentityEmailColumn = legacy ? "archived@deleted.local" : user.Email };
+        _people[user.Id] = user with { State = state };
         var team = SeedTeam("Unavailable recipient");
         SeedTeamMember(team.Id, user.Id);
 
         var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id);
         preview.EligibleCount.Should().Be(0);
         preview.CodesRemainingAfterSend.Should().Be(1);
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var result = await _service.SendWaveAsync(campaign.Id, team.Id);
 
         result.ErrorKey.Should().BeNull();
         result.SentCount.Should().Be(0);
@@ -1199,7 +1227,7 @@ public sealed class CampaignServiceTests
         var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id);
         preview.EligibleCount.Should().Be(1);
         preview.CodesRemainingAfterSend.Should().Be(0);
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var result = await _service.SendWaveAsync(campaign.Id, team.Id);
 
         result.ErrorKey.Should().BeNull();
         result.SentCount.Should().Be(1);
@@ -1238,7 +1266,7 @@ public sealed class CampaignServiceTests
         var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id);
         preview.EligibleCount.Should().Be(0);
         preview.AlreadyGrantedExcluded.Should().Be(1);
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var result = await _service.SendWaveAsync(campaign.Id, team.Id);
 
         result.SentCount.Should().Be(0);
         (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(1);
@@ -1246,21 +1274,20 @@ public sealed class CampaignServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(UserState.Deleted, false)]
-    [Xunit.InlineData(UserState.Merged, false)]
-    [Xunit.InlineData(UserState.Active, true)]
-    public async Task ResendToGrantAsync_TombstoneRecipient_RefusesEnqueue(UserState state, bool legacy)
+    [Xunit.InlineData(UserState.Deleted)]
+    [Xunit.InlineData(UserState.Merged)]
+    public async Task ResendToGrantAsync_TombstoneRecipient_RefusesEnqueue(UserState state)
     {
         var campaign = await SeedActiveCampaignWithCodesAsync(["GRANTED"]);
         var user = SeedUser();
         var team = SeedTeam("Resend recipient");
         SeedTeamMember(team.Id, user.Id);
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        await _service.SendWaveAsync(campaign.Id, team.Id);
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
         _emailService.ClearReceivedCalls();
-        _people[user.Id] = user with { State = state, IdentityEmailColumn = legacy ? "archived@deleted.local" : user.Email };
+        _people[user.Id] = user with { State = state };
 
-        var act = () => _service.ResendToGrantAsync(_actorId, grant.Id);
+        var act = () => _service.ResendToGrantAsync(grant.Id);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         _emailService.ReceivedCalls().Should().BeEmpty();
@@ -1380,7 +1407,7 @@ public sealed class CampaignServiceTests
         SeedTeamMember(team.Id, erased.Id);
         SeedTeamMember(team.Id, kept.Id);
         await SaveAllAsync();
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        await _service.SendWaveAsync(campaign.Id, team.Id);
 
         await _service.EraseForUserAsync(erased.Id, CancellationToken.None);
 

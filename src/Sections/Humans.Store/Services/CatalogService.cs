@@ -16,6 +16,7 @@ internal sealed class CatalogService(
     IClock clock,
     IHoldedService holded,
     StoreEvents events,
+    StoreCaller storeCaller,
     ILogger<CatalogService> logger) : IApplicationService
 {
     public async Task<IReadOnlyList<ProductDto>> GetActiveCatalogAsync(StoreEventKey key, CancellationToken ct = default)
@@ -40,8 +41,9 @@ internal sealed class CatalogService(
         return p is null ? null : MapProduct(p);
     }
 
-    public async Task<CatalogSaveResult> CreateProductAsync(ProductDto draft, Guid actorUserId, CancellationToken ct = default)
+    public async Task<CatalogSaveResult> CreateProductAsync(ProductDto draft, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var refusal = GetProductDraftRefusal(draft) ?? await GetAccountRefusalAsync(draft, current: null, ct);
         if (refusal is not null)
         {
@@ -65,8 +67,9 @@ internal sealed class CatalogService(
         return CatalogSaveResult.Success(created: true);
     }
 
-    public async Task<AdminMutationResult> UpdateProductAsync(ProductDto draft, Guid actorUserId, CancellationToken ct = default)
+    public async Task<AdminMutationResult> UpdateProductAsync(ProductDto draft, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var draftRefusal = GetProductDraftRefusal(draft);
         if (draftRefusal is not null)
             return RefuseCatalogMutation(draft.Id, actorUserId, draftRefusal);
@@ -100,9 +103,9 @@ internal sealed class CatalogService(
 
     public async Task<CatalogSaveResult> SaveProductWithResultAsync(
         ProductSaveRequest request,
-        Guid actorUserId,
         CancellationToken ct = default)
     {
+        await storeCaller.RequireStoreAdminAsync(ct);
         var parseResult = LocalDatePattern.Iso.Parse(request.OrderableUntil ?? string.Empty);
         if (!parseResult.Success)
             return CatalogSaveResult.Failure(nameof(request.OrderableUntil), "Invalid date - use YYYY-MM-DD.");
@@ -127,9 +130,9 @@ internal sealed class CatalogService(
         try
         {
             if (request.Id is null)
-                return await CreateProductAsync(dto, actorUserId, ct);
+                return await CreateProductAsync(dto, ct);
 
-            var result = await UpdateProductAsync(dto, actorUserId, ct);
+            var result = await UpdateProductAsync(dto, ct);
             return result.Succeeded
                 ? CatalogSaveResult.Success(created: false)
                 : CatalogSaveResult.Failure(null, result.Refusal!);
@@ -141,8 +144,9 @@ internal sealed class CatalogService(
         }
     }
 
-    public async Task<AdminMutationResult> DeactivateProductAsync(Guid productId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<AdminMutationResult> DeactivateProductAsync(Guid productId, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var product = await repo.GetProductByIdAsync(productId, ct);
         if (product is null)
             return RefuseCatalogMutation(productId, actorUserId, $"Product {productId} not found");
@@ -220,8 +224,9 @@ internal sealed class CatalogService(
     }
 
     public async Task<AdminMutationResult> SaveSettingsAsync(
-        StoreSettingsDto settings, Guid actorUserId, CancellationToken ct = default)
+        StoreSettingsDto settings, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var threshold = settings.SimplifiedInvoiceThresholdEur;
         var gateway = string.IsNullOrWhiteSpace(settings.StripeGatewayTreasuryId) ? null : settings.StripeGatewayTreasuryId.Trim();
         var refusal = threshold < 0m || threshold > 9_999_999_999.99m || decimal.Round(threshold, 2) != threshold
@@ -251,8 +256,9 @@ internal sealed class CatalogService(
     /// <summary>Sets the three accounts on many products of one event in one save. Any row naming an account the
     /// choices don't hold refuses the whole save; unchanged rows are not written.</summary>
     public async Task<AdminMutationResult> SaveAccountsAsync(
-        StoreEventKey key, IReadOnlyList<ProductAccounts> rows, Guid actorUserId, CancellationToken ct = default)
+        StoreEventKey key, IReadOnlyList<ProductAccounts> rows, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var products = (await repo.GetAllProductsForEventAsync(key, ct)).ToDictionary(p => p.Id);
         var choices = await GetAccountChoicesAsync(ct);
         var refusals = new List<string>();

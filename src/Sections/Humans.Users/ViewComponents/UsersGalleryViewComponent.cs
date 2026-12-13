@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Users.ViewComponents;
 
-/// <summary>The widget gallery's Users-section samples, rendered against the signed-in admin.</summary>
+/// <summary>The widget gallery's Users-section samples, rendered against the signed-in human.</summary>
 /// <remarks>
 /// A chrome-slot contribution takes no arguments, so this reads the current user from claims.
 /// </remarks>
@@ -24,7 +24,7 @@ internal sealed class UsersGalleryViewComponent(IUserService userService) : View
             MembershipStatus = "Active",
             IsSuspended = false,
             PreferredLanguage = info?.PreferredLanguage,
-            Teams = ["Fire Conclave"],
+            Teams = ["Sample team"],
         };
         return View(new UsersGalleryViewModel(currentUserId, sample));
     }

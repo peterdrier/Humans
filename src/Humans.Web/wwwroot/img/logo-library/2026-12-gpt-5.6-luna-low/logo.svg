@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 244 244" role="img" aria-label="Vitruvian Man">
+  <g fill="none" stroke="#c9a96e" stroke-width="2" opacity=".8">
+    <circle cx="120" cy="120" r="120"/><rect x="23" y="46" width="194" height="194"/>
+    <path d="M120 0v240M0 120h240" stroke-width="1" opacity=".45"/>
+  </g>
+  <g fill="#c9a96e" stroke="#c9a96e" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="120" cy="58" rx="13" ry="14"/>
+    <path d="M108 74 C103 84 104 99 108 113 L111 139 C113 145 116 147 120 147 C124 147 127 145 129 139 L132 113 C136 99 137 84 132 74 C128 70 112 70 108 74Z"/>
+    <path d="M108 79 C99 84 91 91 82 96 L60 108 L27 105 C22 105 20 109 24 112 L61 116 C72 114 84 110 96 104 L109 98Z"/>
+    <path d="M132 79 C141 84 149 91 158 96 L180 108 L213 105 C218 105 220 109 216 112 L179 116 C168 114 156 110 144 104 L131 98Z"/>
+    <path d="M109 82 C101 75 94 68 87 61 L72 43 C70 40 72 37 75 39 L94 54 C103 62 110 67 114 72Z"/>
+    <path d="M131 82 C139 75 146 68 153 61 L168 43 C170 40 168 37 165 39 L146 54 C137 62 130 67 126 72Z"/>
+    <path d="M112 139 L91 163 L77 190 L63 220 C61 225 66 228 70 224 L91 199 L107 176 L119 151Z"/>
+    <path d="M128 139 L149 163 L163 190 L177 220 C179 225 174 228 170 224 L149 199 L133 176 L121 151Z"/>
+    <path d="M114 143 L104 171 L95 200 L91 232 C91 237 97 238 99 233 L108 204 L120 177 L126 151Z"/>
+    <path d="M126 143 L136 171 L145 200 L149 232 C149 237 143 238 141 233 L132 204 L120 177 L114 151Z"/>
+    <path d="M24 111 l-7 5 M216 111 l7 5 M63 220 l-6 7 M177 220 l6 7" fill="none" stroke-width="3"/>
+  </g>
+  <g fill="none" stroke="#3d2b1f" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M108 74 C103 84 104 99 108 113 L111 139 M132 74 C137 84 136 99 132 113 L129 139 M120 72v73" stroke-width="2"/>
+    <path d="M108 89 Q120 96 132 89 M110 111 Q120 116 130 111 M112 128 Q120 133 128 128" stroke-width="1.4"/>
+    <path d="M109 98 C96 105 82 111 61 116 M131 98 C144 105 158 111 179 116 M109 82 Q99 68 87 61 M131 82 Q141 68 153 61" stroke-width="2"/>
+    <path d="M112 139 L91 163 L77 190 L63 220 M128 139 L149 163 L163 190 L177 220 M114 143 L104 171 L95 200 L91 232 M126 143 L136 171 L145 200 L149 232" stroke-width="2"/>
+    <path d="M113 151 Q120 158 127 151 M105 174 Q120 181 135 174 M97 198 Q106 204 112 202 M143 198 Q134 204 128 202" stroke-width="1.4"/>
+    <path d="M111 51 Q120 44 129 51 M110 58 Q120 63 130 58 M116 68 Q120 70 124 68" stroke-width="1.4"/>
+    <path d="M115 57h1 M124 57h1 M120 58l-2 5 3 1 M116 66h8" stroke-width=".9"/>
+    <path d="M67 111l-7 4 M72 109l-7 4 M173 109l7 4 M168 111l7 4 M67 218l-5 5 M173 218l5 5" stroke-width=".9"/>
+  </g>
+  <g fill="none" stroke="#c9a96e" stroke-width=".8" opacity=".7">
+    <path d="M18 120h8 M214 120h8 M120 18v8 M120 214v8"/>
+    <circle cx="120" cy="120" r="4"/>
+  </g>
+</svg>

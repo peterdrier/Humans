@@ -49,7 +49,7 @@
                         </div>
 
                         <fieldset class="mb-3">
-                            <legend class="form-label fs-6">@Localizer["Shifts_EmailTeamRotas_ScopeLabel"]</legend>
+                            <legend class="h6">@Localizer["Shifts_EmailTeamRotas_ScopeLabel"]</legend>
                             <div class="form-check">
                                 <input class="form-check-input js-scope" type="radio" asp-for="UpcomingOnly" value="true" id="scope-upcoming" />
                                 <label class="form-check-label" for="scope-upcoming">@Localizer["Shifts_EmailTeamRotas_ScopeUpcoming"]</label>
@@ -61,7 +61,7 @@
                         </fieldset>
 
                         <fieldset class="mb-3 ms-4 @(Model.UpcomingOnly ? "d-none" : null)" id="period-filters">
-                            <legend class="form-label fs-6">@Localizer["Shifts_EmailTeamRotas_PeriodsLabel"]</legend>
+                            <legend class="h6">@Localizer["Shifts_EmailTeamRotas_PeriodsLabel"]</legend>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input js-audience" type="checkbox" asp-for="IncludeBuild" id="period-build" />
                                 <label class="form-check-label" for="period-build">@Localizer["Shifts_EmailTeamRotas_PeriodBuild"]</label>

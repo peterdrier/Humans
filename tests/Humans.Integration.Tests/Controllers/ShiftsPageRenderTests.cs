@@ -37,6 +37,7 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
         ("/Shifts/Dashboard", "Dashboard"),
         ("/Shifts/Dashboard/PostEventStats", "Stats"),
         ("/Shifts/Admin/Workload", "Workload"),
+        ("/Shifts/Admin/Copy", "Copy last event"),
         ("/Shifts/Dashboard/VolunteerTracking", "Volunteer"),
         ("/Shifts/ShiftInfo", "Shift"),
     ];

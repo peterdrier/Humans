@@ -1,5 +1,7 @@
 using System.Globalization;
 using Humans.Base.Demo;
+using Humans.Base.Enums;
+using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -18,6 +20,7 @@ internal sealed class DemoCastStory(
     IUserWrite userWrite,
     IAccountDeletionService accountDeletion,
     DevPersonaSeeder personaSeeder,
+    ISystemTeamSync systemTeamSync,
     IOptions<DemoCastOptions> options,
     IClock clock) : IDemoStory
 {
@@ -95,10 +98,12 @@ internal sealed class DemoCastStory(
 
         if (await userService.GetUserInfoAsync(userId) is null)
         {
+            // Spread the unmarked cohort across recent weeks so Community has real dates to plot.
+            var ageDays = n % 10 == 0 ? n / 3 : n * 3 % 700;
             var errors = await accountProvisioning.CreateAccountAsync(
                 userId, burnerName,
-                createdAt: now.Minus(Duration.FromDays(n * 3 % 700)),
-                lastSignInAt: now.Minus(Duration.FromDays(n % 60)));
+                createdAt: now.Minus(Duration.FromDays(ageDays)),
+                lastSignInAt: now.Minus(Duration.FromDays(Math.Min(ageDays, n % 60))));
             if (errors.Count > 0)
                 throw new InvalidOperationException($"Could not create demo human {n}: {string.Join(", ", errors)}");
         }
@@ -129,7 +134,11 @@ internal sealed class DemoCastStory(
             await userWrite.MarkFakeAsync(userId, world.ActorUserId, FakeReason, ct);
 
         if (DemoCast.IsActiveVolunteer(n))
+        {
             await personaSeeder.EnsureActiveAsync(userId);
+            // A fresh demo has no required documents, so there may be no consent change to trigger a sync.
+            await systemTeamSync.SyncMembershipForUserAsync(userId, SystemTeamType.Volunteers, ct);
+        }
 
         return userId;
     }

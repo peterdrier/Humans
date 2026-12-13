@@ -43,7 +43,9 @@ internal sealed class EventsApiController(
         var tz = eventSettings?.TimeZone;
         var gateOpeningDate = eventSettings?.GateOpeningDate;
 
-        var excludedSlugs = await GetExcludedSlugsAsync();
+        var excludedSlugs = GetCurrentUserId() is { } userId
+            ? await guide.GetExcludedCategorySlugsAsync(userId)
+            : [];
         var events = await guide.GetApprovedEventsAsync(barrioId, null, null, q, excludedSlugs);
         var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
         var submitterInfoById = await EventsLookupHelpers.LoadSubmittersAsync(
@@ -263,12 +265,6 @@ internal sealed class EventsApiController(
         var removed = await guide.RemoveFavouriteAsync(userId, eventId, day);
         if (!removed) return NotFound();
         return Ok(new { unfavourited = true });
-    }
-
-    private async Task<List<string>> GetExcludedSlugsAsync()
-    {
-        if (GetCurrentUserId() is not { } userId) return [];
-        return await guide.GetExcludedCategorySlugsAsync(userId);
     }
 
     private static string? ResolveCampNameById(Guid? campId, IReadOnlyDictionary<Guid, CampInfo> campsById)

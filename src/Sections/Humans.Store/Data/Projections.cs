@@ -6,6 +6,8 @@ namespace Humans.Store.Data;
 
 internal sealed record LineContext(
     Guid OrderId,
+    Guid? CampSeasonId,
+    Guid? TeamId,
     OrderState OrderState,
     LocalDate ProductOrderableUntil,
     string ProductName,

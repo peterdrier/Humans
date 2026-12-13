@@ -146,8 +146,6 @@ internal static class CantinaRosterCalculation
         foreach (var label in canonicalLabels)
             counts[label] = 0;
 
-        // Dedup by trimmed value across the week.
-        var otherSet = new HashSet<string>(StringComparer.Ordinal);
         var otherEntries = new List<string>();
 
         foreach (var profile in uniqueProfiles)
@@ -164,18 +162,11 @@ internal static class CantinaRosterCalculation
             {
                 var text = pickOtherText(profile);
                 if (!string.IsNullOrWhiteSpace(text))
-                {
-                    var trimmed = text.Trim();
-                    if (otherSet.Add(trimmed))
-                        otherEntries.Add(trimmed);
-                }
+                    otherEntries.Add(text.Trim());
             }
         }
 
-        var rollup = new List<RollupItemDto>(canonicalLabels.Count);
-        foreach (var label in canonicalLabels)
-            rollup.Add(new RollupItemDto(label, counts[label]));
-
-        return (rollup, otherEntries);
+        return (canonicalLabels.Select(label => new RollupItemDto(label, counts[label])).ToList(),
+            otherEntries.Distinct(StringComparer.Ordinal).ToList());
     }
 }

@@ -23,6 +23,9 @@ using Microsoft.Extensions.Primitives;
 using NodaTime;
 using NSubstitute;
 using Xunit;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
+using Humans.Permissions.Contracts;
 
 namespace Humans.Google.Tests;
 
@@ -38,10 +41,14 @@ public class TeamResourcesControllerTests
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
     private readonly ITeamResourceManagement _resources = Substitute.For<ITeamResourceManagement>();
     private readonly IGoogleSyncManagement _sync = Substitute.For<IGoogleSyncManagement>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly TeamInfo _team = Team(Guid.NewGuid(), parentTeamId: null);
+    private FakeCurrentUserContext Caller { get; } = new();
 
     public TeamResourcesControllerTests()
     {
+        Caller.AsUser(_userId);
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(
             new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = _userId }, [], [], null)));
         _teams.GetTeamBySlugAsync(_team.Slug, Arg.Any<CancellationToken>()).Returns(_team);
@@ -69,14 +76,13 @@ public class TeamResourcesControllerTests
     public async Task ResourceMutation_RequiresResourceFromAuthorizedTeam(string action, string scenario)
     {
         var resourceId = Guid.NewGuid();
-        _resources.CanManageTeamResourcesAsync(_team.Id, _userId, Arg.Any<CancellationToken>())
-            .Returns(!string.Equals(scenario, "denied", StringComparison.Ordinal));
+        Manages(_team.Id, !string.Equals(scenario, "denied", StringComparison.Ordinal));
         if (!string.Equals(scenario, "missing", StringComparison.Ordinal))
             _resources.GetResourceByIdAsync(resourceId, Arg.Any<CancellationToken>()).Returns(
                 new GoogleResourceSnapshot(resourceId,
                     string.Equals(scenario, "foreign", StringComparison.Ordinal) ? Guid.NewGuid() : _team.Id,
                     "google-id", "Folder", GoogleResourceType.DriveFolder, null));
-        _resources.SetRestrictInheritedAccessWithResultAsync(resourceId, false, _userId, CancellationToken.None)
+        _resources.SetRestrictInheritedAccessWithResultAsync(resourceId, false, CancellationToken.None)
             .Returns(TeamResourceMutationResult.Success());
         _sync.SyncSingleResourceAsync(resourceId, SyncAction.Execute, CancellationToken.None)
             .Returns(new ResourceSyncDiff { ResourceId = resourceId });
@@ -139,7 +145,7 @@ public class TeamResourcesControllerTests
     [InlineData("linkgroup")]
     public async Task TeamResources_NonManager_IsForbidden(string action)
     {
-        _resources.CanManageTeamResourcesAsync(_team.Id, _userId, Arg.Any<CancellationToken>()).Returns(false);
+        Manages(_team.Id, false);
         var controller = BuildSut();
 
         var result = await ActAsync(controller, action, _team.Slug);
@@ -171,14 +177,13 @@ public class TeamResourcesControllerTests
 
         result.Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeOfType<TeamResourcesViewModel>().Which.CanManage.Should().BeTrue();
-        await _resources.DidNotReceive().CanManageTeamResourcesAsync(
-            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        _permissions.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task Board_ReadsAnyTeamsResources_ButChangesNothing()
     {
-        _resources.CanManageTeamResourcesAsync(_team.Id, _userId, Arg.Any<CancellationToken>()).Returns(false);
+        Manages(_team.Id, false);
 
         var index = await BuildSut(RoleNames.Board).Index(_team.Slug);
         var link = await ActAsync(BuildSut(RoleNames.Board), "linkdrive", _team.Slug);
@@ -196,15 +201,16 @@ public class TeamResourcesControllerTests
         var departmentId = Guid.NewGuid();
         var subTeam = Team(Guid.NewGuid(), parentTeamId: departmentId) with { Slug = "sub-team" };
         _teams.GetTeamBySlugAsync(subTeam.Slug, Arg.Any<CancellationToken>()).Returns(subTeam);
-        _resources.CanManageTeamResourcesAsync(departmentId, _userId, Arg.Any<CancellationToken>()).Returns(departmentManager);
-        _resources.CanManageTeamResourcesAsync(subTeam.Id, _userId, Arg.Any<CancellationToken>()).Returns(true);
+        Manages(departmentId, departmentManager);
+        Manages(subTeam.Id, true);
         var controller = BuildSut();
 
         var result = await controller.Index(subTeam.Slug);
 
         if (departmentManager) result.Should().BeOfType<ViewResult>();
         else result.Should().BeOfType<ForbidResult>();
-        await _resources.DidNotReceive().CanManageTeamResourcesAsync(subTeam.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _permissions.DidNotReceive().HasAsync(
+            GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, subTeam.Id), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -218,8 +224,8 @@ public class TeamResourcesControllerTests
         var resourceId = Guid.NewGuid();
         _resources.GetResourceByIdAsync(resourceId, Arg.Any<CancellationToken>()).Returns(
             new GoogleResourceSnapshot(resourceId, _team.Id, "google-id", "Folder", GoogleResourceType.DriveFolder, null));
-        _resources.CanManageTeamResourcesAsync(_team.Id, _userId, Arg.Any<CancellationToken>()).Returns(allowed);
-        _resources.SetRestrictInheritedAccessWithResultAsync(resourceId, false, _userId, CancellationToken.None)
+        Manages(_team.Id, allowed);
+        _resources.SetRestrictInheritedAccessWithResultAsync(resourceId, false, CancellationToken.None)
             .Returns(TeamResourceMutationResult.Success());
         var controller = BuildSut();
         var http = controller.HttpContext;
@@ -255,13 +261,16 @@ public class TeamResourcesControllerTests
         else Assert.IsType<RedirectToActionResult>(result);
         if (!allowed || invalidBinding || missingChoice)
             await _resources.DidNotReceive().SetRestrictInheritedAccessWithResultAsync(
-                Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
-        else await _resources.Received(1).SetRestrictInheritedAccessWithResultAsync(resourceId, false, _userId, CancellationToken.None);
+                Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+        else await _resources.Received(1).SetRestrictInheritedAccessWithResultAsync(resourceId, false, CancellationToken.None);
     }
 
+    private void Manages(Guid departmentId, bool manages) =>
+        _permissions.HasAsync(GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, departmentId),
+            Arg.Any<CancellationToken>()).Returns(manages);
+
     private static bool IsRead(string methodName) =>
-        methodName is nameof(ITeamResourceManagement.CanManageTeamResourcesAsync)
-            or nameof(ITeamResourceManagement.GetResourceByIdAsync)
+        methodName is nameof(ITeamResourceManagement.GetResourceByIdAsync)
             or nameof(ITeamResourceService.GetTeamResourcesAsync)
             or nameof(ITeamResourceManagement.GetServiceAccountEmailAsync);
 
@@ -286,13 +295,17 @@ public class TeamResourcesControllerTests
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, _userId.ToString()) };
         if (role is not null) claims.Add(new Claim(ClaimTypes.Role, role));
+        if (string.Equals(role, RoleNames.Admin, StringComparison.Ordinal))
+            _roles.IsUserAdminAsync(_userId, Arg.Any<CancellationToken>()).Returns(true);
+        if (string.Equals(role, TeamsRoles.TeamsAdmin, StringComparison.Ordinal))
+            _roles.IsUserTeamsAdminAsync(_userId, Arg.Any<CancellationToken>()).Returns(true);
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) };
         var authorization = new ServiceCollection()
             .AddLogging()
             .AddAuthorizationCore(options => options.AddPolicy(TeamsPolicies.Read,
                 policy => policy.RequireRole(TeamsRoles.TeamsAdmin, RoleNames.Board, RoleNames.Admin)))
             .AddSingleton<IAuthorizationHandler>(new TeamResourceAuthorizationHandler(
-                _resources, _users))
+                TestGoogleCaller.Create(Caller, _roles, _permissions, allowCoordinators: true)))
             .BuildServiceProvider()
             .GetRequiredService<IAuthorizationService>();
         return new TeamResourcesController(_users, _teams, _resources, authorization, _sync,

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup><AddRazorSupportForMvc>true</AddRazorSupportForMvc></PropertyGroup>
+  <ItemGroup><InternalsVisibleTo Include="Humans.Problems.Tests" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" /></ItemGroup>
+</Project>

@@ -48,7 +48,7 @@ Humans.Guide/
     IGuideRenderer            Markdig → rewrite
     GuideHtmlPostprocessor    rewrite, over AngleSharp's parse of the HTML
     GuideFilter               per-request segment selection (static: no state)
-    IGuideRoleResolver        claims + Users + Teams + Camps → GuideRoleContext
+    IGuideRoleResolver        caller + Auth roles + Users + Teams + Camps → GuideRoleContext
     GuideRolePrivilegeMap     parenthetical title → privilege token, backed by Auth's RoleCatalog
   Models/                     sidebar + page view model
   Views/                      the section's pages and its layout partial

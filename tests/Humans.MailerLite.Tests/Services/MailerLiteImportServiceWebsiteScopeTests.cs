@@ -155,7 +155,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
             [new SubscriberDecision("ghost@x.com", "n/a", SubscriberOutcome.ResetMarketingFlag, ghostId, null, null)],
             TotalPulled: 1);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: null);
+        var result = await harness.Service.ApplyAsync(plan, maxPerOutcome: null);
 
         result.MarketingFlagsReset.Should().Be(1);
         await harness.PrefWrite.Received(1).ResetPreferenceAsync(
@@ -176,7 +176,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
             [new SubscriberDecision(storedEmail, "n/a", SubscriberOutcome.ResetMarketingFlag, id, null, null)],
             TotalPulled: 1);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid());
+        var result = await harness.Service.ApplyAsync(plan);
 
         result.MarketingFlagsReset.Should().Be(0);
         await harness.PrefWrite.DidNotReceive().ResetPreferenceAsync(
@@ -198,7 +198,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
             [new SubscriberDecision("self@x.com", "n/a", SubscriberOutcome.ResetMarketingFlag, id, null, null)],
             TotalPulled: 1);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: null);
+        var result = await harness.Service.ApplyAsync(plan, maxPerOutcome: null);
 
         result.MarketingFlagsReset.Should().Be(0);
         await harness.PrefWrite.DidNotReceive().ResetPreferenceAsync(
@@ -263,7 +263,7 @@ internal sealed class WebsiteScopeHarness
             Substitute.For<IAuditLogService>(),
             InMemoryMailerLiteRepository.New(),
             new FakeClock(Instant.FromUtc(2026, 5, 20, 0, 0)),
-            NullLogger<MailerLiteImportService>.Instance);
+            TestCaller.Admin(), NullLogger<MailerLiteImportService>.Instance);
     }
 
     public static MailerLiteSubscriber Active(string email, bool inWebsite) =>

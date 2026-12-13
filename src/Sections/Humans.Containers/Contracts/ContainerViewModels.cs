@@ -17,7 +17,7 @@ public class ContainerFormModel
     /// <summary>Ids of gallery images to delete; <see cref="Guid.Empty"/> is the legacy single image.</summary>
     public List<Guid> RemoveImageIds { get; set; } = [];
 
-    public ContainerData ToContainerData(Guid campId) => new(
+    public ContainerData ToContainerData(Guid? campId) => new(
         CampId: campId,
         Name: Name,
         Description: Description,

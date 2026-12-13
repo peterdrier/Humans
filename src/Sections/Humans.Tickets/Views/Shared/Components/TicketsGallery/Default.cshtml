@@ -1,5 +1,5 @@
-@* The wg-* classes are the gallery page's (Debug's /Debug/WidgetGallery); this renders inside its
-   ChromeSlots.WidgetGallery slot, so the section owns its own cards and Debug names nothing here. *@
+@* The wg-* classes are the gallery page's (/Development/Components); this renders inside its
+   ChromeSlots.WidgetGallery slot, so the section owns its own cards and the host names nothing here. *@
 
 @functions {
     private static IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
@@ -50,12 +50,13 @@
     </div>
     <div class="wg-card-note">
         The member dashboard's ticket card for the signed-in viewer: confirmed, not attending, or
-        missing, plus the buy/declare actions that go with each. Shows a "not configured" note
-        instead of hiding when no ticket vendor is set up.
+        missing, with actions for each state. The sample shows the missing-ticket state without
+        an edition to declare attendance for.
     </div>
     @ParamsBlock()
     <div class="wg-card-example">
-        <vc:member-ticket-status />
+        <partial name="~/Views/Shared/Components/MemberTicketStatus/Default.cshtml"
+                 model="new Humans.Tickets.ViewComponents.MemberTicketStatusViewModel(Guid.Empty, true, 0, null, null)" />
     </div>
 </div>
 

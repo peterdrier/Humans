@@ -4,11 +4,11 @@ using Humans.Web.ViewComponents;
 namespace Humans.Web;
 
 /// <summary>
-/// Shell's own chrome contribution — the sign-in method dial on the admin dashboard.
+/// Shell's contribution to the client diagnostics page.
 /// Registered by name in <c>Program.cs</c>: section discovery walks section assemblies only.
 /// </summary>
 internal sealed class ShellChrome : ISectionChrome
 {
     public IEnumerable<ChromeComponent> Components() =>
-        [new(ChromeSlots.AdminDashboard, typeof(SignInMethodCardViewComponent), Weight: 50)];
+        [new("client-diagnostics", typeof(SignInMethodCardViewComponent), Weight: 20)];
 }

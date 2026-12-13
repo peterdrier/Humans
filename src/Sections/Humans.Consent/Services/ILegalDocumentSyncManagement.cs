@@ -11,10 +11,6 @@ internal interface ILegalDocumentSyncManagement : IApplicationService
     Task<IReadOnlyList<RequiredDocumentVersionSnapshot>> GetRequiredDocumentVersionsForTeamAsync(
         Guid teamId, CancellationToken cancellationToken = default);
 
-    /// <summary>Across all teams.</summary>
-    Task<IReadOnlyList<RequiredDocumentVersionSnapshot>> GetRequiredVersionsAsync(
-        CancellationToken cancellationToken = default);
-
     Task<int> GetActiveRequiredCountAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Returns changed documents; scheduled callers collect failures without stopping successful work.</summary>
@@ -51,6 +47,5 @@ internal sealed record LegalDocumentVersionSnapshot(
 
 internal sealed record RequiredDocumentVersionSnapshot(
     Guid Id,
-    string LegalDocumentName,
     int LegalDocumentGracePeriodDays,
     Instant EffectiveFrom);

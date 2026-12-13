@@ -56,8 +56,8 @@ internal sealed class CommunicationPreferencesController(
             if (category.IsAlwaysOn())
                 return BadRequest(localizer["Email_CommPrefs_AlwaysOnCategoryCannotChange"].Value);
 
-            var outcome = await commPrefService.UpdatePreferenceAsync(
-                userId, category, optedOut: !emailEnabled, inboxEnabled: alertEnabled, "Profile", actorUserId: userId);
+            var outcome = await commPrefService.UpdateOwnPreferenceAsync(
+                category, optedOut: !emailEnabled, inboxEnabled: alertEnabled, "Profile");
             if (outcome == PreferenceUpdateOutcome.UserUnavailable) return Unauthorized();
             if (outcome == PreferenceUpdateOutcome.Locked)
                 return BadRequest(localizer["Email_CommPrefs_TicketingLockedCannotChange"].Value);

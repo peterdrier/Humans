@@ -2,13 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using AwesomeAssertions.Execution;
 using AwesomeAssertions;
-using Humans.Base.Constants;
-using Humans.Notifications.Contracts;
 using Humans.Workgroups.Domain;
 using Humans.Workgroups.Services;
 using Humans.Workgroups.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using NSubstitute;
 
 namespace Humans.Workgroups.Tests.Services;
 
@@ -169,48 +166,35 @@ public sealed class WorkgroupServiceGdprTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task Erase_LastCoordinator_NotifiesBoard()
+    public async Task Erase_LastCoordinator_CreatesAdminProblem()
     {
-        var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
-        var onlyCoordinator = workgroup.Members.Single().UserId;
+        var group = await SeedWorkgroupAsync();
+        var service = NewService();
+        await service.EraseForUserAsync(group.Members.Single().UserId, CancellationToken.None);
+        Caller.AsUser(SeedUser());
+        var contributor = new Humans.Workgroups.Services.Contributors.WorkgroupProblems(Caller, Roles, service);
 
-        await NewService().EraseForUserAsync(onlyCoordinator, CancellationToken.None);
+        var problem = (await contributor.GetProblemsAsync(CancellationToken.None)).Should().ContainSingle().Subject;
 
-        await RoleNotifications.Received(1).SendToRoleAsync(
-            Arg.Any<NotificationSourceDefinition>(),
-            Arg.Any<NotificationClass>(),
-            Arg.Any<NotificationPriority>(),
-            Arg.Any<string>(), RoleNames.Board, Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        problem.Key.Should().Be($"workgroups/no-coordinator/{group.Id}");
+        problem.ActionLabel.Should().Be("Review group");
+        problem.ActionUrl.Should().Be($"/Workgroups/{group.Slug}");
+        NotificationCalls().Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task Erase_LongGroupName_DispatchesFullBoardNotice()
+    public async Task Erase_SecondCoordinatorRemains_HasNoProblem()
     {
-        var group = await SeedWorkgroupAsync(name: new string('x', 200));
-        await NewService().EraseForUserAsync(group.Members.Single().UserId, CancellationToken.None);
+        var group = await SeedWorkgroupAsync();
+        var first = group.Members.Single().UserId;
+        await AddMemberAsync(group.Id, SeedUser(), WorkgroupMemberRole.Coordinator);
+        var service = NewService();
+        await service.EraseForUserAsync(first, CancellationToken.None);
+        Caller.AsUser(SeedUser());
+        var contributor = new Humans.Workgroups.Services.Contributors.WorkgroupProblems(Caller, Roles, service);
 
-        var notice = NotificationCalls().Should().ContainSingle().Subject.GetArguments();
-        notice[3].Should().Be($"No coordinator: {group.Name}");
-        notice[5].Should().Be("The group's only coordinator was erased under GDPR. Name a coordinator from its members.");
-    }
-
-    [HumansFact]
-    public async Task Erase_SecondCoordinatorRemains_DoesNotNotifyBoard()
-    {
-        var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
-        var first = workgroup.Members.Single().UserId;
-        var second = SeedUser("Second coordinator");
-        await AddMemberAsync(workgroup.Id, second, WorkgroupMemberRole.Coordinator);
-
-        await NewService().EraseForUserAsync(first, CancellationToken.None);
-
-        await RoleNotifications.DidNotReceive().SendToRoleAsync(
-            Arg.Any<NotificationSourceDefinition>(),
-            Arg.Any<NotificationClass>(),
-            Arg.Any<NotificationPriority>(),
-            Arg.Any<string>(), RoleNames.Board, Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        (await contributor.GetProblemsAsync(CancellationToken.None)).Should().BeEmpty();
+        NotificationCalls().Should().BeEmpty();
     }
 
     [HumansFact]

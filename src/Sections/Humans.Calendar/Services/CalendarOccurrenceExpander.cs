@@ -14,7 +14,7 @@ internal static class CalendarOccurrenceExpander
 
     public static IReadOnlyList<CalendarOccurrence> Expand(
         IReadOnlyList<CalendarEventInfo> events, Instant from, Instant to,
-        IReadOnlyDictionary<Guid, string> teamNamesById, ILogger logger, DateTimeZone? viewerZone = null)
+        IReadOnlyDictionary<Guid, string> teamNamesById, DateTimeZone? viewerZone = null)
     {
         var displayZone = viewerZone ?? OrganisationZone;
         var results = new List<CalendarOccurrence>();
@@ -26,8 +26,7 @@ internal static class CalendarOccurrenceExpander
         {
             var name = teamNamesById.GetValueOrDefault(ev.OwningTeamId, string.Empty);
             var recurring = !string.IsNullOrWhiteSpace(ev.RecurrenceRule);
-            var occurrences = BuildOccurrences(ev, name, recurring, from, to, fromDate, toDate, logger);
-            if (occurrences is null) continue;
+            var occurrences = BuildOccurrences(ev, name, recurring, from, to, fromDate, toDate);
 
             results.AddRange(ApplyExceptions(ev, name, recurring, occurrences)
                 .Where(result => OverlapsWindow(result, from, to, fromDate, toDate)));
@@ -69,9 +68,9 @@ internal static class CalendarOccurrenceExpander
         }
     }
 
-    private static List<CalendarOccurrence>? BuildOccurrences(
+    private static List<CalendarOccurrence> BuildOccurrences(
         CalendarEventInfo ev, string name, bool recurring, Instant from, Instant to,
-        LocalDate fromDate, LocalDate toDate, ILogger logger)
+        LocalDate fromDate, LocalDate toDate)
     {
         if (!recurring)
         {
@@ -81,7 +80,7 @@ internal static class CalendarOccurrenceExpander
 
         return ev.IsAllDay
             ? ExpandAllDayOccurrences(ev, name, fromDate, toDate)
-            : ExpandTimedOccurrences(ev, name, from, to, logger);
+            : ExpandTimedOccurrences(ev, name, from, to);
     }
 
     private static List<CalendarOccurrence> ExpandAllDayOccurrences(
@@ -118,15 +117,10 @@ internal static class CalendarOccurrenceExpander
             .ToList();
     }
 
-    private static List<CalendarOccurrence>? ExpandTimedOccurrences(
-        CalendarEventInfo ev, string name, Instant from, Instant to, ILogger logger)
+    private static List<CalendarOccurrence> ExpandTimedOccurrences(
+        CalendarEventInfo ev, string name, Instant from, Instant to)
     {
-        var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(ev.RecurrenceTimezone!);
-        if (zone is null)
-        {
-            logger.LogWarning("CalendarEvent {Id} has unknown timezone {Tz}; skipping occurrence expansion", ev.Id, ev.RecurrenceTimezone);
-            return null;
-        }
+        var zone = DateTimeZoneProviders.Tzdb[ev.RecurrenceTimezone!];
 
         var duration = (ev.EndUtc ?? ev.StartUtc!.Value) - ev.StartUtc!.Value;
         var rule = CalendarRecurrenceRules.ParseRecurrenceRule(ev.RecurrenceRule!);
@@ -226,8 +220,7 @@ internal static class CalendarOccurrenceExpander
     {
         // Legacy all-day instants are read as dates once, at the service boundary.
         // New writes use only the date columns; the old columns remain for existing rows.
-        var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(ev.RecurrenceTimezone ?? OrganisationZone.Id)
-            ?? OrganisationZone;
+        var zone = DateTimeZoneProviders.Tzdb[ev.RecurrenceTimezone ?? OrganisationZone.Id];
         var startDate = ev.IsAllDay ? ev.StartDate ?? ev.StartUtc!.Value.InZone(zone).Date : (LocalDate?)null;
         var endDate = ev.IsAllDay ? ev.EndDateExclusive ??
             (ev.EndUtc is { } end ? end.Minus(NodaTime.Duration.FromNanoseconds(1)).InZone(zone).Date.PlusDays(1)

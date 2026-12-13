@@ -38,10 +38,8 @@ internal sealed class CampaignController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Create(string title, string? description, string emailSubject, string emailBodyTemplate, string? replyToAddress)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         var result = await campaignService.CreateAsync(
-            title, description, emailSubject, emailBodyTemplate, replyToAddress, currentUserId);
+            title, description, emailSubject, emailBodyTemplate, replyToAddress);
         if (!result.Success)
         {
             AddCampaignFormError(result.ErrorKey);
@@ -69,10 +67,7 @@ internal sealed class CampaignController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Edit(Guid id, string title, string? description, string emailSubject, string emailBodyTemplate, string? replyToAddress)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         var updated = await campaignService.UpdateAsync(
-            currentUserId,
             id,
             title,
             description,
@@ -134,8 +129,6 @@ internal sealed class CampaignController(
     [RequestSizeLimit(1 * 1024 * 1024)] // Code CSV is read into memory before duplicate filtering.
     public async Task<IActionResult> ImportCodes(Guid id, IFormFile? file)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         if (file is null || file.Length == 0)
         {
             SetError("Please select a CSV file.");
@@ -188,7 +181,7 @@ internal sealed class CampaignController(
             return RedirectToAction(nameof(Detail), new { id });
         }
 
-        var result = await campaignService.ImportCodesAsync(currentUserId, id, codes);
+        var result = await campaignService.ImportCodesAsync(id, codes);
         if (string.Equals(result.ErrorKey, "NotFound", StringComparison.Ordinal)) return NotFound();
         if (!result.Success)
         {
@@ -207,16 +200,13 @@ internal sealed class CampaignController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public async Task<IActionResult> GenerateCodes(Guid id, int count, string discountType, [BindRequired] decimal discountValue)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed discount-code generation for campaign {CampaignId} by user {UserId}", id, currentUserId);
+            logger.LogWarning("Rejected malformed discount-code generation for campaign {CampaignId}", id);
             return BadRequest(ModelState);
         }
 
         var result = await campaignService.GenerateDiscountCodesAsync(
-            currentUserId,
             id, count, discountType, discountValue);
         if (string.Equals(result.ErrorKey, "NotFound", StringComparison.Ordinal))
             return NotFound();
@@ -244,9 +234,7 @@ internal sealed class CampaignController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Activate(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
-        var result = await campaignService.ActivateAsync(currentUserId, id);
+        var result = await campaignService.ActivateAsync(id);
         if (string.Equals(result.ErrorKey, "NotFound", StringComparison.Ordinal))
             return NotFound();
 
@@ -265,9 +253,7 @@ internal sealed class CampaignController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Complete(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
-        var result = await campaignService.CompleteAsync(currentUserId, id);
+        var result = await campaignService.CompleteAsync(id);
         if (string.Equals(result.ErrorKey, "NotFound", StringComparison.Ordinal))
             return NotFound();
 
@@ -300,9 +286,7 @@ internal sealed class CampaignController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> SendWave(Guid id, Guid teamId)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
-        var result = await campaignService.SendWaveAsync(currentUserId, id, teamId);
+        var result = await campaignService.SendWaveAsync(id, teamId);
         if (string.Equals(result.ErrorKey, "NotFound", StringComparison.Ordinal))
             return NotFound();
 
@@ -323,12 +307,10 @@ internal sealed class CampaignController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Resend(Guid grantId)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         var campaignId = await campaignService.GetCampaignIdForGrantAsync(grantId);
         if (!campaignId.HasValue) return NotFound();
 
-        await campaignService.ResendToGrantAsync(currentUserId, grantId);
+        await campaignService.ResendToGrantAsync(grantId);
         SetSuccess("Resend queued.");
         return RedirectToAction(nameof(Detail), new { id = campaignId.Value });
     }

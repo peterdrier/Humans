@@ -49,7 +49,7 @@ internal sealed class GovernanceAssemblyAdminController(
     public IActionResult Create() => View(EditView, new GeneralAssemblyFormViewModel
     {
         // Today at 19:00, so the picker opens on a real date instead of year 1.
-        StartsAt = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date.At(new LocalTime(19, 0)).ToDateTimeUnspecified()
+        StartsAt = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date.At(new LocalTime(19, 0))
     });
 
     [HttpPost("Create")]

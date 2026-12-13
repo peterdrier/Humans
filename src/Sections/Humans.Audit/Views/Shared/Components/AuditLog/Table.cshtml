@@ -39,7 +39,7 @@
         {
             switch (column)
             {
-                case "When": builder.Template(Model.Header("When"), whenCell, c => c.Css("text-nowrap")); break;
+                case "When": builder.Template(Model.Header("When"), whenCell, c => c.Css("text-nowrap").Sort("when"), sortBy: ev => ev.OccurredAt); break;
                 case "Actor": builder.Template(Model.Header("Actor"), actorCell, c => c.Css("text-nowrap")); break;
                 case "Action": builder.Template(Model.Header("Action"), actionCell); break;
                 case "Person": builder.Template(Model.Header("Person"), personCell); break;
@@ -50,7 +50,7 @@
                 default: throw new InvalidOperationException($"No cell mapped for audit column '{column}'.");
             }
         }
-        table = builder.RowCss(ev => ev.Action.ToAuditEntryRowClass()).Build();
+        table = builder.RowCss(ev => ev.Action.ToAuditEntryRowClass()).Build(Model.Columns.Contains("When") ? "when" : null, sortDesc: true);
     }
 }
 

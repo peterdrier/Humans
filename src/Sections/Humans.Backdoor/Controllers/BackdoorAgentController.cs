@@ -82,7 +82,7 @@ internal sealed class BackdoorAgentController(IAgentTranscriptRead agent, IUserS
         var lastUserMessage = c.Messages
             .Where(m => m.Role == AgentRole.User && !string.IsNullOrEmpty(m.Content))
             .MaxBy(m => m.CreatedAt);
-        var preview = lastUserMessage?.Content?.Truncate(200);
+        var preview = lastUserMessage?.Content.Truncate(200);
 
         return new
         {

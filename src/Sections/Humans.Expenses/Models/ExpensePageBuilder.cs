@@ -33,8 +33,8 @@ internal sealed class ExpensePageBuilder(
 
         var bookingLabels = await ResolveBookingLabelsAsync(reports, ct);
 
-        var coordinatorQueue = await review.GetCoordinatorQueueAsync(userId, ct);
-        var endorsesSomewhere = (await permissions.GetOwnersAsync(userId, ExpensesPermissions.Endorse, ct)).Count > 0;
+        var coordinatorQueue = await review.GetCoordinatorQueueAsync(ct);
+        var endorsesSomewhere = (await permissions.GetOwnersAsync(ExpensesPermissions.Endorse, ct)).Count > 0;
         var openGrants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, userId, ct))
             .OrderBy(g => g.ClaimBy).ThenBy(g => g.ProgramName, StringComparer.OrdinalIgnoreCase).ToList();
 
@@ -75,11 +75,13 @@ internal sealed class ExpensePageBuilder(
     }
 
     public async Task<ExpenseReviewViewModel> BuildReviewAsync(
-        IReadOnlyList<ExpenseReportDto> visibleReports, bool isFinanceAdmin, CancellationToken ct = default)
+        IReadOnlyList<ExpenseReportDto> visibleReports, bool isFinanceAdmin, bool canReadTotals,
+        CancellationToken ct = default)
     {
         var reports = visibleReports
             .OrderByDescending(r => r.SubmittedAt ?? r.CreatedAt)
             .ToList();
+        var allReports = canReadTotals ? await service.GetAllAsync(ct) : null;
         return new ExpenseReviewViewModel
         {
             Reports = reports,
@@ -89,6 +91,7 @@ internal sealed class ExpensePageBuilder(
                 ? (await review.GetFailedHoldedPushReportIdsAsync(ct)).ToHashSet()
                 : [],
             IsFinanceAdmin = isFinanceAdmin,
+            AllReportTotals = allReports is null ? null : (allReports.Count, allReports.Sum(r => r.Total)),
         };
     }
 

@@ -268,7 +268,7 @@ BINARY_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".svg", ".woff"
 LIGHT_MODE_MAX_LINES = 2000
 DEBT_ID_RE = re.compile(r"^\s*(?:-\s*)?id:\s*(\S+)", re.M)
 THREADS = ("Shape", "Behavior & bugs", "Controller intent", "Freshness", "Conformance", "Tests",
-           "Prose & surface", "History", "Comments", "Inbox")
+           "Prose & surface", "History", "Comments", "Inbox", "Screen rules")
 RUN_FILE_BLOCKS = ("## Assessment summary", "## Findings", "## Debt verified", "## Worked", "## Skipped",
                    "## Retro", "## Needs Peter",
                    "## File coverage", "## Threads")  # "## Ranked findings" is accepted for Findings

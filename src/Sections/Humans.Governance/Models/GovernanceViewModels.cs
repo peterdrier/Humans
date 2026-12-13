@@ -17,8 +17,8 @@ internal sealed class GovernanceIndexViewModel
     public bool HasApplication { get; set; }
     public ApplicationStatus? ApplicationStatus { get; set; }
     public MembershipTier? ApplicationTier { get; set; }
-    public DateTime? ApplicationSubmittedAt { get; set; }
-    public DateTime? ApplicationResolvedAt { get; set; }
+    public Instant? ApplicationSubmittedAt { get; set; }
+    public Instant? ApplicationResolvedAt { get; set; }
     public LocalDate? ApplicationTermExpiresAt { get; set; }
     public string? ApplicationStatusBadgeClass { get; set; }
     public bool CanApply { get; set; }
@@ -29,7 +29,7 @@ internal sealed class GovernanceIndexViewModel
     public bool IsBoardMember { get; set; }
 
     /// <summary>The earliest approved application or Board seat; null for non-members.</summary>
-    public DateTime? MemberSince { get; set; }
+    public Instant? MemberSince { get; set; }
 
     public int ColaboradorCount { get; set; }
     public int AsociadoCount { get; set; }
@@ -41,6 +41,12 @@ internal sealed class GovernanceIndexViewModel
 
     /// <summary>The upcoming or still-voting General Assemblies this viewer may see, soonest first, one card each.</summary>
     public IReadOnlyList<AssemblyVotingViewModel> UpcomingAssemblies { get; set; } = [];
+
+    /// <summary>Assemblies whose results came in within two weeks, newest first, one "Results are in" card each.</summary>
+    public IReadOnlyList<AssemblyResultsViewModel> NewResults { get; set; } = [];
+
+    /// <summary>Every other assembly that has started and has no item open, newest first.</summary>
+    public IReadOnlyList<PastAssembly> PastAssemblies { get; set; } = [];
     public int UnvotedApplicationCount { get; set; }
 
     /// <summary>The group and files of each body the viewer is in.</summary>

@@ -75,7 +75,8 @@ internal sealed class CommunityFaqReader(
 
     public async Task<string?> ReadAsync(string topic, CancellationToken cancellationToken)
     {
-        if (!IsSafeTopic(topic)) return null;
+        if (string.IsNullOrWhiteSpace(topic)
+            || !topic.All(c => char.IsLetterOrDigit(c) || c == '-' || c == '_')) return null;
 
         // Fetch with the canonical stem: models lowercase topic keys, but GitHub paths and the cache key are
         // case-sensitive. This also limits reads to known topics.
@@ -170,10 +171,6 @@ internal sealed class CommunityFaqReader(
             return null;
         }
     }
-
-    private static bool IsSafeTopic(string topic) =>
-        !string.IsNullOrWhiteSpace(topic) &&
-        topic.All(c => char.IsLetterOrDigit(c) || c == '-' || c == '_');
 
     /// <summary>So the model sees the content is unofficial even late in a long turn.</summary>
     public static string WrapWithProvenance(string body)

@@ -1,12 +1,16 @@
 using Humans.Base.ViewComponents;
 using System.Net;
 using System.Text.RegularExpressions;
+using AngleSharp.Html.Parser;
 using AwesomeAssertions;
 using Humans.Base.Interfaces;
 using Humans.Integration.Tests.Infrastructure;
+using Humans.Problems.Contracts;
 using Humans.Shifts.Contracts;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 
 namespace Humans.Integration.Tests.Controllers;
 
@@ -120,7 +124,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         var groups = AdminNavComposition.Compose(
             Factory.Services.GetRequiredService<IEnumerable<ISectionAdminNav>>());
 
-        // A group whose every item is gated to another environment (Development's seed tools) has no row here.
+        // A group whose every item is gated to another environment has no row here.
         var environment = Factory.Services.GetRequiredService<IWebHostEnvironment>();
         foreach (var group in groups.Where(g => g.Items.Any(i => i.EnvironmentGate?.Invoke(environment) ?? true)))
         {
@@ -139,10 +143,54 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Welcome back", "Admin/Index's summary component must render");
+        html.Should().Contain("Operations", "the dashboard must render the operations desk");
+        html.Should().Contain("Active users").And.Contain("Last 5 min").And.Contain("Last hour").And.Contain("Last 24h");
+        html.Should().Contain("Find an order").And.Contain("Open issues");
+        html.Should().Contain("href=\"/Scanner\"").And.Contain("href=\"/Gate/Report\"").And.Contain("href=\"/Barrios/Admin\"");
+        html.Should().Contain("sent in 24h").And.Contain("Volunteer roster")
+            .And.Contain("Compare groups").And.Contain("New accounts")
+            .And.NotContain("More statistics").And.NotContain("userVenn");
+
+        using var document = await new HtmlParser().ParseDocumentAsync(html);
+        document.QuerySelectorAll("#community > .tab-content > .tab-pane").Select(p => p.Id)
+            .Should().Equal("community-overview", "community-compare", "community-activity");
+        document.QuerySelectorAll("#community-compare > [data-group-name]").Length.Should()
+            .Be(document.QuerySelectorAll("#community-group option").Length, "empty groups must not swallow later groups");
 
         // The tag helper strips the attribute from elements it lets through, so one that keeps it was never bound.
         html.Should().NotContain("authorize-policy", "an unbound authorize-policy leaves the element visible to everyone");
+    }
+
+    [HumansFact(Timeout = 120000)]
+    public async Task AdminDashboard_TicketsAdmin_OmitsCommunityBreakdowns()
+    {
+        await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("tickets-admin"));
+
+        var html = await Client.GetStringAsync("/Admin");
+
+        html.Should().Contain("Find an order").And.NotContain("Volunteer roster")
+            .And.NotContain("data-community-series").And.NotContain("marketing");
+    }
+
+    [HumansFact(Timeout = 120000)]
+    public async Task AdminDashboard_LiveProblem_AppearsOnceAboveActivity()
+    {
+        var contributor = Substitute.For<IProblemsFanout>();
+        contributor.GetProblemsAsync(Arg.Any<CancellationToken>()).Returns([
+            new Problem("test/unassigned", "Workgroups", TileSeverity.Warning,
+                "Example group has no coordinator.", "Review group", "/Workgroups/example")
+        ]);
+        await using var host = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(
+            services => services.AddSingleton(contributor)));
+        using var client = host.CreateClient();
+        await client.GetAsync($"/dev/login/{DevPersona.Admin.Slug}");
+
+        var html = await client.GetStringAsync("/Admin");
+        using var page = await new HtmlParser().ParseDocumentAsync(html);
+
+        page.QuerySelectorAll("main h1, #problems-heading, #admin-activity")
+            .Select(heading => heading.TextContent.Trim()).Should().Equal("Operations", "Problems", "Active users");
+        page.QuerySelector("a[href='/Workgroups/example']")!.TextContent.Should().Contain("Review group");
     }
 
     /// <summary>

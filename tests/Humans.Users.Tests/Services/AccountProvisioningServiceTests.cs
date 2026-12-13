@@ -322,7 +322,7 @@ public class AccountProvisioningServiceTests
         _userEmailService.FindByAddressAsync(
                 Arg.Any<string>(), true, Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(call => _userEmailFake.FindByAddressAsync(call.ArgAt<string>(0), call.ArgAt<bool>(2)));
-        _userEmailService.DeleteEmailAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _userEmailService.DeletePlainEmailAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(async call => new DeleteEmailResult(await _userEmailFake.DeleteAsync(call.ArgAt<Guid>(0), call.ArgAt<Guid>(1))));
         _userEmailService.AddProvisionedEmailAsync(
                 Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -480,7 +480,7 @@ public class AccountProvisioningServiceTests
         await act.Should().ThrowAsync<InvalidOperationException>();
         _userEmailFake.All.Should().Contain(row);
         _userEmailFake.All.Should().HaveCount(string.Equals(change, "Ambiguous", StringComparison.Ordinal) ? 2 : 1);
-        await _userEmailService.DidNotReceiveWithAnyArgs().DeleteEmailAsync(default, default);
+        await _userEmailService.DidNotReceiveWithAnyArgs().DeletePlainEmailAsync(default, default);
         await _userManager.DidNotReceiveWithAnyArgs().CreateAsync(default!);
     }
 
@@ -812,7 +812,7 @@ public class AccountProvisioningServiceTests
             if (imported)
                 await _service.FindOrCreateUserByEmailAsync("retry@example.org", "Retry Human", ContactSource.TicketTailor);
             else
-                await _service.CompleteSignInLinkSignupAsync("retry@example.org", "Retry Human", "First", "Last");
+                await _service.CompleteSignInLinkSignupAsync("retry@example.org", "Retry Human", "First", "Last", "en");
         }
 
         Func<Task> first = ProvisionAsync;
@@ -850,7 +850,7 @@ public class AccountProvisioningServiceTests
         names[field] = " " + new string('x', length) + " ";
 
         var result = await _service.CompleteSignInLinkSignupAsync(
-            "length@example.com", names[0], names[1], names[2]);
+            "length@example.com", names[0], names[1], names[2], "en");
 
         if (length > 256)
         {
@@ -874,7 +874,7 @@ public class AccountProvisioningServiceTests
     public async Task CompleteSignInLinkSignup_CreatesStubProfile()
     {
         var result = await _service.CompleteSignInLinkSignupAsync(
-            "magic@example.com", " Magic Human ", " Legal ", " Surname ");
+            "magic@example.com", " Magic Human ", " Legal ", " Surname ", "en");
 
         result.Outcome.Should().Be(SignInLinkSignupOutcome.Created);
         result.UserId.Should().NotBeNull();
@@ -889,6 +889,18 @@ public class AccountProvisioningServiceTests
             .EnsureStubProfileAsync(result.UserId!.Value, "Magic Human", "Legal", "Surname", Arg.Any<CancellationToken>());
     }
 
+    [HumansTheory]
+    [Xunit.InlineData("fr", "fr")]
+    [Xunit.InlineData("en", "en")]
+    [Xunit.InlineData("pt", "en")]
+    public async Task CompleteSignInLinkSignup_NewAccount_UsesSignupLanguage(string language, string expected)
+    {
+        var result = await _service.CompleteSignInLinkSignupAsync(
+            "language@example.com", "Language Human", "First", "Last", language);
+
+        StoredUser(result.UserId!.Value).PreferredLanguage.Should().Be(expected);
+    }
+
     [HumansFact]
     public async Task CompleteSignInLinkSignupAsync_ExistingEmail_ReusesAccount()
     {
@@ -896,6 +908,7 @@ public class AccountProvisioningServiceTests
         {
             Id = Guid.NewGuid(),
             DisplayName = "Existing",
+            PreferredLanguage = "de",
             CreatedAt = _clock.GetCurrentInstant(),
         };
         _userRepo.Seed(user);
@@ -911,10 +924,11 @@ public class AccountProvisioningServiceTests
         });
 
         var result = await _service.CompleteSignInLinkSignupAsync(
-            "existing@example.com", "Ignored", "Ignored", "Ignored");
+            "existing@example.com", "Ignored", "Ignored", "Ignored", "fr");
 
         result.Outcome.Should().Be(SignInLinkSignupOutcome.ExistingUser);
         result.UserId.Should().Be(user.Id);
+        StoredUser(user.Id).PreferredLanguage.Should().Be("de");
         // The login stamp goes through the rule's single owner.
         await _userService.Received(1).RecordSignInAsync(user.Id, Arg.Any<CancellationToken>());
         await _userManager.DidNotReceive().CreateAsync(Arg.Any<User>());
@@ -929,7 +943,7 @@ public class AccountProvisioningServiceTests
         _userEmailFake.RefuseAddVerified = refusal;
 
         var result = await _service.CompleteSignInLinkSignupAsync(
-            "rollback@example.com", "Rollback", "First", "Last");
+            "rollback@example.com", "Rollback", "First", "Last", "en");
 
         result.Outcome.Should().Be(SignInLinkSignupOutcome.Failed);
         result.UserId.Should().BeNull();
@@ -972,7 +986,7 @@ public class AccountProvisioningServiceTests
         _userRepo.Erased.Add(Humans.Users.Helpers.ErasedAddressFingerprint.Compute("gone@example.com"));
 
         var result = await _service.CompleteSignInLinkSignupAsync(
-            "gone@example.com", "Gone", "First", "Last", Xunit.TestContext.Current.CancellationToken);
+            "gone@example.com", "Gone", "First", "Last", "en", Xunit.TestContext.Current.CancellationToken);
 
         result.Outcome.Should().Be(SignInLinkSignupOutcome.ErasedAddress);
         await _userManager.DidNotReceive().CreateAsync(Arg.Any<User>());

@@ -35,19 +35,7 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
                 });
                 break;
             case AuditKept.RetentionPeriod:
-                ctx.TemporaryAuditLogEntries.Add(new TemporaryAuditLogEntry
-                {
-                    Id = entry.Id,
-                    Action = entry.Action,
-                    SubjectType = entry.SubjectType,
-                    SubjectId = entry.SubjectId,
-                    Description = entry.Description,
-                    OccurredAt = entry.OccurredAt,
-                    ActorUserId = entry.ActorUserId,
-                    JobName = entry.JobName,
-                    TargetId = entry.TargetId,
-                    TargetType = entry.TargetType
-                });
+                ctx.TemporaryAuditLogEntries.Add(ToTemporaryEntry(entry));
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(entry), entry.Kept, "Unknown audit side.");
@@ -221,21 +209,23 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
     public async Task AddTemporaryRangeAsync(IReadOnlyList<AuditLogEntrySnapshot> entries, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        ctx.TemporaryAuditLogEntries.AddRange(entries.Select(entry => new TemporaryAuditLogEntry
-        {
-            Id = entry.Id,
-            Action = entry.Action,
-            SubjectType = entry.SubjectType,
-            SubjectId = entry.SubjectId,
-            Description = entry.Description,
-            OccurredAt = entry.OccurredAt,
-            ActorUserId = entry.ActorUserId,
-            JobName = entry.JobName,
-            TargetId = entry.TargetId,
-            TargetType = entry.TargetType
-        }));
+        ctx.TemporaryAuditLogEntries.AddRange(entries.Select(ToTemporaryEntry));
         await ctx.SaveChangesAsync(ct);
     }
+
+    private static TemporaryAuditLogEntry ToTemporaryEntry(AuditLogEntrySnapshot entry) => new()
+    {
+        Id = entry.Id,
+        Action = entry.Action,
+        SubjectType = entry.SubjectType,
+        SubjectId = entry.SubjectId,
+        Description = entry.Description,
+        OccurredAt = entry.OccurredAt,
+        ActorUserId = entry.ActorUserId,
+        JobName = entry.JobName,
+        TargetId = entry.TargetId,
+        TargetType = entry.TargetType
+    };
 
     public async Task<int> DeleteTemporaryBeforeAsync(Instant cutoff, CancellationToken ct = default)
     {

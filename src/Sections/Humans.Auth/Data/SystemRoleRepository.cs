@@ -175,6 +175,21 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
     public async Task AddAsync(SystemRole assignment, CancellationToken ct = default) =>
         await InsertAsync(assignment, ct);
 
+    public async Task<IReadOnlyList<SystemRolePermission>> GetRolePermissionsAsync(CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.SystemRolePermissions.AsNoTracking().ToListAsync(ct), ct);
+
+    public async Task UpdateRolePermissionsAsync(
+        IReadOnlyList<SystemRolePermission> added,
+        IReadOnlyList<Guid> removedIds,
+        CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        ctx.SystemRolePermissions.AddRange(added);
+        ctx.SystemRolePermissions.RemoveRange(
+            await ctx.SystemRolePermissions.Where(p => removedIds.Contains(p.Id)).ToListAsync(ct));
+        await ctx.SaveChangesAsync(ct);
+    }
+
     public async Task UpdateAsync(SystemRole assignment, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);

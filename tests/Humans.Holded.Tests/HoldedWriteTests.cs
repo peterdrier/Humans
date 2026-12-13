@@ -102,6 +102,37 @@ public sealed class HoldedWriteTests
         await _holded.Received(1).SyncContactsAsync(Arg.Any<CancellationToken>());
     }
 
+    [HumansFact]
+    public async Task UpdateContactIdentity_Updated_RefreshesContactMirror()
+    {
+        _client.GetContactAsync("c1", Arg.Any<CancellationToken>())
+            .Returns(new HoldedContactDto { Id = "c1", SupplierAccountNum = 40000004 });
+
+        await _write.UpdateContactIdentityAsync("c1", 40000004, "Ana", null);
+
+        await _client.Received(1).UpdateContactIdentityAsync("c1", 40000004, "Ana", null, Arg.Any<CancellationToken>());
+        await _holded.Received(1).SyncContactsAsync(Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task UpdateContactIdentity_AccountMovedAfterWrite_Throws()
+    {
+        _client.GetContactAsync("c1", Arg.Any<CancellationToken>())
+            .Returns(new HoldedContactDto { Id = "c1", SupplierAccountNum = null });
+
+        var act = () => _write.UpdateContactIdentityAsync("c1", 40000004, "Ana", null);
+
+        await act.Should().ThrowAsync<HoldedPermanentException>().WithMessage("*40000004*");
+    }
+
+    [HumansFact]
+    public async Task UpdateContactIdentity_NothingToChange_CallsNoHolded()
+    {
+        await _write.UpdateContactIdentityAsync("c1", 40000004, null, null);
+
+        _client.ReceivedCalls().Should().BeEmpty();
+    }
+
     private static HoldedPurchaseDocumentDto Doc(Instant? approvedAt) => new()
     {
         ApprovedAt = approvedAt,

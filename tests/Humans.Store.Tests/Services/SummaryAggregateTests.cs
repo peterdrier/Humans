@@ -19,6 +19,8 @@ namespace Humans.Store.Tests.Services;
 
 public class SummaryAggregateTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly IStoreRepository _repo = Substitute.For<IStoreRepository>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly ICampService _camps = Substitute.For<ICampService>();
@@ -38,8 +40,8 @@ public class SummaryAggregateTests
             .Returns(new Dictionary<Guid, TeamInfo>());
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _camps, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripe,
-            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
-            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
+            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller), NullLogger<CatalogService>.Instance),
+            new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller), NullLogger<Service>.Instance);
     }
 
     [HumansFact]
@@ -109,7 +111,7 @@ public class SummaryAggregateTests
                     Id = Guid.NewGuid(),
                     OrderId = orderId,
                     AmountEur = 20m,
-                    Method = PaymentMethod.Manual,
+                    MethodName = PaymentMethod.Manual,
                     ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
                 }
             }
@@ -284,7 +286,7 @@ public class SummaryAggregateTests
                 : new List<Payment>
                 {
                     new() { Id = Guid.NewGuid(), OrderId = id, AmountEur = paid,
-                        Method = PaymentMethod.Manual, ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0) }
+                        MethodName = PaymentMethod.Manual, ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0) }
                 }
         };
 

@@ -117,7 +117,11 @@ internal sealed class AgentAdminStatusService(
         // Guard on the samples, not messageCount: every row in a window can fail the filter above, and Average()
         // throws on empty.
         var avgMs = durations.Count > 0 ? (int)durations.Average() : 0;
-        var p95Ms = Percentile(durations, 0.95);
+        // arch:db-sort-ok in-memory percentile over already-materialized list
+        durations.Sort();
+        var p95Ms = durations.Count > 0
+            ? durations[(int)Math.Ceiling(0.95 * durations.Count) - 1]
+            : 0;
 
         return new AgentUsageStats(
             ConversationCount: conversationCount,
@@ -156,38 +160,22 @@ internal sealed class AgentAdminStatusService(
         var today = utcNow.Date;
         var hour = utcNow.Hour;
 
-        var counts = new Dictionary<Guid, int>();
-        foreach (var r in rows)
-        {
-            if (r.CreatedAt < since) break;
-            counts[r.UserId] = counts.TryGetValue(r.UserId, out var c) ? c + 1 : 1;
-        }
-
-        return counts
-            .OrderByDescending(kv => kv.Value)
+        return rows
+            .TakeWhile(r => r.CreatedAt >= since)
+            .GroupBy(r => r.UserId)
+            .OrderByDescending(group => group.Count())
             .Take(10)
-            .Select(kv =>
+            .Select(group =>
             {
-                var snapshot = rateLimit.Get(kv.Key, today, hour);
+                var snapshot = rateLimit.Get(group.Key, today, hour);
                 var dailyRemaining = Math.Max(0, agentSettings.DailyMessageCap - snapshot.MessagesToday);
                 var hourlyRemaining = Math.Max(0, agentSettings.HourlyMessageCap - snapshot.MessagesThisHour);
                 return new AgentTopUser(
-                    UserId: kv.Key,
-                    MessageCount: kv.Value,
+                    UserId: group.Key,
+                    MessageCount: group.Count(),
                     MessagesTodayRemaining: dailyRemaining,
                     MessagesThisHourRemaining: hourlyRemaining);
             })
             .ToList();
-    }
-
-    private static int Percentile(List<int> samples, double p)
-    {
-        if (samples.Count == 0) return 0;
-        // arch:db-sort-ok in-memory percentile over already-materialized list
-        samples.Sort();
-        var rank = (int)Math.Ceiling(p * samples.Count) - 1;
-        if (rank < 0) rank = 0;
-        if (rank >= samples.Count) rank = samples.Count - 1;
-        return samples[rank];
     }
 }

@@ -1,16 +1,15 @@
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Camps.Contracts;
-using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Controllers;
 using Humans.CityPlanning.Data;
 using Humans.CityPlanning.Models;
 using Humans.CityPlanning.Services;
 using Humans.Containers;
 using Humans.Containers.Contracts;
-using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -18,7 +17,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using Xunit;
 
@@ -45,9 +43,7 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
             .Returns(new CampSettingsInfo(PublicYear, []));
 
         _service = new CityPlanningService(
-            new CityPlanningRepository(CityPlanningDbFactory), Clock,
-            Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }),
-            _campService, Substitute.For<ITeamService>(), _userService, Substitute.For<IAuditLogService>(), ActiveEvent(PublicYear), Substitute.For<IContainerService>());
+            new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, _userService, Substitute.For<IAuditLogService>(), ActiveEvent(PublicYear), NewCaller());
 
         var testUser = new User { Id = _userId, UserName = "test@test.com", Email = "test@test.com", DisplayName = "Test User", BurnerName = "Test User" };
         _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
@@ -57,7 +53,7 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
     [HumansFact]
     public async Task CreateBarrioContainer_RedirectsToTheRouteEvent()
     {
-        _containerService.CreateAsync(Arg.Any<ContainerData>(), _userId, Arg.Any<CancellationToken>())
+        _containerService.CreateAsync(Arg.Any<ContainerData>(), Arg.Any<CancellationToken>())
             .Returns(new ContainerMutationResult<ContainerDto>(ContainerDtoFor(Guid.NewGuid())));
         var controller = CreateController(CampsRoles.CampsAdmin);
 
@@ -84,7 +80,7 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
     {
         var id = Guid.NewGuid();
         _containerService.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(ContainerDtoFor(id));
-        _containerService.UpdateAsync(id, Arg.Any<ContainerData>(), _userId, Arg.Any<CancellationToken>())
+        _containerService.UpdateAsync(id, Arg.Any<ContainerData>(), Arg.Any<CancellationToken>())
             .Returns(new ContainerMutationResult<ContainerDto>(ContainerDtoFor(Guid.NewGuid())));
         var controller = CreateController(CampsRoles.CampsAdmin);
 
@@ -180,14 +176,52 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
     public async Task ContainerMap_NoActiveEvent_IsNotFound()
     {
         var service = new CityPlanningService(
-            new CityPlanningRepository(CityPlanningDbFactory), Clock,
-            Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }),
-            _campService, Substitute.For<ITeamService>(), _userService, Substitute.For<IAuditLogService>(), ActiveEvent(null), Substitute.For<IContainerService>());
-        var controller = CreateController(service, MapAdminAuthorization(service), CampsRoles.CampsAdmin);
+            new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, _userService, Substitute.For<IAuditLogService>(), ActiveEvent(null), NewCaller());
+        var controller = CreateController(service, MapAdminAuthorization(), CampsRoles.CampsAdmin);
 
         var result = await controller.ContainerMap(RouteEvent);
 
         result.Should().BeOfType<NotFoundResult>();
+    }
+
+    [HumansFact]
+    public async Task PrintContainerPlacements_RouteEvent_ListsOnlyPlacedAssets()
+    {
+        var placed = ContainerDtoFor(Guid.NewGuid()) with
+        {
+            CampId = null,
+            DepartmentId = Guid.NewGuid(),
+            RegistrationNumber = "NC01",
+            OwnerName = "Logistics",
+        };
+        var cleared = ContainerDtoFor(Guid.NewGuid());
+        var unplaced = ContainerDtoFor(Guid.NewGuid());
+        var placement = new ContainerPlacementDto(placed.Id, RouteEvent, "{}", null, null, null, Clock.GetCurrentInstant());
+        _containerService.GetAllAsync(Arg.Any<CancellationToken>()).Returns([cleared, unplaced, placed]);
+        _containerService.GetPlacementsForEventAsync(RouteEvent, Arg.Any<CancellationToken>())
+            .Returns([placement, placement with { ContainerId = cleared.Id, LocationGeoJson = null }]);
+        var controller = CreateController(CampsRoles.CampsAdmin);
+
+        var result = await controller.PrintContainerPlacements(RouteEvent);
+
+        var model = result.Should().BeOfType<ViewResult>().Which.Model.Should()
+            .BeOfType<ContainerPlacementSheetsViewModel>().Which;
+        model.EventId.Should().Be(RouteEvent);
+        model.Containers.Should().ContainSingle().Which.Should().Be(new ContainerWithPlacement(placed, placement));
+    }
+
+    [HumansFact]
+    public async Task PrintContainerPlacements_NonAdmin_IsForbidden()
+    {
+        var authorization = Substitute.For<IAuthorizationService>();
+        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), PolicyNames.CityPlanningMapAdmin)
+            .Returns(AuthorizationResult.Failed());
+        var controller = CreateController(authorization);
+
+        var result = await controller.PrintContainerPlacements(RouteEvent);
+
+        result.Should().BeOfType<ForbidResult>();
+        await _containerService.DidNotReceive().GetAllAsync(Arg.Any<CancellationToken>());
     }
 
     private static void AssertRedirectsToContainers(IActionResult result, Guid eventId)
@@ -220,7 +254,7 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
     private CityPlanningController CreateController(params string[] roles) => CreateController(null, roles);
 
     private CityPlanningController CreateController(IAuthorizationService? authorization, params string[] roles) =>
-        CreateController(_service, authorization ?? MapAdminAuthorization(_service), roles);
+        CreateController(_service, authorization ?? MapAdminAuthorization(), roles);
 
     private CityPlanningController CreateController(
         CityPlanningService service, IAuthorizationService authorization, params string[] roles)
@@ -229,8 +263,8 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
             service, _containerService, Substitute.For<IStringLocalizer<ContainersResource>>(), _userService,
             authorization, NullLogger<CityPlanningController>.Instance);
 
+        ActAs(_userId, roles);
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, _userId.ToString()) };
-        claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "Test")),

@@ -22,7 +22,7 @@
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
     <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
-    <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Notifications\Humans.Notifications.csproj" />
     <!-- AuditLog: IAuditViewerService, to interleave audit rows into the issue thread. -->
     <ProjectReference Include="..\Humans.Audit\Humans.Audit.csproj" />
   </ItemGroup>

@@ -1,0 +1,26 @@
+@model YoungAdultOutcome
+@{
+    ViewData["Title"] = Localizer["YoungAdult_Result_Title"].Value;
+    var passed = Model == YoungAdultOutcome.Qualified;
+    var canRetry = Model is YoungAdultOutcome.NameMismatch or YoungAdultOutcome.CheckFailed or YoungAdultOutcome.NotYours;
+}
+
+<page-header title="@(Localizer["YoungAdult_Result_Title"].Value)" />
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="alert @(passed ? "alert-success" : Model == YoungAdultOutcome.Pending ? "alert-info" : "alert-warning")" role="status">
+            @Localizer[$"YoungAdult_Result_{Model}"]
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (canRetry)
+            {
+                <form asp-action="Start" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-primary">@Localizer["YoungAdult_Result_TryAgain"]</button>
+                </form>
+            }
+            <a class="btn @(passed ? "btn-primary" : "btn-outline-secondary")" href="@YoungAdultController.BuyPage">@Localizer["YoungAdult_Result_BackToTickets"]</a>
+        </div>
+    </div>
+</div>

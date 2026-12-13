@@ -18,7 +18,7 @@ namespace Humans.Development.Controllers;
 // "Index"/"Admin" redirects are literals: AdminController is Shell's and a section cannot name it.
 // AdminNavTreeRoutingTests walks the admin table against the running app.
 [Authorize]
-[Route("dev/seed")]
+[Route("Development/Seed")]
 internal sealed class DevSeedController(
     IWebHostEnvironment environment,
     IConfiguration configuration,
@@ -27,7 +27,6 @@ internal sealed class DevSeedController(
     ICronRunNow cron,
     IUserService userService) : HumansControllerBase(userService)
 {
-    // The admin nav's landing page for the seed buttons below: the seeds are POST-only.
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [HttpGet("")]
     public IActionResult Index()
@@ -80,13 +79,8 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return NotFound();
-        }
-
         var seeder = serviceProvider.GetRequiredService<IBudgetDemoSeeder>();
-        SetSuccess(await seeder.SeedAsync(userId));
+        SetSuccess(await seeder.SeedAsync());
 
         return RedirectToAction("Index", "Admin");
     }
@@ -110,6 +104,28 @@ internal sealed class DevSeedController(
         SetSuccess(await seeder.SeedAsync(userId));
 
         return RedirectToAction("Index", "Admin");
+    }
+
+    /// <summary>Blanks the contact details real people left on this host. Accounts, names and sign-in stay.</summary>
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    [HttpPost("scrub-contacts")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ScrubContacts()
+    {
+        if (!IsDevSeedEnabled())
+        {
+            return NotFound();
+        }
+
+        if (GetCurrentUserId() is not { } userId)
+        {
+            return NotFound();
+        }
+
+        var scrubber = serviceProvider.GetRequiredService<ContactScrubber>();
+        SetSuccess(await scrubber.ScrubAsync(userId));
+
+        return RedirectToAction(nameof(Index));
     }
 
     private bool IsDevSeedEnabled()

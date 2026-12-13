@@ -37,11 +37,11 @@ public sealed class IssuesControllerTests
         var resolverId = Guid.NewGuid();
         var issueId = Guid.NewGuid();
         var issues = Substitute.For<IIssuesService>();
-        issues.GetIssueByIdAsync(issueId, Arg.Any<IssueViewer>(), Arg.Any<CancellationToken>()).Returns(
+        issues.GetIssueByIdAsync(issueId, Arg.Any<CancellationToken>()).Returns(
             new IssueDetail(issueId, IssueStatus.Resolved, default, null, "Title", "Details",
                 null, null, null, null, reporterId, Guid.NewGuid(), resolverId, null, null,
                 default, default, default(NodaTime.Instant), 1));
-        issues.GetThreadAsync(issueId, Arg.Any<IssueViewer>(), Arg.Any<CancellationToken>()).Returns(
+        issues.GetThreadAsync(issueId, Arg.Any<CancellationToken>()).Returns(
             new IssueThreadEvent[]
             {
                 new IssueCommentEvent(Guid.NewGuid(), default, reporterId, "Reporter", true, "Comment"),
@@ -94,7 +94,7 @@ public sealed class IssuesControllerTests
         var actor = Guid.NewGuid();
         var issueId = Guid.NewGuid();
         var issues = Substitute.For<IIssuesService>();
-        issues.GetIssueByIdAsync(issueId, Arg.Any<IssueViewer>(), Arg.Any<CancellationToken>()).Returns(
+        issues.GetIssueByIdAsync(issueId, Arg.Any<CancellationToken>()).Returns(
             new IssueDetail(issueId, IssueStatus.Resolved, default, "Camps", "Existing", "Details",
                 null, null, null, null, actor, Guid.NewGuid(), actor, 42, null, default, default, null, 0));
         var users = Substitute.For<IUserService>();
@@ -120,7 +120,7 @@ public sealed class IssuesControllerTests
             IssueMutationResult.Failed("English API failure")
         })
         {
-            issues.UpdateSectionAsync(issueId, Arg.Any<IssueViewer>(), "Teams", actor).Returns(mutation);
+            issues.UpdateSectionAsync(issueId, "Teams").Returns(mutation);
 
             (await controller.UpdateSection(issueId, new UpdateIssueSectionModel { Section = "Teams" }))
                 .Should().BeOfType<RedirectToActionResult>();
@@ -191,16 +191,16 @@ public sealed class IssuesControllerTests
         var viewerId = Guid.NewGuid();
         var issueId = Guid.NewGuid();
         var issues = Substitute.For<IIssuesService>();
-        issues.GetIssueByIdAsync(issueId, Arg.Any<IssueViewer>(), Arg.Any<CancellationToken>()).Returns(
+        issues.GetIssueByIdAsync(issueId, Arg.Any<CancellationToken>()).Returns(
             new IssueDetail(issueId, IssueStatus.Resolved, default, "Camps", "Existing", "Details",
                 null, null, null, null, viewerId, Guid.NewGuid(), viewerId, 42, null, default, default, null, 0));
-        issues.UpdateStatusAsync(issueId, Arg.Any<IssueViewer>(), Arg.Any<IssueStatus>(), viewerId)
+        issues.UpdateStatusAsync(issueId, Arg.Any<IssueStatus>())
             .Returns(IssueMutationResult.Success());
-        issues.UpdateAssigneeAsync(issueId, Arg.Any<IssueViewer>(), Arg.Any<Guid?>(), viewerId)
+        issues.UpdateAssigneeAsync(issueId, Arg.Any<Guid?>())
             .Returns(IssueMutationResult.Success());
-        issues.UpdateSectionAsync(issueId, Arg.Any<IssueViewer>(), Arg.Any<string?>(), viewerId)
+        issues.UpdateSectionAsync(issueId, Arg.Any<string?>())
             .Returns(IssueMutationResult.Success());
-        issues.SetGitHubIssueNumberAsync(issueId, Arg.Any<IssueViewer>(), Arg.Any<int?>(), viewerId)
+        issues.SetGitHubIssueNumberAsync(issueId, Arg.Any<int?>())
             .Returns(IssueMutationResult.Success());
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(
@@ -244,10 +244,10 @@ public sealed class IssuesControllerTests
         var actor = Guid.NewGuid();
         var issueId = Guid.NewGuid();
         var issues = Substitute.For<IIssuesService>();
-        issues.GetIssueByIdAsync(issueId, Arg.Any<IssueViewer>(), Arg.Any<CancellationToken>()).Returns(
+        issues.GetIssueByIdAsync(issueId, Arg.Any<CancellationToken>()).Returns(
             new IssueDetail(issueId, IssueStatus.Resolved, default, "Camps", "Existing", "Details",
                 null, null, null, null, actor, Guid.NewGuid(), actor, 42, null, default, default, null, 0));
-        issues.UpdateStatusAsync(issueId, Arg.Any<IssueViewer>(), Arg.Any<IssueStatus>(), actor)
+        issues.UpdateStatusAsync(issueId, Arg.Any<IssueStatus>())
             .Returns(IssueMutationResult.Success());
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(
@@ -298,7 +298,7 @@ public sealed class IssuesControllerTests
         else
         {
             result.Should().BeOfType<RedirectToActionResult>();
-            await issues.Received(1).UpdateStatusAsync(issueId, Arg.Any<IssueViewer>(), IssueStatus.Triage, actor);
+            await issues.Received(1).UpdateStatusAsync(issueId, IssueStatus.Triage);
         }
     }
 
@@ -314,7 +314,7 @@ public sealed class IssuesControllerTests
         var actor = Guid.NewGuid();
         var issueId = Guid.NewGuid();
         var issues = Substitute.For<IIssuesService>();
-        issues.SubmitIssueAsync(default, default, default!, default!, default, default, default, default, default)
+        issues.SubmitIssueAsync(default, default!, default!, default, default, default, default, default)
             .ReturnsForAnyArgs(new IssueSubmissionResult(new Issue { Id = issueId }));
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(
@@ -368,8 +368,8 @@ public sealed class IssuesControllerTests
         {
             if (ajax) result.Should().BeOfType<JsonResult>();
             else result.Should().BeOfType<RedirectToActionResult>();
-            await issues.Received(1).SubmitIssueAsync(actor, Enum.Parse<IssueCategory>(category), "Title", "Description",
-                null, null, null, null, null, null, Arg.Any<IReadOnlyList<string>?>(), CancellationToken.None);
+            await issues.Received(1).SubmitIssueAsync(Enum.Parse<IssueCategory>(category), "Title", "Description",
+                null, null, null, null, null, null, CancellationToken.None);
         }
         if (category is null) issues.ReceivedCalls().Should().BeEmpty();
     }
@@ -437,6 +437,6 @@ public sealed class IssuesControllerTests
 
         await issues.Received(1).GetIssueListAsync(
             Arg.Is<IssueListFilter>(f => f.Statuses != null && f.Statuses.SequenceEqual(expected)),
-            Arg.Any<IssueViewer>(), Arg.Any<CancellationToken>());
+            Arg.Any<CancellationToken>());
     }
 }

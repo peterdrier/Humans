@@ -13,7 +13,7 @@ Folder: `src/Sections/Humans.Preapprovals/Services/` (namespace
 One class (`PreapprovalService.cs`) registered once and resolved as
 `IPreapprovalManagement` (internal), `IPreapprovalService` (cross-section reads),
 `IPreapprovalWrite` (cross-section grant claim / release / consume, used by Expenses),
-`IUserDataContributor` and `IUserMerge`. Repository: `IPreapprovalRepository`.
+`IUserDataContributor`, `IUserMerge` and `INotificationMeterContributor`. Repository: `IPreapprovalRepository`.
 
 | Table | R/W |
 |-------|-----|
@@ -31,7 +31,7 @@ No `IMemoryCache`.
 `PreapprovalRemindersJob` (`Jobs/`) calls this component directly. It reads grants
 and their programs through `IPreapprovalRepository`, writes only the reminder
 dedupe ledger `preapproval_sent_reminders`, and calls `IAuditLogService` after the marker
-transaction commits. `PreapprovalNotices` handles required delivery before the stamp.
+transaction commits. `PreapprovalNotices` queues the reminder email before the stamp; reminders never send or renew a bell prompt.
 Selection, transactions, cancellation and retry behavior retain the same rules.
 
 ### PreapprovalNotices (Scoped, internal)

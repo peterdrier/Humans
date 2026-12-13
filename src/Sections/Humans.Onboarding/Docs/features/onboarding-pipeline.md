@@ -35,6 +35,8 @@ Humans new to the app enter their names, can choose a shift, and sign required c
 
 As a new human, I enter my burner and legal names, browse priority shifts and either sign up or skip, then sign the required documents one at a time. I can start helping without filling every optional profile field first.
 
+If I sign in with a blank burner name, first name or last name, my next ordinary app request takes me back to complete my names. A sign-in alone never establishes Volunteer membership. Skipping shift selection leaves any outstanding signatures to complete.
+
 ### US-16.2: Apply for another commitment in parallel
 
 As a human interested in Colaborador or Asociado responsibilities, I apply from Governance's own pages while completing Volunteer onboarding. The [tier application](../../../Humans.Governance/Docs/features/asociado-applications.md) follows its own Board review and does not block my Volunteer path.
@@ -42,6 +44,8 @@ As a human interested in Colaborador or Asociado responsibilities, I apply from 
 ### US-16.3: Join Volunteers without a manual admission decision
 
 As a human who has supplied the required names and consents, I want my Volunteers-team membership reconciled automatically so I do not wait for a Board decision or consent-review clearance before team provisioning.
+
+If a reviewer flags my signup, the flag records a follow-up. It neither supplies a missing signature nor reverses admission by itself. A rejection is a separate action. See [Coordinator roles](../../../Humans.Shifts/Docs/features/coordinator-roles.md).
 
 ### US-16.4: Resume my next incomplete step
 

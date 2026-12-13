@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Finance.Models;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,8 +22,10 @@ internal sealed class PleoBookingState
 }
 
 /// <summary>Runs a Pleo run off the request, so it survives the page being left. One at a time, of any kind: a second
-/// start while one is going is refused here, and <see cref="PleoBooking"/>'s own gate refuses any other caller.</summary>
-internal sealed class PleoBookingRunner(IServiceScopeFactory scopes, ILogger<PleoBookingRunner> logger)
+/// start while one is going is refused here, and <see cref="PleoBooking"/>'s own gate refuses any other caller. The run
+/// is the system caller; the admin who started it travels as data.</summary>
+internal sealed class PleoBookingRunner(
+    IServiceScopeFactory scopes, ISystemCallerScope systemCaller, ILogger<PleoBookingRunner> logger)
 {
     private int _running;
 
@@ -31,8 +34,10 @@ internal sealed class PleoBookingRunner(IServiceScopeFactory scopes, ILogger<Ple
     public bool TryStart(PleoRunKind kind, int? limit, Guid actorUserId)
     {
         if (Interlocked.CompareExchange(ref _running, 1, 0) != 0) return false;
+        using var detached = ExecutionContext.SuppressFlow();
         _ = Task.Run(async () =>
         {
+            using var caller = systemCaller.Enter(nameof(PleoBookingRunner));
             try
             {
                 await using var scope = scopes.CreateAsyncScope();

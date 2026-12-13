@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
+using Humans.Base.Authorization;
 using Humans.Pretix.Services;
 using Humans.Tickets.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -21,6 +22,7 @@ namespace Humans.Pretix.Controllers;
 [Route("Pretix/Webhook")]
 internal sealed class PretixWebhookController(
     ITicketingPlatformEvents platformEvents,
+    ISystemCallerScope systemCaller,
     IOptions<PretixSettings> options,
     ILogger<PretixWebhookController> logger) : ControllerBase
 {
@@ -44,6 +46,7 @@ internal sealed class PretixWebhookController(
             || string.IsNullOrEmpty(notification.Event) || string.IsNullOrEmpty(notification.Code))
             return Ok();
 
+        using var caller = systemCaller.Enter(nameof(PretixWebhookController));
         // Applying an order change can write to the platform; a sender that hangs up must not tear it.
         await platformEvents.PlatformOrderChangedAsync(
             PretixPlatform.PlatformKey,

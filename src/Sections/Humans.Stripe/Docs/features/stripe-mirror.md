@@ -21,6 +21,8 @@ Finance operators and the Board inspect a read-only mirror of Stripe accounts be
 - Review risk-reserve history separately from the minimum balance held around a payout.
 - A Finance administrator refreshes the mirror with Sync now; Board members can read the screens without triggering a sweep.
 
+For example, a Finance administrator starts a refresh for two accounts. One fetch fails and the other completes. The first retains its previous snapshot and the second can show new transactions. Check each account's sync status before comparing the ledger. A stale snapshot alone cannot establish a discrepancy. A Board reader can report the gap to the administrator.
+
 ## Functional Contract
 
 [Stripe's mirror invariants](../Stripe.md#invariants) own account replacement, failure handling, financial-field validation, attribution, currency treatment and screen behavior. [Configuration](../Stripe.md#configuration) owns the account list and keys; account IDs are not duplicated here. [Actors and roles](../Stripe.md#actors--roles) and [negative access rules](../Stripe.md#negative-access-rules) own read/sync permissions and the absence of an operator bulk export.

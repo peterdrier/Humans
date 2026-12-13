@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Store.Services;
 using Humans.Stripe.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -15,6 +16,7 @@ namespace Humans.Store.Controllers;
 internal sealed class StoreStripeWebhookController(
     Service storeService,
     IStripeService stripeService,
+    ISystemCallerScope systemCaller,
     ILogger<StoreStripeWebhookController> logger) : ControllerBase
 {
     [HttpPost("")]
@@ -41,6 +43,7 @@ internal sealed class StoreStripeWebhookController(
             return BadRequest();
         }
 
+        using var caller = systemCaller.Enter(nameof(StoreStripeWebhookController));
         await storeService.HandleStripeCheckoutWebhookEventAsync(parsed);
 
         return Ok();

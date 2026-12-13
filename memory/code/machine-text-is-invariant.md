@@ -1,6 +1,6 @@
 ---
 name: Machine text is invariant, people text follows the member
-description: Formatting a number or date into a string, attribute, key, URL or payload, or writing a format error message: pick the culture on purpose and name the expected format.
+description: "Formatting a number or date into a string, attribute, key, URL or payload, or writing a format error message: pick the culture on purpose and name the expected format."
 ---
 
 `CultureInfo.CurrentCulture` follows the member's language; forms, query strings and route values bind invariant (dot decimals, `yyyy-MM-dd` dates) under every culture (peterdrier/Humans#2581).

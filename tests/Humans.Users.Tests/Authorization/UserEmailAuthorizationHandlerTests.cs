@@ -1,7 +1,9 @@
 using Humans.Users.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
+using Humans.Auth.Contracts;
 using Humans.Users.Authorization;
+using Humans.Users.Services;
 using Humans.Base.Constants;
 using Microsoft.AspNetCore.Authorization;
 using NSubstitute;
@@ -12,13 +14,15 @@ namespace Humans.Users.Tests.Authorization;
 public sealed class UserEmailAuthorizationHandlerTests
 {
     private readonly IUserService _users = Substitute.For<IUserService>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+    private readonly FakeCurrentUserContext _caller = new();
     private readonly UserEmailAuthorizationHandler _handler;
 
     public UserEmailAuthorizationHandlerTests()
     {
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new UserEmailAuthorizationHandler(_users);
+        _handler = new UserEmailAuthorizationHandler(new UsersCaller(_caller, _users, _roles));
     }
 
     [HumansTheory]
@@ -93,8 +97,13 @@ public sealed class UserEmailAuthorizationHandlerTests
         return context.HasSucceeded;
     }
 
-    private static ClaimsPrincipal CreateUser(Guid userId, params string[] roles)
+    private ClaimsPrincipal CreateUser(Guid userId, params string[] roles)
     {
+        _caller.AsUser(userId);
+        _roles.IsUserAdminAsync(userId, Arg.Any<CancellationToken>()).Returns(roles.Contains(RoleNames.Admin));
+        _roles.IsUserBoardMemberAsync(userId, Arg.Any<CancellationToken>()).Returns(roles.Contains(RoleNames.Board));
+        _roles.HasActiveRoleAsync(userId, UsersRoles.UsersAdmin, Arg.Any<CancellationToken>())
+            .Returns(roles.Contains(UsersRoles.UsersAdmin));
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),

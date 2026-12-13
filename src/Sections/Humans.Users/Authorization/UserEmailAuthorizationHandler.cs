@@ -1,12 +1,10 @@
-using Humans.Base.Extensions;
-using Humans.Base.Authorization;
-using Humans.Users.Contracts;
+using Humans.Users.Services;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Users.Authorization;
 
-/// <summary>Self, or Users Admin / Admin; Board for View only. Service signatures stay auth-free.</summary>
-internal sealed class UserEmailAuthorizationHandler(IUserService users)
+/// <summary>Self, or Users Admin / Admin; Board for View only. The rule lives in <see cref="UsersCaller"/>.</summary>
+internal sealed class UserEmailAuthorizationHandler(UsersCaller caller)
     : AuthorizationHandler<UserEmailOperationRequirement, Guid>
 {
     protected override async Task HandleRequirementAsync(
@@ -14,18 +12,7 @@ internal sealed class UserEmailAuthorizationHandler(IUserService users)
         UserEmailOperationRequirement requirement,
         Guid targetUserId)
     {
-        if (UsersRoleChecks.IsUsersAdmin(context.User)
-            || RoleChecks.IsAdmin(context.User)
-            || (requirement == UserEmailOperations.View && RoleChecks.IsBoard(context.User)))
-        {
-            context.Succeed(requirement);
-            return;
-        }
-
-        if (context.User.GetUserId() is not { } actorId) return;
-
-        var actor = await users.GetUserInfoAsync(actorId);
-        if (actor is not null && actor.Id == targetUserId)
+        if (await caller.CanReachEmailsAsync(targetUserId, requirement == UserEmailOperations.View))
             context.Succeed(requirement);
     }
 }

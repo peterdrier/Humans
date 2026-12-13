@@ -1,0 +1,97 @@
+@model RankedOutcomeViewModel
+@* "How this was counted": the rules, every pair, and each seat's steps, so a member can check the count by hand. *@
+@{
+    var audience = Model.Audience;
+    var election = Model.Election;
+    var labels = Model.Options.ToDictionary(o => o.Key, o => o.Label, StringComparer.Ordinal);
+    string Label(string key) => labels.TryGetValue(key, out var label) ? label : key;
+    string Plain(IEnumerable<string> keys) => string.Join(", ", keys.Select(Label));
+}
+
+<details class="mt-2">
+    <summary class="fw-semibold">@Localizer["Governance_Votes_HowCountedHeading"]</summary>
+    <div class="mt-2">
+        <ol class="small">
+            <li>@Localizer["Governance_Votes_PairsRule1"]</li>
+            <li>@Localizer["Governance_Votes_PairsRule2"]</li>
+            <li>@Localizer["Governance_Votes_PairsRule3"]</li>
+            <li>@Localizer["Governance_Votes_PairsRule4", Humans.Governance.Services.AssemblyVoteCounting.MaxEveryOrderCandidates]</li>
+        </ol>
+        <p class="small">@Localizer["Governance_Votes_BallotTotals", audience.BallotsCast, audience.Abstained ?? 0]</p>
+
+        <h6>@Localizer["Governance_Votes_SupportHeading"]</h6>
+        <ul class="small">
+            @foreach (var support in audience.Support ?? [])
+            {
+                <li>@Localizer[support.For > support.Against ? "Governance_Votes_SupportMajority" : "Governance_Votes_SupportNoMajority", Label(support.Key), support.For, support.Against]</li>
+            }
+        </ul>
+
+        <h6>@Localizer["Governance_Votes_PairsHeading"]</h6>
+        <ul class="small">
+            @foreach (var pair in audience.Pairs ?? [])
+            {
+                var firstAhead = pair.PreferFirst >= pair.PreferSecond;
+                var (winner, loser, high, low) = firstAhead
+                    ? (pair.First, pair.Second, pair.PreferFirst, pair.PreferSecond)
+                    : (pair.Second, pair.First, pair.PreferSecond, pair.PreferFirst);
+                <li>@Localizer[high == low ? "Governance_Votes_PairLevel" : "Governance_Votes_PairOver", Label(winner), Label(loser), high, low]</li>
+            }
+        </ul>
+
+        @foreach (var branch in election.Branches)
+        {
+            @foreach (var assumed in branch.Assumed)
+            {
+                <p class="fw-semibold small mb-1">@Localizer["Governance_Votes_IfTakes", Plain(assumed.Keys), assumed.Item.Shown]</p>
+            }
+            @foreach (var excluded in branch.Excluded)
+            {
+                <p class="small mb-1">@Localizer["Governance_Votes_LeftOut", excluded.Item.Shown, Plain(excluded.Keys)]</p>
+            }
+            @if (branch.Count.NoMajority.Count > 0)
+            {
+                <p class="small mb-1">@Localizer["Governance_Votes_NoMajority", Plain(branch.Count.NoMajority)]</p>
+            }
+            @foreach (var step in branch.Count.Steps)
+            {
+                <h6 class="mt-3">@Localizer["Governance_Votes_SeatHeading", step.Seat]</h6>
+                <ol class="small mb-1">
+                    @foreach (var lockStep in step.Locks)
+                    {
+                        <li class="@(lockStep.Kept ? "" : "text-muted")">
+                            @Localizer["Governance_Votes_StepWin", Label(lockStep.Winner), Label(lockStep.Loser), lockStep.Margin, lockStep.For, lockStep.Against]:
+                            @Localizer[lockStep.Kept ? "Governance_Votes_StepKept" : "Governance_Votes_StepSkipped"]@if (lockStep.LevelStrength)
+                            {
+                                <text>; @Localizer["Governance_Votes_StepLevel"]</text>
+                            }
+                        </li>
+                    }
+                </ol>
+                <p class="small mb-1">
+                    @if (step.NeedsTieBreak)
+                    {
+                        @Localizer["Governance_Votes_StepUnbeaten", Plain(step.Unbeaten)]
+                        <text> </text>@Localizer["Governance_Votes_StepOneOrder"]
+                    }
+                    else
+                    {
+                        @Localizer["Governance_Votes_StepTakes", Label(step.Unbeaten[0]), step.Seat]
+                    }
+                </p>
+                @if (step.NeedsTieBreak && step.Seat < branch.Count.Seats)
+                {
+                    <p class="small mb-1">@Localizer["Governance_Votes_LaterSeats", step.Seat]</p>
+                }
+            }
+            @if (branch.Count.EveryOrderRuns > 0)
+            {
+                <p class="small">@Localizer["Governance_Votes_TieBreakEveryOrder", branch.Count.EveryOrderRuns]</p>
+            }
+            else if (branch.Count.Steps.Any(s => s.NeedsTieBreak))
+            {
+                <p class="small">@Localizer["Governance_Votes_TieBreakTooMany", Humans.Governance.Services.AssemblyVoteCounting.MaxEveryOrderCandidates]</p>
+            }
+        }
+    </div>
+</details>

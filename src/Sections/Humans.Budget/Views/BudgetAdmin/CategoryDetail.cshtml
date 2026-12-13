@@ -28,39 +28,16 @@
     </div>
 </div>
 
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">Allocated <span class="text-muted">(incl. VAT/IVA)</span></h6>
-                <h3 class="card-title mb-0">@Model.AllocatedAmount.ToEuro()</h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">Planned</h6>
-                <h3 class="card-title mb-0">@lineItemTotal.ToEuro()</h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-center">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted">Available</h6>
-                <h3 class="card-title mb-0 @(available < 0 ? "text-danger" : "")">
-                    @available.ToEuro()
-                </h3>
-            </div>
-        </div>
-    </div>
+<div class="stats" style="--stats-cols: 3">
+    <partial name="_StatTile" model="@(new StatTileViewModel("Allocated (incl. VAT/IVA)", Model.AllocatedAmount.ToEuro()))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Planned", lineItemTotal.ToEuro()))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Available", available.ToEuro(), Severity: available < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
 </div>
 
 <div class="card mb-4">
-    <div class="card-header" role="button" data-bs-toggle="collapse" data-bs-target="#editCategory">
+    <button type="button" class="card-header w-100 text-start border-0 border-bottom" data-bs-toggle="collapse" data-bs-target="#editCategory" aria-controls="editCategory" aria-expanded="false">
         <i class="fa-solid fa-pen me-1"></i>Edit Category
-    </div>
+    </button>
     <div id="editCategory" class="collapse">
         <div class="card-body">
             <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateCategory" asp-route-id="@Model.Id" method="post" class="row g-3 align-items-end">
@@ -247,7 +224,7 @@
         </div>
     }
     <div class="card-footer bg-light">
-        <h6 class="mb-2">Add Line Item</h6>
+        <h2 class="h6 mb-2">Add Line Item</h2>
         <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="CreateLineItem" method="post" class="row g-2 align-items-end">
             @Html.AntiForgeryToken()
             <input type="hidden" name="budgetCategoryId" value="@Model.Id" />

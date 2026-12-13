@@ -23,24 +23,24 @@ internal interface ICampRoleService : IApplicationService
     /// </summary>
     Task<CampRoleDrillDownData?> BuildDrillDownAsync(Guid roleDefinitionId, Guid eventSettingsId, CancellationToken ct = default);
 
-    Task<CampAdminMutationResult> CreateDefinitionAsync(CampRoleDefinitionInput input, Guid actorUserId, CancellationToken ct = default);
+    Task<CampAdminMutationResult> CreateDefinitionAsync(CampRoleDefinitionInput input, CancellationToken ct = default);
 
-    Task<UpdateCampRoleDefinitionResult> UpdateDefinitionAsync(Guid id, CampRoleDefinitionInput input, Guid actorUserId, CancellationToken ct = default);
+    Task<UpdateCampRoleDefinitionResult> UpdateDefinitionAsync(Guid id, CampRoleDefinitionInput input, CancellationToken ct = default);
 
-    Task<bool> DeactivateDefinitionAsync(Guid id, Guid actorUserId, CancellationToken ct = default);
+    Task<bool> DeactivateDefinitionAsync(Guid id, CancellationToken ct = default);
 
-    Task<bool> ReactivateDefinitionAsync(Guid id, Guid actorUserId, CancellationToken ct = default);
+    Task<bool> ReactivateDefinitionAsync(Guid id, CancellationToken ct = default);
 
     Task<CampRolesPanelData> BuildPanelAsync(Guid campSeasonId, CancellationToken ct = default);
 
     /// <summary>Assigns an existing active member, or atomically adds/activates addUserId when supplied.</summary>
-    Task<AssignCampRoleOutcome> AssignAsync(Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId, Guid actorUserId,
+    Task<AssignCampRoleOutcome> AssignAsync(Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId,
         CancellationToken ct = default, Guid? addUserId = null);
 
     /// <summary>Includes its season, so callers can verify camp ownership before mutating it.</summary>
     Task<CampRoleAssignmentInfo?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default);
 
-    Task<bool> UnassignAsync(Guid assignmentId, Guid actorUserId, CancellationToken ct = default);
+    Task<bool> UnassignAsync(Guid assignmentId, CancellationToken ct = default);
 
     /// <summary>Per-season fill summary across all active role definitions, keyed by <c>CampSeasonId</c>.</summary>
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
@@ -56,7 +56,7 @@ internal interface ICampRoleService : IApplicationService
     /// Idempotent: ensures every non-<see cref="CampSpecialRole.None"/> special role has a system role definition.
     /// Returns the number created.
     /// </summary>
-    Task<int> SeedSystemRolesAsync(Guid actorUserId, CancellationToken ct = default);
+    Task<int> SeedSystemRolesAsync(CancellationToken ct = default);
 
     /// <summary>The admin "Seed system roles" button hides when this is empty.</summary>
     Task<IReadOnlyList<CampSpecialRole>> GetMissingSpecialRolesAsync(CancellationToken ct = default);

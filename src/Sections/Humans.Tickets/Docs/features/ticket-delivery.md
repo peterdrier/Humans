@@ -30,4 +30,4 @@ Each named holder needs a barcode ticket they can find at the gate. Humans email
 ## Related
 
 - [Checkout](checkout.md)
-- [Checkout design record](checkout-design.md)
+- [Checkout design record](../2026-11-20-checkout-design.md)

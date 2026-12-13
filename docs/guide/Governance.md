@@ -80,9 +80,9 @@ About 90 days before your term expires, a renewal reminder email and in-app noti
 
 ### Vote in an assembly vote
 
-Assembly votes are the association's binding decisions. They are the Asociados' to make, but the Board can invite Colaboradores and sometimes every active Volunteer to cast an *indicative* ballot alongside them, and the list of votes is visible to every logged-in member either way.
+Assembly votes decide binding motions. Official and indicative ballots are counted separately.
 
-When the Board opens a vote, everyone entitled to take part gets an email in their own language with the motion's title, the closing time, whether their ballot is official or indicative, and a link to the ballot page. Votes on a General Assembly agenda work a little differently: when voting opens you get one email for the whole agenda, listing the items you may vote on and each election's candidates, and voting ends when the Board closes it during the assembly rather than at a set time. An open vote also shows up in your things-to-do list and on your dashboard until you have voted.
+An Admin opens voting. You can vote on items where you’re on the roster, even if only the Board received the opening email. Check your dashboard for open votes. An agenda email covers the items you can vote on and the candidates for each election.
 
 Who is entitled is decided **at the moment the vote opens**, and never changes afterwards. Every current Asociado and every active Board member is on that roster with an **official** ballot — Board members count as Asociados here whatever their profile tier says. Depending on the motion, Colaboradores and sometimes all active Volunteers are invited too, with an **indicative** ballot that is labelled as such everywhere it appears and is never counted in the official result. If your tier changes while the vote is running, your place on the roster does not.
 
@@ -90,9 +90,9 @@ The motion is written in all supported languages. One of them is marked as the *
 
 A vote is either a straight **yes / no / abstain**, or a **ranked choice** (an election) where you put the candidates you would accept in your order of preference; anyone you leave out counts as a vote against them. Either way you can come back and change your ballot as many times as you like until the vote closes; the page shows you your own history of changes. Abstaining counts toward turnout but is neither for nor against.
 
-While the vote is open, the page shows everyone how many people are on the roster, how many have voted, the turnout, how many ballots have been changed, and the closing time. It shows **nothing about how anyone voted** — no running tally, no partial rounds, no export. That stays true until the vote closes, for everybody.
+While voting is open, you can see participation and your own ballot. The ordinary results page withholds the tally. An Admin can use **Peek** in an emergency. Each early look is recorded and disclosed with the results.
 
-Votes close at their announced time, or for an agenda item when the Board stops voting during the assembly. Once open, the deadline never moves.
+Timed votes close at the announced time unless stopped early. An Admin stops agenda voting during the assembly.
 
 ### See a result
 
@@ -108,9 +108,9 @@ Whether individual names appear beside the ballots depends on what the Board cho
 
 Drafting is at `/Governance/Votes/Admin` — Board and Admin can create, edit and delete drafts. A draft carries the title and text in each supported language, which of them is official, an optional information link, whether it is yes/no or ranked choice, the options for a ranked vote, the majority it needs, who gets an indicative ballot, whether names are shown beside ballots, and the closing time.
 
-**Opening a vote is Admin-only, and it is not reversible.** Opening freezes the roster, mails everybody on it, and writes an audit entry. From then on the motion text cannot be edited. Admin can **stop** a vote early or **cancel** it with a recorded reason — all audited, all Admin-only. Board members draft and read; they do not open, stop or cancel.
+**Opening a vote is Admin-only, and it is not reversible.** Opening freezes the roster and writes an audit entry. From then on the motion text cannot be edited. Admin can **stop** a vote early or **cancel** it with a recorded reason — all audited, all Admin-only. Board members draft and read; they do not open, stop or cancel.
 
-For a General Assembly, Board and Admin build the agenda at `/Governance/Assembly/Admin`: the date, place or meeting link, an introduction, and the items (elections, motions and bylaw amendments) in order. An Admin **announces** it, which shows the agenda to members and emails it to the chosen audience; **Preview** and **Send to me** show the same email to you alone first. At the assembly an Admin uses **Open voting** to open every item in order and **Stop voting** to close them all.
+For a General Assembly, Board and Admin build the agenda at `/Governance/Assembly/Admin`: the date, place or meeting link, an introduction, and the items (elections, motions and bylaw amendments) in order. An Admin **announces** it, which shows the agenda to members and emails it to the chosen audience; **Preview** and **Send to me** show the same email to you alone first. An Admin uses **Open voting** to open agenda items in order. **Email Board only** limits the mailing. Voting is live for everyone on each opened roster. If an item fails, check which earlier items are already open before retrying. Use **Stop voting** to close voting.
 
 An Admin who genuinely needs the tally before the close can **peek** at `/Governance/Votes/Admin/{id}/Peek`. Every peek is recorded and shown on the results page afterwards, so the association can see who looked early.
 
@@ -138,11 +138,11 @@ Role assignments live on each human's detail page under the Admin area (`/Users/
 
 - **Admin** can assign and revoke any role, including Admin itself.
 - **UsersAdmin** can assign and revoke any role **except** Admin.
-- Board sees the role roster but does not assign or end roles. The full set of roles Users Admin can manage is every catalogued role but Admin: Board, UsersAdmin, TeamsAdmin, CampsAdmin, TicketsAdmin, FinanceAdmin, EventsAdmin, StoreAdmin, CantinaAdmin, EarlyEntryAdmin, RideshareAdmin, GrantsAdmin, SurveysAdmin, ConsentAdmin, ShiftsAdmin, RolesAdmin, TasksAdmin.
+- Board alone can read the role roster. Check **Add role** for the current list of roles you can assign.
 - Board seats are the exception: they are added and ended on `/Governance/Board` (Users Admin and Admin), where a Board member's office (President, Vice-President, Secretary, Treasurer) is also set. The role admin pages do not offer Board.
 - Coordinator roles (Consent Admin, Shifts Admin) are assigned here too; what those coordinators actually do is described in [LegalAndConsent.md](LegalAndConsent.md) and [Onboarding.md](Onboarding.md).
 
-To end a role, set the **valid to** date. Historical assignments remain on the profile for the audit trail.
+Use **End role** for an ordinary assignment. Historical assignments remain visible for the audit trail.
 
 ### See the governance audit
 

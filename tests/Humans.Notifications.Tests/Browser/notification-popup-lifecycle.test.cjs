@@ -54,7 +54,7 @@ test('a closed popup ignores its late response', async () => {
     const ui = page(); ui.click(); ui.click();
     const pending = ui.content.innerHTML;
     await ui.respond(0, '<p>Closed inbox</p>');
-    assert.equal(ui.popup.style.display, 'none');
+    assert.equal(ui.popup.hidden, true);
     assert.equal(ui.content.innerHTML, pending);
 });
 

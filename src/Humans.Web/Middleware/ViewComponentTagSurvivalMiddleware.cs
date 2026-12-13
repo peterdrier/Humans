@@ -24,7 +24,6 @@ public sealed class ViewComponentTagSurvivalMiddleware(
 
     public async Task InvokeAsync(HttpContext context)
     {
-        // A page is always a GET; nothing else can render a view component.
         if (!HttpMethods.IsGet(context.Request.Method))
         {
             await next(context);

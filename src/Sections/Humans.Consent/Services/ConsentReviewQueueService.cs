@@ -8,6 +8,7 @@ internal sealed class ConsentReviewQueueService(
     IUserService userService,
     IConsentService consentService,
     ConsentReviewService consentWrite,
+    ConsentCaller consentCaller,
     ILogger<ConsentReviewQueueService> logger) : IConsentReviewQueueService
 {
     public async Task<ReviewQueueData> GetReviewQueueAsync(CancellationToken ct = default)
@@ -72,13 +73,14 @@ internal sealed class ConsentReviewQueueService(
             progress.RequiredCount);
     }
 
-    public Task<OnboardingResult> ClearAsync(
-        Guid userId, Guid reviewerId, string? notes, CancellationToken ct = default) =>
-        consentWrite.RecordConsentCheckAsync(userId, ConsentCheckStatus.Cleared, reviewerId, notes, ct);
+    public async Task<OnboardingResult> ClearAsync(Guid userId, string? notes, CancellationToken ct = default) =>
+        await consentWrite.RecordConsentCheckAsync(
+            userId, ConsentCheckStatus.Cleared, await consentCaller.RequireReviewerAsync(ct), notes, ct);
 
     public async Task<int> BulkClearAsync(
-        IReadOnlyCollection<Guid> userIds, Guid reviewerId, CancellationToken ct = default)
+        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
     {
+        var reviewerId = await consentCaller.RequireReviewerAsync(ct);
         if (userIds.Count == 0)
             return 0;
 
@@ -95,7 +97,8 @@ internal sealed class ConsentReviewQueueService(
         var cleared = 0;
         foreach (var userId in eligibleUserIds)
         {
-            var result = await ClearAsync(userId, reviewerId, notes: null, ct);
+            var result = await consentWrite.RecordConsentCheckAsync(
+                userId, ConsentCheckStatus.Cleared, reviewerId, notes: null, ct);
             if (result.Success)
                 cleared++;
             else
@@ -105,7 +108,7 @@ internal sealed class ConsentReviewQueueService(
         return cleared;
     }
 
-    public Task<OnboardingResult> FlagAsync(
-        Guid userId, Guid reviewerId, string? notes, CancellationToken ct = default) =>
-        consentWrite.RecordConsentCheckAsync(userId, ConsentCheckStatus.Flagged, reviewerId, notes, ct);
+    public async Task<OnboardingResult> FlagAsync(Guid userId, string? notes, CancellationToken ct = default) =>
+        await consentWrite.RecordConsentCheckAsync(
+            userId, ConsentCheckStatus.Flagged, await consentCaller.RequireReviewerAsync(ct), notes, ct);
 }

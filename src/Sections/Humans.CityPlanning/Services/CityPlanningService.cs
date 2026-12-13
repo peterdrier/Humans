@@ -1,15 +1,13 @@
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.CityPlanning.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
-using Humans.Containers.Contracts;
 
 using Humans.CityPlanning.Data;
-using Humans.Teams.Contracts;
 using Humans.CityPlanning.Domain;
 using Humans.Settings.Contracts;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using System.Globalization;
 using System.Text.Json;
@@ -20,13 +18,11 @@ namespace Humans.CityPlanning.Services;
 internal sealed class CityPlanningService(
     ICityPlanningRepository repo,
     IClock clock,
-    IOptions<CityPlanningOptions> options,
     ICampService campService,
-    ITeamService teamService,
     IUserService userService,
     IAuditLogService auditLog,
     ISettingsService settingsService,
-    IContainerService containerService) : ICityPlanningService, ICampDeletionListener, IRetentionPeriodContributor
+    CityPlanningCaller caller) : ICityPlanningService, ICampDeletionListener, IRetentionPeriodContributor
 {
     private const long MaxGeoJsonUploadBytes = 10 * 1024 * 1024;
 
@@ -65,9 +61,32 @@ internal sealed class CityPlanningService(
 
 
 
+    /// <summary>A map admin, or a lead while <see cref="CanUserEditAsync"/> allows.</summary>
     public async Task<CampPolygonSaveResult> SaveCampPolygonAsync(
-        Guid campSeasonId, string geoJson, double areaSqm, Guid modifiedByUserId,
+        Guid campSeasonId, string geoJson, double areaSqm,
         string? note = null, CancellationToken cancellationToken = default)
+    {
+        var userId = await caller.RequireUserIdAsync(cancellationToken);
+        if (!await caller.IsMapAdminAsync(cancellationToken) && !await CanUserEditAsync(userId, campSeasonId, cancellationToken))
+            throw new AccessDeniedException("Only a map admin or the camp's lead during placement does this.");
+        return await SavePolygonAsync(campSeasonId, geoJson, areaSqm, userId, note ?? "Saved", cancellationToken);
+    }
+
+    /// <summary>Map admins only. Null when the history entry is not one of this camp season's.</summary>
+    public async Task<CampPolygonSaveResult?> RestoreCampPolygonVersionAsync(
+        Guid campSeasonId, Guid historyId, CancellationToken cancellationToken = default)
+    {
+        var userId = await caller.RequireMapAdminAsync(cancellationToken);
+        var entry = await repo.GetHistoryEntryAsync(campSeasonId, historyId, cancellationToken);
+        if (entry is null) return null;
+
+        var note = $"Restored from {entry.ModifiedAt.ToInvariantTimestamp()} UTC";
+        return await SavePolygonAsync(campSeasonId, entry.GeoJson, entry.AreaSqm, userId, note, cancellationToken);
+    }
+
+    private async Task<CampPolygonSaveResult> SavePolygonAsync(
+        Guid campSeasonId, string geoJson, double areaSqm, Guid modifiedByUserId, string note,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(geoJson) || !CityPlanningGeoJsonValidation.IsValidCampGeometry(geoJson))
             return new(string.Empty, 0, Refusal: "Invalid GeoJSON.");
@@ -79,21 +98,8 @@ internal sealed class CityPlanningService(
 
         var now = clock.GetCurrentInstant();
         var polygon = await repo.SavePolygonAsync(
-            campSeasonId, geoJson, areaSqm, modifiedByUserId, note ?? "Saved", now, cancellationToken);
+            campSeasonId, geoJson, areaSqm, modifiedByUserId, note, now, cancellationToken);
         return new CampPolygonSaveResult(polygon.GeoJson, polygon.AreaSqm);
-    }
-
-    /// <summary>Null when the history entry is not one of this camp season's.</summary>
-    public async Task<CampPolygonSaveResult?> RestoreCampPolygonVersionAsync(
-        Guid campSeasonId, Guid historyId, Guid restoredByUserId,
-        CancellationToken cancellationToken = default)
-    {
-        var entry = await repo.GetHistoryEntryAsync(campSeasonId, historyId, cancellationToken);
-        if (entry is null) return null;
-
-        var note = $"Restored from {entry.ModifiedAt.ToDateTimeUtc().ToInvariantTimestamp()} UTC";
-        return await SaveCampPolygonAsync(
-            campSeasonId, entry.GeoJson, entry.AreaSqm, restoredByUserId, note, cancellationToken);
     }
 
     public Task<int> CampSeasonsDeletingAsync(
@@ -159,22 +165,17 @@ internal sealed class CityPlanningService(
             userId,
             cancellationToken);
 
-    public Task UpdateLimitZoneAsync(
-        string geoJson, Guid userId, CancellationToken cancellationToken = default) =>
-        ChangeSettingsAsync(
-            (s, _) => s.LimitZoneGeoJson = geoJson,
-            CityPlanningAuditActions.CityPlanningLimitZoneUpdated,
-            "Uploaded the site boundary",
-            userId,
-            cancellationToken);
-
     public Task<GeoJsonUploadResult> UpdateLimitZoneFromUploadAsync(
         IFormFile? file, Guid userId, CancellationToken cancellationToken = default) =>
-        UploadGeoJsonAsync(file, userId, UpdateLimitZoneAsync, cancellationToken);
+        UploadGeoJsonAsync(file, userId,
+            (s, geoJson) => s.LimitZoneGeoJson = geoJson,
+            CityPlanningAuditActions.CityPlanningLimitZoneUpdated,
+            "Uploaded the site boundary", cancellationToken);
 
-    private static async Task<GeoJsonUploadResult> UploadGeoJsonAsync(
+    private async Task<GeoJsonUploadResult> UploadGeoJsonAsync(
         IFormFile? file, Guid userId,
-        Func<string, Guid, CancellationToken, Task> updateAsync,
+        Action<CityPlanningSettings, string> mutate,
+        AuditActionDefinition action, string description,
         CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
@@ -191,7 +192,7 @@ internal sealed class CityPlanningService(
                 return new(false, "InvalidGeoJson");
         }
 
-        await updateAsync(geoJson, userId, cancellationToken);
+        await ChangeSettingsAsync((s, _) => mutate(s, geoJson), action, description, userId, cancellationToken);
         return new(true);
     }
 
@@ -203,18 +204,12 @@ internal sealed class CityPlanningService(
             userId,
             cancellationToken);
 
-    public Task UpdateOfficialZonesAsync(
-        string geoJson, Guid userId, CancellationToken cancellationToken = default) =>
-        ChangeSettingsAsync(
-            (s, _) => s.OfficialZonesGeoJson = geoJson,
-            CityPlanningAuditActions.CityPlanningOfficialZonesUpdated,
-            "Uploaded the official zones",
-            userId,
-            cancellationToken);
-
     public Task<GeoJsonUploadResult> UpdateOfficialZonesFromUploadAsync(
         IFormFile? file, Guid userId, CancellationToken cancellationToken = default) =>
-        UploadGeoJsonAsync(file, userId, UpdateOfficialZonesAsync, cancellationToken);
+        UploadGeoJsonAsync(file, userId,
+            (s, geoJson) => s.OfficialZonesGeoJson = geoJson,
+            CityPlanningAuditActions.CityPlanningOfficialZonesUpdated,
+            "Uploaded the official zones", cancellationToken);
 
     public Task DeleteOfficialZonesAsync(Guid userId, CancellationToken cancellationToken = default) =>
         ChangeSettingsAsync(
@@ -422,20 +417,9 @@ internal sealed class CityPlanningService(
         }).ToList();
     }
 
-    public async Task<bool> IsCityPlanningTeamMemberAsync(
-        Guid userId, CancellationToken cancellationToken = default)
-    {
-        // Both sides lower-cased, so case never decides. No configured slug means no exemption, not a blanket one.
-        var configuredSlug = options.Value.CityPlanningTeamSlug;
-        if (string.IsNullOrWhiteSpace(configuredSlug)) return false;
-
-        var normalizedSlug = configuredSlug.ToLowerInvariant();
-        var team = (await teamService.GetTeamsAsync(cancellationToken)).Values
-            .FirstOrDefault(t =>
-                string.Equals(t.Slug.ToLowerInvariant(), normalizedSlug, StringComparison.Ordinal) ||
-                string.Equals(t.CustomSlug?.ToLowerInvariant(), normalizedSlug, StringComparison.Ordinal));
-        return team is { IsActive: true } && team.Members.Any(m => m.UserId == userId);
-    }
+    public Task<bool> IsCityPlanningTeamMemberAsync(
+        Guid userId, CancellationToken cancellationToken = default) =>
+        caller.IsTeamMemberAsync(userId, cancellationToken);
 
     /// <summary>The camps whose season for the event <paramref name="userId"/> leads.</summary>
     public async Task<IReadOnlyList<CampInfo>> GetLeadCampsAsync(
@@ -451,7 +435,7 @@ internal sealed class CityPlanningService(
     public async Task<bool> CanUserEditAsync(
         Guid userId, Guid campSeasonId, CancellationToken cancellationToken = default)
     {
-        // Team-specific access only; Admin and CampsAdmin pass at the controller through the map-admin policy.
+        // Team-specific access only; Admin and CampsAdmin pass as map admins.
         if (await IsCityPlanningTeamMemberAsync(userId, cancellationToken)) return true;
 
         var settings = await GetSettingsAsync(cancellationToken: cancellationToken);
@@ -540,51 +524,6 @@ internal sealed class CityPlanningService(
     }
 
     private sealed record EventScope(EventSettingsInfo Event, CityPlanningEventKey Key);
-
-    /// <summary>Null when a non-admin viewer leads no camp in the event. Exports are never phase-gated.</summary>
-    public async Task<string?> ExportContainersAsGeoJsonAsync(
-        Guid eventSettingsId, Guid userId, bool isMapAdmin, CancellationToken cancellationToken = default)
-    {
-        var userCampIds = (await GetLeadCampsAsync(userId, eventSettingsId, cancellationToken))
-            .Select(camp => camp.Id).ToHashSet();
-
-        if (!isMapAdmin && userCampIds.Count == 0)
-        {
-            return null;
-        }
-
-        var allContainers = await containerService.GetAllAsync(cancellationToken);
-        var placements = await containerService.GetPlacementsForEventAsync(eventSettingsId, cancellationToken);
-        var containersById = allContainers.ToDictionary(c => c.Id, c => c);
-
-        var placed = placements
-            .Where(p => p.LocationGeoJson is not null)
-            .Where(p => containersById.ContainsKey(p.ContainerId))
-            .Select(p => (Placement: p, Container: containersById[p.ContainerId]))
-            .Where(t => isMapAdmin || userCampIds.Contains(t.Container.CampId))
-            .ToList();
-
-        var features = placed.Select(t =>
-        {
-            var f = JsonSerializer.Deserialize<System.Text.Json.Nodes.JsonObject>(t.Placement.LocationGeoJson!);
-            var props = f?["properties"]?.AsObject();
-            if (props != null)
-            {
-                props["containerId"] = t.Container.Id.ToString();
-                props["containerName"] = t.Container.Name;
-                props["type"] = "Container";
-            }
-            return f;
-        });
-
-        var collection = new System.Text.Json.Nodes.JsonObject
-        {
-            ["type"] = "FeatureCollection",
-            ["features"] = new System.Text.Json.Nodes.JsonArray(features.Select(f => (System.Text.Json.Nodes.JsonNode?)f).ToArray()),
-        };
-
-        return collection.ToJsonString();
-    }
 
     /// <summary>Of <paramref name="eventSettingsId"/>, or the active event when null; null when there is no such event.</summary>
     public async Task<string?> ExportAsGeoJsonAsync(Guid? eventSettingsId, CancellationToken cancellationToken = default)

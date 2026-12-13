@@ -56,7 +56,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
 
         var reloaded = await ReloadUserAsync(user.Id);
         (reloaded.BurnerName, reloaded.FirstName).Should().Be(("New", ""));
-        reloaded.State.Should().Be(UserState.Bare);
+        reloaded.State.Should().Be(UserState.Active, "a name write never demotes");
     }
 
     [HumansFact(Timeout = 10000)]
@@ -215,10 +215,10 @@ public sealed class UserRepositoryProfileTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SuspendManyAsync_SkipsRowsAHigherPrecedenceStateOutranks()
+    public async Task SuspendManyAsync_RejectedRow_NotReported()
     {
-        // Rejected outranks Suspended, so the classifier returns the row unchanged. The caller
-        // notifies and audits off the returned set, so an unmoved row must not appear in it.
+        // Rejected has no edge to Suspended. The caller notifies and audits off the returned set,
+        // so an unmoved row must not appear in it.
         var rejected = await SeedUserAsync(UserState.Rejected);
         var active = await SeedUserAsync(UserState.Active);
         var rejectedProfile = NewProfile(rejected.Id);
@@ -277,6 +277,93 @@ public sealed class UserRepositoryProfileTests : IDisposable
         reloaded.BurnerName.Should().BeEmpty();
         reloaded.FirstName.Should().Be("Deleted");
         reloaded.LastName.Should().Be("User");
+    }
+
+    [HumansFact]
+    public async Task SetSuspensionAsync_ErasedUser_LeavesRowUntouched()
+    {
+        var user = await SeedUserAsync(UserState.Deleted);
+
+        var moved = await _repo.SetSuspensionAsync(user.Id, suspended: true, adminSuspension: true);
+
+        moved.Should().BeFalse();
+        (await ReloadUserAsync(user.Id)).State.Should().Be(UserState.Deleted);
+    }
+
+    [HumansFact]
+    public async Task SetRejectedAsync_ErasedUser_LeavesRowUntouched()
+    {
+        var user = await SeedUserAsync(UserState.Deleted);
+
+        (await _repo.SetRejectedAsync(user.Id)).Should().BeFalse();
+
+        (await ReloadUserAsync(user.Id)).State.Should().Be(UserState.Deleted);
+    }
+
+    [HumansFact]
+    public async Task SetDeletionPendingAsync_ActiveUser_StoresStateWithDates()
+    {
+        var user = await SeedUserAsync(UserState.Active);
+        var now = _clock.GetCurrentInstant();
+
+        (await _repo.SetDeletionPendingAsync(user.Id, now, now.Plus(Duration.FromDays(30)), eligibleAfter: null))
+            .Should().BeTrue();
+
+        var reloaded = await ReloadUserAsync(user.Id);
+        reloaded.State.Should().Be(UserState.DeletePending);
+        reloaded.DeletionRequestedAt.Should().Be(now);
+    }
+
+    [HumansFact]
+    public async Task SetDeletionPendingAsync_MergedUser_LeavesRowUntouched()
+    {
+        var user = await SeedUserAsync(UserState.Merged);
+        var now = _clock.GetCurrentInstant();
+
+        (await _repo.SetDeletionPendingAsync(user.Id, now, now, eligibleAfter: null)).Should().BeFalse();
+
+        var reloaded = await ReloadUserAsync(user.Id);
+        reloaded.State.Should().Be(UserState.Merged);
+        reloaded.DeletionRequestedAt.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task ClearDeletionAsync_NamedPendingUser_RestoresActive()
+    {
+        var user = await SeedUserAsync();
+        await _repo.AddAsync(NewProfile(user.Id), CancellationToken.None, new UserNames("Burner", "First", "Last"));
+        var now = _clock.GetCurrentInstant();
+        await _repo.SetDeletionPendingAsync(user.Id, now, now.Plus(Duration.FromDays(30)), eligibleAfter: null);
+
+        (await _repo.ClearDeletionAsync(user.Id)).Should().BeTrue();
+
+        var reloaded = await ReloadUserAsync(user.Id);
+        reloaded.State.Should().Be(UserState.Active);
+        reloaded.DeletionRequestedAt.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task ClearDeletionAsync_ErasedUser_LeavesRowUntouched()
+    {
+        var user = await SeedUserAsync(UserState.Deleted);
+
+        (await _repo.ClearDeletionAsync(user.Id)).Should().BeFalse();
+
+        (await ReloadUserAsync(user.Id)).State.Should().Be(UserState.Deleted);
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_NamedSuspendedUser_StaysSuspended()
+    {
+        var user = await SeedUserAsync(UserState.Suspended);
+        var profile = NewProfile(user.Id);
+        _dbContext.Profiles.Add(profile);
+        await _dbContext.SaveChangesAsync();
+        _dbContext.ChangeTracker.Clear();
+
+        await _repo.UpdateAsync(profile, names: new UserNames("Burner", "First", "Last"));
+
+        (await ReloadUserAsync(user.Id)).State.Should().Be(UserState.Suspended);
     }
 
     private async Task<User> ReloadUserAsync(Guid userId)

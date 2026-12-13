@@ -41,7 +41,7 @@ internal sealed class VolunteerTrackingXlsxBuilder
 
     private static void WriteMetadataBlock(IXLWorksheet sheet, VolunteerExportModel model)
     {
-        var generatedAt = model.GeneratedAtUtc.ToDateTimeUtc().ToInvariantTimestamp();
+        var generatedAt = model.GeneratedAtUtc.ToInvariantTimestamp();
         sheet.Cell("A1").Value = $"Volunteer tracking export — generated {generatedAt} by {model.GeneratedByName}";
         sheet.Cell("A2").Value = model.FilterSummary;
         sheet.Cell("A3").Value = model.MethodologyBlurb;

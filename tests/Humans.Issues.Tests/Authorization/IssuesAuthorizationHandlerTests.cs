@@ -1,4 +1,7 @@
+using Humans.Auth.Contracts;
+using Humans.Issues.Services;
 using Humans.Users.Contracts;
+using NSubstitute;
 using Humans.Camps.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Consent.Contracts;
@@ -15,7 +18,17 @@ namespace Humans.Issues.Tests.Authorization;
 
 public sealed class IssuesAuthorizationHandlerTests
 {
-    private readonly IssuesAuthorizationHandler _handler = new(Domain.TestIssueQueues.Shipped());
+    private readonly FakeCurrentUserContext _caller = new();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+    private readonly IssuesAuthorizationHandler _handler;
+
+    public IssuesAuthorizationHandlerTests()
+    {
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => new ValueTask<UserInfo?>(UserFixtures.MakeUserInfo(call.ArgAt<Guid>(0))));
+        _handler = new(new IssuesCaller(_caller, users, _roles, Domain.TestIssueQueues.Shipped()));
+    }
 
     public static TheoryData<string[], string?, bool> IssueAuthorizationCases => new()
     {
@@ -55,6 +68,7 @@ public sealed class IssuesAuthorizationHandlerTests
     public async Task UnauthenticatedUser_Denied()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity());
+        _caller.AsNobody();
         var issue = CreateIssue("Tickets");
 
         (await EvaluateAsync(user, issue)).Should().BeFalse();
@@ -89,11 +103,16 @@ public sealed class IssuesAuthorizationHandlerTests
         ResolvedAt: null,
         CommentCount: 0);
 
-    private static ClaimsPrincipal CreateUserWithRoles(params string[] roles)
+    /// <summary>Signs in a caller holding <paramref name="roles"/> in Auth; the principal is only the context's.</summary>
+    private ClaimsPrincipal CreateUserWithRoles(params string[] roles)
     {
+        var id = Guid.NewGuid();
+        _caller.AsUser(id);
+        _roles.GetActiveForUserAsync(id, Arg.Any<CancellationToken>())
+            .Returns([.. roles.Select(role => new SystemRoleSnapshot(role, null))]);
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+            new(ClaimTypes.NameIdentifier, id.ToString()),
             new(ClaimTypes.Name, "user@example.com"),
         };
         foreach (var role in roles)

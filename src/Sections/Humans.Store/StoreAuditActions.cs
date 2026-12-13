@@ -53,7 +53,7 @@ internal sealed class StoreAuditActions : AuditActionContributor
     // A Store correction path resolved a legacy order's persisted year from its camp season.
     public static readonly AuditActionDefinition StoreOrderYearBackfilled = new("StoreOrderYearBackfilled", AuditKept.Forever);
 
-    // A Store admin's repair run copied a legacy payment's int Method into its string MethodName column.
+    // Retired: nothing writes it since the int Method column was dropped; declared so stored rows keep resolving.
     public static readonly AuditActionDefinition StorePaymentMethodBackfilled = new("StorePaymentMethodBackfilled", AuditKept.Forever);
 
     /// <summary>

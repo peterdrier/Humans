@@ -27,7 +27,7 @@ public class UsersDebugControllerTests
             _ticketRows.Add(new(id, Guid.NewGuid(), 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null));
 
         return new UserInfo(
-            id, displayName, false, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
+            id, displayName, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
             null, null, null, null, null, null,
             null, null, null, [], [],
             hasProfile ? UserFixtures.Profile() : null)
@@ -74,7 +74,7 @@ public class UsersDebugControllerTests
 
         var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
 
-        var result = await controller.Index(page: 1, pageSize: 50, sortBy: "displayName", sortDesc: false) as ViewResult;
+        var result = await controller.Index(page: 1, pageSize: 50, sortBy: "burnerName", sortDesc: false) as ViewResult;
 
         result.Should().NotBeNull();
         var vm = result.Model.Should().BeOfType<UsersDebugViewModel>().Subject;
@@ -85,7 +85,7 @@ public class UsersDebugControllerTests
     }
 
     [HumansFact]
-    public async Task Index_SortDisplayNameDescending_ReversesOrder()
+    public async Task Index_SortBurnerNameDescending_ReversesOrder()
     {
         var users = new[]
         {
@@ -99,10 +99,35 @@ public class UsersDebugControllerTests
 
         var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
 
-        var result = await controller.Index(page: 1, pageSize: 50, sortBy: "displayName", sortDesc: true) as ViewResult;
+        var result = await controller.Index(page: 1, pageSize: 50, sortBy: "burnerName", sortDesc: true) as ViewResult;
 
         var vm = (UsersDebugViewModel)result!.Model!;
         vm.Rows.Select(r => r.BurnerName).Should().Equal("Carol", "Bob", "Alice");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false, "Unknown", "No", "Yes")]
+    [Xunit.InlineData(true, "Yes", "No", "Unknown")]
+    public async Task Index_SortMarketing_OrdersByOptIn(bool descending, string first, string second, string third)
+    {
+        var yes = MakeUserInfo(Guid.NewGuid(), "Yes", true, false);
+        var no = MakeUserInfo(Guid.NewGuid(), "No", true, false);
+        var unknown = MakeUserInfo(Guid.NewGuid(), "Unknown", true, false);
+        var users = Substitute.For<IUserService>();
+        users.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new[] { yes, no, unknown });
+        var preferences = Substitute.For<ICommunicationPreferenceService>();
+        preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, CommunicationPreferenceSnapshot>
+            {
+                [yes.Id] = new(MessageCategory.Marketing, false, false, "profile", yes.CreatedAt),
+                [no.Id] = new(MessageCategory.Marketing, true, false, "profile", no.CreatedAt),
+            });
+        var controller = new UsersDebugController(users, NoReviews(), _tickets, preferences);
+
+        var result = (ViewResult)await controller.Index(sortBy: "marketing", sortDesc: descending);
+
+        var model = (UsersDebugViewModel)result.Model!;
+        model.Rows.Select(r => r.BurnerName).Should().Equal(first, second, third);
     }
 
     [HumansFact]

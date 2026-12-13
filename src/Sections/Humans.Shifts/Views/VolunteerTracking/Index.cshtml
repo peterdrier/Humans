@@ -1,4 +1,5 @@
 @model Humans.Shifts.Models.VolunteerTrackingPageViewModel
+@using Humans.Base.Interfaces
 
 @{
     ViewData["Title"] = Localizer["Shifts_VolTrack_Title"].Value;
@@ -33,23 +34,11 @@
                 <i class="fa-regular fa-calendar-day me-1"></i>
                 @Localizer["Shifts_VolTrack_AsOfToday", Model.Today.ToDate()]
             </div>
-            <div class="row g-3 align-items-center mb-3">
-                <div class="col-md-3">
-                    <div class="text-muted small text-uppercase">@Localizer["Shifts_VolTrack_Counts_MainTotal"]</div>
-                    <div class="fs-4 fw-bold">@mainTotal</div>
-                </div>
-                <div class="col-md-3">
-                    <div class="text-muted small text-uppercase">@Localizer["Shifts_VolTrack_Counts_WithGaps"]</div>
-                    <div class="fs-4 fw-bold @(mainWithGaps > 0 ? "text-danger" : "")">@mainWithGaps</div>
-                </div>
-                <div class="col-md-3">
-                    <div class="text-muted small text-uppercase">@Localizer["Shifts_VolTrack_Counts_OnCampSetup"]</div>
-                    <div class="fs-4 fw-bold text-primary">@onCampSetup</div>
-                </div>
-                <div class="col-md-3">
-                    <div class="text-muted small text-uppercase">@Localizer["Shifts_VolTrack_Counts_Unbooked"]</div>
-                    <div class="fs-4 fw-bold text-warning">@unbookedTotal</div>
-                </div>
+            <div class="stats">
+                <partial name="_StatTile" model='new StatTileViewModel(Localizer["Shifts_VolTrack_Counts_MainTotal"].Value, mainTotal.ToString())' />
+                <partial name="_StatTile" model='new StatTileViewModel(Localizer["Shifts_VolTrack_Counts_WithGaps"].Value, mainWithGaps.ToString(), Severity: mainWithGaps > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
+                <partial name="_StatTile" model='new StatTileViewModel(Localizer["Shifts_VolTrack_Counts_OnCampSetup"].Value, onCampSetup.ToString())' />
+                <partial name="_StatTile" model='new StatTileViewModel(Localizer["Shifts_VolTrack_Counts_Unbooked"].Value, unbookedTotal.ToString(), Severity: unbookedTotal > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
             </div>
             <div class="mb-3">
                 <div class="input-group input-group-sm" style="max-width: 380px;">
@@ -123,12 +112,12 @@
             <div class="text-muted small text-uppercase mb-2">@Localizer["Shifts_VolTrack_Legend_Title"]</div>
             <div class="d-flex flex-wrap gap-3 small">
                 <span><span class="legend-swatch bg-success"></span> @Localizer["Shifts_VolTrack_Legend_Confirmed"]</span>
-                <span><span class="legend-swatch bg-success-subtle border"></span> @Localizer["Shifts_VolTrack_Legend_Pending"]</span>
+                <span><span class="legend-swatch heat-ok-soft border"></span> @Localizer["Shifts_VolTrack_Legend_Pending"]</span>
                 <span><span class="legend-swatch bg-danger"></span> @Localizer["Shifts_VolTrack_Legend_Gap"]</span>
-                <span><span class="legend-swatch vt-dayoff border"></span> @Localizer["Shifts_VolTrack_Legend_DayOff"]</span>
+                <span><span class="legend-swatch heat-dayoff border"></span> @Localizer["Shifts_VolTrack_Legend_DayOff"]</span>
                 <span><span class="legend-swatch bg-warning"></span> @Localizer["Shifts_VolTrack_Legend_AvailableUnbooked"]</span>
                 <span><span class="legend-swatch bg-primary"></span> @Localizer["Shifts_VolTrack_Legend_CampSetup"]</span>
-                <span><span class="legend-swatch bg-secondary-subtle border"></span> @Localizer["Shifts_VolTrack_Legend_OutsideOrExpected"]</span>
+                <span><span class="legend-swatch heat-quiet border"></span> @Localizer["Shifts_VolTrack_Legend_OutsideOrExpected"]</span>
             </div>
         </div>
     </div>

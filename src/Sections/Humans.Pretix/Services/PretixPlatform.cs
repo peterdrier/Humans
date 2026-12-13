@@ -679,18 +679,12 @@ internal sealed partial class PretixPlatform(
 
     private static JsonObject BuildOrderBody(PlatformOrderRequest request, string code, int ticketItem, int donationItem)
     {
-        var positions = new JsonArray();
-        for (var i = 0; i < request.Lines.Count; i++)
+        var positions = new JsonArray([.. request.Lines.Select((line, index) => new JsonObject
         {
-            var line = request.Lines[i];
-            var position = new JsonObject
-            {
-                ["positionid"] = i + 1,
-                ["item"] = line.Kind == OrderLineKind.Ticket ? ticketItem : donationItem,
-                ["price"] = FormatMoney(line.AmountMinor),
-            };
-            positions.Add(position);
-        }
+            ["positionid"] = index + 1,
+            ["item"] = line.Kind == OrderLineKind.Ticket ? ticketItem : donationItem,
+            ["price"] = FormatMoney(line.AmountMinor),
+        })]);
 
         return new JsonObject
         {

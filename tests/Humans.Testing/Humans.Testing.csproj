@@ -24,6 +24,7 @@
     <InternalsVisibleTo Include="Humans.Google.Tests" />
     <InternalsVisibleTo Include="Humans.Governance.Tests" />
     <InternalsVisibleTo Include="Humans.MailerLite.Tests" />
+    <InternalsVisibleTo Include="Humans.MailingList.Tests" />
     <InternalsVisibleTo Include="Humans.Notifications.Tests" />
     <InternalsVisibleTo Include="Humans.Shifts.Tests" />
     <InternalsVisibleTo Include="Humans.Teams.Tests" />

@@ -1,7 +1,6 @@
 using Humans.Calendar.Services.Dtos;
 using AwesomeAssertions;
 using Humans.Calendar.Services;
-using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 
 namespace Humans.Calendar.Tests.Services;
@@ -23,7 +22,7 @@ public sealed class CalendarOccurrenceExpanderTests
         };
 
         var results = CalendarOccurrenceExpander.Expand([info], Instant.FromUtc(2026, 6, 3, 0, 0),
-            Instant.FromUtc(2026, 6, 5, 0, 0), new Dictionary<Guid, string>(), NullLogger.Instance,
+            Instant.FromUtc(2026, 6, 5, 0, 0), new Dictionary<Guid, string>(),
             DateTimeZone.Utc);
 
         results.Select(o => o.StartDate).Should().Equal(
@@ -65,12 +64,12 @@ public sealed class CalendarOccurrenceExpanderTests
         var to = expected.Plus(Duration.FromMinutes(30));
 
         var occurrence = CalendarOccurrenceExpander.Expand([info], from, to,
-            new Dictionary<Guid, string>(), NullLogger.Instance).Should().ContainSingle().Subject;
+            new Dictionary<Guid, string>()).Should().ContainSingle().Subject;
 
         occurrence.OccurrenceStartUtc.Should().Be(expected);
         occurrence.OccurrenceEndUtc.Should().Be(expected.Plus(duration));
         CalendarOccurrenceExpander.Expand([info], expected.Minus(Duration.FromMinutes(1)), expected,
-            new Dictionary<Guid, string>(), NullLogger.Instance).Should().BeEmpty();
+            new Dictionary<Guid, string>()).Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -88,12 +87,12 @@ public sealed class CalendarOccurrenceExpanderTests
 
         var matched = CalendarOccurrenceExpander.FilterForWindow([info], from, to, null);
         var occurrence = CalendarOccurrenceExpander.Expand(matched, from, to,
-            new Dictionary<Guid, string>(), NullLogger.Instance).Should().ContainSingle().Subject;
+            new Dictionary<Guid, string>()).Should().ContainSingle().Subject;
 
         occurrence.OccurrenceStartUtc.Should().Be(lastStart);
         occurrence.OccurrenceEndUtc.Should().Be(lastStart.Plus(Duration.FromHours(3)));
         CalendarOccurrenceExpander.Expand(matched, lastStart.Plus(Duration.FromHours(3)), to,
-            new Dictionary<Guid, string>(), NullLogger.Instance).Should().BeEmpty();
+            new Dictionary<Guid, string>()).Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -115,7 +114,7 @@ public sealed class CalendarOccurrenceExpanderTests
 
         var matched = CalendarOccurrenceExpander.FilterForWindow([info], start, to, null);
         var occurrence = CalendarOccurrenceExpander.Expand(matched, start, to,
-            new Dictionary<Guid, string>(), NullLogger.Instance).Should().ContainSingle().Subject;
+            new Dictionary<Guid, string>()).Should().ContainSingle().Subject;
 
         occurrence.OccurrenceStartUtc.Should().Be(start);
         occurrence.OccurrenceEndUtc.Should().Be(start.Plus(Duration.FromHours(2)));
@@ -140,7 +139,7 @@ public sealed class CalendarOccurrenceExpanderTests
         };
 
         var results = CalendarOccurrenceExpander.Expand(events, from, to,
-            new Dictionary<Guid, string>(), NullLogger.Instance);
+            new Dictionary<Guid, string>());
 
         results.Should().ContainSingle().Which.EventId.Should().Be(atStart.Id);
     }
@@ -173,8 +172,7 @@ public sealed class CalendarOccurrenceExpanderTests
             [info],
             Instant.FromUtc(2026, 6, 1, 0, 0),
             Instant.FromUtc(2026, 6, 4, 0, 0),
-            new Dictionary<Guid, string>(),
-            NullLogger.Instance);
+            new Dictionary<Guid, string>());
 
         results.Select(x => x.OccurrenceStartUtc)
             .Should()
@@ -219,8 +217,7 @@ public sealed class CalendarOccurrenceExpanderTests
             [info],
             from,
             from.Plus(Duration.FromDays(1)),
-            new Dictionary<Guid, string> { [teamId] = "Calendar Team" },
-            NullLogger.Instance);
+            new Dictionary<Guid, string> { [teamId] = "Calendar Team" });
 
         var result = results.Should().ContainSingle().Subject;
         result.EventId.Should().Be(eventId);
@@ -249,7 +246,7 @@ public sealed class CalendarOccurrenceExpanderTests
         var results = CalendarOccurrenceExpander.Expand([info],
             day.AtStartOfDayInZone(zone).ToInstant(),
             day.PlusDays(5).AtStartOfDayInZone(zone).ToInstant(),
-            new Dictionary<Guid, string>(), NullLogger.Instance);
+            new Dictionary<Guid, string>());
 
         results.Should().HaveCount(5);
         foreach (var occurrence in results)
@@ -284,7 +281,7 @@ public sealed class CalendarOccurrenceExpanderTests
         var results = CalendarOccurrenceExpander.Expand([info],
             day.AtStartOfDayInZone(zone).ToInstant(),
             day.PlusDays(5).AtStartOfDayInZone(zone).ToInstant(),
-            new Dictionary<Guid, string>(), NullLogger.Instance);
+            new Dictionary<Guid, string>());
 
         results.Should().HaveCount(3);
     }
@@ -306,7 +303,7 @@ public sealed class CalendarOccurrenceExpanderTests
         };
         var madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
         var results = CalendarOccurrenceExpander.Expand([info], first.AtStartOfDayInZone(madrid).ToInstant(),
-            first.PlusDays(6).AtStartOfDayInZone(madrid).ToInstant(), new Dictionary<Guid, string>(), NullLogger.Instance);
+            first.PlusDays(6).AtStartOfDayInZone(madrid).ToInstant(), new Dictionary<Guid, string>());
         results.Should().HaveCount(5);
         for (var n = 0; n < results.Count; n++)
         {
@@ -333,7 +330,7 @@ public sealed class CalendarOccurrenceExpanderTests
             EndDateExclusive = new LocalDate(2026, 3, 30),
         };
         var results = CalendarOccurrenceExpander.Expand([info], Instant.FromUtc(2026, 3, 30, 0, 0),
-            Instant.FromUtc(2026, 3, 31, 0, 0), new Dictionary<Guid, string>(), NullLogger.Instance);
+            Instant.FromUtc(2026, 3, 31, 0, 0), new Dictionary<Guid, string>());
         var occurrence = results.Should().ContainSingle().Subject;
         occurrence.StartDate.Should().Be(new LocalDate(2026, 3, 29));
         occurrence.EndDateExclusive.Should().Be(new LocalDate(2026, 3, 31));
@@ -350,7 +347,7 @@ public sealed class CalendarOccurrenceExpanderTests
             with
         { RecurrenceTimezone = "Europe/Madrid" };
         var results = CalendarOccurrenceExpander.Expand([info], Instant.FromUtc(2026, 6, 1, 0, 0),
-            Instant.FromUtc(2026, 6, 10, 0, 0), new Dictionary<Guid, string>(), NullLogger.Instance);
+            Instant.FromUtc(2026, 6, 10, 0, 0), new Dictionary<Guid, string>());
         results.Should().HaveCount(5);
     }
 
@@ -377,7 +374,7 @@ public sealed class CalendarOccurrenceExpanderTests
         var from = movedDate.AtStartOfDayInZone(DateTimeZone.Utc).ToInstant();
         var to = from.Plus(Duration.FromDays(1));
         var filtered = CalendarOccurrenceExpander.FilterForWindow([info], from, to, null);
-        var result = CalendarOccurrenceExpander.Expand(filtered, from, to, new Dictionary<Guid, string>(), NullLogger.Instance)
+        var result = CalendarOccurrenceExpander.Expand(filtered, from, to, new Dictionary<Guid, string>())
             .Should().ContainSingle().Subject;
         result.StartDate.Should().Be(movedDate);
         result.EndDateExclusive.Should().Be(movedDate.PlusDays(days));
@@ -411,12 +408,12 @@ public sealed class CalendarOccurrenceExpanderTests
         var to = Instant.FromUtc(2026, 10, 1, 0, 0);
 
         var before = CalendarOccurrenceExpander.Expand([info], from, to,
-            new Dictionary<Guid, string>(), NullLogger.Instance);
+            new Dictionary<Guid, string>());
         before.Should().HaveCount(5);
         before.Last().Title.Should().Be("Edited title");
 
         var after = CalendarOccurrenceExpander.Expand([info with { RecurrenceRule = "FREQ=WEEKLY;COUNT=2" }],
-            from, to, new Dictionary<Guid, string>(), NullLogger.Instance);
+            from, to, new Dictionary<Guid, string>());
 
         after.Should().HaveCount(2);
         after.Should().OnlyContain(occurrence => occurrence.Title == info.Title);
@@ -446,7 +443,7 @@ public sealed class CalendarOccurrenceExpanderTests
         };
 
         var result = CalendarOccurrenceExpander.Expand([info], Instant.FromUtc(2026, 9, 3, 10, 0),
-            Instant.FromUtc(2026, 9, 3, 12, 0), new Dictionary<Guid, string>(), NullLogger.Instance)
+            Instant.FromUtc(2026, 9, 3, 12, 0), new Dictionary<Guid, string>())
             .Should().ContainSingle().Subject;
 
         if (allDay)
@@ -498,18 +495,18 @@ public sealed class CalendarOccurrenceExpanderTests
         var to = Instant.FromUtc(2026, 10, 2, 0, 0);
 
         var before = CalendarOccurrenceExpander.Expand([info], from, to,
-            new Dictionary<Guid, string>(), NullLogger.Instance);
+            new Dictionary<Guid, string>());
         before.Should().ContainSingle(o => allDay
             ? o.OriginalOccurrenceDate == removedDate : o.OriginalOccurrenceStartUtc == removed);
 
         var changed = info with { RecurrenceRule = changedRule };
         var expected = CalendarOccurrenceExpander.Expand([changed with { Exceptions = [] }], from, to,
-            new Dictionary<Guid, string>(), NullLogger.Instance);
+            new Dictionary<Guid, string>());
         expected.Should().NotContain(o => allDay
             ? o.OriginalOccurrenceDate == removedDate : o.OriginalOccurrenceStartUtc == removed);
 
         var after = CalendarOccurrenceExpander.Expand([changed], from, to,
-            new Dictionary<Guid, string>(), NullLogger.Instance);
+            new Dictionary<Guid, string>());
 
         after.Should().BeEquivalentTo(expected);
     }
@@ -539,7 +536,7 @@ public sealed class CalendarOccurrenceExpanderTests
         };
 
         var result = CalendarOccurrenceExpander.Expand([info], Instant.FromUtc(2026, 10, 5, 0, 0),
-            Instant.FromUtc(2026, 10, 7, 0, 0), new Dictionary<Guid, string>(), NullLogger.Instance)
+            Instant.FromUtc(2026, 10, 7, 0, 0), new Dictionary<Guid, string>())
             .Should().ContainSingle().Subject;
 
         if (allDay)

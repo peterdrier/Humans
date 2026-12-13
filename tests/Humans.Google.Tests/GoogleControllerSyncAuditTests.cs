@@ -37,7 +37,7 @@ public sealed class GoogleControllerSyncAuditTests
             UserInfo.Create(new User { Id = actorId }, [], [], null));
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
         const string warning = "Account created; ask an admin to reset the password.";
-        _provisioning.ProvisionNobodiesEmailAsync(targetId, "person", actorId)
+        _provisioning.ProvisionNobodiesEmailAsync(targetId, "person")
             .Returns(new EmailProvisioningResult(true, "person@nobodies.team", "personal@example.org", WarningMessage: warning));
 
         var result = await controller.ProvisionEmail(targetId, "person");
@@ -114,7 +114,7 @@ public sealed class GoogleControllerSyncAuditTests
         {
             result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#google-sync");
             await settings.Received(1).UpdateModeAsync(SyncServiceType.GoogleDrive, SyncMode.None,
-                actorId, Arg.Any<CancellationToken>());
+                Arg.Any<CancellationToken>());
         }
     }
 

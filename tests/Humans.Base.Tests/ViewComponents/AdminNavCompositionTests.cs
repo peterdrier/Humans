@@ -12,7 +12,7 @@ namespace Humans.Base.Tests.ViewComponents;
 
 public class AdminNavCompositionTests
 {
-    private static readonly IReadOnlyList<AdminNavGroup> Groups =
+    private static readonly IReadOnlyList<AdminNavGroup> SampleGroups =
     [
         new("Debug", [
             new("Logs",     "Debug", "Logs",    null, null, "icon", null),
@@ -24,13 +24,13 @@ public class AdminNavCompositionTests
     public void Locate_SharedController_MatchesByAction()
     {
         // Regression: DebugController has several items; a controller-only match returned the first.
-        AdminNavComposition.Locate(Groups, "Debug", "DbStats", parent: null)!.Item.Label.Should().Be("DB stats");
+        AdminNavComposition.Locate(SampleGroups, "Debug", "DbStats", parent: null)!.Item.Label.Should().Be("DB stats");
     }
 
     [HumansFact]
     public void Locate_NamedParent_WinsOverFirstItem()
     {
-        var location = AdminNavComposition.Locate(Groups, "Debug", "LogDetail", parent: "DbStats")!;
+        var location = AdminNavComposition.Locate(SampleGroups, "Debug", "LogDetail", parent: "DbStats")!;
 
         location.Item.Label.Should().Be("DB stats");
         location.IsExact.Should().BeFalse();
@@ -47,7 +47,7 @@ public class AdminNavCompositionTests
         var nav = new Nav(new AdminNavGroup("Issues", [new("Issues", "Issues", "Index", null, null, "icon", itemPolicy)]));
         var endpoint = new Endpoint(null, new EndpointMetadataCollection(new AuthorizeAttribute { Policy = PolicyNames.AppAccess }), null);
         var authorization = Substitute.For<IAuthorizationService>();
-        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
+        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), itemPolicy)
             .Returns(authorized ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         var route = new RouteValueDictionary { ["controller"] = "Issues", ["action"] = "Index" };
         return AdminNavComposition.IsShellPageAsync([nav], endpoint, route, authorization, new ClaimsPrincipal());

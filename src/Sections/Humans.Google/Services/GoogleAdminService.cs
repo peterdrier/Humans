@@ -16,15 +16,16 @@ internal sealed class GoogleAdminService(
     IGoogleService workspaceIdentities,
     IUserEmailService userEmailService,
     IAuditLogService auditLogService,
+    GoogleCaller caller,
     ILogger<GoogleAdminService> logger) : IGoogleAdminService
 {
     private const string NobodiesTeamDomain = "nobodies.team";
 
     public async Task<WorkspaceAccountActionResult> ProvisionStandaloneAccountAsync(
         string emailPrefix, string firstName, string lastName,
-        Guid actorUserId,
         CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         if (string.IsNullOrWhiteSpace(emailPrefix) ||
             string.IsNullOrWhiteSpace(firstName) ||
             string.IsNullOrWhiteSpace(lastName))
@@ -118,10 +119,15 @@ internal sealed class GoogleAdminService(
             TemporaryPassword: tempPassword);
     }
 
-    public async Task<WorkspaceAccountActionResult> SuspendAccountAsync(
-        string email, Guid actorUserId,
-        bool omitEmailFromAudit = false,
-        CancellationToken ct = default)
+    public async Task<WorkspaceAccountActionResult> SuspendAccountAsync(string email, CancellationToken ct = default) =>
+        await SuspendCoreAsync(email, await caller.RequireAdminAsync(ct), omitEmailFromAudit: false, ct);
+
+    public Task<WorkspaceAccountActionResult> SuspendForErasureAsync(
+        string email, Guid erasedUserId, CancellationToken ct = default) =>
+        SuspendCoreAsync(email, erasedUserId, omitEmailFromAudit: true, ct);
+
+    private async Task<WorkspaceAccountActionResult> SuspendCoreAsync(
+        string email, Guid actorUserId, bool omitEmailFromAudit, CancellationToken ct)
     {
         try
         {
@@ -150,9 +156,10 @@ internal sealed class GoogleAdminService(
     }
 
     public async Task<WorkspaceAccountActionResult> ReactivateAccountAsync(
-        string email, Guid actorUserId,
+        string email,
         CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         try
         {
             // Resolved first: a failed lookup must not hide a reactivation Google already made.
@@ -179,9 +186,9 @@ internal sealed class GoogleAdminService(
 
     public async Task<WorkspaceAccountActionResult> LinkAccountAsync(
         string email, Guid userId,
-        Guid actorUserId,
         CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         try
         {
             var user = await userService.GetUserInfoAsync(userId, ct);
@@ -450,9 +457,11 @@ internal sealed class GoogleAdminService(
         return UserEmailMatchOwner.ByEmail(matches).GetValueOrDefault(email)?.UserId;
     }
 
-    public async Task<WorkspaceAccountActionResult> ResetPasswordAsync(
-        string email, Guid actorUserId,
-        CancellationToken ct = default)
+    public async Task<WorkspaceAccountActionResult> ResetPasswordAsync(string email, CancellationToken ct = default) =>
+        await ResetPasswordCoreAsync(email, await caller.RequireAdminAsync(ct), ct);
+
+    private async Task<WorkspaceAccountActionResult> ResetPasswordCoreAsync(
+        string email, Guid actorUserId, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(email))
         {
@@ -547,9 +556,10 @@ internal sealed class GoogleAdminService(
     }
 
     public async Task<WorkspaceRecoveryCredentialsResult> IssueRecoveryCredentialsAsync(
-        string email, Guid actorUserId,
+        string email,
         CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         if (string.IsNullOrWhiteSpace(email))
         {
             return new WorkspaceRecoveryCredentialsResult(
@@ -614,7 +624,7 @@ internal sealed class GoogleAdminService(
         }
 
         // Step 1. No point grabbing a backup code if the member cannot sign in anyway.
-        var resetResult = await ResetPasswordAsync(email, actorUserId, ct);
+        var resetResult = await ResetPasswordCoreAsync(email, actorUserId, ct);
         if (!resetResult.Success || resetResult.TemporaryPassword is null)
         {
             return new WorkspaceRecoveryCredentialsResult(

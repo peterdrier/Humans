@@ -103,8 +103,8 @@ internal sealed class DuplicateAccountService(
                         SharedEmail = rawEmail,
                         Accounts =
                         [
-                            BuildAccountInfo(id1, infoMap),
-                            BuildAccountInfo(id2, infoMap)
+                            BuildAccountInfo(infoMap[id1]),
+                            BuildAccountInfo(infoMap[id2])
                         ]
                     };
                 }
@@ -139,30 +139,15 @@ internal sealed class DuplicateAccountService(
         }
     }
 
-    private static DuplicateAccountInfo BuildAccountInfo(
-        Guid userId,
-        Dictionary<Guid, UserInfo> infoMap)
+    private static DuplicateAccountInfo BuildAccountInfo(UserInfo info) => new()
     {
-        infoMap.TryGetValue(userId, out var info);
-        var profile = info?.Profile;
-
-        string? membershipStatus = null;
-        var hasProfile = profile is not null;
-
-        if (info is not null && profile is not null)
-        {
-            membershipStatus = info.IsSuspended ? "Suspended"
-                : info.State == UserState.Active ? "Active" : "Pending";
-        }
-
-        return new DuplicateAccountInfo
-        {
-            UserId = userId,
-            Email = info?.Email,
-            MembershipStatus = membershipStatus,
-            LastSignIn = info?.LastSignInAt?.ToDateTimeUtc(),
-            CreatedAt = info?.CreatedAt.ToDateTimeUtc(),
-            HasProfile = hasProfile
-        };
-    }
+        UserId = info.Id,
+        Email = info.Email,
+        MembershipStatus = info.Profile is null ? null
+            : info.IsSuspended ? "Suspended"
+            : info.State == UserState.Active ? "Active" : "Pending",
+        LastSignIn = info.LastSignInAt,
+        CreatedAt = info.CreatedAt,
+        HasProfile = info.Profile is not null
+    };
 }

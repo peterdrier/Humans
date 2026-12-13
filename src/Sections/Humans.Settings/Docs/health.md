@@ -35,7 +35,7 @@ page, the tab strip and the ordering; it supplies exactly one tab of its own.
 | "Save this cycle / make this one current / change the zone, on this person's say-so" | only the section's own POST endpoints | `ISettingsWriteService.SaveEventSettingsAsync` / `ActivateEventSettingsAsync` / `SaveTimeZoneAsync` |
 | "Mint a cycle for a fixture" | the integration test host | `IEventSettingsSeeding.CreateActiveEventAsync` |
 | "The cycle moved — drop what you derived from it" | announced to every listener, named by none | `IEventSettingsChangeListener.EventSettingsChanged` |
-| "Resolve a day offset against the calendar" | domain helpers holding either the entity or the DTO | `IEventSettingsInfo`'s members + `EventSettingsInfo.GetEarlyEntryCapacityForDay` |
+| "Resolve a day offset against the calendar" | domain helpers holding either the entity or the DTO | `IEventSettingsInfo`'s members |
 | "What tabs does /Settings show this viewer?" / "Here is mine" | the page itself; any section that has settings | `SettingsTabComposition.ComposeAsync` / `ISectionSettings.Tabs` |
 
 Vocabulary: `SettingKeys` (the well-known pigeonhole names), `EventSettingsInfo` /

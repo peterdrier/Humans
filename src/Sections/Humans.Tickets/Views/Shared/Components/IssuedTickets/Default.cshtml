@@ -2,7 +2,7 @@
 
 <div class="card mb-3">
     <div class="card-header py-2">
-        <h3 class="h6 mb-0">@Localizer[Model.ViewMode == ProfileCardViewMode.Self ? "Tickets_Mine_Title" : "Tickets_TicketHoldings_Title"]</h3>
+        <h2 class="h6 mb-0">@Localizer[Model.ViewMode == ProfileCardViewMode.Self ? "Tickets_Mine_Title" : "Tickets_TicketHoldings_Title"]</h2>
     </div>
     <ul class="list-group list-group-flush">
         @foreach (var t in Model.Tickets)

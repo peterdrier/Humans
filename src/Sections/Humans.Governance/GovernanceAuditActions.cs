@@ -13,7 +13,7 @@ internal sealed class GovernanceAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition TierDowngraded = new("TierDowngraded", AuditKept.Forever);
 
-    // From the temporary /Governance/Applications/Admin/TermExpiry screen.
+    // Kept so past entries stay readable; nothing writes it now.
     public static readonly AuditActionDefinition TierTermExpiryCorrected = new("TierTermExpiryCorrected", AuditKept.Forever);
 
     public static readonly AuditActionDefinition GovernanceBodyLinksCopied = new("GovernanceBodyLinksCopied", AuditKept.Forever);
@@ -41,6 +41,7 @@ internal sealed class GovernanceAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition AssemblyBallotChanged = new("AssemblyBallotChanged", AuditKept.Forever);
 
+    /// <summary>No longer written: no screen lists ballots. Kept so old rows still read.</summary>
     public static readonly AuditActionDefinition AssemblyBallotsViewed = new("AssemblyBallotsViewed", AuditKept.Forever);
 
     public static readonly AuditActionDefinition AssemblyVoteRosterMerged = new("AssemblyVoteRosterMerged", AuditKept.Forever);

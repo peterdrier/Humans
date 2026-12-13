@@ -38,7 +38,7 @@
                         </div>
                     }
                 </div>
-                <div class="other-text-input mt-3" style="display: @(Model.SelectedSkills.Contains("Other") ? "block" : "none");">
+                <div class="other-text-input mt-3" hidden="@(!Model.SelectedSkills.Contains("Other"))">
                     <input type="text" name="SkillOtherText" class="form-control" maxlength="200"
                            value="@Model.SkillOtherText" placeholder="@Localizer["Shifts_ShiftInfo_OtherSkills"].Value" />
                 </div>
@@ -103,21 +103,21 @@
                         </div>
                     }
                 </div>
-                <div class="other-text-input mt-3" style="display: @(Model.SelectedLanguages.Contains("Other") ? "block" : "none");">
+                <div class="other-text-input mt-3" hidden="@(!Model.SelectedLanguages.Contains("Other"))">
                     <input type="text" name="LanguageOtherText" class="form-control" maxlength="200"
                            value="@Model.LanguageOtherText" placeholder="@Localizer["Shifts_ShiftInfo_OtherLanguages"].Value" />
                 </div>
             </div>
 
             <div class="d-flex justify-content-between align-items-center mt-4">
-                <button type="button" class="btn btn-outline-secondary" id="backBtn" style="display:none">
+                <button type="button" class="btn btn-outline-secondary" id="backBtn" hidden>
                     &larr; @SharedLocalizer["Common_Back"]
                 </button>
                 <div></div>
                 <button type="button" class="btn btn-primary" id="nextBtn">
                     @Localizer["Shifts_ShiftInfo_Continue"] &rarr;
                 </button>
-                <button type="submit" class="btn btn-primary" id="saveBtn" style="display:none">
+                <button type="submit" class="btn btn-primary" id="saveBtn" hidden>
                     @SharedLocalizer["Common_Save"]
                 </button>
             </div>
@@ -222,9 +222,9 @@
             if (i === n) dot.classList.add('active');
         });
 
-        backBtn.style.display = n === 0 ? 'none' : '';
-        nextBtn.style.display = n === STEPS.length - 1 ? 'none' : '';
-        saveBtn.style.display = n === STEPS.length - 1 ? '' : 'none';
+        backBtn.hidden = n === 0;
+        nextBtn.hidden = n === STEPS.length - 1;
+        saveBtn.hidden = n !== STEPS.length - 1;
     }
 
     backBtn.addEventListener('click', function() { if (current > 0) setStep(current - 1); });
@@ -239,7 +239,7 @@
             chip.setAttribute('aria-checked', cb.checked ? 'true' : 'false');
             var otherInput = chip.closest('.step-pane')?.querySelector('.other-text-input');
             if (otherInput && cb.value === 'Other') {
-                otherInput.style.display = cb.checked ? 'block' : 'none';
+                otherInput.hidden = !cb.checked;
             }
         }
         chip.addEventListener('click', function(e) {

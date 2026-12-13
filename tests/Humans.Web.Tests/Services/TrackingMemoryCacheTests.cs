@@ -70,6 +70,24 @@ public class TrackingMemoryCacheTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetActiveEntryCounts_Refresh_KeepsReplacement()
+    {
+        const string key = "Guide:intro";
+        var evicted = new TaskCompletionSource<EvictionReason>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using (var entry = _tracker.CreateEntry(key))
+        {
+            entry.Value = "first";
+            entry.RegisterPostEvictionCallback((_, _, reason, _) => evicted.SetResult(reason));
+        }
+
+        _tracker.Set(key, "second");
+
+        (await evicted.Task.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be(EvictionReason.Replaced);
+        _tracker.TotalActiveEntries.Should().Be(1);
+        _tracker.GetActiveEntryCounts().Should().Contain("Guide", 1);
+    }
+
+    [HumansFact]
     public void Reset_ClearsAllStats()
     {
         _inner.Set("Profile:a", "value");

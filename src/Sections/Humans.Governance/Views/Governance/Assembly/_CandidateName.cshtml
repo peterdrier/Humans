@@ -1,0 +1,6 @@
+@model AssemblyVoteOptionView
+@* A candidate: the official label, then the linked member's name and hover card, as on the ballot. *@
+@Model.Label@if (Model.UserId is { } userId)
+{
+    <text> </text><span class="small fw-normal"><vc:human user-id="@userId" layout="AvatarName" size="24" /></span>
+}

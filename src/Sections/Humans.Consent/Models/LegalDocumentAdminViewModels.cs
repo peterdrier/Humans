@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Humans.Consent.Services;
 using Humans.Teams.Contracts;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using NodaTime;
 
 namespace Humans.Consent.Models;
 
@@ -38,7 +39,7 @@ internal sealed class LegalDocumentEditViewModel
     public List<TeamInfo> Teams { get; set; } = [];
 
     public string? CurrentVersion { get; set; }
-    public DateTime? LastSyncedAt { get; set; }
+    public Instant? LastSyncedAt { get; set; }
     public int VersionCount { get; set; }
     public List<AdminLegalDocumentVersionDetail> Versions { get; set; } = [];
 }

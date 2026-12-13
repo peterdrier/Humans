@@ -421,11 +421,12 @@
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Respon</value></data>
   <data name="Surveys_Check_Title" xml:space="preserve"><value>Revisió de la redacció</value></data>
   <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Enquesta sense títol</value></data>
-  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Aquesta revisió fa servir un model d’IA (Anthropic) per buscar biaixos i redaccions que la gent pot entendre de manera diferent. És només un consell. Les preguntes no han de demanar dades personals.</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Aquesta revisió fa servir un model d’IA (Anthropic) per buscar biaixos i redaccions que la gent pot entendre de manera diferent. És només un consell. Les preguntes no han de demanar dades personals. El model rep recomptes i categories del públic i el text de l’esborrany, inclòs el que escriguis a la invitació i les preguntes.</value></data>
   <data name="Surveys_Check_Loading" xml:space="preserve"><value>S’està revisant la redacció…</value></data>
   <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>No s’ha pogut carregar la revisió de la redacció. Pots continuar igualment.</value></data>
   <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Torna a editar</value></data>
   <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>No s’han trobat problemes en la redacció.</value></data>
+  <data name="Surveys_Check_Partial" xml:space="preserve"><value>S’han rebut recomanacions per a {0} de {1} preguntes. Revisa les que queden. Pots continuar.</value></data>
   <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>La revisió no ha dit res sobre aquesta pregunta.</value></data>
   <data name="Surveys_Check_Hears" xml:space="preserve"><value>El que entendrà qui respongui</value></data>
   <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Fora del propòsit de l’enquesta</value></data>

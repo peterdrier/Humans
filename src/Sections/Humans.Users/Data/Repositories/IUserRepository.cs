@@ -22,30 +22,29 @@ internal interface IUserRepository : IRepository
     /// <summary>True only when this call set the mark; false when already marked or the user doesn't exist.</summary>
     Task<bool> SetMarkedFakeAsync(Guid userId, Instant at, CancellationToken ct = default);
 
+    /// <summary>False if the user does not exist or is erased or merged.</summary>
     Task<bool> SetDeletionPendingAsync(
         Guid userId, Instant requestedAt, Instant scheduledFor, Instant? eligibleAfter,
         CancellationToken ct = default);
 
     /// <summary>
-    /// Unsuspending re-classifies <c>User.State</c> from the remaining fields. The reason belongs
-    /// to the audit log and the notification, not the row.
+    /// Suspends (by an admin, or for missing consents) or unsuspends through the named transition. The reason
+    /// belongs to the audit log and the notification, not the row.
     /// </summary>
-    /// <returns>true if a row was updated; false if the user does not exist.</returns>
+    /// <returns>false if the user does not exist or its state has no such edge.</returns>
     Task<bool> SetSuspensionAsync(
         Guid userId, bool suspended, bool adminSuspension, CancellationToken ct = default);
 
-    /// <summary>
-    /// Records a signup rejection on <c>User.State</c> (the classifier keeps a higher-precedence
-    /// merge/deletion state). Writes <c>users.State</c> only.
-    /// </summary>
-    /// <returns>true if a row was updated; false if the user does not exist.</returns>
+    /// <summary>Records a signup rejection on <c>User.State</c>. Writes <c>users.State</c> only.</summary>
+    /// <returns>false if the user does not exist or is already rejected, erased or merged.</returns>
     Task<bool> SetRejectedAsync(Guid userId, CancellationToken ct = default);
 
+    /// <summary>False if the user does not exist or is erased or merged.</summary>
     Task<bool> ClearDeletionAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>
     /// Tombstones the source as merged into the target: anonymizes the identity fields and locks
-    /// the account out permanently.
+    /// the account out permanently. False if the source does not exist or is already erased or merged.
     /// </summary>
     Task<bool> AnonymizeForMergeAsync(
         Guid sourceUserId, Guid targetUserId, Instant now,
@@ -110,16 +109,15 @@ internal interface IUserRepository : IRepository
     Task ReplaceLanguagesAsync(Guid userId, IReadOnlyList<ProfileLanguage> languages, CancellationToken ct = default);
 
     /// <summary>
-    /// Also updates the owning user's stored <see cref="UserState"/>, and its names when
-    /// <paramref name="names"/> is given.
+    /// Also writes the owning user's names when <paramref name="names"/> is given, and promotes a
+    /// <see cref="UserState.Bare"/> user whose names are now filled to <see cref="UserState.Active"/>.
     /// </summary>
     Task AddAsync(Profile profile, CancellationToken ct = default, UserNames? names = null);
 
     /// <summary>
-    /// Saves a profile from <see cref="GetByUserIdAsync"/> and the owning user's stored
-    /// <see cref="UserState"/>, and its names when <paramref name="names"/> is given. A non-null CV
-    /// payload is reconciled by <see cref="CvEntry.Id"/>: known ids update in place, empty or unknown
-    /// ids insert, missing ids delete.
+    /// Saves a profile from <see cref="GetByUserIdAsync"/>, with the names and promotion of
+    /// <see cref="AddAsync"/>. A non-null CV payload is reconciled by <see cref="CvEntry.Id"/>: known
+    /// ids update in place, empty or unknown ids insert, missing ids delete.
     /// </summary>
     Task UpdateAsync(
         Profile profile, CancellationToken ct = default, IReadOnlyList<CvEntry>? volunteerHistory = null,

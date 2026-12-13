@@ -1,0 +1,28 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per type (HUM0051, HUM0054). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.Governance.Controllers.GovernanceAssemblyAdminController: IAssemblyVoteService.AnnounceAsync
+HUM0049 Humans.Governance.Controllers.GovernanceAssemblyAdminController: IAssemblyVoteService.ChangeSeatsAsync
+HUM0049 Humans.Governance.Controllers.GovernanceAssemblyAdminController: IAssemblyVoteService.CreateAssemblyAsync
+HUM0049 Humans.Governance.Controllers.GovernanceAssemblyAdminController: IAssemblyVoteService.DeleteAssemblyAsync
+HUM0049 Humans.Governance.Controllers.GovernanceAssemblyAdminController: IAssemblyVoteService.MailAgendaOpenedAsync
+HUM0049 Humans.Governance.Controllers.GovernanceAssemblyAdminController: IAssemblyVoteService.OpenAgendaAsync
+HUM0049 Humans.Governance.Controllers.GovernanceAssemblyAdminController: IAssemblyVoteService.PreFillAssemblyTranslationsAsync
+HUM0049 Humans.Governance.Controllers.GovernanceAssemblyAdminController: IAssemblyVoteService.StopAgendaAsync
+HUM0049 Humans.Governance.Controllers.GovernanceAssemblyAdminController: IAssemblyVoteService.UpdateAssemblyAsync
+HUM0049 Humans.Governance.Controllers.GovernanceBoardVotingController: ApplicationDecisionService.ApproveAsync
+HUM0049 Humans.Governance.Controllers.GovernanceBoardVotingController: ApplicationDecisionService.RejectAsync
+HUM0049 Humans.Governance.Controllers.GovernanceController: GovernanceBoardSeats.AddAsync
+HUM0049 Humans.Governance.Controllers.GovernanceController: GovernanceBoardSeats.ClearPositionAsync
+HUM0049 Humans.Governance.Controllers.GovernanceController: GovernanceBoardSeats.EndAsync
+HUM0049 Humans.Governance.Controllers.GovernanceController: GovernanceBoardSeats.SetPositionAsync
+HUM0049 Humans.Governance.Controllers.GovernanceController: GovernanceBodyLinksService.AddFileAsync
+HUM0049 Humans.Governance.Controllers.GovernanceController: GovernanceBodyLinksService.RemoveFileAsync
+HUM0049 Humans.Governance.Controllers.GovernanceController: GovernanceBodyLinksService.SetGroupAsync
+HUM0049 Humans.Governance.Controllers.GovernanceVotesAdminController: IAssemblyVoteService.CancelAsync
+HUM0049 Humans.Governance.Controllers.GovernanceVotesAdminController: IAssemblyVoteService.CreateDraftAsync
+HUM0049 Humans.Governance.Controllers.GovernanceVotesAdminController: IAssemblyVoteService.DeleteDraftAsync
+HUM0049 Humans.Governance.Controllers.GovernanceVotesAdminController: IAssemblyVoteService.PeekAsync
+HUM0049 Humans.Governance.Controllers.GovernanceVotesAdminController: IAssemblyVoteService.PreFillTranslationsAsync
+HUM0049 Humans.Governance.Controllers.GovernanceVotesAdminController: IAssemblyVoteService.StopAsync
+HUM0049 Humans.Governance.Controllers.GovernanceVotesAdminController: IAssemblyVoteService.UpdateDraftAsync

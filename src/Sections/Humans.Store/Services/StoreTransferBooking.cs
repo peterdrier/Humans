@@ -78,6 +78,7 @@ internal sealed partial class StoreTransferBooking(
     IHoldedWrite write,
     IAuditLogService audit,
     IClock clock,
+    StoreCaller storeCaller,
     ILogger<StoreTransferBooking> logger) : IApplicationService
 {
     private const string Prefix = "Store transfer ";
@@ -216,8 +217,9 @@ internal sealed partial class StoreTransferBooking(
     /// <summary>Posts every ready row of <paramref name="year"/>. Refused, nothing posted, while another run holds
     /// the gate, Holded is not configured, or a ledger sweep is running.</summary>
     public async Task<(IReadOnlyList<TransferBookedLine> Lines, string? Refused)> BookAsync(
-        int year, Guid actorUserId, CancellationToken ct = default)
+        int year, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         if (!await Gate.WaitAsync(0, ct)) return ([], "Another booking run is going; nothing was booked.");
         try
         {

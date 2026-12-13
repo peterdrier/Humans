@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Teams.Services;
 using Humans.Teams.Contracts;
@@ -16,14 +15,11 @@ public sealed class SearchContributorTests
     public async Task Category_ViewerSearch_PassesHitsThrough()
     {
         var id = Guid.NewGuid();
-        var viewerId = Guid.NewGuid();
         var service = Substitute.For<ITeamPageService>();
-        service.SearchAsync(viewerId, "Kitchen", Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeamSearchHit>>([new TeamSearchHit(id, "Kitchen", 80)]));
-        var currentUser = Substitute.For<ICurrentUserContext>();
-        currentUser.UserId.Returns(viewerId);
+        service.SearchAsync("Kitchen", Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TeamSearchHit>>([new TeamSearchHit(id, "Kitchen", 80)]));
         var localizer = Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting();
         localizer["Teams_Search_Category"].Returns(new LocalizedString("Teams_Search_Category", "Teams"));
-        var services = new ServiceCollection().AddSingleton(service).AddSingleton(currentUser).AddSingleton(localizer).BuildServiceProvider();
+        var services = new ServiceCollection().AddSingleton(service).AddSingleton(localizer).BuildServiceProvider();
 
         var category = ((ISearchContributor)new Section()).Categories().Should().ContainSingle().Subject;
         var hits = await category.SearchAsync(services, "Kitchen", CancellationToken.None);

@@ -45,11 +45,10 @@ public class MailerLiteImportServiceClassifierTests
                 throw error;
             });
         var plan = await harness.Service.BuildPlanAsync(cancellation.Token);
-        var actor = Guid.NewGuid();
         ImportResult? result = null;
 
         var observed = await Xunit.Record.ExceptionAsync(async () =>
-            result = await harness.Service.ApplyAsync(plan, actor, ct: cancellation.Token));
+            result = await harness.Service.ApplyAsync(plan, ct: cancellation.Token));
 
         await harness.Provisioning.Received(1).FindOrCreateUserByEmailAsync(
             "before@x.com", null, ContactSource.MailerLite, cancellation.Token);
@@ -74,7 +73,7 @@ public class MailerLiteImportServiceClassifierTests
         state.Summary.Should().Be(result.FormatSummary());
         await harness.Audit.Received(1).LogAsync(
             MailerLiteAuditActions.MailerLiteReconciliationCompleted, "MailerLite", state.Id,
-            result.FormatSummary(), actorUserId: actor);
+            result.FormatSummary(), actorUserId: TestCaller.AdminId);
     }
 
     [HumansTheory]
@@ -113,7 +112,7 @@ public class MailerLiteImportServiceClassifierTests
             .Returns(_ => new AccountProvisioningResult(provisionedId, Created: ++calls == 1));
         var plan = await harness.Service.BuildPlanAsync();
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome);
+        var result = await harness.Service.ApplyAsync(plan, maxPerOutcome);
 
         plan.Decisions.Should().HaveCount(2);
         plan.TotalPulled.Should().Be(2);
@@ -299,12 +298,12 @@ public class MailerLiteImportServiceClassifierTests
         else replacement.Returns(new AccountProvisioningResult(Guid.NewGuid(), Created: true));
         var plan = await harness.Service.BuildPlanAsync();
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid());
+        var result = await harness.Service.ApplyAsync(plan);
 
         result.HumansCreated.Should().Be(fails ? 0 : 1);
         result.UnverifiedEmailsReplaced.Should().Be(fails ? 0 : 1);
         result.Errors.Should().Be(fails ? 1 : 0);
-        await harness.UserEmails.DidNotReceiveWithAnyArgs().DeleteEmailAsync(default, default);
+        await harness.UserEmails.DidNotReceiveWithAnyArgs().DeletePlainEmailAsync(default, default);
         await harness.Provisioning.Received(1).ReplaceUnverifiedEmailAsync(
             oldUserId, oldEmailId, "pending@x.com", null, ContactSource.MailerLite);
     }
@@ -333,12 +332,12 @@ public class MailerLiteImportServiceClassifierTests
         decision.AmbiguousUserIds.Should().BeEquivalentTo(new[] { owner, otherOwner }.Distinct());
         plan.Counts.AmbiguousMultipleVerified.Should().Be(1);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: 1);
+        var result = await harness.Service.ApplyAsync(plan, maxPerOutcome: 1);
 
         result.AmbiguousSkipped.Should().Be(1);
         result.Errors.Should().Be(0);
         result.UnverifiedEmailsReplaced.Should().Be(0);
-        await harness.UserEmails.DidNotReceive().DeleteEmailAsync(
+        await harness.UserEmails.DidNotReceive().DeletePlainEmailAsync(
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await harness.Provisioning.DidNotReceive().FindOrCreateUserByEmailAsync(
             Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<ContactSource>(), Arg.Any<CancellationToken>());
@@ -468,7 +467,7 @@ internal sealed class ClassifierHarness
             Audit,
             Repository,
             new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0)),
-            NullLogger<MailerLiteImportService>.Instance);
+            TestCaller.Admin(), NullLogger<MailerLiteImportService>.Instance);
     }
 
     public void MlReturns(params MailerLiteSubscriber[] subscribers)

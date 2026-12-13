@@ -3,7 +3,7 @@ using NodaTime;
 
 namespace Humans.Notifications.Domain;
 
-/// <summary>Resolution is shared: when any recipient resolves, it resolves for all.</summary>
+/// <summary>The owner resolves an occurrence. Each recipient acknowledges independently.</summary>
 internal sealed class Notification
 {
     internal const int TitleMaxLength = 200;

@@ -74,7 +74,7 @@ The section's methods, grouped by the question each one answers.
 |---|---|---|---|
 | **A — Accounts to spend against** | Which accounts exist for spending, and make the missing ones | `GetProvisioningPlanAsync`, `ProvisionAsync`, `GetHoldedAccountIdForCategoryAsync`, `GetCategoryMapAsync`, `CreateOrLinkExpenseAccountAsync`, `SetExpenseAccountActiveAsync`, `ListExpenseAccountsAsync` | Finance's own page; Expenses, to book a line; Workgroups; Backdoor |
 | **B — What was spent** | The per-category total over Holded's purchase mirror, what didn't attribute, how the pull went | `GetActualsForYearAsync`, `GetUnmatchedAsync` | Budget's year page; Finance's own pages; Backdoor |
-| **C — Whose account is this** | Which Holded creditor account is this member's — set it, correct it, clear it | `GetCreditorContactByUserAsync`, `EnsureCreditorContactAsync`, `SetCreditorAccountNumAsync`, `SetCreditorContactAsync`, `ClearCreditorContactAsync` | Expenses' push path and views; Finance's own page |
+| **C — Whose account is this** | Which Holded creditor account is this member's — set it, correct it, clear it | `GetCreditorContactByUserAsync`, `EnsureCreditorContactAsync`, `SetCreditorAccountNumAsync`, `SetCreditorContactAsync`, `ClearCreditorContactAsync`, `CheckCreditorLinksAsync` | Expenses' push path and views; Finance's own page and nightly job |
 | **D — What is owed** | What does the org owe this member, the journal behind it, and does it match the reports | `GetCreditorStatusAsync`, `GetCreditorLedgerAsync`, `ListCreditorAccountsAsync`, `GetExpenseReconAsync` | Expenses; Finance's own pages; Backdoor |
 | **E — Paying it** | Is payout configured; make the bank file; what files exist; withdraw a cancelled transfer | `GetSepaPayoutSettings`, `GenerateSepaPayoutAsync`, `GetSepaPayoutsAsync`, `GetSepaTransfersAsync`, `WithdrawSepaTransferAsync` | Finance's own pages; Backdoor |
 | **F — Settling it** | Book this transfer, this file, these textless lines, or everything the feed now shows | `BookSepaTransferAsync`, `BookSepaFileAsync`, `BookSepaFileMatchesAsync`, the sweep | Finance's own page; the sweep job |
@@ -124,7 +124,7 @@ Humans.Finance/
     CashFlowService.cs         shape H
     PaymentDetailsService.cs   shapes I and J for the IBAN
     I*.cs                      the internal interfaces
-  Jobs/                        booking sweep (Hangfire), recon (Cron)
+  Jobs/                        booking sweep, recon, creditor link check (Cron)
   Domain/                      the entities and their enums
   Data/                        two repositories over one context, the tables
   Resources/                   the pain.001.001.09 schema the file is validated against
@@ -229,8 +229,6 @@ Specified, not built. Not ranked, not struck.
 
 - **Line-level attribution.** A multi-line invoice booked across several Holded accounts lands wholly
   on the first line's category. Deliberate v1 simplification.
-- **Link-check sync** (peterdrier/Humans#1777). A name or IBAN change after a member's first push does
-  not reach Holded, and nothing verifies a binding still matches its contact.
 - **Duplicate removal as a background job** (peterdrier/Humans#2210). Apply runs inside the request.
 - **Settling a transfer Holded holds a payment for but Finance never booked**
   (peterdrier/Humans#2021). Refused today.

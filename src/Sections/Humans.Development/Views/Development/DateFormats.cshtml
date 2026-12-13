@@ -1,0 +1,77 @@
+@model FormatGalleryViewModel
+@{
+    ViewData["Title"] = Localizer["Development_DateFormats"].Value;
+}
+
+<partial name="_ReferenceTabs" />
+<page-header title="@Localizer["Development_DateFormats"]" />
+
+<p>
+    <code>DateFormattingExtensions</code> · @Localizer["Development_Sample"]
+    <strong>@Model.SampleUtc</strong> → <strong>@Model.SampleLocal</strong> (<code>@Model.SampleZone</code>)
+</p>
+
+@foreach (var bucket in new[]
+{
+    (Localizer["Development_Localized"], Model.CultureSensitive),
+    (Localizer["Development_Stable"], Model.CultureStable),
+})
+{
+    <h2 class="h5 mt-4">@bucket.Item1</h2>
+    <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+        <thead>
+            <tr>
+                <th>@Localizer["Development_Formatter"]</th>
+                <th>@Localizer["Development_Input"]</th>
+                <th>es-ES</th>
+                <th>en-US</th>
+                <td></td>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var card in bucket.Item2)
+            {
+                <tr>
+                    <td><code>@card.Name</code></td>
+                    <td><span class="text-muted small">@card.InputType</span></td>
+                    <td><code>@card.EsOutput</code></td>
+                    <td><code>@card.EnOutput</code></td>
+                    <td>
+                        @if (card.SameOutputAs.Count > 0)
+                        {
+                            <span class="badge bg-warning text-dark"
+                                  title="@string.Join(", ", card.SameOutputAs)">@Localizer["Development_SameOutput"]</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}
+
+<h2 class="h5 mt-4">@Localizer["Development_Patterns"] <small class="text-muted">NodaTime <code>*Pattern</code></small></h2>
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle">
+    <thead>
+        <tr>
+            <th>@Localizer["Development_Pattern"]</th>
+            <th>@Localizer["Development_ValueType"]</th>
+            <th>@Localizer["Development_PatternText"]</th>
+            <th>@Localizer["Development_Sample"]</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var pattern in Model.Patterns)
+        {
+            <tr>
+                <td><code>@pattern.Name</code></td>
+                <td><span class="text-muted small">@pattern.ValueType</span></td>
+                <td><code>@pattern.PatternText</code></td>
+                <td><code>@pattern.SampleOutput</code></td>
+            </tr>
+        }
+    </tbody>
+</table>
+</div>

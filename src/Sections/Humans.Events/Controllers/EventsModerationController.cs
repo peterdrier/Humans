@@ -82,7 +82,7 @@ internal sealed class EventsModerationController(
             return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
         }
 
-        if (!await guide.ModeratorWithdrawAsync(guideEvent.Id, moderatorId))
+        if (!await guide.ModeratorWithdrawAsync(guideEvent.Id))
         {
             SetError("This event cannot be withdrawn in its current state.");
             return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
@@ -125,8 +125,8 @@ internal sealed class EventsModerationController(
             Description = guideEvent.Description,
             CategoryId = guideEvent.CategoryId,
             VenueId = guideEvent.GuideSharedVenueId,
-            StartDate = DateOnly.FromDateTime(localStart),
-            StartTime = TimeOnly.FromDateTime(localStart),
+            StartDate = localStart.Date,
+            StartTime = localStart.TimeOfDay,
             IsAllDay = guideEvent.IsAllDay,
             DurationMinutes = guideEvent.DurationMinutes,
             LocationNote = guideEvent.LocationNote,
@@ -188,9 +188,9 @@ internal sealed class EventsModerationController(
         }
 
         var (startTime, durationMinutes) = Event.ResolveAllDaySchedule(
-            !isCampEvent && model.IsAllDay, model.StartTime.ToTimeSpan(), model.DurationMinutes);
+            !isCampEvent && model.IsAllDay, model.StartTime, model.DurationMinutes);
         if (ModelState.IsValid && !CanDisplaySchedule(
-            LocalDateTime.FromDateTime(model.StartDate.ToDateTime(TimeOnly.FromTimeSpan(startTime))), durationMinutes, tz))
+            model.StartDate + startTime, durationMinutes, tz))
         {
             logger.LogWarning("Moderator event edit rejected: unsupported calendar range for event {EventId}", eventId);
             ModelState.AddModelError(nameof(model.StartDate),
@@ -205,7 +205,7 @@ internal sealed class EventsModerationController(
             return View("AdminEventForm", model);
         }
 
-        await guide.AdminUpdateAsync(eventId, BuildEdit(model, isCampEvent, tz), moderatorId, model.Note);
+        await guide.AdminUpdateAsync(eventId, BuildEdit(model, isCampEvent, tz), model.Note);
 
         logger.LogInformation(
             "Moderator {UserId} edited event '{Title}' ({EventId}) in place; {Status} status preserved",
@@ -264,12 +264,12 @@ Guid? eventSettingsId = null)
     private static EventEdit BuildEdit(AdminEventFormViewModel model, bool isCampEvent, DateTimeZone? tz)
     {
         var (startTime, durationMinutes) = Event.ResolveAllDaySchedule(
-            !isCampEvent && model.IsAllDay, model.StartTime.ToTimeSpan(), model.DurationMinutes);
+            !isCampEvent && model.IsAllDay, model.StartTime, model.DurationMinutes);
         return new EventEdit(
             model.CategoryId,
             isCampEvent ? null : model.VenueId,
             model.Title, model.Description,
-            ToInstant(model.StartDate.ToDateTime(TimeOnly.FromTimeSpan(startTime)), tz), durationMinutes,
+            ToInstant(model.StartDate + startTime, tz), durationMinutes,
             model.LocationNote, model.Host, model.IsRecurring, model.RecurrenceDays,
             isCampEvent ? model.PriorityRank : null);
     }
@@ -299,7 +299,7 @@ Guid? eventSettingsId = null)
             : Url.Action("Edit", "Events", new { eventId }, Request.Scheme);
 
         // ApplyModerationAsync owns the reason-required and pending-only rules.
-        var outcome = await guide.ApplyModerationAsync(eventId, moderatorId, actionType, reason, editUrl);
+        var outcome = await guide.ApplyModerationAsync(eventId, actionType, reason, editUrl);
         if (outcome is ModerationOutcome.ReasonRequired)
         {
             SetError(actionType == EventModerationActionType.Rejected

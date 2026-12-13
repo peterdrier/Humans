@@ -150,3 +150,23 @@ html[data-contrast="high"] :is(.navbar, .m-nav, .sidebar) :focus-visible {
 html[data-contrast="high"] :is(.navbar, .m-nav) .dropdown-menu :focus-visible {
   outline-color: #000 !important;
 }
+
+/* Heatmap cells and their legend: each state gets its own black-and-white pattern. */
+html[data-contrast="high"] body :is(.vt-cell, .legend-swatch).bg-success { background: #000 !important; }
+html[data-contrast="high"] body :is(.vt-cell, .legend-swatch).heat-ok-soft {
+  background: repeating-linear-gradient(45deg, #000 0 2px, #fff 2px 6px) !important;
+}
+html[data-contrast="high"] body :is(.vt-cell, .legend-swatch).bg-danger {
+  background: repeating-linear-gradient(45deg, #000 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, #000 0 2px, #fff 2px 6px) !important;
+}
+html[data-contrast="high"] body :is(.vt-cell, .legend-swatch).bg-warning {
+  background: radial-gradient(#000 1.5px, #fff 2px) 0 0 / 6px 6px !important;
+}
+html[data-contrast="high"] body :is(.vt-cell, .legend-swatch).bg-primary {
+  background: repeating-linear-gradient(0deg, #000 0 2px, #fff 2px 6px) !important;
+}
+html[data-contrast="high"] body :is(.vt-cell, .legend-swatch).heat-dayoff {
+  background: repeating-linear-gradient(90deg, #000 0 1px, #fff 1px 6px) !important;
+}
+html[data-contrast="high"] body .vt-cell button { background: transparent !important; }

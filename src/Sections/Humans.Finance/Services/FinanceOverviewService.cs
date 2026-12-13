@@ -16,7 +16,8 @@ namespace Humans.Finance.Services;
 
 /// <summary>/Finance's figures, composed from the pages that own each one: balances from the Holded ledger mirror,
 /// creditors, SEPA transfers and recon from this section, the review queue from Expenses, plan and actuals from Budget and Cash flow,
-/// the Pleo wallet from Pleo. Its one table is the Stripe ledger links the Finance tab on /Settings edits.</summary>
+/// the Pleo wallet from Pleo. Its one table is the Stripe ledger links the Finance tab on /Settings edits. Also the two
+/// read-only close-out drill-downs it links to: supplier recon and Stripe recon.</summary>
 internal sealed class FinanceOverviewService(
     IOrgTimeZone orgTimeZone,
     IHoldedService holded,
@@ -30,9 +31,96 @@ internal sealed class FinanceOverviewService(
     IOptions<SepaOptions> sepa,
     IFinanceRepository repo,
     IAuditLogService audit,
+    FinanceCaller financeCaller,
     IClock clock) : IApplicationService
 {
     private DateTimeZone OrgZone => orgTimeZone.Zone;
+
+    public async Task<FinancialStatementsVm> GetStatementsAsync(
+        LocalDate? from, LocalDate? to, StatementMode mode, StatementReport report,
+        int? year = null, bool custom = false, CancellationToken ct = default)
+    {
+        if (mode == StatementMode.Spain && report == StatementReport.NetAssets)
+            report = StatementReport.Income;
+        if (year is { } selected)
+        {
+            from = new LocalDate(selected, 1, 1);
+            to = new LocalDate(selected, 12, 31);
+        }
+        var fallback = custom || from.HasValue || to.HasValue ? "custom" : "ytd";
+        var now = clock.GetCurrentInstant();
+        var today = now.InZone(OrgZone).Date;
+        var sync = await holded.GetLedgerSyncedAtAsync(ct);
+        var through = sync?.InZone(OrgZone).Date ?? today;
+        var noCurrentSweep = from is null && to is null && through.Year < today.Year;
+        var end = to ?? (noCurrentSweep ? today : through);
+        var start = from ?? new LocalDate(end.Year, 1, 1);
+        var issues = new List<StatementIssue>();
+        IReadOnlyList<int> pastYears = [];
+        FinancialStatementsVm Unavailable(string reason) =>
+            new(start, end, today, sync, mode, report, null, null, reason, null, issues, pastYears, fallback);
+
+        if (sync is null) return Unavailable("No ledger sweep has finished. Ask a Finance admin to sync Holded.");
+        if (now - sync.Value > Duration.FromHours(36))
+            issues.Add(new("The nightly ledger sweep is overdue. These are last known amounts. Check the Holded sync before using them."));
+
+        // The totals enumerate every posted account, including archived, zero-net and chartless accounts.
+        var balances = await holded.GetAccountBalancesAsync(ct);
+        if (balances.Count == 0) return Unavailable("The ledger mirror contains no entries. Ask a Finance admin to check the full sync.");
+        var chart = (await holded.GetChartAsync(ct)).ToDictionary(a => a.Number);
+        var lines = new List<HoldedLedgerLineInfo>();
+        foreach (var (number, balance) in balances)
+        {
+            var account = await holded.GetLedgerLinesAsync(number, ct);
+            if (account.Count == 0 || account.Sum(l => l.Debit - l.Credit) != balance)
+                return Unavailable($"The lines for account {number} disagree with the ledger totals. Retry after the sweep finishes.");
+            lines.AddRange(account);
+            if (!chart.ContainsKey(number))
+                issues.Add(new("Missing from the chart. The journal amounts use the account number alone.", number));
+        }
+        foreach (var account in chart.Values)
+        {
+            var difference = balances.GetValueOrDefault(account.Number) - account.HoldedBalance;
+            if (difference != 0m)
+                issues.Add(new("Whole ledger less Holded chart. Check for missing or unconfirmed postings.", account.Number, Difference: difference));
+        }
+        if (sync != await holded.GetLedgerSyncedAtAsync(ct))
+            return Unavailable("Holded finished a sweep during this read. Reload the statement.");
+
+        var firstByYear = lines.Select(l => l.Date.InZone(OrgZone).Date)
+            .GroupBy(day => day.Year).ToDictionary(g => g.Key, g => g.Min());
+        // A posting proves the year exists. Offer its full range only once a sweep has covered December.
+        pastYears = firstByYear.Keys.Where(y => y < today.Year && new LocalDate(y, 12, 31) <= through)
+            .OrderDescending().ToList();
+        if (start > end) return Unavailable("Choose a start date on or before the end date.");
+        if (end > today) return Unavailable("Choose an end date no later than today. For planned spending, open the cash forecast.");
+        if (noCurrentSweep) return Unavailable($"No ledger sweep has finished in {today.Year}. Choose an earlier period or check Holded sync.");
+        if (end > through) return Unavailable("The last ledger sweep predates the end date. Choose an earlier date or ask a Finance admin to sync Holded.");
+        var firstDay = firstByYear.Values.Min();
+        var firstYear = firstDay.Year;
+        if (end < firstDay) return Unavailable("There are no mirrored postings through this date. Choose a later end date.");
+        if (start.Year < firstYear)
+            return Unavailable($"The first mirrored postings are in {firstYear}. Choose a period starting in that year or later.");
+        // A quiet start needs both a prior book and later evidence of this year's coverage.
+        int MissingYear(LocalDate begin, LocalDate finish) =>
+            Enumerable.Range(begin.Year, finish.Year - begin.Year + 1)
+                .FirstOrDefault(y => !firstByYear.TryGetValue(y, out var first)
+                    || first > finish && !firstByYear.ContainsKey(y - 1));
+        var gap = MissingYear(start, end);
+        if (gap != 0) return Unavailable($"No mirrored postings in {gap} through the end date. Check ledger coverage in Holded.");
+        var current = StatementLedger.Build(lines, chart, OrgZone, start, end, mode, report);
+        var previousStart = start.PlusYears(-1);
+        var previousEnd = end.PlusYears(-1);
+        var missing = MissingYear(previousStart, previousEnd);
+        var prior = missing == 0
+            ? StatementLedger.Build(lines, chart, OrgZone, previousStart, previousEnd, mode, report)
+            : null;
+        return new(start, end, today, sync, mode, report, current, prior, null,
+            prior is not null ? null : missing < firstYear
+                ? $"No prior-year comparison. Mirrored entries start in {firstYear}."
+                : $"No prior-year comparison. No entries in {missing} through the comparison date.", issues, pastYears,
+            year is { } y && pastYears.Contains(y) ? y.ToString(CultureInfo.InvariantCulture) : fallback);
+    }
 
     public async Task<FinanceOverviewVm> GetAsync(CancellationToken ct = default)
     {
@@ -95,6 +183,88 @@ internal sealed class FinanceOverviewService(
             : new FinanceBankFeedVm(mirror.Movements.Count(m => !Service.IsReconciled(m)), mirror.LastSyncAt);
     }
 
+    /// <summary>/Finance/SupplierRecon: possible double supplier documents, quotes booked as purchases and unreconciled
+    /// treasury lines for <paramref name="year"/> (this year when null). Mirrors only, nothing written.</summary>
+    public async Task<SupplierReconVm> GetSupplierReconAsync(int? year, CancellationToken ct = default)
+    {
+        var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
+        var y = year ?? today.Year;
+        var (from, to) = YearWindow(y, today, 0);
+
+        var mirror = await holded.GetPurchaseDocumentsAsync(ct);
+        var contacts = await holded.GetContactsAsync(ct);
+        var memberContacts = SupplierRecon.MemberContactIds(await repo.GetCreditorContactsAsync(ct), contacts.Contacts);
+        var docs = SupplierRecon.SupplierDocs(mirror.Docs, memberContacts);
+
+        var (feed, feedSyncedAt, feedUnavailable) = await TreasuryFeedAsync(from, to, ct);
+        var bankLines = new List<SupplierBankLine>();
+        if (feed is not null)
+        {
+            // Paired over the bank-feed mirror as it stands: no Holded call.
+            var (transfers, _, _, _, _) = await financeAdmin.GetSepaPayoutsAsync(ct: ct);
+            var sepaIds = transfers
+                .SelectMany(t => new[] { t.HoldedBankMovementId, t.CandidateBankMovementId, t.BatchLine?.MovementId })
+                .OfType<string>().Where(id => id.Length > 0).ToHashSet(StringComparer.Ordinal);
+            var topUps = (await pleo.GetSettledEntriesAsync(
+                    from.PlusDays(-PleoBooking.MatchDays), to.PlusDays(PleoBooking.MatchDays), ct))
+                .Where(PleoBooking.IsTopUp)
+                .Select(e => (e.SettledAt.InZone(OrgZone).Date, e.AmountEur!.Value))
+                .ToList();
+            bankLines = SupplierRecon.BankLines(feed, sepaIds, topUps, docs);
+        }
+
+        return new SupplierReconVm(
+            y, mirror.LastSyncAt, feedSyncedAt, feedUnavailable,
+            feed is { Count: > 0 } ? feed.Min(m => m.Date) : null,
+            SupplierRecon.Duplicates(docs, y),
+            docs.Where(d => d.IsProforma && d.Date.Year == y).ToList(),
+            bankLines);
+    }
+
+    /// <summary>/Finance/StripeRecon: every 441 account Cash on hand shows, or one linked, beside its Stripe account
+    /// for <paramref name="year"/> (this year when null). Mirrors only, nothing written.</summary>
+    public async Task<StripeReconVm> GetStripeReconAsync(int? year, CancellationToken ct = default)
+    {
+        var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
+        var y = year ?? today.Year;
+        var (from, to) = YearWindow(y, today, StripeLedgerRecon.PayoutMatchDays);
+
+        var links = await repo.GetStripeLedgerLinksAsync(ct);
+        var balances = await holded.GetAccountBalancesAsync(ct);
+        var accounts = (await holded.GetChartAsync(ct))
+            .Where(a => links.ContainsKey(a.Number)
+                        || (IsStripeGateway(a.Number) && (!a.Archived || balances.GetValueOrDefault(a.Number) != 0m)))
+            .ToList();
+        var ledger = new Dictionary<int, IReadOnlyList<HoldedLedgerLineInfo>>();
+        foreach (var account in accounts)
+            ledger[account.Number] = await holded.GetLedgerLinesAsync(account.Number, ct);
+        var (feed, feedSyncedAt, feedUnavailable) = await TreasuryFeedAsync(from, to, ct);
+
+        return new StripeReconVm(
+            y, await holded.GetLedgerSyncedAtAsync(ct), feedSyncedAt, feedUnavailable,
+            StripeLedgerRecon.Build(y, accounts, links, balances, ledger,
+                await stripe.GetEurBalancesAsync(ct), await stripe.GetAccountActivityAsync(ct), feed, OrgZone));
+    }
+
+    /// <summary>The year, widened by <paramref name="slackDays"/> each side and never past today.</summary>
+    private static (LocalDate From, LocalDate To) YearWindow(int year, LocalDate today, int slackDays)
+    {
+        var to = new LocalDate(year, 12, 31).PlusDays(slackDays);
+        return (new LocalDate(year, 1, 1).PlusDays(-slackDays), to < today ? to : today);
+    }
+
+    /// <summary>The treasury feed as last mirrored; null with the reason when there is none to read.</summary>
+    private async Task<(IReadOnlyList<HoldedBankMovementDto>? Feed, Instant? SyncedAt, string? Unavailable)>
+        TreasuryFeedAsync(LocalDate from, LocalDate to, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(sepa.Value.TreasuryAccountId))
+            return (null, null, "No treasury account is configured (Sepa:TreasuryAccountId).");
+        var mirror = await holded.GetBankMovementsAsync(sepa.Value.TreasuryAccountId, from, to, ct);
+        return mirror.LastSyncAt is null
+            ? (null, null, "Holded's bank feed has not been mirrored yet.")
+            : (mirror.Movements, mirror.LastSyncAt, null);
+    }
+
     private static bool Under(int accountNum, string prefix) =>
         accountNum.ToString(CultureInfo.InvariantCulture).StartsWith(prefix, StringComparison.Ordinal);
 
@@ -129,7 +299,7 @@ internal sealed class FinanceOverviewService(
             if (!byAccount.TryGetValue(accountId, out var balance))
                 return new FinanceAccountSourceVm(null, "/Stripe",
                     $"The Stripe mirror holds no EUR balance for {accountId}.");
-            return new FinanceAccountSourceVm(balance.TotalEur, "/Stripe", ReadAt: balance.SyncedAt,
+            return new FinanceAccountSourceVm(balance.TotalEur, "/Finance/StripeRecon", ReadAt: balance.SyncedAt,
                 Pending: balance.PendingEur);
         });
     }
@@ -155,8 +325,9 @@ internal sealed class FinanceOverviewService(
     /// nothing was saved: a ledger account the form doesn't list, or a Stripe account the mirror doesn't hold (one
     /// already linked stays saveable).</summary>
     public async Task<string?> SaveStripeLinksAsync(
-        IReadOnlyDictionary<int, string?> links, Guid actorUserId, CancellationToken ct = default)
+        IReadOnlyDictionary<int, string?> links, CancellationToken ct = default)
     {
+        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
         var (ledger, stripeAccounts, current) = await GetStripeLinkSettingsAsync(ct);
         var kept = links.Where(l => !string.IsNullOrWhiteSpace(l.Value))
             .ToDictionary(l => l.Key, l => l.Value!.Trim());
@@ -214,6 +385,62 @@ internal sealed class FinanceOverviewService(
             receivables,
             taxesOwed,
             filings);
+    }
+
+    public async Task<TaxFormsVm> GetTaxFormsAsync(int? year, int? quarter, CancellationToken ct = default)
+    {
+        var now = clock.GetCurrentInstant();
+        var today = now.InZone(OrgZone).Date;
+        var previous = today.PlusMonths(-3);
+        var selectedYear = year ?? Math.Max(2026, previous.Year);
+        var selectedQuarter = quarter ?? (selectedYear < previous.Year ? 4 :
+            selectedYear > previous.Year ? 1 : (previous.Month - 1) / 3 + 1);
+        var from = new LocalDate(selectedYear, selectedQuarter == 0 ? 1 : selectedQuarter * 3 - 2, 1);
+        var to = from.PlusMonths(selectedQuarter == 0 ? 12 : 3).PlusDays(-1);
+        var sync = await holded.GetLedgerSyncedAtAsync(ct);
+        var warnings = new List<string>();
+        TaxFormsVm Unavailable(string reason) => new(selectedYear, selectedQuarter, today.Year, from, to, null, sync,
+            reason, warnings, TaxWorksheet.Boxes(null, null, null), [], []);
+
+        if (from > today) return Unavailable("This period has not started. Choose an earlier period.");
+        if (sync is null) return Unavailable("No ledger sweep has finished. Ask a Finance admin to sync Holded.");
+        var lastDay = sync.Value.InZone(OrgZone).Date;
+        if (lastDay < from || (to < today && lastDay <= to))
+            return Unavailable("The last sweep does not cover this period. Check Holded or choose an earlier period.");
+        var through = LocalDate.Min(to, LocalDate.Min(today, lastDay));
+        if (through == today || through < to)
+            warnings.Add("The period is still open. Figures cover only the last sweep.");
+        if (now - sync.Value > Duration.FromHours(36))
+            warnings.Add("The nightly ledger sweep is overdue. These are last known amounts.");
+
+        // Account totals include archived, zero-net and chartless postings. The other legs distinguish
+        // a tax remittance from an expense, a reverse charge or a credit note.
+        var balances = await holded.GetAccountBalancesAsync(ct);
+        if (balances.Count == 0) return Unavailable("No entries in the ledger mirror. Check the full Holded sync.");
+        var chart = (await holded.GetChartAsync(ct)).ToDictionary(a => a.Number);
+        var lines = new List<HoldedLedgerLineInfo>();
+        foreach (var (account, balance) in balances)
+        {
+            var postings = await holded.GetLedgerLinesAsync(account, ct);
+            if (postings.Count == 0 || postings.Any(l => l.AccountNum != account) || postings.Sum(l => l.Debit - l.Credit) != balance)
+                return Unavailable($"Ledger lines for {account} disagree with the mirror totals. Retry after the sweep.");
+            lines.AddRange(postings.Where(l => l.Date.InZone(OrgZone).Date >= from && l.Date.InZone(OrgZone).Date <= through));
+        }
+        if (sync != await holded.GetLedgerSyncedAtAsync(ct))
+            return Unavailable("The ledger changed during this read. Reload the period.");
+        if (lines.Count == 0) return Unavailable("No postings in this period. Check coverage before treating it as inactive.");
+
+        foreach (var account in balances.Keys.Union(chart.Keys).Where(TaxWorksheet.IsTax))
+        {
+            if (!chart.TryGetValue(account, out var item))
+                warnings.Add($"Account {account} is missing from the chart. Its journal lines are included.");
+            else if (!balances.ContainsKey(account) && item.HoldedBalance != 0m)
+                return Unavailable($"Account {account} has a Holded balance but no ledger lines. Check the full sync.");
+            else if (balances.GetValueOrDefault(account) != item.HoldedBalance)
+                warnings.Add($"Account {account} differs from the Holded chart across the whole ledger. Check missing or unconfirmed lines.");
+        }
+        var vm = new TaxFormsVm(selectedYear, selectedQuarter, today.Year, from, to, through, sync, null, warnings, [], [], []);
+        return TaxWorksheet.Build(vm, lines, chart.Keys.Union(balances.Keys), OrgZone);
     }
 
     /// <summary>The return each model files next: last quarter's while its deadline has not passed, else the running

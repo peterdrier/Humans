@@ -112,4 +112,6 @@
   <data name="Preapprovals_Error_AmountPrecision" xml:space="preserve"><value>Bedragen mogen maximaal twee decimalen hebben.</value></data>
   <data name="Preapprovals_Error_AmountTooLarge" xml:space="preserve"><value>Het bedrag is te hoog.</value></data>
   <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Dit ledenaccount is niet meer beschikbaar.</value></data>
+  <data name="Preapprovals_Work_Applications" xml:space="preserve"><value>Aanvragen beoordelen</value></data>
+  <data name="Preapprovals_Work_Manager" xml:space="preserve"><value>Programmabeheerder: {0}</value></data>
 </root>

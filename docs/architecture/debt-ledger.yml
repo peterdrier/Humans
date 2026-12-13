@@ -23,7 +23,7 @@
 # citing its id in the PR. Shape, `status:` values and `root:` linking:
 # memory/process/debt-ledger-additions.md.
 version: 1
-next_id: 122
+next_id: 128
 recent_sections: [Campaigns, Feedback, Governance]
 themes:
   - id: grandfathered-hum0028-invalidators
@@ -220,19 +220,52 @@ themes:
     notes: >-
       Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
       fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: resharper-warnings
+    title: ReSharper code-quality warnings (peterdrier/Humans#2582)
+    detect: "jb inspectcode Humans.slnx --severity=WARNING -f=Sarif -o=insp.sarif; jq -r '.runs[].results[] | select(.level==\"warning\") | .ruleId' insp.sarif | grep -vc '^SLOP'"
+    review: light
+    last_swept: 2026-12-11
+    remaining: 560
+    notes: >-
+      Not in the build, so agents never see them. Tooling, traps and per-PR
+      counts on the issue. AccessToDisposedClosure is off under tests/ only
+      (Peter, 2026-12-11); every other rule stays on.
+  - id: screen-rules-suggestions
+    title: "Screen-rule suggestions HUM0058-HUM0071, warnings from 2027-01-22 (peterdrier/Humans#3092)"
+    detect: "dotnet build Humans.slnx -v quiet --no-incremental -p:ScreenRulesAsWarnings=true 2>&1 | grep -E ': warning HUM00(5[89]|6[0-9]|7[01]):' | sed 's/ \\[.*//' | sort -u | wc -l"
+    review: panel
+    last_swept: never
+    remaining: 1528
+    notes: >-
+      Info today, so a plain build hides them; the switch lists them. Sites
+      on 2026-12-12: R76 580, R59 361, R45 229, R47 117, R69 103, R53 66,
+      R82 31, R11 26, R35 14, R19 1; R49, R72, R86, R87 none. The section
+      doctor burns them down, under the kinds and cap in
+      docs/maintenance/section-doctor/threads/screen-rules.md; a sweep that
+      picks this theme follows the same file. Sites in Humans.Base and
+      Humans.Web belong to no section. On 2027-01-22 they become warnings
+      and what is left gets fixed (the issue lists the steps).
   - id: inbox
     title: One-off inbox items
     detect: "cat docs/architecture/debt-ledger.yml src/Sections/*/Docs/debt.yml 2>/dev/null | grep -c '^  - added:'"
     review: per-item
-    last_swept: 2026-11-05
-    remaining: 0
+    last_swept: 2026-12-12
+    remaining: 1
     notes: >-
       Each inbox entry carries its own review tier and a stable `id`; an item is
       closed by deleting its row and citing the id in the PR — ids are never
       recycled. Shape, id format and `status:` values:
-      memory/process/debt-ledger-additions.md. Count re-measured 2026-11-05
+      memory/process/debt-ledger-additions.md. Count re-measured 2026-12-12
       across the central ledger plus every src/Sections/*/Docs/debt.yml.
 inbox:
+  - added: 2026-12-12
+    id: CENTRAL-126
+    what: "Base SectionNav resolves member labels through SharedResource. Calendar, Events, Search and Tour supply English literals with no translations, including the Search icon name. Give member links shared keys in every culture while preserving section visibility policies."
+    review: panel
+  - added: 2026-12-12
+    id: CENTRAL-127
+    what: "Base CacheKeys.Metadata still describes the retired NavBadge prefix. The service data access map records the discrepancy. Remove the obsolete classification with its map note and check the Debug cache display without renumbering public enum values."
+    review: light
   - added: 2026-11-22
     id: CENTRAL-114
     what: "src/Sections/Humans.Tickets: the 2027 ticketing types keep the TicketCheckout prefix (TicketCheckoutOrder, TicketCheckoutTicket, TicketCheckoutRefund, TicketCheckoutOrderEvent, TicketCheckoutService, TicketCheckoutRepository, ITicketCheckoutService, ITicketCheckoutRepository, TicketCheckoutConfiguration and their siblings) because TicketTailor's TicketOrder holds the plain name; the glossary words are order, ticket, refund (CONTEXT.md, Ticketing). Peter chose (2026-11-22) to rename them when the TicketTailor code retires, about January 2027. Table names stay through EF mapping."

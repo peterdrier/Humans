@@ -119,9 +119,8 @@ Paths are relative to `src/Sections/Humans.Backdoor/`.
 - An issue is read, commented on and patched as its owner, through the viewer Issues scopes by
   (`Controllers/BackdoorIssuesController.cs:39`); the notification inbox is read for the installed
   principal (`Controllers/BackdoorNotificationsController.cs:27`).
-- Finance-wide routes pass `FinancePolicies.Manage`, report routes Expenses' own
-  `ExpenseReportView` policy (`Controllers/BackdoorFinanceController.cs:387`,
-  `Controllers/BackdoorFinanceController.cs:390`); Store order history needs a Store administrator
+- Finance-wide routes pass `FinancePolicies.Manage`; report routes ask Expenses, which refuses a
+  report outside the owner's view (`Controllers/BackdoorFinanceController.cs`); Store order history needs a Store administrator
   (`Controllers/BackdoorStoreController.cs:94`); a bulk task load needs `Tasks.Manage` on every
   team it names (`Controllers/BackdoorTasksController.cs:80`). Each refusal is a 403.
 - No raw IBAN leaves the finance surface: every JSON string and every download filename is

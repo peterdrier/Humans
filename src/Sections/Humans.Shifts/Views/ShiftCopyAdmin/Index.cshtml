@@ -1,0 +1,116 @@
+@model ShiftCopyViewModel
+
+@{
+    ViewData["Title"] = "Copy shifts";
+}
+
+<div class="container py-4">
+    <page-header title="Copy last event's shifts">
+        @if (Model.ActiveEventName is not null)
+        {
+            <span class="badge bg-secondary">@Model.ActiveEventName</span>
+        }
+    </page-header>
+
+    @if (Model.ActiveEventName is null)
+    {
+        <div class="alert alert-warning">No active event is configured — activate the new event in Settings first.</div>
+        return;
+    }
+
+    @if (Model.Result is { } result)
+    {
+        if (result.Refusal is not null)
+        {
+            <div class="alert alert-danger">@result.Refusal</div>
+        }
+        else
+        {
+            var copied = result.Teams.Where(t => t.Status == TeamCopyStatus.Copied).ToList();
+            var skipped = result.Teams.Where(t => t.Status != TeamCopyStatus.Copied).ToList();
+            if (copied.Count == 0)
+            {
+                <div class="alert alert-info">Nothing new to copy — every team below was skipped.</div>
+            }
+            else
+            {
+                <div class="alert alert-success">
+                    Copied @copied.Sum(t => t.Rotas) rotas and @copied.Sum(t => t.Shifts) shifts for @copied.Count teams.
+                    The copied rotas are hidden from volunteers until coordinators publish them.
+                </div>
+            }
+            if (skipped.Count > 0)
+            {
+                <h2 class="h5">Teams skipped</h2>
+                <ul>
+                    @foreach (var team in skipped)
+                    {
+                        <li>
+                            @team.TeamName —
+                            @(team.Status == TeamCopyStatus.AlreadyHasRotas ? "already has rotas in this event" : "team is inactive")
+                        </li>
+                    }
+                </ul>
+            }
+            if (result.Dropped.Count > 0)
+            {
+                <h2 class="h5">Shifts left out</h2>
+                <p class="text-muted">These days fall outside their rota's period in this event.</p>
+                <ul>
+                    @foreach (var shift in result.Dropped)
+                    {
+                        <li>@shift.TeamName · @shift.RotaName · day @shift.DayOffset</li>
+                    }
+                </ul>
+            }
+        }
+    }
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <p class="text-muted">
+                Copies every active team's rotas and shifts into @Model.ActiveEventName, on the same days relative to
+                gate opening. Copies start hidden from volunteers. Teams that already have rotas in this event are
+                skipped, so running it again is safe. Signups are never copied.
+            </p>
+            @if (Model.Sources.Count == 0)
+            {
+                <div class="alert alert-info mb-0">There is no earlier event to copy from.</div>
+            }
+            else
+            {
+                <form asp-action="Copy" method="post" class="row g-2 align-items-end">
+                    @Html.AntiForgeryToken()
+                    <div class="col-12 col-md-6">
+                        <label for="sourceEventId" class="form-label">Copy from</label>
+                        <select id="sourceEventId" name="sourceEventId" class="form-select" required>
+                            <option value="" selected disabled>Choose an event…</option>
+                            @foreach (var source in Model.Sources)
+                            {
+                                <option value="@source.Id">@source.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-auto">
+                        <button type="submit" class="btn btn-primary">Copy shifts</button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+
+    <h2 class="h5">Published rotas per team</h2>
+    @{
+        Func<TeamPublishedRow, IHtmlContent> publishedCell = @<text>
+            <span class="badge @(item.Published == item.Total ? "text-bg-success" : "text-bg-warning")">
+                @item.Published of @item.Total
+            </span>
+        </text>;
+        var teamsTable = TableModel.For(Model.Teams)
+            .Column("Team", t => t.TeamName)
+            .Template("Published", publishedCell, c => c.End(), sortBy: t => t.Total == 0 ? 0 : (double)t.Published / t.Total)
+            .Empty("No team has rotas in this event yet.")
+            .Build();
+    }
+    <partial name="_Table" model="teamsTable" />
+</div>

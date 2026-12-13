@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Humans.Base.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
@@ -14,15 +13,13 @@ namespace Humans.CityPlanning.Services;
 [Authorize(Policy = PolicyNames.AppAccess)]
 internal sealed class CityPlanningHub(IUserService userService) : Hub
 {
-    private static readonly ConcurrentDictionary<string, string> DisplayNames = new(StringComparer.Ordinal);
-
     public override async Task OnConnectedAsync()
     {
         // SignalR's default IUserIdProvider reads the NameIdentifier claim, the same one Identity's GetUserId reads.
         if (Guid.TryParse(Context.UserIdentifier, out var userId))
         {
             var burnerName = (await userService.GetUserInfoAsync(userId))?.BurnerName;
-            DisplayNames[Context.ConnectionId] = !string.IsNullOrWhiteSpace(burnerName)
+            Context.Items[Context.ConnectionId] = !string.IsNullOrWhiteSpace(burnerName)
                 ? burnerName
                 : Context.User?.Identity?.Name ?? "Unknown";
         }
@@ -33,13 +30,13 @@ internal sealed class CityPlanningHub(IUserService userService) : Hub
     [HubMethodName("UpdateCursor")]
     public async Task UpdateCursorAsync(double lat, double lng)
     {
-        var displayName = DisplayNames.GetValueOrDefault(Context.ConnectionId, Context.User?.Identity?.Name ?? "Unknown");
+        var displayName = Context.Items.TryGetValue(Context.ConnectionId, out var name)
+            ? (string)name! : Context.User?.Identity?.Name ?? "Unknown";
         await Clients.Others.SendAsync("CursorMoved", Context.ConnectionId, displayName, lat, lng);
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        DisplayNames.TryRemove(Context.ConnectionId, out _);
         await Clients.Others.SendAsync("CursorLeft", Context.ConnectionId);
         await base.OnDisconnectedAsync(exception);
     }

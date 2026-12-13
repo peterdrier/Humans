@@ -33,7 +33,7 @@ public class GuideControllerTests
     {
         const string html = "<p>Original authored content</p>";
         _content.GetPageAsync(Arg.Any<string>(), Arg.Any<GuideRoleContext>(), Arg.Any<CancellationToken>()).Returns(html);
-        _roles.ResolveAsync(Arg.Any<System.Security.Claims.ClaimsPrincipal>(), Arg.Any<CancellationToken>())
+        _roles.ResolveAsync(Arg.Any<CancellationToken>())
             .Returns(GuideRoleContext.Anonymous);
         var controller = CreateController();
 
@@ -80,7 +80,7 @@ public class GuideControllerTests
     [HumansFact]
     public async Task Document_ContentUnavailable_Returns503()
     {
-        _roles.ResolveAsync(Arg.Any<System.Security.Claims.ClaimsPrincipal>(), Arg.Any<CancellationToken>())
+        _roles.ResolveAsync(Arg.Any<CancellationToken>())
             .Returns(GuideRoleContext.Anonymous);
         _content.GetPageAsync("Teams", Arg.Any<GuideRoleContext>(), Arg.Any<CancellationToken>())
             .Throws(new GuideContentUnavailableException("cache is cold and GitHub is unreachable"));
@@ -96,7 +96,7 @@ public class GuideControllerTests
     public async Task Document_StemInAnyCasing_ResolvesToTheCanonicalSpelling()
     {
         _content.GetPageAsync(Arg.Any<string>(), Arg.Any<GuideRoleContext>(), Arg.Any<CancellationToken>()).Returns("<p>x</p>");
-        _roles.ResolveAsync(Arg.Any<System.Security.Claims.ClaimsPrincipal>(), Arg.Any<CancellationToken>())
+        _roles.ResolveAsync(Arg.Any<CancellationToken>())
             .Returns(GuideRoleContext.Anonymous);
         var controller = CreateController();
 

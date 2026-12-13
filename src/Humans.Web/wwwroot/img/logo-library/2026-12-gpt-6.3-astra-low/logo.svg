@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 244 244" role="img" aria-label="Vitruvian Man">
+  <g fill="none" stroke="#c9a96e">
+    <circle cx="120" cy="120" r="120" stroke-width="3"/>
+    <rect x="23" y="46" width="194" height="194" stroke-width="2.4"/>
+    <path opacity=".36" stroke-width=".7" d="M120 0V240M0 120H240M23 143H217M23 46L217 240M217 46L23 240"/>
+  </g>
+  <g fill="#c9a96e" stroke="#3d2b1f" stroke-linecap="round" stroke-linejoin="round">
+    <defs>
+      <g id="arm">
+        <path stroke-width="1.8" d="M133 79Q139 73 148 77C156 76 161 80 168 79C176 77 184 81 197 81L204 78Q209 75 209 78L207 80L215 80Q219 82 216 85L206 87L197 86C181 87 180 92 167 89Q157 92 148 90L136 94"/>
+        <path fill="none" stroke-width="1.35" d="M137 79Q145 78 149 85M150 87Q158 89 165 85M168 82Q173 80 184 84"/>
+        <path fill="none" stroke-width=".7" d="M203 82L216 81.7M206 83.8L217 83.4M207 85.4L214 85M155 85L158 83M158 85L161 83M161 85L164 83M172 87L175 85M176 87L179 85M196 83L181 85"/>
+      </g>
+      <g id="leg">
+        <path stroke-width="1.9" d="M122 134Q136 126 138 142C142 158 135 171 135 182C134 190 139 194 135 207L132 226Q134 232 132 233L138 237Q140 240 136 240H123Q120 239 122 234L124 228C124 212 117 202 122 190L121 183Q119 164 120 144Z"/>
+        <path fill="none" stroke-width="1.4" d="M135 145C136 159 128 165 130 176M124 158Q122 172 126 178M125 182Q129 186 132 181M125 190Q121 198 126 207M131 192L128 223"/>
+        <path fill="none" stroke-width=".85" d="M134 154L136 151M133 158L135 155M132 162L134 159M132 166L134 163M124 179L126 181M127 179L129 181M132 202L130 216M126 226L125 234M129 231L133 235M126 239V237M129 239L128 237M132 239L131 237M135 239L134 237"/>
+      </g>
+      <g id="half">
+        <use href="#arm" transform="rotate(-36 140 84) translate(140 0) scale(1.075 1) translate(-140 0)"/>
+        <use href="#leg" transform="rotate(-30 128 142)"/>
+        <use href="#arm"/>
+        <use href="#leg"/>
+        <path stroke="none" d="M119 63H126L128 72L141 77L146 87C139 93 138 104 135 110C134 119 140 130 137 142L120 143L119 143Z"/>
+        <path fill="none" stroke-width="1.9" d="M144 89Q139 93 137 105M121 96Q130 99 138 94M135 125Q131 133 122 138"/>
+        <path fill="none" stroke-width="1.35" d="M124 69L122 78M122 81Q132 77 138 81M123 102Q129 100 130 103M123 110L128 109M123 117L127 116M135 100L132 109L133 116M124 139Q129 142 131 149"/>
+        <path fill="none" stroke-width=".9" d="M123 95L125 93M126 95L128 93M129 95L131 93M132 94L135 91M135 93L138 90M136 83L139 86M139 82L141 85M125 131L127 129M127 131L130 128M124 84Q133 81 138 86M132 92H134M135 97L132 100M135 101L132 104M132 120L131 125M134 121L133 124"/>
+      </g>
+    </defs>
+    <use href="#half"/>
+    <use href="#half" transform="translate(240) scale(-1 1)"/>
+    <path fill="none" stroke-width="1.4" d="M120 84V94M120 100V113M119 120Q120 122 121 120M117 140Q120 146 123 140"/>
+    <path stroke-width="1.7" d="M120 46Q129 45 130 54Q134 57 131 61Q135 68 128 71L124 68Q120 73 116 68L112 71Q105 68 109 61Q106 57 110 54Q111 45 120 46Z"/>
+    <path stroke-width="1.4" d="M111 56Q117 55 120 50Q123 55 129 56L127 64L123 69Q120 71 117 69L113 64Z"/>
+    <path fill="none" stroke-width=".95" d="M113 58Q115 57 118 59M122 59Q125 57 127 58M115 60H117M123 60H125M120 59L119 63H121M118 66H122M119 48Q116 54 112 54M121 48Q124 54 128 54M116 49Q114 53 110 54M124 49Q126 53 130 54M111 62Q113 65 110 67M129 62Q127 65 130 67"/>
+  </g>
+</svg>

@@ -1,0 +1,164 @@
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const root = document.getElementById('community');
+    const find = selector => root.querySelector(selector);
+    const fmt = new Intl.NumberFormat(document.documentElement.lang || 'en');
+    const number = n => fmt.format(n);
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const make = (name, cls, text) => {
+        const node = document.createElement(name);
+        node.className = cls;
+        node.textContent = text;
+        return node;
+    };
+    const shape = (tag, attrs) => {
+        const node = document.createElementNS(svgNS, tag);
+        for (const [k,v] of Object.entries(attrs)) node.setAttribute(k, v);
+        return node;
+    };
+    const by = find('#roster-by');
+    if (by) {
+        const lenses = [...root.querySelectorAll('[data-breakdown]')];
+        const total = [...lenses[0].querySelectorAll('[data-slice]')].reduce((n,b) => n + Number(b.dataset.slice), 0);
+        // Divide seats in proportion to arc length. Sorting by angle keeps each group together across rings.
+        const rings = Math.max(1, Math.round(Math.sqrt(total / 4)));
+        const radii = Array.from({length: rings}, (_,i) => 105 + (i + .5) * 150 / rings);
+        const length = radii.reduce((sum,r) => sum + r, 0);
+        const dots = [];
+        let cumulative = 0;
+        for (const radius of radii) {
+            cumulative += radius;
+            const size = Math.round(total * cumulative / length) - dots.length;
+            for (let i = 0; i < size; i++) {
+                const angle = Math.PI * (i + .5) / size;
+                const x = 258 - Math.cos(angle) * radius;
+                const y = 257 - Math.sin(angle) * radius;
+                dots.push({angle, path: 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'h.01'});
+            }
+        }
+        dots.sort((a,b) => a.angle - b.angle);
+        const draw = selected => {
+            const lens = lenses[by.selectedIndex];
+            lenses.forEach(node => node.hidden = node !== lens);
+            const arc = find('#roster-dots');
+            arc.replaceChildren();
+            let offset = 0;
+            for (const button of lens.querySelectorAll('[data-slice]')) {
+                const count = Number(button.dataset.slice);
+                const active = selected === button;
+                button.setAttribute('aria-pressed', String(active));
+                button.classList.toggle('border', active);
+                const points = dots.slice(offset, offset + count);
+                offset += count;
+                if (!count) continue;
+                arc.append(shape('path', {
+                    d: points.map(p => p.path).join(''), fill: 'none',
+                    stroke: button.querySelector('circle').getAttribute('fill'),
+                    'stroke-linecap': 'round', 'stroke-width': Math.min(20, 112 / rings),
+                    opacity: !selected || active ? 1 : .16
+                }));
+            }
+            find('#roster-count').textContent = number(selected ? Number(selected.dataset.slice) : total);
+            find('#roster-label').textContent = selected ? 'of ' + number(total) : 'Volunteers';
+        };
+        by.addEventListener('change', () => draw(null));
+        root.querySelectorAll('[data-slice]').forEach(b =>
+            b.addEventListener('click', () => draw(b.getAttribute('aria-pressed') === 'true' ? null : b)));
+        draw(null);
+    }
+
+    const group = find('#community-group');
+    const compare = () => root.querySelectorAll('[data-group-name]').forEach(el => {
+        el.hidden = el.dataset.groupName !== group.value;
+    });
+    group.addEventListener('change', compare);
+    compare();
+    function showTab(id) {
+        const tab = find('#tab-' + id);
+        bootstrap.Tab.getOrCreateInstance(tab).show();
+        tab.focus({preventScroll: true});
+        root.scrollIntoView({block: 'start'});
+    }
+    root.querySelectorAll('[data-compare]').forEach(button => button.addEventListener('click', () => {
+        group.value = button.dataset.compare;
+        compare();
+        showTab('compare');
+    }));
+    find('[data-activity]').addEventListener('click', () => showTab('activity'));
+
+    function bars(chart, values) {
+        const max = Math.max(1, ...values);
+        chart.replaceChildren();
+        chart.append(shape('rect', { x: 0, y: 155, width: 600, height: 5, fill: 'var(--h-border)' }));
+        const width = 600 / values.length;
+        values.forEach((v,i) => {
+            const h = Math.round(157 * v / max);
+            const rect = shape('rect', {
+                x: (i + .1) * width, y: 158 - h, width: width * .8, height: h,
+                rx: 2, fill: i < values.length - 7 ? 'var(--h-border)' : 'var(--h-sage-dark)'
+            });
+            const label = shape('title', {});
+            label.textContent = number(v);
+            rect.append(label);
+            chart.append(rect);
+        });
+    }
+    const list = find('#community-series');
+    const latest = find('#latest-activity');
+    for (const item of root.querySelectorAll('[data-community-series]')) {
+        const name = item.dataset.communitySeries;
+        const values = item.dataset.counts.split(',').map(Number);
+        const weeks = [0,7,14,21].map(first => values.slice(first, first+7).reduce((a,b) => a+b, 0));
+        const delta = weeks[3] - weeks[2];
+        const row = make('button', 'btn btn-link d-block text-body text-decoration-none border-top rounded-0 py-2 px-0 w-100', '');
+        row.type = 'button';
+        const cells = make('span', 'row g-1 align-items-center text-end', '');
+        cells.append(make('strong','col-5 col-md-6 text-start',name), make('span','col',number(weeks[2])),
+            make('strong','col',number(weeks[3])),make('span','col',(delta > 0 ? '+' : '') + number(delta)));
+        row.append(cells);
+        list.append(row);
+        const choose = () => {
+            list.querySelectorAll('button').forEach(button => {
+                button.classList.toggle('fw-bold', button === row);
+                button.setAttribute('aria-pressed', String(button === row));
+                button.classList.toggle('bg-body-tertiary', button === row);
+            });
+            find('#measure').textContent = name;
+            find('#measure-count').textContent = number(weeks[3]);
+            find('#change').textContent = delta === 0 ? 'Unchanged from the week before' :
+                number(Math.abs(delta)) + (delta > 0 ? ' more' : ' fewer') + ' than the week before';
+            find('#measure-note').textContent = item.dataset.description;
+            root.querySelectorAll('[data-week]').forEach((el,i) => el.textContent = number(weeks[i]));
+            const empty = values.every(v => v === 0);
+            find('#empty-chart').hidden = !empty;
+            const chart = find('#community-chart');
+            chart.classList.toggle('d-none', empty);
+            bars(chart, values);
+        };
+        row.addEventListener('click', choose);
+        if (row === list.firstElementChild) choose();
+        const col = make('div','col-12 col-md','');
+        const preview = make('button','btn btn-link d-block text-body text-start text-decoration-none w-100 px-0 py-1','');
+        preview.type = 'button';
+        const line = make('span','d-flex align-items-center justify-content-between gap-2','');
+        const spark = shape('svg', {width: 94, height: 36, viewBox:'0 0 600 160',preserveAspectRatio:'none','aria-hidden':'true'});
+        bars(spark, values.slice(-14));
+        line.append(make('strong','h3 mb-0',number(weeks[3])), spark);
+        preview.append(make('span','text-muted',name), line);
+        preview.addEventListener('click', () => { choose(); showTab('activity'); });
+        col.append(preview);
+        find('#community-week').append(col);
+        if (item.dataset.latest) {
+            const line = make('div','d-flex justify-content-between gap-2 py-2 border-bottom','');
+            line.append(make('strong','',name),make('span','',item.dataset.latest + ' UTC'));
+            latest.append(line);
+        }
+    }
+    for (const el of root.querySelectorAll('[data-community-unavailable]')) {
+        const note = el.dataset.communityUnavailable + ' unavailable';
+        list.append(make('p','text-muted my-2',note));
+        find('#community-week').append(make('span','col-12 col-md text-muted',note));
+    }
+    if (latest.children.length) latest.prepend(make('h3','h4','Latest activity'));
+});
+</script>

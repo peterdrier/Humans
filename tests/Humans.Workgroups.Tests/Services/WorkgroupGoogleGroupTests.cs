@@ -41,7 +41,7 @@ public sealed class WorkgroupGoogleGroupTests : WorkgroupsTestHarness
     {
         var group = await SeedWorkgroupAsync();
 
-        var result = await NewService().SetGoogleGroupAsync(group.Id, SeedUser(), " WG-Finance@nobodies.team ");
+        var result = await NewService().As(Caller, SeedUser()).SetGoogleGroupAsync(group.Id, " WG-Finance@nobodies.team ");
 
         result.Refusal.Should().BeNull();
         await using var db = OpenContext();
@@ -61,7 +61,7 @@ public sealed class WorkgroupGoogleGroupTests : WorkgroupsTestHarness
         await SeedWorkgroupAsync(name: "Other", googleGroupPrefix: "taken");
         var group = await SeedWorkgroupAsync();
 
-        var result = await NewService().SetGoogleGroupAsync(group.Id, SeedUser(), prefix);
+        var result = await NewService().As(Caller, SeedUser()).SetGoogleGroupAsync(group.Id, prefix);
 
         result.Refusal.Should().NotBeNull();
         await using var db = OpenContext();
@@ -75,7 +75,7 @@ public sealed class WorkgroupGoogleGroupTests : WorkgroupsTestHarness
         var group = await SeedWorkgroupAsync(googleGroupPrefix: "wg-finance");
         var coordinator = group.Members.Single().UserId;
 
-        await NewService().AddMemberAsync(group.Id, coordinator, SeedUser("New member"));
+        await NewService().As(Caller, coordinator).AddMemberAsync(group.Id, SeedUser("New member"));
 
         await GoogleGroupSync.Received(1).RequestSyncAsync("wg-finance@nobodies.team", Arg.Any<CancellationToken>(),
             Arg.Any<GoogleSyncSource>());

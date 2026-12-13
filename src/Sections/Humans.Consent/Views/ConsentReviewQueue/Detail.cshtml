@@ -51,7 +51,7 @@
                             @(allSigned ? Localizer["Consent_Queue_DocsComplete"] : Localizer["Consent_Queue_DocsPending"])
                         </span>
                     </div>
-                    <div class="progress" style="height: 8px;">
+                    <div class="progress">
                         <div class="progress-bar @(allSigned ? "bg-success" : "bg-warning")"
                              role="progressbar"
                              style="width: @(Model.RequiredConsentCount > 0 ? (int)(100.0 * Model.ConsentCount / Model.RequiredConsentCount) : 0)%"

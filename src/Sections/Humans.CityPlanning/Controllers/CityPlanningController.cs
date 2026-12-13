@@ -308,6 +308,29 @@ internal sealed class CityPlanningController(
         });
     }
 
+    [HttpGet("BarrioMap/Admin/Containers/{eventId:guid}/Print")]
+    public async Task<IActionResult> PrintContainerPlacements(Guid eventId)
+    {
+        var (error, _) = await RequireMapAdminAsync();
+        if (error is not null) return error;
+
+        if (await cityPlanningService.GetSettingsAsync(eventId) is not { } settings) return NotFound();
+        var placements = (await containerService.GetPlacementsForEventAsync(eventId))
+            .Where(placement => placement.IsPlaced)
+            .ToDictionary(placement => placement.ContainerId);
+        var containers = (await containerService.GetAllAsync())
+            .Where(container => placements.ContainsKey(container.Id))
+            .OrderBy(container => container.RegistrationNumber, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(container => container.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(container => container.Id)
+            .Select(container => new ContainerWithPlacement(container, placements[container.Id]))
+            .ToList();
+        var camps = await cityPlanningService.GetCampPolygonsAsync(eventId);
+
+        return View(new ContainerPlacementSheetsViewModel(eventId, settings.EventName, containers, camps,
+            settings.LimitZoneGeoJson, settings.OfficialZonesGeoJson));
+    }
+
     private static (string Slug, string Name) LeadCampDisplay(bool isMapAdmin, CampInfo? userCamp, Guid eventId)
     {
         if (isMapAdmin || userCamp is null) return (string.Empty, string.Empty);
@@ -349,16 +372,13 @@ internal sealed class CityPlanningController(
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
     public async Task<IActionResult> CreateBarrioContainer(Guid eventId, Guid campId, ContainerFormModel model)
     {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
         if (!ModelState.IsValid)
         {
             SetError("Please correct the validation errors.");
             return RedirectToAction(nameof(Containers), new { eventId });
         }
 
-        var result = await containerService.CreateAsync(model.ToContainerData(campId), userId);
+        var result = await containerService.CreateAsync(model.ToContainerData(campId));
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container create refused for camp {CampId}, event {EventId}: {ErrorKey}", campId, eventId, key);
@@ -375,9 +395,6 @@ internal sealed class CityPlanningController(
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
     public async Task<IActionResult> EditContainer(Guid eventId, Guid id, ContainerFormModel model)
     {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
         var container = await containerService.GetByIdAsync(id);
         if (container is null) return NotFound();
 
@@ -387,7 +404,7 @@ internal sealed class CityPlanningController(
             return RedirectToAction(nameof(Containers), new { eventId });
         }
 
-        var result = await containerService.UpdateAsync(id, model.ToContainerData(container.CampId), userId);
+        var result = await containerService.UpdateAsync(id, model.ToContainerData(container.CampId));
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container update refused for camp {CampId}, event {EventId}: {ErrorKey}", container.CampId, eventId, key);
@@ -403,13 +420,10 @@ internal sealed class CityPlanningController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteContainer(Guid eventId, Guid id)
     {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
         var container = await containerService.GetByIdAsync(id);
         if (container is null) return NotFound();
 
-        await containerService.DeleteAsync(id, userId);
+        await containerService.DeleteAsync(id);
         SetSuccess("Container deleted.");
         return RedirectToAction(nameof(Containers), new { eventId });
     }

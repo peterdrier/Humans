@@ -10,15 +10,15 @@ skips its bump, so Last Run means the last run that left something behind.
 
 | Process | Last Run | Next Due | Cadence | Notes |
 |---------|----------|----------|---------|-------|
-| Dependency upgrades | 2026-12-06 | 2026-12-13 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers CDN libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last: peterdrier/Humans#2933. |
+| Dependency upgrades | 2026-12-13 | 2026-12-20 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers vendored front-end libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last: peterdrier/Humans#3174; vendored majors: peterdrier/Humans#3173. |
 | Section doctor | see `docs/health/runs/` | — | Mon, Tue, Thu, Fri | [`section-doctor/README.md`](../maintenance/section-doctor/README.md); each run writes `docs/health/runs/<date>-<Section>.md` and never this log. |
 | Freshness sweep | 2026-12-02 | 2026-12-09 | Weekly (Wed) | [`freshness-sweep/README.md`](../maintenance/freshness-sweep/README.md); report at `docs/freshness/last-report.md`. |
-| Drift radar | — | 2026-12-12 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. |
+| Drift radar | 2026-12-12 | 2026-12-19 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. Last: peterdrier/Humans#3137 (signed-in id guard answers four ways). |
 | Reality check | — | 2027-01-02 | Monthly (first Sat); quarterly items Jan/Apr/Jul/Oct | [`reality-check.md`](../maintenance/reality-check.md); first run pending. |
-| Issue drain | 2026-12-09 | 2026-12-10 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-09: audit PII sweep (peterdrier/Humans#2868) and central-registration check (peterdrier/Humans#2880). |
-| Debt review | 2026-12-09 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: peterdrier/Humans#2994 (12 kept, 0 reverted). |
+| Issue drain | 2026-12-13 | 2026-12-14 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-13: nightly E2E caught up with the Finance Statements tab; new accounts start in their signup language; Pleo balance key scope carded. |
+| Debt review | 2026-12-13 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: peterdrier/Humans#3171 (1 kept, 1 repaired, 0 reverted). |
 | Questions for Peter | 2026-12-08 | 2026-12-09 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-08: peterdrier/Humans#2957 drops approved, peterdrier/Humans#2869 closed. |
-| Debt sweep (Codex nightly) | 2026-12-09 | 2026-12-10 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
+| Debt sweep (Codex nightly) | 2026-12-12 | 2026-12-13 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
 | Prod triage (`/triage`) | 2026-07-13 | 2026-07-20 | Weekly | Own scheduled task (needs the prod API key). Logs + agent + in-app issues. Last findings → #926–#931. |
 
 ## Section Refactor History

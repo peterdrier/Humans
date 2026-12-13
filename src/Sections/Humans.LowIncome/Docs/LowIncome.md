@@ -25,14 +25,14 @@ A stub for the future Low Income process. Today it is one Admin-only page that g
 
 ## Invariants
 
-- The section owns no tables, no services and no migrations.
-- Every action goes through `IGrantWrite` with source key `low-income`; Grants writes the row, the audit entry and the notice.
+- The section owns no tables and no migrations; its one service, `LowIncomeService`, refuses any caller who is not an Admin.
+- Every action goes through `IGrantWrite` with source key `low-income` and the Admin as actor; Grants writes the row, the audit entry and the notice.
 - A refusal from Grants (no open Low Income program, an unavailable recipient, a reason that is too long) is shown on the page as an error and logged as a Warning without a stack trace; it is never thrown.
 - Any other failure in Grants propagates as an exception; the page never reports it as a refusal.
 
 ## Negative Access Rules
 
-- Board, UsersAdmin, program managers and every other role **cannot** reach the page or post its actions (`PolicyNames.AdminOnly` on the class and on each POST).
+- Board, UsersAdmin, program managers and every other role **cannot** reach the page or post its actions (`PolicyNames.AdminOnly` on the class and on each POST), and `LowIncomeService` refuses them too (Admin from Auth's role cache).
 
 ## Triggers
 
@@ -41,11 +41,12 @@ A stub for the future Low Income process. Today it is one Admin-only page that g
 ## Cross-Section Dependencies
 
 - **Grants**: `IGrantWrite.IssueAsync` / `RevokeAsync`.
-- **Users**: `IUserService` through `HumansControllerBase` (the acting user); the person picker is Base's human-search view component.
+- **Auth**: `ISystemRoleService.IsUserAdminAsync` in `LowIncomeService`.
+- **Users**: `IUserService` (the caller's surviving account); the person picker is Base's human-search view component.
 
 ## Architecture
 
-**Owning services:** none
+**Owning services:** `LowIncomeService` (internal)
 **Owned tables:** none
 **Status:** (A) Migrated: born in its own project, 2026-10-21.
 

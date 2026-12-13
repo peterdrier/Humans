@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Governance.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,8 +17,9 @@ internal sealed class GovernanceMetricsService : PolledGaugeService
 
     private volatile GaugeSnapshot _snapshot = GaugeSnapshot.Empty;
 
-    public GovernanceMetricsService(IServiceScopeFactory scopeFactory, ILogger<GovernanceMetricsService> logger)
-        : base(scopeFactory, logger)
+    public GovernanceMetricsService(
+        IServiceScopeFactory scopeFactory, ISystemCallerScope systemCaller, ILogger<GovernanceMetricsService> logger)
+        : base(scopeFactory, systemCaller, logger)
     {
         HumansMeter.CreateObservableGauge(
             "humans.asociados",

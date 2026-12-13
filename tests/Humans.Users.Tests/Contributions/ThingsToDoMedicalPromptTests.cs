@@ -1,8 +1,8 @@
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Users.Services;
 using Humans.Audit.Contracts;
 using Humans.Users.Data.Repositories;
-using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Cantina.Contracts;
@@ -24,6 +24,7 @@ public class ThingsToDoMedicalPromptTests
     private readonly IShiftView _shiftView = Substitute.For<IShiftView>();
     private readonly IStringLocalizer<SharedResource> _localizer = Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting();
     private readonly IServiceProvider _services;
+    private readonly FakeCurrentUserContext _caller = new();
     private readonly ISectionThingsToDo _sut = new Section();
 
     public ThingsToDoMedicalPromptTests()
@@ -33,7 +34,8 @@ public class ThingsToDoMedicalPromptTests
 
         _services = new ServiceCollection()
             .AddSingleton(_userService)
-            .AddSingleton(new MedicalConditionsService(_repo, _userService, Substitute.For<IAuditLogService>()))
+            .AddSingleton<ICurrentUserContext>(_caller)
+            .AddSingleton(new MedicalConditionsService(_repo, _userService, Substitute.For<IAuditLogService>(), TestUsersCaller.Create(new FakeCurrentUserContext())))
             .AddSingleton(_cantina)
             .AddSingleton(_shiftView)
             .AddSingleton(_localizer)
@@ -46,7 +48,7 @@ public class ThingsToDoMedicalPromptTests
     {
         var userId = StubUser(dietary: null, medical: null);
 
-        var entries = await _sut.EntriesAsync(_services, Principal(userId));
+        var entries = await _sut.EntriesAsync(SignedIn(userId));
 
         var medical = entries.Should().ContainSingle(e => e.Key == "medical").Subject;
         medical.Controller.Should().Be("Profile");
@@ -59,7 +61,7 @@ public class ThingsToDoMedicalPromptTests
     {
         var userId = StubUser(dietary: "Vegan", medical: null);
 
-        var entries = await _sut.EntriesAsync(_services, Principal(userId));
+        var entries = await _sut.EntriesAsync(SignedIn(userId));
 
         entries.Should().NotContain(e => e.Key == "medical", "members with nothing to declare are never nagged");
     }
@@ -69,7 +71,7 @@ public class ThingsToDoMedicalPromptTests
     {
         var userId = StubUser(dietary: null, medical: null, declined: true);
 
-        var entries = await _sut.EntriesAsync(_services, Principal(userId));
+        var entries = await _sut.EntriesAsync(SignedIn(userId));
 
         entries.Should().NotContain(e => e.Key == "medical", "the opt-out closes the dietary nudge it rides with");
     }
@@ -79,7 +81,7 @@ public class ThingsToDoMedicalPromptTests
     {
         var userId = StubUser(dietary: null, medical: "Epilepsy");
 
-        var entries = await _sut.EntriesAsync(_services, Principal(userId));
+        var entries = await _sut.EntriesAsync(SignedIn(userId));
 
         entries.Should().NotContain(e => e.Key == "medical");
     }
@@ -89,7 +91,7 @@ public class ThingsToDoMedicalPromptTests
     {
         var userId = StubUser(dietary: null, medical: null);
 
-        var entries = await _sut.EntriesAsync(_services, Principal(userId));
+        var entries = await _sut.EntriesAsync(SignedIn(userId));
 
         entries.Should().NotContain(e => e.Key == "consent-check");
     }
@@ -99,7 +101,7 @@ public class ThingsToDoMedicalPromptTests
     {
         var userId = StubUser(dietary: null, medical: null);
 
-        var entries = await _sut.EntriesAsync(_services, Principal(userId));
+        var entries = await _sut.EntriesAsync(SignedIn(userId));
 
         entries.Should().NotContain(e => e.Key == "dietary-medical" || e.Key == "dietary");
     }
@@ -119,8 +121,11 @@ public class ThingsToDoMedicalPromptTests
         return userId;
     }
 
-    private static ClaimsPrincipal Principal(Guid userId) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
+    private IServiceProvider SignedIn(Guid userId)
+    {
+        _caller.AsUser(userId);
+        return _services;
+    }
 
     private static UserInfo UserInfoWith(Guid userId) => UserInfoFactory.Create(
         user: new User { Id = userId, DisplayName = "Test", PreferredLanguage = "en" },

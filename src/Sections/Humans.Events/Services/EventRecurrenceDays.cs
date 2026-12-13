@@ -88,10 +88,7 @@ internal static class EventRecurrenceDays
     /// <summary>
     /// Case-insensitive set comparison, so a lossless offsets→names→offsets round-trip is not mistaken for an edit.
     /// </summary>
-    public static bool SameDays(string a, string b)
-    {
-        var setA = a.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var setB = b.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return setA.SetEquals(setB);
-    }
+    public static bool SameDays(string a, string b) =>
+        a.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            .SetEquals(b.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 }

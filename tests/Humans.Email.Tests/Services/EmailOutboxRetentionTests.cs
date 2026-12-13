@@ -33,7 +33,7 @@ public class EmailOutboxRetentionTests : IDisposable
 
         _retention = new EmailOutboxService(
             repo, Substitute.For<ISettingsService>(), settings, new FakeClock(Now), Substitute.For<IAuditLogService>(),
-            Substitute.For<IUserService>());
+            Substitute.For<IUserService>(), new FakeCurrentUserContext());
     }
 
     public void Dispose()

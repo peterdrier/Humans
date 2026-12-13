@@ -36,7 +36,7 @@ public sealed class GoogleSyncSettingsTabViewComponentTests
 
         html.Should().Contain("Google Drive")
             .And.Contain("value=\"AddOnly\" selected=\"selected\"")
-            .And.Contain(Instant.FromUtc(2026, 1, 1, 0, 0).ToDateTimeUtc().ToDateTime())
+            .And.Contain(Instant.FromUtc(2026, 1, 1, 0, 0).ToDateTime())
             .And.Contain("Updater");
     }
 }

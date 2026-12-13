@@ -1,6 +1,6 @@
 ---
 name: No manual DB writes, any environment, any reason
-description: HARD RULE. Never modify a DB row by hand in any env — no psql/admin-UI writes, no `__EFMigrationsHistory` patching, no fix-up migrations. Drop and recreate the env DB instead.
+description: "HARD RULE. No manual DB writes, psql or admin edits, `__EFMigrationsHistory` patches or fix-up migrations in any environment. Check recovery authority separately."
 ---
 
 Direct database writes are never allowed in production, QA, preview or local dev:
@@ -14,7 +14,7 @@ Direct database writes are never allowed in production, QA, preview or local dev
 
 **Instead:**
 
-- QA or preview in a bad state, or carrying an old migration id after a regen: drop and recreate the database. For a preview, closing and reopening the PR re-clones `humans_pr_{N}` from QA.
+- A failed QA or preview migration needs investigation. Preserve the environment, deployed revision, logs and rollback point. Escalate to its recovery owner. A normal preview lifecycle grants no authority to drop, recreate or recycle a shared environment. Check the exact target, recovery plan and authorization before any reset.
 - Need test data: `DevSeedController`, a stub such as `StubTicketVendorService`, or a real dev seeder.
 - Normal application code writing through services and repositories is not a manual write.
 

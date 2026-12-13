@@ -35,6 +35,7 @@ using Serilog;
 using Serilog.Events;
 using Humans.Web.Hosting;
 using Humans.Web.ModelBinders;
+using Humans.Base.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Humans.Users.Contracts;
@@ -84,7 +85,7 @@ builder.Services.AddSingleton<IClock>(SystemClock.Instance);
 // All environments: the per-source-IP sign-in failure throttle for /Account/GateSignIn.
 builder.Services.AddSingleton<GateSignInThrottle>();
 
-// Since-startup sign-in tally by method, shown on the /Admin dashboard. In-memory only.
+// One process-local tally shared by sign-in callbacks and /Debug/ClientStats.
 builder.Services.AddSingleton<SignInMethodCounter>();
 var shellChrome = new Humans.Web.ShellChrome();
 builder.Services.AddSingleton<ISectionChrome>(shellChrome);
@@ -347,8 +348,7 @@ builder.Services.AddCors(options =>
 
 var mvcBuilder = builder.Services.AddControllersWithViews(options =>
     {
-        // Name-gate runs before the membership gate: a fresh OAuth or imported account with a blank BurnerName goes
-        // to the name form before MembershipRequiredFilter routes it by state.
+        // Run the name gate first so missing burner or legal names are collected before routing by membership state.
         options.Filters.Add<NameRequiredFilter>();
         options.Filters.Add<MembershipRequiredFilter>();
         options.Filters.Add<Humans.Web.Filters.AuthorizationPillFilter>();
@@ -357,7 +357,7 @@ var mvcBuilder = builder.Services.AddControllersWithViews(options =>
         // datetime-local inputs post without seconds; NodaTime's LocalDateTime TypeConverter requires them.
         options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider());
         options.ModelBinderProviders.Insert(0, new DotDecimalModelBinderProvider());
-        options.ModelMetadataDetailsProviders.Add(new LocalDateEditFormatProvider());
+        options.ModelMetadataDetailsProviders.Add(new NodaTimeEditFormatProvider());
 
         // Forms bind in the invariant culture; the request culture follows the member.
         for (var i = 0; i < options.ValueProviderFactories.Count; i++)
@@ -472,7 +472,7 @@ CurrentUserEnricher.StaticAccessor = app.Services.GetRequiredService<IHttpContex
         {
             try
             {
-                var satAssembly = assembly.GetSatelliteAssembly(new System.Globalization.CultureInfo(culture));
+                var satAssembly = assembly.GetSatelliteAssembly(new CultureInfo(culture));
                 var satResources = satAssembly.GetManifestResourceNames();
                 app.Logger.LogInformation("Satellite assembly [{Culture}] resources: {Resources}",
                     culture, string.Join(", ", satResources));
@@ -566,13 +566,16 @@ app.UseMiddleware<PrivateUploadMiddleware>();
 // Profile pictures, issue screenshots and expense attachments are served through their authorized
 // controller routes. Their upload folders are structurally unreachable here: GatedUploadsFileProvider
 // canonicalizes the subpath, so alternate spellings like /uploads//issues/ cannot bypass the gate.
+// Vendored libraries live in version folders and never change under a URL, so /lib skips revalidation.
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new GatedUploadsFileProvider(app.Environment.WebRootFileProvider),
     OnPrepareResponse = ctx =>
     {
         if (!ctx.Context.Response.Headers.ContainsKey("Cache-Control"))
-            ctx.Context.Response.Headers.CacheControl = "no-cache";
+            ctx.Context.Response.Headers.CacheControl = ctx.Context.Request.Path.StartsWithSegments("/lib", StringComparison.Ordinal)
+                ? "public, max-age=31536000, immutable"
+                : "no-cache";
     },
 });
 
@@ -613,8 +616,7 @@ app.UseRateLimiter();
 // Between Authentication and Authorization so the principal is populated AND denied-but-authenticated requests (403s short-circuited by UseAuthorization) still count toward humans.active_users.
 app.UseMiddleware<UserActivityTrackingMiddleware>();
 
-// Tally page views by client (OS/browser/device) for /Admin/ClientStats. Runs
-// after the response is produced; only text/html responses are counted.
+// Keep this before authorization to capture its error responses. The limiter records its own rejections.
 app.UseMiddleware<ClientStatsMiddleware>();
 
 // Dev-loop guard, not a runtime safety net — never Production/Testing.
@@ -631,10 +633,7 @@ app.UseMiddleware<TempDataCookieValidationMiddleware>();
 
 app.UseSession();
 
-// Hard route restriction for the shared gate-terminal kiosk account: it may only reach
-// the gate terminal and its own login/logout. Defense in depth on top of its zero
-// roles/teams — even if a URL were typed on the device, the kiosk account is bounced
-// to /Gate and can never browse the rest of Humans.
+// The kiosk account's ID also grants ScannerAccess. This route allowlist keeps it on the Gate terminal.
 app.Use(async (context, next) =>
 {
     if (context.User.Identity?.IsAuthenticated == true
@@ -660,6 +659,7 @@ app.Use(async (context, next) =>
 app.UseRequestLocalization();
 
 // Probed and scraped by infrastructure that holds no cookie.
+app.UseMiddleware<HealthCheckCallerMiddleware>();
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
     ResponseWriter = WriteDetailedHealthResponseAsync
@@ -679,8 +679,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 
 app.MapPrometheusScrapingEndpoint("/metrics").AllowAnonymous();
 
-// Anonymous beacon: browsers report their screen resolution (the one client stat
-// not available from request headers) for /Admin/ClientStats. Fire-and-forget.
+// Screen resolution is unavailable from the User-Agent, so browsers report it separately for /Debug/ClientStats.
 app.MapPost("/api/client-metrics", (
         Humans.Web.Models.ClientMetricsBeacon beacon,
         IClientStatsTracker clientStats) =>
@@ -729,8 +728,20 @@ try
 }
 catch (Exception ex)
 {
-    LogStartupFailure(ex, builder.Configuration, app.Logger);
-    throw;
+    if (FindException<Humans.Base.Hosting.StartupHaltException>(ex) is not { } halt)
+    {
+        LogStartupFailure(ex, builder.Configuration, app.Logger);
+        throw;
+    }
+
+    // The database is part-way updated. Nothing of the app may run on it, so the app is torn down and a bare one
+    // serves the halt page until a fixed version is deployed.
+    app.Logger.LogCritical(halt, "Start-up halted: {Reason}", halt.Message);
+    await app.DisposeAsync();
+
+    var haltApp = WebApplication.CreateBuilder(args).Build();
+    StartupHaltPage.Map(haltApp);
+    await haltApp.RunAsync();
 }
 
 // One clear FATAL line for a startup crash, naming the database for Postgres connectivity failures.

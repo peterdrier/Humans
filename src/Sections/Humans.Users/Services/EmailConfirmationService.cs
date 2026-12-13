@@ -63,6 +63,7 @@ internal sealed class EmailConfirmationService(
     IUserManagement userService,
     IAccountMergeService mergeService,
     IServiceProvider serviceProvider,
+    UsersCaller usersCaller,
     ILogger<EmailConfirmationService> logger) : IApplicationService
 {
     internal static readonly TimeSpan LinkLifetime = TimeSpan.FromHours(1);
@@ -78,8 +79,11 @@ internal sealed class EmailConfirmationService(
     private static ITimeLimitedDataProtector Protector(IDataProtectionProvider dataProtection) =>
         dataProtection.CreateProtector("Users.EmailConfirmation").ToTimeLimitedDataProtector();
 
-    public async Task<EmailConfirmation> ReadAsync(
-        string? token, Guid signedInUserId, CancellationToken ct = default)
+    /// <summary>What the link may do for the signed-in caller.</summary>
+    public async Task<EmailConfirmation> ReadAsync(string? token, CancellationToken ct = default) =>
+        await ReadCoreAsync(token, await usersCaller.RequireUserIdAsync(ct), ct);
+
+    private async Task<EmailConfirmation> ReadCoreAsync(string? token, Guid signedInUserId, CancellationToken ct)
     {
         if (ParseToken(token) is not (var askingUserId, var emailId))
             return new(EmailConfirmationState.Invalid);
@@ -111,10 +115,10 @@ internal sealed class EmailConfirmationService(
     }
 
     /// <summary>Confirms the address when no other account has it; any other state is returned untouched.</summary>
-    public async Task<EmailConfirmation> ConfirmAsync(
-        string? token, Guid signedInUserId, CancellationToken ct = default)
+    public async Task<EmailConfirmation> ConfirmAsync(string? token, CancellationToken ct = default)
     {
-        var confirmation = await ReadAsync(token, signedInUserId, ct);
+        var signedInUserId = await usersCaller.RequireUserIdAsync(ct);
+        var confirmation = await ReadCoreAsync(token, signedInUserId, ct);
         if (confirmation.State != EmailConfirmationState.Confirm)
             return confirmation;
 
@@ -139,9 +143,10 @@ internal sealed class EmailConfirmationService(
     /// <paramref name="keepUserId"/> must name one of the two.
     /// </summary>
     public async Task<EmailMergeOutcome> MergeAsync(
-        string? token, Guid signedInUserId, Guid? keepUserId, CancellationToken ct = default)
+        string? token, Guid? keepUserId, CancellationToken ct = default)
     {
-        var confirmation = await ReadAsync(token, signedInUserId, ct);
+        var signedInUserId = await usersCaller.RequireUserIdAsync(ct);
+        var confirmation = await ReadCoreAsync(token, signedInUserId, ct);
         if (confirmation.State != EmailConfirmationState.Merge || confirmation.OtherUserId is not { } otherUserId)
             return new(confirmation.State);
 

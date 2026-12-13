@@ -39,9 +39,9 @@ public class ProfileEmailsControllerGridTests
 
     public ProfileEmailsControllerGridTests()
     {
-        _userEmailService.SetPrimaryAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.SetPrimaryAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(true));
-        _userEmailService.SetVisibilityAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ContactFieldVisibility?>(), Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.SetVisibilityAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ContactFieldVisibility?>(), Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(true));
         var userStore = Substitute.For<IUserStore<User>>();
         _userManager = Substitute.For<UserManager<User>>(
@@ -125,7 +125,7 @@ public class ProfileEmailsControllerGridTests
     {
         var row = Guid.NewGuid();
         var target = Guid.NewGuid();
-        _userEmailService.AdminMarkVerifiedAsync(target, row, _userId).Returns(
+        _userEmailService.AdminMarkVerifiedAsync(target, row).Returns(
             new VerifyEmailResult(outcome == AdminVerificationOutcome.NoPending ? string.Empty : "email@example.test",
                 outcome == AdminVerificationOutcome.Refused ? "Users_EmailUpdate_AccountUnavailable" : null)
             { NoPendingVerification = outcome == AdminVerificationOutcome.NoPending });
@@ -164,7 +164,7 @@ public class ProfileEmailsControllerGridTests
         Exception failure = kind == AdminVerificationDependencyFailure.Validation
             ? new ValidationException("Private dependency diagnostic")
             : new InvalidOperationException("Private dependency diagnostic");
-        _userEmailService.AdminMarkVerifiedAsync(_userId, row, _userId)
+        _userEmailService.AdminMarkVerifiedAsync(_userId, row)
             .Returns(Task.FromException<VerifyEmailResult>(failure));
 
         var act = () => _controller.AdminVerifyEmail(_userId, row);
@@ -188,15 +188,15 @@ public class ProfileEmailsControllerGridTests
     public async Task EmailMutation_RefusalLogsWarningWithReasonWithoutException(string action)
     {
         const string reason = "Email mutation rejected by a guardrail";
-        _userEmailService.SetPrimaryAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.SetPrimaryAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(false, reason));
-        _userEmailService.SetVisibilityAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ContactFieldVisibility?>(), Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.SetVisibilityAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ContactFieldVisibility?>(), Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(false, reason));
-        _userEmailService.DeleteEmailAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.DeleteEmailAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new DeleteEmailResult(false, reason));
-        _userEmailService.ClearPrimaryAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _userEmailService.ClearPrimaryAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(false, reason));
-        _userEmailService.UnlinkAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _userEmailService.UnlinkAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new UnlinkEmailResult(false, reason));
         var emailId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
@@ -235,9 +235,9 @@ public class ProfileEmailsControllerGridTests
         var emailId = Guid.NewGuid();
         var targetId = adminRoute ? Guid.NewGuid() : _userId;
         var errorKey = primary ? "Users_EmailUpdate_UnverifiedTarget" : "Users_EmailUpdate_NotFound";
-        _userEmailService.SetPrimaryAsync(targetId, emailId, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.SetPrimaryAsync(targetId, emailId, Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(false, errorKey));
-        _userEmailService.SetVisibilityAsync(targetId, emailId, Arg.Any<ContactFieldVisibility?>(), Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.SetVisibilityAsync(targetId, emailId, Arg.Any<ContactFieldVisibility?>(), Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(false, errorKey));
 
         var result = (adminRoute, primary) switch
@@ -257,7 +257,7 @@ public class ProfileEmailsControllerGridTests
     public async Task SetPrimary_UnexpectedDependencyFailure_Propagates()
     {
         var emailId = Guid.NewGuid();
-        _userEmailService.SetPrimaryAsync(_userId, emailId, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.SetPrimaryAsync(_userId, emailId, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<UpdateEmailResult>(new IOException("email store unavailable")));
 
         var action = () => _controller.SetPrimary(emailId);
@@ -322,7 +322,7 @@ public class ProfileEmailsControllerGridTests
     public async Task Unlink_LastSignInRefusal_UsesLocalizedResult()
     {
         var emailId = Guid.NewGuid();
-        _userEmailService.UnlinkAsync(_userId, emailId, _userId, Arg.Any<CancellationToken>())
+        _userEmailService.UnlinkAsync(_userId, emailId, Arg.Any<CancellationToken>())
             .Returns(new UnlinkEmailResult(false, "Users_LinkedAccounts_UnlinkBlockedLastSignInMethod"));
 
         var result = await _controller.Unlink(emailId);
@@ -336,13 +336,13 @@ public class ProfileEmailsControllerGridTests
     public async Task Unlink_AsSelf_RedirectsToGrid()
     {
         var emailId = Guid.NewGuid();
-        _userEmailService.UnlinkAsync(_userId, emailId, _userId, Arg.Any<CancellationToken>())
+        _userEmailService.UnlinkAsync(_userId, emailId, Arg.Any<CancellationToken>())
             .Returns(new UnlinkEmailResult(true));
 
         var result = await _controller.Unlink(emailId);
 
         await _userEmailService.Received(1).UnlinkAsync(
-            _userId, emailId, _userId, Arg.Any<CancellationToken>());
+            _userId, emailId, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be("Emails");
     }
@@ -361,7 +361,7 @@ public class ProfileEmailsControllerGridTests
 
         result.Should().BeOfType<ForbidResult>();
         await _userEmailService.DidNotReceive().UnlinkAsync(
-            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     // Admin grid actions: the route userId is the target, the signed-in user is the actor.
@@ -375,7 +375,7 @@ public class ProfileEmailsControllerGridTests
         var result = await _controller.AdminSetPrimary(targetUserId, emailId);
 
         await _userEmailService.Received(1).SetPrimaryAsync(
-            targetUserId, emailId, Arg.Any<CancellationToken>(), _userId);
+            targetUserId, emailId, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be("AdminEmails");
     }
@@ -389,7 +389,7 @@ public class ProfileEmailsControllerGridTests
     {
         const string email = "new@example.com";
         _userManager.FindByIdAsync(_userId.ToString()).Returns(new User { Id = _userId });
-        _userEmailService.AddEmailAsync(_userId, email, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.AddEmailAsync(_userId, email, Arg.Any<CancellationToken>())
             .Returns(new AddEmailResult(Guid.Empty, string.Empty, errorKey));
         _sharedLocalizer["Validation_EmailAddress"].Returns(new LocalizedString("Validation_EmailAddress", "Invalid email"));
         var expectedMessage = string.Equals(errorKey, "Validation_EmailAddress", StringComparison.Ordinal)
@@ -417,13 +417,13 @@ public class ProfileEmailsControllerGridTests
         const string newEmail = "added@example.com";
         _userManager.FindByIdAsync(targetUserId.ToString())
             .Returns(new User { Id = targetUserId, DisplayName = "Target User", PreferredLanguage = "en" });
-        _userEmailService.AddEmailAsync(targetUserId, newEmail, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.AddEmailAsync(targetUserId, newEmail, Arg.Any<CancellationToken>())
             .Returns(new AddEmailResult(Guid.NewGuid(), "token"));
 
         var result = await _controller.AdminAddEmail(targetUserId, newEmail);
 
         await _userEmailService.Received(1).AddEmailAsync(
-            targetUserId, newEmail, Arg.Any<CancellationToken>(), _userId);
+            targetUserId, newEmail, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be("AdminEmails");
     }
@@ -437,9 +437,9 @@ public class ProfileEmailsControllerGridTests
         const string email = "added@example.com";
         const string errorKey = "Users_EmailUpdate_AccountUnavailable";
         _userManager.FindByIdAsync(targetId.ToString()).Returns(new User { Id = targetId });
-        _userEmailService.AddEmailAsync(targetId, email, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.AddEmailAsync(targetId, email, Arg.Any<CancellationToken>())
             .Returns(new AddEmailResult(Guid.Empty, string.Empty, errorKey));
-        _userEmailService.AddVerifiedEmailAsync(targetId, email, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.AdminAddVerifiedEmailAsync(targetId, email, Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(Guid.Empty, false, false, errorKey));
 
         var result = verified
@@ -460,9 +460,9 @@ public class ProfileEmailsControllerGridTests
         const string email = "added@example.com";
         _userManager.FindByIdAsync(targetId.ToString()).Returns(new User { Id = targetId });
         var failure = new InvalidOperationException("Dependency failed");
-        _userEmailService.AddEmailAsync(targetId, email, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.AddEmailAsync(targetId, email, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<AddEmailResult>(failure));
-        _userEmailService.AddVerifiedEmailAsync(targetId, email, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.AdminAddVerifiedEmailAsync(targetId, email, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<UserEmailAddResult>(failure));
 
         Func<Task<IActionResult>> act = () => verified
@@ -479,13 +479,13 @@ public class ProfileEmailsControllerGridTests
     {
         var targetUserId = Guid.NewGuid();
         var emailId = Guid.NewGuid();
-        _userEmailService.UnlinkAsync(targetUserId, emailId, _userId, Arg.Any<CancellationToken>())
+        _userEmailService.UnlinkAsync(targetUserId, emailId, Arg.Any<CancellationToken>())
             .Returns(new UnlinkEmailResult(true));
 
         var result = await _controller.AdminUnlink(targetUserId, emailId);
 
         await _userEmailService.Received(1).UnlinkAsync(
-            targetUserId, emailId, _userId, Arg.Any<CancellationToken>());
+            targetUserId, emailId, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be("AdminEmails");
     }
@@ -495,13 +495,13 @@ public class ProfileEmailsControllerGridTests
     {
         var targetUserId = Guid.NewGuid();
         var emailId = Guid.NewGuid();
-        _userEmailService.DeleteEmailAsync(targetUserId, emailId, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.DeleteEmailAsync(targetUserId, emailId, Arg.Any<CancellationToken>())
             .Returns(new DeleteEmailResult(true));
 
         var result = await _controller.AdminDeleteEmail(targetUserId, emailId);
 
         await _userEmailService.Received(1).DeleteEmailAsync(
-            targetUserId, emailId, Arg.Any<CancellationToken>(), _userId);
+            targetUserId, emailId, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be("AdminEmails");
     }
@@ -516,7 +516,7 @@ public class ProfileEmailsControllerGridTests
             targetUserId, emailId, ContactFieldVisibility.BoardOnly);
 
         await _userEmailService.Received(1).SetVisibilityAsync(
-            targetUserId, emailId, ContactFieldVisibility.BoardOnly, Arg.Any<CancellationToken>(), _userId);
+            targetUserId, emailId, ContactFieldVisibility.BoardOnly, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be("AdminEmails");
     }
@@ -537,7 +537,7 @@ public class ProfileEmailsControllerGridTests
 
         result.Should().BeOfType<ForbidResult>();
         await _userEmailService.DidNotReceive().DeleteEmailAsync(
-            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), _userId);
+            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -554,7 +554,7 @@ public class ProfileEmailsControllerGridTests
 
         result.Should().BeOfType<ForbidResult>();
         await _userEmailService.DidNotReceive().SetVisibilityAsync(
-            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ContactFieldVisibility?>(), Arg.Any<CancellationToken>(), _userId);
+            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ContactFieldVisibility?>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -564,7 +564,7 @@ public class ProfileEmailsControllerGridTests
 
         var result = await _controller.SetPrimary(emailId);
 
-        await _userEmailService.Received(1).SetPrimaryAsync(_userId, emailId, Arg.Any<CancellationToken>(), _userId);
+        await _userEmailService.Received(1).SetPrimaryAsync(_userId, emailId, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be("Emails");
     }
@@ -593,15 +593,15 @@ public class ProfileEmailsControllerGridTests
         var row = Guid.NewGuid();
         Exception failure = validation ? new ValidationException("Private dependency diagnostic")
             : new InvalidOperationException("Private dependency diagnostic");
-        _userEmailService.SetPrimaryAsync(_userId, row, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.SetPrimaryAsync(_userId, row, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<UpdateEmailResult>(failure));
-        _userEmailService.SetVisibilityAsync(_userId, row, Arg.Any<ContactFieldVisibility?>(), Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.SetVisibilityAsync(_userId, row, Arg.Any<ContactFieldVisibility?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<UpdateEmailResult>(failure));
-        _userEmailService.ClearPrimaryAsync(_userId, row, _userId, Arg.Any<CancellationToken>())
+        _userEmailService.ClearPrimaryAsync(_userId, row, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<UpdateEmailResult>(failure));
-        _userEmailService.DeleteEmailAsync(_userId, row, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.DeleteEmailAsync(_userId, row, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<DeleteEmailResult>(failure));
-        _userEmailService.UnlinkAsync(_userId, row, _userId, Arg.Any<CancellationToken>())
+        _userEmailService.UnlinkAsync(_userId, row, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<UnlinkEmailResult>(failure));
         Func<Task> act = async () =>
         {
@@ -638,7 +638,7 @@ public class ProfileEmailsControllerGridTests
     public async Task DeleteEmail_ExpectedRefusal_IsLocalizedWithoutDeletionAudit(string errorKey, bool admin)
     {
         var emailId = Guid.NewGuid();
-        _userEmailService.DeleteEmailAsync(_userId, emailId, Arg.Any<CancellationToken>(), _userId)
+        _userEmailService.DeleteEmailAsync(_userId, emailId, Arg.Any<CancellationToken>())
             .Returns(new DeleteEmailResult(false, errorKey));
 
         var result = admin
@@ -653,11 +653,11 @@ public class ProfileEmailsControllerGridTests
     public async Task DeleteEmail_AsSelf_PassesUserAsActor()
     {
         var emailId = Guid.NewGuid();
-        _userEmailService.DeleteEmailAsync(_userId, emailId, Arg.Any<CancellationToken>(), _userId).Returns(new DeleteEmailResult(true));
+        _userEmailService.DeleteEmailAsync(_userId, emailId, Arg.Any<CancellationToken>()).Returns(new DeleteEmailResult(true));
 
         var result = await _controller.DeleteEmail(emailId);
 
-        await _userEmailService.Received(1).DeleteEmailAsync(_userId, emailId, Arg.Any<CancellationToken>(), _userId);
+        await _userEmailService.Received(1).DeleteEmailAsync(_userId, emailId, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be("Emails");
     }
@@ -679,7 +679,7 @@ public class ProfileEmailsControllerGridTests
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _userEmailService.Received(1).SetVisibilityAsync(
-            _userId, emailId, expected, Arg.Any<CancellationToken>(), _userId);
+            _userId, emailId, expected, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -689,7 +689,7 @@ public class ProfileEmailsControllerGridTests
 
         var result = await _controller.SetEmailVisibility(emailId, "BoardOnly");
 
-        await _userEmailService.Received(1).SetVisibilityAsync(_userId, emailId, ContactFieldVisibility.BoardOnly, Arg.Any<CancellationToken>(), _userId);
+        await _userEmailService.Received(1).SetVisibilityAsync(_userId, emailId, ContactFieldVisibility.BoardOnly, Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be("Emails");
     }
@@ -702,14 +702,14 @@ public class ProfileEmailsControllerGridTests
     [InlineData(false)]
     public async Task UnlinkLinkedAccount_ProviderIdentity_LocalizesResult(bool succeeds)
     {
-        _userEmailService.UnlinkAsync(_userId, null, _userId, Arg.Any<CancellationToken>(), "Google", "key")
+        _userEmailService.UnlinkAsync(_userId, null, Arg.Any<CancellationToken>(), "Google", "key")
             .Returns(new UnlinkEmailResult(succeeds,
                 succeeds ? null : "Users_LinkedAccounts_UnlinkBlockedLastSignInMethod"));
 
         var result = await _controller.UnlinkLinkedAccount("Google", "key");
 
         await _userEmailService.Received(1).UnlinkAsync(
-            _userId, null, _userId, Arg.Any<CancellationToken>(), "Google", "key");
+            _userId, null, Arg.Any<CancellationToken>(), "Google", "key");
         _controller.TempData[succeeds ? "SuccessMessage" : "ErrorMessage"].Should().Be(
             succeeds ? "Users_EmailGrid_UnlinkSuccess" : "Users_LinkedAccounts_UnlinkBlockedLastSignInMethod");
         await _userManager.DidNotReceive().RemoveLoginAsync(Arg.Any<User>(), Arg.Any<string>(), Arg.Any<string>());
@@ -727,7 +727,7 @@ public class ProfileEmailsControllerGridTests
 
         result.Should().BeOfType<ForbidResult>();
         await _userEmailService.DidNotReceive().UnlinkAsync(
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(),
+            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>(),
             Arg.Any<string?>(), Arg.Any<string?>());
     }
 }

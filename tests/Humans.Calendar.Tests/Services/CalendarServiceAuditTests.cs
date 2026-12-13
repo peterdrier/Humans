@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Base.Authorization;
 using Humans.Calendar.Data;
 using Humans.Calendar.Domain;
 using Humans.Calendar.Services;
@@ -22,6 +23,7 @@ public class CalendarServiceAuditTests
     private static readonly Instant Now = Instant.FromUtc(2026, 5, 15, 12, 0);
     private readonly ICalendarRepository _repo = Substitute.For<ICalendarRepository>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+    private readonly FakeCurrentUserContext _caller = new FakeCurrentUserContext().AsUser(Guid.NewGuid());
 
     public CalendarServiceAuditTests()
     {
@@ -35,21 +37,35 @@ public class CalendarServiceAuditTests
         CalendarServiceValidationTests.ActiveTeams(),
         new FakeClock(Now),
         _audit,
+        _caller,
         NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
+
+    [HumansFact]
+    public async Task Writes_NoSignedInCaller_AreDenied()
+    {
+        _caller.AsSystem("job");
+        var sut = CreateSut();
+
+        await FluentActions.Awaiting(() => sut.DeleteEventAsync(Guid.NewGuid())).Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => sut.CancelOccurrenceAsync(Guid.NewGuid(), Now)).Should().ThrowAsync<AccessDeniedException>();
+        _caller.AsNobody();
+        await FluentActions.Awaiting(() => sut.DeleteEventAsync(Guid.NewGuid())).Should().ThrowAsync<AccessDeniedException>();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
 
     [HumansFact]
     public async Task CreateEventWithResultAsync_Created_AuditsOwningTeam()
     {
         var teamId = Guid.NewGuid();
         var actor = Guid.NewGuid();
+        _caller.AsUser(actor);
         var sut = CreateSut();
 
         var result = await sut.CreateEventWithResultAsync(
             new CreateCalendarEventDto(
                 "Planning", null, null, null, teamId,
                 Instant.FromUtc(2026, 6, 1, 10, 0), Instant.FromUtc(2026, 6, 1, 11, 0),
-                false, null, null),
-            actor);
+                false, null, null));
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         await _audit.Received(1).LogAsync(
@@ -66,6 +82,7 @@ public class CalendarServiceAuditTests
         var id = Guid.NewGuid();
         var newTeamId = Guid.NewGuid();
         var actor = Guid.NewGuid();
+        _caller.AsUser(actor);
         _repo.UpdateAsync(id, Arg.Any<Action<CalendarEvent>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
@@ -83,8 +100,7 @@ public class CalendarServiceAuditTests
             new CreateCalendarEventDto(
                 "Planning moved", null, null, null, newTeamId,
                 Instant.FromUtc(2026, 6, 1, 10, 0), Instant.FromUtc(2026, 6, 1, 11, 0),
-                false, null, null),
-            actor);
+                false, null, null));
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         await _audit.Received(1).LogAsync(
@@ -99,10 +115,11 @@ public class CalendarServiceAuditTests
         var id = Guid.NewGuid();
         var teamId = Guid.NewGuid();
         var actor = Guid.NewGuid();
+        _caller.AsUser(actor);
         _repo.SoftDeleteAsync(id, Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns((teamId, "Planning"));
 
-        await CreateSut().DeleteEventAsync(id, actor);
+        await CreateSut().DeleteEventAsync(id);
 
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarEventDeleted, CalendarAuditSubjectTypes.CalendarEvent, id,
@@ -117,7 +134,7 @@ public class CalendarServiceAuditTests
             .Returns(((Guid, string)?)null);
 
         await CreateSut().DeleteEventAsync(
-            Guid.NewGuid(), Guid.NewGuid());
+            Guid.NewGuid());
 
         await _audit.DidNotReceive().LogAsync(
             Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
@@ -129,6 +146,7 @@ public class CalendarServiceAuditTests
     {
         var eventId = Guid.NewGuid();
         var actor = Guid.NewGuid();
+        _caller.AsUser(actor);
         _repo.GetEventByIdAsync(eventId, Arg.Any<CancellationToken>()).Returns(new CalendarEvent
         {
             Id = eventId,
@@ -138,7 +156,7 @@ public class CalendarServiceAuditTests
         });
 
         await CreateSut().CancelOccurrenceAsync(
-            eventId, Instant.FromUtc(2026, 6, 8, 10, 0), actor);
+            eventId, Instant.FromUtc(2026, 6, 8, 10, 0));
 
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarOccurrenceCancelled, CalendarAuditSubjectTypes.CalendarEvent, eventId,
@@ -150,6 +168,7 @@ public class CalendarServiceAuditTests
     {
         var eventId = Guid.NewGuid();
         var actor = Guid.NewGuid();
+        _caller.AsUser(actor);
         _repo.GetEventByIdAsync(eventId, Arg.Any<CancellationToken>()).Returns(new CalendarEvent
         {
             Id = eventId,
@@ -162,8 +181,7 @@ public class CalendarServiceAuditTests
             eventId, Instant.FromUtc(2026, 6, 8, 10, 0),
             new OverrideOccurrenceDto(
                 Instant.FromUtc(2026, 6, 8, 14, 0), Instant.FromUtc(2026, 6, 8, 15, 0),
-                null, null, null, null),
-            actor);
+                null, null, null, null));
 
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarOccurrenceOverridden, CalendarAuditSubjectTypes.CalendarEvent, eventId,

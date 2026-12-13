@@ -23,7 +23,7 @@
             .Column("Endpoint", e => e.Endpoint, o => o.Code());
         foreach (var m in Model)
         {
-            callsTable.Column(new DateTime(m.Year, m.Month, 1).ToMonthYear(),
+            callsTable.Column(new NodaTime.YearMonth(m.Year, m.Month).ToMonthYear(),
                 e => m.ByEndpoint.TryGetValue(e.Endpoint, out var n) ? (object)n : "", o => o.End().HeaderCss("text-nowrap"));
         }
         callsTable

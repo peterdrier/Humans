@@ -83,7 +83,7 @@ internal sealed class ICalFeedService(
                 DtStart = new CalDateTime(item.Start.ToDateTimeUtc()),
                 DtEnd = new CalDateTime(item.End.ToDateTimeUtc()),
                 Categories = [item.Source],
-                Url = item.Url is null ? null : new Uri(BuildAbsoluteUrl(item.Url)),
+                Url = item.Url is null ? null : new Uri($"{emailSettings.Value.BaseUrl.TrimEnd('/')}/{item.Url.TrimStart('/')}"),
             };
             // A rule repeats in local time, so DTSTART carries the zone; a UTC start would drift an hour across DST.
             if (item.RecurrenceRule is { } rule && CalendarEventForm.TryResolveZone(item.RecurrenceTimezone) is { } zone)
@@ -105,7 +105,4 @@ internal sealed class ICalFeedService(
 
         return new CalendarSerializer().SerializeToString(calendar);
     }
-
-    private string BuildAbsoluteUrl(string path) =>
-        $"{emailSettings.Value.BaseUrl.TrimEnd('/')}/{path.TrimStart('/')}";
 }

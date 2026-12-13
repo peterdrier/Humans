@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Teams.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,8 +12,9 @@ internal sealed class TeamsMetricsService : PolledGaugeService
 
     private volatile GaugeSnapshot _snapshot = GaugeSnapshot.Empty;
 
-    public TeamsMetricsService(IServiceScopeFactory scopeFactory, ILogger<TeamsMetricsService> logger)
-        : base(scopeFactory, logger)
+    public TeamsMetricsService(
+        IServiceScopeFactory scopeFactory, ISystemCallerScope systemCaller, ILogger<TeamsMetricsService> logger)
+        : base(scopeFactory, systemCaller, logger)
     {
         HumansMeter.CreateObservableGauge(
             "humans.teams",

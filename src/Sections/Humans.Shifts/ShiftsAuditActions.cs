@@ -17,10 +17,14 @@ internal sealed class ShiftsAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition ShiftSignupCancelled = new("ShiftSignupCancelled", AuditKept.Forever, Verb: "removed signup for", DescriptionIsTail: true);
 
+    public static readonly AuditActionDefinition ShiftPlanChanged = new("ShiftPlanChanged", AuditKept.Forever);
+
     public static readonly AuditActionDefinition RotaMovedToTeam = new("RotaMovedToTeam", AuditKept.Forever);
 
     // Rows written before this name existed are stored as EventSettingsUpdated.
     public static readonly AuditActionDefinition ShiftSettingsUpdated = new("ShiftSettingsUpdated", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition ShiftsCopiedFromEvent = new("ShiftsCopiedFromEvent", AuditKept.Forever);
 
     public static readonly AuditActionDefinition ShiftSignupCreated = new("ShiftSignupCreated", AuditKept.Forever, Verb: "created signup for", SelfVerb: "signed up for", DescriptionIsTail: true);
 

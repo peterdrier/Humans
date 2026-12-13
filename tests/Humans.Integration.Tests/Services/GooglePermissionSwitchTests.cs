@@ -27,7 +27,7 @@ public class GooglePermissionSwitchTests(HumansTestDatabase database) : Integrat
 
         using var scope = Factory.Services.CreateScope();
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
-        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionService>();
+        var permissions = scope.ServiceProvider.GetRequiredService<IPermissionLookup>();
         var activeTeams = (await teams.GetTeamsAsync()).Values.Where(t => t.IsActive).ToList();
         var checkedHolding = false;
 
@@ -38,7 +38,7 @@ public class GooglePermissionSwitchTests(HumansTestDatabase database) : Integrat
                 var departmentId = team.ParentTeamId ?? team.Id;
                 var coordinates = await teams.IsUserCoordinatorOfTeamAsync(departmentId, userId);
                 checkedHolding |= coordinates;
-                (await permissions.HasAsync(userId, GooglePermissions.ManageResources,
+                (await permissions.HoldsAsync(userId, GooglePermissions.ManageResources,
                         new Owner(TeamOwner.Kind, departmentId)))
                     .Should().Be(coordinates, $"Google.ManageResources for {team.Name}");
             }

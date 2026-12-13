@@ -95,7 +95,7 @@ internal sealed class PreMigrationSnapshot(string connectionString, ILogger logg
 
         var database = _connection.Database!;
         var timestamp = DateFormattingExtensions.IcalBasicDateTimePattern.Format(
-            LocalDateTime.FromDateTime(DateTime.UtcNow));
+            SystemClock.Instance.GetCurrentInstant().InUtc().LocalDateTime);
         var dump = Path.Combine(SnapshotDirectory, $"{database}-{timestamp}Z.dump");
         var path = dump + UnfinishedSuffix;
 

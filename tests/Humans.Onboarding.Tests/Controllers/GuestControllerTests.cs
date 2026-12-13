@@ -3,6 +3,7 @@ using System.Resources;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using Humans.Base.Extensions;
+using Humans.Base.Interfaces;
 using Humans.Base.ViewComponents;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -73,7 +74,7 @@ public class GuestControllerTests
         _userService.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = user.Id, BurnerName = currentName }, [], [], profile: null));
 
-        var html = await RenderDashboardAsync(result.Model!);
+        var html = await RenderIndexAsync("Guest", result.Model);
 
         var greeting = Regex.Match(html, "<h1[^>]*>(?<greeting>.*?)</h1>",
             RegexOptions.Singleline | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["greeting"].Value.Trim();
@@ -85,7 +86,33 @@ public class GuestControllerTests
         Assert.DoesNotContain("Original name", greeting, StringComparison.Ordinal);
     }
 
-    private async Task<string> RenderDashboardAsync(object model)
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Welcome_LinksOnlyActiveTour(bool tourActive)
+    {
+        var html = await RenderIndexAsync("Welcome", tourActive: tourActive);
+
+        Assert.Equal(tourActive, html.Contains("href=\"/Tour\"", StringComparison.Ordinal));
+    }
+
+    [HumansTheory]
+    [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
+    public async Task Welcome_Anonymous_ShowsGenericInvitation(string language)
+    {
+        using var culture = new CultureScope(language);
+
+        var html = System.Net.WebUtility.HtmlDecode(await RenderIndexAsync("Welcome"));
+
+        var resources = new ResourceManager(typeof(OnboardingResource));
+        var locale = CultureInfo.GetCultureInfo(language);
+        Assert.Contains(resources.GetString("Onboarding_WelcomeTitle", locale)!, html, StringComparison.Ordinal);
+        Assert.Contains(resources.GetString("Onboarding_WelcomeCTA", locale)!, html, StringComparison.Ordinal);
+        Assert.DoesNotContain(resources.GetString("Onboarding_WelcomeSubtitle", locale)!, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Elsewhere", html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task<string> RenderIndexAsync(string controller, object? model = null, bool tourActive = true)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -95,6 +122,9 @@ public class GuestControllerTests
         builder.Services.AddLocalization();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddSingleton(_userService);
+        var sections = Substitute.For<ISectionCatalog>();
+        sections.TryResolve("Tour", out Arg.Any<string?>()).Returns(tourActive);
+        builder.Services.AddSingleton(sections);
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(OnboardingResource).Assembly)
             .AddApplicationPart(typeof(HumanViewComponent).Assembly)
@@ -108,11 +138,11 @@ public class GuestControllerTests
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
         var result = services.GetRequiredService<IRazorViewEngine>()
-            .GetView(null, "/Views/Guest/Index.cshtml", isMainPage: false);
+            .GetView(null, $"/Views/{controller}/Index.cshtml", isMainPage: false);
         Assert.True(result.Success);
         var http = new DefaultHttpContext { RequestServices = services };
         var route = new RouteData();
-        route.Values["controller"] = "Guest";
+        route.Values["controller"] = controller;
         route.Values["action"] = "Index";
         var action = new ActionContext(http, route, new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
         var data = new ViewDataDictionary(services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary()) { Model = model };

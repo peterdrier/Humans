@@ -41,7 +41,7 @@ internal sealed class ShiftsController(
         var es = await burnSettings.GetActiveAsync();
         if (es is null) return View("NoActiveEvent");
 
-        var isPrivileged = await shiftMgmt.CanManageOrApproveAnyShiftsAsync(user.Id);
+        var isPrivileged = await shiftMgmt.CanManageOrApproveAnyShiftsAsync();
 
         var userView = await shiftView.GetUserAsync(user.Id);
         var userSignups = userView.Signups;
@@ -108,9 +108,10 @@ internal sealed class ShiftsController(
                 .OrderByDescending(h => h.Hours)
                 .ThenBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList(),
-            // Most hours first; the campless row last.
+            // Most hours first, then Free Camping and the unlabeled row.
             Camps = summary.Camps
                 .OrderBy(c => c.CampId is null)
+                .ThenByDescending(c => c.IsFreeCamping)
                 .ThenByDescending(c => c.Hours)
                 .ThenBy(c => c.CampName, StringComparer.CurrentCultureIgnoreCase)
                 .ToList(),
@@ -212,7 +213,7 @@ internal sealed class ShiftsController(
             return Challenge();
         }
 
-        var result = await signupService.BailRangeAsync(signupBlockId, userId);
+        var result = await signupService.BailRangeAsync(signupBlockId);
         if (result.ErrorKey is { } errorKey)
         {
             logger.LogWarning("Rejected shift range bail {SignupBlockId} for user {UserId}: {Reason}", signupBlockId, userId, errorKey);
@@ -230,12 +231,7 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Bail(Guid signupId, string? reason)
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Challenge();
-        }
-
-        var result = await signupService.BailAsync(signupId, userId, reason);
+        var result = await signupService.BailAsync(signupId, reason);
 
         if (!result.Success)
         {
@@ -276,7 +272,7 @@ internal sealed class ShiftsController(
         {
             foreach (var teamId in teamIds)
             {
-                if (!await shiftMgmt.CanApproveSignupsAsync(userId, teamId))
+                if (!await shiftMgmt.CanApproveSignupsAsync(teamId))
                     bailLockedTeamIds.Add(teamId);
             }
         }
@@ -367,8 +363,6 @@ internal sealed class ShiftsController(
             return Redirect("/Settings#shifts");
         }
 
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
         // Shifts keeps only its own knobs, created on demand for Settings' active event.
         var active = await burnSettings.GetActiveAsync();
         if (active is null)
@@ -380,8 +374,7 @@ internal sealed class ShiftsController(
         await shiftMgmt.SaveKnobsAsync(
             active.Id, model.IsShiftBrowsingOpen,
             new BuildSubPeriodStarts(model.FirstCrewStartOffset, model.SetupWeekStartOffset,
-                model.PreEventWeekStartOffset, model.FinishingWeekendStartOffset),
-            actorId);
+                model.PreEventWeekStartOffset, model.FinishingWeekendStartOffset));
 
         SetSuccess("Event settings saved.");
         return Redirect("/Settings#shifts");

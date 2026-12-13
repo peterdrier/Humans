@@ -151,7 +151,8 @@ internal sealed class HoldedClient : IHoldedClient
                 // A manufactured 0 key would survive into ReplaceLedgerWindowAsync and evict the real row.
                 EntryNumber = ReadRequiredInt(Prop(n, "entry_number"), "entry_number"),
                 Line = ReadRequiredInt(Prop(n, "line"), "line"),
-                Date = ParseLedgerDate(Prop(n, "date")?.GetValue<string>() ?? ""),
+                Date = DateFormattingExtensions.HoldedLedgerDatePattern.Parse(Prop(n, "date")?.GetValue<string>() ?? "").Value
+                    .AtStartOfDayInZone(Zone).ToInstant(),
                 AccountNum = ReadRequiredInt(Prop(n, "account"), "account"),
                 Debit = ReadRequiredDecimalV2(Prop(n, "debit"), "debit"),
                 Credit = ReadRequiredDecimalV2(Prop(n, "credit"), "credit"),
@@ -221,10 +222,6 @@ internal sealed class HoldedClient : IHoldedClient
         }
     }
 
-    private Instant ParseLedgerDate(string s) =>
-        DateFormattingExtensions.HoldedLedgerDatePattern.Parse(s).Value
-            .AtStartOfDayInZone(Zone).ToInstant();
-
     public async Task<string> CreateContactAsync(HoldedContactInput input, CancellationToken ct = default)
     {
         // Create only: v2's contact PUT is a full replacement that resets supplier_record, so a partial PUT mints a
@@ -285,6 +282,49 @@ internal sealed class HoldedClient : IHoldedClient
             throw new HoldedPermanentException(
                 $"Holded contact {contactId} could not be read.", ex);
         }
+    }
+
+    public async Task UpdateContactIdentityAsync(
+        string contactId, int expectedSupplierAccountNum, string? name, string? iban, CancellationToken ct = default)
+    {
+        // v2's PUT replaces the whole contact, so the body is the contact as Holded holds it now, every field kept
+        // verbatim, with only name and IBAN changed.
+        JsonObject contact;
+        using (var get = new HttpRequestMessage(HttpMethod.Get, $"/api/v2/contacts/{contactId}"))
+        using (var resp = await _transport.SendWithRetryAsync(get, ct))
+        {
+            try
+            {
+                contact = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct)) as JsonObject
+                    ?? throw new HoldedPermanentException($"Holded contact {contactId} came back empty; nothing was written.");
+            }
+            catch (JsonException ex)
+            {
+                throw new HoldedPermanentException($"Holded contact {contactId} could not be read; nothing was written.", ex);
+            }
+        }
+
+        // The account is what a PUT gone wrong destroys, so it must be present and the one the caller expects.
+        int? held;
+        try
+        {
+            held = ReadInt(Prop(Prop(contact, "supplier_record"), "num"));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException or OverflowException)
+        {
+            throw new HoldedPermanentException($"Holded contact {contactId} has an unreadable supplier_record; nothing was written.", ex);
+        }
+        if (held != expectedSupplierAccountNum)
+            throw new HoldedPermanentException(
+                $"Holded contact {contactId} carries creditor account {held?.ToString(CultureInfo.InvariantCulture) ?? "(none)"}, "
+                + $"not {expectedSupplierAccountNum}; nothing was written.");
+
+        if (name is not null) contact["name"] = name;
+        if (iban is not null) contact["iban"] = iban;
+
+        using var put = new HttpRequestMessage(HttpMethod.Put, $"/api/v2/contacts/{contactId}");
+        put.Content = new StringContent(contact.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
+        using var _ = await _transport.SendWithRetryAsync(put, ct);
     }
 
     public async Task DeleteContactAsync(string contactId, CancellationToken ct = default)
@@ -515,9 +555,6 @@ internal sealed class HoldedClient : IHoldedClient
         }
     }
 
-    private Instant ParseIsoDate(string s) =>
-        LocalDatePattern.Iso.Parse(s).Value.AtStartOfDayInZone(Zone).ToInstant();
-
     /// <summary>ISO with an offset (e.g. "2026-12-08T00:00:00+01:00") is taken as that instant; offset-less ISO
     /// (e.g. "2024-01-15T13:00:00") is read as org-zone local time. Anything else throws.</summary>
     private Instant? ParseApprovedAt(string? s)
@@ -536,7 +573,8 @@ internal sealed class HoldedClient : IHoldedClient
         ContactId = Prop(n, "contact_id")?.GetValue<string>(),
         ContactName = Prop(n, "contact_name")?.GetValue<string>() ?? "",
         Description = Prop(n, "description")?.GetValue<string>(),
-        Date = ParseIsoDate(Prop(n, "date")?.GetValue<string>() ?? ""),
+        Date = LocalDatePattern.Iso.Parse(Prop(n, "date")?.GetValue<string>() ?? "").Value
+            .AtStartOfDayInZone(Zone).ToInstant(),
         Subtotal = ReadDecimalV2(Prop(n, "subtotal")),
         Tax = ReadDecimalV2(Prop(n, "tax")),
         // Total feeds the budget actuals; an absent field must fail the page, not upsert 0.00.

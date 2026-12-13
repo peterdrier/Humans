@@ -200,8 +200,8 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
             .Where(i => !i.Completed
                         && i.ReminderSentAt == null
                         && i.SentAt != null
-                        && i.SentAt <= cutoff
-                        && ctx.Surveys.Any(s => s.Id == i.SurveyId && s.Status == SurveyStatus.Open))
+                        && i.SentAt <= cutoff)
+            .Join(ctx.Surveys.Where(s => s.Status == SurveyStatus.Open), i => i.SurveyId, s => s.Id, (i, _) => i)
             .ToListAsync(ct);
     }
 

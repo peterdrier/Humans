@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using AwesomeAssertions;
+using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
 using Humans.Grants.Contracts;
 using Humans.LowIncome.Controllers;
+using Humans.LowIncome.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +23,7 @@ public sealed class LowIncomeAdminControllerTests
 {
     private readonly IGrantWrite _grants = Substitute.For<IGrantWrite>();
     private readonly IUserService _users = Substitute.For<IUserService>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly Guid _actor = Guid.NewGuid();
 
     private readonly CapturingLogger<LowIncomeAdminController> _logger = new();
@@ -28,16 +31,17 @@ public sealed class LowIncomeAdminControllerTests
     private LowIncomeAdminController NewController()
     {
         _users.GetUserInfoAsync(_actor, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(new UserInfo(
-            _actor, "Admin", false, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
+            _actor, "Admin", "en", Instant.FromUtc(2026, 1, 1, 0, 0),
             null, null, null, null, null, null,
             null, null, null, [], [],
             UserFixtures.Profile())));
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, _actor.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test"))
         };
-        return new LowIncomeAdminController(_grants, _users, _logger)
+        var service = new LowIncomeService(_grants, new FakeCurrentUserContext().AsUser(_actor), _users, _roles);
+        return new LowIncomeAdminController(service, _users, _logger)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
@@ -46,6 +50,7 @@ public sealed class LowIncomeAdminControllerTests
 
     public LowIncomeAdminControllerTests()
     {
+        _roles.IsUserAdminAsync(_actor, Arg.Any<CancellationToken>()).Returns(true);
         _grants.IssueAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new GrantIssueResult(Guid.NewGuid()));
         _grants.RevokeAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -160,6 +165,16 @@ public sealed class LowIncomeAdminControllerTests
         (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
         controller.TempData.Should().BeEmpty();
         _logger.Warnings.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Grant_NonAdmin_IsDenied()
+    {
+        _roles.IsUserAdminAsync(_actor, Arg.Any<CancellationToken>()).Returns(false);
+
+        await FluentActions.Awaiting(() => NewController().Grant(Guid.NewGuid()))
+            .Should().ThrowAsync<AccessDeniedException>();
+        _grants.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

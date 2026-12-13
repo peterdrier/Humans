@@ -98,16 +98,12 @@ internal sealed record RideshareSnapshot(
     public IReadOnlyList<RequestView> ActiveRequests(LocalDate date, RideshareDirection direction) =>
         Requests.Where(r => r.Status == RequestStatus.Active && r.Direction == direction && r.DesiredDate == date).ToList();
 
-    public SeasonStats Stats()
-    {
-        var activeTrips = Trips.Where(t => t.Status == TripStatus.Active).Select(t => t.Id).ToHashSet();
-        return new(
-            OffersPosted: Trips.Count,
-            RequestsPosted: Requests.Count,
-            SeatsOffered: Trips.Where(t => activeTrips.Contains(t.Id)).Sum(t => t.SeatsOffered),
-            SeatsFilled: Trips.Where(t => activeTrips.Contains(t.Id)).Sum(t => t.SeatsAccepted),
-            RidersStillLooking: Requests.Count(r => r.Status == RequestStatus.Active && !r.IsMatched));
-    }
+    public SeasonStats Stats() => new(
+        OffersPosted: Trips.Count,
+        RequestsPosted: Requests.Count,
+        SeatsOffered: Trips.Where(t => t.Status == TripStatus.Active).Sum(t => t.SeatsOffered),
+        SeatsFilled: Trips.Where(t => t.Status == TripStatus.Active).Sum(t => t.SeatsAccepted),
+        RidersStillLooking: Requests.Count(r => r.Status == RequestStatus.Active && !r.IsMatched));
 }
 
 // Null coordinates mean "geocode the label"; waypoints arrive as labels and are geocoded.

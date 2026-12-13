@@ -133,7 +133,7 @@ Humans reads the documents your members must sign from a GitHub repository. Crea
 
 ### Try the demo world first
 
-When the app runs in Development mode (which is what `dotnet run` gives you), two extras appear. With `DevAuth:Enabled`, which is on by default there, the sign-in page at `/Account/Login` gets buttons to sign in as ready-made personas. One of them is an Admin, so you can skip the SQL step while you explore. And an Admin can build a "demo world" of fake departments, shifts and people from the dev seed page at `/dev/seed`. It is a great way to click around a populated system before you have any real data. Neither is reachable in Production, and dev login must never be turned on for an instance holding real people's data.
+When the app runs in Development mode (which is what `dotnet run` gives you), two extras appear. With `DevAuth:Enabled`, which is on by default there, the sign-in page at `/Account/Login` gets buttons to sign in as ready-made personas. One of them is an Admin, so you can skip the SQL step while you explore. And an Admin can build a "demo world" of fake departments, shifts and people from **Development → Seed data** at `/Development/Seed`. It is a great way to click around a populated system before you have any real data. Neither is reachable in Production, and dev login must never be turned on for an instance holding real people's data.
 
 ## The core modules
 
@@ -232,7 +232,7 @@ Every section ships in every build. If you do not set an optional one up, it sim
 
 **Shifts.** Event shifts, rotas, signups, build and strike date ranges, availability, and a volunteer's event profile (which can include medical details, kept restricted). Most burns will want this one. The section roles are `ShiftsAdmin`, for your volunteer coordinator, and for people who approve signups or assign volunteers to shifts.
 
-**Tickets.** Two flavours. Humans can sync from an outside ticket vendor (there is a TicketTailor adapter today, set with `TicketVendor:Provider`, `TicketVendor:EventId` and the `TICKET_VENDOR_API_KEY` key) and match tickets to members by email. Or you can sell through Humans using one of the ticketing platform sections: BoxOffice (Stripe direct), Pretix or HiEvents. A Grants section ties into price rules, for things like a cheaper ticket or early access. The section role is `TicketsAdmin`.
+**Tickets.** Humans sells tickets through Box Office (Stripe direct), pretix or Hi.Events. Grants can give members early access or a different price. If you use Ticket Tailor for campaign discount codes, configure `TicketVendor:EventId` and `TICKET_VENDOR_API_KEY` for the connector. The section role is `TicketsAdmin`.
 
 **Camps and city planning.** Themed camps (called "barrios" in the app) register each year and have leads. CityPlanning adds a shared aerial map where camp leads draw their own footprint, and there is a Containers section alongside it. The section role is `CampsAdmin`.
 

@@ -2,14 +2,15 @@
 @model IReadOnlyList<AuditActionDefinition>
 @{
     ViewData["Title"] = "Audit actions";
-    var table = TableModel.For(Model)
-        .Column("Action", a => a.Name, c => c.Code())
+    // Browser collation differs from the registry's ordinal order for mixed-case identifiers.
+    var rows = Model.Select((action, rank) => new { action.Name, action.Kept, action.Verb, Rank = rank }).ToList();
+    var table = TableModel.For(rows)
+        .Template("Action", @<code>@item.Name</code>, c => c.Sort("action"), sortBy: a => a.Rank)
         .Column("Kept", a => a.Kept == AuditKept.Forever ? "Forever" : "Retention period")
         .Column("Verb", a => a.Verb ?? string.Empty)
-        .Build();
+        .Build("action");
 }
 
-@* Admin-only, so not localized. *@
 <page-header title="Audit actions" />
 
 <div class="card">

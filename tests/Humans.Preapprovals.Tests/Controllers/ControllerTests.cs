@@ -124,7 +124,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var management = Substitute.For<IPreapprovalManagement>();
         management.GetProgramAsync(program.Id).Returns(await NewService().GetProgramAsync(program.Id));
         var missing = new PreapprovalMutationResult(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
-        management.ApproveAsync(program.Id, grant.Id, null, manager).Returns(missing);
+        management.ApproveAsync(program.Id, grant.Id, null).Returns(missing);
         var (provider, http) = Host(manager, []);
         await using var services = provider;
         var controller = new PreapprovalsAdminController(FixedOrgTimeZone.Madrid, management, Users, Finance, _localizer,
@@ -402,6 +402,10 @@ public sealed class ControllerTests : PreapprovalsTestHarness
             options.AddPolicy(FinancePolicies.Manage,
                 policy => policy.RequireRole(FinanceRoles.FinanceAdmin, RoleNames.Admin));
         });
+        CallerIsAdmin = false;
+        Caller.AsUser(actorId);
+        GrantRoles(actorId, roles);
+        services.AddScoped(_ => NewCaller());
         services.AddScoped<IAuthorizationHandler, ProgramAuthorizationHandler>();
         services.AddScoped<IAuthorizationHandler>(_ => new PreapprovalsPolicyHandler(NewService()));
         var provider = services.BuildServiceProvider();

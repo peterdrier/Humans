@@ -1,0 +1,18 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@functions {
+    private sealed record Line(string Item, decimal Amount);
+
+    private static readonly Line[] Lines = [new("Gaffer tape", 42m), new("Water tanks", 1250m), new("Rope", 8.5m)];
+}
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Amounts aligned left: the digits do not line up, so they cannot be compared.";
+    }
+    var table = TableModel.For(Lines)
+        .Column("Item", l => l.Item, c => c.NoSort())
+        .Column("Amount (€)", l => l.Amount, c => { c.NoSort().Currency(); if (Model.Do) c.End(); })
+        .Build();
+}
+<partial name="_Table" model="table" />

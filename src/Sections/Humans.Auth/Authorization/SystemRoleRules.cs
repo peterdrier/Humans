@@ -28,6 +28,14 @@ internal static class SystemRoleRules
     public static IReadOnlyList<RoleDefinition> Assignable(ClaimsPrincipal user, RoleCatalog catalog) =>
         [.. catalog.Roles.Where(r => MayManage(user, r.Name) && !IsAddedInGovernance(r.Name))];
 
+    /// <summary>
+    /// Admin holds every permission and Board what each permission says, both in code (peterdrier/Humans#3084), so
+    /// neither carries permission keys as data.
+    /// </summary>
+    public static bool CarriesPermissionKeys(string roleName) =>
+        !string.Equals(roleName, RoleNames.Admin, StringComparison.Ordinal)
+        && !string.Equals(roleName, RoleNames.Board, StringComparison.Ordinal);
+
     /// <summary>Board seats are added and ended on /Governance/Board, never on the role admin pages.</summary>
     public static bool IsAddedInGovernance(string roleName) =>
         string.Equals(roleName, RoleNames.Board, StringComparison.Ordinal);

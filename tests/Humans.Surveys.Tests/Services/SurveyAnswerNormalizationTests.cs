@@ -15,7 +15,7 @@ public sealed class SurveyAnswerNormalizationTests
         Comment: new SurveyCommentSettings(LocalizedText.Empty, triggers));
 
     private static SurveyAnswerInput Answer(QuestionInput question, string choice) =>
-        new(question.Id!.Value, [choice], "because", null, null, null);
+        new(question.Id!.Value, [choice], "because", null);
 
     [HumansTheory]
     [Xunit.InlineData("no", "because")]

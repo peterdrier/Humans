@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.BoxOffice.Services;
 using Humans.Tickets.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -16,6 +17,7 @@ namespace Humans.BoxOffice.Controllers;
 internal sealed class BoxOfficeStripeWebhookController(
     BoxOfficePlatform platform,
     ITicketingPlatformEvents platformEvents,
+    ISystemCallerScope systemCaller,
     ILogger<BoxOfficeStripeWebhookController> logger) : ControllerBase
 {
     [HttpPost("")]
@@ -35,6 +37,7 @@ internal sealed class BoxOfficeStripeWebhookController(
         var sessionIds = await platform.ParseWebhookAsync(body, Request.Headers["Stripe-Signature"].ToString());
         if (sessionIds is null)
             return BadRequest();
+        using var caller = systemCaller.Enter(nameof(BoxOfficeStripeWebhookController));
         // Applying an order change can write to the platform; a sender that hangs up must not tear it.
         foreach (var sessionId in sessionIds)
             await platformEvents.PlatformOrderChangedAsync(BoxOfficePlatform.PlatformKey, sessionId);

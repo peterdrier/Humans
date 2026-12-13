@@ -94,12 +94,12 @@ public class UserEmailServiceTests
 
         async Task<bool> RemoveFirstAsync() => overlap == RemovalOverlap.DeleteThenUnlink
             ? (await _service.DeleteEmailAsync(userId, other.Id)).Succeeded
-            : (await _service.UnlinkAsync(userId, linked.Id, userId)).Succeeded;
+            : (await _service.As(Caller, userId).UnlinkAsync(userId, linked.Id)).Succeeded;
 
         async Task<bool> RemoveSecondAsync() => overlap == RemovalOverlap.UnlinkThenDelete
             ? (await secondScope.DeleteEmailAsync(userId, other.Id)).Succeeded
-            : (await secondScope.UnlinkAsync(userId,
-                overlap == RemovalOverlap.UnlinkThenUnlink ? other.Id : linked.Id, userId)).Succeeded;
+            : (await secondScope.As(Caller, userId).UnlinkAsync(userId,
+                overlap == RemovalOverlap.UnlinkThenUnlink ? other.Id : linked.Id)).Succeeded;
     }
 
     private readonly IUserRepository _repository = Substitute.For<IUserRepository>();
@@ -112,6 +112,7 @@ public class UserEmailServiceTests
     private readonly IUserEmailRemovalListener _googleIdentity = Substitute.For<IUserEmailRemovalListener>();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly UserEmailService _service;
+    private FakeCurrentUserContext Caller { get; } = new();
 
     public UserEmailServiceTests()
     {
@@ -122,6 +123,7 @@ public class UserEmailServiceTests
         _emailLock.GetLockedAddressesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyCollection<string>>([]));
 
+        Caller.AsUser(Guid.NewGuid());
         _service = NewService();
 
         StubUserServiceEmailMutations();
@@ -139,6 +141,7 @@ public class UserEmailServiceTests
         TestUsersEmails.Create(),
         Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }),
         _emailService,
+        TestUsersCaller.Create(Caller),
         NullLogger<UserEmailService>.Instance);
 
     private void StubUserServiceEmailMutations()
@@ -778,7 +781,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { row, sibling });
 
-        var result = await _service.ClearPrimaryAsync(userId, rowId, actorId);
+        var result = await _service.As(Caller, actorId).ClearPrimaryAsync(userId, rowId);
 
         result.Succeeded.Should().BeTrue();
         row.IsPrimary.Should().BeFalse();
@@ -811,7 +814,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { row });
 
-        var result = await _service.ClearPrimaryAsync(userId, rowId, userId);
+        var result = await _service.As(Caller, userId).ClearPrimaryAsync(userId, rowId);
 
         result.ErrorKey.Should().Be("Users_EmailGrid_ClearPrimaryOnlyOne");
         row.IsPrimary.Should().BeTrue();
@@ -849,7 +852,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { row, unverifiedSibling });
 
-        var result = await _service.ClearPrimaryAsync(userId, rowId, userId);
+        var result = await _service.As(Caller, userId).ClearPrimaryAsync(userId, rowId);
 
         result.ErrorKey.Should().Be("Users_EmailGrid_ClearPrimaryOnlyOne");
         row.IsPrimary.Should().BeTrue();
@@ -884,7 +887,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { row, sibling });
 
-        await _service.ClearPrimaryAsync(userId, rowId, userId);
+        await _service.As(Caller, userId).ClearPrimaryAsync(userId, rowId);
 
         sibling.IsPrimary.Should().BeTrue();
         await _repository.DidNotReceive().UpdateUserEmailsAsync(
@@ -999,7 +1002,7 @@ public class UserEmailServiceTests
             return IdentityResult.Success;
         });
 
-        var result = await _service.UnlinkAsync(userId, rowId, actorId, request.Token);
+        var result = await _service.As(Caller, actorId).UnlinkAsync(userId, rowId, request.Token);
 
         result.Succeeded.Should().BeTrue();
         rows.Should().ContainSingle().Which.Email.Should().Be("other@example.com");
@@ -1039,7 +1042,7 @@ public class UserEmailServiceTests
                 new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "unverified@example.com", IsVerified = false },
             ]));
 
-        var result = await _service.UnlinkAsync(userId, rowId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).UnlinkAsync(userId, rowId);
 
         result.Should().Be(new UnlinkEmailResult(false, "Users_LinkedAccounts_UnlinkBlockedLastSignInMethod"));
         await _userManager.DidNotReceive().RemoveLoginAsync(
@@ -1069,7 +1072,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<UserEmail>>([row]));
 
-        var result = await _service.UnlinkAsync(userId, rowId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).UnlinkAsync(userId, rowId);
 
         result.Should().Be(new UnlinkEmailResult(false, "Users_LinkedAccounts_UnlinkBlockedLastSignInMethod"));
         await _userManager.DidNotReceive().RemoveLoginAsync(
@@ -1106,7 +1109,7 @@ public class UserEmailServiceTests
         _userManager.RemoveLoginAsync(user, "Google", "sub-P")
             .Returns(IdentityResult.Success);
 
-        var result = await _service.UnlinkAsync(userId, rowId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).UnlinkAsync(userId, rowId);
 
         result.Succeeded.Should().BeTrue();
         await _repository.Received(1).RemoveUserEmailAsync(row, Arg.Any<CancellationToken>());
@@ -1132,7 +1135,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns(row);
 
-        var result = await _service.UnlinkAsync(userId, rowId, actorId);
+        var result = await _service.As(Caller, actorId).UnlinkAsync(userId, rowId);
 
         result.Succeeded.Should().BeFalse();
         await _userManager.DidNotReceive().RemoveLoginAsync(
@@ -1168,7 +1171,7 @@ public class UserEmailServiceTests
         _emailService.SendAsync(Arg.Do<EmailMessage>(message => sent = message), Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
 
-        var result = await _service.AddEmailAsync(userId, " added@example.com ", actorUserId: actorId);
+        var result = await _service.As(Caller, actorId).AddEmailAsync(userId, " added@example.com ");
 
         sent.Should().NotBeNull();
         sent!.RecipientEmail.Should().Be("added@example.com");
@@ -1217,7 +1220,7 @@ public class UserEmailServiceTests
             return queueFails ? Task.FromException(failure) : Task.CompletedTask;
         });
 
-        Func<Task> act = () => _service.AddEmailAsync(userId, "added@example.com", request.Token, actorId);
+        Func<Task> act = () => _service.As(Caller, actorId).AddEmailAsync(userId, "added@example.com", request.Token);
 
         if (queueFails) (await act.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
         else await act();
@@ -1252,11 +1255,11 @@ public class UserEmailServiceTests
             .Returns(new UserEmailAddResult(rowId, succeeds, false));
         switch (operation)
         {
-            case "primary": await _service.SetPrimaryAsync(userId, rowId, actorUserId: actorId); break;
-            case "visibility": await _service.SetVisibilityAsync(userId, rowId, ContactFieldVisibility.BoardOnly, actorUserId: actorId); break;
-            case "delete": await _service.DeleteEmailAsync(userId, rowId, actorUserId: actorId); break;
-            case "verified": await _service.AddVerifiedEmailAsync(userId, row.Email, actorUserId: actorId); break;
-            case "orphan": await _service.DeleteByIdAsync(rowId, actorUserId: actorId); break;
+            case "primary": await _service.As(Caller, actorId).SetPrimaryAsync(userId, rowId); break;
+            case "visibility": await _service.As(Caller, actorId).SetVisibilityAsync(userId, rowId, ContactFieldVisibility.BoardOnly); break;
+            case "delete": await _service.As(Caller, actorId).DeleteEmailAsync(userId, rowId); break;
+            case "verified": await _service.As(Caller, actorId).AdminAddVerifiedEmailAsync(userId, row.Email); break;
+            case "orphan": await _service.As(Caller, actorId).DeleteByIdAsync(rowId); break;
         }
         if (!succeeds)
         {
@@ -1279,7 +1282,7 @@ public class UserEmailServiceTests
     }
 
     [HumansFact]
-    public async Task DeleteEmailAsync_WithoutActor_LeavesAuditToTransactionalCaller()
+    public async Task DeletePlainEmailAsync_Success_LeavesAuditToCaller()
     {
         var userId = Guid.NewGuid();
         var rowId = Guid.NewGuid();
@@ -1288,7 +1291,7 @@ public class UserEmailServiceTests
         _userService.RemoveUserEmailAsync(userId, rowId, Arg.Any<UserEmailRemoveCommand>(), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var result = await _service.DeleteEmailAsync(userId, rowId);
+        var result = await _service.DeletePlainEmailAsync(userId, rowId);
 
         result.Succeeded.Should().BeTrue();
         _auditLogService.ReceivedCalls().Should().BeEmpty();
@@ -1462,7 +1465,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { googleRow, secondary }, new List<UserEmail> { secondary });
 
-        var result = await _service.UnlinkAsync(userId, googleRowId, actorId);
+        var result = await _service.As(Caller, actorId).UnlinkAsync(userId, googleRowId);
 
         result.Succeeded.Should().BeTrue();
         secondary.IsPrimary.Should().BeTrue();
@@ -1505,7 +1508,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { googleRow, primary }, new List<UserEmail> { primary });
 
-        var result = await _service.UnlinkAsync(userId, googleRowId, actorId);
+        var result = await _service.As(Caller, actorId).UnlinkAsync(userId, googleRowId);
 
         result.Succeeded.Should().BeTrue();
         primary.IsPrimary.Should().BeTrue();
@@ -1543,7 +1546,7 @@ public class UserEmailServiceTests
             .Returns(IdentityResult.Failed(
                 new IdentityError { Code = "SomeFailure", Description = "Identity refused" }));
 
-        var result = await _service.UnlinkAsync(userId, rowId, actorId);
+        var result = await _service.As(Caller, actorId).UnlinkAsync(userId, rowId);
 
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceive().RemoveUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>());
@@ -1577,7 +1580,7 @@ public class UserEmailServiceTests
         _userService.RemoveUserEmailAsync(userId, linked.Id, Arg.Any<UserEmailRemoveCommand>(), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var result = await _service.UnlinkAsync(userId, null, userId, provider: "Google", providerKey: "key");
+        var result = await _service.As(Caller, userId).UnlinkAsync(userId, null, provider: "Google", providerKey: "key");
 
         result.Succeeded.Should().BeTrue();
         await _userService.Received(1).RemoveUserEmailAsync(userId, linked.Id,
@@ -1604,7 +1607,7 @@ public class UserEmailServiceTests
         _userManager.RemoveLoginAsync(user, "Google", "key").Returns(removalFails
             ? IdentityResult.Failed(new IdentityError { Code = "failed" }) : IdentityResult.Success);
 
-        var result = await _service.UnlinkAsync(userId, null, actorId, provider: "Google", providerKey: "key");
+        var result = await _service.As(Caller, actorId).UnlinkAsync(userId, null, provider: "Google", providerKey: "key");
 
         result.Succeeded.Should().Be(verified && hasLogin && !removalFails);
         if (!verified || !hasLogin)
@@ -1633,8 +1636,8 @@ public class UserEmailServiceTests
         _userService.UpdateUserEmailAsync(userId, rowId, Arg.Any<UserEmailUpdateCommand>(), Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(false, "Users_Profile_InvalidVerificationLink"));
 
-        var result = await _service.AdminMarkVerifiedAsync(
-            userId, rowId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).AdminMarkVerifiedAsync(
+            userId, rowId);
 
         result.ErrorKey.Should().Be("Users_Profile_InvalidVerificationLink");
         result.Email.Should().BeEmpty();
@@ -1663,7 +1666,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var result = await _service.AdminMarkVerifiedAsync(userId, rowId, actorId);
+        var result = await _service.As(Caller, actorId).AdminMarkVerifiedAsync(userId, rowId);
 
         result.Email.Should().Be("pending@example.com");
         pending.IsVerified.Should().BeTrue();
@@ -1689,8 +1692,8 @@ public class UserEmailServiceTests
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns([new UserEmail { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), Email = "shared@example.com", IsVerified = true }]);
 
-        var result = await _service.AdminMarkVerifiedAsync(
-            userId, rowId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).AdminMarkVerifiedAsync(
+            userId, rowId);
 
         result.ErrorKey.Should().Be("Users_Profile_EmailVerifiedOnAnotherAccount");
         pending.IsVerified.Should().BeFalse();
@@ -1706,7 +1709,7 @@ public class UserEmailServiceTests
         _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>())
             .Returns((UserEmail?)null);
 
-        var result = await _service.AdminMarkVerifiedAsync(userId, rowId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).AdminMarkVerifiedAsync(userId, rowId);
 
         result.NoPendingVerification.Should().BeTrue();
         result.Email.Should().BeEmpty();
@@ -1729,7 +1732,7 @@ public class UserEmailServiceTests
                 Provider = null,
             });
 
-        var result = await _service.AdminMarkVerifiedAsync(userId, rowId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).AdminMarkVerifiedAsync(userId, rowId);
 
         result.NoPendingVerification.Should().BeTrue();
         result.Email.Should().BeEmpty();
@@ -1755,7 +1758,7 @@ public class UserEmailServiceTests
                 ProviderKey = "sub-x",
             });
 
-        var result = await _service.AdminMarkVerifiedAsync(userId, rowId, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).AdminMarkVerifiedAsync(userId, rowId);
 
         result.NoPendingVerification.Should().BeTrue();
         result.Email.Should().BeEmpty();

@@ -28,14 +28,16 @@ internal sealed class CampaignService(
     ITicketDiscountCodes ticketDiscountCodes,
     IClock clock,
     IAuditLogService audit,
+    CampaignsCaller caller,
     ILogger<CampaignService> logger) : ICampaignManagement, IUserDataContributor, IUserMerge
 {
     internal const string CampaignGrants = "CampaignGrants";
 
     public async Task<CampaignCreateResult> CreateAsync(string title, string? description,
         string emailSubject, string emailBodyTemplate, string? replyToAddress,
-        Guid createdByUserId, CancellationToken ct = default)
+        CancellationToken ct = default)
     {
+        var createdByUserId = await caller.RequireAdminAsync(ct);
         var errorKey = ValidateCampaignInput(title, description, emailSubject, emailBodyTemplate, replyToAddress);
         if (errorKey is not null)
             return new CampaignCreateResult(false, ErrorKey: errorKey);
@@ -86,7 +88,6 @@ internal sealed class CampaignService(
     }
 
     public async Task<CampaignUpdateResult> UpdateAsync(
-        Guid actorUserId,
         Guid id,
         string title,
         string? description,
@@ -95,6 +96,7 @@ internal sealed class CampaignService(
         string? replyToAddress,
         CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         var errorKey = ValidateCampaignInput(title, description, emailSubject, emailBodyTemplate, replyToAddress);
         if (errorKey is not null)
             return new CampaignUpdateResult(false, errorKey);
@@ -114,8 +116,9 @@ internal sealed class CampaignService(
         return new CampaignUpdateResult(true);
     }
 
-    public async Task<CampaignUpdateResult> ActivateAsync(Guid actorUserId, Guid campaignId, CancellationToken ct = default)
+    public async Task<CampaignUpdateResult> ActivateAsync(Guid campaignId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         var campaign = await repository.FindForMutationWithCodesAsync(campaignId, ct);
         if (campaign is null)
             return new CampaignUpdateResult(false, "NotFound");
@@ -141,8 +144,9 @@ internal sealed class CampaignService(
         return new CampaignUpdateResult(true);
     }
 
-    public async Task<CampaignUpdateResult> CompleteAsync(Guid actorUserId, Guid campaignId, CancellationToken ct = default)
+    public async Task<CampaignUpdateResult> CompleteAsync(Guid campaignId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         var campaign = await repository.FindForMutationAsync(campaignId, ct);
         if (campaign is null)
             return new CampaignUpdateResult(false, "NotFound");
@@ -200,7 +204,11 @@ internal sealed class CampaignService(
         CancellationToken ct) =>
         repository.ReassignGrantsToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
 
-    public async Task<CampaignImportResult> ImportCodesAsync(Guid actorUserId, Guid campaignId, IEnumerable<string> codes, CancellationToken ct = default)
+    public async Task<CampaignImportResult> ImportCodesAsync(Guid campaignId, IEnumerable<string> codes, CancellationToken ct = default) =>
+        await ImportCodesCoreAsync(await caller.RequireAdminAsync(ct), campaignId, codes, ct);
+
+    private async Task<CampaignImportResult> ImportCodesCoreAsync(
+        Guid actorUserId, Guid campaignId, IEnumerable<string> codes, CancellationToken ct)
     {
         var campaign = await repository.FindForMutationWithCodesAsync(campaignId, ct);
         if (campaign is null)
@@ -259,13 +267,13 @@ internal sealed class CampaignService(
 
     [ExternalWrite]
     public async Task<CampaignGenerateCodesResult> GenerateDiscountCodesAsync(
-        Guid actorUserId,
         Guid campaignId,
         int count,
         string discountType,
         decimal discountValue,
         CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireTicketsAdminAsync(ct);
         var campaign = await GetByIdAsync(campaignId, ct);
         if (campaign is null)
             return new CampaignGenerateCodesResult(false, "NotFound");
@@ -290,7 +298,7 @@ internal sealed class CampaignService(
         // Through Tickets' contract, never the Base vendor port: Tickets is the only door to ticketing.
         var request = new TicketDiscountCodeRequest(count, parsedKind, discountValue, ExpiresAt: null);
         var codes = await ticketDiscountCodes.GenerateAsync(request, ct);
-        var imported = await ImportCodesAsync(actorUserId, campaignId, codes, ct);
+        var imported = await ImportCodesCoreAsync(actorUserId, campaignId, codes, ct);
 
         return imported.Success
             ? new CampaignGenerateCodesResult(true, GeneratedCount: imported.Imported)
@@ -460,8 +468,9 @@ internal sealed class CampaignService(
             CodesRemainingAfterSend: availableCodes - eligibleCount);
     }
 
-    public async Task<CampaignSendWaveResult> SendWaveAsync(Guid actorUserId, Guid campaignId, Guid teamId, CancellationToken ct = default)
+    public async Task<CampaignSendWaveResult> SendWaveAsync(Guid campaignId, Guid teamId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         var campaign = await repository.FindForMutationAsync(campaignId, ct);
         if (campaign is null)
             return new CampaignSendWaveResult("NotFound");
@@ -561,8 +570,9 @@ internal sealed class CampaignService(
         return new CampaignSendWaveResult(SentCount: eligibleUserIds.Count, EnqueueFailedCount: failedCount);
     }
 
-    public async Task ResendToGrantAsync(Guid actorUserId, Guid grantId, CancellationToken ct = default)
+    public async Task ResendToGrantAsync(Guid grantId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(ct);
         var grant = await repository.GetGrantForResendAsync(grantId, ct)
             ?? throw new InvalidOperationException($"Grant {grantId} not found.");
 

@@ -1,0 +1,3 @@
+@model string
+@* One line on purpose: a line break here would put a space around every <code>. *@
+@foreach (var (text, isCode) in ScreenRulesFile.Pieces(Model)){if (isCode){<code>@text</code>}else{<text>@text</text>}}

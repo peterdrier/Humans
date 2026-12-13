@@ -1272,17 +1272,17 @@
   </data>
   <data name="Shifts_StatusReasonTooLong" xml:space="preserve"><value>Il motivo non può superare i 1000 caratteri.</value></data>
   <data name="Shifts_Bail_NotActive" xml:space="preserve"><value>Questa iscrizione non è più attiva e non può essere annullata.</value></data>
-  <data name="Shifts_Notification_CoverageGapTitle" xml:space="preserve"><value>Copertura insufficiente: {0} giorno {1}</value></data>
+  <data name="Shifts_Notification_CoverageGapTitle" xml:space="preserve"><value>Copertura insufficiente: {0} il {1}</value></data>
   <data name="Shifts_Notification_CoverageGapBody" xml:space="preserve"><value>Solo {0}/{1} humans confermati.</value></data>
   <data name="Shifts_Notification_FindCover" xml:space="preserve"><value>Trova copertura →</value></data>
   <data name="Shifts_Notification_SignupChangeTitle" xml:space="preserve"><value>Modifica iscrizione al turno: {0}</value></data>
   <data name="Shifts_Notification_View" xml:space="preserve"><value>Visualizza →</value></data>
-  <data name="Shifts_Notification_ChangeConfirmed" xml:space="preserve"><value>Nuova iscrizione confermata a '{0}' il giorno {1}.</value></data>
-  <data name="Shifts_Notification_ChangeApproved" xml:space="preserve"><value>Iscrizione approvata a '{0}' il giorno {1}.</value></data>
-  <data name="Shifts_Notification_ChangeRefused" xml:space="preserve"><value>Iscrizione rifiutata a '{0}' il giorno {1}.</value></data>
-  <data name="Shifts_Notification_ChangeBailed" xml:space="preserve"><value>Un human ha annullato l’iscrizione a '{0}' il giorno {1}.</value></data>
-  <data name="Shifts_Notification_ChangeAssigned" xml:space="preserve"><value>Assegnazione a '{0}' il giorno {1}.</value></data>
-  <data name="Shifts_Notification_ChangeRemoved" xml:space="preserve"><value>Iscrizione rimossa da '{0}' il giorno {1}.</value></data>
+  <data name="Shifts_Notification_ChangeConfirmed" xml:space="preserve"><value>Nuova iscrizione confermata a '{0}' il {1}.</value></data>
+  <data name="Shifts_Notification_ChangeApproved" xml:space="preserve"><value>Iscrizione approvata a '{0}' il {1}.</value></data>
+  <data name="Shifts_Notification_ChangeRefused" xml:space="preserve"><value>Iscrizione rifiutata a '{0}' il {1}.</value></data>
+  <data name="Shifts_Notification_ChangeBailed" xml:space="preserve"><value>Un human ha annullato l’iscrizione a '{0}' il {1}.</value></data>
+  <data name="Shifts_Notification_ChangeAssigned" xml:space="preserve"><value>Assegnazione a '{0}' il {1}.</value></data>
+  <data name="Shifts_Notification_ChangeRemoved" xml:space="preserve"><value>Iscrizione rimossa da '{0}' il {1}.</value></data>
   <data name="Shifts_Notification_ChangeAssignedRange" xml:space="preserve"><value>Assegnazione a '{0}' ({1} turni).</value></data>
   <data name="Shifts_Notification_ChangeConfirmedRange" xml:space="preserve"><value>Iscrizione a più turni di '{0}' ({1} turni, confermati).</value></data>
   <data name="Shifts_Notification_ChangeApprovedRange" xml:space="preserve"><value>Iscrizione a più turni di '{0}' approvata ({1} turni).</value></data>
@@ -1323,4 +1323,9 @@
   <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Creare e modificare le rotazioni e i turni del team e scrivere ai suoi volontari.</value></data>
   <data name="Shifts_Permission_Approve_Title" xml:space="preserve"><value>Approvare le iscrizioni</value></data>
   <data name="Shifts_Permission_Approve_Blurb" xml:space="preserve"><value>Approvare, rifiutare e assegnare le iscrizioni ai turni del team.</value></data>
+  <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Trova copertura per {0}</value></data>
+  <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Coordinatori del team</value></data>
+  <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>I tuoi turni per {0} sono pronti da rivedere</value></data>
+  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Le tue rotazioni sono state copiate dall'ultima edizione e sono nascoste ai volontari. Modificale, poi usa il pulsante con l'occhio per mostrare ogni rotazione ai volontari.</value></data>
+  <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Rivedi i turni →</value></data>
 </root>

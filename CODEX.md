@@ -2,6 +2,8 @@
 
 Repo-local instructions for Codex sessions in this repository.
 
+Start with [AGENTS](AGENTS.md), both of Peter’s source texts linked there and the matching [memory rules](memory/INDEX.md). For reviews follow [REVIEW](REVIEW.md) and this client’s thread instructions. Keep the assigned scope and permissions.
+
 ## PR Review Scope
 
 - Treat a request to "review a PR" as a review of the full PR, not just the patch.

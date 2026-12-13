@@ -64,12 +64,12 @@ public class ViewComponentSlotContractTests
     [HumansFact]
     public void RolesCard_Component_BindsRolesCardArgs()
     {
-        var property = typeof(Humans.Roles.Contracts.RolesCard).GetProperty(nameof(Humans.Roles.Contracts.RolesCard.Component))!;
+        var property = typeof(Roles.Contracts.RolesCard).GetProperty(nameof(Roles.Contracts.RolesCard.Component))!;
         var attribute = property.GetCustomAttribute<ViewComponentSlotAttribute>();
 
         attribute.Should().NotBeNull();
-        attribute!.Args.Should().Be(typeof(Humans.Roles.Contracts.RolesCardArgs));
-        CheckComponentContract(Humans.Roles.Contracts.RolesCard.Component, attribute, "RolesCard.Component", isSingleContributor: true)
+        attribute.Args.Should().Be(typeof(Roles.Contracts.RolesCardArgs));
+        CheckComponentContract(Roles.Contracts.RolesCard.Component, attribute, "RolesCard.Component", isSingleContributor: true)
             .Should().BeEmpty();
     }
 

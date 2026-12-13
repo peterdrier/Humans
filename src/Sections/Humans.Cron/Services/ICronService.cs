@@ -9,8 +9,8 @@ internal interface ICronService : IApplicationService
 {
     Task StartRunAsync(Guid runId, string jobId, CronRunTrigger trigger, CancellationToken ct = default);
 
-    /// <summary>An admin's Run now: starts the job unless it is running, and audits who started it.</summary>
-    Task<RunNowResult> RunNowAsync(string jobId, Guid actorUserId, CancellationToken ct = default);
+    /// <summary>An Admin's Run now: refuses anyone else, starts the job unless it is running, and audits who started it.</summary>
+    Task<RunNowResult> RunNowAsync(string jobId, CancellationToken ct = default);
 
     Task FinishRunAsync(Guid runId, CronRunResult result, string? errorType, CancellationToken ct = default);
 

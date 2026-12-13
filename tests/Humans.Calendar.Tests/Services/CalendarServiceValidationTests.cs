@@ -33,6 +33,8 @@ namespace Humans.Calendar.Tests.Services;
 /// </summary>
 public class CalendarServiceValidationTests
 {
+    private static readonly FakeCurrentUserContext CalendarCaller = new FakeCurrentUserContext().AsUser(Guid.NewGuid());
+
     [HumansTheory]
     [InlineData(false, true)]
     [InlineData(true, true)]
@@ -60,8 +62,8 @@ public class CalendarServiceValidationTests
             start, start + Duration.FromHours(1), false, rule, "UTC");
 
         var result = update
-            ? await service.UpdateEventWithResultAsync(ev.Id, dto, Guid.NewGuid())
-            : await service.CreateEventWithResultAsync(dto, Guid.NewGuid());
+            ? await service.UpdateEventWithResultAsync(ev.Id, dto)
+            : await service.CreateEventWithResultAsync(dto);
 
         if (oversized)
         {
@@ -129,8 +131,8 @@ public class CalendarServiceValidationTests
             allDay ? new LocalDate(2026, 6, 1) : null, allDay ? new LocalDate(2026, 6, 2) : null);
 
         var result = update
-            ? await service.UpdateEventWithResultAsync(id, dto, Guid.NewGuid())
-            : await service.CreateEventWithResultAsync(dto, Guid.NewGuid());
+            ? await service.UpdateEventWithResultAsync(id, dto)
+            : await service.CreateEventWithResultAsync(dto);
 
         result.Succeeded.Should().BeFalse();
         result.ValidationMemberName.Should().Be(nameof(CreateCalendarEventDto.RecurrenceRule));
@@ -161,8 +163,8 @@ public class CalendarServiceValidationTests
             "Invalid duration", null, null, null, Guid.NewGuid(),
             start, start.Minus(Duration.FromHours(1)), false, rule, "UTC");
         var result = update
-            ? await service.UpdateEventWithResultAsync(eventId, dto, Guid.NewGuid())
-            : await service.CreateEventWithResultAsync(dto, Guid.NewGuid());
+            ? await service.UpdateEventWithResultAsync(eventId, dto)
+            : await service.CreateEventWithResultAsync(dto);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Be("Calendar_InvalidTimedEvent");
@@ -187,7 +189,7 @@ public class CalendarServiceValidationTests
         var dto = new CreateCalendarEventDto("Event", null, null, null, Guid.NewGuid(),
             start, start + Duration.FromHours(1), false, null, null);
 
-        var result = await service.UpdateEventWithResultAsync(id, dto, Guid.NewGuid());
+        var result = await service.UpdateEventWithResultAsync(id, dto);
 
         result.Succeeded.Should().BeFalse();
         result.NotFound.Should().Be(!dependencyFailure, "only a missing event row warrants the missing result");
@@ -295,8 +297,8 @@ public class CalendarServiceValidationTests
             IsAllDay: false, RecurrenceRule: null, RecurrenceTimezone: null);
 
         var result = update
-            ? await service.UpdateEventWithResultAsync(Guid.NewGuid(), dto, Guid.NewGuid())
-            : await service.CreateEventWithResultAsync(dto, Guid.NewGuid());
+            ? await service.UpdateEventWithResultAsync(Guid.NewGuid(), dto)
+            : await service.CreateEventWithResultAsync(dto);
 
         result.Succeeded.Should().BeFalse();
         result.ValidationMemberName.Should().Be(nameof(CreateCalendarEventDto.OwningTeamId));
@@ -317,7 +319,7 @@ public class CalendarServiceValidationTests
             EndUtc: Instant.FromUtc(2026, 5, 15, 18, 0),
             IsAllDay: false, RecurrenceRule: null, RecurrenceTimezone: null);
 
-        var result = await service.CreateEventWithResultAsync(dto, Guid.NewGuid());
+        var result = await service.CreateEventWithResultAsync(dto);
 
         result.ErrorMessage.Should().Be("Calendar_OwningTeamUnavailable");
     }
@@ -329,7 +331,7 @@ public class CalendarServiceValidationTests
         var logger = Substitute.For<ILogger<CalendarService>>();
         var service = new CalendarService(repo, ActiveTeams(),
             new FakeClock(Instant.FromUtc(2026, 5, 15, 12, 0)),
-            Substitute.For<IAuditLogService>(), logger, Substitute.For<IServiceScopeFactory>());
+            Substitute.For<IAuditLogService>(), CalendarCaller, logger, Substitute.For<IServiceScopeFactory>());
         var dto = new CreateCalendarEventDto(
             "Planning",
             Description: null,
@@ -342,7 +344,7 @@ public class CalendarServiceValidationTests
             RecurrenceRule: "FREQ=NOT_A_REAL_FREQ",
             RecurrenceTimezone: "Europe/Madrid");
 
-        var result = await service.CreateEventWithResultAsync(dto, Guid.NewGuid());
+        var result = await service.CreateEventWithResultAsync(dto);
 
         result.Succeeded.Should().BeFalse();
         var log = logger.ReceivedCalls().Single(call => string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal)).GetArguments();
@@ -360,7 +362,7 @@ public class CalendarServiceValidationTests
         var logger = Substitute.For<ILogger<CalendarService>>();
         var service = new CalendarService(repo, ActiveTeams(),
             new FakeClock(Instant.FromUtc(2026, 5, 15, 12, 0)),
-            Substitute.For<IAuditLogService>(), logger, Substitute.For<IServiceScopeFactory>());
+            Substitute.For<IAuditLogService>(), CalendarCaller, logger, Substitute.For<IServiceScopeFactory>());
         var dto = new CreateCalendarEventDto(
             "Planning",
             Description: null,
@@ -373,7 +375,7 @@ public class CalendarServiceValidationTests
             RecurrenceRule: "FREQ=DAILY",
             RecurrenceTimezone: "Europe/Madird");
 
-        var result = await service.UpdateEventWithResultAsync(Guid.NewGuid(), dto, Guid.NewGuid());
+        var result = await service.UpdateEventWithResultAsync(Guid.NewGuid(), dto);
 
         result.Succeeded.Should().BeFalse();
         var log = logger.ReceivedCalls().Single(call => string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal)).GetArguments();
@@ -394,8 +396,7 @@ public class CalendarServiceValidationTests
             new CreateCalendarEventDto(
                 "Three daily events", null, null, null, Guid.NewGuid(),
                 start, start + Duration.FromHours(1), false,
-                "FREQ=DAILY;COUNT=3", "UTC"),
-            Guid.NewGuid());
+                "FREQ=DAILY;COUNT=3", "UTC"));
 
         // Assert success explicitly: the result form swallows exceptions, so a rejected create would otherwise reach the AddAsync
         // assertion below as a silent zero-call.
@@ -435,8 +436,8 @@ public class CalendarServiceValidationTests
             start, start + Duration.FromHours(1), false, rule, "Europe/Madrid");
 
         var result = update
-            ? await service.UpdateEventWithResultAsync(ev.Id, dto, Guid.NewGuid())
-            : await service.CreateEventWithResultAsync(dto, Guid.NewGuid());
+            ? await service.UpdateEventWithResultAsync(ev.Id, dto)
+            : await service.CreateEventWithResultAsync(dto);
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         var expected = Instant.FromUtc(2026, 6, 3, 10, 0);
@@ -461,8 +462,7 @@ public class CalendarServiceValidationTests
             new CreateCalendarEventDto(
                 "Madrid daily events", null, null, null, Guid.NewGuid(),
                 start, start + Duration.FromHours(1), false,
-                $"FREQ=DAILY;UNTIL={until}", "Europe/Madrid"),
-            Guid.NewGuid());
+                $"FREQ=DAILY;UNTIL={until}", "Europe/Madrid"));
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
 
@@ -489,8 +489,7 @@ public class CalendarServiceValidationTests
             new CreateCalendarEventDto(
                 "Timezone-transition recurrence", null, null, null, Guid.NewGuid(),
                 start, start + Duration.FromHours(1), false,
-                $"FREQ=DAILY;UNTIL={until}", timezone),
-            Guid.NewGuid());
+                $"FREQ=DAILY;UNTIL={until}", timezone));
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         await repo.Received(1).AddAsync(
@@ -509,8 +508,7 @@ public class CalendarServiceValidationTests
 
         var result = await service.CreateEventWithResultAsync(
             new CreateCalendarEventDto("All day", null, null, null, Guid.NewGuid(),
-                null, null, true, rule, null, day, day.PlusDays(1)),
-            Guid.NewGuid());
+                null, null, true, rule, null, day, day.PlusDays(1)));
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         await repo.Received(1).AddAsync(
@@ -545,7 +543,7 @@ public class CalendarServiceValidationTests
             RecurrenceRule: null,
             RecurrenceTimezone: null);
 
-        var result = await service.CreateEventWithResultAsync(dto, Guid.NewGuid());
+        var result = await service.CreateEventWithResultAsync(dto);
 
         result.Succeeded.Should().BeTrue(
             because: "the DB write committed; audit failure is best-effort and must not void the result");
@@ -577,7 +575,7 @@ public class CalendarServiceValidationTests
             RecurrenceRule: null,
             RecurrenceTimezone: null);
 
-        var act = () => service.CreateEventWithResultAsync(dto, Guid.NewGuid(), cancellation.Token);
+        var act = () => service.CreateEventWithResultAsync(dto, cancellation.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
@@ -627,7 +625,7 @@ public class CalendarServiceValidationTests
             RecurrenceRule: null,
             RecurrenceTimezone: null);
 
-        var result = await service.UpdateEventWithResultAsync(eventId, dto, Guid.NewGuid());
+        var result = await service.UpdateEventWithResultAsync(eventId, dto);
 
         result.Succeeded.Should().BeTrue(
             because: "the DB write committed; audit failure is best-effort and must not void the result");
@@ -655,7 +653,7 @@ public class CalendarServiceValidationTests
 
         // Void overload — re-throwing audit would also skip the decorator's
         // post-delete invalidation, leaving the soft-deleted event in cache.
-        var act = async () => await service.DeleteEventAsync(eventId, Guid.NewGuid());
+        var act = async () => await service.DeleteEventAsync(eventId);
         await act.Should().NotThrowAsync();
     }
 
@@ -685,7 +683,7 @@ public class CalendarServiceValidationTests
         var service = BuildService(repo, audit, logger);
 
         var act = async () => await service.CancelOccurrenceAsync(
-            Guid.NewGuid(), Instant.FromUtc(2026, 6, 1, 10, 0), Guid.NewGuid());
+            Guid.NewGuid(), Instant.FromUtc(2026, 6, 1, 10, 0));
         await act.Should().NotThrowAsync();
         AssertLoggedCritical(logger);
     }
@@ -712,8 +710,8 @@ public class CalendarServiceValidationTests
             false, null, null);
 
         var result = update
-            ? await service.UpdateEventWithResultAsync(Guid.NewGuid(), dto, Guid.NewGuid())
-            : await service.CreateEventWithResultAsync(dto, Guid.NewGuid());
+            ? await service.UpdateEventWithResultAsync(Guid.NewGuid(), dto)
+            : await service.CreateEventWithResultAsync(dto);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Be("Calendar_SaveFailed");
@@ -738,8 +736,8 @@ public class CalendarServiceValidationTests
             false, null, null);
 
         var result = update
-            ? await service.UpdateEventWithResultAsync(Guid.NewGuid(), dto, Guid.NewGuid())
-            : await service.CreateEventWithResultAsync(dto, Guid.NewGuid());
+            ? await service.UpdateEventWithResultAsync(Guid.NewGuid(), dto)
+            : await service.CreateEventWithResultAsync(dto);
 
         result.Succeeded.Should().BeFalse();
         result.ValidationMemberName.Should().BeNull();
@@ -773,9 +771,9 @@ public class CalendarServiceValidationTests
         var logger = Substitute.For<ILogger<CalendarService>>();
         var service = BuildService(repo, audit, logger);
         Func<Task> act = cancel
-            ? () => service.CancelOccurrenceAsync(ev.Id, ev.StartUtc, Guid.NewGuid())
+            ? () => service.CancelOccurrenceAsync(ev.Id, ev.StartUtc)
             : () => service.OverrideOccurrenceAsync(ev.Id, ev.StartUtc,
-                new OverrideOccurrenceDto(null, null, "Changed", null, null, null), Guid.NewGuid());
+                new OverrideOccurrenceDto(null, null, "Changed", null, null, null));
 
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(act);
 
@@ -830,10 +828,9 @@ public class CalendarServiceValidationTests
         var service = BuildService(repo, audit);
 
         var result = cancel
-            ? await service.CancelOccurrenceAsync(ev.Id, originalUtc, Guid.NewGuid(), originalDate: originalDate)
+            ? await service.CancelOccurrenceAsync(ev.Id, originalUtc, originalDate: originalDate)
             : await service.OverrideOccurrenceAsync(ev.Id, originalUtc,
-                new OverrideOccurrenceDto(movedUtc, null, "Moved", null, null, null, movedDate),
-                Guid.NewGuid(), originalDate: originalDate);
+                new OverrideOccurrenceDto(movedUtc, null, "Moved", null, null, null, movedDate), originalDate: originalDate);
 
         result.Should().Be(existingException);
         await repo.Received(existingException ? 1 : 0).UpsertExceptionAsync(
@@ -866,7 +863,7 @@ public class CalendarServiceValidationTests
             repo,
             teams ?? ActiveTeams(),
             new FakeClock(Instant.FromUtc(2026, 5, 15, 12, 0)),
-            audit,
+            audit, CalendarCaller,
             logger ?? NullLogger<CalendarService>.Instance,
             Substitute.For<IServiceScopeFactory>());
     }

@@ -26,7 +26,7 @@ public class UsersAdminAccountMergesControllerTests
 
     public UsersAdminAccountMergesControllerTests()
     {
-        _mergeService.MergeAsync(default, default, default).ReturnsForAnyArgs(new AccountMergeResult());
+        _mergeService.AdminMergeAsync(default, default).ReturnsForAnyArgs(new AccountMergeResult());
         var adminUser = new User { Id = _adminUserId, PreferredLanguage = "en" };
         _userService.GetUserInfoAsync(_adminUserId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(UserInfoFixtures.FromUser(adminUser)));
@@ -71,7 +71,7 @@ public class UsersAdminAccountMergesControllerTests
         var id = Guid.NewGuid();
         var other = Guid.NewGuid();
         var failure = new InvalidOperationException("Private dependency failure");
-        _mergeService.MergeAsync(id, other, _adminUserId, null, null).Returns(Task.FromException<AccountMergeResult>(failure));
+        _mergeService.AdminMergeAsync(id, other, null, Arg.Any<CancellationToken>()).Returns(Task.FromException<AccountMergeResult>(failure));
         var controller = BuildController();
 
         Func<Task> act = () => controller.Merge(id, other, null);
@@ -114,15 +114,15 @@ public class UsersAdminAccountMergesControllerTests
     }
 
     [HumansFact]
-    public async Task Merge_Valid_PassesSurvivorArchivedAdmin()
+    public async Task Merge_Valid_PassesSurvivorArchivedNotes()
     {
         var survivor = Guid.NewGuid();
         var archived = Guid.NewGuid();
 
         var result = await BuildController().Merge(survivor, archived, "note");
 
-        await _mergeService.Received(1).MergeAsync(
-            survivor, archived, _adminUserId, "note", null, Arg.Any<CancellationToken>());
+        await _mergeService.Received(1).AdminMergeAsync(
+            survivor, archived, "note", Arg.Any<CancellationToken>());
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(UsersAdminAccountMergesController.Index));
     }
@@ -132,7 +132,7 @@ public class UsersAdminAccountMergesControllerTests
     {
         var survivor = Guid.NewGuid();
         var archived = Guid.NewGuid();
-        _mergeService.MergeAsync(survivor, archived, _adminUserId, Arg.Any<string?>(), null, Arg.Any<CancellationToken>())
+        _mergeService.AdminMergeAsync(survivor, archived, Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new AccountMergeResult("boom"));
 
         var result = await BuildController().Merge(survivor, archived, notes: null);

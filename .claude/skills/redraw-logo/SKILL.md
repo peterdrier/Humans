@@ -69,7 +69,8 @@ the branch `logo/<slug>`, sums re-runs, and records working minutes, tokens and,
 the script's table, estimated cost; the page shows it on the card. Unpriced models record
 `costUsd: null`. Gemini runs leave no transcripts to read and get no `stats.json`. When the drawing
 came from a retry on another branch (e.g. after an account hit its usage limit), pass
-`<slug>@<that branch>` so the failed attempt isn't counted instead.
+`<slug>@<that branch>` so the failed attempt isn't counted instead. A run delegated from T3 Code starts on a `t3/...` branch:
+pass `<slug>@<that branch>` for it too.
 
 ## Promoting an entry to the live logo — only when Peter asks
 This is the old "round": the chosen entry becomes the site's mark.

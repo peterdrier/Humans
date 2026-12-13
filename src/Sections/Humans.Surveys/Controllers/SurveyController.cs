@@ -407,19 +407,19 @@ internal sealed class SurveyController(
             return BadRequest(ModelState);
         }
 
-        var posted = (model.Answers ?? [])
+        var posted = model.Answers
             .Select(a => new SurveyAnswerInput(
                 a.QuestionId,
-                a.SelectedOptionValues ?? [],
+                a.SelectedOptionValues,
                 a.TextValue,
                 a.RatingValue,
-                (a.GridRows ?? [])
+                a.GridRows
                     .Where(row => !string.IsNullOrWhiteSpace(row.RowValue))
                     .GroupBy(row => row.RowValue, StringComparer.Ordinal)
                     .ToDictionary(
                         group => group.Key,
                         group => (IReadOnlyList<string>)group
-                            .SelectMany(row => row.SelectedColumnValues ?? [])
+                            .SelectMany(row => row.SelectedColumnValues)
                             .ToList(),
                         StringComparer.Ordinal),
                 ToRankedAnswer(a.RankedOptions)))

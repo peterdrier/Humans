@@ -41,7 +41,7 @@ public class PageHeaderTagHelper : TagHelper
 {
     /// <summary>The page title. Rendered as the page's single &lt;h1&gt;.</summary>
     [HtmlAttributeName("title")]
-    public string Title { get; set; } = string.Empty;
+    public string? Title { get; set; }
 
     /// <summary>Optional muted subtitle rendered below the title.</summary>
     [HtmlAttributeName("subtitle")]

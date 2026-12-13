@@ -67,9 +67,9 @@ public sealed class SurveyCsvExportBuilderTests
     [HumansFact]
     public void Build_CommentHeaderCollision_StaysUnique()
     {
-        SurveyExportQuestion Choice(string prompt) =>
+        SurveyExportQuestion CommentedChoice(string prompt) =>
             new(Guid.NewGuid(), prompt, SurveyQuestionType.SingleChoice, [new SurveyExportOption("no", "No")], CommentPrompt: "");
-        var questions = new List<SurveyExportQuestion> { Choice("Why"), Choice("Why"), Text(Guid.NewGuid(), "Why (comment)") };
+        var questions = new List<SurveyExportQuestion> { CommentedChoice("Why"), CommentedChoice("Why"), Text(Guid.NewGuid(), "Why (comment)") };
         var export = new SurveyResponseExport(Guid.NewGuid(), "T", "en", questions,
             [new SurveyExportRow(Guid.NewGuid(), ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, "en", Submitted, null, null, [])]);
         using var csv = CsvReader.FromText(

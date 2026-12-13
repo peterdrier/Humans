@@ -163,8 +163,8 @@ internal sealed class GovernanceApplicationsController(
             SignificantContribution = application.SignificantContribution,
             RoleUnderstanding = application.RoleUnderstanding,
             MembershipTier = application.MembershipTier,
-            SubmittedAt = application.SubmittedAt.ToDateTimeUtc(),
-            ResolvedAt = application.ResolvedAt?.ToDateTimeUtc(),
+            SubmittedAt = application.SubmittedAt,
+            ResolvedAt = application.ResolvedAt,
             ReviewedByUserId = application.ReviewedByUserId,
             DecisionNote = application.DecisionNote,
             CanWithdraw = application.CanWithdraw,
@@ -220,7 +220,7 @@ internal sealed class GovernanceApplicationsController(
             UserEmail = a.UserEmail,
             Status = a.Status,
             StatusBadgeClass = EnumBadgeMap.For(a.Status),
-            SubmittedAt = a.SubmittedAt.ToDateTimeUtc(),
+            SubmittedAt = a.SubmittedAt,
             MotivationPreview = a.Motivation.Truncate(103, "..."),
             MembershipTier = a.MembershipTier
         }).ToList();
@@ -237,28 +237,6 @@ internal sealed class GovernanceApplicationsController(
         };
 
         return View("~/Views/Governance/Applications/Admin.cshtml", viewModel);
-    }
-
-    // Temporary: repairs expiries stored under the pre-September-2026 rule. Delete once QA and production are clean.
-    [HttpGet("Admin/TermExpiry")]
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    public async Task<IActionResult> AdminTermExpiry()
-    {
-        var rows = await applicationDecisionService.GetTermExpiryDriftAsync();
-        return View("~/Views/Governance/Applications/AdminTermExpiry.cshtml", rows);
-    }
-
-    [HttpPost("Admin/TermExpiry/Fix")]
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AdminTermExpiryFix()
-    {
-        if (GetCurrentUserId() is not { } actorId)
-            return Unauthorized();
-
-        var count = await applicationDecisionService.FixTermExpiryDriftAsync(actorId);
-        SetSuccess($"Corrected {count} term expir{(count == 1 ? "y" : "ies")}.");
-        return RedirectToAction(nameof(AdminTermExpiry));
     }
 
     [HttpGet("Admin/{id:guid}")]
@@ -284,7 +262,7 @@ internal sealed class GovernanceApplicationsController(
             RoleUnderstanding = application.RoleUnderstanding,
             MembershipTier = application.MembershipTier,
             Language = application.Language,
-            SubmittedAt = application.SubmittedAt.ToDateTimeUtc(),
+            SubmittedAt = application.SubmittedAt,
             ReviewedByUserId = application.ReviewedByUserId,
             DecisionNote = application.DecisionNote,
             CanApproveReject = application.CanApproveReject,

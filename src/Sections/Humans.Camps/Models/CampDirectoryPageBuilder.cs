@@ -112,15 +112,14 @@ internal sealed class CampDirectoryPageBuilder(
             SoundZone = season.SoundZone,
             Status = season.Status,
             TimesAtNowhere = camp.TimesAtNowhere,
-            LeadPositionPills = roleSummaries is not null && roleSummaries.TryGetValue(season.Id, out var summaries)
-            ? summaries.OrderBy(s => s.SortOrder).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+            LeadPositionPills = (roleSummaries?.GetValueOrDefault(season.Id, []) ?? [])
+                .OrderBy(s => s.SortOrder).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(s => new CampLeadPositionPillViewModel
                 {
                     Name = s.Name,
                     FilledCount = s.Filled,
                     SlotCount = s.SlotCount
                 }).ToList()
-            : []
         };
 
 }

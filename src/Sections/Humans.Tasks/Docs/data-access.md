@@ -8,7 +8,7 @@ Owns `task_items`, `task_assignments`, `task_dependencies`.
 
 ### TaskService (Scoped)
 
-Repository: `ITaskRepository`. No caching decorator.
+Repository: `ITaskRepository`. No caching decorator. Also implements `INotificationMeterContributor` for current managers' pending requests using its existing access and task reads.
 
 | Table | R/W |
 |-------|-----|

@@ -1,13 +1,13 @@
 ---
 name: Date/time formatting lives in DateFormattingExtensions
-description: HARD RULE. Rendering, exporting or parsing a date/time: call a named method on `DateFormattingExtensions`; an inline format string is a build error.
+description: "HARD RULE. Rendering, exporting or parsing a date/time: call a named method on `DateFormattingExtensions`; an inline format string is a build error."
 ---
 
 Custom date/time format strings live only in `Humans.Base.Extensions.DateFormattingExtensions`. Anywhere else in production code a hand-rolled format string is a build error (the date-format analyzer, HUM0030).
 
 **Which method:**
 
-- **Display** (day/month order and names follow `CurrentUICulture`): `ToTime`, `ToMonthDayTime`, `ToWeekdayDayMonth`, `ToDate`, `ToDateTime`; niche shapes `ToMonthYear`, `ToMonthName`, `ToMonthAbbrev`, `ToTimeWithSeconds`. There is deliberately no bare month-day: a date worth showing gets a year or a weekday. For an `Instant` in a request or view, the ambient overloads in `DateTimeDisplayExtensions` resolve the user's zone from session; pass an explicit `DateTimeZone` for an event's zone.
+- **Display** (day/month order and names follow `CurrentUICulture`): `ToTime`, `ToMonthDayTime`, `ToWeekdayDayMonth`, `ToDate`, `ToDateTime`; niche shapes `ToMonthYear`, `ToMonthName`, `ToMonthAbbrev`. They take NodaTime values only (HUM0048). There is deliberately no bare month-day: a date worth showing gets a year or a weekday. For an `Instant` in a request or view, the ambient overloads in `DateTimeDisplayExtensions` resolve the user's zone from session; pass an explicit `DateTimeZone` for an event's zone.
 - **Machine** (exports, APIs, filenames, audit, JSON; `InvariantCulture`): `ToInvariantDate`, `ToInvariantTimestamp`, `ToInvariantTime`, `ToIso8601`, `ToSepaDateTime`, `ToFileTimestamp`, `ToInvariantLongDate`.
 - **Parse/format patterns** are named `static readonly *Pattern` fields on the same class (`TimeOfDayPattern`, `PlacementDateTimePattern`, the iCal patterns, `OpsNoticeDatePattern`).
 - **No method fits?** Add one to `DateFormattingExtensions`; never inline the literal.

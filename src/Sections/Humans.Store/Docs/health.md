@@ -54,7 +54,7 @@ until no such row is left. A one-off data migration stamps legacy rows with thei
 | 10 | *Book department usage* | `GET /Store/Admin/Transfers`, `POST /Store/Admin/Transfers/Book` |
 | 11 | *What was ordered and paid?* | `GET /Store/Admin/Summary`, the `/Admin` dashboard tile, and `IStoreAccountingRead` (served by Backdoor under `/api/backdoor/store`) |
 | 12 | *Store settings* | the Store tab of `/Settings`, `POST /Store/Admin/Settings` |
-| 13 | *Bring legacy rows up to shape* | `GET /Store/Admin/OrderYears`, `POST /Store/Admin/OrderYears/Repair`, `GET /Store/Admin/PaymentMethods`, `POST /Store/Admin/PaymentMethods/Repair`, data migration `store.event-ids` |
+| 13 | *Bring legacy rows up to shape* | `GET /Store/Admin/OrderYears`, `POST /Store/Admin/OrderYears/Repair`, data migration `store.event-ids` |
 
 Shape 11 is the only one another section reaches: Backdoor reads it through
 `IStoreAccountingRead`. Shape 13 retires itself row by row.
@@ -148,9 +148,10 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
 - **Treasury sync** (matching bank movements to orders automatically). Bank transfers are entered
   by hand with their movement id; the Holded bank feed is Finance's.
 - **A finance order ledger** at `/Store/Admin/Orders`. No route, no view.
-- **Payment method and order state read from their string columns.** `Payment.MethodName` and
-  `Order.StateName` are written on every write; every read still goes through the int columns.
-  The cut-over and the int columns' removal are a later schema change (peterdrier/Humans#1925).
+- **Order state read from its string column.** `Order.StateName` is written on every state
+  change, but orders from before 2026-12-04 still have it empty, so every read goes through the
+  int `State`, which stays (Peter, 2026-12-10). Payments' int `Method` column was dropped
+  (peterdrier/Humans#1925).
 - **Scheduled transfer booking.** Nothing runs it; it is the button.
 
 ## 6. Deliberately not done

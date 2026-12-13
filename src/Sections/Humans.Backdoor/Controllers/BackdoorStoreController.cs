@@ -94,7 +94,7 @@ internal sealed class BackdoorStoreController(IStoreAccountingRead store, IUserS
         if (!StoreRoles.CanAdministerStore(User)) return StatusCode(StatusCodes.Status403Forbidden);
         if (year is null) return BadRequest(new { error = "Missing 'year'." });
 
-        var history = await store.GetOrderHistoryAsync(year.Value, GetCurrentUserId()!.Value);
+        var history = await store.GetOrderHistoryAsync(year.Value);
         return Ok(history
             .OrderBy(h => h.CounterpartyLabel, StringComparer.Ordinal)
             .ThenBy(h => h.OrderId)

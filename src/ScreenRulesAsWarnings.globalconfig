@@ -1,0 +1,18 @@
+is_global = true
+
+# The screen rules as warnings. src/Directory.Build.props includes this file only under -p:ScreenRulesAsWarnings=true.
+# One line per id: a category-wide severity does not raise these Info rules.
+dotnet_diagnostic.HUM0058.severity = warning
+dotnet_diagnostic.HUM0059.severity = warning
+dotnet_diagnostic.HUM0060.severity = warning
+dotnet_diagnostic.HUM0061.severity = warning
+dotnet_diagnostic.HUM0062.severity = warning
+dotnet_diagnostic.HUM0063.severity = warning
+dotnet_diagnostic.HUM0064.severity = warning
+dotnet_diagnostic.HUM0065.severity = warning
+dotnet_diagnostic.HUM0066.severity = warning
+dotnet_diagnostic.HUM0067.severity = warning
+dotnet_diagnostic.HUM0068.severity = warning
+dotnet_diagnostic.HUM0069.severity = warning
+dotnet_diagnostic.HUM0070.severity = warning
+dotnet_diagnostic.HUM0071.severity = warning
