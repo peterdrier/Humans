@@ -16,7 +16,7 @@
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <!-- The Backdoor MCP endpoint (src/Sections/Humans.Backdoor/Docs/features/mcp.md). Apache-2.0. -->
-    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
     <PackageVersion Include="OpenIddict.Core" Version="7.10.0" />
     <PackageVersion Include="OpenIddict.Server.AspNetCore" Version="7.10.0" />
     <PackageVersion Include="OpenIddict.Server.DataProtection" Version="7.10.0" />
