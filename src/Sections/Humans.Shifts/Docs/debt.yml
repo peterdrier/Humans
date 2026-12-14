@@ -1,5 +1,39 @@
 # Section debt ledger for Humans.Shifts. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 13
-inbox: []
+next_id: 20
+inbox:
+  - added: 2026-12-14
+    id: SHIFTS-13
+    what: "Shift-plan writes take authorization from the surface: ShiftManagementService rota create, update and team move and shift create, update and generate check no permission (ShiftAdminController and ShiftManagerTool each check Shifts.Manage), and VoluntellAsync, VoluntellRangeAsync and the reviewer-id RefuseAsync overload trust a caller-supplied actor id. Found by section doctor 2026-12-14 (Controller intent)."
+    review: panel
+    status: needs-detail
+    blocked_on: "Peter's ruling on whether services check permissions (the service-auth rule under re-evaluation)."
+  - added: 2026-12-14
+    id: SHIFTS-14
+    what: "ShiftsAuditActions.ShiftPlanChanged is written only by ShiftManagerTool, so the same rota and shift plan edits made on the team shifts admin page leave no audit entry; the audit belongs in the ShiftManagementService mutations. Found by section doctor 2026-12-14 (Controller intent)."
+    review: panel
+  - added: 2026-12-14
+    id: SHIFTS-15
+    what: "Two shift edit rules exist only in ShiftManagerTool: a maximum below confirmed attendance and a second shift starting at the same time in the generated range are refused there, while UpdateShiftAsync and GenerateEventShiftsAsync accept both from the web forms. Found by section doctor 2026-12-14 (Controller intent)."
+    review: panel
+    status: needs-detail
+    blocked_on: "Peter's call whether both rules apply on every surface or only to MCP edits."
+  - added: 2026-12-14
+    id: SHIFTS-16
+    what: "Planning access (Shifts.Manage or Shifts.Approve on the team, or ShiftsPolicies.Read) and the browse gate (name required, browsing closed unless privileged or holding signups, hidden and admin-only flags) are each computed in a controller (ShiftAdminController.Index, ShiftsController.Index) and again in ShiftsTool.ReadAsync; one service-owned answer would keep web and MCP in step. Found by section doctor 2026-12-14 (Controller intent)."
+    review: panel
+  - added: 2026-12-14
+    id: SHIFTS-17
+    what: "ShiftsController.Mine recomputes the bail lock (early entry closed, per-team approver exemption) that the ShiftSignupService bail gate owns; the signup read could carry the service's own answer. Found by section doctor 2026-12-14 (Controller intent)."
+    review: panel
+  - added: 2026-12-14
+    id: SHIFTS-18
+    what: "The dashboard partials _TrendsChart.cshtml and _OverviewCounters.cshtml hide ticket figures behind a TEMP showTicketData flag while the services still compute them. Found by section doctor 2026-12-14 (Comments)."
+    review: light
+    status: needs-detail
+    blocked_on: "Peter saying ticket figures are shareable (flip the flag) or not wanted (stop computing them)."
+  - added: 2026-12-14
+    id: SHIFTS-19
+    what: "Shifts keys rendered by Onboarding views still live in SharedResource although Humans.Onboarding now references Humans.Shifts, so they can move into ShiftsResource; the Teams-rendered ones must stay. Found by section doctor 2026-12-14 (Comments)."
+    review: light
