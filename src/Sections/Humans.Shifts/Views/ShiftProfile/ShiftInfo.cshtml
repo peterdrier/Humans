@@ -226,6 +226,7 @@
     backBtn.addEventListener('click', function() { if (current > 0) setStep(current - 1); });
     nextBtn.addEventListener('click', function() { if (current < STEPS.length - 1) setStep(current + 1); });
 
+    // Chip toggle
     document.querySelectorAll('.chip').forEach(function(chip) {
         function toggle() {
             var cb = chip.querySelector('input[type="checkbox"]');
@@ -246,6 +247,7 @@
         });
     });
 
+    // Radio card toggle
     document.querySelectorAll('.radio-card').forEach(function(card) {
         function select() {
             document.querySelectorAll('.radio-card').forEach(function(c) { c.classList.remove('selected'); });
