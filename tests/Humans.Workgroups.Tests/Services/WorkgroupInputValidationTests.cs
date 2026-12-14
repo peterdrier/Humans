@@ -109,24 +109,24 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
     }
 
     [HumansTheory]
-    [InlineData(true, null, "create", null, false)]
-    [InlineData(true, "100", "link", null, false)]
-    [InlineData(true, "100", "link", 62900170, true)]
-    [InlineData(true, "100", "create", null, true)]
-    [InlineData(true, "abc", "create", null, false)]
-    [InlineData(true, "12,34", "create", null, false)]
-    [InlineData(true, "1,234.56", "link", 62900170, false)]
-    [InlineData(true, "-1", "create", null, false)]
-    [InlineData(false, null, "link", null, true)]
+    [InlineData(true, null, "create", false)]
+    [InlineData(true, "100", null, false)]
+    [InlineData(true, "100", "link", false)]
+    [InlineData(true, "100", "62900170", true)]
+    [InlineData(true, "100", "create", true)]
+    [InlineData(true, "abc", "create", false)]
+    [InlineData(true, "12,34", "create", false)]
+    [InlineData(true, "1,234.56", "62900170", false)]
+    [InlineData(true, "-1", "create", false)]
+    [InlineData(false, null, null, true)]
     public void BudgetForm_Budgeted_RequiresAmountWithAccount(
-        bool hasBudget, string? amount, string mode, int? account, bool valid)
+        bool hasBudget, string? amount, string? account, bool valid)
     {
         var model = new WorkgroupBudgetFormViewModel
         {
             HasBudget = hasBudget,
             Amount = amount,
-            AccountMode = mode,
-            ExistingAccountNum = account
+            Account = account
         };
         var errors = new List<ValidationResult>();
 
