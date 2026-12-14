@@ -930,27 +930,40 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         (await ShiftsDb.ShiftSignups.FindAsync([signup.Id]))!.Status.Should().Be(SignupStatus.Pending);
     }
 
-    [HumansTheory]
-    [InlineData("Refuse", SignupStatus.Pending)]
-    [InlineData("MarkNoShow", SignupStatus.Confirmed)]
-    [InlineData("Remove", SignupStatus.Confirmed)]
-    public async Task ReviewAction_NotApprover_IsDenied(string action, SignupStatus status)
+    [HumansFact]
+    public async Task Refuse_NotApprover_IsDenied()
+    {
+        var (service, signup) = await SeedNonApproverAsync(SignupStatus.Pending);
+
+        await service.Invoking(s => s.RefuseAsync(signup.Id, null)).Should().ThrowAsync<AccessDeniedException>();
+        (await ShiftsDb.ShiftSignups.FindAsync([signup.Id]))!.Status.Should().Be(SignupStatus.Pending);
+    }
+
+    [HumansFact]
+    public async Task MarkNoShow_NotApprover_IsDenied()
+    {
+        var (service, signup) = await SeedNonApproverAsync(SignupStatus.Confirmed);
+
+        await service.Invoking(s => s.MarkNoShowAsync(signup.Id)).Should().ThrowAsync<AccessDeniedException>();
+        (await ShiftsDb.ShiftSignups.FindAsync([signup.Id]))!.Status.Should().Be(SignupStatus.Confirmed);
+    }
+
+    [HumansFact]
+    public async Task RemoveSignup_NotApprover_IsDenied()
+    {
+        var (service, signup) = await SeedNonApproverAsync(SignupStatus.Confirmed);
+
+        await service.Invoking(s => s.RemoveSignupAsync(signup.Id, null)).Should().ThrowAsync<AccessDeniedException>();
+        (await ShiftsDb.ShiftSignups.FindAsync([signup.Id]))!.Status.Should().Be(SignupStatus.Confirmed);
+    }
+
+    private async Task<(ShiftSignupService Service, ShiftSignup Signup)> SeedNonApproverAsync(SignupStatus status)
     {
         var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         var signup = SeedSignup(Guid.NewGuid(), shift.Id, status);
         await SaveAllAsync();
         CallerHoldsAll = false;
-        var service = _service.As(Caller, Guid.NewGuid());
-
-        Func<Task> act = action switch
-        {
-            "Refuse" => () => service.RefuseAsync(signup.Id, null),
-            "MarkNoShow" => () => service.MarkNoShowAsync(signup.Id),
-            _ => () => service.RemoveSignupAsync(signup.Id, null),
-        };
-
-        await act.Should().ThrowAsync<AccessDeniedException>();
-        (await ShiftsDb.ShiftSignups.FindAsync([signup.Id]))!.Status.Should().Be(status);
+        return (_service.As(Caller, Guid.NewGuid()), signup);
     }
 
     [HumansFact]
