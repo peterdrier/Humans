@@ -795,7 +795,16 @@ internal sealed class ExpensesController(
     {
         if (GetCurrentUserId() is not { } userId) return (NotFound(), Guid.Empty, null!);
 
-        var report = await service.GetAsync(id);
+        ExpenseReportDto? report;
+        try
+        {
+            report = await service.GetAsync(id);
+        }
+        catch (AccessDeniedException)
+        {
+            // 404 like a miss, so another member's private report is not shown to exist.
+            report = null;
+        }
         if (report is null) return (NotFound(), Guid.Empty, null!);
         if (operation is { } required && !await AllowsAsync(report, required))
             return (Forbid(), Guid.Empty, null!);

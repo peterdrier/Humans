@@ -2,6 +2,7 @@ using Humans.Auth.Contracts;
 using Humans.Permissions.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
+using Humans.Base.Authorization;
 using Humans.Budget.Contracts;
 using Humans.Base.Constants;
 using Humans.Expenses.Authorization;
@@ -21,6 +22,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using NSubstitute.ClearExtensions;
 
 namespace Humans.Expenses.Tests.Controllers;
 
@@ -80,7 +82,12 @@ public sealed class ExpensesControllerTests
         // A missing report must not reach authorization or any mutation.
         (await InvokeAsync(controller, action, reportId)).Should().BeOfType<NotFoundResult>();
         authorization.ReceivedCalls().Should().BeEmpty();
-        reports.ClearReceivedCalls();
+
+        // A report the caller may not view answers as a miss, so its existence does not leak.
+        reports.GetAsync(reportId).Returns<ExpenseReportDto?>(_ => throw new AccessDeniedException("denied"));
+        (await InvokeAsync(controller, action, reportId)).Should().BeOfType<NotFoundResult>();
+        authorization.ReceivedCalls().Should().BeEmpty();
+        reports.ClearSubstitute(ClearOptions.ReturnValues | ClearOptions.ReceivedCalls);
         reports.GetAsync(reportId).Returns(new ExpenseReportDto
         {
             Id = reportId,
@@ -107,6 +114,35 @@ public sealed class ExpensesControllerTests
             .OfType<ExpenseReportOperationRequirement>()
             .Select(requirement => requirement.Operation.ToString()).ToList();
         operations.Should().Contain(expectedOperation);
+    }
+
+    [HumansFact]
+    public async Task Detail_LoadError_RedirectsWithError()
+    {
+        var actorId = Guid.NewGuid();
+        var reportId = Guid.NewGuid();
+        var reports = Substitute.For<IExpenseReportManagement>();
+        reports.GetAsync(reportId).Returns<ExpenseReportDto?>(_ => throw new InvalidOperationException("database down"));
+        var localizer = Substitute.For<IStringLocalizer<ExpensesResource>>().AddFormatting();
+        localizer["Expenses_Flash_LoadReportFailed"].Returns(new LocalizedString("Expenses_Flash_LoadReportFailed", "Failed"));
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+        };
+        var controller = new ExpensesController(_permissions, Substitute.For<IUserService>(), reports,
+            Substitute.For<IExpenseReview>(), Substitute.For<IBudgetService>(), Substitute.For<IFinanceService>(),
+            Substitute.For<IPreapprovalService>(), Substitute.For<IAuthorizationService>(), TestClock,
+            FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, localizer)
+        {
+            ControllerContext = new ControllerContext { HttpContext = context },
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+        };
+
+        var result = await controller.Detail(reportId);
+
+        result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(ExpensesController.Index));
+        controller.TempData[TempDataKeys.ErrorMessage].Should().Be("Failed");
     }
 
     [HumansTheory]
