@@ -110,7 +110,7 @@
   <data name="Shifts_Toast_SignedUp" xml:space="preserve"><value>You're signed up.</value></data>
   <data name="Shifts_Toast_Applied" xml:space="preserve"><value>Applied — we'll let you know.</value></data>
   <data name="Shifts_Toast_Removed" xml:space="preserve"><value>Removed.</value></data>
-  <data name="Shifts_Toggle_Error" xml:space="preserve"><value>Something went wrong. Please try again.</value></data>
+  <data name="Shifts_Toggle_Error" xml:space="preserve"><value>That change was not saved. Try again.</value></data>
   <data name="Shifts_Toggle_Remove" xml:space="preserve"><value>You're on — tap to remove</value></data>
   <data name="Shifts_BrowsingClosed" xml:space="preserve"><value>Shift browsing is not yet open. Check back later!</value></data>
   <data name="Shifts_NoActiveEvent" xml:space="preserve"><value>No active event is configured. An admin needs to set up event settings first.</value></data>
@@ -315,7 +315,7 @@
   <data name="Shifts_VolTrack_Popover_UnmarkAvailable" xml:space="preserve"><value>Unmark available</value></data>
   <data name="Shifts_VolTrack_Err_BadRequest" xml:space="preserve"><value>Invalid request.</value></data>
   <data name="Shifts_VolTrack_Err_BadDate" xml:space="preserve"><value>That date could not be read. Use year-month-day, like 2026-06-05.</value></data>
-  <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve"><value>Something went wrong. Please try again.</value></data>
+  <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve"><value>That change was not saved. Try again.</value></data>
   <data name="Shifts_VolTrack_Err_SetupAtOrAfterGateOpen" xml:space="preserve"><value>Set-up date must be inside the build period (before gate-open day).</value></data>
   <data name="Shifts_VolTrack_Err_SetupBeforeFirstSignup" xml:space="preserve"><value>Set-up date must be on or after the volunteer's first build signup.</value></data>
   <data name="Shifts_ShiftDash_VolTrackEntry_Title" xml:space="preserve"><value>Volunteer Tracking</value></data>
@@ -362,9 +362,9 @@
   <data name="Shifts_Dashboard_CampsDescription" xml:space="preserve"><value>The neighbourhoods that make Elsewhere feel like home.</value></data>
   <data name="Shifts_ViewAllMyShifts" xml:space="preserve"><value>View All My Shifts</value></data>
   <data name="Shifts_SortOrder" xml:space="preserve"><value>Sort order</value></data>
-  <data name="Shifts_BailRangeSuccess" xml:space="preserve"><value>Successfully bailed from shift range.</value></data>
+  <data name="Shifts_BailRangeSuccess" xml:space="preserve"><value>You bailed from the shift range.</value></data>
   <data name="Shifts_BailFailed" xml:space="preserve"><value>Shift bail failed.</value></data>
-  <data name="Shifts_BailSuccess" xml:space="preserve"><value>Successfully bailed from shift.</value></data>
+  <data name="Shifts_BailSuccess" xml:space="preserve"><value>You bailed from the shift.</value></data>
   <data name="Shifts_AvailabilityUpdated" xml:space="preserve"><value>Availability updated.</value></data>
   <data name="Shifts_TagPreferencesSaved" xml:space="preserve"><value>Tag preferences saved.</value></data>
   <data name="Shifts_VolTrack_Msg_DayOffNotSet" xml:space="preserve"><value>No day off was set for that day.</value></data>

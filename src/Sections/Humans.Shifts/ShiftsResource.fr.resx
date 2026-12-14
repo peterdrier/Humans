@@ -272,7 +272,7 @@
     <value>Retiré·e.</value>
   </data>
   <data name="Shifts_Toggle_Error" xml:space="preserve">
-    <value>Une erreur s'est produite. Réessaie.</value>
+    <value>La modification n'a pas été enregistrée. Réessaie.</value>
   </data>
   <data name="Shifts_Toggle_Remove" xml:space="preserve">
     <value>Tu es inscrit·e — touche pour te retirer</value>
@@ -961,7 +961,7 @@
     <value>Impossible de lire cette date. Utilisez année-mois-jour, par exemple 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
-    <value>Une erreur s'est produite. Veuillez réessayer.</value>
+    <value>La modification n'a pas été enregistrée. Réessaie.</value>
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_SetupAtOrAfterGateOpen" xml:space="preserve">

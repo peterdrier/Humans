@@ -272,7 +272,7 @@
     <value>Entfernt.</value>
   </data>
   <data name="Shifts_Toggle_Error" xml:space="preserve">
-    <value>Etwas ist schiefgelaufen. Bitte versuche es erneut.</value>
+    <value>Die Änderung wurde nicht gespeichert. Versuch es noch einmal.</value>
   </data>
   <data name="Shifts_Toggle_Remove" xml:space="preserve">
     <value>Du bist dabei — zum Entfernen tippen</value>
@@ -961,7 +961,7 @@
     <value>Dieses Datum konnte nicht gelesen werden. Verwende Jahr-Monat-Tag, z. B. 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
-    <value>Etwas ist schiefgelaufen. Bitte versuche es erneut.</value>
+    <value>Die Änderung wurde nicht gespeichert. Versuch es noch einmal.</value>
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_SetupAtOrAfterGateOpen" xml:space="preserve">

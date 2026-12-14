@@ -272,7 +272,7 @@
     <value>Quitado.</value>
   </data>
   <data name="Shifts_Toggle_Error" xml:space="preserve">
-    <value>Algo salió mal. Inténtalo de nuevo.</value>
+    <value>No se guardó el cambio. Inténtalo de nuevo.</value>
   </data>
   <data name="Shifts_Toggle_Remove" xml:space="preserve">
     <value>Estás apuntado — toca para quitarte</value>
@@ -962,7 +962,7 @@
     <value>No se ha podido leer esa fecha. Usa año-mes-día, por ejemplo 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
-    <value>Algo salió mal. Por favor, inténtalo de nuevo.</value>
+    <value>No se guardó el cambio. Inténtalo de nuevo.</value>
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_SetupAtOrAfterGateOpen" xml:space="preserve">

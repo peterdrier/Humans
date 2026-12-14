@@ -272,7 +272,7 @@
     <value>Tret.</value>
   </data>
   <data name="Shifts_Toggle_Error" xml:space="preserve">
-    <value>Alguna cosa ha fallat. Torna-ho a provar.</value>
+    <value>No s'ha desat el canvi. Torna-ho a provar.</value>
   </data>
   <data name="Shifts_Toggle_Remove" xml:space="preserve">
     <value>Estàs apuntat — toca per treure't</value>
@@ -961,7 +961,7 @@
     <value>No s'ha pogut llegir aquesta data. Fes servir any-mes-dia, per exemple 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
-    <value>Error desconegut</value>
+    <value>No s'ha desat el canvi. Torna-ho a provar.</value>
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_SetupAtOrAfterGateOpen" xml:space="preserve">

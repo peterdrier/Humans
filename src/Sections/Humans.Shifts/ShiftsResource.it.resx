@@ -272,7 +272,7 @@
     <value>Rimosso.</value>
   </data>
   <data name="Shifts_Toggle_Error" xml:space="preserve">
-    <value>Qualcosa è andato storto. Riprova.</value>
+    <value>La modifica non è stata salvata. Riprova.</value>
   </data>
   <data name="Shifts_Toggle_Remove" xml:space="preserve">
     <value>Sei iscritto — tocca per rimuoverti</value>
@@ -961,7 +961,7 @@
     <value>Impossibile leggere quella data. Usa anno-mese-giorno, ad esempio 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
-    <value>Errore sconosciuto</value>
+    <value>La modifica non è stata salvata. Riprova.</value>
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_SetupAtOrAfterGateOpen" xml:space="preserve">
