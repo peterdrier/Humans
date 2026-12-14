@@ -261,6 +261,17 @@ The three booking POSTs start the booking off the request (`SepaBookingRunner`) 
 | `POST /Finance/Pleo/Corrections` | `batch` as above: starts a run posting the corrections of the next N changed entries. Same one-run rule |
 | `POST /Finance/PleoSettings` | From the Finance tab of `/Settings`: the Holded contact and treasury ids for Pleo booking |
 
+### MCP tools (`Mcp/`)
+
+Read only, from the local mirrors (no Holded, Stripe or Pleo call); booking stays on the pages. FinanceAdmin and Admin only (`FinancePolicies.Manage` on `PleoEntriesTool` and `FinanceTool`). Money is signed EUR text with two decimals, dates `YYYY-MM-DD`; every money list ends in a `TOTAL` row over the rows shown. IBANs are masked, free text goes through `IbanFormatter.MaskAllIn`, and no member email, phone, address or tax code is returned.
+
+| Tool | Shows |
+|------|-------|
+| `pleo_entries` | `/Finance/Pleo` per entry for an org-zone year (`status` booked, not_booked, top_up), with the all-time wallet, 57200003 balance, not-booked sum and their difference. `Error` is only the current or last run's, held in memory |
+| `sepa_transfers` | `GetSepaTransfersAsync` rows generated in an org-zone year: booked, withdrawn or open, bank line, reconcile state, why not bookable |
+| `expense_recon` | `GetExpenseReconAsync`: its totals, problem lines only, orphans, and members without their nested lists |
+| `creditor_ledger` | `GetCreditorLedgerAsync` for one account, optionally narrowed to an org-zone year; the contact's name and masked IBAN only |
+
 ## Actors & Roles
 
 | Actor | Capabilities |
@@ -402,6 +413,7 @@ The three booking POSTs start the booking off the request (`SepaBookingRunner`) 
 - Finance **cannot** read or write Budget tables directly, and **cannot write Budget data at all**: its only Budget dependency is the read contract `IBudgetService`.
 - Finance **cannot** write the purchase-document mirror; it only triggers the Holded section's sync.
 - Board **cannot** start a Pleo booking (`FinancePolicies.Manage`).
+- Board **cannot** call the Finance MCP tools, and the tools **cannot** write or call Holded, Stripe or Pleo (`FinancePolicies.Manage`, read-only mirrors).
 - Finance **cannot** write Pleo: it reads `IPleoService` only, and Pleo never references Holded.
 - Finance **cannot** read Expenses tables: what it needs for the duplicate check and the reconciliation (the lines and the values the push writes) comes through `IExpenseHoldedBookingService` as DTOs.
 - The expense reconciliation **cannot** call Holded or write anything: page, backdoor route, nightly job and Creditors banner all read local mirrors.

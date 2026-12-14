@@ -7,6 +7,7 @@ using Humans.Holded.Contracts;
 using Humans.Holded.Services;
 using Humans.Holded.Data;
 using Humans.Holded.Jobs;
+using Humans.Holded.Mcp;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Holded.Controllers;
@@ -62,6 +63,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         services.AddScoped<IHoldedNightlySync, HoldedNightlySync>();
 
         services.AddScoped<HoldedSyncJob>();
+
+        services.AddMcpServer().WithTools<HoldedSyncTool>();
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
