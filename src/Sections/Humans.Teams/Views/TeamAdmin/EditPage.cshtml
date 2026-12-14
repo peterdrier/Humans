@@ -75,7 +75,7 @@
             {
                 <div class="row g-2 mb-3 align-items-end">
                     <div class="col-md-4">
-                        <label asp-for="CallsToAction[i].Text" class="form-label">Button Text</label>
+                        <label asp-for="CallsToAction[i].Text" class="form-label">Button text</label>
                         <input type="text" class="form-control"
                                asp-for="CallsToAction[i].Text"
                                placeholder="e.g. Join Us" />
@@ -98,7 +98,7 @@
     </div>
 
     <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Save Page</button>
+        <button type="submit" class="btn btn-primary">Save page</button>
         <a asp-controller="Team" asp-action="Details" asp-route-slug="@Model.Slug" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>

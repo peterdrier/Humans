@@ -24,8 +24,8 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [
         ("/Teams", "My teams"),                    // MyTeams_Title, on the directory's nav strip
         ("/Teams/My", "My teams"),                 // MyTeams_Title
-        ("/Teams/Summary", "Teams Summary"),       // Shell-era literal, not a carved key
-        ("/Teams/Create", "Create Team"),          // AdminCreateTeam_Title
+        ("/Teams/Summary", "Teams summary"),       // Shell-era literal, not a carved key
+        ("/Teams/Create", "Create team"),          // AdminCreateTeam_Title
     ];
 
     [HumansFact(Timeout = 120000)]

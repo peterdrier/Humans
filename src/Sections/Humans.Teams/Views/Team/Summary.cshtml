@@ -2,7 +2,7 @@
 @inject IAuthorizationService AuthService
 @model Humans.Teams.Models.AdminTeamListViewModel
 @{
-    ViewData["Title"] = "Teams Summary";
+    ViewData["Title"] = "Teams summary";
     var canReadTeams = (await AuthService.AuthorizeAsync(User, TeamsPolicies.Read)).Succeeded;
 
     var groups = new (string Heading, List<AdminTeamViewModel> Teams)[]
@@ -15,10 +15,10 @@
 
 @section Crumbs {
     <a asp-action="Index">@SharedLocalizer["Teams_Title"]</a>
-    <span>Teams Summary</span>
+    <span>Teams summary</span>
 }
 
-<page-header title="Teams Summary">
+<page-header title="Teams summary">
     <span class="text-muted">@SharedLocalizer["Admin_TotalCount", Model.TotalCount]</span>
     <a asp-action="CreateTeam" class="btn btn-primary" authorize-policy="@TeamsPolicies.Manage">@Localizer["Teams_CreateTeam"]</a>
 </page-header>
