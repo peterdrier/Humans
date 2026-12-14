@@ -41,7 +41,7 @@ public class ShiftTests
     public void GetAbsoluteStart_ResolvesCorrectly()
     {
         var es = CreateEventSettings(); // Gate opening: 2026-07-06, Europe/Madrid
-        var shift = CreateShift(dayOffset: 0, hour: 10); // Day 0, 10:00
+        var shift = CreateShift(dayOffset: 0, hour: 10);
 
         var start = shift.GetAbsoluteStart(es);
 
@@ -80,7 +80,7 @@ public class ShiftTests
     public void OvernightShift_EndsNextDay()
     {
         var es = CreateEventSettings();
-        var shift = CreateShift(dayOffset: 0, hour: 22, durationSeconds: 8 * 3600); // 22:00 + 8h
+        var shift = CreateShift(dayOffset: 0, hour: 22, durationSeconds: 8 * 3600);
 
         var start = shift.GetAbsoluteStart(es);
         var end = shift.GetAbsoluteEnd(es);

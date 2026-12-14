@@ -182,10 +182,10 @@ internal sealed class ShiftSignupService(
             if (!rota.IsVisibleToVolunteers && !isPrivileged)
                 return SignupResult.Fail(localizer["Shifts_Signup_RangeRestricted"]);
 
-            if (rota.Period == RotaPeriod.Build && calendar.IsEarlyEntryClosed(now) && !isPrivileged)
-                return SignupResult.Fail(localizer["Shifts_Signup_EarlyEntryClosed"]);
-
             var shiftsInRange = SelectAllDayRangeShifts(rota, startDayOffset, endDayOffset);
+
+            if (shiftsInRange.Any(s => s.IsEarlyEntry) && calendar.IsEarlyEntryClosed(now) && !isPrivileged)
+                return SignupResult.Fail(localizer["Shifts_Signup_EarlyEntryClosed"]);
 
             if (!isPrivileged && shiftsInRange.Any(s => s.AdminOnly))
                 return SignupResult.Fail(localizer["Shifts_Signup_RangeRestricted"]);
@@ -226,8 +226,7 @@ internal sealed class ShiftSignupService(
 
             availableShifts = capacitySelection.AvailableShifts;
 
-            if (rota.Period == RotaPeriod.Build)
-                warning = await AppendEarlyEntryRangeWarningAsync(warning, availableShifts, calendar);
+            warning = await AppendEarlyEntryRangeWarningAsync(warning, availableShifts, calendar);
 
             var blockId = Guid.NewGuid();
             autoConfirm = await IsAutoConfirmedAsync(userId, rota, enrollment, canApprove);
@@ -943,7 +942,7 @@ internal sealed class ShiftSignupService(
 
     public async Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct)
     {
-        // Active commitments only; history is out of feed scope (spec 2026-06-09-ical-feed).
+        // Active commitments only; history is out of feed scope (src/Sections/Humans.Calendar/Docs/2026-06-09-ical-feed-design.md).
         var signups = (await repo.GetForUsersAsync([userId], ct: ct))
             .Where(ss => ss.Status is SignupStatus.Confirmed or SignupStatus.Pending)
             .ToList();

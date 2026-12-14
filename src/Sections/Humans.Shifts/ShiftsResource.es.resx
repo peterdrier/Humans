@@ -125,20 +125,11 @@
   <data name="Shifts_FilterChip_Clear" xml:space="preserve">
     <value>Quitar filtro de departamento</value>
   </data>
-  <data name="Shifts_From" xml:space="preserve">
-    <value>Desde</value>
-  </data>
-  <data name="Shifts_To" xml:space="preserve">
-    <value>Hasta</value>
-  </data>
   <data name="Shifts_ClearFilters" xml:space="preserve">
     <value>Limpiar filtros</value>
   </data>
   <data name="Shifts_FilterByTag" xml:space="preserve">
     <value>Filtrar por etiqueta:</value>
-  </data>
-  <data name="Shifts_SetPreferences" xml:space="preserve">
-    <value>Configura tus preferencias</value>
   </data>
   <data name="Shifts_PreferencesHelp" xml:space="preserve">
     <value>Selecciona etiquetas que coincidan con el trabajo que te gusta. Los turnos coincidentes se resaltarán con una estrella.</value>
@@ -161,10 +152,6 @@
   <data name="Shifts_NotOpenYet" xml:space="preserve">
     <value>Los turnos aún no están abiertos. Solo coordinadores y administradores pueden ver esta página.</value>
   </data>
-  <data name="Shifts_AllShiftsFull" xml:space="preserve">
-    <value>Todos los turnos de {0} están completos.</value>
-    <comment>{0} = period name</comment>
-  </data>
   <data name="Shifts_Start" xml:space="preserve">
     <value>Inicio</value>
   </data>
@@ -183,9 +170,6 @@
   </data>
   <data name="Shifts_Days" xml:space="preserve">
     <value>días</value>
-  </data>
-  <data name="Shifts_Total" xml:space="preserve">
-    <value>Total</value>
   </data>
   <data name="Shifts_SignedUpAllDays" xml:space="preserve">
     <value>Inscrito (los {0} días)</value>
@@ -288,7 +272,7 @@
     <value>Quitado.</value>
   </data>
   <data name="Shifts_Toggle_Error" xml:space="preserve">
-    <value>Algo salió mal. Inténtalo de nuevo.</value>
+    <value>No se guardó el cambio. Inténtalo de nuevo.</value>
   </data>
   <data name="Shifts_Toggle_Remove" xml:space="preserve">
     <value>Estás apuntado — toca para quitarte</value>
@@ -390,9 +374,6 @@
     <value>{0} turnos</value>
     <comment>{0} = count</comment>
   </data>
-  <data name="Shifts_ShiftDash_Date" xml:space="preserve">
-    <value>Fecha</value>
-  </data>
   <data name="Shifts_ShiftDash_Department" xml:space="preserve">
     <value>Departamento</value>
   </data>
@@ -407,18 +388,6 @@
   </data>
   <data name="Shifts_ShiftDash_NoShiftsMatch" xml:space="preserve">
     <value>Ningún turno coincide con los filtros actuales.</value>
-  </data>
-  <data name="Shifts_ShiftDash_Shift" xml:space="preserve">
-    <value>Turno</value>
-  </data>
-  <data name="Shifts_ShiftDash_DateTime" xml:space="preserve">
-    <value>Fecha / Hora</value>
-  </data>
-  <data name="Shifts_ShiftDash_Slots" xml:space="preserve">
-    <value>Plazas</value>
-  </data>
-  <data name="Shifts_ShiftDash_Priority" xml:space="preserve">
-    <value>Prioridad</value>
   </data>
   <data name="Shifts_ShiftDash_Voluntell" xml:space="preserve">
     <value>Voluntell</value>
@@ -583,9 +552,6 @@
   </data>
   <data name="Shifts_ShiftDash_Departments_Col_Department" xml:space="preserve">
     <value>Departamento</value>
-  </data>
-  <data name="Shifts_ShiftDash_Departments_Col_Total" xml:space="preserve">
-    <value>Total</value>
   </data>
   <data name="Shifts_ShiftDash_Departments_Col_Filled" xml:space="preserve">
     <value>Cubiertos</value>
@@ -776,10 +742,6 @@
     <value>Buscar por nombre o nombre de playa…</value>
     <comment>TODO: translate</comment>
   </data>
-  <data name="Shifts_VolTrack_Search_NoMatch" xml:space="preserve">
-    <value>Ningún voluntario coincide con “{0}”.</value>
-    <comment>TODO: translate</comment>
-  </data>
   <data name="Shifts_VolTrack_Col_Volunteer" xml:space="preserve">
     <value>Voluntario</value>
     <comment>TODO: translate</comment>
@@ -870,14 +832,6 @@
   </data>
   <data name="Shifts_VolTrack_Err_DayOffOutsideBuild" xml:space="preserve">
     <value>El día libre debe estar dentro del periodo de montaje.</value>
-    <comment>TODO: translate</comment>
-  </data>
-  <data name="Shifts_VolTrack_AuditAction_DayOffMarked" xml:space="preserve">
-    <value>Día libre marcado</value>
-    <comment>TODO: translate</comment>
-  </data>
-  <data name="Shifts_VolTrack_AuditAction_DayOffCleared" xml:space="preserve">
-    <value>Día libre eliminado</value>
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_State_Confirmed" xml:space="preserve">
@@ -1008,7 +962,7 @@
     <value>No se ha podido leer esa fecha. Usa año-mes-día, por ejemplo 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
-    <value>Algo salió mal. Por favor, inténtalo de nuevo.</value>
+    <value>No se guardó el cambio. Inténtalo de nuevo.</value>
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_SetupAtOrAfterGateOpen" xml:space="preserve">
@@ -1029,14 +983,6 @@
   </data>
   <data name="Shifts_ShiftDash_VolTrackEntry_Open" xml:space="preserve">
     <value>Abrir</value>
-    <comment>TODO: translate</comment>
-  </data>
-  <data name="Shifts_VolTrack_AuditAction_CampSetupSet" xml:space="preserve">
-    <value>Fecha de montaje de barrio establecida</value>
-    <comment>TODO: translate</comment>
-  </data>
-  <data name="Shifts_VolTrack_AuditAction_CampSetupCleared" xml:space="preserve">
-    <value>Fecha de montaje de barrio eliminada</value>
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_EmailRota_Title" xml:space="preserve">
@@ -1065,9 +1011,6 @@
   </data>
   <data name="Shifts_EmailRota_Send" xml:space="preserve">
     <value>Enviar a {0} destinatario(s)</value>
-  </data>
-  <data name="Shifts_EmailRota_NoActiveSignups" xml:space="preserve">
-    <value>Este turno no tiene inscripciones activas a las que enviar correo.</value>
   </data>
   <data name="Shifts_EmailTeamRotas_Title" xml:space="preserve">
     <value>Enviar correo al equipo: {0}</value>
@@ -1276,19 +1219,6 @@
   <data name="Shifts_Notification_CoverageGapTitle" xml:space="preserve"><value>Falta de cobertura: {0} el {1}</value></data>
   <data name="Shifts_Notification_CoverageGapBody" xml:space="preserve"><value>Solo {0}/{1} humans confirmados.</value></data>
   <data name="Shifts_Notification_FindCover" xml:space="preserve"><value>Buscar cobertura →</value></data>
-  <data name="Shifts_Notification_SignupChangeTitle" xml:space="preserve"><value>Cambio de inscripción a un turno: {0}</value></data>
-  <data name="Shifts_Notification_View" xml:space="preserve"><value>Ver →</value></data>
-  <data name="Shifts_Notification_ChangeConfirmed" xml:space="preserve"><value>Nueva inscripción confirmada para '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeApproved" xml:space="preserve"><value>Inscripción aprobada para '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeRefused" xml:space="preserve"><value>Inscripción rechazada para '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeBailed" xml:space="preserve"><value>Un human ha cancelado su inscripción a '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeAssigned" xml:space="preserve"><value>Asignación a '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeRemoved" xml:space="preserve"><value>Inscripción eliminada de '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeAssignedRange" xml:space="preserve"><value>Asignación a '{0}' ({1} turnos).</value></data>
-  <data name="Shifts_Notification_ChangeConfirmedRange" xml:space="preserve"><value>Inscripción a varios turnos de '{0}' ({1} turnos, confirmados).</value></data>
-  <data name="Shifts_Notification_ChangeApprovedRange" xml:space="preserve"><value>Inscripción a varios turnos de '{0}' aprobada ({1} turnos).</value></data>
-  <data name="Shifts_Notification_ChangeRefusedRange" xml:space="preserve"><value>Inscripción a varios turnos de '{0}' rechazada ({1} turnos).</value></data>
-  <data name="Shifts_Notification_ChangeBailedRange" xml:space="preserve"><value>Cancelación de varios turnos de '{0}' ({1} turnos).</value></data>
   <data name="Shifts_TagPreferencesInvalid" xml:space="preserve"><value>Algunas etiquetas seleccionadas ya no están disponibles. Revisa tu selección e inténtalo de nuevo.</value></data>
   <data name="Shifts_Profile_NoShowHistory" xml:space="preserve"><value>Historial de ausencias ({0})</value></data>
   <data name="Shifts_Profile_MarkedBy" xml:space="preserve"><value>Marcado por</value></data>

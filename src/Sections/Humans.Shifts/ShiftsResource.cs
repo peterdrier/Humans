@@ -7,7 +7,7 @@ namespace Humans.Shifts;
 /// </summary>
 /// <remarks>
 /// Keys rendered by Teams or Onboarding (<c>Shifts_SetUp</c>, <c>Shifts_All</c>…) stay in
-/// SharedResource: Teams cannot bind this set, since Shifts references Teams; Onboarding's could move now that it
-/// references Shifts. Controllers never use SharedResource.
+/// SharedResource: Teams cannot bind this set, since Shifts references Teams.
+/// Controllers never use SharedResource.
 /// </remarks>
 public class ShiftsResource;

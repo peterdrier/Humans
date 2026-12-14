@@ -317,7 +317,6 @@ internal sealed class ShiftManagementService(
         var oldTeam = await TeamService.GetTeamAsync(rota.TeamId);
         var oldTeamName = oldTeam?.Name ?? "(unknown)";
 
-        // Targeted write: only TeamId + UpdatedAt are marked modified so concurrent edits don't clobber.
         await repo.UpdateRotaTeamAssignmentAsync(
             rota.Id, input.TargetTeamId, clock.GetCurrentInstant());
 
