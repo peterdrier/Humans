@@ -5,114 +5,131 @@ is signal (the section moved, or the earlier target was wrong).
 
 ## 1. What the section does
 
-Runs the volunteer schedule for one event at a time. Coordinators describe the work as rotas
-(a named container of shifts belonging to a department or sub-team, in the Build, Event or
-Strike period) and shifts (a slot with a day, an optional time, a duration and a headcount).
-Volunteers browse the open rotas, sign up for a slot or a run of all-day slots, see their own
-schedule, declare which build days they are around, save which kinds of work they prefer, and
-keep a small shift-matching profile (skills, quirks, languages). Coordinators approve, refuse,
-voluntell, bail, mark no-shows and remove people, one slot or a whole run at a time; they can
-email everyone booked on a rota or on the team's rotas. Admins set the event calendar and the
-sign-up policy for the year. A dashboard tells the cross-department coordinators where the
-schedule is thin, who is waiting on approval, how much each person is carrying, and — for the
-build weeks — who is on site each day, who is off, and who has gone to camp set-up. After the
-event it reports completion and no-show rates. Everything a person does to the schedule is
-audited and the affected coordinators are notified.
+Runs the volunteer schedule for the active event. Coordinators describe the work as rotas (a
+named group of shifts owned by a department or sub-team, in the Build, Event, Strike or All
+period) and shifts (a slot on a day, with an optional start time, a duration and a headcount).
+Volunteers browse the open rotas, sign up for a day or a run of all-day days, see their own
+schedule, say which build days they are around, save which kinds of work they like, and keep a
+small matching profile (skills, quirks, languages). Coordinators approve, refuse, voluntell,
+bail, mark no-shows and remove people, one slot or a whole run at a time, and can email
+everyone booked on a rota or across the team's rotas. An Admin sets the shift knobs for the
+year and can copy last event's rotas into the new one. A dashboard shows where the schedule is
+thin, who waits on approval and how much each person carries; build-week tracking shows who is
+on site each day, who is off and who has gone to camp set-up; after the event it reports
+completion and no-show rates. Each department gets a shift mailing list in Google. Every change
+a person makes to the schedule is audited, and a coordinator is prompted when a shift falls
+below its minimum.
 
 ## 2. The shapes
 
 | Shape | Members | External callers |
 |---|---|---|
-| **Describe the work** — rota/shift CRUD, bulk generation, tag labels, move rota between departments | `ShiftAdminController` (`/Teams/{slug}/Shifts/*`), `IShiftManagement` create/update/delete/generate/tag/move, `IShiftSeeding` | Development seeder only (`IShiftSeeding`) |
-| **Take a slot** — self sign-up (single, range, per-day toggle) and bail; policy gates: browsing open, EE freeze, name/dietary completeness, capacity, overlap | `ShiftsController` `ToggleDay`/`Bail`/`BailRange`, `IShiftSignups.SignUp*`/`Bail`, `ShiftSignupService` | Onboarding wizard, Agent |
-| **Review a slot** — approve/refuse/no-show/remove/voluntell, single and block | `ShiftAdminController` signups/voluntell routes, `ShiftDashboardController.Voluntell`, `IShiftSignupService` review methods, `IShiftSignups.Voluntell/Refuse` | Agent (voluntell) |
-| **Look at the schedule** — browse, mine, urgent, staffing snapshot, summary-by-camp, per-user/per-rota projections, search hit | `GET /Shifts`, `/Shifts/Mine`, `/Shifts/Summary*`, `IShiftService`, `IShiftView`/`IShiftRowView`, `<vc:shifts-search-result>`, `<vc:dashboard-shifts>`, `<vc:shifts-gallery>`, `<vc:shift-signups>`, Onboarding's `IOnboardingShiftsStep` slot | Search, Teams, Tickets, Store, Cantina, Gate, MailerLite, Camps, Events, Users, Scanner, Surveys |
-| **The event calendar** — active event settings, build sub-periods, EE close, browsing toggle | `GET/POST /Shifts/Settings`, `IBurnSettingsService`/`BurnSettingsInfo`, `BuildSubPeriodClassifier` | Every section that needs "which year / which day offset is today" (Events, Camps, Tickets, Notifications, Settings, …) |
-| **Who I am as a volunteer** — shift profile, tag preferences, general availability | `ShiftProfileController` (`/Shifts/ShiftInfo`), `POST /Shifts/Preferences/Tags`, `POST /Shifts/Mine/Availability`, `IShiftVolunteerProfiles`, `IVolunteerTrackingManagement.SetAvailabilityAsync` | Users (profile page), Onboarding |
-| **Coordinator analytics** — overview, activity, trends, heatmap, daily staffing, duration breakdown, coverage pies, post-event stats, workload | `ShiftDashboardController`, `ShiftWorkloadAdminController`, `IShiftManagement` analytics methods, `IWorkloadService` | none |
-| **Build-week tracking** — availability grid, day-off, camp-set-up marker, xlsx export, profile build strip, EE derivation | `VolunteerTrackingController`, `IVolunteerTrackingManagement`, `IVolunteerTrackingExportService`, `IVolunteerTrackingService`, `IEarlyEntryProvider` | Users (build strip), EarlyEntry (provider) |
-| **Tell people** — rota / team-rota coordinator email | `ShiftAdminController` `Email` routes, `IRotaCoordinatorMessageService` | none |
-| **Housekeeping** — GDPR export/delete, account merge re-FK, iCal feed, cache eviction | `IUserDataContributor`, `IUserMerge`, `ICalendarFeedContributor` | Gdpr, Users (merge, deletion), Calendar |
+| **Describe the work** — rota and shift CRUD, bulk generation, tags, move a rota, copy last event | `ShiftAdminController`, `ShiftCopyAdminController`, `IShiftManagement` writes, `ShiftManagerTool` (MCP `shift_manage`), `IShiftSeeding` | MCP clients; Development seeder |
+| **Take a slot** — self sign-up (day toggle, range) and bail, behind browsing, visibility, early-entry freeze, capacity and overlap gates | `ShiftsController` `ToggleDay`/`Bail`/`BailRange`, `IShiftSignups`, `ShiftSignupService` | Onboarding |
+| **Review a slot** — approve, refuse, no-show, remove, voluntell, single and block | `ShiftAdminController` signup routes, `ShiftDashboardController.Voluntell`, `IShiftSignupService` | none |
+| **Look at the schedule** — browse, mine, urgent, gallery, summary by camp, search hit, team box, profile card, MCP read | `ShiftsController` `Index`/`Mine`/`Summary`, `IShiftService`, `IShiftView`, `ShiftsTool` (MCP `shifts`), the view components | Search, Teams, Users, Onboarding, Cantina, Agent, Gate, Tickets and other readers of `IShiftService`/`IShiftView` |
+| **The event knobs** — browsing switch and build sub-periods over Settings' calendar | `ShiftsController.Settings`, `ShiftsSettingsTabViewComponent`, `EventCalendarResolver`, `BuildSubPeriodClassifier` | Settings (tab host) |
+| **Who I am as a volunteer** — matching profile, tag preferences, general availability | `ShiftProfileController`, `IShiftVolunteerProfiles`, `IVolunteerTrackingManagement.SetAvailabilityAsync` | Users (profile link) |
+| **Coordinator analytics** — overview, activity, trends, heatmap, daily staffing, durations, coverage pies, post-event stats, workload, admin tile | `ShiftDashboardController`, `ShiftWorkloadAdminController`, `IShiftManagement` reads, `IWorkloadService`, `ShiftStaffingAggregation` | Admin shell (tile) |
+| **Build-week tracking** — availability grid, day-off, camp set-up, xlsx export, profile build strip, early-entry derivation | `VolunteerTrackingController`, `VolunteerTrackingService`, `VolunteerTrackingExportService` | Users (build strip), EarlyEntry (`IEarlyEntryProvider`) |
+| **Tell people** — rota and team-rota coordinator email, coverage-gap prompts, assignment and review notices, department shift lists | `IRotaCoordinatorMessageService`, `ShiftsEmails`, `ShiftSignupService` notices, `ShiftManagementService.GetMetersAsync`, `ShiftGoogleGroupSource` | Notifications, Google |
+| **Housekeeping** — GDPR export and erasure, account merge, iCal feed | `CachingShiftService` (`IUserDataContributor`, `IUserMerge`), `ShiftSignupService` (`ICalendarFeedContributor`) | Gdpr, Users, Calendar |
 
 ## 3. Structure
 
 The shapes imply:
 
-- One repository per table family, both already present: `IShiftManagementRepository` (rotas,
-  shifts, signups, event settings, tags, profiles) and `IVolunteerTrackingRepository`
-  (availability, build status).
-- Three owning services, each one shape family: **management** (describe the work + the event
-  calendar + analytics), **signups** (take + review a slot), **tracking** (build-week tracking).
-  Cross-section reads through the public `Contracts/` interfaces only; the full interfaces stay
-  `internal`.
-- Analytics is the largest shape with no external caller. Its natural home is a fourth
-  internal service (`WorkloadService` is already that shape for one report) so
-  `ShiftManagementService` stops being the section's junk drawer. This is a direction, not a
-  strike item — see §6.
-- Controllers translate only; page assembly lives in `*PageBuilder` classes (browse, admin,
-  dashboard) and the volunteer search builder.
-- One resource set, one `Section.cs`, the Shell seams (`ISectionNav`, `ISectionAdminNav`,
-  `ISectionAdminTiles`, `ISectionChrome`, `ISectionMemberDashboard`, `ISectionPolicies`,
-  `ISectionThingsToDo`).
-- Docs: `Shifts.md` (invariants), `authorization.md`, `data-access.md`, `features/*` (one per
-  shipped feature), `health.md` (this), `debt.yml`. Dated design docs are history: their
-  surviving constraints belong in `Shifts.md`, the rest is provenance.
+- Two repositories, one per table family: `IShiftManagementRepository` (rotas, shifts,
+  signups, knobs, tags, profiles) and `IVolunteerTrackingRepository` (availability, build
+  status).
+- One decorator, `CachingShiftService`, in front of every write and every rota read: the inner
+  services are keyed-only, so nothing writes around the rota cache.
+- Three owning services, one family each: management (describe the work, knobs, analytics),
+  signups (take and review a slot, notices, personal data), tracking (build-week tracking).
+  `WorkloadService`, `RotaCoordinatorMessageService` and `VolunteerTrackingExportService` are
+  read-side services over the same rows.
+- The services enforce who may act through `ShiftsCaller`; controllers ask the same questions
+  only to show or hide controls.
+- Controllers translate; page assembly lives in the `*PageBuilder` classes and
+  `ShiftVolunteerSearchBuilder`.
+- Cross-section reads go through `Contracts/` (`IShiftService`, `IShiftSignups`, `IShiftView`,
+  `IShiftsPageBanner`); the full interfaces stay `internal`.
+- Docs: `Shifts.md` (invariants, current state only), `authorization.md`, `data-access.md`,
+  `features/*`, `health.md` (this), `debt.yml`. Dated design docs are provenance.
 
 ## 4. Invariants
 
-- Signup state machine on the entity: Pending → Confirmed/Refused/Bailed/Cancelled; Confirmed →
-  Bailed/NoShow/Cancelled. Any other transition throws.
-- `MaxVolunteers` is a hard ceiling on every confirming path; approving a full shift refuses it. `MinVolunteers ≤ MaxVolunteers` on every create/update/generate path.
-- A block (`SignupBlockId`) is bailed / approved / refused as one.
-- Rotas are created only against an event Settings knows about, and only on non-system
-  teams; a rota moves only to a top-level non-system department.
-- Regular volunteers see only visible rotas and non-`AdminOnly` shifts; after
-  `EarlyEntryClose` they cannot touch Build-period signups; when browsing is closed they see
-  only what they already hold.
-- Overlap: a confirming path rejects a shift whose absolute window intersects an existing
-  Confirmed signup of the same user; all-day means 08:00–18:00 local.
-- Every signup state change writes one audit entry and one coordinator notification; a
-  bail/remove that drops a shift below `MinVolunteers` raises a coverage-gap notification.
-- Shifts holds no health data; medical conditions are Users', food answers Cantina's.
-- Deleting a rota or shift with a Confirmed signup is refused; pending signups are Cancelled.
-- Every mutation reloads the touched rotas in the rota cache; dashboards and user views read
-  those rows, so nothing else needs evicting.
+- The signup state machine lives on the entity: Pending goes to Confirmed, Refused, Bailed or
+  Cancelled; Confirmed goes to Bailed, NoShow or Cancelled; any other transition throws —
+  `ShiftSignup.Confirm`, `ShiftSignup.Refuse`, `ShiftSignup.Bail`, `ShiftSignup.MarkNoShow`,
+  `ShiftSignup.Cancel`, `ShiftSignup.Remove`.
+- `MaxVolunteers` is a hard ceiling on every confirming path; approving a full shift refuses
+  it — `ShiftSignupService.cs#EnrollAsync`, `ShiftSignupService.cs#SelectCapacityAvailableRangeShiftsAsync`,
+  `ShiftSignupService.cs#ApproveGroupAsync`.
+- Shift writes need `MinVolunteers ≥ 0`, `MaxVolunteers ≥ 1`, minimum ≤ maximum and a day
+  inside the rota's period window — `ShiftManagementService.cs#GetShiftInputRefusal`,
+  `ShiftManagementService.cs#GetShiftScheduleRefusal`.
+- A block is approved, refused and bailed as one — `ShiftSignupService.cs#ApproveGroupAsync`,
+  `ShiftSignupService.cs#RefuseGroupAsync`, `ShiftSignupService.cs#BailGroupAsync`.
+- Signup creation and confirmation hold one in-process lock across the duplicate, overlap and
+  capacity checks and the save — `ShiftSignupService.cs#EnrollmentLock`.
+- A rota is created only on an existing non-system team against an event Settings knows; it
+  moves only to a top-level non-system department — `ShiftManagementService.cs#CreateRotaAsync`,
+  `ShiftManagementService.cs#MoveRotaToTeamAsync`.
+- Without approval rights, a volunteer cannot sign up while browsing is closed, on a hidden
+  rota or AdminOnly shift, or for a build day after early entry closes —
+  `ShiftSignupService.cs#EnrollAsync`, `ShiftSignupService.cs#EnrollRangeAsync`.
+- A confirming path refuses a shift overlapping the volunteer's Confirmed signups; all-day
+  means 08:00–18:00 local — `ShiftSignupService.cs#CheckOverlapAsync`, `Shift.cs#AllDayWindowStart`.
+- Deleting a rota or shift with a Confirmed signup is refused; its pending requests are audited
+  as cancelled — `ShiftManagementService.cs#DeleteRotaCoreAsync`, `ShiftManagementService.cs#DeleteShiftAsync`.
+- Deleting a rota or shift, reviewing, removing and no-show marking need the department's
+  `Shifts.Manage` or `Shifts.Approve`; the knobs and event copy need Admin; a bail needs the
+  owner or an approver — `ShiftsCaller.cs#RequireManagerAsync`, `ShiftsCaller.cs#RequireApproverAsync`,
+  `ShiftsCaller.cs#RequireAdminAsync`, `ShiftSignupService.cs#BailGroupAsync`.
+- Every signup state change writes an audit entry; losing a confirmed volunteer below
+  `MinVolunteers` raises a coverage-gap prompt — `ShiftSignupService.cs#AuditEnrollmentAsync`,
+  `ShiftSignupService.cs#AuditGroupMemberAsync`, `ShiftSignupService.cs#NotifyCoverageGapAsync`.
+- Every write reloads the rotas it touched in the rota cache, after the persistence attempt —
+  `CachingShiftService.cs#WriteAsync`.
+- Copying an event fills only teams with no rota in the active event, starts every copy
+  hidden, and copies no signups — `ShiftManagementService.cs#CopyEventRotasAsync`.
 
 ## 5. Seams
 
-- **Event settings cutover** (nobodies-collective/Humans#1104): the app-wide event values are
-  moving to the Settings section; `IBurnSettingsService`/`BurnSettingsInfo` is the surface
-  every consumer holds until then. Do not widen it, do not split it early.
-- **Per-user reads still on `IShiftSignupService`** (`GetByUserAsync`):
-  the constraint is that `IShiftView` stays the only cached per-user projection, so do not add
-  a second cache in front of these; move callers onto `IShiftView` when they are touched.
+- **Event settings cutover** (nobodies-collective/Humans#1104): app-wide event values are
+  moving to Settings; `IBurnSettingsService`/`BurnSettingsInfo` is what consumers hold until
+  then. Do not widen it, do not split it early.
+- **Per-user reads not on `IShiftView`** (`IShiftSignupService.GetByUserAsync`): `IShiftView`
+  stays the only per-user projection; move callers onto it when they are touched.
 
 ## 6. Deliberately not done
 
 - **No `Team.HexColor` column** — export colours derive from the team id (`TeamPalette`).
 - **No per-shift `IsCancelled`** — cancellation is a signup state plus cascade delete.
-- **One cache** — `CachingShiftService`'s rota rows. Dashboards and user views are computed
-  from them per request; there is no second cache to keep in step.
-- **No analytics-service split this run** — it is the right direction but a structural move
-  across 2 k lines with no behaviour change to pin it; it needs Peter's go and its own PR.
-- **No `IShiftSignupService` read/write split** — the public `IShiftSignups` already is the
-  cross-section face; the full interface is internal.
+- **One cache** — `CachingShiftService`'s rota rows; dashboards and user views are computed from
+  them per request.
+- **No analytics-service split** — the right direction, but a structural move with no behaviour
+  change to pin it; it needs Peter's go and its own PR.
+- **No `IShiftSignupService` read/write split** — `IShiftSignups` already is the cross-section
+  face; the full interface is internal.
+- **No consent gate on signup** — Public rotas auto-confirm whatever the admission status.
 - **No test asserting absences** (`no-tests-for-absences`).
 
 ## Load-bearing weirdness
 
-- `IShiftView` and `IShiftRowView` resolve to the **singleton** `CachingShiftService`, which
-  opens a scope per call to reach the keyed-scoped `ShiftViewService`.
-- `GetRotaAsync` on `IShiftService` applies **no visibility filter**: the id comes from a
-  filtered search and the destination page enforces access.
-- `ExportXlsx` writes **no** audit entry on purpose (burner names only).
-- Sub-team managers manage only their sub-team; department coordinators manage the whole
-  subtree; `IsPromotedToDirectory` sub-teams get their own pie and filter bucket. Three
-  different scoping rules that look like one.
-- `SetDayAvailabilityAsync` guards only `dayOffset >= 0`; an out-of-window offset is stored
-  but never rendered (documented write-path asymmetry).
-- Voluntell is allowed on past shifts (retroactive correction); the volunteer notification is
+- `IShiftView` and `IShiftRowView` resolve to the **singleton** `CachingShiftService`, which opens
+  a scope per call to reach the keyed-scoped `ShiftViewService`.
+- `IShiftService.GetRotaAsync` applies **no visibility filter**: the id comes from a filtered
+  search and the destination page enforces access.
+- Rota create, edit, move and shift writes check permission in the controller and the MCP tool,
+  not in the service; deletes and reviews check in the service.
+- Sub-team managers manage only their sub-team; department coordinators the whole subtree;
+  `IsPromotedToDirectory` sub-teams get their own pie and filter bucket.
+- Voluntell is allowed on past shifts (retroactive correction); the volunteer notice is
   suppressed for past shifts, the audit entry never is.
+- Signup-list visibility on `/Shifts` is public to signed-in members (feature 26), a temporary
+  policy.
 
 ## History
 
