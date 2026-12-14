@@ -125,20 +125,11 @@
   <data name="Shifts_FilterChip_Clear" xml:space="preserve">
     <value>Treu el filtre de departament</value>
   </data>
-  <data name="Shifts_From" xml:space="preserve">
-    <value>Des de</value>
-  </data>
-  <data name="Shifts_To" xml:space="preserve">
-    <value>Fins a</value>
-  </data>
   <data name="Shifts_ClearFilters" xml:space="preserve">
     <value>Netejar filtres</value>
   </data>
   <data name="Shifts_FilterByTag" xml:space="preserve">
     <value>Filtrar per etiqueta:</value>
-  </data>
-  <data name="Shifts_SetPreferences" xml:space="preserve">
-    <value>Configura les teves preferències</value>
   </data>
   <data name="Shifts_PreferencesHelp" xml:space="preserve">
     <value>Selecciona etiquetes que coincideixin amb el treball que t'agrada. Els torns coincidents es ressaltaran amb una estrella.</value>
@@ -161,10 +152,6 @@
   <data name="Shifts_NotOpenYet" xml:space="preserve">
     <value>Els torns encara no estan oberts. Només coordinadors i administradors poden veure aquesta pàgina.</value>
   </data>
-  <data name="Shifts_AllShiftsFull" xml:space="preserve">
-    <value>Tots els torns de {0} estan complets.</value>
-    <comment>{0} = period name</comment>
-  </data>
   <data name="Shifts_Start" xml:space="preserve">
     <value>Inici</value>
   </data>
@@ -183,9 +170,6 @@
   </data>
   <data name="Shifts_Days" xml:space="preserve">
     <value>dies</value>
-  </data>
-  <data name="Shifts_Total" xml:space="preserve">
-    <value>Total</value>
   </data>
   <data name="Shifts_SignedUpAllDays" xml:space="preserve">
     <value>Inscrit (tots els {0} dies)</value>
@@ -390,9 +374,6 @@
     <value>{0} torns</value>
     <comment>{0} = count</comment>
   </data>
-  <data name="Shifts_ShiftDash_Date" xml:space="preserve">
-    <value>Data</value>
-  </data>
   <data name="Shifts_ShiftDash_Department" xml:space="preserve">
     <value>Departament</value>
   </data>
@@ -407,18 +388,6 @@
   </data>
   <data name="Shifts_ShiftDash_NoShiftsMatch" xml:space="preserve">
     <value>Cap torn coincideix amb els filtres actuals.</value>
-  </data>
-  <data name="Shifts_ShiftDash_Shift" xml:space="preserve">
-    <value>Torn</value>
-  </data>
-  <data name="Shifts_ShiftDash_DateTime" xml:space="preserve">
-    <value>Data / Hora</value>
-  </data>
-  <data name="Shifts_ShiftDash_Slots" xml:space="preserve">
-    <value>Places</value>
-  </data>
-  <data name="Shifts_ShiftDash_Priority" xml:space="preserve">
-    <value>Prioritat</value>
   </data>
   <data name="Shifts_ShiftDash_Voluntell" xml:space="preserve">
     <value>Voluntell</value>
@@ -585,9 +554,6 @@
   </data>
   <data name="Shifts_ShiftDash_Departments_Col_Department" xml:space="preserve">
     <value>Departament</value>
-  </data>
-  <data name="Shifts_ShiftDash_Departments_Col_Total" xml:space="preserve">
-    <value>Total</value>
   </data>
   <data name="Shifts_ShiftDash_Departments_Col_Filled" xml:space="preserve">
     <value>Coberts</value>
@@ -779,10 +745,6 @@
     <value>Cerca per nom o nom de platja…</value>
     <comment>TODO: translate</comment>
   </data>
-  <data name="Shifts_VolTrack_Search_NoMatch" xml:space="preserve">
-    <value>Cap voluntari coincideix amb "{0}".</value>
-    <comment>TODO: translate</comment>
-  </data>
   <data name="Shifts_VolTrack_Col_Volunteer" xml:space="preserve">
     <value>Voluntari</value>
     <comment>TODO: translate</comment>
@@ -873,14 +835,6 @@
   </data>
   <data name="Shifts_VolTrack_Err_DayOffOutsideBuild" xml:space="preserve">
     <value>El dia lliure ha de ser dins del període de muntatge.</value>
-    <comment>TODO: translate</comment>
-  </data>
-  <data name="Shifts_VolTrack_AuditAction_DayOffMarked" xml:space="preserve">
-    <value>Dia lliure marcat</value>
-    <comment>TODO: translate</comment>
-  </data>
-  <data name="Shifts_VolTrack_AuditAction_DayOffCleared" xml:space="preserve">
-    <value>Dia lliure cancel·lat</value>
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_State_Confirmed" xml:space="preserve">
@@ -1030,14 +984,6 @@
     <value>Obre</value>
     <comment>TODO: translate</comment>
   </data>
-  <data name="Shifts_VolTrack_AuditAction_CampSetupSet" xml:space="preserve">
-    <value>Configuració de muntatge del campament establerta</value>
-    <comment>TODO: translate</comment>
-  </data>
-  <data name="Shifts_VolTrack_AuditAction_CampSetupCleared" xml:space="preserve">
-    <value>Configuració de muntatge del campament esborrada</value>
-    <comment>TODO: translate</comment>
-  </data>
   <data name="Shifts_EmailRota_Title" xml:space="preserve">
     <value>Enviar correu al torn: {0}</value>
   </data>
@@ -1064,9 +1010,6 @@
   </data>
   <data name="Shifts_EmailRota_Send" xml:space="preserve">
     <value>Enviar a {0} destinatari(s)</value>
-  </data>
-  <data name="Shifts_EmailRota_NoActiveSignups" xml:space="preserve">
-    <value>Aquest torn no t&#xE9; inscripcions actives a les quals enviar correu.</value>
   </data>
   <data name="Shifts_EmailTeamRotas_Title" xml:space="preserve">
     <value>Enviar correu a l'equip: {0}</value>
@@ -1275,19 +1218,6 @@
   <data name="Shifts_Notification_CoverageGapTitle" xml:space="preserve"><value>Falta de cobertura: {0} el {1}</value></data>
   <data name="Shifts_Notification_CoverageGapBody" xml:space="preserve"><value>Només {0}/{1} humans confirmats.</value></data>
   <data name="Shifts_Notification_FindCover" xml:space="preserve"><value>Cerca cobertura →</value></data>
-  <data name="Shifts_Notification_SignupChangeTitle" xml:space="preserve"><value>Canvi d’inscripció a un torn: {0}</value></data>
-  <data name="Shifts_Notification_View" xml:space="preserve"><value>Mostra →</value></data>
-  <data name="Shifts_Notification_ChangeConfirmed" xml:space="preserve"><value>Nova inscripció confirmada per a '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeApproved" xml:space="preserve"><value>Inscripció aprovada per a '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeRefused" xml:space="preserve"><value>Inscripció rebutjada per a '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeBailed" xml:space="preserve"><value>Un human ha cancel·lat la inscripció a '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeAssigned" xml:space="preserve"><value>Assignació a '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeRemoved" xml:space="preserve"><value>Inscripció eliminada de '{0}' el {1}.</value></data>
-  <data name="Shifts_Notification_ChangeAssignedRange" xml:space="preserve"><value>Assignació a '{0}' ({1} torns).</value></data>
-  <data name="Shifts_Notification_ChangeConfirmedRange" xml:space="preserve"><value>Inscripció a diversos torns de '{0}' ({1} torns, confirmats).</value></data>
-  <data name="Shifts_Notification_ChangeApprovedRange" xml:space="preserve"><value>Inscripció a diversos torns de '{0}' aprovada ({1} torns).</value></data>
-  <data name="Shifts_Notification_ChangeRefusedRange" xml:space="preserve"><value>Inscripció a diversos torns de '{0}' rebutjada ({1} torns).</value></data>
-  <data name="Shifts_Notification_ChangeBailedRange" xml:space="preserve"><value>Cancel·lació de diversos torns de '{0}' ({1} torns).</value></data>
   <data name="Shifts_TagPreferencesInvalid" xml:space="preserve"><value>Algunes etiquetes seleccionades ja no estan disponibles. Revisa la selecció i torna-ho a provar.</value></data>
   <data name="Shifts_Profile_NoShowHistory" xml:space="preserve"><value>Historial d'absències ({0})</value></data>
   <data name="Shifts_Profile_MarkedBy" xml:space="preserve"><value>Marcat per</value></data>
