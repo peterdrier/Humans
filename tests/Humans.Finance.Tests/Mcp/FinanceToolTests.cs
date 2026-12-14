@@ -3,6 +3,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Humans.Finance.Contracts;
 using Humans.Finance.Mcp;
+using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol;
 using NodaTime;
@@ -19,20 +20,27 @@ public sealed class FinanceToolTests
 
     private readonly IFinanceService _finance = Substitute.For<IFinanceService>();
 
-    private FinanceTool CreateTool() => new(_finance, Clock, FixedOrgTimeZone.Madrid);
+    private readonly IUserService _users = Substitute.For<IUserService>();
+
+    public FinanceToolTests() =>
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<IEnumerable<Guid>>().Distinct()
+                .ToDictionary(id => id, id => UserFixtures.MakeUserInfo(id, displayName: "Sparkle")));
+
+    private FinanceTool CreateTool() => new(_finance, _users, Clock, FixedOrgTimeZone.Madrid);
 
     private static SepaPayoutTransferRow Transfer(
         string file, int account, decimal amount, Instant generatedAt, Instant? bookedAt = null,
         Instant? withdrawnAt = null, Instant? reconciledAt = null) =>
         new(Guid.NewGuid(), Guid.NewGuid(), file, generatedAt, Guid.NewGuid(), Guid.NewGuid(), account, "c",
-            "Ana", "ES91****332", amount, bookedAt, null, bookedAt is null ? null : "mv-1", reconciledAt, null, null,
+            "Ana Legal", "ES91****332", amount, bookedAt, null, bookedAt is null ? null : "mv-1", reconciledAt, null, null,
             null, WithdrawnAt: withdrawnAt);
 
     [HumansTheory]
     [InlineData(typeof(FinanceTool))]
     [InlineData(typeof(PleoEntriesTool))]
-    public void Tool_AnyCaller_NeedsFinanceManage(Type tool) =>
-        tool.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(FinancePolicies.Manage);
+    public void Tool_AnyCaller_NeedsFinanceRead(Type tool) =>
+        tool.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(FinancePolicies.Read);
 
     [HumansFact]
     public async Task SepaTransfers_EachState_MapsStatus()
@@ -49,6 +57,19 @@ public sealed class FinanceToolTests
 
         view.Transfers.SkipLast(1).Select(t => (t.Status, t.Reconciled)).Should().Equal(
             ("booked", "yes"), ("booked", "pending"), ("withdrawn", null), ("open", null));
+    }
+
+    [HumansFact]
+    public async Task SepaTransfers_Payee_IsBurnerNameOnly()
+    {
+        _finance.GetSepaTransfersAsync(default).ReturnsForAnyArgs(([
+            Transfer("f1", 40000001, 10m, Instant.FromUtc(2026, 5, 1, 9, 0)),
+        ], null));
+
+        var view = await CreateTool().SepaTransfersAsync(ct: TestContext.Current.CancellationToken);
+
+        view.Transfers[0].Member.Should().Be("Sparkle");
+        JsonSerializer.Serialize(view).Should().NotContain("Ana Legal");
     }
 
     [HumansFact]
@@ -92,7 +113,7 @@ public sealed class FinanceToolTests
     }
 
     [HumansFact]
-    public async Task CreditorLedger_IbanInDescription_IsMaskedWithoutEmail()
+    public async Task CreditorLedger_ContactDetails_ShowsMaskedIbanOnly()
     {
         _finance.GetCreditorLedgerAsync(40000001, Arg.Any<CancellationToken>()).Returns(new CreditorLedger(
             40000001, -30m, 30m,
@@ -100,12 +121,12 @@ public sealed class FinanceToolTests
                 Line(Instant.FromUtc(2025, 6, 1, 10, 0), debit: 0m, credit: 50m, "Refund to " + Iban),
                 Line(Instant.FromUtc(2026, 2, 1, 10, 0), debit: 20m, credit: 0m, "SEPA"),
             ],
-            new CreditorContactInfo("Ana " + Iban, null, "ana@example.org", "600", null, Iban, "X1", "Calle 1")));
+            new CreditorContactInfo("Ana Legal", "Ana Trade", "ana@example.org", "600", null, Iban, "X1", "Calle 1")));
 
         var view = await CreateTool().CreditorLedgerAsync(40000001, ct: TestContext.Current.CancellationToken);
 
         var json = JsonSerializer.Serialize(view);
-        json.Should().NotContain(Iban).And.NotContain("ana@example.org").And.NotContain("Calle");
+        json.Should().NotContain(Iban).And.NotContain("Ana").And.NotContain("ana@example.org").And.NotContain("Calle");
         view.Iban.Should().Be("ES91****332");
         view.Lines[0].Description.Should().Be("Refund to ES91****332");
     }

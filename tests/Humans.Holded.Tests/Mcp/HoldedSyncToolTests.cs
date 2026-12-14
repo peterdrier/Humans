@@ -33,8 +33,8 @@ public sealed class HoldedSyncToolTests
     }
 
     [HumansFact]
-    public void Tool_AnyCaller_NeedsFinanceManage() =>
-        typeof(HoldedSyncTool).GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(FinancePolicies.Manage);
+    public void Tool_AnyCaller_NeedsFinanceRead() =>
+        typeof(HoldedSyncTool).GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(FinancePolicies.Read);
 
     [HumansFact]
     public async Task Get_FailedMirror_KeepsLastSyncWithMaskedError()

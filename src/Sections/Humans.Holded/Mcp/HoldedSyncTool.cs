@@ -14,7 +14,7 @@ namespace Humans.Holded.Mcp;
 /// it never calls Holded.
 /// </summary>
 [McpServerToolType]
-[Authorize(Policy = FinancePolicies.Manage)]
+[Authorize(Policy = FinancePolicies.Read)]
 internal sealed class HoldedSyncTool(IHoldedAdminService holded)
 {
     [McpServerTool(Name = "holded_sync", ReadOnly = true, Idempotent = true, OpenWorld = false)]

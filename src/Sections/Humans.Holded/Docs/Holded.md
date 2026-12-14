@@ -112,7 +112,7 @@ under Accounts. Each page does one thing.
   first), one column per Madrid month (oldest first), with row and column totals.
 - MCP `holded_sync` (`Mcp/HoldedSyncTool.cs`): the `/Holded` sync table for the finance agent, ordered by
   kind as on the page: per mirror its status, last good sync (UTC), count and error (IBANs masked), plus
-  configured and the mismatched-account count. `FinancePolicies.Manage` only; read only, never calls Holded.
+  configured and the mismatched-account count. `FinancePolicies.Read`, as the page; read only, never calls Holded.
 
 **English names** come from `PgcAccountNames`, a static dictionary of the PGC PYMES chart (plus
 the non-profit adaptation's own accounts) keyed by number prefix, longest matching prefix first.
@@ -198,7 +198,7 @@ it wrote.
 | Actor | Capabilities |
 |-------|--------------|
 | Finance admin / Admin | Everything above (`FinancePolicies.Manage`). |
-| Board | Read the summary, accounts, statements, entries, purchases and calls; trigger no sync (`FinancePolicies.Read`). Not the `holded_sync` MCP tool. |
+| Board | Read the summary, accounts, statements, entries, purchases and calls; trigger no sync (`FinancePolicies.Read`). |
 | Other sections | Read via `IHoldedService`; write via `IHoldedWrite`; trigger sync (nightly job). |
 | Any human | None directly. |
 

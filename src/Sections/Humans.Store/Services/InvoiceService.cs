@@ -65,6 +65,7 @@ internal sealed class InvoiceService(
     /// by method and, while Open, why issuing would refuse it. Asks Holded nothing.</summary>
     internal async Task<IReadOnlyList<CampInvoicing>> GetCampInvoicingAsync(int year, CancellationToken ct = default)
     {
+        await storeCaller.RequireStoreAdminAsync(ct);
         var priced = (await orders.GetPricedOrdersAsync(year, ct)).Where(p => p.Order.TeamId is null).ToList();
         var products = (await repo.GetProductsByIdsAsync(
                 priced.SelectMany(p => p.Order.Lines).Select(l => l.ProductId).Distinct().ToList(), ct))

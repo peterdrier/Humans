@@ -3,6 +3,7 @@ using System.Globalization;
 using Humans.Base.Extensions;
 using Humans.Base.Helpers;
 using Humans.Base.Interfaces;
+using Humans.Users.Contracts;
 using Humans.Finance.Contracts;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
@@ -14,11 +15,12 @@ namespace Humans.Finance.Mcp;
 
 /// <summary>
 /// What <c>/Finance/Sepa</c>, <c>/Finance/ExpenseRecon</c> and a creditor statement show, for reconciling to Holded.
-/// Read only, from the local mirrors; booking stays on the pages. IBANs masked, no member email.
+/// Read only, from the local mirrors; booking stays on the pages. A member is named by burner name only: the Holded
+/// contact holds the legal name, which never leaves through MCP. IBANs masked.
 /// </summary>
 [McpServerToolType]
-[Authorize(Policy = FinancePolicies.Manage)]
-internal sealed class FinanceTool(IFinanceService finance, IClock clock, IOrgTimeZone orgTimeZone)
+[Authorize(Policy = FinancePolicies.Read)]
+internal sealed class FinanceTool(IFinanceService finance, IUserService users, IClock clock, IOrgTimeZone orgTimeZone)
 {
     internal const string Total = "TOTAL";
 
@@ -38,10 +40,12 @@ internal sealed class FinanceTool(IFinanceService finance, IClock clock, IOrgTim
             .ThenBy(t => t.FileName, StringComparer.Ordinal)
             .ThenBy(t => t.SupplierAccountNum)
             .ToList();
+        var members = await users.GetUserInfosAsync(rows.Select(t => t.UserId), ct);
         return new SepaTransfersView(shown, unavailable,
         [
             .. rows.Select(t => new SepaTransferRow(
-                t.FileName, Date(t.GeneratedAt), Masked(t.CreditorName), t.SupplierAccountNum, t.IbanMasked,
+                t.FileName, Date(t.GeneratedAt), MaskedOrNull(members.GetValueOrDefault(t.UserId)?.BurnerName),
+                t.SupplierAccountNum, t.IbanMasked,
                 Money(t.Amount), Status(t), t.BookedAt is { } booked ? Date(booked) : null, t.HoldedPaymentRefs,
                 t.HoldedBankMovementId, Reconciled(t), MaskedOrNull(t.NotBookableReason))),
             new SepaTransferRow(Total, null, null, null, null, Money(rows.Sum(t => t.Amount)),
@@ -95,7 +99,7 @@ internal sealed class FinanceTool(IFinanceService finance, IClock clock, IOrgTim
     }
 
     [McpServerTool(Name = "creditor_ledger", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("One creditor account's Holded ledger lines, oldest first, with balance and contact. EUR, signed.")]
+    [Description("One creditor account's Holded ledger lines, oldest first, with balance. EUR, signed.")]
     public async Task<CreditorLedgerView> CreditorLedgerAsync(
         [Description("Ledger account number.")] int account,
         [Description("Org-zone year of the lines. Default all.")] int? year = null,
@@ -106,7 +110,7 @@ internal sealed class FinanceTool(IFinanceService finance, IClock clock, IOrgTim
         var iban = IbanFormatter.Mask(ledger.Contact?.Iban);
         return new CreditorLedgerView(
             ledger.SupplierAccountNum, Money(ledger.Balance), Money(ledger.OwedToMember),
-            MaskedOrNull(ledger.Contact?.Name), iban.Length == 0 ? null : iban, ledger.ContactUnavailableReason,
+            iban.Length == 0 ? null : iban, ledger.ContactUnavailableReason,
             [
                 .. lines.Select(l => new CreditorLineRow(
                     Date(l.Date), l.EntryNumber, l.Line, Money(l.Debit), Money(l.Credit), Money(l.RunningBalance),
@@ -136,7 +140,7 @@ internal sealed record SepaTransfersView(int Year, string? Unavailable, IReadOnl
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record SepaTransferRow(
-    string File, string? Date, string? Payee, int? Account, string? Iban, string Amount, string? Status,
+    string File, string? Date, string? Member, int? Account, string? Iban, string Amount, string? Status,
     string? Booked, string? Payments, string? BankLine, string? Reconciled, string? Reason);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
@@ -162,7 +166,7 @@ internal sealed record ExpenseMemberRow(
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record CreditorLedgerView(
-    int Account, string Balance, string OwedToMember, string? Contact, string? Iban, string? ContactUnavailable,
+    int Account, string Balance, string OwedToMember, string? Iban, string? ContactUnavailable,
     IReadOnlyList<CreditorLineRow> Lines);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]

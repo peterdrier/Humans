@@ -19,7 +19,7 @@ namespace Humans.Finance.Mcp;
 /// state, so <c>Error</c> is only the current or last run's, kept in memory.
 /// </summary>
 [McpServerToolType]
-[Authorize(Policy = FinancePolicies.Manage)]
+[Authorize(Policy = FinancePolicies.Read)]
 internal sealed class PleoEntriesTool(PleoBooking booking, IClock clock, IOrgTimeZone orgTimeZone)
 {
     internal const string StatusError = "status must be booked, not_booked or top_up.";
@@ -68,7 +68,8 @@ internal sealed class PleoEntriesTool(PleoBooking booking, IClock clock, IOrgTim
             vm.Wallet is { } w ? Money(w.CurrentEur) : null, vm.Wallet?.SyncedAt.ToIso8601(),
             Money(vm.Holded), vm.LedgerSyncedAt?.ToIso8601(),
             Money(notBooked),
-            vm.Wallet is { } wallet ? Money(wallet.CurrentEur - vm.Holded - notBooked) : null,
+            vm.Difference is { } difference ? Money(difference) : null,
+            vm.Difference is { } gap ? Money(gap - notBooked) : null,
             vm.NotConfigured,
             rows);
     }
@@ -85,7 +86,7 @@ internal sealed class PleoEntriesTool(PleoBooking booking, IClock clock, IOrgTim
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record PleoEntriesView(
     int Year, string? Wallet, string? WalletSynced, string Holded, string? LedgerSynced, string NotBooked,
-    string? Difference, string? NotConfigured, IReadOnlyList<PleoEntryRow> Entries);
+    string? Difference, string? Unexplained, string? NotConfigured, IReadOnlyList<PleoEntryRow> Entries);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record PleoEntryRow(

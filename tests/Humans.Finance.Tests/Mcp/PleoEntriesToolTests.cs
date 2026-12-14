@@ -76,7 +76,8 @@ public sealed class PleoEntriesToolTests
 
         view.Year.Should().Be(2026);
         view.NotBooked.Should().Be("38.00");
-        view.Difference.Should().Be("0.00");
+        view.Difference.Should().Be("38.00");
+        view.Unexplained.Should().Be("0.00");
         view.Entries.Select(r => (r.Id, r.Status, r.Amount)).Should().Equal(
             ("t1", "TopUp", "100.00"), ("t2", "TopUp", "50.00"), ("s1", "Booked", "-20.00"), ("s2", "Ready", "-5.00"),
             (FinanceTool.Total, null, "125.00"));
@@ -105,7 +106,7 @@ public sealed class PleoEntriesToolTests
         var view = await CreateTool().ListAsync(year: 2025, ct: TestContext.Current.CancellationToken);
 
         view.Entries.Select(r => (r.Id, r.Amount)).Should().Equal(("s3", "-7.00"), (FinanceTool.Total, "-7.00"));
-        view.Difference.Should().Be("0.00");
+        view.Unexplained.Should().Be("0.00");
     }
 
     [HumansFact]

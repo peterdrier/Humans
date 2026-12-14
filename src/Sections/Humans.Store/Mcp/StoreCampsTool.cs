@@ -3,7 +3,6 @@ using System.Globalization;
 using Humans.Base.Extensions;
 using Humans.Base.Helpers;
 using Humans.Base.Interfaces;
-using Humans.Finance.Contracts;
 using Humans.Store.Contracts;
 using Humans.Store.Domain;
 using Humans.Store.Services;
@@ -19,7 +18,7 @@ namespace Humans.Store.Mcp;
 /// finance agent can reconcile the Store. Read only; issuing and booking stay on the order page.
 /// </summary>
 [McpServerToolType]
-[Authorize(Policy = FinancePolicies.Manage)]
+[Authorize(Policy = StorePolicies.Manage)]
 internal sealed class StoreCampsTool(InvoiceService invoices, Service orders, IOrgTimeZone orgTimeZone)
 {
     private const string Ready = "ready";

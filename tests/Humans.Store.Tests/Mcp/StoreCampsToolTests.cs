@@ -1,6 +1,7 @@
 using System.Reflection;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Base.Helpers;
 using Humans.Camps.Contracts;
@@ -35,6 +36,7 @@ public sealed class StoreCampsToolTests
 
     private readonly IStoreRepository _repo = Substitute.For<IStoreRepository>();
     private readonly List<Order> _orders = [];
+    private readonly FakeCurrentUserContext _signedIn = new FakeCurrentUserContext().AsUser(Guid.NewGuid());
     private readonly StoreCampsTool _tool;
 
     public StoreCampsToolTests()
@@ -61,7 +63,7 @@ public sealed class StoreCampsToolTests
         _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new StoreSettings { SimplifiedInvoiceThresholdEur = 100m });
         _repo.GetOrdersForYearAsync(2026, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_orders);
 
-        var caller = TestStoreCaller.Create(new FakeCurrentUserContext());
+        var caller = TestStoreCaller.Create(_signedIn);
         var events = new StoreEvents(settings, clock);
         var audit = Substitute.For<IAuditLogService>();
         var service = new Service(
@@ -99,7 +101,12 @@ public sealed class StoreCampsToolTests
         PaymentStatus status = PaymentStatus.Paid, Guid? productId = null) =>
         order.Payments.Add(new Payment
         {
-            Id = Guid.NewGuid(), OrderId = order.Id, AmountEur = amount, MethodName = method, Status = status, ProductId = productId,
+            Id = Guid.NewGuid(),
+            OrderId = order.Id,
+            AmountEur = amount,
+            MethodName = method,
+            Status = status,
+            ProductId = productId,
         });
 
     private Task<StoreCampList> ListAsync(string? status = null) =>
@@ -108,8 +115,8 @@ public sealed class StoreCampsToolTests
     private static StoreCampRow RowOf(StoreCampList list, Order order) => list.Camps.Single(r => r.Order == order.Id);
 
     [HumansFact]
-    public void Tool_AnyCaller_NeedsFinanceManage() =>
-        typeof(StoreCampsTool).GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(FinancePolicies.Manage);
+    public void Tool_AnyCaller_NeedsStoreManage() =>
+        typeof(StoreCampsTool).GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(StorePolicies.Manage);
 
     [HumansFact]
     public async Task List_SettledIdentifiedOrder_IsReady()
@@ -179,7 +186,10 @@ public sealed class StoreCampsToolTests
         var id = Guid.NewGuid();
         var order = new Order
         {
-            Id = id, CampSeasonId = AlphaSeason, Year = 2026, State = OrderState.Open,
+            Id = id,
+            CampSeasonId = AlphaSeason,
+            Year = 2026,
+            State = OrderState.Open,
             Lines = { new OrderLine { Id = Guid.NewGuid(), OrderId = id, ProductId = PalletId, Qty = 2, UnitPriceSnapshot = 10m, VatRateSnapshot = 21m, DepositAmountSnapshot = 5m } },
         };
         Pay(order, PaymentMethod.Stripe, 20m);
@@ -213,6 +223,16 @@ public sealed class StoreCampsToolTests
         var list = await ListAsync(filter);
 
         list.Camps.SkipLast(1).Should().ContainSingle().Which.Status.Should().Be(shown);
+    }
+
+    [HumansFact]
+    public async Task List_NobodySignedIn_IsDenied()
+    {
+        _signedIn.AsNobody();
+
+        var act = () => ListAsync();
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
     }
 
     [HumansFact]
