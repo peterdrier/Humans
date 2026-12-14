@@ -45,9 +45,9 @@ public sealed class VolunteerTrackingXlsxBuilderTests
     {
         var days = new[]
         {
-            new LocalDate(2026, 7, 7),  // Tue
-            new LocalDate(2026, 7, 8),  // Wed
-            new LocalDate(2026, 7, 9),  // Thu
+            new LocalDate(2026, 7, 7),
+            new LocalDate(2026, 7, 8),
+            new LocalDate(2026, 7, 9),
         };
         var model = NewEmptyModel(days);
         var sut = new VolunteerTrackingXlsxBuilder();

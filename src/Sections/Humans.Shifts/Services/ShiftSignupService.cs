@@ -942,7 +942,7 @@ internal sealed class ShiftSignupService(
 
     public async Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct)
     {
-        // Active commitments only; history is out of feed scope (spec 2026-06-09-ical-feed).
+        // Active commitments only; history is out of feed scope (src/Sections/Humans.Calendar/Docs/2026-06-09-ical-feed-design.md).
         var signups = (await repo.GetForUsersAsync([userId], ct: ct))
             .Where(ss => ss.Status is SignupStatus.Confirmed or SignupStatus.Pending)
             .ToList();

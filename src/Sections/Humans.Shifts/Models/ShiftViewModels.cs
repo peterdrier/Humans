@@ -624,7 +624,6 @@ internal sealed class EventRotaTableViewModel
     public ShiftSignupInteraction Interaction { get; set; } = ShiftSignupInteraction.FormPost;
 }
 
-/// <summary>One Build/Strike all-day row.</summary>
 internal sealed class BuildStrikeRotaRowViewModel
 {
     public ShiftDisplayItem Item { get; set; } = null!;

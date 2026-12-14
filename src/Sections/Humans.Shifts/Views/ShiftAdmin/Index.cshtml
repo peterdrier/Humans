@@ -673,7 +673,7 @@
                     {
                         RotaPeriod.Build => (Start: Model.EventSettings.BuildStartOffset, End: -1),
                         RotaPeriod.Strike => (Start: Model.EventSettings.EventEndOffset + 1, End: Model.EventSettings.StrikeEndOffset),
-                        _ => (Start: Model.EventSettings.BuildStartOffset, End: Model.EventSettings.StrikeEndOffset) // All
+                        _ => (Start: Model.EventSettings.BuildStartOffset, End: Model.EventSettings.StrikeEndOffset)
                     };
                     var existingDayOffsets = rotaRow.Shifts.Select(s => s.Shift.DayOffset).Distinct().ToHashSet();
 
@@ -1171,7 +1171,6 @@
         if (minInput && maxInput) syncMinCap(minInput, maxInput);
     });
 
-    // Range voluntell: search + select volunteer for batch assignment
     (function() {
         var rangeSearchUrl = '@Html.Raw(searchUrl)';
         var rangeSearches = new WeakMap();
