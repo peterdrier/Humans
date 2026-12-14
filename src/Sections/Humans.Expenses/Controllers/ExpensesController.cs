@@ -803,6 +803,7 @@ internal sealed class ExpensesController(
         catch (AccessDeniedException)
         {
             // 404 like a miss, so another member's private report is not shown to exist.
+            logger.LogWarning("Expense report {ReportId} refused to user {UserId}: may not view", id, userId);
             report = null;
         }
         if (report is null) return (NotFound(), Guid.Empty, null!);
