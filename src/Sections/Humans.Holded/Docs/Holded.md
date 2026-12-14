@@ -113,6 +113,11 @@ under Accounts. Each page does one thing.
 - MCP `holded_sync` (`Mcp/HoldedSyncTool.cs`): the `/Holded` sync table for the finance agent, ordered by
   kind as on the page: per mirror its status, last good sync (UTC), count and error (IBANs masked), plus
   configured and the mismatched-account count. `FinancePolicies.Read`, as the page; read only, never calls Holded.
+- MCP `holded_accounts` (`Mcp/HoldedAccountsTool.cs`): the `/Holded/Accounts` balances for the finance agent, by
+  number: Holded and mirror balance (association's POV), line count, reconciled, archived, then a TOTAL row, plus
+  the hidden archived and empty counts. An `account` prefix narrows it and shows archived and empty accounts too.
+  Account names come back as Holded holds them (English where standard), contact accounts (40, 41, 43) included
+  (Peter, 2026-12-14). `FinancePolicies.Read`, as the page; read only, never calls Holded.
 
 **English names** come from `PgcAccountNames`, a static dictionary of the PGC PYMES chart (plus
 the non-profit adaptation's own accounts) keyed by number prefix, longest matching prefix first.

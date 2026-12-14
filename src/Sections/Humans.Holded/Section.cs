@@ -64,7 +64,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 
         services.AddScoped<HoldedSyncJob>();
 
-        services.AddMcpServer().WithTools<HoldedSyncTool>();
+        services.AddMcpServer().WithTools<HoldedSyncTool>().WithTools<HoldedAccountsTool>();
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
