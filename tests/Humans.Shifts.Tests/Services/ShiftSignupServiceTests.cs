@@ -930,6 +930,29 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         (await ShiftsDb.ShiftSignups.FindAsync([signup.Id]))!.Status.Should().Be(SignupStatus.Pending);
     }
 
+    [HumansTheory]
+    [InlineData("Refuse", SignupStatus.Pending)]
+    [InlineData("MarkNoShow", SignupStatus.Confirmed)]
+    [InlineData("Remove", SignupStatus.Confirmed)]
+    public async Task ReviewAction_NotApprover_IsDenied(string action, SignupStatus status)
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        var signup = SeedSignup(Guid.NewGuid(), shift.Id, status);
+        await SaveAllAsync();
+        CallerHoldsAll = false;
+        var service = _service.As(Caller, Guid.NewGuid());
+
+        Func<Task> act = action switch
+        {
+            "Refuse" => () => service.RefuseAsync(signup.Id, null),
+            "MarkNoShow" => () => service.MarkNoShowAsync(signup.Id),
+            _ => () => service.RemoveSignupAsync(signup.Id, null),
+        };
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        (await ShiftsDb.ShiftSignups.FindAsync([signup.Id]))!.Status.Should().Be(status);
+    }
+
     [HumansFact]
     public async Task Approve_PrivilegedAfterEeClose_Succeeds()
     {
