@@ -1944,11 +1944,13 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         newSignupCount.Should().Be(status == SignupStatus.Confirmed ? 0 : 3);
     }
 
-    [HumansFact]
-    public async Task SignUpRange_NonPrivilegedAfterEeClose_ReturnsError()
+    [HumansTheory]
+    [InlineData(RotaPeriod.Build)]
+    [InlineData(RotaPeriod.All)]
+    public async Task SignUpRange_NonPrivilegedAfterEeClose_ReturnsError(RotaPeriod period)
     {
         var (es, rota, _) = SeedShiftScenario(SignupPolicy.Public);
-        rota.Period = RotaPeriod.Build;
+        rota.Period = period;
         SeedAllDayShift(rota, dayOffset: -3);
         SeedAllDayShift(rota, dayOffset: -2);
         Calendars[es.Id].EarlyEntryClose = TestNow - Duration.FromHours(1);
@@ -1959,6 +1961,21 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
 
         result.Success.Should().BeFalse();
         result.Error.Should().Be("Shifts_Signup_EarlyEntryClosed");
+    }
+
+    [HumansFact]
+    public async Task SignUpRange_EventDaysAfterEeClose_Succeeds()
+    {
+        var (es, rota, _) = SeedShiftScenario(SignupPolicy.Public);
+        rota.Period = RotaPeriod.All;
+        SeedAllDayShift(rota, dayOffset: 1);
+        SeedAllDayShift(rota, dayOffset: 2);
+        Calendars[es.Id].EarlyEntryClose = TestNow - Duration.FromHours(1);
+        await SaveAllAsync();
+
+        var result = await _service.SignUpRangeAsync(Guid.NewGuid(), rota.Id, 1, 2);
+
+        result.Success.Should().BeTrue();
     }
 
     [HumansTheory]

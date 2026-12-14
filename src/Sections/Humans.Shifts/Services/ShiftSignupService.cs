@@ -182,10 +182,10 @@ internal sealed class ShiftSignupService(
             if (!rota.IsVisibleToVolunteers && !isPrivileged)
                 return SignupResult.Fail(localizer["Shifts_Signup_RangeRestricted"]);
 
-            if (rota.Period == RotaPeriod.Build && calendar.IsEarlyEntryClosed(now) && !isPrivileged)
-                return SignupResult.Fail(localizer["Shifts_Signup_EarlyEntryClosed"]);
-
             var shiftsInRange = SelectAllDayRangeShifts(rota, startDayOffset, endDayOffset);
+
+            if (shiftsInRange.Any(s => s.IsEarlyEntry) && calendar.IsEarlyEntryClosed(now) && !isPrivileged)
+                return SignupResult.Fail(localizer["Shifts_Signup_EarlyEntryClosed"]);
 
             if (!isPrivileged && shiftsInRange.Any(s => s.AdminOnly))
                 return SignupResult.Fail(localizer["Shifts_Signup_RangeRestricted"]);
@@ -226,8 +226,7 @@ internal sealed class ShiftSignupService(
 
             availableShifts = capacitySelection.AvailableShifts;
 
-            if (rota.Period == RotaPeriod.Build)
-                warning = await AppendEarlyEntryRangeWarningAsync(warning, availableShifts, calendar);
+            warning = await AppendEarlyEntryRangeWarningAsync(warning, availableShifts, calendar);
 
             var blockId = Guid.NewGuid();
             autoConfirm = await IsAutoConfirmedAsync(userId, rota, enrollment, canApprove);
