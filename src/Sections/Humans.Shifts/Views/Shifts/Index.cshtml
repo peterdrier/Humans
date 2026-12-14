@@ -336,7 +336,7 @@
 
     @if (!es.IsShiftBrowsingOpen)
     {
-        <div class="alert alert-danger">@Localizer["Shifts_NotOpenYet"]</div>
+        <div role="alert" class="alert alert-danger">@Localizer["Shifts_NotOpenYet"]</div>
     }
 
     @if (Model.Departments.Count == 0)
