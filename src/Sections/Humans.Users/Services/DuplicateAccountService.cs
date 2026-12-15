@@ -6,7 +6,7 @@ namespace Humans.Users.Services;
 
 // Detection only; AccountMergeService.MergeAsync resolves.
 internal sealed class DuplicateAccountService(
-    IUserManagement userService,
+    IUserService userService,
     IAuditLogService auditLogService,
     IAuditViewerService auditViewer) : IDuplicateAccountService
 {

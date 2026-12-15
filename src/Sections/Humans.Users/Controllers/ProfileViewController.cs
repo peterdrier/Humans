@@ -18,7 +18,7 @@ namespace Humans.Users.Controllers;
 [Authorize]
 [Route("Profile")]
 internal sealed class ProfileViewController(
-    IUserManagement userService,
+    IUserService userService,
     IProfilePictureService profilePictureService,
     IShiftService shiftMgmt,
     IStringLocalizer<SharedResource> sharedLocalizer,
@@ -27,7 +27,7 @@ internal sealed class ProfileViewController(
     IAuthorizationService authorizationService,
     MedicalConditionsService medicalConditions) : HumansControllerBase(userService)
 {
-    private readonly IUserManagement _userService = userService;
+    private readonly IUserService _userService = userService;
 
     [HttpGet("Picture")]
     [AllowAnonymous]
