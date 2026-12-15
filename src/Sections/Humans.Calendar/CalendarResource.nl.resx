@@ -172,4 +172,18 @@
   <data name="Calendar_StartTime" xml:space="preserve"><value>Starttijd</value></data>
   <data name="Calendar_EndTime" xml:space="preserve"><value>Eindtijd</value></data>
   <data name="Calendar_EndRequired" xml:space="preserve"><value>Einde is verplicht.</value></data>
+  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Beheerdersweergave van iemands persoonlijke iCal-feed: precies de items die &lt;code&gt;{0}&lt;/code&gt; serialiseert (dienstinschrijvingen, favoriete evenementen en bijeenkomsten van actieve werkgroepen waarvan de persoon lid is). Toont nooit de geheime feed-URL.</value></data>
+  <data name="Calendar_Gallery_LocationDescription" xml:space="preserve"><value>De locatietekst van een kalenderitem, gekoppeld aan de vergader-URL; zonder tekst wordt de hostnaam van de URL getoond. Gebruikt in de agenda, op evenementpagina’s en op de werkgroeppagina.</value></data>
+  <data name="Calendar_Gallery_UrlParameter" xml:space="preserve"><value>absolute http(s)-vergaderlink, gevalideerd door de eigenaar</value></data>
+  <data name="Calendar_Gallery_Room" xml:space="preserve"><value>Ruimte 1</value></data>
+  <data name="Calendar_Gallery_Shift" xml:space="preserve"><value>Voorbeeld van een opbouwdienst</value></data>
+  <data name="Calendar_Gallery_Workshop" xml:space="preserve"><value>Werkplaats</value></data>
+  <data name="Calendar_Feed_OneItem" xml:space="preserve"><value>{0} item</value></data>
+  <data name="Calendar_Feed_Items" xml:space="preserve"><value>{0} items</value></data>
+  <data name="Calendar_Feed_Provisioned" xml:space="preserve"><value>feed aangemaakt</value></data>
+  <data name="Calendar_Feed_NotProvisioned" xml:space="preserve"><value>feed niet aangemaakt</value></data>
+  <data name="Calendar_Feed_LoadFailed" xml:space="preserve"><value>De kalenderfeed-items konden niet worden geladen.</value></data>
+  <data name="Calendar_Feed_Empty" xml:space="preserve"><value>Geen kalenderitems.</value></data>
+  <data name="Calendar_Feed_Source" xml:space="preserve"><value>Bron</value></data>
+  <data name="Calendar_Feed_Summary" xml:space="preserve"><value>Samenvatting</value></data>
 </root>

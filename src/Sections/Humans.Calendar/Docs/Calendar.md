@@ -130,6 +130,8 @@ The calendar is intentionally open: no resource-based authorization gates edit/d
 
 ## Invariants
 
+- Gallery descriptions, sample captions and the feed card shared with the gallery localize their labels, counts and states in every supported culture. Technical source identifiers and API paths stay unchanged.
+
 - Gallery components without parameters use the shared hint localized in every supported culture.
 
 - The member-nav calendar icon uses the shared localized calendar title for its accessible name.
