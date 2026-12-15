@@ -1102,4 +1102,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>votantes con derecho a voto</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renovar la condición de {0}</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>miembros próximos a la renovación</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>La insignia del nivel Colaborador/Asociado junto al nombre de la persona en el panel. Un cargo en la Junta Directiva tiene prioridad. Las personas Volunteer sin cargo en la Junta no tienen insignia, por lo que este ejemplo puede quedar vacío.</value>
+  </data>
 </root>

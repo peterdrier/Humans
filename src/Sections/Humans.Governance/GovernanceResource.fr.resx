@@ -1102,4 +1102,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>les personnes ayant le droit de vote</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renouveler le statut de {0}</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>les membres en fin de mandat</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>L’insigne du niveau Colaborador/Asociado à côté du nom dans le tableau de bord. Un siège au Conseil d’administration est prioritaire. Les Volunteers sans siège au Conseil n’ont pas d’insigne ; cet exemple peut donc être vide.</value>
+  </data>
 </root>
