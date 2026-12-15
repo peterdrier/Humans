@@ -613,4 +613,22 @@
   <data name="Tickets_Cancel_Email_Donation" xml:space="preserve">
     <value>Donations are not refunded automatically. If you want yours back, reply to this email.</value>
   </data>
+  <data name="Tickets_Gallery_StubDescription" xml:space="preserve">
+    <value>One held ticket shown as an admission stub, shared by {0} and the homepage. Voided tickets have a muted, struck-through name. The event label uses the active event’s configured name.</value>
+  </data>
+  <data name="Tickets_Gallery_StubParameter" xml:space="preserve">
+    <value>Projection of attendee name, email, status and {0}, supplied by {1}.</value>
+  </data>
+  <data name="Tickets_Gallery_SampleHuman" xml:space="preserve">
+    <value>Sample Human</value>
+  </data>
+  <data name="Tickets_Gallery_MemberStatus" xml:space="preserve">
+    <value>The signed-in member’s dashboard ticket card, with actions for confirmed, not-attending and missing-ticket states. This sample has no ticket and no edition for an attendance declaration.</value>
+  </data>
+  <data name="Tickets_Gallery_GuestOrders" xml:space="preserve">
+    <value>The ticket card for an account without a profile. Shows the signed-in viewer’s orders when a ticket-holder match exists; otherwise renders nothing.</value>
+  </data>
+  <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
+    <value>Not rendered here: ticket stubs for the supplied person, stamped with that person’s Early Entry date. Renders nothing if no tickets are held. It uses the {0} card above and appears on the homepage.</value>
+  </data>
 </root>

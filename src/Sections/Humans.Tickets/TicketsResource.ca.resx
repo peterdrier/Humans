@@ -622,4 +622,22 @@
   <data name="Tickets_Cancel_Email_Donation" xml:space="preserve">
     <value>Les donacions no es retornen automàticament. Si vols que et retornem la teva, respon a aquest correu.</value>
   </data>
+  <data name="Tickets_Gallery_StubDescription" xml:space="preserve">
+    <value>Una entrada en possessió de la persona, mostrada com a resguard d’accés a {0} i a la pàgina d’inici. Les entrades anul·lades tenen el nom atenuat i ratllat. L’etiqueta de l’esdeveniment fa servir el nom configurat de l’esdeveniment actiu.</value>
+  </data>
+  <data name="Tickets_Gallery_StubParameter" xml:space="preserve">
+    <value>Projecció del nom, correu, estat i {0} de la persona assistent, proporcionada per {1}.</value>
+  </data>
+  <data name="Tickets_Gallery_SampleHuman" xml:space="preserve">
+    <value>Persona d’exemple</value>
+  </data>
+  <data name="Tickets_Gallery_MemberStatus" xml:space="preserve">
+    <value>Targeta d’entrades del tauler de la persona connectada, amb accions per als estats d’entrada confirmada, no assistència i entrada pendent. Aquest exemple no té entrada ni edició per declarar l’assistència.</value>
+  </data>
+  <data name="Tickets_Gallery_GuestOrders" xml:space="preserve">
+    <value>Targeta d’entrades d’un compte sense perfil. Mostra les comandes de la persona connectada si es troba una coincidència com a titular d’entrada; si no, no mostra res.</value>
+  </data>
+  <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
+    <value>No es mostra aquí: resguards de les entrades de la persona indicada, amb la seva data d’Early Entry. No mostra res si no té entrades. Fa servir la targeta {0} de dalt i apareix a la pàgina d’inici.</value>
+  </data>
 </root>

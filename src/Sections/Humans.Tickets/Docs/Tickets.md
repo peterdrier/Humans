@@ -181,7 +181,7 @@ Lifecycle: `Attended` is permanent outside Gate's explicit mistaken-admit undo (
 
 ## Invariants
 
-- Gallery components without parameters use the shared hint localized in every supported culture.
+- The member-accessible component gallery localizes its descriptions, parameter help and sample attendee name in every supported culture. Components without parameters reuse the shared localized hint. Sample email addresses and component identifiers remain stable.
 
 - Existing vendor participation remains historical. Checkout reconciliation updates holders checkout touched and uses live Humans-issued tickets for the event.
 - Historical vendor holdings remain visible on private profile cards. Current-event status and post-event deletion holds come from Humans-issued holdings.

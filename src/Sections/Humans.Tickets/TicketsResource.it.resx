@@ -622,4 +622,22 @@
   <data name="Tickets_Cancel_Email_Donation" xml:space="preserve">
     <value>Le donazioni non vengono rimborsate automaticamente. Se vuoi indietro la tua, rispondi a questa email.</value>
   </data>
+  <data name="Tickets_Gallery_StubDescription" xml:space="preserve">
+    <value>Un biglietto posseduto, mostrato come tagliando d’ingresso in {0} e nella pagina iniziale. I biglietti annullati mostrano un nome attenuato e barrato. L’etichetta dell’evento usa il nome configurato dell’evento attivo.</value>
+  </data>
+  <data name="Tickets_Gallery_StubParameter" xml:space="preserve">
+    <value>Proiezione di nome, email, stato e {0} della persona partecipante, fornita da {1}.</value>
+  </data>
+  <data name="Tickets_Gallery_SampleHuman" xml:space="preserve">
+    <value>Persona di esempio</value>
+  </data>
+  <data name="Tickets_Gallery_MemberStatus" xml:space="preserve">
+    <value>Scheda biglietti nel pannello della persona connessa, con azioni per biglietti confermati, mancata partecipazione e biglietti mancanti. Questo esempio non ha un biglietto né un’edizione per dichiarare la partecipazione.</value>
+  </data>
+  <data name="Tickets_Gallery_GuestOrders" xml:space="preserve">
+    <value>Scheda biglietti per un account senza profilo. Mostra gli ordini della persona connessa quando esiste una corrispondenza come titolare di biglietto; altrimenti non mostra nulla.</value>
+  </data>
+  <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
+    <value>Non visualizzato qui: tagliandi dei biglietti della persona indicata, con la sua data di Early Entry. Non mostra nulla se non possiede biglietti. Usa la scheda {0} sopra e appare nella pagina iniziale.</value>
+  </data>
 </root>
