@@ -829,4 +829,73 @@
 &lt;p&gt;Deux comptes Humans qui vous appartenaient ont été fusionnés en un seul. Tout ce qu'ils contenaient se trouve sur le compte restant, et chaque adresse avec laquelle vous vous connectiez fonctionne toujours.&lt;/p&gt;
 &lt;p&gt;Si ce n'était pas vous, écrivez immédiatement à {1}.&lt;/p&gt;
 &lt;p&gt;L'équipe Humans&lt;/p&gt;</value></data>
+  <data name="Users_Gallery_ProfileSummary" xml:space="preserve">
+    <value>Résumé compact du profil : avatar, nom, adresse e-mail et insignes de statut. Utilisé dans les tableaux d’administration.</value>
+  </data>
+  <data name="Users_Gallery_Popover" xml:space="preserve">
+    <value>Contenu au survol de {0} avec {1} et un mode de lien. Affiché directement ici ; normalement fourni par {2}.</value>
+  </data>
+  <data name="Users_Gallery_PreferredLanguageAccess" xml:space="preserve">
+    <value>Le drapeau de la langue préférée nécessite {0}, vérifié par {1} dans la vue partielle.</value>
+  </data>
+  <data name="Users_Gallery_ProfileCard" xml:space="preserve">
+    <value>Carte complète du profil. Le mode d’affichage contrôle les champs sensibles : nom légal, notes du Conseil et contacts d’urgence.</value>
+  </data>
+  <data name="Users_Gallery_ProfileAccess" xml:space="preserve">
+    <value>En mode {0}, seuls les membres du Conseil voient les champs du nom légal.</value>
+  </data>
+  <data name="Users_Gallery_CurrentHuman" xml:space="preserve">
+    <value>personne actuelle</value>
+  </data>
+  <data name="Users_Gallery_HumanSummary" xml:space="preserve">
+    <value>Version intégrée de {0} : avatar, nom, insigne d’adhésion, lieu, équipes et langues. Fournit le contexte d’identité sans survol.</value>
+  </data>
+  <data name="Users_Gallery_HiddenTeamsAccess" xml:space="preserve">
+    <value>Les équipes masquées nécessitent {0} ; le contrôle se trouve dans {1}.</value>
+  </data>
+  <data name="Users_Gallery_HasProfile" xml:space="preserve">
+    <value>a un profil</value>
+  </data>
+  <data name="Users_Gallery_GoogleEmail" xml:space="preserve">
+    <value>Indique si une personne possède une adresse Workspace {0}. L’appelant choisit l’un des quatre modes d’affichage.</value>
+  </data>
+  <data name="Users_Gallery_GoogleMode" xml:space="preserve">
+    <value>Mode d’affichage ; {0} est le mode par défaut.</value>
+  </data>
+  <data name="Users_Gallery_BadgeCaption" xml:space="preserve">
+    <value>insigne avec icône pour les cartes</value>
+  </data>
+  <data name="Users_Gallery_StatusCaption" xml:space="preserve">
+    <value>avertissement si l’adresse n’est pas principale</value>
+  </data>
+  <data name="Users_Gallery_EmailCaption" xml:space="preserve">
+    <value>afficher l’adresse</value>
+  </data>
+  <data name="Users_Gallery_Merged" xml:space="preserve">
+    <value>Les deux sens d’une fusion de comptes : le compte conservé et les comptes qui y ont été intégrés. N’affiche rien sans fusion ; les pages d’administration peuvent donc toujours l’appeler.</value>
+  </data>
+  <data name="Users_Gallery_MergedExample" xml:space="preserve">
+    <value>Ce composant apparaît sur la page d’administration d’un compte concerné par une fusion.</value>
+  </data>
+  <data name="Users_Gallery_Search" xml:space="preserve">
+    <value>Un résultat de recherche de personnes ({0}). {1} regroupe les lignes dans {2} et fournit l’état vide. Users gère l’affichage de la personne ; les appelants ne construisent donc pas de modèle d’affichage.</value>
+  </data>
+  <data name="Users_Gallery_MatchedHuman" xml:space="preserve">
+    <value>La personne trouvée.</value>
+  </data>
+  <data name="Users_Gallery_MatchField" xml:space="preserve">
+    <value>Libellé traduit du champ correspondant ; aucun insigne si nul.</value>
+  </data>
+  <data name="Users_Gallery_MatchSnippet" xml:space="preserve">
+    <value>Extrait de texte long, si disponible.</value>
+  </data>
+  <data name="Users_Gallery_MatchedEmail" xml:space="preserve">
+    <value>L’adresse correspondante, lorsqu’elle est fournie par la recherche.</value>
+  </data>
+  <data name="Users_Gallery_SampleSnippet" xml:space="preserve">
+    <value>...j’aime la danse de feu et la soudure...</value>
+  </data>
+  <data name="Users_Gallery_SampleTeam" xml:space="preserve">
+    <value>Exemple d’équipe</value>
+  </data>
 </root>

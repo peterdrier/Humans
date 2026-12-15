@@ -211,7 +211,7 @@ Authentication routes are served by `AccountController`, which lives in `Humans.
 
 ## Invariants
 
-- Gallery components without parameters use the shared hint localized in every supported culture.
+- The member-accessible component gallery localizes descriptions, access notes, parameter help, variant captions and sample text in every supported culture. Search samples use the existing localized field label; technical identifiers and view-mode values remain stable.
 
 - Signup rejection reports Consent's `ReviewTextTooLong` refusal on the admin detail page instead of a missing-user response. The operator form shows the 4,000-character reason limit.
 
