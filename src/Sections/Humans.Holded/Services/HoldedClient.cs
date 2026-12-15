@@ -288,7 +288,7 @@ internal sealed class HoldedClient : IHoldedClient
         string contactId, int expectedSupplierAccountNum, string? name, string? iban, CancellationToken ct = default)
     {
         // v2's PUT replaces the whole contact, so the body is the contact as Holded holds it now, every field kept
-        // verbatim, with only name and IBAN changed.
+        // with name/IBAN changed and accounting-account objects encoded as PUT account numbers.
         JsonObject contact;
         using (var get = new HttpRequestMessage(HttpMethod.Get, $"/api/v2/contacts/{contactId}"))
         using (var resp = await _transport.SendWithRetryAsync(get, ct))
@@ -305,26 +305,43 @@ internal sealed class HoldedClient : IHoldedClient
         }
 
         // The account is what a PUT gone wrong destroys, so it must be present and the one the caller expects.
+        var supplierRecord = contact["supplier_record"]?.ToJsonString();
+        var clientRecord = contact["client_record"]?.ToJsonString();
         int? held;
+        int? clientAccount;
         try
         {
             held = ReadInt(Prop(Prop(contact, "supplier_record"), "num"));
+            clientAccount = ReadInt(Prop(Prop(contact, "client_record"), "num"));
         }
         catch (Exception ex) when (ex is InvalidOperationException or FormatException or OverflowException)
         {
-            throw new HoldedPermanentException($"Holded contact {contactId} has an unreadable supplier_record; nothing was written.", ex);
+            throw new HoldedPermanentException($"Holded contact {contactId} has an unreadable accounting account; nothing was written.", ex);
         }
         if (held != expectedSupplierAccountNum)
             throw new HoldedPermanentException(
                 $"Holded contact {contactId} carries creditor account {held?.ToString(CultureInfo.InvariantCulture) ?? "(none)"}, "
                 + $"not {expectedSupplierAccountNum}; nothing was written.");
 
+        // GET returns {num, name}; PUT accepts only the number (or null for no account).
+        contact["supplier_record"] = held;
+        contact["client_record"] = clientAccount;
         if (name is not null) contact["name"] = name;
         if (iban is not null) contact["iban"] = iban;
 
         using var put = new HttpRequestMessage(HttpMethod.Put, $"/api/v2/contacts/{contactId}");
         put.Content = new StringContent(contact.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
-        using var _ = await _transport.SendWithRetryAsync(put, ct);
+        try
+        {
+            using var _ = await _transport.SendWithRetryAsync(put, ct);
+        }
+        catch (HoldedPermanentException ex)
+        {
+            _logger.LogWarning(
+                "Holded contact {ContactId} identity update rejected: {Reason}. GET supplier_record: {SupplierRecord}; client_record: {ClientRecord}",
+                contactId, ex.Message, supplierRecord, clientRecord);
+            throw;
+        }
     }
 
     public async Task DeleteContactAsync(string contactId, CancellationToken ct = default)

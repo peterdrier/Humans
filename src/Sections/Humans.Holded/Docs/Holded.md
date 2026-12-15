@@ -166,7 +166,9 @@ account-number resolution stays inside this section.
 Id-keyed writes for callers that already store Holded's ids, one step each:
 `CreateContactAsync` / `DeleteContactAsync` (each refreshes the contact mirror; a failed refresh is
 logged, the write stands), `UpdateContactIdentityAsync` (name and/or IBAN by read-merge-write, refusing to write unless
-the contact carries the expected creditor account, re-checked after the write; refreshes the mirror the same way), `CreatePurchaseDocumentAsync` (optionally with a document `number`, and per line explicit
+the contact carries the expected creditor account, re-checked after the write; GET accounting-account objects
+are sent as PUT account numbers, with all other fields preserved; rejected PUTs log the original account fields
+without the rest of the contact; refreshes the mirror the same way), `CreatePurchaseDocumentAsync` (optionally with a document `number`, and per line explicit
 tax keys: an empty list books the line with no tax, omitted applies the contact's default), `UploadPurchaseAttachmentAsync`,
 `EnsurePurchaseDocumentApprovedAsync`, `DeletePurchaseDocumentByIdAsync`, and for sales documents
 `FindSalesDocumentsByTagAsync` (both kinds, read live: the issuance guard), `IssueSalesDocumentAsync`

@@ -3,6 +3,7 @@ using System.Text;
 using AwesomeAssertions;
 using Humans.Holded.Contracts;
 using Humans.Holded.Services;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -12,10 +13,10 @@ namespace Humans.Holded.Tests.Services;
 
 public class HoldedClientContactTests
 {
-    private static HoldedClient Make(StubHandler handler) =>
+    private static HoldedClient Make(StubHandler handler, ILogger<HoldedClient>? logger = null) =>
         new(new HttpClient(handler) { BaseAddress = new Uri("https://api.holded.com") },
             Options.Create(new HoldedClientOptions { ApiKey = "test-key" }),
-            NullLogger<HoldedClient>.Instance,
+            logger ?? NullLogger<HoldedClient>.Instance,
             new HoldedCallLog(),
             new FakeClock(Instant.FromUtc(2026, 8, 10, 12, 0)), FixedOrgTimeZone.Madrid);
 
@@ -441,21 +442,45 @@ public class HoldedClientContactTests
         var expected = System.Text.Json.Nodes.JsonNode.Parse(FullContact)!.AsObject();
         expected["name"] = "Ana García";
         expected["iban"] = "ES9121000418450200051332";
+        expected["supplier_record"] = 40000004;
+        expected["client_record"] = null;
         System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(putBody()!), expected)
             .Should().BeTrue(putBody());
     }
 
-    [HumansFact]
-    public async Task UpdateContactIdentity_Put_KeepsSupplierRecord()
+    [HumansTheory]
+    [Xunit.InlineData("[]", null)]
+    [Xunit.InlineData("null", null)]
+    [Xunit.InlineData("{\"num\":43000007,\"name\":\"Client account\"}", 43000007)]
+    public async Task UpdateContactIdentity_AccountObjects_SendsAccountNumbers(string clientRecord, int? clientAccount)
     {
-        var (client, methods, putBody) = MakeUpdate(FullContact);
+        var (client, methods, putBody) = MakeUpdate(FullContact.Replace("\"client_record\":[]", "\"client_record\":" + clientRecord, StringComparison.Ordinal));
 
         await client.UpdateContactIdentityAsync("c1", 40000004, null, "ES9121000418450200051332");
 
         methods.Should().Equal(HttpMethod.Get, HttpMethod.Put);
         var sent = System.Text.Json.Nodes.JsonNode.Parse(putBody()!)!;
-        sent["supplier_record"]!["num"]!.GetValue<int>().Should().Be(40000004);
+        sent["supplier_record"]!.GetValue<int>().Should().Be(40000004);
+        ((int?)sent["client_record"]).Should().Be(clientAccount);
         sent["name"]!.GetValue<string>().Should().Be("Ana Old");
+    }
+
+    [HumansFact]
+    public async Task UpdateContactIdentity_PutRejected_LogsAccountRecords()
+    {
+        var logger = new CapturingLogger<HoldedClient>();
+        var client = Make(new StubHandler(req => req.Method == HttpMethod.Get
+            ? Respond(HttpStatusCode.OK, FullContact)
+            : Respond(HttpStatusCode.BadRequest, "Invalid supplier_record")), logger);
+
+        var act = () => client.UpdateContactIdentityAsync("c1", 40000004, "Ana García", null);
+
+        await act.Should().ThrowAsync<HoldedPermanentException>();
+        var entry = logger.Entries.Should().ContainSingle(e =>
+            e.Level == LogLevel.Warning && e.Message.Contains("identity update rejected", StringComparison.Ordinal)).Subject;
+        entry.Message.Should().Contain("c1").And.Contain("Invalid supplier_record")
+            .And.Contain("GET supplier_record: {\"num\":40000004,\"name\":\"Ana Old\"}; client_record: []");
+        entry.Message.Should().NotContain("ana@example.org").And.NotContain("DE89370400440532013000");
     }
 
     [HumansTheory]

@@ -119,8 +119,8 @@ Stated so a violation is recognisable; each names the line that enforces it.
    and time, never `LastSyncAt`. `src/Sections/Humans.Holded/Services/Service.cs`
 10. **A posted payment never throws**: once the POST may have landed, an unreadable id comes back
     as `unconfirmed:{documentId}`. `src/Sections/Humans.Holded/Services/HoldedClient.cs`
-11. **Contacts are created, never updated**: v2's PUT is a full replacement that mints a second
-    creditor account. `src/Sections/Humans.Holded/Services/HoldedClient.cs`
+11. **Contact updates preserve account numbers**: v2's PUT is a full replacement; the sole
+    read-merge-write checks the creditor account and converts GET account objects into PUT numbers. `src/Sections/Humans.Holded/Services/HoldedClient.cs`
 12. **Only `Repository` touches `HoldedDbContext`.**
     `src/Humans.Analyzers/Internal/Rules/DbContextOwnershipRule.cs:8`
 

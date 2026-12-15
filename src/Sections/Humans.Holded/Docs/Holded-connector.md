@@ -113,8 +113,10 @@ section** it belongs to (ledger mirror, sync, `/Holded` admin screen) has its ow
   account ([`holded-contact-put-is-full-replacement`](../../../../memory/code/holded-contact-put-is-full-replacement.md)).
   The one PUT is `UpdateContactIdentityAsync`'s read-merge-write: `GET /api/v2/contacts/{id}`, refuse
   (nothing written) when the body is not a JSON object or its `supplier_record.num` is not the caller's
-  expected account, set `name` / `iban`, and `PUT` the object back with every other field verbatim,
-  unknown ones included.
+  expected account, set `name` / `iban`, and encode `supplier_record` / `client_record` as account
+  numbers (null when no account), as PUT requires rather than GET’s `{num, name}` objects. Every other
+  field stays verbatim, unknown ones included. Rejected PUTs log the original account fields, not the
+  contact’s email, IBAN or whole body.
 - There is **no tag/doc-update endpoint in v2**; recategorizing a pushed doc is done inside
   Holded (reclassify the line) and the ledger mirror picks the correction up.
 - The deletes are `DELETE /api/v2/purchases/{id}` and `DELETE /api/v2/contacts/{id}`. A 404
