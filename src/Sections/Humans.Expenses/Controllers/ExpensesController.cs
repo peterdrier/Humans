@@ -270,7 +270,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, ExpenseEditViewModel model)
     {
-        var (errorResult, userId, report) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
+        var (errorResult, _, report) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         if (model.PreapprovalGrantId is not null) ModelState.Remove(nameof(model.HoldedAccountNumber));
@@ -320,7 +320,7 @@ internal sealed class ExpensesController(
     [RequestSizeLimit(25 * 1024 * 1024)] // the service enforces 20 MB and the content type
     public async Task<IActionResult> AddLine(Guid id, AddLineInputModel input, IFormFile? file)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         // Where the submitter came from, and returns to on a validation error.
@@ -411,7 +411,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateLine(Guid id, EditLineInputModel input)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -431,14 +431,13 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveLine(Guid id, Guid lineId)
     {
-        var (errorResult, userId, report) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
+        var (errorResult, _, report) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         // A removed proof row returns the submitter to its invoice's proofs page.
         var parentLineId = report.Lines.FirstOrDefault(l => l.Id == lineId)?.ParentLineId;
 
-        var result = await service.RemoveLineAsync(
-            id, lineId);
+        var result = await service.RemoveLineAsync(id, lineId);
         SetMutationResultWithDetails(result, localizer["Expenses_Flash_LineRemoved"], localizer["Expenses_Flash_RemoveLineFailed"]);
 
         return parentLineId is { } parent
@@ -451,7 +450,7 @@ internal sealed class ExpensesController(
     [RequestSizeLimit(25 * 1024 * 1024)] // the service enforces 20 MB and the content type
     public async Task<IActionResult> AttachFile(Guid id, Guid lineId, IFormFile? file)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         if (file is null || file.Length == 0)
@@ -473,11 +472,10 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveAttachment(Guid id, Guid lineId)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
-        var result = await service.RemoveAttachmentFromLineAsync(
-            id, lineId);
+        var result = await service.RemoveAttachmentFromLineAsync(id, lineId);
         SetMutationResult(result, localizer["Expenses_Flash_AttachmentRemoved"], localizer["Expenses_Flash_RemoveAttachmentFailed"]);
         return RedirectToAction(nameof(LineEdit), new { id, lineId });
     }
@@ -486,7 +484,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(Guid id)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Submit);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.Submit);
         if (errorResult is not null) return errorResult;
 
         var result = await service.SubmitAsync(id);
@@ -499,7 +497,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid id)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Withdraw);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.Withdraw);
         if (errorResult is not null) return errorResult;
 
         var result = await service.WithdrawAsync(id);
@@ -545,8 +543,7 @@ internal sealed class ExpensesController(
         if (errorResult is not null) return errorResult;
         if (!await CanSetReportIbanAsync(report, userId)) return Forbid();
 
-        var result = await service.SaveSubmitterIbanAsync(
-            id, model.Iban);
+        var result = await service.SaveSubmitterIbanAsync(id, model.Iban);
         if (result.Succeeded)
         {
             SetSuccess(localizer[result.MessageKey]);
@@ -611,7 +608,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Endorse(Guid id, EndorseInputModel input)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Endorse);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.Endorse);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -631,7 +628,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CoordinatorReject(Guid id, ReasonInputModel input)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.CoordinatorReject);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.CoordinatorReject);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(input.Reason))
@@ -651,7 +648,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeclineLine(Guid id, Guid lineId, ReasonInputModel input)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.DeclineLine);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.DeclineLine);
         if (errorResult is not null) return errorResult;
 
         // Reviewer-only: operator feedback stays in English.
@@ -661,8 +658,7 @@ internal sealed class ExpensesController(
             return RedirectToAction(nameof(Detail), new { id });
         }
 
-        var result = await review.DeclineLineAsync(
-            id, lineId, input.Reason);
+        var result = await review.DeclineLineAsync(id, lineId, input.Reason);
         SetMutationResult(result, "Line declined.", "Could not decline the line.");
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -672,11 +668,10 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UndoDeclineLine(Guid id, Guid lineId)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.DeclineLine);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.DeclineLine);
         if (errorResult is not null) return errorResult;
 
-        var result = await review.UndoDeclineLineAsync(
-            id, lineId);
+        var result = await review.UndoDeclineLineAsync(id, lineId);
         SetMutationResult(result, "Decline undone.", "Could not undo the decline.");
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -707,7 +702,7 @@ internal sealed class ExpensesController(
     [Authorize(Policy = FinancePolicies.Manage)]
     public async Task<IActionResult> Approve(Guid id, ApproveInputModel input)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Approve);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.Approve);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -728,7 +723,7 @@ internal sealed class ExpensesController(
     [Authorize(Policy = FinancePolicies.Manage)]
     public async Task<IActionResult> Reject(Guid id, ReasonInputModel input)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.FinanceReject);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.FinanceReject);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(input.Reason))
@@ -748,7 +743,7 @@ internal sealed class ExpensesController(
     [Authorize(Policy = FinancePolicies.Manage)]
     public async Task<IActionResult> HoldedRetry(Guid id)
     {
-        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.RequeueHoldedPush);
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.RequeueHoldedPush);
         if (errorResult is not null) return errorResult;
 
         var result = await review.RequeueHoldedPushAsync(id);
@@ -852,8 +847,7 @@ internal sealed class ExpensesController(
 
     /// <summary>Budget-category accounts first. The service refuses a cross-year rebooking, so one list serves the new
     /// form, the edit form and the approval override.</summary>
-    private async Task<IReadOnlyList<ExpenseAccountOption>> BuildAccountOptionsAsync(
-)
+    private async Task<IReadOnlyList<ExpenseAccountOption>> BuildAccountOptionsAsync()
     {
         var accounts = await finance.ListExpenseAccountsAsync(activeOnly: true);
         return accounts

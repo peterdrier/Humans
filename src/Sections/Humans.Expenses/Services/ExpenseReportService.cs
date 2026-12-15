@@ -298,10 +298,6 @@ internal sealed class ExpenseReportService(
             "Error submitting expense report {ReportId}", reportId);
     }
 
-    /// <summary>
-    /// A member-facing refusal, or null when the claim should be attempted. Mirrors
-    /// <see cref="IPreapprovalWrite.ClaimAsync"/>: the report already holding the grant resubmits past the deadline.
-    /// </summary>
     public async Task<ExpenseMutationResult> WithdrawAsync(Guid reportId, CancellationToken ct = default)
     {
         var submitterUserId = await expenseCaller.RequireUserIdAsync(ct);
@@ -1092,7 +1088,7 @@ internal sealed class ExpenseReportService(
             if (decimal.Round(amount, 2) != amount)
                 return Reject(new("Expenses_Validation_AmountPrecision", []));
             // Validate the file before creating anything, so a bad upload leaves no half-made line.
-            if (file is not null && ExpenseReportService.ValidateAttachmentUpload(file.FileName, file.ContentType, file.Content).Refusal is { } uploadRefusal)
+            if (file is not null && ValidateAttachmentUpload(file.FileName, file.ContentType, file.Content).Refusal is { } uploadRefusal)
                 return Reject(uploadRefusal);
 
             var (added, report) = await AddLineWithoutAuditAsync(
@@ -1320,7 +1316,7 @@ internal sealed class ExpenseReportService(
         {
             // A draft resolves through the active year. A submitted report already belongs to a year;
             // re-resolving it would silently move last year's accounting into this year's books.
-            var pinnedYearId = ExpenseReportService.IsPendingApproval(report.Status) ? report.BudgetYearId : null;
+            var pinnedYearId = IsPendingApproval(report.Status) ? report.BudgetYearId : null;
             var (resolved, bookingRefusal) = await ResolveBookingAsync(holdedAccountNumber, pinnedYearId, ct);
             if (bookingRefusal is not null) return bookingRefusal;
             booking = resolved!;
@@ -1371,7 +1367,7 @@ internal sealed class ExpenseReportService(
         }
 
         await AuditOnBehalfEditAsync(report, actorUserId,
-            $"Updated header (account {booking.HoldedAccountNumber}, subject {ExpenseReportService.DescribeNote(note)})"
+            $"Updated header (account {booking.HoldedAccountNumber}, subject {DescribeNote(note)})"
             + (preapprovalGrantId != report.PreapprovalGrantId
                 ? $" and pre-approval ({report.PreapprovalGrantId?.ToString() ?? "none"} → {preapprovalGrantId?.ToString() ?? "none"})"
                 : ""), ct);
@@ -1455,7 +1451,7 @@ internal sealed class ExpenseReportService(
             (report.SubmitterUserId == actorUserId
                 ? "Submitted expense report."
                 : $"Submitted expense report on behalf of {await DescribeMemberAsync(report.SubmitterUserId, ct)}.")
-            + ExpenseReportService.DescribeGrant(report.PreapprovalGrantId),
+            + DescribeGrant(report.PreapprovalGrantId),
             actorUserId,
             targetId: report.SubmitterUserId,
             targetType: AuditSubjectTypes.User);
@@ -1474,7 +1470,7 @@ internal sealed class ExpenseReportService(
 
         // Approval queues the Holded push, so only a report still pending approval can be
         // withdrawn; the repository refuses anything else too.
-        if (!ExpenseReportService.IsPendingApproval(report.Status))
+        if (!IsPendingApproval(report.Status))
             return ExpenseMutationResult.Failure("Expenses_Flash_WithdrawFailed");
 
         var now = clock.GetCurrentInstant();
@@ -1523,6 +1519,10 @@ internal sealed class ExpenseReportService(
         return ExpenseMutationResult.Success;
     }
 
+    /// <summary>
+    /// A member-facing refusal, or null when the claim should be attempted. Mirrors
+    /// <see cref="IPreapprovalWrite.ClaimAsync"/>: the report already holding the grant resubmits past the deadline.
+    /// </summary>
     private async Task<ExpenseMutationResult?> GetGrantClaimRefusalAsync(Guid grantId, CancellationToken ct)
     {
         var grant = await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId, ct);

@@ -199,9 +199,8 @@ internal sealed class ExpenseReportBackgroundProcessor(
             OutboxJobName);
     }
 
-
     [ExternalWrite]
-    public async Task PublishAsync(
+    private async Task PublishAsync(
         Guid outboxEventId,
         ExpenseReportDto report,
         Instant now,
@@ -233,7 +232,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
             var publishCt = CancellationToken.None;
             var holdedContactId = await financeWrite.EnsureCreditorContactAsync(
                 report.SubmitterUserId, report.PayeeName, burnerName, report.PayeeIban,
-                seedContactId, seedAccountNum, ExpenseReportBackgroundProcessor.OutboxJobName, publishCt);
+                seedContactId, seedAccountNum, OutboxJobName, publishCt);
 
             // Mirror the contact id onto the report (the creditor timeline reads it) before the retryable steps.
             await repo.SetHoldedContactLinkAsync(report.Id, holdedContactId, null, now, publishCt);
@@ -286,7 +285,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
             await repo.SetHoldedContactLinkAsync(report.Id, holdedContactId, supplierAccountNum, now, publishCt);
             if (supplierAccountNum is not null)
                 await financeWrite.SetCreditorAccountNumAsync(
-                    report.SubmitterUserId, supplierAccountNum.Value, ExpenseReportBackgroundProcessor.OutboxJobName, publishCt);
+                    report.SubmitterUserId, supplierAccountNum.Value, OutboxJobName, publishCt);
 
             await repo.MarkOutboxProcessedAsync(outboxEventId, now, publishCt);
 
@@ -313,7 +312,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
                 ExpensesAuditActions.ExpenseHoldedPushed,
                 ExpensesAuditSubjectTypes.Report, report.Id,
                 pushedSummary,
-                ExpenseReportBackgroundProcessor.OutboxJobName);
+                OutboxJobName);
         }
         catch (OperationCanceledException ex)
         {
