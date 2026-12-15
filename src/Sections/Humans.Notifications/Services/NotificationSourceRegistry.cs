@@ -7,13 +7,11 @@ namespace Humans.Notifications.Services;
 /// </summary>
 internal sealed class NotificationSourceRegistry
 {
-    private readonly IReadOnlyList<NotificationSourceDefinition> _sources;
-
     public NotificationSourceRegistry(IEnumerable<INotificationSourceContributor> contributors)
     {
-        _sources = contributors.SelectMany(c => c.Sources).ToList();
+        var sources = contributors.SelectMany(c => c.Sources).ToList();
 
-        var invalid = _sources
+        var invalid = sources
             .Where(s => string.IsNullOrWhiteSpace(s.Name) || s.Name.Length > NotificationSourceDefinition.NameMaxLength)
             .Select(s => $"'{s.Name}'")
             .ToList();
@@ -21,7 +19,7 @@ internal sealed class NotificationSourceRegistry
             throw new InvalidOperationException(
                 $"Notification source names must be 1 to {NotificationSourceDefinition.NameMaxLength} characters: {string.Join(", ", invalid)}.");
 
-        var duplicates = _sources
+        var duplicates = sources
             .GroupBy(s => s.Name, StringComparer.Ordinal)
             .Where(g => g.Count() > 1)
             .Select(g => g.Key)
@@ -30,12 +28,9 @@ internal sealed class NotificationSourceRegistry
             throw new InvalidOperationException(
                 $"Notification source names are declared more than once: {string.Join(", ", duplicates)}.");
 
-        RetiredNames = _sources.Where(s => s.Retired).Select(s => s.Name).ToList();
+        RetiredNames = sources.Where(s => s.Retired).Select(s => s.Name).ToList();
     }
 
     public IReadOnlyList<string> RetiredNames { get; }
-
-    public IReadOnlyList<string> NamesIn(NotificationInboxGroup group) =>
-        _sources.Where(s => s.InboxGroup == group).Select(s => s.Name).ToList();
 
 }
