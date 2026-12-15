@@ -138,4 +138,98 @@
   <data name="Enum_TicketAttendeeStatus_CheckedIn" xml:space="preserve">
     <value>Entrada registrada</value>
   </data>
+  <data name="Development_Demo_EditProfile" xml:space="preserve">
+    <value>Edita el perfil</value>
+  </data>
+  <data name="Development_Demo_ProfileDescription" xml:space="preserve">
+    <value>Obre la configuració del perfil.</value>
+  </data>
+  <data name="Development_Demo_FireSafety" xml:space="preserve">
+    <value>Seguretat contra incendis</value>
+  </data>
+  <data name="Development_Demo_SearchName" xml:space="preserve">
+    <value>Escriu un nom per cercar…</value>
+  </data>
+  <data name="Development_Demo_Markdown" xml:space="preserve">
+    <value>**Hola**, _editor_.</value>
+  </data>
+  <data name="Development_Demo_EmailSubject" xml:space="preserve">
+    <value>Un missatge de la galeria</value>
+  </data>
+  <data name="Development_Demo_EmailBody" xml:space="preserve">
+    <value>**Hola** — aquesta és una _previsualització_ d’un correu redactat per una persona.</value>
+  </data>
+  <data name="Development_Demo_Message" xml:space="preserve">
+    <value>Missatge</value>
+  </data>
+  <data name="Development_Demo_Recipients" xml:space="preserve">
+    <value>Persones voluntàries dels torns de cuina</value>
+  </data>
+  <data name="Development_Demo_BudgetTitle" xml:space="preserve">
+    <value>Pressupost {0}</value>
+  </data>
+  <data name="Development_Demo_BudgetYear" xml:space="preserve">
+    <value>Any pressupostari</value>
+  </data>
+  <data name="Development_Demo_OpeningShift" xml:space="preserve">
+    <value>Torn d’obertura</value>
+  </data>
+  <data name="Development_Demo_CantinaTeam" xml:space="preserve">
+    <value>Equip de cantina</value>
+  </data>
+  <data name="Development_Demo_SignUp" xml:space="preserve">
+    <value>Inscriu-te</value>
+  </data>
+  <data name="Development_Demo_Rideshare" xml:space="preserve">
+    <value>Compartir cotxe</value>
+  </data>
+  <data name="Development_Demo_OfferRide" xml:space="preserve">
+    <value>Ofereix un viatge</value>
+  </data>
+  <data name="Development_Demo_Copy" xml:space="preserve">
+    <value>Copia</value>
+  </data>
+  <data name="Development_Demo_Copied" xml:space="preserve">
+    <value>Copiat</value>
+  </data>
+  <data name="Development_Demo_LineBreak" xml:space="preserve">
+    <value>Primera línia
+Segona línia (pre-wrap conserva aquest salt)</value>
+  </data>
+  <data name="Development_Demo_NoWorkgroups" xml:space="preserve">
+    <value>Encara no hi ha grups de treball.</value>
+  </data>
+  <data name="Development_Demo_NoInterests" xml:space="preserve">
+    <value>Encara no hi ha interessos.</value>
+  </data>
+  <data name="Development_Demo_ShiftsFilled" xml:space="preserve">
+    <value>Torns coberts</value>
+  </data>
+  <data name="Development_Demo_Responses" xml:space="preserve">
+    <value>Respostes</value>
+  </data>
+  <data name="Development_Demo_SinceMonday" xml:space="preserve">
+    <value>des de dilluns</value>
+  </data>
+  <data name="Development_Demo_StalePending" xml:space="preserve">
+    <value>Pendents antics</value>
+  </data>
+  <data name="Development_Demo_OlderThanDays" xml:space="preserve">
+    <value>més de {0} dies</value>
+  </data>
+  <data name="Development_Demo_ResponseRate" xml:space="preserve">
+    <value>Taxa de resposta</value>
+  </data>
+  <data name="Development_Demo_FlashEmpty" xml:space="preserve">
+    <value>↑ buit quan no hi ha claus TempData.</value>
+  </data>
+  <data name="Development_Demo_AdminNavFallback" xml:space="preserve">
+    <value>↑ mostra l’entrada de navegació administrativa coincident o el títol de la pàgina.</value>
+  </data>
+  <data name="Development_Demo_NoPolicyOutput" xml:space="preserve">
+    <value>(no hauria d’aparèixer res a l’esquerra d’aquesta línia.)</value>
+  </data>
+  <data name="Development_Demo_SlotEmpty" xml:space="preserve">
+    <value>↑ buit fins que una secció contribueix; cada enllaç depèn dels permisos de qui el veu.</value>
+  </data>
 </root>

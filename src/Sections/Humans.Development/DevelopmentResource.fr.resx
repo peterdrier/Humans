@@ -138,4 +138,98 @@
   <data name="Enum_TicketAttendeeStatus_CheckedIn" xml:space="preserve">
     <value>Entrée enregistrée</value>
   </data>
+  <data name="Development_Demo_EditProfile" xml:space="preserve">
+    <value>Modifier le profil</value>
+  </data>
+  <data name="Development_Demo_ProfileDescription" xml:space="preserve">
+    <value>Ouvrir les paramètres du profil.</value>
+  </data>
+  <data name="Development_Demo_FireSafety" xml:space="preserve">
+    <value>Sécurité incendie</value>
+  </data>
+  <data name="Development_Demo_SearchName" xml:space="preserve">
+    <value>Saisissez un nom à rechercher…</value>
+  </data>
+  <data name="Development_Demo_Markdown" xml:space="preserve">
+    <value>**Bonjour**, _éditeur_.</value>
+  </data>
+  <data name="Development_Demo_EmailSubject" xml:space="preserve">
+    <value>Un message de la galerie</value>
+  </data>
+  <data name="Development_Demo_EmailBody" xml:space="preserve">
+    <value>**Bonjour** — voici un _aperçu_ d’un e-mail rédigé par une personne.</value>
+  </data>
+  <data name="Development_Demo_Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Development_Demo_Recipients" xml:space="preserve">
+    <value>Bénévoles des créneaux de l’équipe cuisine</value>
+  </data>
+  <data name="Development_Demo_BudgetTitle" xml:space="preserve">
+    <value>Budget {0}</value>
+  </data>
+  <data name="Development_Demo_BudgetYear" xml:space="preserve">
+    <value>Exercice budgétaire</value>
+  </data>
+  <data name="Development_Demo_OpeningShift" xml:space="preserve">
+    <value>Créneau d’ouverture</value>
+  </data>
+  <data name="Development_Demo_CantinaTeam" xml:space="preserve">
+    <value>Équipe cantine</value>
+  </data>
+  <data name="Development_Demo_SignUp" xml:space="preserve">
+    <value>S’inscrire</value>
+  </data>
+  <data name="Development_Demo_Rideshare" xml:space="preserve">
+    <value>Covoiturage</value>
+  </data>
+  <data name="Development_Demo_OfferRide" xml:space="preserve">
+    <value>Proposer un trajet</value>
+  </data>
+  <data name="Development_Demo_Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="Development_Demo_Copied" xml:space="preserve">
+    <value>Copié</value>
+  </data>
+  <data name="Development_Demo_LineBreak" xml:space="preserve">
+    <value>Première ligne
+Deuxième ligne (pre-wrap conserve ce saut)</value>
+  </data>
+  <data name="Development_Demo_NoWorkgroups" xml:space="preserve">
+    <value>Aucun groupe de travail pour le moment.</value>
+  </data>
+  <data name="Development_Demo_NoInterests" xml:space="preserve">
+    <value>Aucun centre d’intérêt pour le moment.</value>
+  </data>
+  <data name="Development_Demo_ShiftsFilled" xml:space="preserve">
+    <value>Créneaux pourvus</value>
+  </data>
+  <data name="Development_Demo_Responses" xml:space="preserve">
+    <value>Réponses</value>
+  </data>
+  <data name="Development_Demo_SinceMonday" xml:space="preserve">
+    <value>depuis lundi</value>
+  </data>
+  <data name="Development_Demo_StalePending" xml:space="preserve">
+    <value>En attente depuis longtemps</value>
+  </data>
+  <data name="Development_Demo_OlderThanDays" xml:space="preserve">
+    <value>depuis plus de {0} jours</value>
+  </data>
+  <data name="Development_Demo_ResponseRate" xml:space="preserve">
+    <value>Taux de réponse</value>
+  </data>
+  <data name="Development_Demo_FlashEmpty" xml:space="preserve">
+    <value>↑ vide lorsqu’aucune clé TempData n’est présente.</value>
+  </data>
+  <data name="Development_Demo_AdminNavFallback" xml:space="preserve">
+    <value>↑ affiche l’entrée correspondante de navigation d’administration ou le titre de la page.</value>
+  </data>
+  <data name="Development_Demo_NoPolicyOutput" xml:space="preserve">
+    <value>(rien ne devrait apparaître à gauche de cette ligne.)</value>
+  </data>
+  <data name="Development_Demo_SlotEmpty" xml:space="preserve">
+    <value>↑ vide jusqu’à la contribution d’une section ; chaque lien dépend des droits de la personne qui le voit.</value>
+  </data>
 </root>

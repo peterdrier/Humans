@@ -138,4 +138,98 @@
   <data name="Enum_TicketAttendeeStatus_CheckedIn" xml:space="preserve">
     <value>Ingresso registrato</value>
   </data>
+  <data name="Development_Demo_EditProfile" xml:space="preserve">
+    <value>Modifica profilo</value>
+  </data>
+  <data name="Development_Demo_ProfileDescription" xml:space="preserve">
+    <value>Apri le impostazioni del profilo.</value>
+  </data>
+  <data name="Development_Demo_FireSafety" xml:space="preserve">
+    <value>Sicurezza antincendio</value>
+  </data>
+  <data name="Development_Demo_SearchName" xml:space="preserve">
+    <value>Digita un nome da cercare…</value>
+  </data>
+  <data name="Development_Demo_Markdown" xml:space="preserve">
+    <value>**Ciao**, _editor_.</value>
+  </data>
+  <data name="Development_Demo_EmailSubject" xml:space="preserve">
+    <value>Un messaggio dalla galleria</value>
+  </data>
+  <data name="Development_Demo_EmailBody" xml:space="preserve">
+    <value>**Ciao** — questa è un’_anteprima_ di un’email scritta da una persona.</value>
+  </data>
+  <data name="Development_Demo_Message" xml:space="preserve">
+    <value>Messaggio</value>
+  </data>
+  <data name="Development_Demo_Recipients" xml:space="preserve">
+    <value>Volontari dei turni del team cucina</value>
+  </data>
+  <data name="Development_Demo_BudgetTitle" xml:space="preserve">
+    <value>Bilancio {0}</value>
+  </data>
+  <data name="Development_Demo_BudgetYear" xml:space="preserve">
+    <value>Anno di bilancio</value>
+  </data>
+  <data name="Development_Demo_OpeningShift" xml:space="preserve">
+    <value>Turno di apertura</value>
+  </data>
+  <data name="Development_Demo_CantinaTeam" xml:space="preserve">
+    <value>Team mensa</value>
+  </data>
+  <data name="Development_Demo_SignUp" xml:space="preserve">
+    <value>Iscriviti</value>
+  </data>
+  <data name="Development_Demo_Rideshare" xml:space="preserve">
+    <value>Passaggi in auto</value>
+  </data>
+  <data name="Development_Demo_OfferRide" xml:space="preserve">
+    <value>Offri un passaggio</value>
+  </data>
+  <data name="Development_Demo_Copy" xml:space="preserve">
+    <value>Copia</value>
+  </data>
+  <data name="Development_Demo_Copied" xml:space="preserve">
+    <value>Copiato</value>
+  </data>
+  <data name="Development_Demo_LineBreak" xml:space="preserve">
+    <value>Prima riga
+Seconda riga (pre-wrap conserva questa interruzione)</value>
+  </data>
+  <data name="Development_Demo_NoWorkgroups" xml:space="preserve">
+    <value>Nessun gruppo di lavoro ancora.</value>
+  </data>
+  <data name="Development_Demo_NoInterests" xml:space="preserve">
+    <value>Nessun interesse ancora.</value>
+  </data>
+  <data name="Development_Demo_ShiftsFilled" xml:space="preserve">
+    <value>Turni coperti</value>
+  </data>
+  <data name="Development_Demo_Responses" xml:space="preserve">
+    <value>Risposte</value>
+  </data>
+  <data name="Development_Demo_SinceMonday" xml:space="preserve">
+    <value>da lunedì</value>
+  </data>
+  <data name="Development_Demo_StalePending" xml:space="preserve">
+    <value>In attesa da tempo</value>
+  </data>
+  <data name="Development_Demo_OlderThanDays" xml:space="preserve">
+    <value>da oltre {0} giorni</value>
+  </data>
+  <data name="Development_Demo_ResponseRate" xml:space="preserve">
+    <value>Tasso di risposta</value>
+  </data>
+  <data name="Development_Demo_FlashEmpty" xml:space="preserve">
+    <value>↑ vuoto quando non sono presenti chiavi TempData.</value>
+  </data>
+  <data name="Development_Demo_AdminNavFallback" xml:space="preserve">
+    <value>↑ mostra la voce corrispondente della navigazione amministrativa o il titolo della pagina.</value>
+  </data>
+  <data name="Development_Demo_NoPolicyOutput" xml:space="preserve">
+    <value>(non dovrebbe apparire nulla a sinistra di questa riga.)</value>
+  </data>
+  <data name="Development_Demo_SlotEmpty" xml:space="preserve">
+    <value>↑ vuoto finché una sezione non contribuisce; ogni collegamento dipende dai permessi di chi lo vede.</value>
+  </data>
 </root>

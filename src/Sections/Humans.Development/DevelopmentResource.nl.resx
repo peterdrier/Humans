@@ -138,4 +138,98 @@
   <data name="Enum_TicketAttendeeStatus_CheckedIn" xml:space="preserve">
     <value>Ingecheckt</value>
   </data>
+  <data name="Development_Demo_EditProfile" xml:space="preserve">
+    <value>Profiel bewerken</value>
+  </data>
+  <data name="Development_Demo_ProfileDescription" xml:space="preserve">
+    <value>Profielinstellingen openen.</value>
+  </data>
+  <data name="Development_Demo_FireSafety" xml:space="preserve">
+    <value>Brandveiligheid</value>
+  </data>
+  <data name="Development_Demo_SearchName" xml:space="preserve">
+    <value>Typ een naam om te zoeken…</value>
+  </data>
+  <data name="Development_Demo_Markdown" xml:space="preserve">
+    <value>**Hallo**, _editor_.</value>
+  </data>
+  <data name="Development_Demo_EmailSubject" xml:space="preserve">
+    <value>Een bericht uit de galerij</value>
+  </data>
+  <data name="Development_Demo_EmailBody" xml:space="preserve">
+    <value>**Hallo** — dit is een _voorbeeld_ van een door een persoon geschreven e-mail.</value>
+  </data>
+  <data name="Development_Demo_Message" xml:space="preserve">
+    <value>Bericht</value>
+  </data>
+  <data name="Development_Demo_Recipients" xml:space="preserve">
+    <value>Vrijwilligers op het keukenrooster</value>
+  </data>
+  <data name="Development_Demo_BudgetTitle" xml:space="preserve">
+    <value>Begroting {0}</value>
+  </data>
+  <data name="Development_Demo_BudgetYear" xml:space="preserve">
+    <value>Begrotingsjaar</value>
+  </data>
+  <data name="Development_Demo_OpeningShift" xml:space="preserve">
+    <value>Openingsdienst</value>
+  </data>
+  <data name="Development_Demo_CantinaTeam" xml:space="preserve">
+    <value>Kantineteam</value>
+  </data>
+  <data name="Development_Demo_SignUp" xml:space="preserve">
+    <value>Aanmelden</value>
+  </data>
+  <data name="Development_Demo_Rideshare" xml:space="preserve">
+    <value>Samenrijden</value>
+  </data>
+  <data name="Development_Demo_OfferRide" xml:space="preserve">
+    <value>Rit aanbieden</value>
+  </data>
+  <data name="Development_Demo_Copy" xml:space="preserve">
+    <value>Kopiëren</value>
+  </data>
+  <data name="Development_Demo_Copied" xml:space="preserve">
+    <value>Gekopieerd</value>
+  </data>
+  <data name="Development_Demo_LineBreak" xml:space="preserve">
+    <value>Eerste regel
+Tweede regel (pre-wrap behoudt dit regeleinde)</value>
+  </data>
+  <data name="Development_Demo_NoWorkgroups" xml:space="preserve">
+    <value>Nog geen werkgroepen.</value>
+  </data>
+  <data name="Development_Demo_NoInterests" xml:space="preserve">
+    <value>Nog geen interesses.</value>
+  </data>
+  <data name="Development_Demo_ShiftsFilled" xml:space="preserve">
+    <value>Ingevulde diensten</value>
+  </data>
+  <data name="Development_Demo_Responses" xml:space="preserve">
+    <value>Reacties</value>
+  </data>
+  <data name="Development_Demo_SinceMonday" xml:space="preserve">
+    <value>sinds maandag</value>
+  </data>
+  <data name="Development_Demo_StalePending" xml:space="preserve">
+    <value>Langdurig in afwachting</value>
+  </data>
+  <data name="Development_Demo_OlderThanDays" xml:space="preserve">
+    <value>ouder dan {0} dagen</value>
+  </data>
+  <data name="Development_Demo_ResponseRate" xml:space="preserve">
+    <value>Responspercentage</value>
+  </data>
+  <data name="Development_Demo_FlashEmpty" xml:space="preserve">
+    <value>↑ leeg als er geen TempData-sleutels zijn.</value>
+  </data>
+  <data name="Development_Demo_AdminNavFallback" xml:space="preserve">
+    <value>↑ toont het overeenkomende beheernavigatie-item of de paginatitel.</value>
+  </data>
+  <data name="Development_Demo_NoPolicyOutput" xml:space="preserve">
+    <value>(er hoort niets links van deze regel te verschijnen.)</value>
+  </data>
+  <data name="Development_Demo_SlotEmpty" xml:space="preserve">
+    <value>↑ leeg totdat een sectie bijdraagt; elke link wordt gecontroleerd voor de huidige kijker.</value>
+  </data>
 </root>
