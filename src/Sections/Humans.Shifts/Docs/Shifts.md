@@ -23,8 +23,12 @@ department read access. No scheduled slots displays a dash. The department break
 - `shift_manage` adds or edits one rota or shift at a time. New rotas start hidden. Use `hidden=false` to publish. Rota fields include name, description, practical info (`info`), priority, period, signup policy and existing tags by name. Omitted values remain unchanged. Empty text clears optional text and an empty tag list clears tags.
 - Individual shifts use `rota`, a local ISO date, minimum and maximum staffing, optional description and admin-only flag. Event shifts also use a local start (HH:mm) and decimal hours. Edits require the shift id. The tool refuses a maximum below confirmed attendance.
 - `preview` and `generate` run the same generation checks for one daily slot from `date` through `end` inclusive. An existing Event start in the range blocks generation. Build, Strike and All use all-day staffing and skip populated dates. Preview reports the count without inserting rows or writing an audit entry.
-- Writes use the existing management service and refresh the same caches. Each successful change records the caller and target under `ShiftPlanChanged`. No signup actions, assignments, moves or deletions are exposed.
+- Writes use the existing management service and refresh the same caches. The service records the caller and target under `ShiftPlanChanged`, once per saved mutation from either web forms or MCP. No signup actions, assignments, moves or deletions are exposed by MCP.
 - Tests cover visibility, target ownership, omitted fields and date conversion in `ShiftsMcpToolTests`, preview persistence in `ShiftManagementWriteGuardTests` and the OAuth gateway in `BackdoorPlanningMcpTests`.
+
+## Plan audits
+
+`ShiftManagementService` writes `ShiftPlanChanged` after rota or shift creation, edits and deletion commit. Deleting an empty plan still leaves an entry; cancellation entries for affected signups remain separate. Build/strike and Event generation write one rota entry with the inserted shift count. Previews, refused writes, failed persistence and generation that adds no shifts write no plan entry. Audit resolves the current person or named system caller; deletion uses its already-resolved actor. Event copying and team moves retain their dedicated actions.
 
 ## Concepts
 

@@ -10,10 +10,6 @@ inbox:
     status: needs-detail
     blocked_on: "Peter's ruling on whether services check permissions (the service-auth rule under re-evaluation)."
   - added: 2026-12-14
-    id: SHIFTS-14
-    what: "ShiftsAuditActions.ShiftPlanChanged is written only by ShiftManagerTool, so the same rota and shift plan edits made on the team shifts admin page leave no audit entry; the audit belongs in the ShiftManagementService mutations. Found by section doctor 2026-12-14 (Controller intent)."
-    review: panel
-  - added: 2026-12-14
     id: SHIFTS-15
     what: "Two shift edit rules exist only in ShiftManagerTool: a maximum below confirmed attendance and a second shift starting at the same time in the generated range are refused there, while UpdateShiftAsync and GenerateEventShiftsAsync accept both from the web forms. Found by section doctor 2026-12-14 (Controller intent)."
     review: panel

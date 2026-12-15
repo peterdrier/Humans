@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
 using AwesomeAssertions;
-using Humans.Audit.Contracts;
 using Humans.Base.Enums;
 using Humans.Permissions.Contracts;
 using Humans.Shifts.Contracts;
@@ -30,7 +29,6 @@ public sealed class ShiftsMcpToolTests
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IShiftRowView _signups = Substitute.For<IShiftRowView>();
-    private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly TeamInfo _team = new(Guid.NewGuid(), "Gate", null, "gate", true, false,
         SystemTeamType.None, true, false, false, true, default, []);
     private readonly BurnSettingsInfo _burn = new(Guid.NewGuid(), "Burn", 2027, "Europe/Madrid", new(2027, 7, 5),
@@ -59,7 +57,7 @@ public sealed class ShiftsMcpToolTests
     };
 
     private void Allow() => _permissions.HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(_team.Id)).Returns(true);
-    private ShiftManagerTool Write() => new(_shifts, _settings, _teams, _permissions, _audit, SystemClock.Instance);
+    private ShiftManagerTool Write() => new(_shifts, _settings, _teams, _permissions, SystemClock.Instance);
     private ShiftsTool Read() => new(_shifts, _settings, _signups, _teams, _users, _permissions, Substitute.For<IAuthorizationService>());
 
     [HumansFact]
@@ -122,7 +120,6 @@ public sealed class ShiftsMcpToolTests
         await Write().ManageAsync(Context(), ShiftManageAction.AddRota, "gate", name: "Water", tags: ["lifting"]);
         await _shifts.Received().CreateRotaAsync(Arg.Is<Rota>(r => r.TeamId == _team.Id && r.EventSettingsId == _burn.Id
             && r.Name == "Water" && !r.IsVisibleToVolunteers), Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == tag.Id));
-        await _audit.Received().LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), Arg.Any<Guid>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -142,7 +139,6 @@ public sealed class ShiftsMcpToolTests
         _shifts.UpdateShiftAsync(Arg.Any<UpdateShiftInput>()).Returns(ShiftMutationResult.Success("Updated", _slot.Id));
         await Write().ManageAsync(Context(), ShiftManageAction.EditShift, "gate", _rota.Id, _slot.Id, max: 6);
         await _shifts.Received().UpdateShiftAsync(new(_slot.Id, _team.Id, "Keep", 0, _slot.StartTime, 4, 1, 6, true));
-        await _audit.Received().LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), _slot.Id, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -165,13 +161,12 @@ public sealed class ShiftsMcpToolTests
     }
 
     [HumansFact]
-    public async Task Manage_Preview_DoesNotAuditWrite()
+    public async Task Manage_Preview_UsesPreviewGeneration()
     {
         Allow();
         _shifts.GenerateEventShiftsAsync(Arg.Any<GenerateEventShiftsInput>()).Returns(ShiftGenerationResult.Success("Would create 2"));
         await Write().ManageAsync(Context(), ShiftManageAction.Preview, "gate", _rota.Id,
             date: "2027-07-06", end: "2027-07-07", start: "08:00", hours: 4, min: 1, max: 3);
         await _shifts.Received().GenerateEventShiftsAsync(Arg.Is<GenerateEventShiftsInput>(i => i.Preview && i.StartDayOffset == 1 && i.EndDayOffset == 2));
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
     }
 }

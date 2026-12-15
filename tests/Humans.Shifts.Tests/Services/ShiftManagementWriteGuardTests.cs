@@ -65,6 +65,117 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
     }
 
+    [HumansFact]
+    public async Task CreateRota_Saved_RecordsPlanChange()
+    {
+        var es = SeedEventSettings();
+        var team = SeedDepartment("Gate");
+        await SaveAllAsync();
+        var rota = NewRota(es.Id, team.Id);
+
+        await _service.CreateRotaAsync(rota);
+
+        await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
+            Arg.Is<string>(text => text.Contains("Created rota", StringComparison.Ordinal)));
+    }
+
+    [HumansFact]
+    public async Task UpdateRota_Saved_RecordsPlanChange()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+
+        (await _service.UpdateRotaAsync(EditOf(rota, "Renamed", null))).Should().BeTrue();
+
+        await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
+            Arg.Is<string>(text => text.Contains("Updated rota", StringComparison.Ordinal)));
+    }
+
+    [HumansFact]
+    public async Task CreateShift_Saved_RecordsPlanChange()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+
+        var result = await _service.CreateShiftAsync(NewShiftInput(rota, 0));
+
+        result.Succeeded.Should().BeTrue();
+        var saved = await ShiftsDb.Shifts.AsNoTracking().SingleAsync();
+        await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), saved.Id,
+            Arg.Is<string>(text => text.Contains("Created shift", StringComparison.Ordinal)));
+    }
+
+    [HumansFact]
+    public async Task UpdateShift_Saved_RecordsPlanChange()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        var shift = SeedShift(rota, 0);
+        await SaveAllAsync();
+
+        (await _service.UpdateShiftAsync(NewUpdateInput(shift, rota.TeamId, 1))).Succeeded.Should().BeTrue();
+
+        await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
+            Arg.Is<string>(text => text.Contains("Updated shift", StringComparison.Ordinal)));
+    }
+
+    [HumansFact]
+    public async Task GenerateEventShifts_Saved_RecordsPlanChange()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+
+        var result = await _service.GenerateEventShiftsAsync(new(rota.Id, rota.TeamId, 0, 1,
+            [new(new LocalTime(8, 0), 4)], 1, 3));
+
+        result.Succeeded.Should().BeTrue();
+        (await ShiftsDb.Shifts.CountAsync()).Should().Be(2);
+        await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
+            Arg.Is<string>(text => text.Contains("Generated 2 shifts", StringComparison.Ordinal)));
+    }
+
+    [HumansFact]
+    public async Task CreateBuildStrikeShifts_Saved_RecordsPlanChange()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Build);
+        await SaveAllAsync();
+
+        var result = await _service.CreateBuildStrikeShiftsAsync(new(rota.Id, rota.TeamId, [new(-3, 1, 3), new(-2, 1, 3)]));
+
+        result.Succeeded.Should().BeTrue();
+        (await ShiftsDb.Shifts.CountAsync()).Should().Be(2);
+        await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
+            Arg.Is<string>(text => text.Contains("Created 2 all-day shifts", StringComparison.Ordinal)));
+    }
+
+    [HumansFact]
+    public async Task DeleteRota_Empty_RecordsPlanChange()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+        var actor = Guid.NewGuid();
+
+        (await _service.As(Caller, actor).DeleteRotaAsync(rota.Id)).ErrorKey.Should().BeNull();
+
+        ShiftsDb.Rotas.Should().BeEmpty();
+        await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
+            Arg.Is<string>(text => text.Contains("Deleted rota", StringComparison.Ordinal)), actor);
+    }
+
+    [HumansFact]
+    public async Task DeleteShift_Empty_RecordsPlanChange()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        var shift = SeedShift(rota, 0);
+        await SaveAllAsync();
+        var actor = Guid.NewGuid();
+
+        (await _service.As(Caller, actor).DeleteShiftAsync(shift.Id)).ErrorKey.Should().BeNull();
+
+        ShiftsDb.Shifts.Should().BeEmpty();
+        await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
+            Arg.Is<string>(text => text.Contains("Deleted shift", StringComparison.Ordinal)), actor);
+    }
+
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -260,6 +371,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             : service.UpdateRotaAsync(EditOf(rota, "Renamed", [tag.Id]));
 
         await write.Should().ThrowAsync<IOException>();
+        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
         await using var db = await ShiftsDbFactory.CreateDbContextAsync();
         var saved = await db.Rotas.AsNoTracking().Include(r => r.Tags).SingleOrDefaultAsync(r => r.Id == rota.Id);
         if (create) saved.Should().BeNull();
@@ -522,6 +634,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         preview.Succeeded.Should().BeTrue();
         preview.Message.Should().Contain("Would create 2");
         ShiftsDb.Shifts.Should().BeEmpty();
+        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
     }
 
     [HumansFact]
@@ -673,6 +786,21 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             result.Succeeded.Should().BeFalse();
             result.Message.Should().Contain("outside the all period");
         }
+    }
+
+    [HumansFact]
+    public async Task CreateBuildStrikeShifts_NoNewDays_DoesNotAudit()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Build);
+        SeedShift(rota, -3);
+        await SaveAllAsync();
+
+        var result = await _service.CreateBuildStrikeShiftsAsync(new(rota.Id, rota.TeamId, [new(-3, 1, 3)]));
+
+        result.Succeeded.Should().BeTrue();
+        result.Message.Should().Contain("Created 0");
+        (await ShiftsDb.Shifts.CountAsync()).Should().Be(1);
+        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
     }
 
     [HumansFact]
