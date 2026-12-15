@@ -181,4 +181,25 @@
   <data name="Events_CategoryUnavailable" xml:space="preserve"><value>Wähle eine aktive Kategorie. Die ausgewählte Kategorie ist nicht mehr verfügbar.</value></data>
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Wähle einen aktiven Veranstaltungsort. Der ausgewählte Veranstaltungsort ist nicht mehr verfügbar.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Veranstaltungen</value></data>
+  <data name="Events_Gallery_SearchDescription" xml:space="preserve">
+    <value>Eine Ergebniszeile der Veranstaltungssuche ({0}), anhand der Veranstaltungs-ID. Events erstellt den Link {1}, da es keine Seite für einzelne Veranstaltungen gibt. Aufrufer, einschließlich dieser Galerie und {2}, prüfen {3}; die Komponente prüft die Funktion nicht selbst. Bei einer ID ohne genehmigte Veranstaltung wird nichts angezeigt.</value>
+  </data>
+  <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
+    <value>Die gefundene genehmigte Veranstaltung.</value>
+  </data>
+  <data name="Events_Gallery_CardDescription" xml:space="preserve">
+    <value>Hier nicht dargestellt: Benötigt eine echte Camp- oder Personen-ID mit genehmigten Veranstaltungen der aktuellen Ausgabe. Erfordert eine angemeldete Person und wird ausgeblendet, wenn {0} deaktiviert ist. Profil- und Camp-Slots rufen die interne Komponente nach Typ auf. Siehe die Detailseite eines Barrios oder dein Profil.</value>
+  </data>
+  <data name="Events_Gallery_Camp" xml:space="preserve">
+    <value>Das Camp, dessen genehmigte Veranstaltungen angezeigt werden.</value>
+  </data>
+  <data name="Events_Gallery_User" xml:space="preserve">
+    <value>Oder die Person, deren Veranstaltungen angezeigt werden.</value>
+  </data>
+  <data name="Events_Gallery_SampleTitle" xml:space="preserve">
+    <value>Beispielworkshop</value>
+  </data>
+  <data name="Events_Gallery_SampleCategory" xml:space="preserve">
+    <value>Kunst</value>
+  </data>
 </root>

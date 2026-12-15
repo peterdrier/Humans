@@ -22,7 +22,7 @@
 
     @if (Model.EventSettings == null)
     {
-        <div class="alert alert-info">@Localizer["Shifts_NoActiveEventConfigured"]</div>
+        <div role="status" class="alert alert-info">@Localizer["Shifts_NoActiveEventConfigured"]</div>
     }
     else
     {
@@ -228,7 +228,7 @@
 
         @if (Model.Upcoming.Count == 0 && Model.Pending.Count == 0 && Model.Past.Count == 0)
         {
-            <div class="alert alert-info">@Localizer["Shifts_NoSignups"] <a asp-action="Index">@Localizer["Shifts_BrowseAvailable"]</a>.</div>
+            <div role="status" class="alert alert-info">@Localizer["Shifts_NoSignups"] <a asp-action="Index">@Localizer["Shifts_BrowseAvailable"]</a>.</div>
         }
 
         var culture = System.Globalization.CultureInfo.CurrentUICulture;

@@ -1,3 +1,5 @@
+using Humans.Base.Constants;
+using Humans.Auth.Contracts;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc.Razor;
@@ -64,6 +66,7 @@ public class ShiftAdminControllerTests
     private readonly IStringLocalizer<ShiftsResource> _localizer = Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting();
     private readonly ILogger<ShiftAdminController> _logger = Substitute.For<ILogger<ShiftAdminController>>();
     private readonly IRotaCoordinatorMessageService _rotaMessenger = Substitute.For<IRotaCoordinatorMessageService>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
 
     private static Owner Team(Guid id) => new(TeamOwner.Kind, id);
@@ -115,10 +118,8 @@ public class ShiftAdminControllerTests
     {
         _permissions.HasAsync(ShiftsPermissions.Manage, Team(TeamId), Arg.Any<CancellationToken>()).Returns(manage);
         _permissions.HasAsync(ShiftsPermissions.Approve, Team(TeamId), Arg.Any<CancellationToken>()).Returns(approve);
-        var authorization = Substitute.For<IAuthorizationService>();
-        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), ShiftsPolicies.Read)
-            .Returns(canRead ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        var controller = BuildSut(authorization: authorization);
+        _roles.GetActiveForUserAsync(UserId).Returns(canRead ? [new SystemRoleSnapshot(RoleNames.Board, null)] : []);
+        var controller = BuildSut();
 
         var result = await controller.Index(Slug);
 
@@ -930,7 +931,7 @@ public class ShiftAdminControllerTests
     }
 
     private ShiftAdminController BuildSut(
-        IStringLocalizer<ShiftsResource>? localizer = null, IAuthorizationService? authorization = null)
+        IStringLocalizer<ShiftsResource>? localizer = null)
     {
         var ctrl = new ShiftAdminController(
             _teamService,
@@ -939,12 +940,13 @@ public class ShiftAdminControllerTests
             _signupService,
             _rotaRows,
             _userService,
-            authorization ?? Substitute.For<IAuthorizationService>(),
+            Substitute.For<IAuthorizationService>(),
             Substitute.For<IClock>(),
             new ShiftAdminPageBuilder(_shiftMgmt, Substitute.For<IConsentService>(), _userService, _teamService),
             new ShiftVolunteerSearchBuilder(_burnSettings, _userService, _shiftView, _signupService, _tracking),
             _rotaMessenger,
             _permissions,
+            TestShiftsCaller.CreateReader(UserId, _userService, _burnSettings, _shiftView, _permissions, _roles),
             _logger,
             localizer ?? _localizer);
 

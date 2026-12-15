@@ -48,6 +48,7 @@ The Shell stamps the stored state from the raw Users snapshot, so a merged accou
 
 ## Caching and persistence
 
+- `CacheKeys.Metadata` classifies current cache prefixes for diagnostics; retired prefixes are removed without renumbering `CacheKeyType` values.
 - `TrackedCache` wraps service reads with section-owned loaders. An ordinary per-key miss forwards cancellation to the loader. A completed load may publish after cancellation if its mutation generation still matches.
 - Full warmups use the supplied publisher so overlapping mutations discard partial rows and retry under the same warmup lock. Cancellation, including after the loader returns, and loader failures discard the attempt and leave the cache cold. Startup failures warn and allow boot to continue. Host cancellation propagates.
 - `DeleteKey` preserves a warm snapshot after confirmed deletion. `Invalidate` marks a startup-warmed cache cold when it removes a present key. A missing key leaves its warmth unchanged. A failed, cancelled or superseded replacement evicts its key and marks startup-warmed caches cold even if the key was never cached. Detached committed-write refreshes use no caller cancellation.
@@ -58,9 +59,12 @@ The Shell stamps the stored state from the raw Users snapshot, so a merged accou
 
 ## Shared Razor behavior
 
+- `Common_GalleryNoParameters` supplies the component gallery’s empty-parameter hint in all supported cultures.
+
 Base supplies `SharedResource`, shared tag helpers, view components and partials. The section help widget localizes its common controls in Base and renders each section's own help content and access matrix. The Shell owns layouts and navigation composition.
 
 - Shared Markdown sanitizes rendered HTML and allows inputs only as disabled task-list checkboxes.
+- Table enum badges encode an optional display label while retaining enum values and registered colours. Boolean check icons resolve the shared Yes translation in the current UI culture on every render.
 - A client table with a declared matching sort key exposes the existing direction through `aria-sort`. The first click reverses that order. Grouped and headerless tables omit the initial client sort state. Server tables use `.ServerMode(...)`. Empty tables use a localized default unless the caller supplies a custom message, which Razor encodes. Client filters preserve that empty-data message. When filters hide every data row, a distinct localized status asks the reader to change or clear them; matching rows hide the status again.
 - The human-search picker keeps focus in the combobox, supports arrow keys and Enter, and ignores IME keystrokes while composing. Dismissal invalidates pending lookups. Each input rejects stale responses independently.
 - Only the latest preview for each email modal can update its frame, subject or error.

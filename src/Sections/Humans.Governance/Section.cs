@@ -215,12 +215,12 @@ public sealed class Section :
             "governance-membership-tier-expiry", typeof(MembershipTierExpiryJob), "5 0 * * *",
             "Moves members whose Colaborador or Asociado term has ended down a tier, with an audit entry for each.");
 
-        // Close lapsed assembly votes and send the T-24h ballot reminder. Hourly is enough:
+        // Close lapsed assembly votes and send the T-24h ballot reminders. Hourly is enough:
         // the service closes a lapsed vote inline on any request that sees the deadline, so
         // this only has to catch votes nobody looked at.
         yield return new RecurringJobDescriptor(
             "governance-assembly-vote-lapse", typeof(AssemblyVoteLapseJob), "0 * * * *",
-            "Closes assembly votes past their deadline, and sends the reminder 24 hours before the deadline to those who haven't voted.");
+            "Closes assembly votes past their deadline. Reminds those who haven't voted 24 hours before a vote's deadline, or before a General Assembly starts.");
     }
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>

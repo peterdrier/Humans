@@ -386,4 +386,19 @@
   <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Satzung</value></data>
   <data name="Consent_LegalDocument_AgentChat" xml:space="preserve"><value>Bedingungen für den KI-Chat</value></data>
   <data name="Consent_Meter_Personal" xml:space="preserve"><value>dich</value></data>
+  <data name="Consent_Gallery_Description" xml:space="preserve">
+    <value>Einwilligungsschritt für eine Seite, die einen human durch mehrere Dokumente führt: Fortschritt, Dokumentkopf, Registerkarten und Formular zur ausdrücklichen Einwilligung. Das Formular sendet an &lt;code&gt;{0}&lt;/code&gt; und kehrt zu &lt;code&gt;{1}&lt;/code&gt; zurück. Hier nicht dargestellt: Es benötigt eine echte, noch nicht unterzeichnete Version; das Absenden speichert eine echte Unterschrift. Siehe den Einwilligungsschritt beim Einstieg (&lt;code&gt;{2}&lt;/code&gt;).</value>
+  </data>
+  <data name="Consent_Gallery_Document" xml:space="preserve">
+    <value>anzuzeigende, noch nicht unterzeichnete Dokumentversion</value>
+  </data>
+  <data name="Consent_Gallery_CurrentIndex" xml:space="preserve">
+    <value>Position in der Abfolge der Seite, beginnend bei 1</value>
+  </data>
+  <data name="Consent_Gallery_TotalRequired" xml:space="preserve">
+    <value>Anzahl der Dokumente in der Abfolge der Seite</value>
+  </data>
+  <data name="Consent_Gallery_ReturnUrl" xml:space="preserve">
+    <value>lokale URL für die Rückkehr nach dem Absenden</value>
+  </data>
 </root>

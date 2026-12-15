@@ -829,4 +829,73 @@
 &lt;p&gt;Due account Humans che erano entrambi tuoi sono stati uniti in uno solo. Tutto ciò che era nei due si trova nell'account rimasto, e ogni indirizzo con cui accedevi funziona ancora.&lt;/p&gt;
 &lt;p&gt;Se non sei stato tu, scrivi subito a {1}.&lt;/p&gt;
 &lt;p&gt;Il team Humans&lt;/p&gt;</value></data>
+  <data name="Users_Gallery_ProfileSummary" xml:space="preserve">
+    <value>Riepilogo compatto del profilo: avatar, nome, email e distintivi di stato. Usato nelle tabelle amministrative.</value>
+  </data>
+  <data name="Users_Gallery_Popover" xml:space="preserve">
+    <value>Contenuto al passaggio del puntatore su {0} con {1} e una modalità di collegamento. Mostrato direttamente qui; normalmente fornito da {2}.</value>
+  </data>
+  <data name="Users_Gallery_PreferredLanguageAccess" xml:space="preserve">
+    <value>La bandiera della lingua preferita richiede {0}, verificato da {1} nel parziale.</value>
+  </data>
+  <data name="Users_Gallery_ProfileCard" xml:space="preserve">
+    <value>Scheda completa del profilo. La modalità di visualizzazione controlla campi sensibili come nome legale, note del Consiglio e contatti di emergenza.</value>
+  </data>
+  <data name="Users_Gallery_ProfileAccess" xml:space="preserve">
+    <value>Nella modalità {0}, solo i membri del Consiglio vedono i campi del nome legale.</value>
+  </data>
+  <data name="Users_Gallery_CurrentHuman" xml:space="preserve">
+    <value>persona corrente</value>
+  </data>
+  <data name="Users_Gallery_HumanSummary" xml:space="preserve">
+    <value>Versione in linea di {0}: avatar, nome, distintivo di appartenenza, località, team e lingue. Offre il contesto dell’identità senza passare il puntatore.</value>
+  </data>
+  <data name="Users_Gallery_HiddenTeamsAccess" xml:space="preserve">
+    <value>I team nascosti richiedono {0}; il controllo si trova in {1}.</value>
+  </data>
+  <data name="Users_Gallery_HasProfile" xml:space="preserve">
+    <value>ha un profilo</value>
+  </data>
+  <data name="Users_Gallery_GoogleEmail" xml:space="preserve">
+    <value>Indica se una persona ha un’email Workspace di {0}. Chi lo richiama sceglie una delle quattro modalità di visualizzazione.</value>
+  </data>
+  <data name="Users_Gallery_GoogleMode" xml:space="preserve">
+    <value>Modalità di visualizzazione; {0} è quella predefinita.</value>
+  </data>
+  <data name="Users_Gallery_BadgeCaption" xml:space="preserve">
+    <value>distintivo con icona per schede</value>
+  </data>
+  <data name="Users_Gallery_StatusCaption" xml:space="preserve">
+    <value>avviso se non è l’indirizzo principale</value>
+  </data>
+  <data name="Users_Gallery_EmailCaption" xml:space="preserve">
+    <value>mostra indirizzo</value>
+  </data>
+  <data name="Users_Gallery_Merged" xml:space="preserve">
+    <value>Entrambe le direzioni di un’unione di account: l’account sopravvissuto e quelli confluiti in esso. Non mostra nulla senza un’unione, quindi le pagine amministrative possono richiamarlo sempre.</value>
+  </data>
+  <data name="Users_Gallery_MergedExample" xml:space="preserve">
+    <value>Questo componente è visibile nella pagina amministrativa di un account coinvolto in un’unione.</value>
+  </data>
+  <data name="Users_Gallery_Search" xml:space="preserve">
+    <value>Un risultato di ricerca di persone ({0}). {1} racchiude le righe in {2} e gestisce lo stato vuoto. Users gestisce la visualizzazione della persona, quindi chi lo richiama non crea un modello di visualizzazione.</value>
+  </data>
+  <data name="Users_Gallery_MatchedHuman" xml:space="preserve">
+    <value>La persona trovata.</value>
+  </data>
+  <data name="Users_Gallery_MatchField" xml:space="preserve">
+    <value>Etichetta tradotta del campo corrispondente; nessun distintivo se nulla.</value>
+  </data>
+  <data name="Users_Gallery_MatchSnippet" xml:space="preserve">
+    <value>Estratto di testo lungo, se disponibile.</value>
+  </data>
+  <data name="Users_Gallery_MatchedEmail" xml:space="preserve">
+    <value>L’indirizzo corrispondente, quando fornito dalla ricerca.</value>
+  </data>
+  <data name="Users_Gallery_SampleSnippet" xml:space="preserve">
+    <value>...adoro la danza col fuoco e la saldatura...</value>
+  </data>
+  <data name="Users_Gallery_SampleTeam" xml:space="preserve">
+    <value>Team di esempio</value>
+  </data>
 </root>

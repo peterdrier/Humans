@@ -386,4 +386,19 @@
   <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Statuto</value></data>
   <data name="Consent_LegalDocument_AgentChat" xml:space="preserve"><value>Condizioni della chat IA</value></data>
   <data name="Consent_Meter_Personal" xml:space="preserve"><value>te</value></data>
+  <data name="Consent_Gallery_Description" xml:space="preserve">
+    <value>Passaggio di firma dei consensi per una pagina che guida un human attraverso più documenti: avanzamento, intestazione del documento, contenuti a schede e modulo di consenso esplicito. Il modulo invia a &lt;code&gt;{0}&lt;/code&gt; e torna a &lt;code&gt;{1}&lt;/code&gt;. Non viene mostrato qui: richiede una versione reale non firmata e l’invio registra una firma reale. Vedi il passaggio dei consensi nell’iscrizione (&lt;code&gt;{2}&lt;/code&gt;).</value>
+  </data>
+  <data name="Consent_Gallery_Document" xml:space="preserve">
+    <value>versione non firmata del documento da mostrare</value>
+  </data>
+  <data name="Consent_Gallery_CurrentIndex" xml:space="preserve">
+    <value>posizione nella sequenza della pagina, a partire da 1</value>
+  </data>
+  <data name="Consent_Gallery_TotalRequired" xml:space="preserve">
+    <value>numero di documenti nella sequenza della pagina</value>
+  </data>
+  <data name="Consent_Gallery_ReturnUrl" xml:space="preserve">
+    <value>URL locale a cui tornare dopo l’invio</value>
+  </data>
 </root>

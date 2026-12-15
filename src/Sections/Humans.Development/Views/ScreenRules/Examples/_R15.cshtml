@@ -1,24 +1,25 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "The rare, dangerous action comes first, where the hand goes.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR15"].Value;
     }
 }
 <div class="d-flex flex-wrap gap-2 mb-3">
     @if (!Model.Do)
     {
-        <button type="button" class="btn btn-outline-danger">Delete team</button>
+        <button type="button" class="btn btn-outline-danger">@(Localizer["Development_ScreenExample_DeleteTeam"].Value)</button>
     }
-    <button type="button" class="btn btn-primary">Add member</button>
-    <button type="button" class="btn btn-outline-secondary">Edit team</button>
+    <button type="button" class="btn btn-primary">@(Localizer["Development_ScreenExample_AddHuman"].Value)</button>
+    <button type="button" class="btn btn-outline-secondary">@(Localizer["Development_ScreenExample_EditTeam"].Value)</button>
 </div>
-<p class="mb-@(Model.Do ? "3" : "0") text-muted">24 members, 3 open shifts</p>
+<p class="mb-@(Model.Do ? "3" : "0") text-muted">@(Localizer["Development_ScreenExample_TeamCounts"].Value)</p>
 @if (Model.Do)
 {
     <details>
-        <summary>More actions</summary>
-        <button type="button" class="btn btn-outline-danger mt-2">Delete team</button>
+        <summary>@(Localizer["Development_ScreenExample_MoreActions"].Value)</summary>
+        <button type="button" class="btn btn-outline-danger mt-2">@(Localizer["Development_ScreenExample_DeleteTeam"].Value)</button>
     </details>
 }

@@ -9,5 +9,5 @@ internal sealed class OnboardingNotificationSources : NotificationSourceContribu
     public static readonly NotificationSourceDefinition ProfileRejected = new("ProfileRejected", MessageCategory.System);
 
     /// <summary>Nothing emits it since admission became automatic; declared so stored rows still filter and purge.</summary>
-    public static readonly NotificationSourceDefinition VolunteerApproved = new("VolunteerApproved", MessageCategory.Governance, NotificationInboxGroup.Approvals, Retired: true);
+    public static readonly NotificationSourceDefinition VolunteerApproved = new("VolunteerApproved", MessageCategory.Governance, Retired: true);
 }

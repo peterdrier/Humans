@@ -931,6 +931,42 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
+    public async Task Refuse_NotApprover_IsDenied()
+    {
+        var (service, signup) = await SeedNonApproverAsync(SignupStatus.Pending);
+
+        await service.Invoking(s => s.RefuseAsync(signup.Id, null)).Should().ThrowAsync<AccessDeniedException>();
+        (await ShiftsDb.ShiftSignups.FindAsync([signup.Id]))!.Status.Should().Be(SignupStatus.Pending);
+    }
+
+    [HumansFact]
+    public async Task MarkNoShow_NotApprover_IsDenied()
+    {
+        var (service, signup) = await SeedNonApproverAsync(SignupStatus.Confirmed);
+
+        await service.Invoking(s => s.MarkNoShowAsync(signup.Id)).Should().ThrowAsync<AccessDeniedException>();
+        (await ShiftsDb.ShiftSignups.FindAsync([signup.Id]))!.Status.Should().Be(SignupStatus.Confirmed);
+    }
+
+    [HumansFact]
+    public async Task RemoveSignup_NotApprover_IsDenied()
+    {
+        var (service, signup) = await SeedNonApproverAsync(SignupStatus.Confirmed);
+
+        await service.Invoking(s => s.RemoveSignupAsync(signup.Id, null)).Should().ThrowAsync<AccessDeniedException>();
+        (await ShiftsDb.ShiftSignups.FindAsync([signup.Id]))!.Status.Should().Be(SignupStatus.Confirmed);
+    }
+
+    private async Task<(ShiftSignupService Service, ShiftSignup Signup)> SeedNonApproverAsync(SignupStatus status)
+    {
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        var signup = SeedSignup(Guid.NewGuid(), shift.Id, status);
+        await SaveAllAsync();
+        CallerHoldsAll = false;
+        return (_service.As(Caller, Guid.NewGuid()), signup);
+    }
+
+    [HumansFact]
     public async Task Approve_PrivilegedAfterEeClose_Succeeds()
     {
         var (es, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
@@ -1075,6 +1111,45 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             AuditLog.ReceivedCalls().Should().OnlyContain(call =>
                 ((string)call.GetArguments()[3]!).Contains(reason, StringComparison.Ordinal));
         }
+    }
+
+    [HumansFact]
+    public async Task Bail_OwnerApprovesTeam_OverridesEarlyEntryLock()
+    {
+        var (calendar, rota, shift) = SeedShiftScenario(SignupPolicy.Public);
+        shift.DayOffset = -1;
+        Calendars[calendar.Id].EarlyEntryClose = TestNow;
+        var userId = Guid.NewGuid();
+        var signup = SeedSignup(userId, shift.Id, SignupStatus.Confirmed);
+        CallerHoldsAll = false;
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
+        await SaveAllAsync();
+
+        var result = await _service.As(Caller, userId).BailAsync(signup.Id, null);
+
+        result.Success.Should().BeTrue();
+        Saved(result).Status.Should().Be(SignupStatus.Bailed);
+    }
+
+    [HumansFact]
+    public async Task BailRange_OwnerApprovesTeam_OverridesEarlyEntryLock()
+    {
+        var (calendar, rota, _) = SeedShiftScenario(SignupPolicy.Public);
+        rota.Period = RotaPeriod.Build;
+        Calendars[calendar.Id].EarlyEntryClose = TestNow;
+        var userId = Guid.NewGuid();
+        var block = Guid.NewGuid();
+        foreach (var day in new[] { -3, -2 })
+            SeedSignup(userId, SeedAllDayShift(rota, day).Id, SignupStatus.Confirmed).SignupBlockId = block;
+        CallerHoldsAll = false;
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
+        await SaveAllAsync();
+
+        var result = await _service.As(Caller, userId).BailRangeAsync(block);
+
+        result.ErrorKey.Should().BeNull();
+        var saved = await ShiftsDb.ShiftSignups.Where(signup => signup.SignupBlockId == block).ToListAsync();
+        saved.Should().HaveCount(2).And.OnlyContain(signup => signup.Status == SignupStatus.Bailed);
     }
 
     [HumansFact]
@@ -1944,11 +2019,13 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         newSignupCount.Should().Be(status == SignupStatus.Confirmed ? 0 : 3);
     }
 
-    [HumansFact]
-    public async Task SignUpRange_NonPrivilegedAfterEeClose_ReturnsError()
+    [HumansTheory]
+    [InlineData(RotaPeriod.Build)]
+    [InlineData(RotaPeriod.All)]
+    public async Task SignUpRange_NonPrivilegedAfterEeClose_ReturnsError(RotaPeriod period)
     {
         var (es, rota, _) = SeedShiftScenario(SignupPolicy.Public);
-        rota.Period = RotaPeriod.Build;
+        rota.Period = period;
         SeedAllDayShift(rota, dayOffset: -3);
         SeedAllDayShift(rota, dayOffset: -2);
         Calendars[es.Id].EarlyEntryClose = TestNow - Duration.FromHours(1);
@@ -1959,6 +2036,21 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
 
         result.Success.Should().BeFalse();
         result.Error.Should().Be("Shifts_Signup_EarlyEntryClosed");
+    }
+
+    [HumansFact]
+    public async Task SignUpRange_EventDaysAfterEeClose_Succeeds()
+    {
+        var (es, rota, _) = SeedShiftScenario(SignupPolicy.Public);
+        rota.Period = RotaPeriod.All;
+        SeedAllDayShift(rota, dayOffset: 1);
+        SeedAllDayShift(rota, dayOffset: 2);
+        Calendars[es.Id].EarlyEntryClose = TestNow - Duration.FromHours(1);
+        await SaveAllAsync();
+
+        var result = await _service.SignUpRangeAsync(Guid.NewGuid(), rota.Id, 1, 2);
+
+        result.Success.Should().BeTrue();
     }
 
     [HumansTheory]

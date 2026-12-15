@@ -28,32 +28,31 @@ internal sealed class ShiftsController(
     IStringLocalizer<ShiftsResource> localizer,
     IClock clock,
     ShiftBrowsePageBuilder browsePageBuilder,
-    ILogger<ShiftsController> logger) : HumansControllerBase(userService)
+    ILogger<ShiftsController> logger,
+    ShiftsCaller caller) : HumansControllerBase(userService)
 {
 
     [HttpGet("")]
     public async Task<IActionResult> Index(Guid? departmentId, string? fromDate, string? toDate, string? period, string? day = null, [FromQuery(Name = "tags")] List<Guid>? tagIds = null, string? sort = null, [FromQuery(Name = "periods")] List<string>? periods = null)
     {
-        if (await GetCurrentUserInfoAsync() is not { } user) return Challenge();
+        var access = await caller.GetBrowseAccessAsync();
+        if (access.Status == ShiftBrowseStatus.SignInRequired) return Challenge();
+        if (access.Status == ShiftBrowseStatus.NameRequired)
+        {
+            SetInfo(localizer["Shifts_NameRequiredBeforeShifts"].Value);
+            return RedirectToAction("Index", "OnboardingWidget");
+        }
+        if (access.Status == ShiftBrowseStatus.NoActiveEvent) return View("NoActiveEvent");
+        if (access.Status == ShiftBrowseStatus.Closed) return View("BrowsingClosed");
 
-        if (RedirectIfNameMissing(user) is { } nameGate) return nameGate;
-
-        var es = await burnSettings.GetActiveAsync();
-        if (es is null) return View("NoActiveEvent");
-
-        var isPrivileged = await shiftMgmt.CanManageOrApproveAnyShiftsAsync();
-
-        var userView = await shiftView.GetUserAsync(user.Id);
-        var userSignups = userView.Signups;
-        var hasSignups = userSignups.Count > 0;
+        var user = access.User!;
+        var es = access.Calendar!;
+        var userView = access.UserView!;
         var userActiveSignupsForUi = await LoadUserActiveSignupsForUiAsync(user.Id);
-
-        if (!es.IsShiftBrowsingOpen && !isPrivileged && !hasSignups)
-            return View("BrowsingClosed");
 
         var model = await browsePageBuilder.BuildAsync(new ShiftBrowsePageRequest(
             es,
-            userSignups,
+            userView.Signups,
             userView.TagPreferences,
             userActiveSignupsForUi,
             departmentId,
@@ -64,10 +63,10 @@ internal sealed class ShiftsController(
             tagIds,
             sort,
             periods,
-            isPrivileged));
+            access.Flags));
 
         model.UserId = user.Id;
-        model.EarlyEntrySignupsClosed = es.IsEarlyEntrySignupsClosedFor(isPrivileged, clock.GetCurrentInstant());
+        model.EarlyEntrySignupsClosed = es.IsEarlyEntrySignupsClosedFor(access.IsPrivileged, clock.GetCurrentInstant());
 
         return View(model);
     }
@@ -265,17 +264,7 @@ internal sealed class ShiftsController(
 
         var teamIds = signups.Select(signup => signup.Rota.TeamId).Distinct().ToList();
 
-        // Mirrors the per-team bail gate in ShiftSignupService: after early-entry close only those who can approve
-        // for the signup's own department may bail. Checked once per distinct team, not per row.
-        var bailLockedTeamIds = new HashSet<Guid>();
-        if (es is not null && es.IsEarlyEntryClosed(now))
-        {
-            foreach (var teamId in teamIds)
-            {
-                if (!await shiftMgmt.CanApproveSignupsAsync(teamId))
-                    bailLockedTeamIds.Add(teamId);
-            }
-        }
+        var bailLocks = await caller.GetBailLocksAsync(signups, es, now);
 
         IReadOnlyDictionary<Guid, string> mineTeamNames = new Dictionary<Guid, string>();
         if (teamIds.Count > 0)
@@ -288,8 +277,7 @@ internal sealed class ShiftsController(
         var buckets = ShiftSignupBucketer.Build(signups, es, mineTeamNames, now);
 
         foreach (var item in buckets.Upcoming.Concat(buckets.Pending))
-            item.BailLocked = item.Signup.Shift.IsEarlyEntry &&
-                              bailLockedTeamIds.Contains(item.Signup.Rota.TeamId);
+            item.BailLocked = bailLocks.Contains(item.Signup.Id);
 
         model.Upcoming = buckets.Upcoming;
         model.Pending = buckets.Pending;

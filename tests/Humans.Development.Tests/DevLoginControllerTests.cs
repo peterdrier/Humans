@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Localization;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -204,7 +205,8 @@ public class DevLoginControllerTests
             _configuration,
             _configRegistry,
             Catalog,
-            NullLogger<DevLoginController>.Instance)
+            NullLogger<DevLoginController>.Instance,
+            Substitute.For<IStringLocalizer<DevelopmentResource>>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
             // RedirectToLocalOrHome consults Url.IsLocalUrl; the substitute answers false,

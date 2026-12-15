@@ -27,8 +27,8 @@ public class AuditLogViewComponent(IAuditViewerService auditViewer, ILogger<Audi
         string layout = "line",
         string? columns = null,
         string? columnLabels = null,
-        string title = "Audit History",
-        string emptyText = "No audit history.",
+        string? title = null,
+        string? emptyText = null,
         bool showCard = true)
     {
         // Names pass through as stored: an unknown name matches no row rather than widening the query.
@@ -138,17 +138,17 @@ public class AuditLogViewComponent(IAuditViewerService auditViewer, ILogger<Audi
 
 internal sealed class AuditLogComponentViewModel
 {
-    public string Title { get; set; } = "Audit History";
-    public string EmptyText { get; set; } = "No audit history.";
+    public string? Title { get; set; }
+    public string? EmptyText { get; set; }
     public bool ShowCard { get; set; } = true;
     public IReadOnlyList<AuditEntry> Entries { get; set; } = [];
 
     public IReadOnlyList<string> Columns { get; set; } = [];
 
-    /// <summary>Header overrides keyed by canonical column name; a missing key renders the name.</summary>
+    /// <summary>Header overrides keyed by canonical column name; a missing key uses the localized default.</summary>
     public IReadOnlyDictionary<string, string> ColumnLabels { get; set; } =
         new Dictionary<string, string>(StringComparer.Ordinal);
 
-    public string Header(string column) =>
-        ColumnLabels.TryGetValue(column, out var label) ? label : column;
+    public string Header(string column, string defaultLabel) =>
+        ColumnLabels.TryGetValue(column, out var label) ? label : defaultLabel;
 }

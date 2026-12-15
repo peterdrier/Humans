@@ -5,6 +5,7 @@ using Humans.Development.Services;
 using Humans.Base.Constants;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Localization;
 
 namespace Humans.Development.Controllers;
 
@@ -22,7 +23,8 @@ internal sealed class DevLoginController(
     IConfiguration config,
     ConfigurationRegistry configRegistry,
     RoleCatalog catalog,
-    ILogger<DevLoginController> logger) : Controller
+    ILogger<DevLoginController> logger,
+    IStringLocalizer<DevelopmentResource> localizer) : Controller
 {
     /// <summary>
     /// Drops Admin unless <see cref="AdminSignInAllowed"/>. The panel calls this so the buttons and the route share
@@ -61,7 +63,7 @@ internal sealed class DevLoginController(
         if (signedInId is null)
         {
             logger.LogError("Dev persona {Slug} ({Id}) not found after seeding", info.Slug, resolvedUserId);
-            return StatusCode(500, "Dev persona seeding failed");
+            return StatusCode(500, localizer["Development_DevLogin_PersonaFailed"].Value);
         }
 
         logger.LogWarning("DEV LOGIN: signed in as user {Id}", signedInId.Value);
@@ -161,7 +163,7 @@ internal sealed class DevLoginController(
         if (!await signIn.SignInAsync(newId))
         {
             logger.LogError("Fresh guest persona ({Id}) not found after seeding", newId);
-            return StatusCode(500, "Dev guest seeding failed");
+            return StatusCode(500, localizer["Development_DevLogin_GuestFailed"].Value);
         }
 
         logger.LogWarning("DEV LOGIN: signed in as fresh guest {Id}", newId);

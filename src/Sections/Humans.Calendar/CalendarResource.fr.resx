@@ -172,4 +172,18 @@
   <data name="Calendar_StartTime" xml:space="preserve"><value>Heure de début</value></data>
   <data name="Calendar_EndTime" xml:space="preserve"><value>Heure de fin</value></data>
   <data name="Calendar_EndRequired" xml:space="preserve"><value>La fin est obligatoire.</value></data>
+  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Vue d’administration du flux iCal personnel : les mêmes éléments que ceux sérialisés par &lt;code&gt;{0}&lt;/code&gt; (inscriptions aux créneaux, événements favoris et réunions des groupes de travail actifs de la personne). N’affiche jamais l’URL secrète du flux.</value></data>
+  <data name="Calendar_Gallery_LocationDescription" xml:space="preserve"><value>Le lieu d’un élément du calendrier, lié à l’URL de sa réunion ; en l’absence de texte, le nom d’hôte de l’URL est affiché. Utilisé dans l’agenda, les pages d’événements et la page du groupe de travail.</value></data>
+  <data name="Calendar_Gallery_UrlParameter" xml:space="preserve"><value>lien de réunion http(s) absolu, validé par son propriétaire</value></data>
+  <data name="Calendar_Gallery_Room" xml:space="preserve"><value>Salle 1</value></data>
+  <data name="Calendar_Gallery_Shift" xml:space="preserve"><value>Exemple de créneau de montage</value></data>
+  <data name="Calendar_Gallery_Workshop" xml:space="preserve"><value>Atelier</value></data>
+  <data name="Calendar_Feed_OneItem" xml:space="preserve"><value>{0} élément</value></data>
+  <data name="Calendar_Feed_Items" xml:space="preserve"><value>{0} éléments</value></data>
+  <data name="Calendar_Feed_Provisioned" xml:space="preserve"><value>flux créé</value></data>
+  <data name="Calendar_Feed_NotProvisioned" xml:space="preserve"><value>flux non créé</value></data>
+  <data name="Calendar_Feed_LoadFailed" xml:space="preserve"><value>Impossible de charger les éléments du flux du calendrier.</value></data>
+  <data name="Calendar_Feed_Empty" xml:space="preserve"><value>Aucun élément de calendrier.</value></data>
+  <data name="Calendar_Feed_Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Calendar_Feed_Summary" xml:space="preserve"><value>Résumé</value></data>
 </root>

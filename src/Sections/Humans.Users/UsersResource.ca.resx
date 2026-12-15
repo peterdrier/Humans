@@ -829,4 +829,73 @@
 &lt;p&gt;Dos comptes de Humans que eren teus s'han unit en un de sol. Tot el que hi havia als dos és al compte que queda, i totes les adreces amb què iniciaves sessió continuen funcionant.&lt;/p&gt;
 &lt;p&gt;Si no has estat tu, escriu a {1} de seguida.&lt;/p&gt;
 &lt;p&gt;L'equip de Humans&lt;/p&gt;</value></data>
+  <data name="Users_Gallery_ProfileSummary" xml:space="preserve">
+    <value>Resum compacte del perfil: avatar, nom, correu i insígnies d’estat. Es fa servir en taules d’administració.</value>
+  </data>
+  <data name="Users_Gallery_Popover" xml:space="preserve">
+    <value>Contingut en passar el cursor sobre {0} amb {1} i un mode d’enllaç. Es mostra directament aquí; normalment se serveix des de {2}.</value>
+  </data>
+  <data name="Users_Gallery_PreferredLanguageAccess" xml:space="preserve">
+    <value>La bandera de la llengua preferida requereix {0}, comprovat mitjançant {1} al parcial.</value>
+  </data>
+  <data name="Users_Gallery_ProfileCard" xml:space="preserve">
+    <value>Targeta completa del perfil. El mode de vista controla camps sensibles com el nom legal, les notes de la Junta i els contactes d’emergència.</value>
+  </data>
+  <data name="Users_Gallery_ProfileAccess" xml:space="preserve">
+    <value>En el mode {0}, només la Junta pot veure els camps del nom legal.</value>
+  </data>
+  <data name="Users_Gallery_CurrentHuman" xml:space="preserve">
+    <value>persona actual</value>
+  </data>
+  <data name="Users_Gallery_HumanSummary" xml:space="preserve">
+    <value>Versió en línia de {0}: avatar, nom, insígnia de pertinença, ubicació, equips i llengües. Dona context d’identitat a qui revisa sense passar el cursor.</value>
+  </data>
+  <data name="Users_Gallery_HiddenTeamsAccess" xml:space="preserve">
+    <value>Els equips ocults requereixen {0}; la comprovació és a {1}.</value>
+  </data>
+  <data name="Users_Gallery_HasProfile" xml:space="preserve">
+    <value>té perfil</value>
+  </data>
+  <data name="Users_Gallery_GoogleEmail" xml:space="preserve">
+    <value>Indica si una persona té correu de Workspace a {0}. Qui el crida tria un dels quatre modes de visualització.</value>
+  </data>
+  <data name="Users_Gallery_GoogleMode" xml:space="preserve">
+    <value>Mode de visualització; {0} és el predeterminat.</value>
+  </data>
+  <data name="Users_Gallery_BadgeCaption" xml:space="preserve">
+    <value>insígnia amb icona per a targetes</value>
+  </data>
+  <data name="Users_Gallery_StatusCaption" xml:space="preserve">
+    <value>avís quan no és el principal</value>
+  </data>
+  <data name="Users_Gallery_EmailCaption" xml:space="preserve">
+    <value>mostrar adreça</value>
+  </data>
+  <data name="Users_Gallery_Merged" xml:space="preserve">
+    <value>Les dues direccions d’una fusió de comptes: el compte supervivent i els comptes integrats. No mostra res si no hi ha fusió, de manera que les pàgines d’administració el poden cridar sempre.</value>
+  </data>
+  <data name="Users_Gallery_MergedExample" xml:space="preserve">
+    <value>Consulta aquest component a la pàgina d’administració d’un compte implicat en una fusió.</value>
+  </data>
+  <data name="Users_Gallery_Search" xml:space="preserve">
+    <value>Un resultat de cerca de persones ({0}). {1} agrupa les files a {2} i mostra l’estat buit. Users controla la presentació de la persona, de manera que qui el crida no crea un model de visualització.</value>
+  </data>
+  <data name="Users_Gallery_MatchedHuman" xml:space="preserve">
+    <value>La persona trobada.</value>
+  </data>
+  <data name="Users_Gallery_MatchField" xml:space="preserve">
+    <value>Etiqueta traduïda del camp coincident; sense insígnia quan és nul·la.</value>
+  </data>
+  <data name="Users_Gallery_MatchSnippet" xml:space="preserve">
+    <value>Extracte de text llarg, si està disponible.</value>
+  </data>
+  <data name="Users_Gallery_MatchedEmail" xml:space="preserve">
+    <value>L’adreça coincident, quan la cerca la proporciona.</value>
+  </data>
+  <data name="Users_Gallery_SampleSnippet" xml:space="preserve">
+    <value>...m’encanta ballar amb foc i soldar...</value>
+  </data>
+  <data name="Users_Gallery_SampleTeam" xml:space="preserve">
+    <value>Equip d’exemple</value>
+  </data>
 </root>

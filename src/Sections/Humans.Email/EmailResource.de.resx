@@ -199,4 +199,8 @@
   <data name="Email_CommPrefs_AlwaysOnCategoryCannotChange" xml:space="preserve"><value>Immer aktive Kategorien können nicht geändert werden.</value></data>
   <data name="Email_CommPrefs_LoadFailed" xml:space="preserve"><value>Kommunikationseinstellungen konnten nicht geladen werden.</value></data>
   <data name="Email_CommPrefs_TicketingLockedCannotChange" xml:space="preserve"><value>Ticket-Nachrichten bleiben aktiv, solange du ein Ticket für dieses Jahr hast.</value></data>
+  <data name="Email_Gallery_Description" xml:space="preserve"><value>Kommunikationseinstellungen pro Person. Der Bearbeitungsmodus (Standard) zeigt Kontrollkästchen, die eine POST-Anfrage an &lt;code&gt;{0}&lt;/code&gt; senden. Der schreibgeschützte Modus blendet das Formular aus und zeigt &lt;code&gt;{1}&lt;/code&gt; + &lt;code&gt;{2}&lt;/code&gt; pro Kategorie an; verwendet unter &lt;code&gt;{3}&lt;/code&gt;.</value></data>
+  <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>Standard: &lt;code&gt;{0}&lt;/code&gt;; &lt;code&gt;{1}&lt;/code&gt; blendet Formulare aus und ergänzt Spalten mit Änderungsangaben</value></data>
+  <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>Bedienelemente in diesem Beispiel deaktiviert</value></data>
+  <data name="Email_Gallery_AdminView" xml:space="preserve"><value>Administrationsansicht</value></data>
 </root>

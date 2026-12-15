@@ -336,12 +336,12 @@
 
     @if (!es.IsShiftBrowsingOpen)
     {
-        <div class="alert alert-danger">@Localizer["Shifts_NotOpenYet"]</div>
+        <div role="alert" class="alert alert-danger">@Localizer["Shifts_NotOpenYet"]</div>
     }
 
     @if (Model.Departments.Count == 0)
     {
-        <empty-state>@SharedLocalizer["Shifts_NoShiftsAvailable"]</empty-state>
+        <empty-state>@Localizer["Shifts_NoShiftsAvailable"]</empty-state>
     }
     else if (isUrgencySort)
     {
@@ -502,7 +502,7 @@
                             {
                                 RotaPeriod.Build => SharedLocalizer["Shifts_SetUp"].Value,
                                 RotaPeriod.Strike => SharedLocalizer["Shifts_Strike"].Value,
-                                RotaPeriod.All => SharedLocalizer["Shifts_AllPhases"].Value,
+                                RotaPeriod.All => Localizer["Shifts_AllPhases"].Value,
                                 _ => SharedLocalizer["Shifts_Event"].Value
                             };
                             <h6 class="mt-3 mb-2 text-muted text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.05em;">

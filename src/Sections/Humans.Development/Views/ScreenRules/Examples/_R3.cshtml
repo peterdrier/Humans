@@ -1,22 +1,23 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @functions {
     private sealed record Team(string Name, int Members, int Open);
 
-    private static readonly Team[] Teams = [new("Bar", 24, 3), new("Gate", 18, 7), new("Kitchen", 31, 0)];
+    private Team[] Teams => [new(Localizer["Development_ScreenExample_Bar"].Value, 24, 3), new(Localizer["Development_ScreenExample_Gate"].Value, 18, 7), new(Localizer["Development_ScreenExample_Kitchen"].Value, 31, 0)];
 }
 @{
     if (!Model.Do)
     {
-        Model.Why = "Comparing teams in cards: the eye jumps from box to box to line up the numbers.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR3"].Value;
     }
 }
 @if (Model.Do)
 {
     var table = TableModel.For(Teams)
-        .Column("Team", t => t.Name, c => c.NoSort())
-        .Column("Members", t => t.Members, c => c.NoSort().Number().End())
-        .Column("Open shifts", t => t.Open, c => c.NoSort().Number().End())
+        .Column(Localizer["Development_ScreenExample_Team"].Value, t => t.Name, c => c.NoSort())
+        .Column(Localizer["Development_ScreenExample_Humans"].Value, t => t.Members, c => c.NoSort().Number().End())
+        .Column(Localizer["Development_ScreenExample_OpenShifts"].Value, t => t.Open, c => c.NoSort().Number().End())
         .Build();
     <partial name="_Table" model="table" />
 }
@@ -28,8 +29,8 @@ else
             <div class="col-4">
                 <div class="card card-body p-2">
                     <div class="fw-semibold">@team.Name</div>
-                    <div class="small">@team.Members members</div>
-                    <div class="small">@team.Open open shifts</div>
+                    <div class="small">@Localizer["Development_ScreenExample_HumansCount", team.Members]</div>
+                    <div class="small">@Localizer["Development_ScreenExample_OpenShiftsCount", team.Open]</div>
                 </div>
             </div>
         }

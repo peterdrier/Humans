@@ -35,7 +35,7 @@
             <h2 class="h5">By human</h2>
             @if (summary.Humans.Count == 0)
             {
-                <div class="alert alert-light border">No confirmed signups yet.</div>
+                <div role="status" class="alert alert-light border">No confirmed signups yet.</div>
             }
             else
             {
@@ -72,6 +72,7 @@
                     .Column("Hours", r => Hours(r.Hours), c => c.End())
                     .Column("Count", r => r.Count, c => c.Number().End())
                     .RowCss(r => r.CampId is null && !r.IsFreeCamping ? "text-muted" : null)
+                    .Empty("No confirmed signups yet.")
                     .Build();
             }
             <partial name="_Table" model="campTable" />

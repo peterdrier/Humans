@@ -239,13 +239,13 @@
     <value>Membro rimosso dal team.</value>
   </data>
   <data name="Teams_AdminTeams_Title" xml:space="preserve">
-    <value>Amministrazione Team</value>
+    <value>Amministrazione team</value>
   </data>
   <data name="Teams_AdminCreateTeam_Title" xml:space="preserve">
-    <value>Crea Team</value>
+    <value>Crea team</value>
   </data>
   <data name="Teams_AdminEditTeam_Title" xml:space="preserve">
-    <value>Modifica Team</value>
+    <value>Modifica team</value>
   </data>
   <data name="Teams_MyTeams_LeaveConfirm" xml:space="preserve">
     <value>È sicuro/a di voler lasciare {0}?</value>
@@ -342,7 +342,7 @@
     <value>Nessun human in questo team ancora.</value>
   </data>
   <data name="Teams_TeamAdmin_BackToTeam" xml:space="preserve">
-    <value>Torna al Team</value>
+    <value>Torna al team</value>
   </data>
   <data name="Teams_TeamAdmin_Message" xml:space="preserve">
     <value>Messaggio</value>
@@ -540,4 +540,22 @@
   <data name="Teams_Permission_EarlyEntry_Title" xml:space="preserve"><value>Gestire l'ingresso anticipato</value></data>
   <data name="Teams_Permission_EarlyEntry_Blurb" xml:space="preserve"><value>Concedere l'ingresso anticipato ai progetti del team.</value></data>
   <data name="Teams_Work_Coordinator" xml:space="preserve"><value>Coordinatori del team</value></data>
+  <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
+    <value>Distintivo del ruolo nel team, nelle varianti coordinatore e membro.</value>
+  </data>
+  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
+    <value>oro di avviso</value>
+  </data>
+  <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
+    <value>grigio secondario</value>
+  </data>
+  <data name="Teams_Gallery_SearchDescription" xml:space="preserve">
+    <value>Un risultato di ricerca dei team ({0}), identificato dall’ID del team. {1} racchiude le righe in {2} e gestisce lo stato vuoto. Teams risolve il nome visualizzato e l’identificatore URL del collegamento. Non mostra nulla se l’ID non viene trovato.</value>
+  </data>
+  <data name="Teams_Gallery_MatchedTeam" xml:space="preserve">
+    <value>Il team trovato.</value>
+  </data>
+  <data name="Teams_Gallery_SampleDepartment" xml:space="preserve">
+    <value>Dipartimento di esempio</value>
+  </data>
 </root>

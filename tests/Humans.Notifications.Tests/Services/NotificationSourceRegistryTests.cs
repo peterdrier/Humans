@@ -18,13 +18,10 @@ public class NotificationSourceRegistryTests
     }
 
     [HumansFact]
-    public void Registry_Groups_ComeFromDefinitions()
+    public void Registry_RetiredNames_ComeFromDefinitions()
     {
         var registry = TestSources.Registry;
 
-        registry.NamesIn(NotificationInboxGroup.Shifts).Should().Equal(TestSources.ShiftUpdate.Name);
-        registry.NamesIn(NotificationInboxGroup.Approvals)
-            .Should().BeEquivalentTo([TestSources.Approval.Name, TestSources.Retired.Name]);
         registry.RetiredNames.Should().BeEquivalentTo([TestSources.Retired.Name, TestSources.RetiredToo.Name]);
     }
 

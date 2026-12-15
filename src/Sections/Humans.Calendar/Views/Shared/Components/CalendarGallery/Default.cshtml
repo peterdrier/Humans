@@ -1,25 +1,5 @@
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CalendarResource> HtmlLocalizer
 @model Humans.Calendar.ViewComponents.UserCalendarViewModel
-
-@functions {
-    private static Microsoft.AspNetCore.Html.IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
-    {
-        var html = new System.Text.StringBuilder();
-        html.Append("<dl class=\"wg-params\">");
-        if (entries.Length == 0)
-        {
-            html.Append("<dd class=\"wg-params-none\">(no parameters — uses ambient request context)</dd>");
-        }
-        else
-        {
-            foreach (var (name, desc) in entries)
-            {
-                html.Append($"<dt>{System.Net.WebUtility.HtmlEncode(name)}</dt><dd>{desc}</dd>");
-            }
-        }
-        html.Append("</dl>");
-        return new Microsoft.AspNetCore.Html.HtmlString(html.ToString());
-    }
-}
 
 <div class="wg-card">
     <div class="wg-card-header">
@@ -29,10 +9,10 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Calendar/ViewComponents/UserCalendarViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">Admin view of a human's personal iCal feed — the exact items /api/ical serializes (shift signups, favourited events, and meetings of the active workgroups they belong to). Never shows the secret feed URL.</div>
-    @ParamsBlock(
-        ("userId", "<code>Guid</code> — required")
-    )
+    <div class="wg-card-note">@HtmlLocalizer["Calendar_Gallery_FeedDescription", "/api/ical"]</div>
+    <dl class="wg-params">
+        <dt>userId</dt><dd><code>Guid</code> — @SharedLocalizer["Common_Required"]</dd>
+    </dl>
     <div class="wg-card-example">
         @await Html.PartialAsync("Components/UserCalendar/Default", Model)
     </div>
@@ -46,13 +26,16 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Calendar/Views/Shared/_CalendarLocation.cshtml</span>
     </div>
-    <div class="wg-card-note">A calendar item's location text, linked to its meeting URL; the URL's host stands in when there is no text. Used by the calendar agenda and event pages and the workgroup page.</div>
-    @ParamsBlock(
-        ("Location", "<code>string?</code> — location text"),
-        ("Url", "<code>string?</code> — absolute http(s) meeting link, validated by its owner")
-    )
+    <div class="wg-card-note">@Localizer["Calendar_Gallery_LocationDescription"]</div>
+    <dl class="wg-params">
+        <dt>Location</dt><dd><code>string?</code> — @SharedLocalizer["Profile_Location"]</dd>
+        <dt>Url</dt><dd><code>string?</code> — @Localizer["Calendar_Gallery_UrlParameter"]</dd>
+    </dl>
     <div class="wg-card-example">
-        @{ (string? Location, string? Url)[] samples = [("Room 1", "https://meet.example.org/abc"), (null, "https://meet.example.org/abc"), ("Room 1", null)]; }
+        @{
+            var room = Localizer["Calendar_Gallery_Room"].Value;
+            (string? Location, string? Url)[] samples = [(room, "https://meet.example.org/abc"), (null, "https://meet.example.org/abc"), (room, null)];
+        }
         @foreach (var sample in samples)
         {
             <div><partial name="_CalendarLocation" model="sample" /></div>

@@ -3137,69 +3137,6 @@ public sealed class CampServiceTests : CampsTestHarness
         creatorRow.Id.Should().NotBe(Guid.Empty);
     }
 
-    [HumansFact]
-    public async Task GetCampUserInfoAsync_MemberWithRole_ReturnsBoth()
-    {
-        await SeedSettingsAsync();
-        var camp = await CreateTestCampAsync();
-        var season = await CampsDb.CampSeasons.AsNoTracking().FirstAsync(s => s.CampId == camp.Id);
-        var regularDef = await SeedRegularDefinitionAsync();
-        var userId = Guid.NewGuid();
-        await SeedRoleAssignmentAsync(season.Id, regularDef.Id, userId);
-
-        var info = await _service.GetCampUserInfoAsync(userId);
-
-        info.Season.Should().NotBeNull();
-        info.Season!.CampId.Should().Be(camp.Id);
-        info.Season.Year.Should().Be(2026);
-        info.Roles.Should().ContainSingle().Which.Should().Be((regularDef.Name, regularDef.SortOrder));
-    }
-
-    [HumansFact]
-    public async Task GetCampUserInfoAsync_NonMember_ReturnsNone()
-    {
-        await SeedSettingsAsync();
-        await CreateTestCampAsync();
-
-        var info = await _service.GetCampUserInfoAsync(Guid.NewGuid());
-
-        info.Season.Should().BeNull();
-        info.Roles.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public void Resolve_ActiveMember_ReturnsSeasonWithOrderedRoles()
-    {
-        var userId = Guid.NewGuid();
-        var camps = new[] { MakeCampWithMember(2026, userId, CampMemberStatus.Active, ["Camp Lead", "Greeter"]) };
-
-        var info = CampUserInfo.Resolve(camps, Event2026.Id, userId);
-
-        info.Season.Should().NotBeNull();
-        info.Season!.Year.Should().Be(2026);
-        info.Roles.Should().Equal(("Camp Lead", 0), ("Greeter", 1));
-    }
-
-    [HumansFact]
-    public void Resolve_MemberOnlyInPriorYearSeason_ReturnsNone()
-    {
-        // The user's camp last ran in 2025; active year is 2026. Must NOT surface
-        // the stale prior-year season just because it's the camp's latest.
-        var userId = Guid.NewGuid();
-        var camps = new[] { MakeCampWithMember(2025, userId, CampMemberStatus.Active, ["Camp Lead"]) };
-
-        CampUserInfo.Resolve(camps, Event2026.Id, userId).Should().BeSameAs(CampUserInfo.None);
-    }
-
-    [HumansFact]
-    public void Resolve_PendingMemberInActiveYear_ReturnsNone()
-    {
-        var userId = Guid.NewGuid();
-        var camps = new[] { MakeCampWithMember(2026, userId, CampMemberStatus.Pending, []) };
-
-        CampUserInfo.Resolve(camps, Event2026.Id, userId).Should().BeSameAs(CampUserInfo.None);
-    }
-
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]

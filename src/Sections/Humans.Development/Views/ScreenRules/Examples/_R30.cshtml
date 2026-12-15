@@ -1,19 +1,20 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "The reason is only a tooltip: a phone or a keyboard never shows it.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR30"].Value;
     }
 }
-<label class="form-label" for="@Model.Id("r30-emails")">Email addresses</label>
+<label class="form-label" for="@Model.Id("r30-emails")">@(Localizer["Development_ScreenExample_EmailAddresses"].Value)</label>
 <textarea class="form-control mb-3" id="@Model.Id("r30-emails")" rows="2"></textarea>
 @if (Model.Do)
 {
-    <button type="button" class="btn btn-primary" disabled="disabled">Send invites</button>
-    <div class="form-text">Add at least one email address first.</div>
+    <button type="button" class="btn btn-primary" disabled="disabled">@(Localizer["Development_ScreenExample_SendInvites"].Value)</button>
+    <div class="form-text">@(Localizer["Development_ScreenExample_NeedEmail"].Value)</div>
 }
 else
 {
-    <button type="button" class="btn btn-primary" disabled="disabled" title="Add at least one email address first.">Send invites</button>
+    <button type="button" class="btn btn-primary" disabled="disabled" title="@(Localizer["Development_ScreenExample_NeedEmail"].Value)">@(Localizer["Development_ScreenExample_SendInvites"].Value)</button>
 }

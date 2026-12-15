@@ -540,4 +540,22 @@
   <data name="Teams_Permission_EarlyEntry_Title" xml:space="preserve"><value>Vroege toegang beheren</value></data>
   <data name="Teams_Permission_EarlyEntry_Blurb" xml:space="preserve"><value>Vroege toegang verlenen voor de projecten van het team.</value></data>
   <data name="Teams_Work_Coordinator" xml:space="preserve"><value>Teamcoördinatoren</value></data>
+  <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
+    <value>Teamrolinsigne, met varianten voor coördinator en lid.</value>
+  </data>
+  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
+    <value>waarschuwingsgoud</value>
+  </data>
+  <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
+    <value>secundair grijs</value>
+  </data>
+  <data name="Teams_Gallery_SearchDescription" xml:space="preserve">
+    <value>Eén teamzoekresultaat ({0}), op basis van het team-ID. {1} groepeert de rijen in {2} en verzorgt de lege toestand. Teams bepaalt de weergavenaam en URL-naam van de link. Toont niets als het ID niet wordt gevonden.</value>
+  </data>
+  <data name="Teams_Gallery_MatchedTeam" xml:space="preserve">
+    <value>Het gevonden team.</value>
+  </data>
+  <data name="Teams_Gallery_SampleDepartment" xml:space="preserve">
+    <value>Voorbeeldafdeling</value>
+  </data>
 </root>

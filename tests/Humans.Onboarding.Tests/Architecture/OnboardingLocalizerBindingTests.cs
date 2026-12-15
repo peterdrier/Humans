@@ -15,13 +15,6 @@ namespace Humans.Onboarding.Tests.Architecture;
 /// </remarks>
 public class OnboardingLocalizerBindingTests
 {
-    /// <summary>Marker type name → the neutral .resx that backs it, relative to <c>src/</c>.</summary>
-    private static readonly Dictionary<string, string> ResourceFiles = new(StringComparer.Ordinal)
-    {
-        ["OnboardingResource"] = "Sections/Humans.Onboarding/OnboardingResource.resx",
-        ["SharedResource"] = "Humans.Base/Resources/SharedResource.resx",
-    };
-
     /// <summary><c>@inject IStringLocalizer&lt;X&gt; Name</c> and the ctor-parameter spelling.</summary>
     private static readonly Regex BindingPattern = new(
         @"I(?:Html|String)Localizer<(?<marker>\w+)>\s+(?<name>\w+)",
@@ -42,10 +35,7 @@ public class OnboardingLocalizerBindingTests
     public void RenderedKeys_ResolveInBoundSet()
     {
         var src = SrcRoot();
-        var sets = ResourceFiles.ToDictionary(
-            e => e.Key,
-            e => KeysIn(Path.Combine(src, e.Value.Replace('/', Path.DirectorySeparatorChar))),
-            StringComparer.Ordinal);
+        var sets = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
 
         var resolved = 0;
         var missing = new List<string>();
@@ -59,9 +49,13 @@ public class OnboardingLocalizerBindingTests
             {
                 if (lookup.Groups["next"].Value is "+")
                     continue;
-                if (!bindings.TryGetValue(lookup.Groups["name"].Value, out var marker)
-                    || !sets.TryGetValue(marker, out var keys))
+                if (!bindings.TryGetValue(lookup.Groups["name"].Value, out var marker))
                     continue;
+                if (!sets.TryGetValue(marker, out var keys))
+                {
+                    var resource = Directory.EnumerateFiles(src, marker + ".resx", SearchOption.AllDirectories).Single();
+                    sets[marker] = keys = KeysIn(resource);
+                }
 
                 resolved++;
                 var key = lookup.Groups["key"].Value;

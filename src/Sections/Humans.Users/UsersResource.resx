@@ -457,4 +457,73 @@
 &lt;p&gt;Two Humans accounts that both belonged to you were merged into one. Everything from both is on the account that remains, and every address you used to sign in still works.&lt;/p&gt;
 &lt;p&gt;If you did not do this, write to {1} straight away.&lt;/p&gt;
 &lt;p&gt;The Humans Team&lt;/p&gt;</value></data>
+  <data name="Users_Gallery_ProfileSummary" xml:space="preserve">
+    <value>Compact profile summary: avatar, name, email and status badges. Used in admin tables.</value>
+  </data>
+  <data name="Users_Gallery_Popover" xml:space="preserve">
+    <value>Hover content for {0} with {1} and a link mode. Shown directly here; normally served by {2}.</value>
+  </data>
+  <data name="Users_Gallery_PreferredLanguageAccess" xml:space="preserve">
+    <value>The preferred-language flag requires {0}, checked by {1} in the partial.</value>
+  </data>
+  <data name="Users_Gallery_ProfileCard" xml:space="preserve">
+    <value>Full profile card. The view mode controls sensitive fields such as legal name, Board notes and emergency contacts.</value>
+  </data>
+  <data name="Users_Gallery_ProfileAccess" xml:space="preserve">
+    <value>In {0} mode, only Board members see legal-name fields.</value>
+  </data>
+  <data name="Users_Gallery_CurrentHuman" xml:space="preserve">
+    <value>current person</value>
+  </data>
+  <data name="Users_Gallery_HumanSummary" xml:space="preserve">
+    <value>Inline version of {0}: avatar, name, membership badge, location, teams and languages. Gives reviewers identity context without hovering.</value>
+  </data>
+  <data name="Users_Gallery_HiddenTeamsAccess" xml:space="preserve">
+    <value>Hidden teams require {0}; the check lives in {1}.</value>
+  </data>
+  <data name="Users_Gallery_HasProfile" xml:space="preserve">
+    <value>has profile</value>
+  </data>
+  <data name="Users_Gallery_GoogleEmail" xml:space="preserve">
+    <value>Shows whether a person has a {0} Workspace email. The caller selects one of four display modes.</value>
+  </data>
+  <data name="Users_Gallery_GoogleMode" xml:space="preserve">
+    <value>Display mode; {0} is the default.</value>
+  </data>
+  <data name="Users_Gallery_BadgeCaption" xml:space="preserve">
+    <value>icon badge for cards</value>
+  </data>
+  <data name="Users_Gallery_StatusCaption" xml:space="preserve">
+    <value>warning when not primary</value>
+  </data>
+  <data name="Users_Gallery_EmailCaption" xml:space="preserve">
+    <value>show address</value>
+  </data>
+  <data name="Users_Gallery_Merged" xml:space="preserve">
+    <value>Both directions of an account merge: the surviving account and the accounts folded into it. Renders nothing if no merge exists, so admin pages can invoke it unconditionally.</value>
+  </data>
+  <data name="Users_Gallery_MergedExample" xml:space="preserve">
+    <value>See this widget on the admin page of an account involved in a merge.</value>
+  </data>
+  <data name="Users_Gallery_Search" xml:space="preserve">
+    <value>One person-search result ({0}). {1} wraps the rows in {2} and provides the empty state. Users owns the person’s display, so callers do not build a display model.</value>
+  </data>
+  <data name="Users_Gallery_MatchedHuman" xml:space="preserve">
+    <value>The matched person.</value>
+  </data>
+  <data name="Users_Gallery_MatchField" xml:space="preserve">
+    <value>Localized label of the matched field; no badge when null.</value>
+  </data>
+  <data name="Users_Gallery_MatchSnippet" xml:space="preserve">
+    <value>Long-form excerpt, when available.</value>
+  </data>
+  <data name="Users_Gallery_MatchedEmail" xml:space="preserve">
+    <value>The matched address, when supplied by the search.</value>
+  </data>
+  <data name="Users_Gallery_SampleSnippet" xml:space="preserve">
+    <value>...love fire dancing and welding...</value>
+  </data>
+  <data name="Users_Gallery_SampleTeam" xml:space="preserve">
+    <value>Sample team</value>
+  </data>
 </root>

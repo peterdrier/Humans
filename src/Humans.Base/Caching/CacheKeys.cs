@@ -31,7 +31,6 @@ public static class CacheKeys
         {
             ["SepaStuckBankLines"] = new("until the lines read again", CacheKeyType.Static),
             ["CampContactRateLimit"] = new("10 min", CacheKeyType.RateLimit),
-            ["NavBadge"] = new("2 min", CacheKeyType.PerUser),
             ["Legal"] = new("1 hour", CacheKeyType.PerEntity),
             ["magic_link_used"] = new("15 min", CacheKeyType.RateLimit),
             ["magic_link_signup"] = new("60 sec", CacheKeyType.RateLimit),

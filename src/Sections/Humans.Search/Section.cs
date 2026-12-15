@@ -17,7 +17,7 @@ public sealed class Section : SectionBase, ISectionNav
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
     [
         new(
-            "Search",
+            "LinkPreview_Search_Title",
             Controller: "Search",
             Action: "Index",
             Weight: 0,

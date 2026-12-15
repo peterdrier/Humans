@@ -13,8 +13,7 @@ namespace Humans.Users.Controllers;
 internal sealed class ProfileAdminController(
     IUserService userService,
     IEmailProblemsService emailProblems,
-    IUserEmailService userEmails,
-    IUserManagement users) : HumansControllerBase(userService)
+    IUserEmailService userEmails) : HumansControllerBase(userService)
 {
     [HttpGet("EmailProblems")]
     public async Task<IActionResult> EmailProblems()
@@ -27,7 +26,7 @@ internal sealed class ProfileAdminController(
             .SelectMany(p => new[] { p.UserId, p.OtherUserId })
             .OfType<Guid>()
             .ToHashSet();
-        var users1 = (await users.GetAllRawUserInfosAsync())
+        var users1 = (await UserService.GetAllRawUserInfosAsync())
             .Where(u => allInvolvedUserIds.Contains(u.Id))
             .ToDictionary(u => u.Id);
 

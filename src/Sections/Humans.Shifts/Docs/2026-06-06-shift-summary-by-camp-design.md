@@ -1,8 +1,8 @@
 # Shift Summary by Camp — design / handoff
 
 **Date:** 2026-06-06
-**Status:** Ready for implementation — Peter-approved shape
-**Supersedes:** the obligation-engine approach in **PR #872** (Barrio Shift Obligations).
+**Status:** Implemented (`GET /Shifts/Summary`), Peter-approved shape
+**Supersedes:** the obligation-engine approach in **peterdrier/Humans#872** (Barrio Shift Obligations).
 **Section:** Shifts (read-only view; one new in-section read). **No EF schema change.**
 
 See [Shifts invariants](Shifts.md) for the current rules for camping visibility and the summary totals.
@@ -11,18 +11,18 @@ See [Shifts invariants](Shifts.md) for the current rules for camping visibility 
 
 ## 1. Why this exists (and what it replaces)
 
-PR #872 built a configurable **obligation engine** to answer "are barrios pulling their
+peterdrier/Humans#872 built a configurable **obligation engine** to answer "are barrios pulling their
 weight on shifts?" — two Camps-owned tables, a repository, an orchestration service, a new
 cross-section `IShiftServiceRead`, reminder emails, a config UI, and a barrio-lead view —
 reaching Camps → {Shifts, Teams, Users, Email, Audit}. Rule-compliant but over-built and
-over-coupled (see `2026-06-05-barrio-shift-obligations-rescope-memo.md`).
+over-coupled (see the 2026-06-05 rescope memo, not kept in the repo).
 
 This replaces all of that with **pure-visibility reporting**: a flat table and a
 pivot-by-camp table of shift participation, computed live from data that already exists.
 No tables, no required/owed compliance, no reminders, no config page.
 
-**#872 disposition:** close as superseded once this lands. Keep the spec + rescope memo as
-the decision record. The one reusable kernel from #872 is its in-section team-set signup
+**peterdrier/Humans#872 disposition:** close as superseded once this lands. Keep the spec + rescope memo as
+the decision record. The one reusable kernel from peterdrier/Humans#872 is its in-section team-set signup
 aggregation in `ShiftRepository.Management` (see §6); everything Camps-side is dropped.
 
 ---
@@ -101,7 +101,7 @@ differing only by the filter passed to the in-section read (none / team-set / ro
 
 The only data crossing a section boundary is from **Camps** (camp label + roster), both via
 the existing `ICampServiceRead`. The **shift** data never leaves Shifts — it's read
-in-section. So this introduces **zero new cross-section interface** and inverts the #872
+in-section. So this introduces **zero new cross-section interface** and inverts the peterdrier/Humans#872
 coupling to the preferred direction (Shifts → Camps).
 
 ---
@@ -136,12 +136,12 @@ DbContext                                  reads shift_signups ⋈ shifts ⋈ ro
 
 ## 6. Reuse-first notes
 
-- **Kernel from #872:** `ShiftRepository.Management` (on the `barrio-shift-obligations`
+- **Kernel from peterdrier/Humans#872:** `ShiftRepository.Management` (on the `barrio-shift-obligations`
   branch) already resolves a team's **team-set** and aggregates confirmed signups by user.
   That logic is the reusable kernel — **port/adapt it to return hours+count** (it returns
   counts today) and add an all-teams (global) variant. Don't rebuild team-set resolution from
   scratch; reuse whatever the shift browse/links already use.
-- **Drop** `IShiftServiceRead` (the cross-section interface #872 added) — unnecessary here,
+- **Drop** `IShiftServiceRead` (the cross-section interface peterdrier/Humans#872 added) — unnecessary here,
   because the Summary reads Shifts in-section.
 - **Display names / camp lookup / roster** — reuse existing `IUserServiceRead` and
   `ICampServiceRead` methods verbatim; add nothing to either interface.
@@ -178,7 +178,7 @@ over-engineer (CLAUDE.md scale guidance).
 
 ## 9. Out of scope (explicit)
 
-- **Reminder emails** — the one explicitly-requested capability #872 carried. Can return
+- **Reminder emails** — the one explicitly-requested capability peterdrier/Humans#872 carried. Can return
   later as a standalone "resolve leads → send", independent of any tables.
 - **Per-function consolidated matrix** — the global page's total-hours-per-camp already
   serves the oversight need; no column-per-function grid.

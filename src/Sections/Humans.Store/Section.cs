@@ -7,6 +7,7 @@ using Humans.Settings.Contracts;
 using Humans.Store.Authorization;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
+using Humans.Store.Mcp;
 using Humans.Store.Services;
 using Humans.Store.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
@@ -53,6 +54,8 @@ public sealed class Section :
         services.AddScoped<StoreTransferBooking>();
 
         services.AddScoped<IAuthorizationHandler, OrderAuthorizationHandler>();
+
+        services.AddMcpServer().WithTools<StoreCampsTool>();
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>

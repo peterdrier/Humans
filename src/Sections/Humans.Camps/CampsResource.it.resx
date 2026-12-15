@@ -381,4 +381,25 @@
   <data name="Camps_Plans_People" xml:space="preserve"><value>Persone che campeggiano</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Camp</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Accedi per conoscere altre persone in campeggio libero</value></data>
+  <data name="Camps_Gallery_PlansDescription" xml:space="preserve">
+    <value>I tuoi piani di campeggio e le tue appartenenze ai camp dell’evento attivo, raggruppati per evento. Sugli altri profili, mostra l’affiliazione solo se è visibile a chi consulta il profilo.</value>
+  </data>
+  <data name="Camps_Gallery_ProfileUser" xml:space="preserve">
+    <value>La persona del profilo.</value>
+  </data>
+  <data name="Camps_Gallery_ProfileAudience" xml:space="preserve">
+    <value>Il pubblico del profilo.</value>
+  </data>
+  <data name="Camps_Gallery_Access" xml:space="preserve">
+    <value>Solo per chi ha effettuato l’accesso. Chi ha un biglietto per l’evento attivo può modificare il proprio piano di campeggio nel proprio profilo.</value>
+  </data>
+  <data name="Camps_Gallery_SearchDescription" xml:space="preserve">
+    <value>Una riga dei risultati di ricerca dei camp ({0}), identificata dall’ID del camp. Camps risolve il nome della stagione dell’evento attivo e usa l’identificatore URL se non esiste una stagione per quell’evento. Non mostra nulla se l’ID non viene trovato.</value>
+  </data>
+  <data name="Camps_Gallery_MatchedCamp" xml:space="preserve">
+    <value>Il camp trovato.</value>
+  </data>
+  <data name="Camps_Gallery_SampleBarrio" xml:space="preserve">
+    <value>Barrio di esempio</value>
+  </data>
 </root>

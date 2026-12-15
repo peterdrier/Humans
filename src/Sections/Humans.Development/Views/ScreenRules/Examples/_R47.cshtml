@@ -1,19 +1,21 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @functions {
     private sealed record Shift(string Team, string When);
 }
 @{
     if (!Model.Do)
     {
-        Model.Why = "\"No results\" says nothing about what belongs here or how to add it.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR47", SharedLocalizer["Common_TableEmpty"].Value].Value;
     }
     var builder = TableModel.For(new List<Shift>())
-        .Column("Team", s => s.Team, c => c.NoSort())
-        .Column("When", s => s.When, c => c.NoSort());
+        .Column(Localizer["Development_ScreenExample_Team"].Value, s => s.Team, c => c.NoSort())
+        .Column(Localizer["Development_ScreenExample_When"].Value, s => s.When, c => c.NoSort());
     if (Model.Do)
     {
-        builder.Empty("No shifts yet. Add the first one with Add shift.");
+        builder.Empty(Localizer["Development_ScreenExample_EmptyShifts"].Value);
     }
 }
 <partial name="_Table" model="builder.Build()" />

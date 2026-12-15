@@ -124,20 +124,6 @@ internal sealed class CachingCampService(
         WithInnerAsync(inner => inner.SaveFreeCampingAsync(
             eventSettingsId, freeWaterUrl, freeCampingMapUrl, freeCampingGuide, ct));
 
-    public async Task<CampUserInfo> GetCampUserInfoAsync(Guid userId, CancellationToken cancellationToken = default)
-    {
-        // The active event's year is always warm (warmup seeds it), so both calls below
-        // are served from the dict — no DB round-trip for the human card / Shifts view.
-        var settings = await GetSettingsAsync(cancellationToken);
-        if (settings.ActiveEvent is not { } activeEvent)
-        {
-            return CampUserInfo.None;
-        }
-
-        var camps = await GetCampsForYearAsync(activeEvent.Year, cancellationToken);
-        return CampUserInfo.Resolve(camps, activeEvent.EventSettingsId, userId);
-    }
-
     public Task<CampEditData?> GetCampEditDataAsync(
         Guid campId, Guid? eventSettingsId = null, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.GetCampEditDataAsync(campId, eventSettingsId, cancellationToken));
