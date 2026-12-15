@@ -769,4 +769,91 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_Reference_ChildContent" xml:space="preserve">
     <value>kindinhoud</value>
   </data>
+  <data name="Development_ScreenExample_Team" xml:space="preserve">
+    <value>Team</value>
+  </data>
+  <data name="Development_ScreenExample_Humans" xml:space="preserve">
+    <value>Humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShifts" xml:space="preserve">
+    <value>Open diensten</value>
+  </data>
+  <data name="Development_ScreenExample_When" xml:space="preserve">
+    <value>Wanneer</value>
+  </data>
+  <data name="Development_ScreenExample_What" xml:space="preserve">
+    <value>Wat</value>
+  </data>
+  <data name="Development_ScreenExample_Item" xml:space="preserve">
+    <value>Artikel</value>
+  </data>
+  <data name="Development_ScreenExample_Open" xml:space="preserve">
+    <value>Openen</value>
+  </data>
+  <data name="Development_ScreenExample_Reject" xml:space="preserve">
+    <value>Afwijzen</value>
+  </data>
+  <data name="Development_ScreenExample_Bar" xml:space="preserve">
+    <value>Bar</value>
+  </data>
+  <data name="Development_ScreenExample_Gate" xml:space="preserve">
+    <value>Toegang</value>
+  </data>
+  <data name="Development_ScreenExample_Kitchen" xml:space="preserve">
+    <value>Keuken</value>
+  </data>
+  <data name="Development_ScreenExample_HumansCount" xml:space="preserve">
+    <value>{0} humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShiftsCount" xml:space="preserve">
+    <value>{0} open diensten</value>
+  </data>
+  <data name="Development_ScreenExample_EmptyShifts" xml:space="preserve">
+    <value>Nog geen diensten. Voeg de eerste toe met Dienst toevoegen.</value>
+  </data>
+  <data name="Development_ScreenExample_Tape" xml:space="preserve">
+    <value>Gaffertape</value>
+  </data>
+  <data name="Development_ScreenExample_Tanks" xml:space="preserve">
+    <value>Watertanks</value>
+  </data>
+  <data name="Development_ScreenExample_Rope" xml:space="preserve">
+    <value>Touw</value>
+  </data>
+  <data name="Development_ScreenExample_TeamCreated" xml:space="preserve">
+    <value>Team aangemaakt</value>
+  </data>
+  <data name="Development_ScreenExample_ThreeHumansAdded" xml:space="preserve">
+    <value>Drie humans toegevoegd</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftTimesChanged" xml:space="preserve">
+    <value>Diensttijden gewijzigd</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftReminder" xml:space="preserve">
+    <value>Dienstherinnering</value>
+  </data>
+  <data name="Development_ScreenExample_BuildPlan" xml:space="preserve">
+    <value>Plan voor de opbouwweek</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR3" xml:space="preserve">
+    <value>Teams vergelijken in kaarten: het oog springt van vak naar vak om de getallen op een rij te krijgen.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR47" xml:space="preserve">
+    <value>“{0}” zegt niet wat hier hoort of hoe je het toevoegt.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR54" xml:space="preserve">
+    <value>Bedragen links uitgelijnd: de cijfers staan niet onder elkaar en zijn niet te vergelijken.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR55" xml:space="preserve">
+    <value>De naam is gewone tekst; de link Openen staat helemaal aan het andere eind van de rij.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR56" xml:space="preserve">
+    <value>Vier tekstlinks naast elkaar: moeilijk te raken en uit elkaar te houden.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
+    <value>Een logboek met het oudste bovenaan: wat net gebeurde staat onderaan.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
+    <value>Teams met statuskleuren: amber betekent nu zowel een team als iets dat aandacht nodig heeft.</value>
+  </data>
 </root>

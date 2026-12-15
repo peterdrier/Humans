@@ -769,4 +769,91 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Reference_ChildContent" xml:space="preserve">
     <value>child content</value>
   </data>
+  <data name="Development_ScreenExample_Team" xml:space="preserve">
+    <value>Team</value>
+  </data>
+  <data name="Development_ScreenExample_Humans" xml:space="preserve">
+    <value>Humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShifts" xml:space="preserve">
+    <value>Open shifts</value>
+  </data>
+  <data name="Development_ScreenExample_When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Development_ScreenExample_What" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="Development_ScreenExample_Item" xml:space="preserve">
+    <value>Item</value>
+  </data>
+  <data name="Development_ScreenExample_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Development_ScreenExample_Reject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="Development_ScreenExample_Bar" xml:space="preserve">
+    <value>Bar</value>
+  </data>
+  <data name="Development_ScreenExample_Gate" xml:space="preserve">
+    <value>Gate</value>
+  </data>
+  <data name="Development_ScreenExample_Kitchen" xml:space="preserve">
+    <value>Kitchen</value>
+  </data>
+  <data name="Development_ScreenExample_HumansCount" xml:space="preserve">
+    <value>{0} humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShiftsCount" xml:space="preserve">
+    <value>{0} open shifts</value>
+  </data>
+  <data name="Development_ScreenExample_EmptyShifts" xml:space="preserve">
+    <value>No shifts yet. Add the first one with Add shift.</value>
+  </data>
+  <data name="Development_ScreenExample_Tape" xml:space="preserve">
+    <value>Gaffer tape</value>
+  </data>
+  <data name="Development_ScreenExample_Tanks" xml:space="preserve">
+    <value>Water tanks</value>
+  </data>
+  <data name="Development_ScreenExample_Rope" xml:space="preserve">
+    <value>Rope</value>
+  </data>
+  <data name="Development_ScreenExample_TeamCreated" xml:space="preserve">
+    <value>Team created</value>
+  </data>
+  <data name="Development_ScreenExample_ThreeHumansAdded" xml:space="preserve">
+    <value>Three humans added</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftTimesChanged" xml:space="preserve">
+    <value>Shift times changed</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftReminder" xml:space="preserve">
+    <value>Shift reminder</value>
+  </data>
+  <data name="Development_ScreenExample_BuildPlan" xml:space="preserve">
+    <value>Build week plan</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR3" xml:space="preserve">
+    <value>Comparing teams in cards: the eye jumps from box to box to line up the numbers.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR47" xml:space="preserve">
+    <value>“{0}” does not say what belongs here or how to add it.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR54" xml:space="preserve">
+    <value>Amounts aligned left: the digits do not line up, so they cannot be compared.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR55" xml:space="preserve">
+    <value>The name is plain text, and the way in is an Open link at the far end of the row.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR56" xml:space="preserve">
+    <value>A run of four text links: hard to hit, hard to tell apart.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
+    <value>A log oldest first: what just happened is at the bottom.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
+    <value>Teams coloured like states: amber now means both a team and needs attention.</value>
+  </data>
 </root>

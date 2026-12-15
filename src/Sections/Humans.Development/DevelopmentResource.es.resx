@@ -769,4 +769,91 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_Reference_ChildContent" xml:space="preserve">
     <value>contenido hijo</value>
   </data>
+  <data name="Development_ScreenExample_Team" xml:space="preserve">
+    <value>Equipo</value>
+  </data>
+  <data name="Development_ScreenExample_Humans" xml:space="preserve">
+    <value>Humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShifts" xml:space="preserve">
+    <value>Turnos disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_When" xml:space="preserve">
+    <value>Cuándo</value>
+  </data>
+  <data name="Development_ScreenExample_What" xml:space="preserve">
+    <value>Qué</value>
+  </data>
+  <data name="Development_ScreenExample_Item" xml:space="preserve">
+    <value>Artículo</value>
+  </data>
+  <data name="Development_ScreenExample_Open" xml:space="preserve">
+    <value>Abrir</value>
+  </data>
+  <data name="Development_ScreenExample_Reject" xml:space="preserve">
+    <value>Rechazar</value>
+  </data>
+  <data name="Development_ScreenExample_Bar" xml:space="preserve">
+    <value>Bar</value>
+  </data>
+  <data name="Development_ScreenExample_Gate" xml:space="preserve">
+    <value>Acceso</value>
+  </data>
+  <data name="Development_ScreenExample_Kitchen" xml:space="preserve">
+    <value>Cocina</value>
+  </data>
+  <data name="Development_ScreenExample_HumansCount" xml:space="preserve">
+    <value>{0} humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShiftsCount" xml:space="preserve">
+    <value>{0} turnos disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_EmptyShifts" xml:space="preserve">
+    <value>Todavía no hay turnos. Añade el primero con Añadir turno.</value>
+  </data>
+  <data name="Development_ScreenExample_Tape" xml:space="preserve">
+    <value>Cinta americana</value>
+  </data>
+  <data name="Development_ScreenExample_Tanks" xml:space="preserve">
+    <value>Depósitos de agua</value>
+  </data>
+  <data name="Development_ScreenExample_Rope" xml:space="preserve">
+    <value>Cuerda</value>
+  </data>
+  <data name="Development_ScreenExample_TeamCreated" xml:space="preserve">
+    <value>Equipo creado</value>
+  </data>
+  <data name="Development_ScreenExample_ThreeHumansAdded" xml:space="preserve">
+    <value>Se añadieron tres humans</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftTimesChanged" xml:space="preserve">
+    <value>Horarios de turnos modificados</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftReminder" xml:space="preserve">
+    <value>Recordatorio de turno</value>
+  </data>
+  <data name="Development_ScreenExample_BuildPlan" xml:space="preserve">
+    <value>Plan de la semana de montaje</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR3" xml:space="preserve">
+    <value>Comparar equipos en tarjetas obliga a saltar de una caja a otra para alinear los números.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR47" xml:space="preserve">
+    <value>«{0}» no explica qué debería aparecer aquí ni cómo añadirlo.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR54" xml:space="preserve">
+    <value>Importes alineados a la izquierda: las cifras no se alinean y no se pueden comparar.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR55" xml:space="preserve">
+    <value>El nombre es texto sin enlace y para entrar hay que usar Abrir al otro extremo de la fila.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR56" xml:space="preserve">
+    <value>Cuatro enlaces de texto seguidos: cuesta pulsarlos y distinguirlos.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
+    <value>Un registro con lo más antiguo primero: lo que acaba de pasar queda al final.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
+    <value>Equipos coloreados como estados: el ámbar significa tanto un equipo como que algo requiere atención.</value>
+  </data>
 </root>

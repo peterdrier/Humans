@@ -769,4 +769,91 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_Reference_ChildContent" xml:space="preserve">
     <value>contenu enfant</value>
   </data>
+  <data name="Development_ScreenExample_Team" xml:space="preserve">
+    <value>Équipe</value>
+  </data>
+  <data name="Development_ScreenExample_Humans" xml:space="preserve">
+    <value>Humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShifts" xml:space="preserve">
+    <value>Créneaux disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_When" xml:space="preserve">
+    <value>Quand</value>
+  </data>
+  <data name="Development_ScreenExample_What" xml:space="preserve">
+    <value>Quoi</value>
+  </data>
+  <data name="Development_ScreenExample_Item" xml:space="preserve">
+    <value>Article</value>
+  </data>
+  <data name="Development_ScreenExample_Open" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="Development_ScreenExample_Reject" xml:space="preserve">
+    <value>Refuser</value>
+  </data>
+  <data name="Development_ScreenExample_Bar" xml:space="preserve">
+    <value>Bar</value>
+  </data>
+  <data name="Development_ScreenExample_Gate" xml:space="preserve">
+    <value>Entrée</value>
+  </data>
+  <data name="Development_ScreenExample_Kitchen" xml:space="preserve">
+    <value>Cuisine</value>
+  </data>
+  <data name="Development_ScreenExample_HumansCount" xml:space="preserve">
+    <value>{0} humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShiftsCount" xml:space="preserve">
+    <value>{0} créneaux disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_EmptyShifts" xml:space="preserve">
+    <value>Aucun créneau pour le moment. Ajoutez le premier avec Ajouter un créneau.</value>
+  </data>
+  <data name="Development_ScreenExample_Tape" xml:space="preserve">
+    <value>Ruban adhésif toilé</value>
+  </data>
+  <data name="Development_ScreenExample_Tanks" xml:space="preserve">
+    <value>Réservoirs d’eau</value>
+  </data>
+  <data name="Development_ScreenExample_Rope" xml:space="preserve">
+    <value>Corde</value>
+  </data>
+  <data name="Development_ScreenExample_TeamCreated" xml:space="preserve">
+    <value>Équipe créée</value>
+  </data>
+  <data name="Development_ScreenExample_ThreeHumansAdded" xml:space="preserve">
+    <value>Trois humans ajoutés</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftTimesChanged" xml:space="preserve">
+    <value>Horaires des créneaux modifiés</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftReminder" xml:space="preserve">
+    <value>Rappel de créneau</value>
+  </data>
+  <data name="Development_ScreenExample_BuildPlan" xml:space="preserve">
+    <value>Planning de la semaine de montage</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR3" xml:space="preserve">
+    <value>Comparer des équipes dans des cartes oblige le regard à sauter d’un cadre à l’autre pour aligner les nombres.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR47" xml:space="preserve">
+    <value>« {0} » ne dit pas ce qui devrait figurer ici ni comment l’ajouter.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR54" xml:space="preserve">
+    <value>Montants alignés à gauche : les chiffres ne s’alignent pas et ne peuvent pas être comparés.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR55" xml:space="preserve">
+    <value>Le nom est du texte simple ; le lien Ouvrir se trouve à l’autre bout de la ligne.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR56" xml:space="preserve">
+    <value>Quatre liens textuels à la suite : difficiles à viser et à distinguer.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
+    <value>Un journal du plus ancien au plus récent : ce qui vient de se passer est tout en bas.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
+    <value>Équipes colorées comme les états : l’ambre désigne à la fois une équipe et un besoin d’attention.</value>
+  </data>
 </root>

@@ -769,4 +769,91 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Reference_ChildContent" xml:space="preserve">
     <value>contingut fill</value>
   </data>
+  <data name="Development_ScreenExample_Team" xml:space="preserve">
+    <value>Equip</value>
+  </data>
+  <data name="Development_ScreenExample_Humans" xml:space="preserve">
+    <value>Humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShifts" xml:space="preserve">
+    <value>Torns disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_When" xml:space="preserve">
+    <value>Quan</value>
+  </data>
+  <data name="Development_ScreenExample_What" xml:space="preserve">
+    <value>Què</value>
+  </data>
+  <data name="Development_ScreenExample_Item" xml:space="preserve">
+    <value>Article</value>
+  </data>
+  <data name="Development_ScreenExample_Open" xml:space="preserve">
+    <value>Obrir</value>
+  </data>
+  <data name="Development_ScreenExample_Reject" xml:space="preserve">
+    <value>Rebutjar</value>
+  </data>
+  <data name="Development_ScreenExample_Bar" xml:space="preserve">
+    <value>Bar</value>
+  </data>
+  <data name="Development_ScreenExample_Gate" xml:space="preserve">
+    <value>Accés</value>
+  </data>
+  <data name="Development_ScreenExample_Kitchen" xml:space="preserve">
+    <value>Cuina</value>
+  </data>
+  <data name="Development_ScreenExample_HumansCount" xml:space="preserve">
+    <value>{0} humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShiftsCount" xml:space="preserve">
+    <value>{0} torns disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_EmptyShifts" xml:space="preserve">
+    <value>Encara no hi ha torns. Afegeix el primer amb Afegeix un torn.</value>
+  </data>
+  <data name="Development_ScreenExample_Tape" xml:space="preserve">
+    <value>Cinta americana</value>
+  </data>
+  <data name="Development_ScreenExample_Tanks" xml:space="preserve">
+    <value>Dipòsits d’aigua</value>
+  </data>
+  <data name="Development_ScreenExample_Rope" xml:space="preserve">
+    <value>Corda</value>
+  </data>
+  <data name="Development_ScreenExample_TeamCreated" xml:space="preserve">
+    <value>Equip creat</value>
+  </data>
+  <data name="Development_ScreenExample_ThreeHumansAdded" xml:space="preserve">
+    <value>S’han afegit tres humans</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftTimesChanged" xml:space="preserve">
+    <value>Horaris dels torns modificats</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftReminder" xml:space="preserve">
+    <value>Recordatori de torn</value>
+  </data>
+  <data name="Development_ScreenExample_BuildPlan" xml:space="preserve">
+    <value>Pla de la setmana de muntatge</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR3" xml:space="preserve">
+    <value>Comparar equips en targetes obliga a saltar d’una caixa a l’altra per alinear els números.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR47" xml:space="preserve">
+    <value>«{0}» no explica què hi hauria d’aparèixer ni com afegir-ho.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR54" xml:space="preserve">
+    <value>Imports alineats a l’esquerra: les xifres no s’alineen i no es poden comparar.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR55" xml:space="preserve">
+    <value>El nom és text sense enllaç i per entrar cal fer servir Obre a l’altre extrem de la fila.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR56" xml:space="preserve">
+    <value>Quatre enllaços de text seguits: costa prémer-los i distingir-los.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
+    <value>Un registre amb el més antic primer: el que acaba de passar queda al final.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
+    <value>Equips amb colors d’estat: l’ambre indica tant un equip com que alguna cosa requereix atenció.</value>
+  </data>
 </root>

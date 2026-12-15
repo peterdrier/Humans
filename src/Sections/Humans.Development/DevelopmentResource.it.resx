@@ -769,4 +769,91 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_Reference_ChildContent" xml:space="preserve">
     <value>contenuto figlio</value>
   </data>
+  <data name="Development_ScreenExample_Team" xml:space="preserve">
+    <value>Team</value>
+  </data>
+  <data name="Development_ScreenExample_Humans" xml:space="preserve">
+    <value>Humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShifts" xml:space="preserve">
+    <value>Turni disponibili</value>
+  </data>
+  <data name="Development_ScreenExample_When" xml:space="preserve">
+    <value>Quando</value>
+  </data>
+  <data name="Development_ScreenExample_What" xml:space="preserve">
+    <value>Cosa</value>
+  </data>
+  <data name="Development_ScreenExample_Item" xml:space="preserve">
+    <value>Articolo</value>
+  </data>
+  <data name="Development_ScreenExample_Open" xml:space="preserve">
+    <value>Apri</value>
+  </data>
+  <data name="Development_ScreenExample_Reject" xml:space="preserve">
+    <value>Rifiuta</value>
+  </data>
+  <data name="Development_ScreenExample_Bar" xml:space="preserve">
+    <value>Bar</value>
+  </data>
+  <data name="Development_ScreenExample_Gate" xml:space="preserve">
+    <value>Ingresso</value>
+  </data>
+  <data name="Development_ScreenExample_Kitchen" xml:space="preserve">
+    <value>Cucina</value>
+  </data>
+  <data name="Development_ScreenExample_HumansCount" xml:space="preserve">
+    <value>{0} humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShiftsCount" xml:space="preserve">
+    <value>{0} turni disponibili</value>
+  </data>
+  <data name="Development_ScreenExample_EmptyShifts" xml:space="preserve">
+    <value>Nessun turno. Aggiungi il primo con Aggiungi turno.</value>
+  </data>
+  <data name="Development_ScreenExample_Tape" xml:space="preserve">
+    <value>Nastro telato</value>
+  </data>
+  <data name="Development_ScreenExample_Tanks" xml:space="preserve">
+    <value>Serbatoi d’acqua</value>
+  </data>
+  <data name="Development_ScreenExample_Rope" xml:space="preserve">
+    <value>Corda</value>
+  </data>
+  <data name="Development_ScreenExample_TeamCreated" xml:space="preserve">
+    <value>Team creato</value>
+  </data>
+  <data name="Development_ScreenExample_ThreeHumansAdded" xml:space="preserve">
+    <value>Tre humans aggiunti</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftTimesChanged" xml:space="preserve">
+    <value>Orari dei turni modificati</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftReminder" xml:space="preserve">
+    <value>Promemoria del turno</value>
+  </data>
+  <data name="Development_ScreenExample_BuildPlan" xml:space="preserve">
+    <value>Piano della settimana di montaggio</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR3" xml:space="preserve">
+    <value>Confrontare i team nelle schede costringe lo sguardo a saltare da un riquadro all’altro per allineare i numeri.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR47" xml:space="preserve">
+    <value>«{0}» non dice cosa dovrebbe esserci qui né come aggiungerlo.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR54" xml:space="preserve">
+    <value>Importi allineati a sinistra: le cifre non sono in colonna e non si possono confrontare.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR55" xml:space="preserve">
+    <value>Il nome è testo semplice e il link Apri è all’estremità opposta della riga.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR56" xml:space="preserve">
+    <value>Quattro link di testo in fila: difficili da premere e da distinguere.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
+    <value>Un registro dal più vecchio: ciò che è appena successo è in fondo.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
+    <value>Team colorati come gli stati: l’ambra indica sia un team sia qualcosa che richiede attenzione.</value>
+  </data>
 </root>
