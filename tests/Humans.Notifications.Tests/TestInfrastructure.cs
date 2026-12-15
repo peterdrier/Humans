@@ -87,10 +87,10 @@ internal static class NotificationTestFixtures
 internal sealed class TestSources : NotificationSourceContributor
 {
     public static readonly NotificationSourceDefinition TeamUpdate = new("TestTeamUpdate", MessageCategory.TeamUpdates);
-    public static readonly NotificationSourceDefinition ShiftUpdate = new("TestShiftUpdate", MessageCategory.VolunteerUpdates, NotificationInboxGroup.Shifts);
-    public static readonly NotificationSourceDefinition Approval = new("TestApproval", MessageCategory.Governance, NotificationInboxGroup.Approvals);
+    public static readonly NotificationSourceDefinition ShiftUpdate = new("TestShiftUpdate", MessageCategory.VolunteerUpdates);
+    public static readonly NotificationSourceDefinition Approval = new("TestApproval", MessageCategory.Governance);
     public static readonly NotificationSourceDefinition Plain = new("TestPlain", MessageCategory.System);
-    public static readonly NotificationSourceDefinition Retired = new("TestRetired", MessageCategory.Governance, NotificationInboxGroup.Approvals, Retired: true);
+    public static readonly NotificationSourceDefinition Retired = new("TestRetired", MessageCategory.Governance, Retired: true);
     public static readonly NotificationSourceDefinition RetiredToo = new("TestRetiredToo", MessageCategory.System, Retired: true);
 
     public static NotificationSourceRegistry Registry => new([new TestSources()]);

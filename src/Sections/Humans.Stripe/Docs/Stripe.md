@@ -28,8 +28,8 @@ see reserve holds). Spec: [`features/stripe-mirror.md`](features/stripe-mirror.m
 ## Concepts
 
 - A **Stripe account** is one merchant account with one API key. Two are in use: the
-  **Tickets account** (`STRIPE_TICKETS_KEY`, PaymentIntent + BalanceTransaction reads for
-  fee enrichment) and the **Store account** (`STRIPE_STORE_KEY`, Checkout Session
+  **Tickets account** (`STRIPE_TICKETS_KEY`, used by Box Office for checkout and refunds; this
+  section only probes it) and the **Store account** (`STRIPE_STORE_KEY`, Checkout Session
   create/list).
 - A **mirror account** is a `Stripe:MirrorAccounts` entry: a name, its `acct_` id, and a read key (its own
   through `KeyVariable`, or the org read key with `Stripe-Context`). Besides the nightly sweep, the

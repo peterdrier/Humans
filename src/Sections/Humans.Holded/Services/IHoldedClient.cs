@@ -98,8 +98,7 @@ internal interface IHoldedClient
     Task<HoldedContactDto> GetContactAsync(string contactId, CancellationToken ct = default);
 
     /// <summary>Read-merge-write: GETs the whole contact, sets the non-null of <paramref name="name"/> and
-    /// <paramref name="iban"/>, and PUTs the whole contact back, encoding accounting-account objects as numbers.
-    /// All other fields stay verbatim, since v2's PUT is a full replacement.
+    /// <paramref name="iban"/>, and PUTs every other field back verbatim, since v2's PUT is a full replacement.
     /// Throws <see cref="HoldedPermanentException"/> without writing when the contact is unreadable or its
     /// <c>supplier_record.num</c> is not <paramref name="expectedSupplierAccountNum"/>.</summary>
     Task UpdateContactIdentityAsync(

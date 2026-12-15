@@ -13,5 +13,5 @@ internal sealed class ConsentNotificationSources : NotificationSourceContributor
     public static readonly NotificationSourceDefinition ReConsentRequired = new("ReConsentRequired", MessageCategory.System);
 
     /// <summary>Replaced by the consent-review meter; declared so stored rows still filter and purge.</summary>
-    public static readonly NotificationSourceDefinition ConsentReviewNeeded = new("ConsentReviewNeeded", MessageCategory.System, NotificationInboxGroup.Approvals, Retired: true);
+    public static readonly NotificationSourceDefinition ConsentReviewNeeded = new("ConsentReviewNeeded", MessageCategory.System, Retired: true);
 }
