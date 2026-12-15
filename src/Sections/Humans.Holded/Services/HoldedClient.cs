@@ -287,8 +287,8 @@ internal sealed class HoldedClient : IHoldedClient
     public async Task UpdateContactIdentityAsync(
         string contactId, int expectedSupplierAccountNum, string? name, string? iban, CancellationToken ct = default)
     {
-        // v2's PUT replaces the whole contact, so the body is the contact as Holded holds it now, every field kept
-        // verbatim, with only name and IBAN changed.
+        // v2's PUT replaces the whole contact, so the body is the contact as Holded holds it now, with only name and
+        // IBAN changed and the fields the PUT reads differently reshaped below.
         JsonObject contact;
         using (var get = new HttpRequestMessage(HttpMethod.Get, $"/api/v2/contacts/{contactId}"))
         using (var resp = await _transport.SendWithRetryAsync(get, ct))
