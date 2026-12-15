@@ -1278,6 +1278,91 @@ internal sealed class AssemblyVoteService(
                 logger.LogError(ex, "Failed to prepare assembly vote {VoteId} reminders.", vote.Id);
             }
         }
+
+        // Its agenda items have no deadline to mail, so a General Assembly's electorate is
+        // reminded once in the 24 hours before it starts.
+        foreach (var assembly in (await repository.GetAssembliesAsync(ct))
+                     .Where(a => a.StartsAt > now && a.StartsAt <= now + ReminderLeadTime))
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                await SendAssemblyRemindersAsync(assembly, failures, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                failures.Add(ex);
+                logger.LogError(ex, "Failed to prepare General Assembly {AssemblyId} reminders.", assembly.Id);
+            }
+        }
+    }
+
+    /// <summary>
+    /// One email per human listing the open items of the assembly they have not voted on. Every
+    /// row of a reminded human is stamped, so nobody is reminded twice for one assembly.
+    /// </summary>
+    private async Task SendAssemblyRemindersAsync(
+        GeneralAssembly assembly, ICollection<Exception> failures, CancellationToken ct)
+    {
+        var items = AgendaVotes(await repository.GetAllAsync(ct), assembly.Id)
+            .Where(v => v.Status == AssemblyVoteStatus.Open)
+            .ToList();
+        if (items.Count == 0) return;
+
+        var roster = new List<AssemblyVoteRoster>();
+        foreach (var item in items)
+        {
+            roster.AddRange(await repository.GetRosterAsync(item.Id, ct));
+        }
+
+        var startsAt = assembly.StartsAt.InZone(orgTimeZone.Zone).LocalDateTime;
+        var reminded = 0;
+        try
+        {
+            foreach (var (rosterRow, rows, info, address, language) in await RecipientsAsync(roster, ct))
+            {
+                ct.ThrowIfCancellationRequested();
+                if (rows.Any(r => r.ReminderSentAt is not null)) continue;
+
+                try
+                {
+                    var unvoted = new List<string>();
+                    foreach (var item in items)
+                    {
+                        var itemRows = rows.Where(r => r.VoteId == item.Id).ToList();
+                        if (itemRows.Count > 0 && !await HasBallotOnAnyRowAsync(item.Id, itemRows, ct))
+                            unvoted.Add(EmailTitle(item, language));
+                    }
+                    if (unvoted.Count == 0) continue;
+
+                    var message = messages.GeneralAssemblyVoteReminder(
+                        info.Id, address, info.BurnerName, startsAt, unvoted, rosterRow.IsOfficial,
+                        VoteFlowUrl(assembly.Id), language);
+                    await email.SendAsync(WithContentDeliveryId(message, assembly.Id, info.Id), CancellationToken.None);
+                    await repository.StampReminderSentAsync(
+                        rows.Select(r => r.Id).ToList(), clock.GetCurrentInstant(), CancellationToken.None);
+                    reminded++;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    failures.Add(ex);
+                    logger.LogError(ex,
+                        "Failed to send the General Assembly {AssemblyId} reminder to user {UserId}.",
+                        assembly.Id, info.Id);
+                }
+            }
+        }
+        finally
+        {
+            if (reminded > 0)
+            {
+                await audit.LogAsync(
+                    GovernanceAuditActions.AssemblyVoteRemindersSent, GovernanceAuditSubjectTypes.GeneralAssembly, assembly.Id,
+                    $"Reminded {reminded} member(s) who had not voted on every open item of the General Assembly of "
+                    + $"{assembly.StartsAt.ToIso8601()}.",
+                    LapseJobName);
+            }
+        }
     }
 
     private async Task SendVoteRemindersAsync(
@@ -2538,4 +2623,6 @@ internal sealed class AssemblyVoteService(
     };
 
     private static string AgendaUrl(Guid assemblyId) => $"/Governance/Assembly/{assemblyId}";
+
+    private static string VoteFlowUrl(Guid assemblyId) => $"/Governance/Assembly/{assemblyId}/Vote";
 }

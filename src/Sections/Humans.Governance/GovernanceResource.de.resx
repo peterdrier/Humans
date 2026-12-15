@@ -1013,6 +1013,15 @@
 &lt;p&gt;&lt;a href="{4}"&gt;Tagesordnung lesen und abstimmen&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Vielen Dank,&lt;br/&gt;Das Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Kandidaturen: {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Subject" xml:space="preserve"><value>Du hast noch nicht abgestimmt: Generalversammlung am {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;Du hast noch nicht abgestimmt&lt;/h2&gt;
+&lt;p&gt;Hallo {0},&lt;/p&gt;
+&lt;p&gt;Die Generalversammlung beginnt am &lt;strong&gt;{2}&lt;/strong&gt;, und du hast noch nicht abgestimmt über:&lt;/p&gt;
+{1}
+&lt;p&gt;Du kannst jetzt schon abstimmen, vor der Versammlung. Die Abstimmung endet, wenn der Vorstand sie während der Versammlung schließt.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Jetzt abstimmen&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vielen Dank,&lt;br/&gt;Das Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>Die Abstimmung endet während der Versammlung</value></data>
   <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve">
     <value>Profilübersicht</value>
