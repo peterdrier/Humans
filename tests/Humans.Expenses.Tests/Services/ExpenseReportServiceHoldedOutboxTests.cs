@@ -981,8 +981,8 @@ public class ExpenseReportServiceHoldedOutboxTests
     [HumansFact]
     public async Task UpdateIncomingDocTag_NoClientCall_MarkedProcessed()
     {
-        // v2 has no tag/doc-update endpoint at all — the event type is kept only so any rows
-        // queued from before this change still drain instead of poisoning the outbox.
+        // Holded v2 has no tag/doc-update endpoint; queued rows of this type must still drain
+        // instead of poisoning the outbox.
         var report = MakeReport(holdedDocId: "holded-existing-doc");
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.UpdateIncomingDocTag);
 

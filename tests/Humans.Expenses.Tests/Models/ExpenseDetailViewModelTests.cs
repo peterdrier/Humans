@@ -7,8 +7,7 @@ namespace Humans.Expenses.Tests.Models;
 
 /// <summary>
 /// The payee card answers "who gets paid, and to which account" — a question about the *submitter*,
-/// never the viewer. It used to render the viewer's own IBAN on someone else's report, so a finance
-/// admin checking payment readiness got their own answer.
+/// never the viewer.
 /// </summary>
 public class ExpenseDetailViewModelTests
 {
