@@ -1,13 +1,15 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "What is finished comes first and pushes what is left to do down the page.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR21"].Value;
     }
-    var open = new[] { "Sign the volunteer agreement", "Add an emergency contact" };
-    var done = new[] { "Fill in your profile", "Add a photo" };
-    var groups = Model.Do ? new[] { ("To do", open), ("Done", done) } : new[] { ("Done", done), ("To do", open) };
+    var open = new[] { Localizer["Development_ScreenExample_SignAgreement"].Value, Localizer["Development_ScreenExample_AddContact"].Value };
+    var done = new[] { Localizer["Development_ScreenExample_FillProfile"].Value, Localizer["Development_ScreenExample_AddPhoto"].Value };
+    var groups = Model.Do ? new[] { (SharedLocalizer["MarkdownHelp_TaskToDo"].Value, open), (SharedLocalizer["MarkdownHelp_TaskDone"].Value, done) } : new[] { (SharedLocalizer["MarkdownHelp_TaskDone"].Value, done), (SharedLocalizer["MarkdownHelp_TaskToDo"].Value, open) };
 }
 @foreach (var (heading, items) in groups)
 {

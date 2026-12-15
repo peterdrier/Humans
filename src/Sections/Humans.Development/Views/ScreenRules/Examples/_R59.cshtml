@@ -1,14 +1,15 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @using Humans.Base.Enums
 @{
     if (!Model.Do)
     {
-        Model.Why = "A red dot alone: a colour-blind reader or a screen reader gets nothing from it.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR59"].Value;
     }
 }
 <div class="d-flex justify-content-between align-items-center">
-    <span>Welcome email</span>
+    <span>@(Localizer["Development_ScreenExample_WelcomeEmail"].Value)</span>
     @if (Model.Do)
     {
         <status-badge value="@EmailOutboxStatus.Failed" />

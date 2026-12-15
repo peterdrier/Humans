@@ -856,4 +856,430 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Equips amb colors d’estat: l’ambre indica tant un equip com que alguna cosa requereix atenció.</value>
   </data>
+  <data name="Development_ScreenExample_TicketSales" xml:space="preserve">
+    <value>Venda d’entrades</value>
+  </data>
+  <data name="Development_ScreenExample_SalesSoFar" xml:space="preserve">
+    <value>Vendes del 2027 fins ara.</value>
+  </data>
+  <data name="Development_ScreenExample_Sold" xml:space="preserve">
+    <value>Venudes</value>
+  </data>
+  <data name="Development_ScreenExample_Left" xml:space="preserve">
+    <value>Restants</value>
+  </data>
+  <data name="Development_ScreenExample_OpenSales" xml:space="preserve">
+    <value>Obrir vendes</value>
+  </data>
+  <data name="Development_ScreenExample_YourShifts" xml:space="preserve">
+    <value>Els teus torns</value>
+  </data>
+  <data name="Development_ScreenExample_FridayShift" xml:space="preserve">
+    <value>Divendres, de 10:00 a 14:00</value>
+  </data>
+  <data name="Development_ScreenExample_UnfilledShifts" xml:space="preserve">
+    <value>37 torns sense cobrir entre tots els equips.</value>
+  </data>
+  <data name="Development_ScreenExample_FindShifts" xml:space="preserve">
+    <value>Cercar més torns</value>
+  </data>
+  <data name="Development_ScreenExample_ExportCsv" xml:space="preserve">
+    <value>Exportar CSV</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftDetails" xml:space="preserve">
+    <value>Detalls del torn</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenFriday" xml:space="preserve">
+    <value>Cuina, divendres, de 10:00 a 14:00.</value>
+  </data>
+  <data name="Development_ScreenExample_BringShoes" xml:space="preserve">
+    <value>Porta calçat tancat i barret.</value>
+  </data>
+  <data name="Development_ScreenExample_TeamCounts" xml:space="preserve">
+    <value>24 humans, 3 torns disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_NextShift" xml:space="preserve">
+    <value>Pròxim torn</value>
+  </data>
+  <data name="Development_ScreenExample_SaturdayShift" xml:space="preserve">
+    <value>Dissabte, de 14:00 a 18:00</value>
+  </data>
+  <data name="Development_ScreenExample_MeetingPoint" xml:space="preserve">
+    <value>Punt de trobada</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenDescription" xml:space="preserve">
+    <value>Prepara l’esmorzar i el sopar de l’equip de muntatge.</value>
+  </data>
+  <data name="Development_ScreenExample_PlaceholderDescription" xml:space="preserve">
+    <value>La descripció va aquí.</value>
+  </data>
+  <data name="Development_ScreenExample_JoinTeam" xml:space="preserve">
+    <value>Unir-se a l’equip</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenOpen" xml:space="preserve">
+    <value>Cuina: 2 torns disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_BarFull" xml:space="preserve">
+    <value>Bar: complet</value>
+  </data>
+  <data name="Development_ScreenExample_GateWarning" xml:space="preserve">
+    <value>Accés: un torn comença d’aquí a una hora sense ningú apuntat</value>
+  </data>
+  <data name="Development_ScreenExample_StatsSentence" xml:space="preserve">
+    <value>86 humans · 12 torns disponibles · 3 pendents</value>
+  </data>
+  <data name="Development_ScreenExample_EarlyEntryRequest" xml:space="preserve">
+    <value>Sol·licitud d’entrada anticipada</value>
+  </data>
+  <data name="Development_ScreenExample_Rejected" xml:space="preserve">
+    <value>Rebutjada</value>
+  </data>
+  <data name="Development_ScreenExample_BuildRequest" xml:space="preserve">
+    <value>Dos dies de muntatge per a l’equip del Bar, des de dilluns.</value>
+  </data>
+  <data name="Development_ScreenExample_BuildReason" xml:space="preserve">
+    <value>Motiu: enguany el recinte obre dimecres.</value>
+  </data>
+  <data name="Development_ScreenExample_SaveChanges" xml:space="preserve">
+    <value>Desar els canvis</value>
+  </data>
+  <data name="Development_ScreenExample_TeamName" xml:space="preserve">
+    <value>Nom de l’equip</value>
+  </data>
+  <data name="Development_ScreenExample_TeamEmail" xml:space="preserve">
+    <value>Correu de l’equip</value>
+  </data>
+  <data name="Development_ScreenExample_You" xml:space="preserve">
+    <value>Tu</value>
+  </data>
+  <data name="Development_ScreenExample_Phone" xml:space="preserve">
+    <value>Telèfon</value>
+  </data>
+  <data name="Development_ScreenExample_EmergencyContact" xml:space="preserve">
+    <value>Contacte d’emergència</value>
+  </data>
+  <data name="Development_ScreenExample_WhoToCall" xml:space="preserve">
+    <value>A qui trucar</value>
+  </data>
+  <data name="Development_ScreenExample_MySister" xml:space="preserve">
+    <value>La meva germana</value>
+  </data>
+  <data name="Development_ScreenExample_TheirPhone" xml:space="preserve">
+    <value>El seu telèfon</value>
+  </data>
+  <data name="Development_ScreenExample_TeamNameHint" xml:space="preserve">
+    <value>Es mostra a la pàgina de l’equip i als correus.</value>
+  </data>
+  <data name="Development_ScreenExample_DeleteTeam" xml:space="preserve">
+    <value>Eliminar l’equip</value>
+  </data>
+  <data name="Development_ScreenExample_AddHuman" xml:space="preserve">
+    <value>Afegir human</value>
+  </data>
+  <data name="Development_ScreenExample_EditTeam" xml:space="preserve">
+    <value>Editar l’equip</value>
+  </data>
+  <data name="Development_ScreenExample_MoreActions" xml:space="preserve">
+    <value>Més accions</value>
+  </data>
+  <data name="Development_ScreenExample_TicketLink" xml:space="preserve">
+    <value>L’enllaç de la teva entrada</value>
+  </data>
+  <data name="Development_ScreenExample_StepThree" xml:space="preserve">
+    <value>Pas 3 de 3</value>
+  </data>
+  <data name="Development_ScreenExample_JoinReason" xml:space="preserve">
+    <value>Per què t’hi vols unir?</value>
+  </data>
+  <data name="Development_ScreenExample_BarExperience" xml:space="preserve">
+    <value>He portat el bar en dos burns.</value>
+  </data>
+  <data name="Development_ScreenExample_SubmitApplication" xml:space="preserve">
+    <value>Enviar la sol·licitud</value>
+  </data>
+  <data name="Development_ScreenExample_SignAgreement" xml:space="preserve">
+    <value>Signar l’acord de voluntariat</value>
+  </data>
+  <data name="Development_ScreenExample_AddContact" xml:space="preserve">
+    <value>Afegir un contacte d’emergència</value>
+  </data>
+  <data name="Development_ScreenExample_FillProfile" xml:space="preserve">
+    <value>Completar el teu perfil</value>
+  </data>
+  <data name="Development_ScreenExample_AddPhoto" xml:space="preserve">
+    <value>Afegir una foto</value>
+  </data>
+  <data name="Development_ScreenExample_Submit" xml:space="preserve">
+    <value>Enviar</value>
+  </data>
+  <data name="Development_ScreenExample_BadAddHuman" xml:space="preserve">
+    <value>Afegir Human</value>
+  </data>
+  <data name="Development_ScreenExample_ExpenseTape" xml:space="preserve">
+    <value>Despesa: cinta americana per al bar</value>
+  </data>
+  <data name="Development_ScreenExample_FromBarBudget" xml:space="preserve">
+    <value>{0} del pressupost del Bar</value>
+  </data>
+  <data name="Development_ScreenExample_BailShift" xml:space="preserve">
+    <value>Deixar el torn</value>
+  </data>
+  <data name="Development_ScreenExample_EmailAddresses" xml:space="preserve">
+    <value>Adreces de correu</value>
+  </data>
+  <data name="Development_ScreenExample_SendInvites" xml:space="preserve">
+    <value>Enviar invitacions</value>
+  </data>
+  <data name="Development_ScreenExample_NeedEmail" xml:space="preserve">
+    <value>Afegeix primer almenys una adreça de correu.</value>
+  </data>
+  <data name="Development_ScreenExample_More" xml:space="preserve">
+    <value>Més</value>
+  </data>
+  <data name="Development_ScreenExample_Duplicate" xml:space="preserve">
+    <value>Duplicar</value>
+  </data>
+  <data name="Development_ScreenExample_Export" xml:space="preserve">
+    <value>Exportar</value>
+  </data>
+  <data name="Development_ScreenExample_Archive" xml:space="preserve">
+    <value>Arxivar</value>
+  </data>
+  <data name="Development_ScreenExample_OptionalPhone" xml:space="preserve">
+    <value>Telèfon (opcional)</value>
+  </data>
+  <data name="Development_ScreenExample_ShirtSize" xml:space="preserve">
+    <value>Talla de samarreta</value>
+  </data>
+  <data name="Development_ScreenExample_StandardTickets" xml:space="preserve">
+    <value>2 × entrada estàndard</value>
+  </data>
+  <data name="Development_ScreenExample_TotalAmount" xml:space="preserve">
+    <value>Total: {0}</value>
+  </data>
+  <data name="Development_ScreenExample_PayAmount" xml:space="preserve">
+    <value>Pagar {0}</value>
+  </data>
+  <data name="Development_ScreenExample_TeamNotSaved" xml:space="preserve">
+    <value>No s’ha desat l’equip: ja n’hi ha un altre anomenat Seguretat contra incendis. Tria un altre nom.</value>
+  </data>
+  <data name="Development_ScreenExample_TechnicalError" xml:space="preserve">
+    <value>S’ha produït un error: {0}</value>
+  </data>
+  <data name="Development_ScreenExample_UnreadableFile" xml:space="preserve">
+    <value>No s’ha pogut llegir el fitxer. Puja un CSV amb una adreça de correu per línia.</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftNotSaved" xml:space="preserve">
+    <value>No s’ha desat el torn:</value>
+  </data>
+  <data name="Development_ScreenExample_EndBeforeStart" xml:space="preserve">
+    <value>L’hora de fi és anterior a la d’inici.</value>
+  </data>
+  <data name="Development_ScreenExample_NeedTeam" xml:space="preserve">
+    <value>Tria almenys un equip.</value>
+  </data>
+  <data name="Development_ScreenExample_NoExpenses" xml:space="preserve">
+    <value>No hi ha cap despesa</value>
+  </data>
+  <data name="Development_ScreenExample_NoExpensesYet" xml:space="preserve">
+    <value>Encara no hi ha despeses.</value>
+  </data>
+  <data name="Development_ScreenExample_NothingToShow" xml:space="preserve">
+    <value>Res a mostrar.</value>
+  </data>
+  <data name="Development_ScreenExample_SearchTape" xml:space="preserve">
+    <value>Una cerca de «cinta» no troba res</value>
+  </data>
+  <data name="Development_ScreenExample_NoTapeMatch" xml:space="preserve">
+    <value>Cap despesa coincideix amb «cinta».</value>
+  </data>
+  <data name="Development_ScreenExample_ListFailed" xml:space="preserve">
+    <value>No s’ha pogut carregar la llista</value>
+  </data>
+  <data name="Development_ScreenExample_ExpensesFailed" xml:space="preserve">
+    <value>No s’han pogut carregar les despeses. Torna-ho a provar d’aquí a un minut.</value>
+  </data>
+  <data name="Development_ScreenExample_WelcomeEmail" xml:space="preserve">
+    <value>Correu de benvinguda</value>
+  </data>
+  <data name="Development_ScreenExample_SentSentence" xml:space="preserve">
+    <value>Enviat a 86 humans, veure qui l’ha obert</value>
+  </data>
+  <data name="Development_ScreenExample_Overview" xml:space="preserve">
+    <value>Resum</value>
+  </data>
+  <data name="Development_ScreenExample_ManageSettings" xml:space="preserve">
+    <value>Gestionar la configuració de l’equip</value>
+  </data>
+  <data name="Development_ScreenExample_Emails" xml:space="preserve">
+    <value>Correus</value>
+  </data>
+  <data name="Development_ScreenExample_Documents" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Development_ScreenExample_History" xml:space="preserve">
+    <value>Historial</value>
+  </data>
+  <data name="Development_ScreenExample_ReminderOrigin" xml:space="preserve">
+    <value>Nobodies Collective, recordatori de torn</value>
+  </data>
+  <data name="Development_ScreenExample_LinkExpired" xml:space="preserve">
+    <value>Aquest enllaç ha caducat</value>
+  </data>
+  <data name="Development_ScreenExample_ReminderExpiry" xml:space="preserve">
+    <value>Els enllaços dels recordatoris funcionen durant 7 dies. Inicia sessió per veure els teus torns.</value>
+  </data>
+  <data name="Development_ScreenExample_BadLinkExpired" xml:space="preserve">
+    <value>Enllaç caducat.</value>
+  </data>
+  <data name="Development_ScreenExample_BadShiftDetails" xml:space="preserve">
+    <value>Detalls Del Torn</value>
+  </data>
+  <data name="Development_ScreenExample_StartTime" xml:space="preserve">
+    <value>Hora d’inici</value>
+  </data>
+  <data name="Development_ScreenExample_BadStartTime" xml:space="preserve">
+    <value>Hora D’Inici</value>
+  </data>
+  <data name="Development_ScreenExample_SaveShift" xml:space="preserve">
+    <value>Desar el torn</value>
+  </data>
+  <data name="Development_ScreenExample_BadSaveShift" xml:space="preserve">
+    <value>Desar El Torn</value>
+  </data>
+  <data name="Development_ScreenExample_Payment" xml:space="preserve">
+    <value>Pagament</value>
+  </data>
+  <data name="Development_ScreenExample_WaitingTransfer" xml:space="preserve">
+    <value>Esperant la transferència bancària</value>
+  </data>
+  <data name="Development_ScreenExample_Ticket" xml:space="preserve">
+    <value>Entrada</value>
+  </data>
+  <data name="Development_ScreenExample_Standard" xml:space="preserve">
+    <value>Estàndard</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenFullDescription" xml:space="preserve">
+    <value>Prepara l’esmorzar i el sopar de l’equip de muntatge. Els torns duren quatre hores i qui està de torn menja primer.</value>
+  </data>
+  <data name="Development_ScreenExample_SundayShift" xml:space="preserve">
+    <value>Diumenge, de 08:00 a 12:00</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR63" xml:space="preserve">
+    <value>Vuit pestanyes amb etiquetes llargues salten a una altra fila i confonen la ubicació de la pàgina.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR15" xml:space="preserve">
+    <value>L’acció perillosa i poc freqüent apareix primer, on va la mà.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR45" xml:space="preserve">
+    <value>Un error en una nota informativa sembla un comentari en lloc d’un problema per resoldre.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR4" xml:space="preserve">
+    <value>Una targeta dins d’una altra: dues vores repeteixen el mateix.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR64" xml:space="preserve">
+    <value>Caducat: de qui i sobre què? Qui arriba des d’un correu no sap on és.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR46" xml:space="preserve">
+    <value>Dues alertes apilades competeixen per l’atenció i fan que la pàgina cridi dues vegades.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR74" xml:space="preserve">
+    <value>Una franja verda decorativa fa que el verd deixi de significar acabat.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR12" xml:space="preserve">
+    <value>Desar apareix damunt dels camps que desa.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR21" xml:space="preserve">
+    <value>El que s’ha acabat apareix primer i desplaça cap avall el que falta per fer.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
+    <value>Quatre talles ocultes en un selector requereixen un altre clic i impedeixen veure-les totes alhora.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
+    <value>Un nom d’enumeració i una clau de recurs són paraules del codi, no per a qui llegeix.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR19" xml:space="preserve">
+    <value>Només hi ha un enllaç de tornada al final i el text no identifica la pàgina de destinació.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR16" xml:space="preserve">
+    <value>Una adreça llarga sense salt de línia es talla o desplaça la pàgina al mòbil.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR31" xml:space="preserve">
+    <value>Cinc botons seguits obliguen a llegir-los tots per trobar l’adequat.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR2" xml:space="preserve">
+    <value>Una pàgina per a humans amb xifres i exportacions d’administració barreja dos públics.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR20" xml:space="preserve">
+    <value>No hi ha comptador de passos i l’últim botó diu Següent: no queda clar que envia la sol·licitud.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR65" xml:space="preserve">
+    <value>Majúscules de títol a la capçalera, l’etiqueta i el botó.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR75" xml:space="preserve">
+    <value>El text normal en tipografia de títol costa més de llegir i ja no es distingeix el títol.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR30" xml:space="preserve">
+    <value>El motiu només apareix en una ajuda emergent que no es mostra amb mòbil o teclat.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR10" xml:space="preserve">
+    <value>L’estat apareix al final: només després de llegir-ho tot se sap que la sol·licitud s’ha rebutjat.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR41" xml:space="preserve">
+    <value>El total és una línia en negreta d’un paràgraf i el botó de pagament té mida normal.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR8" xml:space="preserve">
+    <value>Una icona a cada línia impedeix que destaqui l’avís important.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR14" xml:space="preserve">
+    <value>Etiqueta, ajuda i botó centrats fan perdre el marge esquerre a cada línia.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR59" xml:space="preserve">
+    <value>Un punt vermell no transmet res a qui no distingeix colors o fa servir lector de pantalla.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR9" xml:space="preserve">
+    <value>Les xifres clau unides per punts en una frase no es distingeixen d’un cop d’ull.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR13" xml:space="preserve">
+    <value>Els requadres per camp i els espais uniformes no mostren quins camps van junts.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR24" xml:space="preserve">
+    <value>Dos botons plens no deixen clar quina és l’acció principal de la pàgina.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR7" xml:space="preserve">
+    <value>El text toca la vora de la targeta i hi queda un text de farciment.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR1" xml:space="preserve">
+    <value>Tot està emfasitzat: text en negreta i xifres de colors competeixen sense que res destaqui.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR61" xml:space="preserve">
+    <value>Una frase en una insígnia no es llegeix d’un cop d’ull i sembla un control per prémer.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR43" xml:space="preserve">
+    <value>Detalls interns sense pas següent: no queda clar què ha fallat ni què fer.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR35" xml:space="preserve">
+    <value>Un asterisc marca el camp obligatori, però no es diu que el telèfon pot quedar buit.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR25" xml:space="preserve">
+    <value>«{0}» no explica què passa i «{1}» fa servir majúscules de títol.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR48" xml:space="preserve">
+    <value>Un missatge per a tres situacions impedeix distingir una llista buida, filtrada o avariada.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR27" xml:space="preserve">
+    <value>Verd al costat de vermell: dos botons igual de cridaners, molt fàcils de confondre.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR26" xml:space="preserve">
+    <value>Ordre de diàleg en un formulari de pàgina: a la dreta, Cancel·lar primer i lluny del marge dels camps.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR80" xml:space="preserve">
+    <value>Un botó de menys de 40 px en una pàgina per a humans és fàcil de fallar amb el polze.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR28" xml:space="preserve">
+    <value>Cancel·lar no aclareix si es tanca la vista o es deixa el torn; anomenar el torn sí.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR6" xml:space="preserve">
+    <value>Quatre mides, una línia en negreta com a títol i text secundari sense atenuar.</value>
+  </data>
 </root>

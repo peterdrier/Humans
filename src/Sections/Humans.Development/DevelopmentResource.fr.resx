@@ -856,4 +856,430 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Équipes colorées comme les états : l’ambre désigne à la fois une équipe et un besoin d’attention.</value>
   </data>
+  <data name="Development_ScreenExample_TicketSales" xml:space="preserve">
+    <value>Vente de billets</value>
+  </data>
+  <data name="Development_ScreenExample_SalesSoFar" xml:space="preserve">
+    <value>Ventes pour 2027 à ce jour.</value>
+  </data>
+  <data name="Development_ScreenExample_Sold" xml:space="preserve">
+    <value>Vendus</value>
+  </data>
+  <data name="Development_ScreenExample_Left" xml:space="preserve">
+    <value>Restants</value>
+  </data>
+  <data name="Development_ScreenExample_OpenSales" xml:space="preserve">
+    <value>Ouvrir les ventes</value>
+  </data>
+  <data name="Development_ScreenExample_YourShifts" xml:space="preserve">
+    <value>Vos créneaux</value>
+  </data>
+  <data name="Development_ScreenExample_FridayShift" xml:space="preserve">
+    <value>Vendredi, de 10:00 à 14:00</value>
+  </data>
+  <data name="Development_ScreenExample_UnfilledShifts" xml:space="preserve">
+    <value>37 créneaux non pourvus dans toutes les équipes.</value>
+  </data>
+  <data name="Development_ScreenExample_FindShifts" xml:space="preserve">
+    <value>Trouver d’autres créneaux</value>
+  </data>
+  <data name="Development_ScreenExample_ExportCsv" xml:space="preserve">
+    <value>Exporter en CSV</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftDetails" xml:space="preserve">
+    <value>Détails du créneau</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenFriday" xml:space="preserve">
+    <value>Cuisine, vendredi, de 10:00 à 14:00.</value>
+  </data>
+  <data name="Development_ScreenExample_BringShoes" xml:space="preserve">
+    <value>Apportez des chaussures fermées et un chapeau.</value>
+  </data>
+  <data name="Development_ScreenExample_TeamCounts" xml:space="preserve">
+    <value>24 humans, 3 créneaux disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_NextShift" xml:space="preserve">
+    <value>Prochain créneau</value>
+  </data>
+  <data name="Development_ScreenExample_SaturdayShift" xml:space="preserve">
+    <value>Samedi, de 14:00 à 18:00</value>
+  </data>
+  <data name="Development_ScreenExample_MeetingPoint" xml:space="preserve">
+    <value>Lieu de rendez-vous</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenDescription" xml:space="preserve">
+    <value>Prépare le petit-déjeuner et le dîner de l’équipe de montage.</value>
+  </data>
+  <data name="Development_ScreenExample_PlaceholderDescription" xml:space="preserve">
+    <value>La description va ici.</value>
+  </data>
+  <data name="Development_ScreenExample_JoinTeam" xml:space="preserve">
+    <value>Rejoindre l’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenOpen" xml:space="preserve">
+    <value>Cuisine : 2 créneaux disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_BarFull" xml:space="preserve">
+    <value>Bar : complet</value>
+  </data>
+  <data name="Development_ScreenExample_GateWarning" xml:space="preserve">
+    <value>Entrée : un créneau commence dans une heure sans personne d’inscrit</value>
+  </data>
+  <data name="Development_ScreenExample_StatsSentence" xml:space="preserve">
+    <value>86 humans · 12 créneaux disponibles · 3 en attente</value>
+  </data>
+  <data name="Development_ScreenExample_EarlyEntryRequest" xml:space="preserve">
+    <value>Demande d’entrée anticipée</value>
+  </data>
+  <data name="Development_ScreenExample_Rejected" xml:space="preserve">
+    <value>Refusée</value>
+  </data>
+  <data name="Development_ScreenExample_BuildRequest" xml:space="preserve">
+    <value>Deux jours de montage pour l’équipe du Bar, à partir de lundi.</value>
+  </data>
+  <data name="Development_ScreenExample_BuildReason" xml:space="preserve">
+    <value>Motif : cette année, le site ouvre mercredi.</value>
+  </data>
+  <data name="Development_ScreenExample_SaveChanges" xml:space="preserve">
+    <value>Enregistrer les modifications</value>
+  </data>
+  <data name="Development_ScreenExample_TeamName" xml:space="preserve">
+    <value>Nom de l’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_TeamEmail" xml:space="preserve">
+    <value>E-mail de l’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_You" xml:space="preserve">
+    <value>Vous</value>
+  </data>
+  <data name="Development_ScreenExample_Phone" xml:space="preserve">
+    <value>Téléphone</value>
+  </data>
+  <data name="Development_ScreenExample_EmergencyContact" xml:space="preserve">
+    <value>Contact d’urgence</value>
+  </data>
+  <data name="Development_ScreenExample_WhoToCall" xml:space="preserve">
+    <value>Qui appeler</value>
+  </data>
+  <data name="Development_ScreenExample_MySister" xml:space="preserve">
+    <value>Ma sœur</value>
+  </data>
+  <data name="Development_ScreenExample_TheirPhone" xml:space="preserve">
+    <value>Son téléphone</value>
+  </data>
+  <data name="Development_ScreenExample_TeamNameHint" xml:space="preserve">
+    <value>Affiché sur la page d’équipe et dans les e-mails.</value>
+  </data>
+  <data name="Development_ScreenExample_DeleteTeam" xml:space="preserve">
+    <value>Supprimer l’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_AddHuman" xml:space="preserve">
+    <value>Ajouter un human</value>
+  </data>
+  <data name="Development_ScreenExample_EditTeam" xml:space="preserve">
+    <value>Modifier l’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_MoreActions" xml:space="preserve">
+    <value>Autres actions</value>
+  </data>
+  <data name="Development_ScreenExample_TicketLink" xml:space="preserve">
+    <value>Le lien de votre billet</value>
+  </data>
+  <data name="Development_ScreenExample_StepThree" xml:space="preserve">
+    <value>Étape 3 sur 3</value>
+  </data>
+  <data name="Development_ScreenExample_JoinReason" xml:space="preserve">
+    <value>Pourquoi souhaitez-vous nous rejoindre ?</value>
+  </data>
+  <data name="Development_ScreenExample_BarExperience" xml:space="preserve">
+    <value>J’ai tenu le bar lors de deux burns.</value>
+  </data>
+  <data name="Development_ScreenExample_SubmitApplication" xml:space="preserve">
+    <value>Envoyer la candidature</value>
+  </data>
+  <data name="Development_ScreenExample_SignAgreement" xml:space="preserve">
+    <value>Signer l’accord de bénévolat</value>
+  </data>
+  <data name="Development_ScreenExample_AddContact" xml:space="preserve">
+    <value>Ajouter un contact d’urgence</value>
+  </data>
+  <data name="Development_ScreenExample_FillProfile" xml:space="preserve">
+    <value>Compléter votre profil</value>
+  </data>
+  <data name="Development_ScreenExample_AddPhoto" xml:space="preserve">
+    <value>Ajouter une photo</value>
+  </data>
+  <data name="Development_ScreenExample_Submit" xml:space="preserve">
+    <value>Envoyer</value>
+  </data>
+  <data name="Development_ScreenExample_BadAddHuman" xml:space="preserve">
+    <value>Ajouter Un Human</value>
+  </data>
+  <data name="Development_ScreenExample_ExpenseTape" xml:space="preserve">
+    <value>Dépense : ruban adhésif toilé pour le bar</value>
+  </data>
+  <data name="Development_ScreenExample_FromBarBudget" xml:space="preserve">
+    <value>{0} du budget du Bar</value>
+  </data>
+  <data name="Development_ScreenExample_BailShift" xml:space="preserve">
+    <value>Se désinscrire du créneau</value>
+  </data>
+  <data name="Development_ScreenExample_EmailAddresses" xml:space="preserve">
+    <value>Adresses e-mail</value>
+  </data>
+  <data name="Development_ScreenExample_SendInvites" xml:space="preserve">
+    <value>Envoyer les invitations</value>
+  </data>
+  <data name="Development_ScreenExample_NeedEmail" xml:space="preserve">
+    <value>Ajoutez d’abord au moins une adresse e-mail.</value>
+  </data>
+  <data name="Development_ScreenExample_More" xml:space="preserve">
+    <value>Plus</value>
+  </data>
+  <data name="Development_ScreenExample_Duplicate" xml:space="preserve">
+    <value>Dupliquer</value>
+  </data>
+  <data name="Development_ScreenExample_Export" xml:space="preserve">
+    <value>Exporter</value>
+  </data>
+  <data name="Development_ScreenExample_Archive" xml:space="preserve">
+    <value>Archiver</value>
+  </data>
+  <data name="Development_ScreenExample_OptionalPhone" xml:space="preserve">
+    <value>Téléphone (facultatif)</value>
+  </data>
+  <data name="Development_ScreenExample_ShirtSize" xml:space="preserve">
+    <value>Taille de t-shirt</value>
+  </data>
+  <data name="Development_ScreenExample_StandardTickets" xml:space="preserve">
+    <value>2 × billet standard</value>
+  </data>
+  <data name="Development_ScreenExample_TotalAmount" xml:space="preserve">
+    <value>Total : {0}</value>
+  </data>
+  <data name="Development_ScreenExample_PayAmount" xml:space="preserve">
+    <value>Payer {0}</value>
+  </data>
+  <data name="Development_ScreenExample_TeamNotSaved" xml:space="preserve">
+    <value>L’équipe n’a pas été enregistrée : une autre s’appelle déjà Sécurité incendie. Choisissez un autre nom.</value>
+  </data>
+  <data name="Development_ScreenExample_TechnicalError" xml:space="preserve">
+    <value>Une erreur s’est produite : {0}</value>
+  </data>
+  <data name="Development_ScreenExample_UnreadableFile" xml:space="preserve">
+    <value>Le fichier n’a pas pu être lu. Importez un CSV avec une adresse e-mail par ligne.</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftNotSaved" xml:space="preserve">
+    <value>Le créneau n’a pas été enregistré :</value>
+  </data>
+  <data name="Development_ScreenExample_EndBeforeStart" xml:space="preserve">
+    <value>L’heure de fin précède l’heure de début.</value>
+  </data>
+  <data name="Development_ScreenExample_NeedTeam" xml:space="preserve">
+    <value>Choisissez au moins une équipe.</value>
+  </data>
+  <data name="Development_ScreenExample_NoExpenses" xml:space="preserve">
+    <value>Aucune dépense</value>
+  </data>
+  <data name="Development_ScreenExample_NoExpensesYet" xml:space="preserve">
+    <value>Aucune dépense pour le moment.</value>
+  </data>
+  <data name="Development_ScreenExample_NothingToShow" xml:space="preserve">
+    <value>Rien à afficher.</value>
+  </data>
+  <data name="Development_ScreenExample_SearchTape" xml:space="preserve">
+    <value>Une recherche de « ruban » ne trouve rien</value>
+  </data>
+  <data name="Development_ScreenExample_NoTapeMatch" xml:space="preserve">
+    <value>Aucune dépense ne correspond à « ruban ».</value>
+  </data>
+  <data name="Development_ScreenExample_ListFailed" xml:space="preserve">
+    <value>La liste n’a pas pu être chargée</value>
+  </data>
+  <data name="Development_ScreenExample_ExpensesFailed" xml:space="preserve">
+    <value>Les dépenses n’ont pas pu être chargées. Réessayez dans une minute.</value>
+  </data>
+  <data name="Development_ScreenExample_WelcomeEmail" xml:space="preserve">
+    <value>E-mail de bienvenue</value>
+  </data>
+  <data name="Development_ScreenExample_SentSentence" xml:space="preserve">
+    <value>Envoyé à 86 humans, voir qui l’a ouvert</value>
+  </data>
+  <data name="Development_ScreenExample_Overview" xml:space="preserve">
+    <value>Vue d’ensemble</value>
+  </data>
+  <data name="Development_ScreenExample_ManageSettings" xml:space="preserve">
+    <value>Gérer les paramètres d’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_Emails" xml:space="preserve">
+    <value>E-mails</value>
+  </data>
+  <data name="Development_ScreenExample_Documents" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Development_ScreenExample_History" xml:space="preserve">
+    <value>Historique</value>
+  </data>
+  <data name="Development_ScreenExample_ReminderOrigin" xml:space="preserve">
+    <value>Nobodies Collective, rappel de créneau</value>
+  </data>
+  <data name="Development_ScreenExample_LinkExpired" xml:space="preserve">
+    <value>Ce lien a expiré</value>
+  </data>
+  <data name="Development_ScreenExample_ReminderExpiry" xml:space="preserve">
+    <value>Les liens des rappels sont valables 7 jours. Connectez-vous pour voir vos créneaux.</value>
+  </data>
+  <data name="Development_ScreenExample_BadLinkExpired" xml:space="preserve">
+    <value>Lien expiré.</value>
+  </data>
+  <data name="Development_ScreenExample_BadShiftDetails" xml:space="preserve">
+    <value>Détails Du Créneau</value>
+  </data>
+  <data name="Development_ScreenExample_StartTime" xml:space="preserve">
+    <value>Heure de début</value>
+  </data>
+  <data name="Development_ScreenExample_BadStartTime" xml:space="preserve">
+    <value>Heure De Début</value>
+  </data>
+  <data name="Development_ScreenExample_SaveShift" xml:space="preserve">
+    <value>Enregistrer le créneau</value>
+  </data>
+  <data name="Development_ScreenExample_BadSaveShift" xml:space="preserve">
+    <value>Enregistrer Le Créneau</value>
+  </data>
+  <data name="Development_ScreenExample_Payment" xml:space="preserve">
+    <value>Paiement</value>
+  </data>
+  <data name="Development_ScreenExample_WaitingTransfer" xml:space="preserve">
+    <value>En attente du virement bancaire</value>
+  </data>
+  <data name="Development_ScreenExample_Ticket" xml:space="preserve">
+    <value>Billet</value>
+  </data>
+  <data name="Development_ScreenExample_Standard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenFullDescription" xml:space="preserve">
+    <value>Prépare le petit-déjeuner et le dîner de l’équipe de montage. Les créneaux durent quatre heures et les personnes de service mangent en premier.</value>
+  </data>
+  <data name="Development_ScreenExample_SundayShift" xml:space="preserve">
+    <value>Dimanche, de 08:00 à 12:00</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR63" xml:space="preserve">
+    <value>Huit onglets aux longs libellés passent sur deux lignes et brouillent la position de la page.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR15" xml:space="preserve">
+    <value>L’action rare et dangereuse vient en premier, là où se pose la main.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR45" xml:space="preserve">
+    <value>Une erreur dans une note informative ressemble à une remarque plutôt qu’à un problème.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR4" xml:space="preserve">
+    <value>Une carte dans une carte : deux bordures répètent le même message.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR64" xml:space="preserve">
+    <value>Expiré : de qui, à quel sujet ? Une personne venant d’un e-mail ne sait pas où elle est.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR46" xml:space="preserve">
+    <value>Deux alertes empilées rivalisent pour attirer l’attention et font crier la page deux fois.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR74" xml:space="preserve">
+    <value>Une bande verte décorative retire au vert son sens de terminé.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR12" xml:space="preserve">
+    <value>Enregistrer se trouve au-dessus des champs à enregistrer.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR21" xml:space="preserve">
+    <value>Ce qui est terminé vient d’abord et repousse ce qui reste à faire.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
+    <value>Quatre tailles cachées dans une liste exigent un clic de plus et ne sont pas visibles ensemble.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
+    <value>Un nom d’énumération et une clé de ressource parlent au code, pas au lectorat.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR19" xml:space="preserve">
+    <value>Le seul retour est un lien en bas dont le texte ne nomme pas la destination.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR16" xml:space="preserve">
+    <value>Une longue adresse sans retour à la ligne est coupée ou élargit la page sur téléphone.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR31" xml:space="preserve">
+    <value>Cinq boutons à la suite obligent à tous les lire pour trouver le bon.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR2" xml:space="preserve">
+    <value>Une page pour humans avec chiffres et export d’administration mélange deux publics.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR20" xml:space="preserve">
+    <value>Sans compteur d’étapes et avec Suivant comme dernier bouton, l’envoi n’est pas clair.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR65" xml:space="preserve">
+    <value>Des majuscules de titre dans l’en-tête, le libellé et le bouton.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR75" xml:space="preserve">
+    <value>Le corps en police de titre est moins lisible et le titre ne se distingue plus.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR30" xml:space="preserve">
+    <value>La raison figure seulement dans une infobulle inaccessible au téléphone ou au clavier.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR10" xml:space="preserve">
+    <value>L’état vient en dernier : le refus n’apparaît qu’après avoir tout lu.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR41" xml:space="preserve">
+    <value>Le total est une ligne en gras dans un paragraphe et le bouton de paiement reste de taille normale.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR8" xml:space="preserve">
+    <value>Une icône à chaque ligne empêche l’avertissement important de ressortir.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR14" xml:space="preserve">
+    <value>Libellé, aide et bouton centrés font perdre le bord gauche à chaque ligne.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR59" xml:space="preserve">
+    <value>Un point rouge seul n’informe ni les personnes daltoniennes ni les lecteurs d’écran.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR9" xml:space="preserve">
+    <value>Les chiffres clés réunis dans une phrase par des points ne se repèrent pas d’un coup d’œil.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR13" xml:space="preserve">
+    <value>Un cadre par champ et des espaces uniformes masquent les regroupements.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR24" xml:space="preserve">
+    <value>Deux boutons pleins ne permettent pas d’identifier l’action principale.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR7" xml:space="preserve">
+    <value>Le texte touche le bord de la carte et un texte de remplacement subsiste.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR1" xml:space="preserve">
+    <value>Tout est mis en valeur : texte gras et nombres colorés rivalisent, rien ne ressort.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR61" xml:space="preserve">
+    <value>Une phrase dans un badge ne se lit pas d’un coup d’œil et ressemble à un bouton.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR43" xml:space="preserve">
+    <value>Des détails internes sans étape suivante : on ne comprend ni l’erreur ni quoi faire.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR35" xml:space="preserve">
+    <value>Un astérisque indique le champ obligatoire, sans préciser que le téléphone est facultatif.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR25" xml:space="preserve">
+    <value>« {0} » ne dit pas ce qui se passe ; « {1} » multiplie les majuscules.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR48" xml:space="preserve">
+    <value>Un message pour trois situations ne distingue pas une liste vide, filtrée ou en panne.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR27" xml:space="preserve">
+    <value>Vert à côté du rouge : deux boutons aussi voyants, faciles à confondre.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR26" xml:space="preserve">
+    <value>Ordre de dialogue dans un formulaire de page : à droite, Annuler d’abord, loin du bord des champs.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR80" xml:space="preserve">
+    <value>Un bouton de moins de 40 px sur une page pour humans est difficile à viser au pouce.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR28" xml:space="preserve">
+    <value>Annuler ne dit pas s’il s’agit de la vue ou du créneau ; nommer le créneau est clair.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR6" xml:space="preserve">
+    <value>Quatre tailles, une ligne en gras en guise de titre et du texte secondaire non atténué.</value>
+  </data>
 </root>

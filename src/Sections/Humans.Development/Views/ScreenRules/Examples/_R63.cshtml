@@ -1,19 +1,21 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Eight tabs with long labels wrap to a second row; which row is the page on?";
+        Model.Why = Localizer["Development_ScreenExample_WhyR63"].Value;
     }
     var tabs = Model.Do
-        ? new[] { "Overview", "Members", "Shifts" }
-        : new[] { "Overview", "Members", "Shifts", "Manage team settings", "Emails", "Documents", "Budget", "History" };
+        ? new[] { ("Overview", Localizer["Development_ScreenExample_Overview"].Value), ("Members", Localizer["Development_ScreenExample_Humans"].Value), ("Shifts", SharedLocalizer["LinkPreview_Shifts_Title"].Value) }
+        : new[] { ("Overview", Localizer["Development_ScreenExample_Overview"].Value), ("Members", Localizer["Development_ScreenExample_Humans"].Value), ("Shifts", SharedLocalizer["LinkPreview_Shifts_Title"].Value), ("Manage team settings", Localizer["Development_ScreenExample_ManageSettings"].Value), ("Emails", Localizer["Development_ScreenExample_Emails"].Value), ("Documents", Localizer["Development_ScreenExample_Documents"].Value), ("Budget", SharedLocalizer["LinkPreview_Budget_Title"].Value), ("History", Localizer["Development_ScreenExample_History"].Value) };
 }
 <ul class="nav nav-tabs">
-    @foreach (var tab in tabs)
+    @foreach (var (key, label) in tabs)
     {
         <li class="nav-item">
-            <a class="nav-link @(tab == "Overview" ? "active" : null)" aria-current="@(tab == "Overview" ? "page" : null)" href="#">@tab</a>
+            <a class="nav-link @(key == "Overview" ? "active" : null)" aria-current="@(key == "Overview" ? "page" : null)" href="#">@label</a>
         </li>
     }
 </ul>

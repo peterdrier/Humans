@@ -1,16 +1,17 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     Model.Framed = false;
     if (!Model.Do)
     {
-        Model.Why = "Text touches the card's edge, and a placeholder was left in.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR7"].Value;
     }
 }
 <div class="card">
     <div class="@(Model.Do ? "card-body" : null)">
-        <div class="h5 mb-2">Kitchen</div>
-        <p class="mb-3">@(Model.Do ? "Cooks breakfast and dinner for the build crew." : "Description goes here.")</p>
-        <button type="button" class="btn btn-outline-secondary">Join team</button>
+        <div class="h5 mb-2">@(Localizer["Development_ScreenExample_Kitchen"].Value)</div>
+        <p class="mb-3">@(Model.Do ? Localizer["Development_ScreenExample_KitchenDescription"].Value : Localizer["Development_ScreenExample_PlaceholderDescription"].Value)</p>
+        <button type="button" class="btn btn-outline-secondary">@(Localizer["Development_ScreenExample_JoinTeam"].Value)</button>
     </div>
 </div>
