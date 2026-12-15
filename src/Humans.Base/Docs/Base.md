@@ -48,6 +48,7 @@ The Shell stamps the stored state from the raw Users snapshot, so a merged accou
 
 ## Caching and persistence
 
+- `CacheKeys.Metadata` classifies current cache prefixes for diagnostics; retired prefixes are removed without renumbering `CacheKeyType` values.
 - `TrackedCache` wraps service reads with section-owned loaders. An ordinary per-key miss forwards cancellation to the loader. A completed load may publish after cancellation if its mutation generation still matches.
 - Full warmups use the supplied publisher so overlapping mutations discard partial rows and retry under the same warmup lock. Cancellation, including after the loader returns, and loader failures discard the attempt and leave the cache cold. Startup failures warn and allow boot to continue. Host cancellation propagates.
 - `DeleteKey` preserves a warm snapshot after confirmed deletion. `Invalidate` marks a startup-warmed cache cold when it removes a present key. A missing key leaves its warmth unchanged. A failed, cancelled or superseded replacement evicts its key and marks startup-warmed caches cold even if the key was never cached. Detached committed-write refreshes use no caller cancellation.
