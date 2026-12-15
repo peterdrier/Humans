@@ -297,9 +297,9 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     public async Task Submitter_SubmitterPages_OpenAtEveryStatus()
     {
         foreach (var op in SubmitterPages)
-        foreach (var status in Enum.GetValues<ExpenseReportStatus>())
-            (await EvaluateAsync(CreateUser(SubmitterId), MakeReport(SubmitterId, status), op))
-                .Should().BeTrue($"the submitter keeps {op} on a {status} report");
+            foreach (var status in Enum.GetValues<ExpenseReportStatus>())
+                (await EvaluateAsync(CreateUser(SubmitterId), MakeReport(SubmitterId, status), op))
+                    .Should().BeTrue($"the submitter keeps {op} on a {status} report");
     }
 
     [HumansFact]
@@ -307,12 +307,12 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     {
         var admin = CreateUserWithRole(FinanceRoles.FinanceAdmin);
         foreach (var op in SubmitterPages)
-        foreach (var status in Enum.GetValues<ExpenseReportStatus>())
-        {
-            var report = MakeReport(SubmitterId, status);
-            (await EvaluateAsync(admin, report, op))
-                .Should().Be(await EvaluateAsync(admin, report, ExpenseReportOperation.Edit), $"{op} on a {status} report");
-        }
+            foreach (var status in Enum.GetValues<ExpenseReportStatus>())
+            {
+                var report = MakeReport(SubmitterId, status);
+                (await EvaluateAsync(admin, report, op))
+                    .Should().Be(await EvaluateAsync(admin, report, ExpenseReportOperation.Edit), $"{op} on a {status} report");
+            }
     }
 
     [HumansFact]
