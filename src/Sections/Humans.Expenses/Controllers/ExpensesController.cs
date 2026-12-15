@@ -156,12 +156,19 @@ internal sealed class ExpensesController(
     /// their behalf).</summary>
     private async Task PopulateGrantOptionsAsync(ExpenseNewViewModel model, Guid viewerId)
     {
-        var grants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, viewerId)).OrderBy(g => g.ClaimBy).ToList();
-        if (model.PreapprovalGrantId is { } wanted && grants.All(g => g.Id != wanted)
-            && await PreapprovalGrantQueries.GetGrantAsync(preapprovals, wanted) is { } other)
-            grants.Insert(0, other);
-        model.Grants = grants;
+        model.Grants = await ListGrantOptionsAsync(viewerId, model.PreapprovalGrantId);
         model.Today = _pageBuilder.Today;
+    }
+
+    /// <summary>The owner's claimable grants by claim deadline, with <paramref name="keptId"/> listed first when it is
+    /// not among them.</summary>
+    private async Task<List<GrantOption>> ListGrantOptionsAsync(Guid ownerId, Guid? keptId)
+    {
+        var grants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, ownerId)).OrderBy(g => g.ClaimBy).ToList();
+        if (keptId is { } kept && grants.All(g => g.Id != kept)
+            && await PreapprovalGrantQueries.GetGrantAsync(preapprovals, kept) is { } keptGrant)
+            grants.Insert(0, keptGrant);
+        return grants;
     }
 
     [HttpGet("{id:guid}")]
@@ -835,12 +842,7 @@ internal sealed class ExpensesController(
         model.Accounts = await BuildAccountOptionsAsync();
         // The submitter's grants, not the viewer's: an admin editing on their behalf swaps between the member's own.
         // The one the report holds stays listed in any state.
-        var grants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, report.SubmitterUserId))
-            .OrderBy(g => g.ClaimBy).ToList();
-        if (report.PreapprovalGrantId is { } held && grants.All(g => g.Id != held)
-            && await PreapprovalGrantQueries.GetGrantAsync(preapprovals, held) is { } heldGrant)
-            grants.Insert(0, heldGrant);
-        model.Grants = grants;
+        model.Grants = await ListGrantOptionsAsync(report.SubmitterUserId, report.PreapprovalGrantId);
         model.Today = _pageBuilder.Today;
     }
 
