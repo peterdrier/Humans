@@ -91,4 +91,10 @@
   <data name="Agent_DisabledReply" xml:space="preserve"><value>(The Assistant is currently turned off.)</value></data>
   <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Daily limit reached — try again tomorrow.)</value></data>
   <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(Something went wrong answering that. Please try again.)</value></data>
+  <data name="Agent_Gallery_Description" xml:space="preserve"><value>Floating "{0}" launcher with a popover menu — replaces the previous separate Issues and Agent FABs. Menu items: "{1}" (when &lt;code&gt;{2}&lt;/code&gt;) and "{3}". Already injected through the &lt;code&gt;{4}&lt;/code&gt; chrome slot on every page (including this one), so look for the floating button in the page chrome rather than rendering a duplicate here.</value></data>
+  <data name="Agent_Gallery_Access" xml:space="preserve"><value>Authenticated only. The Assistant panel includes an "{0}" link (&lt;code&gt;{1}&lt;/code&gt;) below the composer; no consent gate.</value></data>
+  <data name="Agent_Gallery_RenderedElsewhere" xml:space="preserve"><value>Rendered in page chrome — see the floating launcher at the bottom-right of this page.</value></data>
+  <data name="Enum_AgentRole_User" xml:space="preserve"><value>User</value></data>
+  <data name="Enum_AgentRole_Assistant" xml:space="preserve"><value>Assistant</value></data>
+  <data name="Enum_AgentRole_Tool" xml:space="preserve"><value>Tool</value></data>
 </root>

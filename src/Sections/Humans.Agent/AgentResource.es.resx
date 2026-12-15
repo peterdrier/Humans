@@ -143,4 +143,10 @@
   <data name="Agent_DisabledReply" xml:space="preserve"><value>(El asistente está desactivado actualmente.)</value></data>
   <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Has alcanzado el límite diario — inténtalo de nuevo mañana.)</value></data>
   <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(Se ha producido un error al responder. Inténtalo de nuevo.)</value></data>
+  <data name="Agent_Gallery_Description" xml:space="preserve"><value>Botón flotante «{0}» con un menú emergente; sustituye a los botones separados de incidencias y del Asistente. Opciones del menú: «{1}» (cuando &lt;code&gt;{2}&lt;/code&gt;) y «{3}». Ya se incluye mediante el espacio &lt;code&gt;{4}&lt;/code&gt; de la interfaz en todas las páginas, incluida esta; busca el botón flotante en la interfaz en lugar de mostrar aquí un duplicado.</value></data>
+  <data name="Agent_Gallery_Access" xml:space="preserve"><value>Solo para personas que han iniciado sesión. El panel del Asistente incluye un enlace «{0}» (&lt;code&gt;{1}&lt;/code&gt;) bajo el editor; no requiere un paso de consentimiento.</value></data>
+  <data name="Agent_Gallery_RenderedElsewhere" xml:space="preserve"><value>Se muestra en la interfaz de la página: busca el botón flotante en la esquina inferior derecha.</value></data>
+  <data name="Enum_AgentRole_User" xml:space="preserve"><value>Usuario</value></data>
+  <data name="Enum_AgentRole_Assistant" xml:space="preserve"><value>Asistente</value></data>
+  <data name="Enum_AgentRole_Tool" xml:space="preserve"><value>Herramienta</value></data>
 </root>
