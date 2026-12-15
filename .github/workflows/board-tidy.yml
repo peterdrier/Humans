@@ -12,8 +12,12 @@ name: Board tidy
 #     collaborator on either repo: then the worst a steered run can do is comment and move
 #     board items, never close or edit issues.
 #
-# Trust boundary: issues and comments are public and untrusted. Claude reads them as data
-# (see the prompt), and its tools are limited to the gh sub-commands in --allowedTools below.
+# Trust boundary: issues and comments are public and untrusted, and a steered Claude must not
+# be able to leak the job's secrets. So: --permission-mode default refuses every tool that
+# --allowedTools does not list (the action's default mode can let others through); Claude reads
+# files only inside the checkout; it comments only through .claude/board-tidy-comment.sh, which
+# takes no file flags and refuses tokens; and the report is checked for tokens before it is
+# published. Nothing it can run reads files outside the checkout.
 
 on:
   schedule:
@@ -67,16 +71,28 @@ jobs:
           claude_args: |
             --model claude-opus-5-5
             --max-turns 150
-            --allowedTools "Edit(board-tidy-report.md),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh issue comment:*),Bash(gh project item-edit:*),Bash(gh project item-add:*),Bash(jq:*)"
+            --permission-mode default
+            --allowedTools "Edit(board-tidy-report.md),Bash(gh issue view:*),Bash(gh pr view:*),Bash(.claude/board-tidy-comment.sh:*),Bash(gh project item-edit:*),Bash(gh project item-add:*)"
 
       - name: Publish report
         if: always()
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
-          if [ -f board-tidy-report.md ]; then
-            cat board-tidy-report.md >> "$GITHUB_STEP_SUMMARY"
-          else
+          if [ ! -f board-tidy-report.md ]; then
             echo "No report produced. See the Claude step log." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          # Same pattern as .claude/board-tidy-comment.sh.
+          leak=$(grep -cE 'gh[pousr]_|github_pat_|sk-ant-' board-tidy-report.md || true)
+          for secret in "$GH_TOKEN" "$CLAUDE_CODE_OAUTH_TOKEN"; do
+            [ -n "$secret" ] && grep -qF "$secret" board-tidy-report.md && leak=1
+          done
+          if [ "$leak" != 0 ]; then
+            echo "Report withheld: it looks like it holds a token." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          cat board-tidy-report.md >> "$GITHUB_STEP_SUMMARY"
 
       # Same report as claude-review.yml: turns, cost, denials and tool errors.
       - name: Run report

@@ -49,7 +49,8 @@ the report under "Suspicious content".
      mentions the issue, and you cannot tell from the comments if work is left. Never ask a
      question that one of your earlier comments already asked and nobody answered.
 
-   Use `gh issue comment <n> -R <owner/repo> --body ...`. End every comment with the line
+   Use `.claude/board-tidy-comment.sh <owner/repo> <number> "<body>"` (`gh issue comment` is not
+   allowed). End every comment with the line
    `<!-- board-tidy -->` so the next run can find your earlier comments. Post at most 15
    comments in one run; if you need more, list the rest in the report.
 
