@@ -37,16 +37,16 @@ public sealed class ExpensesControllerTests
     [Xunit.InlineData("EditPost", "Edit")]
     [Xunit.InlineData("NewLine", "Edit")]
     [Xunit.InlineData("AddLine", "Edit")]
-    [Xunit.InlineData("LineEdit", "Edit")]
-    [Xunit.InlineData("LineProofs", "Edit")]
+    [Xunit.InlineData("LineEdit", "ViewLines")]
+    [Xunit.InlineData("LineProofs", "ViewLines")]
     [Xunit.InlineData("UpdateLine", "Edit")]
     [Xunit.InlineData("RemoveLine", "Edit")]
     [Xunit.InlineData("AttachFile", "Edit")]
     [Xunit.InlineData("RemoveAttachment", "Edit")]
     [Xunit.InlineData("Submit", "Submit")]
     [Xunit.InlineData("Withdraw", "Withdraw")]
-    [Xunit.InlineData("IbanGet", "Edit")]
-    [Xunit.InlineData("IbanPost", "Edit")]
+    [Xunit.InlineData("IbanGet", "SetIban")]
+    [Xunit.InlineData("IbanPost", "SetIban")]
     [Xunit.InlineData("Endorse", "Endorse")]
     [Xunit.InlineData("CoordinatorReject", "CoordinatorReject")]
     [Xunit.InlineData("Approve", "Approve")]
@@ -263,9 +263,12 @@ public sealed class ExpensesControllerTests
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
         };
+        var authorization = Substitute.For<IAuthorizationService>();
+        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+            .Returns(AuthorizationResult.Success());
         var controller = new ExpensesController(_permissions, users, reports, review,
             Substitute.For<IBudgetService>(), Substitute.For<IFinanceService>(),
-            Substitute.For<IPreapprovalService>(), Substitute.For<IAuthorizationService>(), TestClock, FixedOrgTimeZone.Madrid,
+            Substitute.For<IPreapprovalService>(), authorization, TestClock, FixedOrgTimeZone.Madrid,
             NullLogger<ExpensesController>.Instance, localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = context },

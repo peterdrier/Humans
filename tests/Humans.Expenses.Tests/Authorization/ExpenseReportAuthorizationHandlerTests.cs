@@ -293,6 +293,39 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         result.Should().BeTrue();
     }
 
+    [HumansFact]
+    public async Task Submitter_SubmitterPages_OpenAtEveryStatus()
+    {
+        foreach (var op in SubmitterPages)
+        foreach (var status in Enum.GetValues<ExpenseReportStatus>())
+            (await EvaluateAsync(CreateUser(SubmitterId), MakeReport(SubmitterId, status), op))
+                .Should().BeTrue($"the submitter keeps {op} on a {status} report");
+    }
+
+    [HumansFact]
+    public async Task FinanceAdmin_SubmitterPages_FollowEdit()
+    {
+        var admin = CreateUserWithRole(FinanceRoles.FinanceAdmin);
+        foreach (var op in SubmitterPages)
+        foreach (var status in Enum.GetValues<ExpenseReportStatus>())
+        {
+            var report = MakeReport(SubmitterId, status);
+            (await EvaluateAsync(admin, report, op))
+                .Should().Be(await EvaluateAsync(admin, report, ExpenseReportOperation.Edit), $"{op} on a {status} report");
+        }
+    }
+
+    [HumansFact]
+    public async Task Coordinator_SubmitterPages_Refused()
+    {
+        var report = MakeReport(SubmitterId, ExpenseReportStatus.Submitted);
+        foreach (var op in SubmitterPages)
+            (await EvaluateAsync(CreateUser(CoordinatorId), report, op)).Should().BeFalse($"{op}");
+    }
+
+    private static readonly ExpenseReportOperation[] SubmitterPages =
+        [ExpenseReportOperation.SetIban, ExpenseReportOperation.ViewLines];
+
     [HumansTheory]
     [Xunit.InlineData(ExpenseReportStatus.Approved)]
     [Xunit.InlineData(ExpenseReportStatus.Withdrawn)]

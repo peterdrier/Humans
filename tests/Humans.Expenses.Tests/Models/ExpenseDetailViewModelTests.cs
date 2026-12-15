@@ -34,7 +34,7 @@ public class ExpenseDetailViewModelTests
         };
 
     private static ExpenseDetailViewModel Vm(
-        ExpenseReportDto report, bool isSubmitter, bool isFinanceAdmin, bool canEdit = false) =>
+        ExpenseReportDto report, bool isSubmitter, bool isFinanceAdmin) =>
         new()
         {
             SubmitterLegalName = "Ada Lovelace",
@@ -42,7 +42,6 @@ public class ExpenseDetailViewModelTests
             BookingLabel = "Ops / Fuel",
             IsSubmitter = isSubmitter,
             CanBindCreditor = isFinanceAdmin,
-            CanEdit = canEdit,
         };
 
     [HumansFact]
@@ -64,16 +63,6 @@ public class ExpenseDetailViewModelTests
 
         vm.PayeeName.Should().BeNull();
         vm.PayeeMaskedIban.Should().BeNull();
-    }
-
-    [HumansFact]
-    public void IbanEdit_SubmitterWithEditGrant_IsOffered()
-    {
-        // The Iban action Forbids anyone who is neither, so offering them the button is a
-        // guaranteed 403. A finance admin gets there through the Edit grant, not the role.
-        Vm(Report(), isSubmitter: true, isFinanceAdmin: false).CanEditIban.Should().BeTrue();
-        Vm(Report(), isSubmitter: false, isFinanceAdmin: true, canEdit: true).CanEditIban.Should().BeTrue();
-        Vm(Report(), isSubmitter: false, isFinanceAdmin: true).CanEditIban.Should().BeFalse();
     }
 
     [HumansFact]

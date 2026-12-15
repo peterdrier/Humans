@@ -13,5 +13,10 @@ internal enum ExpenseReportOperation
     /// <summary>Finance-admin only, and only after approval.</summary>
     RequeueHoldedPush,
     /// <summary>Whoever may Endorse or Approve, while the report awaits them; never the submitter.</summary>
-    DeclineLine
+    DeclineLine,
+    /// <summary>The submitter at any status (it is their own profile), or a finance admin while Edit is open.</summary>
+    SetIban,
+    /// <summary>The line pages: the submitter at any status, read-only after submission; a finance admin while Edit is
+    /// open.</summary>
+    ViewLines
 }

@@ -209,6 +209,7 @@ internal sealed class ExpensesController(
                 CanSubmit = await AllowsAsync(report, ExpenseReportOperation.Submit),
                 CanWithdraw = await AllowsAsync(report, ExpenseReportOperation.Withdraw),
                 IsSubmitter = isSubmitter,
+                CanEditIban = await AllowsAsync(report, ExpenseReportOperation.SetIban),
                 SubmitterLegalName = !string.IsNullOrWhiteSpace(report.PayeeName)
                     ? report.PayeeName
                     : (profileLegalName.Length > 0 ? profileLegalName : null),
@@ -373,10 +374,9 @@ internal sealed class ExpensesController(
     [HttpGet("{id:guid}/Lines/{lineId:guid}")]
     public async Task<IActionResult> LineEdit(Guid id, Guid lineId)
     {
-        var (errorResult, userId, report) = await RequireReportAsync(id);
+        var (errorResult, _, report) = await RequireReportAsync(id, ExpenseReportOperation.ViewLines);
         if (errorResult is not null) return errorResult;
-        var (allowed, canEditLines) = await ResolveLinePageAccessAsync(report, userId);
-        if (!allowed) return Forbid();
+        var canEditLines = await AllowsAsync(report, ExpenseReportOperation.Edit);
 
         var line = report.Lines.FirstOrDefault(l => l.Id == lineId);
         if (line is null) return NotFound();
@@ -392,10 +392,9 @@ internal sealed class ExpensesController(
     [HttpGet("{id:guid}/Lines/{lineId:guid}/Proofs")]
     public async Task<IActionResult> LineProofs(Guid id, Guid lineId)
     {
-        var (errorResult, userId, report) = await RequireReportAsync(id);
+        var (errorResult, _, report) = await RequireReportAsync(id, ExpenseReportOperation.ViewLines);
         if (errorResult is not null) return errorResult;
-        var (allowed, canEditLines) = await ResolveLinePageAccessAsync(report, userId);
-        if (!allowed) return Forbid();
+        var canEditLines = await AllowsAsync(report, ExpenseReportOperation.Edit);
 
         var invoiceLine = report.Lines.FirstOrDefault(
             l => l.Id == lineId && l.LineType == ExpenseLineType.Invoice);
@@ -516,9 +515,8 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, userId, report) = await RequireReportAsync(id);
+            var (errorResult, userId, report) = await RequireReportAsync(id, ExpenseReportOperation.SetIban);
             if (errorResult is not null) return errorResult;
-            if (!await CanSetReportIbanAsync(report, userId)) return Forbid();
 
             // Always the submitter's IBAN: this page sets who gets paid, which is never the viewer when an admin
             // opens it.
@@ -545,9 +543,8 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Iban(Guid id, ExpenseIbanViewModel model)
     {
-        var (errorResult, userId, report) = await RequireReportAsync(id);
+        var (errorResult, userId, report) = await RequireReportAsync(id, ExpenseReportOperation.SetIban);
         if (errorResult is not null) return errorResult;
-        if (!await CanSetReportIbanAsync(report, userId)) return Forbid();
 
         var result = await service.SaveSubmitterIbanAsync(id, model.Iban);
         if (result.Succeeded)
@@ -820,21 +817,6 @@ internal sealed class ExpensesController(
 
     private async Task<bool> IsFinanceAdminAsync() =>
         (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
-
-    /// <summary>
-    /// The line pages stay open to the submitter after submission as a read-only view of their receipts, so access is
-    /// wider than the Edit grant that decides whether the controls render.
-    /// </summary>
-    private async Task<(bool Allowed, bool CanEditLines)> ResolveLinePageAccessAsync(
-        ExpenseReportDto report, Guid userId)
-    {
-        var canEditLines = await AllowsAsync(report, ExpenseReportOperation.Edit);
-        return (canEditLines || userId == report.SubmitterUserId, canEditLines);
-    }
-
-    /// <summary>The submitter keeps this at any status (it is their own profile), on top of the Edit grant.</summary>
-    private async Task<bool> CanSetReportIbanAsync(ExpenseReportDto report, Guid userId) =>
-        userId == report.SubmitterUserId || await AllowsAsync(report, ExpenseReportOperation.Edit);
 
     private async Task PopulateEditModelAsync(ExpenseEditViewModel model, ExpenseReportDto report)
     {

@@ -673,7 +673,7 @@ internal sealed class ExpenseReportService(
         var report = await repo.GetByIdAsync(reportId, ct);
         if (report is null)
             return IbanFailure("Expenses_Iban_ReportNotFound", isValidationError: false);
-        if (actorUserId != report.SubmitterUserId && !await expenseCaller.CanAsync(report, ExpenseReportOperation.Edit, ct))
+        if (!await expenseCaller.CanAsync(report, ExpenseReportOperation.SetIban, ct))
             throw new AccessDeniedException("Only the submitter, or whoever may edit the report, sets its IBAN.");
         var submitterUserId = report.SubmitterUserId;
 

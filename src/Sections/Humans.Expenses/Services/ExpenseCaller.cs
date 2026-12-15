@@ -71,7 +71,7 @@ internal sealed class ExpenseCaller(
             status is ExpenseReportStatus.Submitted or ExpenseReportStatus.CoordinatorEndorsed,
         // Filing and fixing a report for a member who cannot. Editing a Submitted or CoordinatorEndorsed
         // report does not send it back a step: the endorsement stands.
-        ExpenseReportOperation.Edit =>
+        ExpenseReportOperation.Edit or ExpenseReportOperation.SetIban or ExpenseReportOperation.ViewLines =>
             status is ExpenseReportStatus.Draft or ExpenseReportStatus.Submitted or ExpenseReportStatus.CoordinatorEndorsed,
         ExpenseReportOperation.Submit => status == ExpenseReportStatus.Draft,
         ExpenseReportOperation.Endorse or ExpenseReportOperation.CoordinatorReject =>
@@ -83,7 +83,7 @@ internal sealed class ExpenseCaller(
 
     private static bool SubmitterMay(ExpenseReportOperation op, ExpenseReportStatus status) => op switch
     {
-        ExpenseReportOperation.View => true,
+        ExpenseReportOperation.View or ExpenseReportOperation.SetIban or ExpenseReportOperation.ViewLines => true,
         ExpenseReportOperation.Edit or ExpenseReportOperation.Submit => status == ExpenseReportStatus.Draft,
         // Approval queues the Holded push, so an Approved report is past withdrawing.
         ExpenseReportOperation.Withdraw =>
