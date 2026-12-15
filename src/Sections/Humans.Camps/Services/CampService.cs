@@ -117,18 +117,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, ICampSe
             .Where(camp => camp.Seasons.Any(s => s.EventSettingsId == eventSettingsId))
             .Select(camp => camp with { Seasons = [.. camp.Seasons.Where(s => s.EventSettingsId == eventSettingsId)] })];
 
-    public async Task<CampUserInfo> GetCampUserInfoAsync(Guid userId, CancellationToken cancellationToken = default)
-    {
-        var settings = await GetSettingsAsync(cancellationToken);
-        if (settings.ActiveEvent is not { } activeEvent)
-        {
-            return CampUserInfo.None;
-        }
-
-        var camps = await GetCampsForYearAsync(activeEvent.Year, cancellationToken);
-        return CampUserInfo.Resolve(camps, activeEvent.EventSettingsId, userId);
-    }
-
     public async Task<CampSettingsInfo> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
         _ = await _repo.GetSettingsReadOnlyAsync(cancellationToken)

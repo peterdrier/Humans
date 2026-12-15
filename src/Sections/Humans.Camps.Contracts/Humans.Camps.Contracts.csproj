@@ -3,8 +3,8 @@
   <!--
     Camps' cross-section surface, carved into its own leaf project rather than a Contracts/
     folder because Base consumes it: ShiftManagementService reads CampSeasonInfo,
-    SystemTeamSyncJob takes the two camp-lead reads, and Shell's
-    ProfileSummaryViewModelBuilder binds CampUserInfo (see
+    SystemTeamSyncJob takes the two camp-lead reads, and Users'
+    ProfileSummaryViewModelBuilder binds CampingInfo (see
     memory/architecture/section-project-cycle-fix.md).
 
     It holds exactly what lives outside the section: the read surface other sections and

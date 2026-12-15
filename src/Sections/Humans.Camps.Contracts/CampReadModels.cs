@@ -181,42 +181,6 @@ public sealed record CampSeasonMemberInfo(
     public IReadOnlyList<(string Name, int SortOrder)> Roles { get; init; } = [];
 }
 
-/// <summary>
-/// The active event's season only. <see cref="Season"/> is null and <see cref="Roles"/> empty when the user is
-/// not an Active member of any camp for that event.
-/// </summary>
-public sealed record CampUserInfo(
-    CampSeasonInfo? Season,
-    IReadOnlyList<(string Name, int SortOrder)> Roles)
-{
-    public static readonly CampUserInfo None = new(null, []);
-
-    /// <summary>
-    /// Only the season for <paramref name="activeEventSettingsId"/> (never a camp's latest) and only Active
-    /// membership. First match wins if the user is somehow active in more than one camp.
-    /// </summary>
-    public static CampUserInfo Resolve(IEnumerable<CampInfo> camps, Guid? activeEventSettingsId, Guid userId)
-    {
-        if (activeEventSettingsId is not { } eventSettingsId)
-        {
-            return None;
-        }
-
-        foreach (var camp in camps)
-        {
-            var season = camp.GetSeasonForEvent(eventSettingsId);
-            var member = season?.Members.FirstOrDefault(
-                m => m.UserId == userId && m.Status == CampMemberStatus.Active);
-            if (member is not null)
-            {
-                return new CampUserInfo(season, member.Roles);
-            }
-        }
-
-        return None;
-    }
-}
-
 public record CampMembershipState(
     int? OpenSeasonYear,
     Guid? OpenSeasonId,
