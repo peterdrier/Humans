@@ -259,10 +259,6 @@ themes:
       across the central ledger plus every src/Sections/*/Docs/debt.yml.
 inbox:
   - added: 2026-12-12
-    id: CENTRAL-126
-    what: "Base SectionNav resolves member labels through SharedResource. Calendar, Events, Search and Tour supply English literals with no translations, including the Search icon name. Give member links shared keys in every culture while preserving section visibility policies."
-    review: panel
-  - added: 2026-12-12
     id: CENTRAL-127
     what: "Base CacheKeys.Metadata still describes the retired NavBadge prefix. The service data access map records the discrepancy. Remove the obsolete classification with its map note and check the Debug cache display without renumbering public enum values."
     review: light

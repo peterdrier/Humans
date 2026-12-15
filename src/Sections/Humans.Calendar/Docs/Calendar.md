@@ -130,6 +130,8 @@ The calendar is intentionally open: no resource-based authorization gates edit/d
 
 ## Invariants
 
+- The member-nav calendar icon uses the shared localized calendar title for its accessible name.
+
 - Reopening an occurrence override preloads its stored changes, so editing one field preserves the others. Timed overrides display in the form's recurrence zone; all-day overrides display floating dates with an inclusive end. Null overrides stay blank to inherit the series, and clearing a field restores that inheritance.
 
 - The internal `CalendarRecurrenceRules` owns RRULE parsing, validation, legacy all-day cutoff conversion and finite-series bounds. Event writes and the public recurrence validator share it; occurrence-window expansion, override decisions and persistence remain in their existing owners.

@@ -1493,4 +1493,7 @@
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>De hoeders van het humans-register. Ze beheren profielen, regelen roltoewijzingen en maken Workspace-accounts aan. Besta je in dit systeem, dan hebben zij waarschijnlijk geholpen.</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>Geen gegevens om weer te geven.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>Geen overeenkomende resultaten. Wijzig of wis de filters.</value></data>
+  <data name="Nav_BrowseEvents" xml:space="preserve"><value>Evenementen bekijken</value></data>
+  <data name="Nav_MySubmissions" xml:space="preserve"><value>Mijn inzendingen</value></data>
+  <data name="Nav_MySchedule" xml:space="preserve"><value>Mijn programma</value></data>
 </root>

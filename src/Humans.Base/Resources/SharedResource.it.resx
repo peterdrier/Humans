@@ -1493,4 +1493,7 @@
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>I custodi dell'elenco degli humans. Gestiscono i profili, si occupano delle assegnazioni dei ruoli e creano gli account Workspace. Se esisti in questo sistema, probabilmente ci hanno messo lo zampino.</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>Nessun dato da mostrare.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>Nessun risultato corrispondente. Modifica o rimuovi i filtri.</value></data>
+  <data name="Nav_BrowseEvents" xml:space="preserve"><value>Sfoglia gli eventi</value></data>
+  <data name="Nav_MySubmissions" xml:space="preserve"><value>Le mie proposte</value></data>
+  <data name="Nav_MySchedule" xml:space="preserve"><value>Il mio programma</value></data>
 </root>

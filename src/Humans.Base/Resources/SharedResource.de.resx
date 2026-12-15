@@ -1493,4 +1493,7 @@
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Die Hüter des Human-Verzeichnisses. Sie verwalten Profile, kümmern sich um Rollenzuweisungen und richten Workspace-Konten ein. Wenn es dich in diesem System gibt, haben sie vermutlich geholfen.</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>Keine Daten zum Anzeigen.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>Keine passenden Ergebnisse. Ändere oder entferne die Filter.</value></data>
+  <data name="Nav_BrowseEvents" xml:space="preserve"><value>Veranstaltungen durchsuchen</value></data>
+  <data name="Nav_MySubmissions" xml:space="preserve"><value>Meine Einreichungen</value></data>
+  <data name="Nav_MySchedule" xml:space="preserve"><value>Mein Programm</value></data>
 </root>
