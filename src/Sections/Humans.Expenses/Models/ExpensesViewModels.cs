@@ -102,11 +102,6 @@ internal sealed class ExpenseDetailViewModel
     /// <summary>Mirrors what the Iban action accepts, so nobody is offered a button that 403s.</summary>
     public bool CanEditIban => IsSubmitter || CanEdit;
 
-    /// <summary>Submitter and reviewers (category coordinator, finance admin). Set explicitly even though only those
-    /// hold View.</summary>
-    public bool CanSeeNames { get; init; }
-    public Guid? VisibleSubmitterUserId => CanSeeNames ? Report.SubmitterUserId : null;
-    public string? VisibleLegalName => CanSeeNames ? SubmitterLegalName : null;
     /// <summary>The frozen snapshot once submitted, else their current profile.</summary>
     public string? SubmitterLegalName { get; init; }
 

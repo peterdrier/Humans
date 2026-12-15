@@ -202,7 +202,6 @@ internal sealed class ExpensesController(
                 CanSubmit = await AllowsAsync(report, ExpenseReportOperation.Submit),
                 CanWithdraw = await AllowsAsync(report, ExpenseReportOperation.Withdraw),
                 IsSubmitter = isSubmitter,
-                CanSeeNames = true,
                 SubmitterLegalName = !string.IsNullOrWhiteSpace(report.PayeeName)
                     ? report.PayeeName
                     : (profileLegalName.Length > 0 ? profileLegalName : null),

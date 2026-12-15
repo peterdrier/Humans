@@ -371,22 +371,16 @@
             </div>
         }
 
-        @if (Model.VisibleSubmitterUserId is not null || Model.VisibleLegalName is not null)
-        {
-            <div class="card mb-3">
-                <div class="card-header"><strong>@Localizer["Expenses_Submitter"]</strong></div>
-                <div class="card-body">
-                    @if (Model.VisibleSubmitterUserId is not null)
-                    {
-                        <p class="mb-1"><vc:human user-id="@Model.VisibleSubmitterUserId.Value" /></p>
-                    }
-                    @if (Model.VisibleLegalName is not null)
-                    {
-                        <p class="mb-1 text-muted small">@Localizer["Expenses_LegalName"]: @Model.VisibleLegalName</p>
-                    }
-                </div>
+        <div class="card mb-3">
+            <div class="card-header"><strong>@Localizer["Expenses_Submitter"]</strong></div>
+            <div class="card-body">
+                <p class="mb-1"><vc:human user-id="@Model.Report.SubmitterUserId" /></p>
+                @if (Model.SubmitterLegalName is not null)
+                {
+                    <p class="mb-1 text-muted small">@Localizer["Expenses_LegalName"]: @Model.SubmitterLegalName</p>
+                }
             </div>
-        }
+        </div>
 
         @if (Model.PayeeName is not null || Model.PayeeMaskedIban is not null || Model.HasIban || Model.CanEditIban)
         {

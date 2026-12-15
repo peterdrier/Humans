@@ -34,10 +34,9 @@ public class ExpenseDetailViewModelTests
         };
 
     private static ExpenseDetailViewModel Vm(
-        ExpenseReportDto report, bool isSubmitter, bool isFinanceAdmin, bool canEdit = false, bool canSeeNames = false) =>
+        ExpenseReportDto report, bool isSubmitter, bool isFinanceAdmin, bool canEdit = false) =>
         new()
         {
-            CanSeeNames = canSeeNames,
             SubmitterLegalName = "Ada Lovelace",
             Report = report,
             BookingLabel = "Ops / Fuel",
@@ -50,20 +49,10 @@ public class ExpenseDetailViewModelTests
     public void Payee_Coordinator_SeesMaskedSnapshot()
     {
         // Anyone who may view the report sees the payee; only the raw IBAN is withheld.
-        var vm = Vm(Report(), isSubmitter: false, isFinanceAdmin: false, canSeeNames: true);
+        var vm = Vm(Report(), isSubmitter: false, isFinanceAdmin: false);
 
         vm.PayeeName.Should().Be("Ada Lovelace");
         vm.PayeeMaskedIban.Should().NotBeNullOrEmpty().And.NotContain("0200051332");
-        vm.VisibleLegalName.Should().Be("Ada Lovelace");
-    }
-
-    [HumansFact]
-    public void Names_WithoutCanSeeNames_AreHidden()
-    {
-        var vm = Vm(Report(), isSubmitter: false, isFinanceAdmin: false);
-
-        vm.VisibleSubmitterUserId.Should().BeNull();
-        vm.VisibleLegalName.Should().BeNull();
     }
 
     [HumansFact]
