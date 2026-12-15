@@ -70,10 +70,10 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
     [InlineData(true, "false", null, true)]
     [InlineData(false, "true", "create", true)]
     [InlineData(true, "true", "create", true)]
-    [InlineData(false, "true", "link", true)]
-    [InlineData(true, "true", "link", true)]
+    [InlineData(false, "true", "62900007", true)]
+    [InlineData(true, "true", "62900007", true)]
     public async Task BudgetForms_MissingChoices_AreRefused(
-        bool bootstrap, string? hasBudget, string? accountMode, bool valid)
+        bool bootstrap, string? hasBudget, string? account, bool valid)
     {
         var service = Substitute.For<IWorkgroupService>();
         service.RegisterExistingAsync(Arg.Any<WorkgroupBootstrap>(), Arg.Any<CancellationToken>())
@@ -98,10 +98,9 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         }
         var prefix = bootstrap ? "Budget." : "";
         fields[prefix + "Amount"] = "100";
-        fields[prefix + "ExistingAccountNum"] = "62900007";
         if (hasBudget is not null) fields[prefix + "HasBudget"] =
             string.Equals(hasBudget, "true", StringComparison.Ordinal) ? new StringValues(["true", "false"]) : hasBudget;
-        if (accountMode is not null) fields[prefix + "AccountMode"] = accountMode;
+        if (account is not null) fields[prefix + "Account"] = account;
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(
             bootstrap ? typeof(RegisterExistingViewModel) : typeof(WorkgroupBudgetFormViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext { Metadata = metadata });
@@ -118,7 +117,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         controller.ModelState.IsValid.Should().Be(valid);
         if (!valid)
         {
-            controller.ModelState[prefix + (hasBudget is null ? "HasBudget" : "AccountMode")]!.Errors.Should().NotBeEmpty();
+            controller.ModelState[prefix + (hasBudget is null ? "HasBudget" : "Account")]!.Errors.Should().NotBeEmpty();
             await service.DidNotReceiveWithAnyArgs().RegisterExistingAsync(default!);
             await service.DidNotReceiveWithAnyArgs().SetBudgetAsync(default, default!);
         }
@@ -126,7 +125,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         {
             var expectedBudget = new WorkgroupBudgetSave(
                 string.Equals(hasBudget, "true", StringComparison.Ordinal) ? 100m : null,
-                string.Equals(accountMode, "link", StringComparison.Ordinal) ? 62900007 : null);
+                string.Equals(account, "62900007", StringComparison.Ordinal) ? 62900007 : null);
             if (bootstrap)
                 await service.Received(1).RegisterExistingAsync(
                     Arg.Is<WorkgroupBootstrap>(b => b.Budget == expectedBudget), Arg.Any<CancellationToken>());
@@ -162,14 +161,14 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
             ["Application.Audience"] = "0",
             ["Application.IsSensitive"] = "false",
             ["Budget.HasBudget"] = "false",
-            ["Budget.AccountMode"] = "create",
+            ["Budget.Account"] = "create",
             ["CoordinatorUserId"] = SeedUser("Coordinator").ToString()
         };
         if (registeredOn is not null) fields["RegisteredOn"] = registeredOn;
         if (string.Equals(missingField, "Budget", StringComparison.Ordinal))
         {
             fields.Remove("Budget.HasBudget");
-            fields.Remove("Budget.AccountMode");
+            fields.Remove("Budget.Account");
         }
         else if (missingField is not null) fields.Remove(missingField);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(RegisterExistingViewModel));
@@ -370,7 +369,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         var sut = MakeAdminController(nameof(WorkgroupsAdminController.Budget));
 
         var result = await sut.Budget(workgroup.Id,
-            new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "900", AccountMode = "create" });
+            new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "900", Account = "create" });
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ControllerName.Should().Be("Workgroups");
@@ -387,7 +386,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         var sut = MakeAdminController(nameof(WorkgroupsAdminController.Budget));
 
         var result = await sut.Budget(workgroup.Id,
-            new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "10", AccountMode = "create" });
+            new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "10", Account = "create" });
 
         result.Should().BeOfType<RedirectToActionResult>();
         sut.TempData.Should().ContainKey(TempDataKeys.ErrorMessage);
@@ -406,7 +405,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
 
         result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<RegisterExistingViewModel>()
             .Subject.ExpenseAccounts.Should().ContainSingle().Which.Number.Should().Be(62900007);
-        ((RegisterExistingViewModel)((ViewResult)result).Model!).Budget.AccountMode.Should().Be("create");
+        ((RegisterExistingViewModel)((ViewResult)result).Model!).Budget.Account.Should().Be("create");
     }
 
     [HumansFact]
@@ -426,7 +425,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
             CoordinatorUserId = SeedUser("Coordinator"),
             RegisteredOn = new LocalDate(2025, 3, 1),
             Budget = new WorkgroupBudgetFormViewModel
-            { HasBudget = true, Amount = "500", AccountMode = "link", ExistingAccountNum = 62900007 }
+            { HasBudget = true, Amount = "500", Account = "62900007" }
         };
 
         var result = await sut.RegisterExisting(model);

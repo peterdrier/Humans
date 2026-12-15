@@ -829,4 +829,73 @@
 &lt;p&gt;Zwei Humans-Konten, die beide dir gehörten, wurden zu einem zusammengeführt. Alles aus beiden liegt jetzt im verbleibenden Konto, und jede Adresse, mit der du dich angemeldet hast, funktioniert weiter.&lt;/p&gt;
 &lt;p&gt;Wenn du das nicht warst, schreibe sofort an {1}.&lt;/p&gt;
 &lt;p&gt;Das Humans-Team&lt;/p&gt;</value></data>
+  <data name="Users_Gallery_ProfileSummary" xml:space="preserve">
+    <value>Kompakte Profilübersicht: Avatar, Name, E-Mail und Statusabzeichen. Wird in Verwaltungstabellen verwendet.</value>
+  </data>
+  <data name="Users_Gallery_Popover" xml:space="preserve">
+    <value>Inhalt beim Überfahren von {0} mit {1} und einem Linkmodus. Hier direkt angezeigt, normalerweise über {2} bereitgestellt.</value>
+  </data>
+  <data name="Users_Gallery_PreferredLanguageAccess" xml:space="preserve">
+    <value>Die Flagge der bevorzugten Sprache erfordert {0}, geprüft durch {1} in der Teilansicht.</value>
+  </data>
+  <data name="Users_Gallery_ProfileCard" xml:space="preserve">
+    <value>Vollständige Profilkarte. Der Ansichtsmodus steuert sensible Felder wie amtlichen Namen, Vorstandsnotizen und Notfallkontakte.</value>
+  </data>
+  <data name="Users_Gallery_ProfileAccess" xml:space="preserve">
+    <value>Im Modus {0} sehen nur Vorstandsmitglieder die amtlichen Namensfelder.</value>
+  </data>
+  <data name="Users_Gallery_CurrentHuman" xml:space="preserve">
+    <value>aktuelle Person</value>
+  </data>
+  <data name="Users_Gallery_HumanSummary" xml:space="preserve">
+    <value>Direkte Darstellung von {0}: Avatar, Name, Mitgliedschaftsabzeichen, Ort, Teams und Sprachen. Bietet Prüfenden Identitätskontext ohne Mauszeigerbewegung.</value>
+  </data>
+  <data name="Users_Gallery_HiddenTeamsAccess" xml:space="preserve">
+    <value>Verborgene Teams erfordern {0}; die Prüfung liegt in {1}.</value>
+  </data>
+  <data name="Users_Gallery_HasProfile" xml:space="preserve">
+    <value>hat ein Profil</value>
+  </data>
+  <data name="Users_Gallery_GoogleEmail" xml:space="preserve">
+    <value>Zeigt, ob eine Person eine Workspace-E-Mail für {0} hat. Der Aufrufer wählt einen von vier Anzeigemodi.</value>
+  </data>
+  <data name="Users_Gallery_GoogleMode" xml:space="preserve">
+    <value>Anzeigemodus; {0} ist der Standard.</value>
+  </data>
+  <data name="Users_Gallery_BadgeCaption" xml:space="preserve">
+    <value>Symbolabzeichen für Karten</value>
+  </data>
+  <data name="Users_Gallery_StatusCaption" xml:space="preserve">
+    <value>Warnung, wenn nicht primär</value>
+  </data>
+  <data name="Users_Gallery_EmailCaption" xml:space="preserve">
+    <value>Adresse anzeigen</value>
+  </data>
+  <data name="Users_Gallery_Merged" xml:space="preserve">
+    <value>Beide Richtungen einer Kontozusammenführung: das verbleibende Konto und die darin aufgegangenen Konten. Ohne Zusammenführung wird nichts angezeigt; Verwaltungsseiten können es immer aufrufen.</value>
+  </data>
+  <data name="Users_Gallery_MergedExample" xml:space="preserve">
+    <value>Dieses Widget erscheint auf der Verwaltungsseite eines an einer Zusammenführung beteiligten Kontos.</value>
+  </data>
+  <data name="Users_Gallery_Search" xml:space="preserve">
+    <value>Ein Personen-Suchergebnis ({0}). {1} fasst die Zeilen in {2} zusammen und stellt den Leerzustand bereit. Users verantwortet die Darstellung der Person; Aufrufer erstellen kein Anzeigemodell.</value>
+  </data>
+  <data name="Users_Gallery_MatchedHuman" xml:space="preserve">
+    <value>Die gefundene Person.</value>
+  </data>
+  <data name="Users_Gallery_MatchField" xml:space="preserve">
+    <value>Übersetzte Bezeichnung des gefundenen Felds; bei null kein Abzeichen.</value>
+  </data>
+  <data name="Users_Gallery_MatchSnippet" xml:space="preserve">
+    <value>Auszug aus einem längeren Text, falls vorhanden.</value>
+  </data>
+  <data name="Users_Gallery_MatchedEmail" xml:space="preserve">
+    <value>Die gefundene Adresse, falls von der Suche geliefert.</value>
+  </data>
+  <data name="Users_Gallery_SampleSnippet" xml:space="preserve">
+    <value>...liebe Feuertanz und Schweißen...</value>
+  </data>
+  <data name="Users_Gallery_SampleTeam" xml:space="preserve">
+    <value>Beispielteam</value>
+  </data>
 </root>

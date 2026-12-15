@@ -34,11 +34,10 @@ callbacks of previews that are gone.
 
 | Shape | Members | What the caller is asking |
 |---|---|---|
-| **Can I?** | `IsConfigured`, `IsStoreCheckoutConfigured`, `IsStoreWebhookConfigured` | "Is this capability wired up?" |
+| **Can I?** | `IsStoreCheckoutConfigured`, `IsStoreWebhookConfigured` | "Is this capability wired up?" |
 | **Take a payment** | `CreateCheckoutSessionAsync` | "Give me a URL that charges this order this amount." The only call that writes to Stripe. |
 | **What did Stripe say?** | `ParseStoreCheckoutEvent` | "Is this callback genuine, and which checkout event is it?" |
 | **What does the Store account hold?** | `ListStoreCheckoutSessionsAsync`, `ListStoreRefundsAsync`, `GetStoreChargeAsync`, `StorePaymentDashboardUrl` | Sessions for reconciliation; refunds and the settled charge to book; where a person issues a refund. |
-| **What did a ticket payment cost?** | `GetPaymentDetailsAsync` | Fee buckets of one Tickets-account payment. |
 | **Read a named account live** | `GetAccountLedgerAsync`, `GetAccountPaymentFeeAsync`, `FindAccountPaymentFeeAsync`, `CheckAccountAsync` | A ticketing platform's period ledger, one fee, a key check. |
 | **What did the last sweep see?** | `IStripeMirrorService.GetEurBalancesAsync` and the `/Stripe` pages | Mirror reads; never call Stripe. |
 | **Refresh the mirror** | `StripeMirrorSyncJob`, Sync now | One sweep at a time. |

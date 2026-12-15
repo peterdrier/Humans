@@ -1,18 +1,20 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @functions {
     private sealed record Line(string Item, decimal Amount);
 
-    private static readonly Line[] Lines = [new("Gaffer tape", 42m), new("Water tanks", 1250m), new("Rope", 8.5m)];
+    private Line[] Lines => [new(Localizer["Development_ScreenExample_Tape"].Value, 42m), new(Localizer["Development_ScreenExample_Tanks"].Value, 1250m), new(Localizer["Development_ScreenExample_Rope"].Value, 8.5m)];
 }
 @{
     if (!Model.Do)
     {
-        Model.Why = "Amounts aligned left: the digits do not line up, so they cannot be compared.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR54"].Value;
     }
     var table = TableModel.For(Lines)
-        .Column("Item", l => l.Item, c => c.NoSort())
-        .Column("Amount (€)", l => l.Amount, c => { c.NoSort().Currency(); if (Model.Do) c.End(); })
+        .Column(Localizer["Development_ScreenExample_Item"].Value, l => l.Item, c => c.NoSort())
+        .Column(SharedLocalizer["Common_Amount"].Value + " (€)", l => l.Amount, c => { c.NoSort().Currency(); if (Model.Do) c.End(); })
         .Build();
 }
 <partial name="_Table" model="table" />

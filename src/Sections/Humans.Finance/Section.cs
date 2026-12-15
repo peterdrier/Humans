@@ -9,6 +9,7 @@ using Humans.Email.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Finance.Data;
 using Humans.Finance.Jobs;
+using Humans.Finance.Mcp;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Finance.ViewComponents;
@@ -102,6 +103,8 @@ public sealed class Section :
         services.AddSingleton<PleoBookingState>();
         services.AddSingleton<PleoBookingRunner>();
         services.AddSingleton<SepaBookingRunner>();
+
+        services.AddMcpServer().WithTools<PleoEntriesTool>().WithTools<FinanceTool>();
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>

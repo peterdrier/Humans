@@ -1,12 +1,13 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Title Case on the heading, the label and the button.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR65"].Value;
     }
 }
-<div class="h5 mb-3">@(Model.Do ? "Shift details" : "Shift Details")</div>
-<label class="form-label" for="@Model.Id("r65-start")">@(Model.Do ? "Start time" : "Start Time")</label>
+<div class="h5 mb-3">@(Model.Do ? Localizer["Development_ScreenExample_ShiftDetails"].Value : Localizer["Development_ScreenExample_BadShiftDetails"].Value)</div>
+<label class="form-label" for="@Model.Id("r65-start")">@(Model.Do ? Localizer["Development_ScreenExample_StartTime"].Value : Localizer["Development_ScreenExample_BadStartTime"].Value)</label>
 <input type="time" class="form-control mb-3" id="@Model.Id("r65-start")" value="14:00" />
-<button type="button" class="btn btn-primary">@(Model.Do ? "Save shift" : "Save Shift")</button>
+<button type="button" class="btn btn-primary">@(Model.Do ? Localizer["Development_ScreenExample_SaveShift"].Value : Localizer["Development_ScreenExample_BadSaveShift"].Value)</button>

@@ -249,4 +249,22 @@
   <data name="Teams_Permission_EarlyEntry_Title" xml:space="preserve"><value>Manage early entry</value></data>
   <data name="Teams_Permission_EarlyEntry_Blurb" xml:space="preserve"><value>Grant early entry for the team's projects.</value></data>
   <data name="Teams_Work_Coordinator" xml:space="preserve"><value>Team coordinators</value></data>
+  <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
+    <value>Team role badge, shown in its coordinator and member variants.</value>
+  </data>
+  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
+    <value>warning gold</value>
+  </data>
+  <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
+    <value>secondary grey</value>
+  </data>
+  <data name="Teams_Gallery_SearchDescription" xml:space="preserve">
+    <value>One team-search result ({0}), keyed by team ID. {1} wraps the rows in {2} and provides the empty state. Teams resolves the display name and linked slug. Renders nothing if the ID cannot be found.</value>
+  </data>
+  <data name="Teams_Gallery_MatchedTeam" xml:space="preserve">
+    <value>The matched team.</value>
+  </data>
+  <data name="Teams_Gallery_SampleDepartment" xml:space="preserve">
+    <value>Sample department</value>
+  </data>
 </root>

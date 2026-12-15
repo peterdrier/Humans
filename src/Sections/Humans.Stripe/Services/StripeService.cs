@@ -13,7 +13,7 @@ namespace Humans.Stripe.Services;
 
 internal sealed class StripeSettings
 {
-    /// <summary>STRIPE_TICKETS_KEY: fee reads and Box Office checkout/refunds.</summary>
+    /// <summary>STRIPE_TICKETS_KEY: Box Office checkout/refunds; this section only probes it.</summary>
     public string TicketsKey { get; set; } = string.Empty;
 
     /// <summary>STRIPE_STORE_KEY: <c>checkout_session:write</c>, which includes read, so it can also list sessions.</summary>
@@ -53,8 +53,6 @@ internal sealed class StripeService(
     internal const string StoreAccountName = "Store";
 
     private readonly StripeSettings _settings = settings.Value;
-
-    public bool IsConfigured => _settings.IsConfigured;
 
     public bool IsStoreCheckoutConfigured => _settings.IsStoreCheckoutConfigured;
 
@@ -172,105 +170,6 @@ internal sealed class StripeService(
 
         return MapSession(session) ?? throw new InvalidOperationException(
             $"Stripe Checkout Session {session.Id} has no EUR currency.");
-    }
-
-    public async Task<StripePaymentDetails?> GetPaymentDetailsAsync(
-        string paymentIntentId, CancellationToken ct = default)
-    {
-        using var _ = logger.TimeOperation();
-        if (!_settings.IsConfigured)
-        {
-            logger.LogWarning("PaymentIntent {Id} requested while STRIPE_TICKETS_KEY is unset; Stripe not queried.", paymentIntentId);
-            return null;
-        }
-
-        var client = new StripeClient(_settings.TicketsKey, httpClient: httpClient);
-        var piService = new PaymentIntentService(client);
-
-        PaymentIntent pi;
-        try
-        {
-            pi = await piService.GetAsync(paymentIntentId, new PaymentIntentGetOptions
-            {
-                Expand = ["latest_charge.balance_transaction"]
-            }, cancellationToken: ct);
-        }
-        catch (StripeException ex) when (StripeStartupSmokeService.IsPermissionError(ex))
-        {
-            logger.LogWarning(
-                "Stripe permission_error fetching PaymentIntent {Id}: the Tickets key is missing required scope. {Message}",
-                paymentIntentId, ex.Message);
-            return null;
-        }
-
-        var charge = pi.LatestCharge;
-        if (charge is null)
-        {
-            logger.LogDebug("PaymentIntent {Id} has no charge", paymentIntentId);
-            return null;
-        }
-
-        // Asynchronous capture can succeed before its balance transaction exists. Returning
-        // zero here would permanently mark Tickets' fee enrichment complete instead of retrying.
-        var bt = charge.BalanceTransaction;
-        if (bt is null)
-        {
-            logger.LogDebug("PaymentIntent {Id} is awaiting its balance transaction", paymentIntentId);
-            return null;
-        }
-        if (!string.Equals(bt.Currency, "eur", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Stripe balance transaction does not declare EUR currency.");
-
-        var pmd = charge.PaymentMethodDetails;
-        var methodType = pmd?.Type ?? "unknown";
-        string? methodDetail = null;
-        if (string.Equals(methodType, "card", StringComparison.Ordinal) && pmd?.Card is not null)
-            methodDetail = pmd.Card.Brand;
-
-        decimal stripeFee = 0;
-        decimal applicationFee = 0;
-        decimal feeTax = 0;
-        decimal withheldTax = 0;
-        if (bt.FeeDetails is not null)
-        {
-            foreach (var fd in bt.FeeDetails)
-            {
-                if (!string.Equals(fd.Currency, "eur", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException("Stripe fee does not declare EUR currency.");
-                var amount = FromStripeMinorUnits(fd.Amount);
-                switch (fd.Type)
-                {
-                    case "stripe_fee" or "payment_method_passthrough_fee":
-                        stripeFee += amount;
-                        break;
-                    case "application_fee":
-                        applicationFee += amount;
-                        break;
-                    case "tax":
-                        feeTax += amount;
-                        break;
-                    case "withheld_tax":
-                        withheldTax += amount;
-                        break;
-                }
-            }
-        }
-
-        // An unknown future fee type would otherwise vanish from the books silently.
-        var captured = stripeFee + applicationFee + feeTax + withheldTax;
-        var total = FromStripeMinorUnits(bt.Fee);
-        if (captured != total)
-            logger.LogWarning(
-                "PaymentIntent {Id}: fee buckets sum to {Captured} but the balance transaction fee is {Total}; an unrecognised fee type is unaccounted for.",
-                paymentIntentId, captured, total);
-
-        return new StripePaymentDetails(
-            PaymentMethod: methodType,
-            PaymentMethodDetail: methodDetail,
-            StripeFee: stripeFee,
-            ApplicationFee: applicationFee,
-            FeeTax: feeTax,
-            WithheldTax: withheldTax);
     }
 
     public StoreCheckoutWebhookEvent? ParseStoreCheckoutEvent(string body, string signature)

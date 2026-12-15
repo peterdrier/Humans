@@ -1,25 +1,26 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @using NodaTime
 @functions {
     private sealed record Entry(LocalDate When, string What);
 
-    private static readonly Entry[] Entries =
+    private Entry[] Entries =>
     [
-        new(new LocalDate(2026, 11, 2), "Team created"),
-        new(new LocalDate(2026, 11, 9), "Three members added"),
-        new(new LocalDate(2026, 11, 14), "Shift times changed"),
+        new(new LocalDate(2026, 11, 2), Localizer["Development_ScreenExample_TeamCreated"].Value),
+        new(new LocalDate(2026, 11, 9), Localizer["Development_ScreenExample_ThreeHumansAdded"].Value),
+        new(new LocalDate(2026, 11, 14), Localizer["Development_ScreenExample_ShiftTimesChanged"].Value),
     ];
 }
 @{
     if (!Model.Do)
     {
-        Model.Why = "A log oldest first: what just happened is at the bottom.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR57"].Value;
     }
     var rows = Model.Do ? Entries.OrderByDescending(e => e.When).ToList() : Entries.ToList();
     var table = TableModel.For(rows)
-        .Column("When", e => e.When, c => c.Date().Sort("when"))
-        .Column("What", e => e.What)
+        .Column(Localizer["Development_ScreenExample_When"].Value, e => e.When, c => c.Date().Sort("when"))
+        .Column(Localizer["Development_ScreenExample_What"].Value, e => e.What)
         .ServerMode("when", sortDesc: Model.Do)
         .Build();
 }

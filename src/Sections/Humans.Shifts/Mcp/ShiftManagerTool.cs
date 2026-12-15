@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
-using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
 using Humans.Permissions.Contracts;
 using Humans.Shifts.Authorization;
@@ -33,7 +32,7 @@ internal enum ShiftManageAction
 [Authorize(Policy = ShiftsManagerPolicy.Name)]
 internal sealed class ShiftManagerTool(
     IShiftManagement shifts, IBurnSettingsService settings, ITeamService teams, IPermissionService permissions,
-    IAuditLogService audit, IClock clock)
+    IClock clock)
 {
     [McpServerTool(Name = "shift_manage", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("New rotas hidden. Preview/generate daily through end.")]
@@ -119,8 +118,6 @@ internal sealed class ShiftManagerTool(
             else if (!await shifts.UpdateRotaAsync(input))
                 throw new McpException("Rota not found.");
 
-            await audit.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), input.RotaId,
-                $"MCP {action} for team {department.Id}, visible {input.IsVisibleToVolunteers}.");
             return new { Rota = input.RotaId, input.Name, Hidden = !input.IsVisibleToVolunteers };
         }
 
@@ -156,9 +153,6 @@ internal sealed class ShiftManagerTool(
                 : await shifts.GenerateEventShiftsAsync(new(plan.Rota.Id, department.Id, day, last,
                     [new ShiftTimeSlotInput(time, duration)], minimum, maximum, preview));
             if (!result.Succeeded) throw new McpException(result.Message);
-            if (!preview)
-                await audit.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), plan.Rota.Id,
-                    $"MCP generated shifts for team {department.Id}, days {day} to {last}, staffing {minimum}-{maximum}.");
             return new { Rota = plan.Rota.Id, result.Message };
         }
 
@@ -172,8 +166,6 @@ internal sealed class ShiftManagerTool(
             : await shifts.UpdateShiftAsync(new(slot.Id, department.Id, description ?? slot.Description,
                 day, time, duration, minimum, maximum, adminOnly ?? slot.AdminOnly));
         if (!change.Succeeded || !change.ShiftId.HasValue) throw new McpException(change.Message);
-        await audit.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), change.ShiftId.Value,
-            $"MCP {action} on rota {plan.Rota.Id}, day {day}, staffing {minimum}-{maximum}.");
         return new { Rota = plan.Rota.Id, Shift = change.ShiftId.Value, change.Message };
     }
 

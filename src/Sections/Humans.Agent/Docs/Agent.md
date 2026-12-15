@@ -65,7 +65,7 @@ Single-row table (PK `Id = 1`, enforced by `ck_agent_settings_singleton`) holdin
 
 Per-user message and token counters live in the Singleton `IAgentRateLimitStore`. Phase 1 has no persisted `agent_rate_limits` table — counters reset whenever the process restarts. Phase 2 revisits persistence if abuse traffic warrants it. Turns for the same user are serialized within the process, across request scopes: each waits before reading current settings, conversation history and quotas, and releases only after normal or failed/disconnected-turn usage is recorded. Waiting times out after five minutes. Different users can stream independently.
 
-The member history page uses localized labels, including the link to each transcript, in all supported cultures.
+The member history page uses localized labels, including the link to each transcript, in all supported cultures. Conversation-detail message roles use the current UI culture. The gallery localizes its explanatory copy and reuses the live Help menu and terms labels; formatted arguments are HTML-encoded.
 
 ## Actors & Roles
 
@@ -77,6 +77,8 @@ The member history page uses localized labels, including the link to each transc
 | Anyone else (anonymous) | Widget not rendered; endpoints return 401 |
 
 ## Invariants
+
+- Gallery components without parameters use the shared hint localized in every supported culture.
 
 - The preloaded route map directs humans to `/Teams` for the team directory and `/Agent/Conversations` for assistant history; the shared FAQ uses the same team-directory route.
 

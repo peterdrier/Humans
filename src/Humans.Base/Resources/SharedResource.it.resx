@@ -952,9 +952,6 @@
   <data name="Todo_ShiftInfo_Action" xml:space="preserve">
     <value>Compila info turno</value>
   </data>
-  <data name="Shifts_All" xml:space="preserve">
-    <value>Tutti</value>
-  </data>
   <data name="Shifts_SetUp" xml:space="preserve">
     <value>Montaggio</value>
   </data>
@@ -963,12 +960,6 @@
   </data>
   <data name="Shifts_Strike" xml:space="preserve">
     <value>Smontaggio</value>
-  </data>
-  <data name="Shifts_NoShiftsAvailable" xml:space="preserve">
-    <value>Nessun turno disponibile al momento.</value>
-  </data>
-  <data name="Shifts_AllPhases" xml:space="preserve">
-    <value>Tutte le fasi</value>
   </data>
   <data name="Nav_Legal" xml:space="preserve">
     <value>Legale</value>
@@ -1493,4 +1484,8 @@
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>I custodi dell'elenco degli humans. Gestiscono i profili, si occupano delle assegnazioni dei ruoli e creano gli account Workspace. Se esisti in questo sistema, probabilmente ci hanno messo lo zampino.</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>Nessun dato da mostrare.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>Nessun risultato corrispondente. Modifica o rimuovi i filtri.</value></data>
+  <data name="Nav_BrowseEvents" xml:space="preserve"><value>Sfoglia gli eventi</value></data>
+  <data name="Nav_MySubmissions" xml:space="preserve"><value>Le mie proposte</value></data>
+  <data name="Nav_MySchedule" xml:space="preserve"><value>Il mio programma</value></data>
+  <data name="Common_GalleryNoParameters" xml:space="preserve"><value>(nessun parametro: usa il contesto della richiesta corrente)</value></data>
 </root>

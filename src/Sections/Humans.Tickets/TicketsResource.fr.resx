@@ -622,4 +622,22 @@
   <data name="Tickets_Cancel_Email_Donation" xml:space="preserve">
     <value>Les dons ne sont pas remboursés automatiquement. Si tu veux récupérer le tien, réponds à cet e-mail.</value>
   </data>
+  <data name="Tickets_Gallery_StubDescription" xml:space="preserve">
+    <value>Un billet détenu, affiché comme talon d’entrée dans {0} et sur la page d’accueil. Les billets annulés affichent un nom estompé et barré. Le libellé de l’événement utilise le nom configuré de l’événement actif.</value>
+  </data>
+  <data name="Tickets_Gallery_StubParameter" xml:space="preserve">
+    <value>Projection du nom, de l’adresse e-mail, du statut et de {0} de la personne participante, fournie par {1}.</value>
+  </data>
+  <data name="Tickets_Gallery_SampleHuman" xml:space="preserve">
+    <value>Personne d’exemple</value>
+  </data>
+  <data name="Tickets_Gallery_MemberStatus" xml:space="preserve">
+    <value>Carte des billets du tableau de bord de la personne connectée, avec des actions pour les billets confirmés, la non-participation et les billets manquants. Cet exemple n’a ni billet ni édition pour déclarer sa participation.</value>
+  </data>
+  <data name="Tickets_Gallery_GuestOrders" xml:space="preserve">
+    <value>Carte des billets d’un compte sans profil. Affiche les commandes de la personne connectée si une correspondance comme titulaire de billet existe ; sinon, n’affiche rien.</value>
+  </data>
+  <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
+    <value>Non affiché ici : talons des billets de la personne indiquée, avec sa date d’Early Entry. N’affiche rien si aucun billet n’est détenu. Utilise la carte {0} ci-dessus et apparaît sur la page d’accueil.</value>
+  </data>
 </root>

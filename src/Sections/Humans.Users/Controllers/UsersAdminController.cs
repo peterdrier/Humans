@@ -20,7 +20,7 @@ namespace Humans.Users.Controllers;
 [Authorize(Policy = UsersPolicies.Read)]
 [Route("Users/Admin")]
 internal sealed class UsersAdminController(
-    IUserManagement userService,
+    IUserService userService,
     IUserEmailService userEmailService,
     IConsentService consentService,
     IHumanLifecycleService humanLifecycleService,
@@ -31,7 +31,7 @@ internal sealed class UsersAdminController(
     ILogger<UsersAdminController> logger,
     IStringLocalizer<SharedResource> localizer) : HumansControllerBase(userService)
 {
-    private readonly IUserManagement _userService = userService;
+    private readonly IUserService _userService = userService;
 
     [HttpGet("")]
     public async Task<IActionResult> AdminList(

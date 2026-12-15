@@ -622,4 +622,22 @@
   <data name="Tickets_Cancel_Email_Donation" xml:space="preserve">
     <value>Spenden werden nicht automatisch erstattet. Wenn du deine zurückhaben möchtest, antworte auf diese E-Mail.</value>
   </data>
+  <data name="Tickets_Gallery_StubDescription" xml:space="preserve">
+    <value>Ein gehaltenes Ticket als Eintrittsabschnitt, verwendet von {0} und der Startseite. Ungültige Tickets zeigen einen blassen, durchgestrichenen Namen. Die Veranstaltungsbezeichnung nutzt den konfigurierten Namen der aktiven Veranstaltung.</value>
+  </data>
+  <data name="Tickets_Gallery_StubParameter" xml:space="preserve">
+    <value>Projektion von Name, E-Mail, Status und {0} der teilnehmenden Person, geliefert von {1}.</value>
+  </data>
+  <data name="Tickets_Gallery_SampleHuman" xml:space="preserve">
+    <value>Beispielperson</value>
+  </data>
+  <data name="Tickets_Gallery_MemberStatus" xml:space="preserve">
+    <value>Ticketkarte im Dashboard der angemeldeten Person, mit Aktionen für bestätigte Tickets, Nichtteilnahme und fehlende Tickets. Dieses Beispiel hat weder ein Ticket noch eine Ausgabe für eine Teilnahmeerklärung.</value>
+  </data>
+  <data name="Tickets_Gallery_GuestOrders" xml:space="preserve">
+    <value>Ticketkarte für ein Konto ohne Profil. Zeigt die Bestellungen der angemeldeten Person, wenn eine Zuordnung als Ticketinhaber besteht; andernfalls wird nichts angezeigt.</value>
+  </data>
+  <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
+    <value>Hier nicht dargestellt: Ticketabschnitte für die angegebene Person mit ihrem Early-Entry-Datum. Ohne gehaltene Tickets wird nichts angezeigt. Verwendet die Karte {0} oben und erscheint auf der Startseite.</value>
+  </data>
 </root>

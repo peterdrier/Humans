@@ -55,9 +55,19 @@ Dev login and all routes under `/Development/Seed` require the dev-auth gate. Th
 
 ## Invariants
 
+- Gallery components without parameters use the shared hint localized in every supported culture.
+- The dev-login panel, human chooser and sign-in failure responses use localized copy in every supported culture. Chooser links encode both URLs and translated labels. Persona names remain seeded identity data; environment, Admin, seeding and local-return checks retain their existing behaviour.
+
 - The admin sidebar's **Development** link opens the palette at `/Development` in every environment. Admins see the reference tabs in the admin shell, with **Seed data** last only when the dev-auth gate is open. Other signed-in accounts use the same reference tabs in the member layout. The main navigation has no Development link.
 - `DevelopmentController` requires sign-in. Its reference actions are exempt from the name gate and carry `[AllowBeforeActiveMembership]`. Deleted and merged accounts still reach the status wall.
+- Component table demos localize column headings, search hints, group and badge captions, detail copy and empty states in every supported culture. Sample names posted by approval forms, enum grouping keys, row ordering and numeric values remain stable.
+- Non-table component samples localize their displayed values and input hints in every supported culture. Translated breadcrumb text is HTML-encoded; field names, DOM identifiers, routes, enum values, sample numbers and inert form behaviour remain stable.
+- The component gallery localizes navigation, reference descriptions, parameter help, variant annotations and comparison guidance in every supported culture. Technical examples are encoded arguments to HTML-localized copy; private helpers preserve the existing markup. Access-pill contents keep their documented English-only exemption.
 - Components uses the viewer or sample data. Each section supplies its own cards through `ChromeSlots.WidgetGallery`. The member dashboard is shown as markup because rendering it can finalize lapsed assembly votes. The antiforgery-protected table demo passes only known sample names through a redirect using TempData. It has no shared or persistent state.
+- Screen-rule table examples localize captions, sample text, empty-state guidance and explanations in every supported culture. Deliberate do/don’t contrasts retain their layout, links, amount alignment and date ordering. Team-color examples use stable team identifiers separately from translated labels; email status badges use localized enum labels.
+- Non-table screen-rule examples localize their sample copy, input hints and explanations in every supported culture. Deliberate wording and capitalization contrasts remain distinct; leaked enum names, resource keys and database diagnostics remain technical examples. Breadcrumb labels are HTML-encoded, tab identities stay stable, and the examples remain inert.
+- Screen-rule guidance for omitted examples is localized when rendered, so the shared guide metadata does not capture a culture. Rule prose and section names remain quotations from the embedded source document.
+- The palette localizes swatch captions, control samples, component guidance, accessibility labels and typography labels in every supported culture. Technical CSS identifiers, font names and Latin samples stay stable; sample dates use the shared formatter and the unset-color message is JSON-encoded for JavaScript. Contrast preview, control targets and component state retain their existing behaviour.
 - Date formats reflect over `DateFormattingExtensions`. Translations reads `SharedResource` and each section's resource set via `ISectionCatalog` and `IStringLocalizerFactory`.
 
 - Seed/reset account preflight honours the action's cancellation token before any

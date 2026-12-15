@@ -62,7 +62,8 @@ and [Notification Inbox](features/notification-inbox.md) the member journeys.
 Each sender registers its own NotificationSourceContributor. Stored names are stable,
 unique and at most 50 characters. Retire a source under its original name for cleanup.
 A source definition supplies the preference category. The registry rejects duplicate and
-invalid names, and the emitter rejects retired sources and unkeyed prompts.
+invalid names and retains retired names for inbox suppression and cleanup. The emitter
+rejects retired sources and unkeyed prompts.
 
 ## Actors & Roles
 

@@ -95,6 +95,21 @@ internal sealed class GovernanceEmails(
                 WebUtility.HtmlEncode(startsAt.ToDateTime()), IndicativeNote(isOfficial), AbsoluteUrl(agendaUrl)],
             "general_assembly_voting_opened", MessageCategory.System));
 
+    /// <summary>
+    /// Sent once in the 24 hours before an assembly starts: the open items the member has not
+    /// voted on yet. Never a closing date: an agenda item has none to announce.
+    /// </summary>
+    public EmailMessage GeneralAssemblyVoteReminder(
+        Guid userId, string toEmail, string userName, LocalDateTime startsAt, IReadOnlyList<string> items,
+        bool isOfficial, string voteUrl, string? culture = null)
+        => Localized(culture, () => new EmailMessage(
+            toEmail, userName, userId,
+            localizer["Governance_Email_GeneralAssemblyVoteReminder_Subject", startsAt.Date.ToDate()],
+            localizer["Governance_Email_GeneralAssemblyVoteReminder_Body", WebUtility.HtmlEncode(userName),
+                OpenItemList([.. items.Select(title => (title, (IReadOnlyList<string>)[]))]),
+                WebUtility.HtmlEncode(startsAt.ToDateTime()), IndicativeNote(isOfficial), AbsoluteUrl(voteUrl)],
+            "general_assembly_vote_reminder", MessageCategory.System));
+
     private string OpenItemList(IReadOnlyList<(string Title, IReadOnlyList<string> Candidates)> items) =>
         "<ul>" + string.Concat(items.Select(i => i.Candidates.Count == 0
             ? $"<li><strong>{WebUtility.HtmlEncode(i.Title)}</strong></li>"

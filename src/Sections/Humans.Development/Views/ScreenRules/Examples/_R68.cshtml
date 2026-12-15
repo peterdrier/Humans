@@ -1,14 +1,15 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "An enum name and a resource key on screen: words for the code, not for the reader.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR68"].Value;
     }
 }
 <dl class="row mb-0">
-    <dt class="col-5">Payment</dt>
-    <dd class="col-7">@(Model.Do ? "Waiting for the bank transfer" : "AwaitingBankTransfer")</dd>
-    <dt class="col-5">Ticket</dt>
-    <dd class="col-7 mb-0">@(Model.Do ? "Standard" : "Ticket_Type_Standard")</dd>
+    <dt class="col-5">@(Localizer["Development_ScreenExample_Payment"].Value)</dt>
+    <dd class="col-7">@(Model.Do ? Localizer["Development_ScreenExample_WaitingTransfer"].Value : "AwaitingBankTransfer")</dd>
+    <dt class="col-5">@(Localizer["Development_ScreenExample_Ticket"].Value)</dt>
+    <dd class="col-7 mb-0">@(Model.Do ? Localizer["Development_ScreenExample_Standard"].Value : "Ticket_Type_Standard")</dd>
 </dl>

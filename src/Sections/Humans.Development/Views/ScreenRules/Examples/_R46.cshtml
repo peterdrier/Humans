@@ -1,23 +1,24 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Two alerts stacked: each competes for attention, and the page shouts twice.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR46"].Value;
     }
 }
 @if (Model.Do)
 {
     <div class="alert alert-danger mb-0" role="alert">
-        The shift was not saved:
+        @(Localizer["Development_ScreenExample_ShiftNotSaved"].Value)
         <ul class="mb-0">
-            <li>The end time is before the start time.</li>
-            <li>Pick at least one team.</li>
+            <li>@(Localizer["Development_ScreenExample_EndBeforeStart"].Value)</li>
+            <li>@(Localizer["Development_ScreenExample_NeedTeam"].Value)</li>
         </ul>
     </div>
 }
 else
 {
-    <div class="alert alert-danger" role="alert">The end time is before the start time.</div>
-    <div class="alert alert-danger mb-0" role="alert">Pick at least one team.</div>
+    <div class="alert alert-danger" role="alert">@(Localizer["Development_ScreenExample_EndBeforeStart"].Value)</div>
+    <div class="alert alert-danger mb-0" role="alert">@(Localizer["Development_ScreenExample_NeedTeam"].Value)</div>
 }

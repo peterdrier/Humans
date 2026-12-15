@@ -28,8 +28,8 @@ see reserve holds). Spec: [`features/stripe-mirror.md`](features/stripe-mirror.m
 ## Concepts
 
 - A **Stripe account** is one merchant account with one API key. Two are in use: the
-  **Tickets account** (`STRIPE_TICKETS_KEY`, PaymentIntent + BalanceTransaction reads for
-  fee enrichment) and the **Store account** (`STRIPE_STORE_KEY`, Checkout Session
+  **Tickets account** (`STRIPE_TICKETS_KEY`, used by Box Office for checkout and refunds; this
+  section only probes it) and the **Store account** (`STRIPE_STORE_KEY`, Checkout Session
   create/list).
 - A **mirror account** is a `Stripe:MirrorAccounts` entry: a name, its `acct_` id, and a read key (its own
   through `KeyVariable`, or the org read key with `Stripe-Context`). Besides the nightly sweep, the
@@ -104,7 +104,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 
 - Blank Ticket, Store, webhook-registrar and mirror API keys use the existing unconfigured paths; direct mirror fetches refuse with `InvalidOperationException`. Malformed admin keys fail when an operation constructs the Stripe.net client, not during service resolution. A missing optional checkout-probe key adds a failure finding while preserving valid reporting probes. Webhook signing secrets retain their separate validation.
 
-- No Stripe.NET SDK type appears on `Contracts/`; consumers see only `StripePaymentDetails`,
+- No Stripe.NET SDK type appears on `Contracts/`; consumers see only
   `StoreCheckoutWebhookEvent`, `StoreCheckoutSessionData`, `StoreRefundData`, `StoreChargeData`, `StripeAccountBalance`, `StripeAccountActivity`, `StripeMonthActivity`, `StripePayoutInfo` and the account-read records
   (`StripeAccountLedger`, `StripeLedgerLine`, `StripeLedgerPayment`, `StripeLedgerPayout`, `StripeAccountCheck`) — verified by
   `StripeConnectorArchitectureTests.IStripeService_PublicSurface_HasNoSdkTypes`,
@@ -117,8 +117,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   cancellation at the call boundary.
 - Reads return `null` only for what the section checks: the key is blank or lacks its scope
   (`permission_error`); for `ParseStoreCheckoutEvent`, the signing secret is unset, the signature
-  is invalid, its payload is malformed/incomplete, or the session lacks EUR; for `GetPaymentDetailsAsync` alone, the PaymentIntent has
-  no charge or its balance transaction is not available yet after asynchronous capture. **Every
+  is invalid, its payload is malformed/incomplete, or the session lacks EUR. **Every
   other Stripe failure propagates** — an authentication error, a rate limit, a transport failure,
   cancellation — and `ParseStoreCheckoutEvent` never throws. An empty list means Stripe answered
   with nothing, so reconciliation cannot mistake an unreadable account for one with no sessions
@@ -133,15 +132,10 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   no replacement is created and the completed session comes back (Status `complete`, no Url).
 - EUR → minor units rounds half away from zero; minor units → EUR is exact. Both conversions
   live only in `ToStripeMinorUnits` / `FromStripeMinorUnits`.
-- Every amount read requires explicit EUR, case-insensitively. Ticket fee reads require it on
-  the balance transaction and every fee entry — the charge's currency cannot establish the
-  settlement currency — and throw before returning any amount. Store session reads require it
+- Every amount read requires explicit EUR, case-insensitively. Store session reads require it
   before projecting `AmountEur`: webhooks reject the event, reconciliation rejects the whole list
   rather than silently dropping sessions. Adaptive Pricing's presentment currency never replaces
   the integration currency or amount.
-- Ticket fee reads keep every Stripe fee bucket (the mapping is on `StripePaymentDetails`). When
-  the buckets do not sum to the balance transaction's total fee (an unrecognised fee type), the
-  read logs a Warning and still returns the known buckets.
 
 - **Mirror:** a sweep fetches an account's transactions (sources expanded), payouts, each
   automatic payout's transaction list and the balance before writing anything, then replaces

@@ -1,18 +1,20 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "An asterisk marks the required field; nothing says in words that the phone may be left empty.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR35"].Value;
     }
 }
 <label class="form-label" for="@Model.Id("r35-name")">
-    Burner name
+    @SharedLocalizer["Onboarding_BurnerNameLabel"]
     @if (!Model.Do)
     {
         <span class="text-danger">*</span>
     }
 </label>
 <input type="text" class="form-control mb-3" id="@Model.Id("r35-name")" value="Sparkle" />
-<label class="form-label" for="@Model.Id("r35-phone")">Phone@(Model.Do ? " (optional)" : null)</label>
+<label class="form-label" for="@Model.Id("r35-phone")">@(Model.Do ? Localizer["Development_ScreenExample_OptionalPhone"].Value : Localizer["Development_ScreenExample_Phone"].Value)</label>
 <input type="tel" class="form-control" id="@Model.Id("r35-phone")" />

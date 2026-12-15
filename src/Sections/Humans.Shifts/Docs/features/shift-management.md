@@ -30,7 +30,7 @@ Configure the event calendar at `/Settings#event` and Shifts' browsing switch, s
 If one department already has a rota and another is starting from scratch, the first keeps its work. The second gets hidden rotas and eligible shifts, without signups. Check the report for skipped teams and out-of-period shifts. Inactive and system teams do not take part. Department managers check the dates and staffing before publishing. A failed notice leaves the copy in place. Check the saved plan before retrying.
 
 ### US-25.2: Coordinator Manages Rotas and Shifts
-Create departmental rotas, choose their signup policy, priority and visibility, and enter individual or bulk shifts. Stage a hidden rota before opening it to volunteers, move it to another department, or remove it when deletion is allowed.
+Create departmental rotas, choose their signup policy, priority and visibility, and enter individual or bulk shifts. Stage a hidden rota before opening it to volunteers, move it to another department, or remove it when deletion is allowed. Saved rota and shift changes, including deletion and bulk generation, leave service-owned audit entries whether made in web forms or MCP. Previews and generation that adds no shifts leave none.
 
 ### US-25.3: Volunteer Browses and Signs Up
 Find work by department, phase, dates or tags, inspect staffing and participants, and toggle individual days without reloading the page. Use the onboarding shift step for a date-range signup. Receive conflict, capacity or access feedback without losing the displayed row.

@@ -61,6 +61,47 @@ internal sealed class InvoiceService(
     public async Task<Invoice?> GetInvoiceAsync(Guid orderId, CancellationToken ct = default) =>
         (await repo.GetInvoicesForOrdersAsync([orderId], ct)).SingleOrDefault();
 
+    /// <summary>Every camp order of the year, selected and priced as the accounting reads are, with its counted payments
+    /// by method and, while Open, why issuing would refuse it. Asks Holded nothing.</summary>
+    internal async Task<IReadOnlyList<CampInvoicing>> GetCampInvoicingAsync(int year, CancellationToken ct = default)
+    {
+        await storeCaller.RequireStoreAdminAsync(ct);
+        var priced = (await orders.GetPricedOrdersAsync(year, ct)).Where(p => p.Order.TeamId is null).ToList();
+        var products = (await repo.GetProductsByIdsAsync(
+                priced.SelectMany(p => p.Order.Lines).Select(l => l.ProductId).Distinct().ToList(), ct))
+            .ToDictionary(p => p.Id);
+        var invoices = (await repo.GetInvoicesForOrdersAsync(
+                priced.Where(p => p.Order.IssuedInvoiceId is not null).Select(p => p.Order.Id).ToList(), ct))
+            .ToDictionary(i => i.OrderId);
+        var threshold = (await repo.GetSettingsAsync(ct)).SimplifiedInvoiceThresholdEur;
+
+        return [.. priced.Select(p =>
+        {
+            var (order, camp, totals) = p;
+            var plan = StoreInvoicePlan.Build(order, totals, ProductNames(order, products));
+            // Counted as the balance counts them, so the split ties to it.
+            var counted = order.Payments
+                .Where(x => x.Status == PaymentStatus.Paid || (x.Status == PaymentStatus.Pending && x.AmountEur < 0m))
+                .ToList();
+            decimal Sum(PaymentMethod method) => counted.Where(x => x.MethodName == method).Sum(x => x.AmountEur);
+            return new CampInvoicing(
+                order.Id, camp, order.State, totals.TotalDueEur,
+                Sum(PaymentMethod.Stripe), Sum(PaymentMethod.BankTransfer),
+                counted.Where(x => x.MethodName is PaymentMethod.Manual or null).Sum(x => x.AmountEur),
+                Sum(PaymentMethod.Refund), Sum(PaymentMethod.DepositReturn), Sum(PaymentMethod.WriteOff),
+                plan.KeptDepositsEur, totals.BalanceEur,
+                order.State == OrderState.Open ? GetIssueRefusal(order, plan, products, threshold) : null,
+                invoices.GetValueOrDefault(order.Id));
+        })];
+    }
+
+    /// <summary><paramref name="Other"/> is Manual plus any payment without a method, so the split always ties to
+    /// <paramref name="Balance"/>.</summary>
+    internal sealed record CampInvoicing(
+        Guid OrderId, string Camp, OrderState State, decimal Total,
+        decimal Card, decimal Bank, decimal Other, decimal Refunded, decimal Returned, decimal WrittenOff,
+        decimal KeptDeposits, decimal Balance, string? Refusal, Invoice? Invoice);
+
     [ExternalWrite]
     public async Task<AdminMutationResult> ResendInvoiceAsync(Guid orderId)
     {
@@ -112,7 +153,7 @@ internal sealed class InvoiceService(
             return Refuse(order.Id, actorUserId, "This order has already been invoiced.");
 
         if (order.Lines.Count == 0)
-            return Refuse(order.Id, actorUserId, "Cannot invoice an order with no lines.");
+            return Refuse(order.Id, actorUserId, NoLinesRefusal);
 
         if (!holded.IsConfigured)
             return Refuse(order.Id, actorUserId,
@@ -132,9 +173,7 @@ internal sealed class InvoiceService(
         var products = (await repo.GetProductsByIdsAsync(
                 order.Lines.Select(l => l.ProductId).Distinct().ToList(), ct))
             .ToDictionary(p => p.Id);
-        var plan = StoreInvoicePlan.Build(order, totals,
-            order.Lines.Select(l => l.ProductId).Distinct()
-                .ToDictionary(id => id, id => products.GetValueOrDefault(id)?.Name ?? "(unknown product)"));
+        var plan = StoreInvoicePlan.Build(order, totals, ProductNames(order, products));
 
         // Recovery precedes the gate and line-account checks: payments or catalog assignments can change after Holded
         // approves a document whose local save failed.
@@ -170,27 +209,19 @@ internal sealed class InvoiceService(
         if (plan.Refusal is not null) return Refuse(order.Id, actorUserId, plan.Refusal);
 
         var totalDue = plan.TotalEur;
-        if (totalDue <= 0m)
-            return Refuse(order.Id, actorUserId, "Cannot invoice an order with a zero total.");
+        if (ZeroTotalRefusal(plan) is { } zeroTotal)
+            return Refuse(order.Id, actorUserId, zeroTotal);
 
         var settings = await repo.GetSettingsAsync(ct);
         var (documentLines, lineRefusal) = await BuildInvoiceLinesAsync(plan, products, ct);
         if (lineRefusal is not null) return Refuse(order.Id, actorUserId, lineRefusal);
 
-        // A receipt carries no counterparty, so it's only lawful below the simplified-invoice threshold.
         var counterparty = ResolveInvoiceCounterparty(order);
         var kind = counterparty is null
             ? HoldedSalesDocumentKind.SalesReceipt
             : HoldedSalesDocumentKind.Invoice;
-        if (counterparty is null && totalDue > settings.SimplifiedInvoiceThresholdEur)
-            return Refuse(order.Id, actorUserId,
-                string.Create(CultureInfo.InvariantCulture, $"An order of EUR {totalDue:0.00} needs a full factura: fill in the counterparty's ")
-                + "name, address and tax id (or passport number) first.");
-        // Money beyond the total books as a collection and a refund as a payment, both on the contact a receipt lacks.
-        if (counterparty is null && order.Payments.Any(p => p.MethodName == PaymentMethod.Refund && p.Status != PaymentStatus.Failed))
-            return Refuse(order.Id, actorUserId,
-                "This order had a refund, which can only be booked against a contact: fill in the counterparty's "
-                + "name, address and tax id (or passport number) so it gets a full factura.");
+        if (CounterpartyRefusal(order, counterparty, totalDue, settings.SimplifiedInvoiceThresholdEur) is { } missingCounterparty)
+            return Refuse(order.Id, actorUserId, missingCounterparty);
 
         var displayName = await orders.ResolveCounterpartyDisplayNameAsync(order, ct);
         string? contactId = null;
@@ -370,17 +401,8 @@ internal sealed class InvoiceService(
         IReadOnlyDictionary<Guid, Product> products,
         CancellationToken ct)
     {
-        var missingAccount = plan.Lines
-            .Select(l => products.GetValueOrDefault(l.ProductId))
-            .Where(p => p?.HoldedRevenueAccountNum is null)
-            .Select(p => p?.Name ?? "(unknown product)")
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-        if (missingAccount.Count > 0)
-            return ([],
-                "These catalog items have no Holded revenue account yet: "
-                + string.Join(", ", missingAccount)
-                + ". Set it on /Store/Admin/Catalog before issuing.");
+        if (MissingAccountRefusal(plan, products) is { } missingAccount)
+            return ([], missingAccount);
 
         // Holded resolves each number to its chart id when issuing; syncing the chart first picks up an account Acountax
         // created minutes ago.
@@ -427,6 +449,55 @@ internal sealed class InvoiceService(
 
     private sealed record InvoiceCounterparty(
         string Name, string TaxId, string Address, string? CountryCode, string? Email);
+
+    private const string NoLinesRefusal = "Cannot invoice an order with no lines.";
+
+    private static string? ZeroTotalRefusal(StoreInvoicePlan plan) =>
+        plan.TotalEur <= 0m ? "Cannot invoice an order with a zero total." : null;
+
+    private static string? MissingAccountRefusal(StoreInvoicePlan plan, IReadOnlyDictionary<Guid, Product> products)
+    {
+        var missingAccount = plan.Lines
+            .Select(l => products.GetValueOrDefault(l.ProductId))
+            .Where(p => p?.HoldedRevenueAccountNum is null)
+            .Select(p => p?.Name ?? "(unknown product)")
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        return missingAccount.Count == 0 ? null
+            : "These catalog items have no Holded revenue account yet: "
+              + string.Join(", ", missingAccount)
+              + ". Set it on /Store/Admin/Catalog before issuing.";
+    }
+
+    /// <summary>A receipt carries no counterparty, so it's only lawful below the simplified-invoice threshold. Money
+    /// beyond the total books as a collection and a refund as a payment, both on the contact a receipt lacks.</summary>
+    private static string? CounterpartyRefusal(
+        Order order, InvoiceCounterparty? counterparty, decimal totalDue, decimal simplifiedThresholdEur)
+    {
+        if (counterparty is not null) return null;
+        if (totalDue > simplifiedThresholdEur)
+            return string.Create(CultureInfo.InvariantCulture, $"An order of EUR {totalDue:0.00} needs a full factura: fill in the counterparty's ")
+                + "name, address and tax id (or passport number) first.";
+        if (order.Payments.Any(p => p.MethodName == PaymentMethod.Refund && p.Status != PaymentStatus.Failed))
+            return "This order had a refund, which can only be booked against a contact: fill in the counterparty's "
+                + "name, address and tax id (or passport number) so it gets a full factura.";
+        return null;
+    }
+
+    /// <summary>Issuing's own refusals, in issuing's order, less those only Holded can answer (configured, an earlier
+    /// document, the chart of accounts).</summary>
+    private static string? GetIssueRefusal(
+        Order order, StoreInvoicePlan plan, IReadOnlyDictionary<Guid, Product> products, decimal simplifiedThresholdEur) =>
+        order.Lines.Count == 0
+            ? NoLinesRefusal
+            : plan.Refusal
+              ?? ZeroTotalRefusal(plan)
+              ?? MissingAccountRefusal(plan, products)
+              ?? CounterpartyRefusal(order, ResolveInvoiceCounterparty(order), plan.TotalEur, simplifiedThresholdEur);
+
+    private static Dictionary<Guid, string> ProductNames(Order order, IReadOnlyDictionary<Guid, Product> products) =>
+        order.Lines.Select(l => l.ProductId).Distinct()
+            .ToDictionary(id => id, id => products.GetValueOrDefault(id)?.Name ?? "(unknown product)");
 
     /// <summary>How far before a payment's own date its feed line may be booked.</summary>
     private const int FeedLeadDays = 7;

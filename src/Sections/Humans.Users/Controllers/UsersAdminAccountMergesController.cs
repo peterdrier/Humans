@@ -17,7 +17,7 @@ namespace Humans.Users.Controllers;
 [Authorize(Policy = PolicyNames.AdminOnly)]
 [Route("Users/Admin/AccountMerges")]
 internal sealed class UsersAdminAccountMergesController(
-    IUserManagement userService,
+    IUserService userService,
     IAccountMergeService mergeService,
     IDuplicateAccountService duplicateService,
     IAuditViewerService auditViewer,
@@ -25,7 +25,7 @@ internal sealed class UsersAdminAccountMergesController(
 {
     private const int RecentMergeCount = 50;
 
-    private readonly IUserManagement _userService = userService;
+    private readonly IUserService _userService = userService;
 
     /// <summary><paramref name="a"/> and <paramref name="b"/> put a pair picked by hand at the top.</summary>
     [HttpGet("")]

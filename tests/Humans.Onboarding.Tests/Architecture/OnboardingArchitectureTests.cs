@@ -10,7 +10,7 @@ public class OnboardingArchitectureTests
     private static Assembly SectionAssembly => typeof(OnboardingResource).Assembly;
 
     /// <summary>
-    /// Every localizer the section injects names one of the two sets it is allowed to render
+    /// Every source-declared constructor localizer names one of the two sets it is allowed to render
     /// from. A key looked up against the wrong set renders as its own name with a green build —
     /// <c>OnboardingLocalizerBindingTests</c> is the per-key half of the same guard.
     /// </summary>

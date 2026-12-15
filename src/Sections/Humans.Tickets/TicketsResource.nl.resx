@@ -622,4 +622,22 @@
   <data name="Tickets_Cancel_Email_Donation" xml:space="preserve">
     <value>Donaties worden niet automatisch terugbetaald. Wil je de jouwe terug, antwoord dan op deze e-mail.</value>
   </data>
+  <data name="Tickets_Gallery_StubDescription" xml:space="preserve">
+    <value>Eén gehouden ticket als toegangsstrook, gebruikt door {0} en de startpagina. Ongeldige tickets tonen een vervaagde, doorgestreepte naam. Het evenementlabel gebruikt de ingestelde naam van het actieve evenement.</value>
+  </data>
+  <data name="Tickets_Gallery_StubParameter" xml:space="preserve">
+    <value>Projectie van de naam, e-mail, status en {0} van de deelnemer, geleverd door {1}.</value>
+  </data>
+  <data name="Tickets_Gallery_SampleHuman" xml:space="preserve">
+    <value>Voorbeeldpersoon</value>
+  </data>
+  <data name="Tickets_Gallery_MemberStatus" xml:space="preserve">
+    <value>Ticketkaart op het dashboard van het aangemelde lid, met acties voor bevestigde tickets, niet-deelname en ontbrekende tickets. Dit voorbeeld heeft geen ticket en geen editie voor een deelnameverklaring.</value>
+  </data>
+  <data name="Tickets_Gallery_GuestOrders" xml:space="preserve">
+    <value>Ticketkaart voor een account zonder profiel. Toont de bestellingen van de aangemelde persoon als er een overeenkomst als tickethouder bestaat; toont anders niets.</value>
+  </data>
+  <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
+    <value>Hier niet weergegeven: ticketstroken voor de opgegeven persoon, met diens Early Entry-datum. Toont niets als er geen tickets worden gehouden. Gebruikt de kaart {0} hierboven en verschijnt op de startpagina.</value>
+  </data>
 </root>

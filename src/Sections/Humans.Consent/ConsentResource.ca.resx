@@ -386,4 +386,19 @@
   <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Estatuts</value></data>
   <data name="Consent_LegalDocument_AgentChat" xml:space="preserve"><value>Condicions del xat IA</value></data>
   <data name="Consent_Meter_Personal" xml:space="preserve"><value>tu</value></data>
+  <data name="Consent_Gallery_Description" xml:space="preserve">
+    <value>Pas de signatura de consentiments per a una pàgina que guia un human per diversos documents: progrés, capçalera del document, contingut amb pestanyes i formulari de consentiment explícit. El formulari s’envia a &lt;code&gt;{0}&lt;/code&gt; i torna a &lt;code&gt;{1}&lt;/code&gt;. No es mostra aquí: cal una versió real sense signar i l’enviament registra una signatura real. Vegeu el pas de consentiments de la incorporació (&lt;code&gt;{2}&lt;/code&gt;).</value>
+  </data>
+  <data name="Consent_Gallery_Document" xml:space="preserve">
+    <value>versió del document sense signar que es mostrarà</value>
+  </data>
+  <data name="Consent_Gallery_CurrentIndex" xml:space="preserve">
+    <value>posició en la seqüència de la pàgina, començant per 1</value>
+  </data>
+  <data name="Consent_Gallery_TotalRequired" xml:space="preserve">
+    <value>nombre de documents en la seqüència de la pàgina</value>
+  </data>
+  <data name="Consent_Gallery_ReturnUrl" xml:space="preserve">
+    <value>URL local a la qual tornar després de l’enviament</value>
+  </data>
 </root>

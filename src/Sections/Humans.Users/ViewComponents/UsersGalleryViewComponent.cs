@@ -2,6 +2,7 @@ using Humans.Base.Extensions;
 using Humans.Users.Contracts;
 using Humans.Users.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace Humans.Users.ViewComponents;
 
@@ -9,7 +10,7 @@ namespace Humans.Users.ViewComponents;
 /// <remarks>
 /// A chrome-slot contribution takes no arguments, so this reads the current user from claims.
 /// </remarks>
-internal sealed class UsersGalleryViewComponent(IUserService userService) : ViewComponent
+internal sealed class UsersGalleryViewComponent(IUserService userService, IStringLocalizer<UsersResource> localizer) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
@@ -24,7 +25,7 @@ internal sealed class UsersGalleryViewComponent(IUserService userService) : View
             MembershipStatus = "Active",
             IsSuspended = false,
             PreferredLanguage = info?.PreferredLanguage,
-            Teams = ["Sample team"],
+            Teams = [localizer["Users_Gallery_SampleTeam"].Value],
         };
         return View(new UsersGalleryViewModel(currentUserId, sample));
     }

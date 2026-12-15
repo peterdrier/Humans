@@ -1,16 +1,18 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "No step count, and the last button says Next: nothing tells the person this sends it.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR20"].Value;
     }
 }
 @if (Model.Do)
 {
-    <p class="small text-muted mb-2">Step 3 of 3</p>
+    <p class="small text-muted mb-2">@(Localizer["Development_ScreenExample_StepThree"].Value)</p>
 }
-<label class="form-label" for="@Model.Id("r20-why")">Why do you want to join?</label>
-<textarea class="form-control mb-3" id="@Model.Id("r20-why")" rows="2">I have run the bar at two burns.</textarea>
-<button type="button" class="btn btn-primary">@(Model.Do ? "Submit application" : "Next")</button>
-<a href="#" class="ms-2">Back</a>
+<label class="form-label" for="@Model.Id("r20-why")">@(Localizer["Development_ScreenExample_JoinReason"].Value)</label>
+<textarea class="form-control mb-3" id="@Model.Id("r20-why")" rows="2">@(Localizer["Development_ScreenExample_BarExperience"].Value)</textarea>
+<button type="button" class="btn btn-primary">@(Model.Do ? Localizer["Development_ScreenExample_SubmitApplication"].Value : SharedLocalizer["Common_Next"].Value)</button>
+<a href="#" class="ms-2">@(SharedLocalizer["Common_Back"].Value)</a>

@@ -199,4 +199,8 @@
   <data name="Email_CommPrefs_AlwaysOnCategoryCannotChange" xml:space="preserve"><value>Le categorie sempre attive non possono essere modificate.</value></data>
   <data name="Email_CommPrefs_LoadFailed" xml:space="preserve"><value>Impossibile caricare le preferenze di comunicazione.</value></data>
   <data name="Email_CommPrefs_TicketingLockedCannotChange" xml:space="preserve"><value>I messaggi sui biglietti restano attivi finché hai un biglietto per quest'anno.</value></data>
+  <data name="Email_Gallery_Description" xml:space="preserve"><value>Matrice delle preferenze di comunicazione per persona. La modalità di modifica (predefinita) mostra caselle che inviano una richiesta POST a &lt;code&gt;{0}&lt;/code&gt;. La modalità di sola lettura nasconde il modulo e mostra &lt;code&gt;{1}&lt;/code&gt; + &lt;code&gt;{2}&lt;/code&gt; per categoria; viene usata in &lt;code&gt;{3}&lt;/code&gt;.</value></data>
+  <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>valore predefinito: &lt;code&gt;{0}&lt;/code&gt;; &lt;code&gt;{1}&lt;/code&gt; nasconde i moduli e aggiunge colonne con i dettagli delle modifiche</value></data>
+  <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>controlli disabilitati in questo esempio</value></data>
+  <data name="Email_Gallery_AdminView" xml:space="preserve"><value>vista di amministrazione</value></data>
 </root>

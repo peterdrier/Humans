@@ -1,30 +1,6 @@
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<AgentResource> HtmlLocalizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<Humans.Base.SharedResource> SharedLocalizer
 @* The gallery page provides the wg-* classes for this card. *@
-
-@functions {
-    private static IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
-    {
-        var html = new System.Text.StringBuilder();
-        html.Append("<dl class=\"wg-params\">");
-        if (entries.Length == 0)
-        {
-            html.Append("<dd class=\"wg-params-none\">(no parameters — uses ambient request context)</dd>");
-        }
-        else
-        {
-            foreach (var (name, desc) in entries)
-            {
-                html.Append($"<dt>{System.Net.WebUtility.HtmlEncode(name)}</dt><dd>{desc}</dd>");
-            }
-        }
-        html.Append("</dl>");
-        return new HtmlString(html.ToString());
-    }
-
-    private static IHtmlContent AuthLine(string text)
-    {
-        return new HtmlString($"<div class=\"wg-auth-line\">{text}</div>");
-    }
-}
 
 <div class="wg-card">
     <div class="wg-card-header">
@@ -35,14 +11,15 @@
         <span class="wg-card-path">src/Sections/Humans.Agent/ViewComponents/HelpWidgetViewComponent.cs</span>
     </div>
     <div class="wg-card-note">
-        Floating "Help" launcher with a popover menu — replaces the previous separate Issues and Agent FABs.
-        Menu items: "Talk with the Assistant" (when <code>AgentSettings.Enabled</code>) and "Create issue".
-        Already injected through the <code>body-end</code> chrome slot on every page (including this one), so look for
-        the floating button in the page chrome rather than rendering a duplicate here.
+        @HtmlLocalizer["Agent_Gallery_Description", Localizer["Agent_Help_WidgetButton"].Value,
+            Localizer["Agent_Help_Menu_TalkWithAgent"].Value, "AgentSettings.Enabled",
+            Localizer["Agent_Help_Menu_CreateIssue"].Value, "body-end"]
     </div>
-    @ParamsBlock()
-    @AuthLine("Authenticated only. The Assistant panel includes an &quot;AI Terms&quot; link (<code>/Legal/agent-chat</code>) below the composer; no consent gate.")
+    <dl class="wg-params">
+        <dd class="wg-params-none">@SharedLocalizer["Common_GalleryNoParameters"]</dd>
+    </dl>
+    <div class="wg-auth-line">@HtmlLocalizer["Agent_Gallery_Access", Localizer["Agent_TermsLink"].Value, "/Legal/agent-chat"]</div>
     <div class="wg-card-example is-empty">
-        Rendered in page chrome — see the floating launcher at the bottom-right of this page.
+        @Localizer["Agent_Gallery_RenderedElsewhere"]
     </div>
 </div>

@@ -75,7 +75,7 @@ internal sealed class WorkgroupsAdminController(
         RegisterExistingViewAsync(new RegisterExistingViewModel
         {
             RegisteredOn = clock.GetCurrentInstant().InUtc().Date,
-            Budget = new WorkgroupBudgetFormViewModel { AccountMode = "create" }
+            Budget = new WorkgroupBudgetFormViewModel { Account = "create" }
         });
 
     [HttpPost("RegisterExisting")]
