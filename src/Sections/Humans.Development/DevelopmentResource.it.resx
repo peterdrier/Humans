@@ -1282,4 +1282,658 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_ScreenExample_WhyR6" xml:space="preserve">
     <value>Quattro dimensioni, una riga in grassetto come titolo e testo secondario non attenuato.</value>
   </data>
+  <data name="Development_Palette_BrandPalette" xml:space="preserve">
+    <value>Palette del marchio</value>
+  </data>
+  <data name="Development_Palette_RenaissanceParchmentAndInkTones" xml:space="preserve">
+    <value>Toni rinascimentali di pergamena e inchiostro.</value>
+  </data>
+  <data name="Development_Palette_Parchment" xml:space="preserve">
+    <value>Pergamena</value>
+  </data>
+  <data name="Development_Palette_ParchmentLight" xml:space="preserve">
+    <value>Pergamena chiara</value>
+  </data>
+  <data name="Development_Palette_ParchmentDark" xml:space="preserve">
+    <value>Pergamena scura</value>
+  </data>
+  <data name="Development_Palette_AgedInk" xml:space="preserve">
+    <value>Inchiostro invecchiato</value>
+  </data>
+  <data name="Development_Palette_AgedInkLight" xml:space="preserve">
+    <value>Inchiostro invecchiato chiaro</value>
+  </data>
+  <data name="Development_Palette_Gold" xml:space="preserve">
+    <value>Oro</value>
+  </data>
+  <data name="Development_Palette_GoldLight" xml:space="preserve">
+    <value>Oro chiaro</value>
+  </data>
+  <data name="Development_Palette_GoldDark" xml:space="preserve">
+    <value>Oro scuro</value>
+  </data>
+  <data name="Development_Palette_WarmWhite" xml:space="preserve">
+    <value>Bianco caldo</value>
+  </data>
+  <data name="Development_Palette_Sepia" xml:space="preserve">
+    <value>Seppia</value>
+  </data>
+  <data name="Development_Palette_SepiaLight" xml:space="preserve">
+    <value>Seppia chiara</value>
+  </data>
+  <data name="Development_Palette_Umber" xml:space="preserve">
+    <value>Terra d’ombra</value>
+  </data>
+  <data name="Development_Palette_Vellum" xml:space="preserve">
+    <value>Cartapecora</value>
+  </data>
+  <data name="Development_Palette_Border" xml:space="preserve">
+    <value>Bordo</value>
+  </data>
+  <data name="Development_Palette_BorderLight" xml:space="preserve">
+    <value>Bordo chiaro</value>
+  </data>
+  <data name="Development_Palette_StatusSemanticColors" xml:space="preserve">
+    <value>Colori di stato e semantici</value>
+  </data>
+  <data name="Development_Palette_WarmShiftedStatusColorsAndTheirSemantic" xml:space="preserve">
+    <value>Colori di stato caldi e relative associazioni semantiche.</value>
+  </data>
+  <data name="Development_Palette_Success" xml:space="preserve">
+    <value>Successo</value>
+  </data>
+  <data name="Development_Palette_SuccessDark" xml:space="preserve">
+    <value>Successo scuro</value>
+  </data>
+  <data name="Development_Palette_Warning" xml:space="preserve">
+    <value>Avviso</value>
+  </data>
+  <data name="Development_Palette_WarningDark" xml:space="preserve">
+    <value>Avviso scuro</value>
+  </data>
+  <data name="Development_Palette_WarningLight" xml:space="preserve">
+    <value>Avviso chiaro</value>
+  </data>
+  <data name="Development_Palette_Danger" xml:space="preserve">
+    <value>Pericolo</value>
+  </data>
+  <data name="Development_Palette_PrimaryInfo" xml:space="preserve">
+    <value>Primario / Informazioni</value>
+  </data>
+  <data name="Development_Palette_SemanticTokens" xml:space="preserve">
+    <value>Variabili semantiche</value>
+  </data>
+  <data name="Development_Palette_AbstractedTokensThatReferenceTheBrandPalette" xml:space="preserve">
+    <value>Variabili astratte che fanno riferimento alla palette del marchio.</value>
+  </data>
+  <data name="Development_Palette_TextAgedInk" xml:space="preserve">
+    <value>Testo (aged-ink)</value>
+  </data>
+  <data name="Development_Palette_TextSecondarySepia" xml:space="preserve">
+    <value>Testo secondario (sepia)</value>
+  </data>
+  <data name="Development_Palette_TextOnDark" xml:space="preserve">
+    <value>Testo su sfondo scuro</value>
+  </data>
+  <data name="Development_Palette_BackgroundParchmentLight" xml:space="preserve">
+    <value>Sfondo (parchment-light)</value>
+  </data>
+  <data name="Development_Palette_CardBackgroundWarmWhite" xml:space="preserve">
+    <value>Sfondo della scheda (warm-white)</value>
+  </data>
+  <data name="Development_Palette_ElevatedBackground" xml:space="preserve">
+    <value>Sfondo rialzato</value>
+  </data>
+  <data name="Development_Palette_AccentGold" xml:space="preserve">
+    <value>Accento (gold)</value>
+  </data>
+  <data name="Development_Palette_AccentHoverGoldDark" xml:space="preserve">
+    <value>Accento al passaggio (gold-dark)</value>
+  </data>
+  <data name="Development_Palette_AlertTokens" xml:space="preserve">
+    <value>Variabili degli avvisi</value>
+  </data>
+  <data name="Development_Palette_BackgroundAndTextColorsForAlertFeedback" xml:space="preserve">
+    <value>Colori di sfondo e testo per avvisi e messaggi.</value>
+  </data>
+  <data name="Development_Palette_WarningBG" xml:space="preserve">
+    <value>Sfondo di avviso</value>
+  </data>
+  <data name="Development_Palette_WarningText" xml:space="preserve">
+    <value>Testo di avviso</value>
+  </data>
+  <data name="Development_Palette_InfoBG" xml:space="preserve">
+    <value>Sfondo informativo</value>
+  </data>
+  <data name="Development_Palette_InfoText" xml:space="preserve">
+    <value>Testo informativo</value>
+  </data>
+  <data name="Development_Palette_SuccessBG" xml:space="preserve">
+    <value>Sfondo di successo</value>
+  </data>
+  <data name="Development_Palette_SuccessText" xml:space="preserve">
+    <value>Testo di successo</value>
+  </data>
+  <data name="Development_Palette_DangerBG" xml:space="preserve">
+    <value>Sfondo di pericolo</value>
+  </data>
+  <data name="Development_Palette_DangerText" xml:space="preserve">
+    <value>Testo di pericolo</value>
+  </data>
+  <data name="Development_Palette_InteractiveTokens" xml:space="preserve">
+    <value>Variabili interattive</value>
+  </data>
+  <data name="Development_Palette_ColorsForFormElementsChipsAndInteractive" xml:space="preserve">
+    <value>Colori per moduli, etichette e controlli interattivi.</value>
+  </data>
+  <data name="Development_Palette_MutedBackground" xml:space="preserve">
+    <value>Sfondo attenuato</value>
+  </data>
+  <data name="Development_Palette_MutedBorder" xml:space="preserve">
+    <value>Bordo attenuato</value>
+  </data>
+  <data name="Development_Palette_MutedBorderHover" xml:space="preserve">
+    <value>Bordo attenuato al passaggio</value>
+  </data>
+  <data name="Development_Palette_MutedText" xml:space="preserve">
+    <value>Testo attenuato</value>
+  </data>
+  <data name="Development_Palette_FocusRing" xml:space="preserve">
+    <value>Contorno di messa a fuoco</value>
+  </data>
+  <data name="Development_Palette_SelectedBackground" xml:space="preserve">
+    <value>Sfondo selezionato</value>
+  </data>
+  <data name="Development_Palette_ChipText" xml:space="preserve">
+    <value>Testo dell’etichetta</value>
+  </data>
+  <data name="Development_Palette_ChartTokens" xml:space="preserve">
+    <value>Variabili dei grafici</value>
+  </data>
+  <data name="Development_Palette_ColorsForChartJsAndDataVisualization" xml:space="preserve">
+    <value>Colori per Chart.js e visualizzazione dei dati.</value>
+  </data>
+  <data name="Development_Palette_ChartSuccess" xml:space="preserve">
+    <value>Successo nel grafico</value>
+  </data>
+  <data name="Development_Palette_ChartWarning" xml:space="preserve">
+    <value>Avviso nel grafico</value>
+  </data>
+  <data name="Development_Palette_ChartDanger" xml:space="preserve">
+    <value>Pericolo nel grafico</value>
+  </data>
+  <data name="Development_Palette_ChartMuted" xml:space="preserve">
+    <value>Grafico attenuato</value>
+  </data>
+  <data name="Development_Palette_UIControls" xml:space="preserve">
+    <value>Controlli dell’interfaccia</value>
+  </data>
+  <data name="Development_Palette_LiveBootstrapControlsShowingHowTheCustom" xml:space="preserve">
+    <value>Controlli Bootstrap attivi che mostrano i colori personalizzati.</value>
+  </data>
+  <data name="Development_Palette_Buttons" xml:space="preserve">
+    <value>Pulsanti</value>
+  </data>
+  <data name="Development_Palette_Solid" xml:space="preserve">
+    <value>Pieno</value>
+  </data>
+  <data name="Development_Palette_Outline" xml:space="preserve">
+    <value>Contorno</value>
+  </data>
+  <data name="Development_Palette_Disabled" xml:space="preserve">
+    <value>Disabilitato</value>
+  </data>
+  <data name="Development_Palette_OutlineDisabled" xml:space="preserve">
+    <value>Contorno disabilitato</value>
+  </data>
+  <data name="Development_Palette_Small" xml:space="preserve">
+    <value>Piccolo</value>
+  </data>
+  <data name="Development_Palette_Large" xml:space="preserve">
+    <value>Grande</value>
+  </data>
+  <data name="Development_Palette_BadgesPills" xml:space="preserve">
+    <value>Badge ed etichette arrotondate</value>
+  </data>
+  <data name="Development_Palette_VariantPill" xml:space="preserve">
+    <value>Etichetta arrotondata {0}</value>
+  </data>
+  <data name="Development_Palette_Alerts" xml:space="preserve">
+    <value>Avvisi</value>
+  </data>
+  <data name="Development_Palette_CardsWithHeaders" xml:space="preserve">
+    <value>Schede con intestazione</value>
+  </data>
+  <data name="Development_Palette_DefaultCardHeader" xml:space="preserve">
+    <value>Intestazione predefinita</value>
+  </data>
+  <data name="Development_Palette_CardTitle" xml:space="preserve">
+    <value>Titolo della scheda</value>
+  </data>
+  <data name="Development_Palette_Action" xml:space="preserve">
+    <value>Azione</value>
+  </data>
+  <data name="Development_Palette_PrivateInformation" xml:space="preserve">
+    <value>Informazioni private</value>
+  </data>
+  <data name="Development_Palette_Updated2DaysAgo" xml:space="preserve">
+    <value>Aggiornato 2 giorni fa</value>
+  </data>
+  <data name="Development_Palette_ListCard" xml:space="preserve">
+    <value>Scheda elenco</value>
+  </data>
+  <data name="Development_Palette_FirstItem" xml:space="preserve">
+    <value>Prima voce</value>
+  </data>
+  <data name="Development_Palette_ActiveItem" xml:space="preserve">
+    <value>Voce attiva</value>
+  </data>
+  <data name="Development_Palette_ThirdItem" xml:space="preserve">
+    <value>Terza voce</value>
+  </data>
+  <data name="Development_Palette_FormControls" xml:space="preserve">
+    <value>Controlli del modulo</value>
+  </data>
+  <data name="Development_Palette_TextInput" xml:space="preserve">
+    <value>Campo di testo</value>
+  </data>
+  <data name="Development_Palette_Select" xml:space="preserve">
+    <value>Selezione</value>
+  </data>
+  <data name="Development_Palette_ChooseAnOption" xml:space="preserve">
+    <value>Scegli un’opzione...</value>
+  </data>
+  <data name="Development_Palette_Papyrus" xml:space="preserve">
+    <value>Papiro</value>
+  </data>
+  <data name="Development_Palette_Textarea" xml:space="preserve">
+    <value>Area di testo</value>
+  </data>
+  <data name="Development_Palette_DisabledInput" xml:space="preserve">
+    <value>Campo disabilitato</value>
+  </data>
+  <data name="Development_Palette_DisabledValue" xml:space="preserve">
+    <value>Valore disabilitato</value>
+  </data>
+  <data name="Development_Palette_CheckedCheckbox" xml:space="preserve">
+    <value>Casella selezionata</value>
+  </data>
+  <data name="Development_Palette_UncheckedCheckbox" xml:space="preserve">
+    <value>Casella non selezionata</value>
+  </data>
+  <data name="Development_Palette_DisabledChecked" xml:space="preserve">
+    <value>Selezionata e disabilitata</value>
+  </data>
+  <data name="Development_Palette_SelectedRadio" xml:space="preserve">
+    <value>Opzione selezionata</value>
+  </data>
+  <data name="Development_Palette_UnselectedRadio" xml:space="preserve">
+    <value>Opzione non selezionata</value>
+  </data>
+  <data name="Development_Palette_DisabledSelected" xml:space="preserve">
+    <value>Selezionata e disabilitata</value>
+  </data>
+  <data name="Development_Palette_ProgressBars" xml:space="preserve">
+    <value>Barre di avanzamento</value>
+  </data>
+  <data name="Development_Palette_ToastsStaticPreview" xml:space="preserve">
+    <value>Notifiche (anteprima statica)</value>
+  </data>
+  <data name="Development_Palette_Error" xml:space="preserve">
+    <value>Errore</value>
+  </data>
+  <data name="Development_Palette_Info" xml:space="preserve">
+    <value>Informazioni</value>
+  </data>
+  <data name="Development_Palette_JustNow" xml:space="preserve">
+    <value>adesso</value>
+  </data>
+  <data name="Development_Palette_ComponentsBuildingBlocks" xml:space="preserve">
+    <value>Componenti — elementi di base</value>
+  </data>
+  <data name="Development_Palette_ActionsMenus" xml:space="preserve">
+    <value>Azioni e menu</value>
+  </data>
+  <data name="Development_Palette_ButtonGroup" xml:space="preserve">
+    <value>Gruppo di pulsanti</value>
+  </data>
+  <data name="Development_Palette_ButtonToolbar" xml:space="preserve">
+    <value>Barra di pulsanti</value>
+  </data>
+  <data name="Development_Palette_Dropdown" xml:space="preserve">
+    <value>Menu a discesa</value>
+  </data>
+  <data name="Development_Palette_SplitButton" xml:space="preserve">
+    <value>Pulsante diviso</value>
+  </data>
+  <data name="Development_Palette_ViewToggle" xml:space="preserve">
+    <value>Cambia vista</value>
+  </data>
+  <data name="Development_Palette_List" xml:space="preserve">
+    <value>Elenco</value>
+  </data>
+  <data name="Development_Palette_Map" xml:space="preserve">
+    <value>Mappa</value>
+  </data>
+  <data name="Development_Palette_Actions" xml:space="preserve">
+    <value>Azioni</value>
+  </data>
+  <data name="Development_Palette_Delete" xml:space="preserve">
+    <value>Elimina</value>
+  </data>
+  <data name="Development_Palette_Save" xml:space="preserve">
+    <value>Salva</value>
+  </data>
+  <data name="Development_Palette_ToggleDropdown" xml:space="preserve">
+    <value>Apri o chiudi il menu</value>
+  </data>
+  <data name="Development_Palette_SaveNew" xml:space="preserve">
+    <value>Salva e crea nuovo</value>
+  </data>
+  <data name="Development_Palette_SaveAsDraft" xml:space="preserve">
+    <value>Salva come bozza</value>
+  </data>
+  <data name="Development_Palette_Inputs" xml:space="preserve">
+    <value>Campi di input</value>
+  </data>
+  <data name="Development_Palette_InputGroup" xml:space="preserve">
+    <value>Gruppo di input</value>
+  </data>
+  <data name="Development_Palette_Go" xml:space="preserve">
+    <value>Vai</value>
+  </data>
+  <data name="Development_Palette_Username" xml:space="preserve">
+    <value>nome utente</value>
+  </data>
+  <data name="Development_Palette_Navigation" xml:space="preserve">
+    <value>Navigazione</value>
+  </data>
+  <data name="Development_Palette_NavTabs" xml:space="preserve">
+    <value>Schede di navigazione</value>
+  </data>
+  <data name="Development_Palette_NavPills" xml:space="preserve">
+    <value>Navigazione a pillole</value>
+  </data>
+  <data name="Development_Palette_Profile" xml:space="preserve">
+    <value>Profilo</value>
+  </data>
+  <data name="Development_Palette_Activity" xml:space="preserve">
+    <value>Attività</value>
+  </data>
+  <data name="Development_Palette_ProfilePanel" xml:space="preserve">
+    <value>Pannello del profilo.</value>
+  </data>
+  <data name="Development_Palette_TeamsPanel" xml:space="preserve">
+    <value>Pannello dei team.</value>
+  </data>
+  <data name="Development_Palette_ActivityPanel" xml:space="preserve">
+    <value>Pannello delle attività.</value>
+  </data>
+  <data name="Development_Palette_Dashboard" xml:space="preserve">
+    <value>Pannello personale</value>
+  </data>
+  <data name="Development_Palette_Breadcrumb" xml:space="preserve">
+    <value>Percorso di navigazione</value>
+  </data>
+  <data name="Development_Palette_Pagination" xml:space="preserve">
+    <value>Paginazione</value>
+  </data>
+  <data name="Development_Palette_PageNavigation" xml:space="preserve">
+    <value>Navigazione tra pagine</value>
+  </data>
+  <data name="Development_Palette_Prev" xml:space="preserve">
+    <value>Precedente</value>
+  </data>
+  <data name="Development_Palette_DisclosureOverlays" xml:space="preserve">
+    <value>Contenuti espandibili e sovrapposti</value>
+  </data>
+  <data name="Development_Palette_Accordion" xml:space="preserve">
+    <value>Fisarmonica</value>
+  </data>
+  <data name="Development_Palette_WhatIsAColaborador" xml:space="preserve">
+    <value>Che cos’è un Colaborador?</value>
+  </data>
+  <data name="Development_Palette_AnActiveContributorWithProjectResponsibilities" xml:space="preserve">
+    <value>Una persona che contribuisce attivamente con responsabilità di progetto.</value>
+  </data>
+  <data name="Development_Palette_WhatIsAnAsociado" xml:space="preserve">
+    <value>Che cos’è un Asociado?</value>
+  </data>
+  <data name="Development_Palette_AVotingHumanWithGovernanceRights" xml:space="preserve">
+    <value>Un human con diritto di voto e partecipazione alla governance.</value>
+  </data>
+  <data name="Development_Palette_Collapse" xml:space="preserve">
+    <value>Contenuto comprimibile</value>
+  </data>
+  <data name="Development_Palette_ToggleDetails" xml:space="preserve">
+    <value>Mostra o nascondi dettagli</value>
+  </data>
+  <data name="Development_Palette_ContentRevealedOnToggle" xml:space="preserve">
+    <value>Contenuto mostrato all’apertura.</value>
+  </data>
+  <data name="Development_Palette_Modal" xml:space="preserve">
+    <value>Finestra modale</value>
+  </data>
+  <data name="Development_Palette_OpenModal" xml:space="preserve">
+    <value>Apri finestra</value>
+  </data>
+  <data name="Development_Palette_ConfirmAction" xml:space="preserve">
+    <value>Conferma azione</value>
+  </data>
+  <data name="Development_Palette_AreYouSureYouWantToContinue" xml:space="preserve">
+    <value>Vuoi davvero continuare?</value>
+  </data>
+  <data name="Development_Palette_Confirm" xml:space="preserve">
+    <value>Conferma</value>
+  </data>
+  <data name="Development_Palette_Offcanvas" xml:space="preserve">
+    <value>Pannello laterale</value>
+  </data>
+  <data name="Development_Palette_OpenPanel" xml:space="preserve">
+    <value>Apri pannello</value>
+  </data>
+  <data name="Development_Palette_Filters" xml:space="preserve">
+    <value>Filtri</value>
+  </data>
+  <data name="Development_Palette_SlideInPanelContent" xml:space="preserve">
+    <value>Contenuto del pannello laterale.</value>
+  </data>
+  <data name="Development_Palette_Tooltip" xml:space="preserve">
+    <value>Suggerimento</value>
+  </data>
+  <data name="Development_Palette_IMATooltip" xml:space="preserve">
+    <value>Sono un suggerimento!</value>
+  </data>
+  <data name="Development_Palette_HoverMe" xml:space="preserve">
+    <value>Passa il puntatore</value>
+  </data>
+  <data name="Development_Palette_Popover" xml:space="preserve">
+    <value>Riquadro di aiuto</value>
+  </data>
+  <data name="Development_Palette_PopoverTitle" xml:space="preserve">
+    <value>Titolo dell’aiuto</value>
+  </data>
+  <data name="Development_Palette_ClickMe" xml:space="preserve">
+    <value>Fai clic</value>
+  </data>
+  <data name="Development_Palette_RicherContentWithATitleAndBody" xml:space="preserve">
+    <value>Contenuto esteso con titolo e testo.</value>
+  </data>
+  <data name="Development_Palette_FeedbackStatus" xml:space="preserve">
+    <value>Messaggi e stato</value>
+  </data>
+  <data name="Development_Palette_Spinner" xml:space="preserve">
+    <value>Indicatore di caricamento</value>
+  </data>
+  <data name="Development_Palette_Saving" xml:space="preserve">
+    <value>Salvataggio...</value>
+  </data>
+  <data name="Development_Palette_Placeholder" xml:space="preserve">
+    <value>Segnaposto</value>
+  </data>
+  <data name="Development_Palette_Content" xml:space="preserve">
+    <value>Contenuto</value>
+  </data>
+  <data name="Development_Palette_ListGroup" xml:space="preserve">
+    <value>Gruppo elenco</value>
+  </data>
+  <data name="Development_Palette_Inbox" xml:space="preserve">
+    <value>Posta in arrivo</value>
+  </data>
+  <data name="Development_Palette_DisabledItem" xml:space="preserve">
+    <value>Voce disabilitata</value>
+  </data>
+  <data name="Development_Palette_CloseButton" xml:space="preserve">
+    <value>Pulsante di chiusura</value>
+  </data>
+  <data name="Development_Palette_Dismissible" xml:space="preserve">
+    <value>Chiudibile</value>
+  </data>
+  <data name="Development_Palette_Figure" xml:space="preserve">
+    <value>Figura</value>
+  </data>
+  <data name="Development_Palette_ACaptionForTheImageAbove" xml:space="preserve">
+    <value>Una didascalia per l’immagine sopra.</value>
+  </data>
+  <data name="Development_Palette_Blockquote" xml:space="preserve">
+    <value>Citazione in blocco</value>
+  </data>
+  <data name="Development_Palette_SimplicityIsTheUltimateSophistication" xml:space="preserve">
+    <value>La semplicità è la massima raffinatezza.</value>
+  </data>
+  <data name="Development_Palette_Typography" xml:space="preserve">
+    <value>Tipografia</value>
+  </data>
+  <data name="Development_Palette_DisplayFont" xml:space="preserve">
+    <value>Carattere dei titoli: {0}</value>
+  </data>
+  <data name="Development_Palette_BodyFont" xml:space="preserve">
+    <value>Carattere del testo: {0}</value>
+  </data>
+  <data name="Development_Palette_Heading" xml:space="preserve">
+    <value>Titolo {0} — {1}</value>
+  </data>
+  <data name="Development_Palette_LargeSize" xml:space="preserve">
+    <value>Grande ({0}):</value>
+  </data>
+  <data name="Development_Palette_RegularSize" xml:space="preserve">
+    <value>Normale ({0}):</value>
+  </data>
+  <data name="Development_Palette_SmallSize" xml:space="preserve">
+    <value>Piccolo ({0}):</value>
+  </data>
+  <data name="Development_Palette_CaptionSize" xml:space="preserve">
+    <value>Didascalia ({0}):</value>
+  </data>
+  <data name="Development_Palette_BoldText" xml:space="preserve">
+    <value>Testo in grassetto.</value>
+  </data>
+  <data name="Development_Palette_ItalicText" xml:space="preserve">
+    <value>Testo in corsivo.</value>
+  </data>
+  <data name="Development_Palette_LinkText" xml:space="preserve">
+    <value>Testo del link.</value>
+  </data>
+  <data name="Development_Palette_SmallText" xml:space="preserve">
+    <value>Testo piccolo.</value>
+  </data>
+  <data name="Development_Palette_InlineCode" xml:space="preserve">
+    <value>Codice in linea.</value>
+  </data>
+  <data name="Development_Palette_HighlightedText" xml:space="preserve">
+    <value>Testo evidenziato.</value>
+  </data>
+  <data name="Development_Palette_LeadParagraph" xml:space="preserve">
+    <value>Paragrafo introduttivo — {0}</value>
+  </data>
+  <data name="Development_Palette_Tables" xml:space="preserve">
+    <value>Tabelle</value>
+  </data>
+  <data name="Development_Palette_SampleDataTable" xml:space="preserve">
+    <value>Tabella di esempio</value>
+  </data>
+  <data name="Development_Palette_Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Development_Palette_Volunteer" xml:space="preserve">
+    <value>Volontario</value>
+  </data>
+  <data name="Development_Palette_Suspended" xml:space="preserve">
+    <value>Sospeso</value>
+  </data>
+  <data name="Development_Palette_NotSet" xml:space="preserve">
+    <value>(non impostato)</value>
+  </data>
+  <data name="Development_Palette_Loading" xml:space="preserve">
+    <value>Caricamento...</value>
+  </data>
+  <data name="Development_Palette_SearchHumans" xml:space="preserve">
+    <value>Cerca humans...</value>
+  </data>
+  <data name="Development_Palette_GuideButtonGroup" xml:space="preserve">
+    <value>Unisce pulsanti correlati, ad esempio per Elenco / Calendario / Mappa.</value>
+  </data>
+  <data name="Development_Palette_GuideButtonToolbar" xml:space="preserve">
+    <value>Raggruppa gruppi di pulsanti con spaziatura, ad esempio una barra di formattazione.</value>
+  </data>
+  <data name="Development_Palette_GuideDropdown" xml:space="preserve">
+    <value>Un pulsante apre azioni o link. Usalo per azioni secondarie che affollerebbero la pagina.</value>
+  </data>
+  <data name="Development_Palette_GuideSplitButton" xml:space="preserve">
+    <value>Un’azione principale con varianti nel menu, come Salva / Salva e crea nuovo.</value>
+  </data>
+  <data name="Development_Palette_GuideInputGroup" xml:space="preserve">
+    <value>Aggiunge icone, testo o pulsanti a un campo, come una ricerca con pulsante o il prefisso @.</value>
+  </data>
+  <data name="Development_Palette_GuideNavTabs" xml:space="preserve">
+    <value>Alterna pannelli nella stessa area. Per poche viste dello stesso elemento: Profilo / Team / Attività.</value>
+  </data>
+  <data name="Development_Palette_GuideNavPills" xml:space="preserve">
+    <value>Come le schede, con stile arrotondato; spesso impilate come menu laterale.</value>
+  </data>
+  <data name="Development_Palette_GuideBreadcrumb" xml:space="preserve">
+    <value>Mostra la posizione nella gerarchia e il percorso di ritorno. Per pagine annidate.</value>
+  </data>
+  <data name="Development_Palette_GuidePagination" xml:space="preserve">
+    <value>Scorre elenchi lunghi per pagina quando lo scorrimento continuo è scomodo.</value>
+  </data>
+  <data name="Development_Palette_GuideAccordion" xml:space="preserve">
+    <value>Sezioni comprimibili impilate, di solito una aperta. Per domande frequenti o moduli a passaggi.</value>
+  </data>
+  <data name="Development_Palette_GuideCollapse" xml:space="preserve">
+    <value>Mostra o nasconde una singola area. L’alternativa più semplice alla fisarmonica.</value>
+  </data>
+  <data name="Development_Palette_GuideModal" xml:space="preserve">
+    <value>Un dialogo sopra una pagina oscurata. Per conferme o moduli brevi che interrompono il flusso.</value>
+  </data>
+  <data name="Development_Palette_GuideOffcanvas" xml:space="preserve">
+    <value>Un pannello entra dal bordo. Per filtri o menu mobili senza occupare tutto lo schermo.</value>
+  </data>
+  <data name="Development_Palette_GuideTooltip" xml:space="preserve">
+    <value>Una breve etichetta al passaggio spiega un elemento. Per pulsanti con sola icona.</value>
+  </data>
+  <data name="Development_Palette_GuidePopover" xml:space="preserve">
+    <value>Un riquadro con titolo e testo si apre al clic. Per un aiuto più esteso di un suggerimento.</value>
+  </data>
+  <data name="Development_Palette_GuideSpinner" xml:space="preserve">
+    <value>Indica caricamento o elaborazione. Inseriscine uno piccolo in un pulsante durante il salvataggio.</value>
+  </data>
+  <data name="Development_Palette_GuidePlaceholder" xml:space="preserve">
+    <value>Blocchi grigi evitano salti nell’impaginazione durante il caricamento.</value>
+  </data>
+  <data name="Development_Palette_GuideListGroup" xml:space="preserve">
+    <value>Elenco verticale di voci, link o azioni, con badge e stati facoltativi.</value>
+  </data>
+  <data name="Development_Palette_GuideCloseButton" xml:space="preserve">
+    <value>Il controllo X standard per chiudere. Per avvisi, dialoghi, notifiche e pannelli laterali.</value>
+  </data>
+  <data name="Development_Palette_GuideFigure" xml:space="preserve">
+    <value>Un’immagine con una didascalia sotto.</value>
+  </data>
+  <data name="Development_Palette_GuideBlockquote" xml:space="preserve">
+    <value>Una citazione con stile e attribuzione.</value>
+  </data>
+  <data name="Development_Palette_BuildingIntro" xml:space="preserve">
+    <value>Gli elementi Bootstrap per comporre pagine. Ogni scheda mostra il &lt;strong&gt;nome&lt;/strong&gt;, la &lt;strong&gt;classe CSS&lt;/strong&gt;, &lt;strong&gt;quando usarlo&lt;/strong&gt; e un esempio. Per i widget dell’applicazione, vedi</value>
+  </data>
 </root>

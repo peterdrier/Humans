@@ -1282,4 +1282,658 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_ScreenExample_WhyR6" xml:space="preserve">
     <value>Vier groottes, een vette regel als kop en niet gedempte secundaire tekst.</value>
   </data>
+  <data name="Development_Palette_BrandPalette" xml:space="preserve">
+    <value>Merkpalet</value>
+  </data>
+  <data name="Development_Palette_RenaissanceParchmentAndInkTones" xml:space="preserve">
+    <value>Renaissancetinten van perkament en inkt.</value>
+  </data>
+  <data name="Development_Palette_Parchment" xml:space="preserve">
+    <value>Perkament</value>
+  </data>
+  <data name="Development_Palette_ParchmentLight" xml:space="preserve">
+    <value>Licht perkament</value>
+  </data>
+  <data name="Development_Palette_ParchmentDark" xml:space="preserve">
+    <value>Donker perkament</value>
+  </data>
+  <data name="Development_Palette_AgedInk" xml:space="preserve">
+    <value>Verouderde inkt</value>
+  </data>
+  <data name="Development_Palette_AgedInkLight" xml:space="preserve">
+    <value>Lichte verouderde inkt</value>
+  </data>
+  <data name="Development_Palette_Gold" xml:space="preserve">
+    <value>Goud</value>
+  </data>
+  <data name="Development_Palette_GoldLight" xml:space="preserve">
+    <value>Licht goud</value>
+  </data>
+  <data name="Development_Palette_GoldDark" xml:space="preserve">
+    <value>Donker goud</value>
+  </data>
+  <data name="Development_Palette_WarmWhite" xml:space="preserve">
+    <value>Warm wit</value>
+  </data>
+  <data name="Development_Palette_Sepia" xml:space="preserve">
+    <value>Sepia</value>
+  </data>
+  <data name="Development_Palette_SepiaLight" xml:space="preserve">
+    <value>Licht sepia</value>
+  </data>
+  <data name="Development_Palette_Umber" xml:space="preserve">
+    <value>Omber</value>
+  </data>
+  <data name="Development_Palette_Vellum" xml:space="preserve">
+    <value>Velijn</value>
+  </data>
+  <data name="Development_Palette_Border" xml:space="preserve">
+    <value>Rand</value>
+  </data>
+  <data name="Development_Palette_BorderLight" xml:space="preserve">
+    <value>Lichte rand</value>
+  </data>
+  <data name="Development_Palette_StatusSemanticColors" xml:space="preserve">
+    <value>Status- en semantische kleuren</value>
+  </data>
+  <data name="Development_Palette_WarmShiftedStatusColorsAndTheirSemantic" xml:space="preserve">
+    <value>Warme statuskleuren en hun semantische koppelingen.</value>
+  </data>
+  <data name="Development_Palette_Success" xml:space="preserve">
+    <value>Succes</value>
+  </data>
+  <data name="Development_Palette_SuccessDark" xml:space="preserve">
+    <value>Donkere succeskleur</value>
+  </data>
+  <data name="Development_Palette_Warning" xml:space="preserve">
+    <value>Waarschuwing</value>
+  </data>
+  <data name="Development_Palette_WarningDark" xml:space="preserve">
+    <value>Donkere waarschuwingskleur</value>
+  </data>
+  <data name="Development_Palette_WarningLight" xml:space="preserve">
+    <value>Lichte waarschuwingskleur</value>
+  </data>
+  <data name="Development_Palette_Danger" xml:space="preserve">
+    <value>Gevaar</value>
+  </data>
+  <data name="Development_Palette_PrimaryInfo" xml:space="preserve">
+    <value>Primair / Informatie</value>
+  </data>
+  <data name="Development_Palette_SemanticTokens" xml:space="preserve">
+    <value>Semantische variabelen</value>
+  </data>
+  <data name="Development_Palette_AbstractedTokensThatReferenceTheBrandPalette" xml:space="preserve">
+    <value>Abstracte variabelen die naar het merkpalet verwijzen.</value>
+  </data>
+  <data name="Development_Palette_TextAgedInk" xml:space="preserve">
+    <value>Tekst (aged-ink)</value>
+  </data>
+  <data name="Development_Palette_TextSecondarySepia" xml:space="preserve">
+    <value>Secundaire tekst (sepia)</value>
+  </data>
+  <data name="Development_Palette_TextOnDark" xml:space="preserve">
+    <value>Tekst op donker</value>
+  </data>
+  <data name="Development_Palette_BackgroundParchmentLight" xml:space="preserve">
+    <value>Achtergrond (parchment-light)</value>
+  </data>
+  <data name="Development_Palette_CardBackgroundWarmWhite" xml:space="preserve">
+    <value>Kaartachtergrond (warm-white)</value>
+  </data>
+  <data name="Development_Palette_ElevatedBackground" xml:space="preserve">
+    <value>Verhoogde achtergrond</value>
+  </data>
+  <data name="Development_Palette_AccentGold" xml:space="preserve">
+    <value>Accent (gold)</value>
+  </data>
+  <data name="Development_Palette_AccentHoverGoldDark" xml:space="preserve">
+    <value>Accent bij aanwijzen (gold-dark)</value>
+  </data>
+  <data name="Development_Palette_AlertTokens" xml:space="preserve">
+    <value>Waarschuwingsvariabelen</value>
+  </data>
+  <data name="Development_Palette_BackgroundAndTextColorsForAlertFeedback" xml:space="preserve">
+    <value>Achtergrond- en tekstkleuren voor waarschuwingen en meldingen.</value>
+  </data>
+  <data name="Development_Palette_WarningBG" xml:space="preserve">
+    <value>Waarschuwingsachtergrond</value>
+  </data>
+  <data name="Development_Palette_WarningText" xml:space="preserve">
+    <value>Waarschuwingstekst</value>
+  </data>
+  <data name="Development_Palette_InfoBG" xml:space="preserve">
+    <value>Informatieachtergrond</value>
+  </data>
+  <data name="Development_Palette_InfoText" xml:space="preserve">
+    <value>Informatietekst</value>
+  </data>
+  <data name="Development_Palette_SuccessBG" xml:space="preserve">
+    <value>Succesachtergrond</value>
+  </data>
+  <data name="Development_Palette_SuccessText" xml:space="preserve">
+    <value>Succestekst</value>
+  </data>
+  <data name="Development_Palette_DangerBG" xml:space="preserve">
+    <value>Gevaarsachtergrond</value>
+  </data>
+  <data name="Development_Palette_DangerText" xml:space="preserve">
+    <value>Gevaarstekst</value>
+  </data>
+  <data name="Development_Palette_InteractiveTokens" xml:space="preserve">
+    <value>Interactieve variabelen</value>
+  </data>
+  <data name="Development_Palette_ColorsForFormElementsChipsAndInteractive" xml:space="preserve">
+    <value>Kleuren voor formulieren, labels en interactieve bediening.</value>
+  </data>
+  <data name="Development_Palette_MutedBackground" xml:space="preserve">
+    <value>Gedempte achtergrond</value>
+  </data>
+  <data name="Development_Palette_MutedBorder" xml:space="preserve">
+    <value>Gedempte rand</value>
+  </data>
+  <data name="Development_Palette_MutedBorderHover" xml:space="preserve">
+    <value>Gedempte rand bij aanwijzen</value>
+  </data>
+  <data name="Development_Palette_MutedText" xml:space="preserve">
+    <value>Gedempte tekst</value>
+  </data>
+  <data name="Development_Palette_FocusRing" xml:space="preserve">
+    <value>Focusrand</value>
+  </data>
+  <data name="Development_Palette_SelectedBackground" xml:space="preserve">
+    <value>Geselecteerde achtergrond</value>
+  </data>
+  <data name="Development_Palette_ChipText" xml:space="preserve">
+    <value>Labeltekst</value>
+  </data>
+  <data name="Development_Palette_ChartTokens" xml:space="preserve">
+    <value>Grafiekvariabelen</value>
+  </data>
+  <data name="Development_Palette_ColorsForChartJsAndDataVisualization" xml:space="preserve">
+    <value>Kleuren voor Chart.js en gegevensvisualisatie.</value>
+  </data>
+  <data name="Development_Palette_ChartSuccess" xml:space="preserve">
+    <value>Succes in grafiek</value>
+  </data>
+  <data name="Development_Palette_ChartWarning" xml:space="preserve">
+    <value>Waarschuwing in grafiek</value>
+  </data>
+  <data name="Development_Palette_ChartDanger" xml:space="preserve">
+    <value>Gevaar in grafiek</value>
+  </data>
+  <data name="Development_Palette_ChartMuted" xml:space="preserve">
+    <value>Gedempte grafiek</value>
+  </data>
+  <data name="Development_Palette_UIControls" xml:space="preserve">
+    <value>Interfacebediening</value>
+  </data>
+  <data name="Development_Palette_LiveBootstrapControlsShowingHowTheCustom" xml:space="preserve">
+    <value>Actieve Bootstrap-bediening die de aangepaste kleuren toont.</value>
+  </data>
+  <data name="Development_Palette_Buttons" xml:space="preserve">
+    <value>Knoppen</value>
+  </data>
+  <data name="Development_Palette_Solid" xml:space="preserve">
+    <value>Gevuld</value>
+  </data>
+  <data name="Development_Palette_Outline" xml:space="preserve">
+    <value>Omlijnd</value>
+  </data>
+  <data name="Development_Palette_Disabled" xml:space="preserve">
+    <value>Uitgeschakeld</value>
+  </data>
+  <data name="Development_Palette_OutlineDisabled" xml:space="preserve">
+    <value>Omlijnd uitgeschakeld</value>
+  </data>
+  <data name="Development_Palette_Small" xml:space="preserve">
+    <value>Klein</value>
+  </data>
+  <data name="Development_Palette_Large" xml:space="preserve">
+    <value>Groot</value>
+  </data>
+  <data name="Development_Palette_BadgesPills" xml:space="preserve">
+    <value>Labels en pillen</value>
+  </data>
+  <data name="Development_Palette_VariantPill" xml:space="preserve">
+    <value>Pil {0}</value>
+  </data>
+  <data name="Development_Palette_Alerts" xml:space="preserve">
+    <value>Waarschuwingen</value>
+  </data>
+  <data name="Development_Palette_CardsWithHeaders" xml:space="preserve">
+    <value>Kaarten met koppen</value>
+  </data>
+  <data name="Development_Palette_DefaultCardHeader" xml:space="preserve">
+    <value>Standaardkaartkop</value>
+  </data>
+  <data name="Development_Palette_CardTitle" xml:space="preserve">
+    <value>Kaarttitel</value>
+  </data>
+  <data name="Development_Palette_Action" xml:space="preserve">
+    <value>Actie</value>
+  </data>
+  <data name="Development_Palette_PrivateInformation" xml:space="preserve">
+    <value>Privé-informatie</value>
+  </data>
+  <data name="Development_Palette_Updated2DaysAgo" xml:space="preserve">
+    <value>2 dagen geleden bijgewerkt</value>
+  </data>
+  <data name="Development_Palette_ListCard" xml:space="preserve">
+    <value>Lijstkaart</value>
+  </data>
+  <data name="Development_Palette_FirstItem" xml:space="preserve">
+    <value>Eerste item</value>
+  </data>
+  <data name="Development_Palette_ActiveItem" xml:space="preserve">
+    <value>Actief item</value>
+  </data>
+  <data name="Development_Palette_ThirdItem" xml:space="preserve">
+    <value>Derde item</value>
+  </data>
+  <data name="Development_Palette_FormControls" xml:space="preserve">
+    <value>Formuliervelden</value>
+  </data>
+  <data name="Development_Palette_TextInput" xml:space="preserve">
+    <value>Tekstinvoer</value>
+  </data>
+  <data name="Development_Palette_Select" xml:space="preserve">
+    <value>Keuzelijst</value>
+  </data>
+  <data name="Development_Palette_ChooseAnOption" xml:space="preserve">
+    <value>Kies een optie...</value>
+  </data>
+  <data name="Development_Palette_Papyrus" xml:space="preserve">
+    <value>Papyrus</value>
+  </data>
+  <data name="Development_Palette_Textarea" xml:space="preserve">
+    <value>Tekstgebied</value>
+  </data>
+  <data name="Development_Palette_DisabledInput" xml:space="preserve">
+    <value>Uitgeschakeld veld</value>
+  </data>
+  <data name="Development_Palette_DisabledValue" xml:space="preserve">
+    <value>Uitgeschakelde waarde</value>
+  </data>
+  <data name="Development_Palette_CheckedCheckbox" xml:space="preserve">
+    <value>Aangevinkt selectievakje</value>
+  </data>
+  <data name="Development_Palette_UncheckedCheckbox" xml:space="preserve">
+    <value>Niet aangevinkt selectievakje</value>
+  </data>
+  <data name="Development_Palette_DisabledChecked" xml:space="preserve">
+    <value>Aangevinkt en uitgeschakeld</value>
+  </data>
+  <data name="Development_Palette_SelectedRadio" xml:space="preserve">
+    <value>Geselecteerde optie</value>
+  </data>
+  <data name="Development_Palette_UnselectedRadio" xml:space="preserve">
+    <value>Niet geselecteerde optie</value>
+  </data>
+  <data name="Development_Palette_DisabledSelected" xml:space="preserve">
+    <value>Geselecteerd en uitgeschakeld</value>
+  </data>
+  <data name="Development_Palette_ProgressBars" xml:space="preserve">
+    <value>Voortgangsbalken</value>
+  </data>
+  <data name="Development_Palette_ToastsStaticPreview" xml:space="preserve">
+    <value>Meldingen (statisch voorbeeld)</value>
+  </data>
+  <data name="Development_Palette_Error" xml:space="preserve">
+    <value>Fout</value>
+  </data>
+  <data name="Development_Palette_Info" xml:space="preserve">
+    <value>Informatie</value>
+  </data>
+  <data name="Development_Palette_JustNow" xml:space="preserve">
+    <value>zojuist</value>
+  </data>
+  <data name="Development_Palette_ComponentsBuildingBlocks" xml:space="preserve">
+    <value>Componenten — bouwstenen</value>
+  </data>
+  <data name="Development_Palette_ActionsMenus" xml:space="preserve">
+    <value>Acties en menu’s</value>
+  </data>
+  <data name="Development_Palette_ButtonGroup" xml:space="preserve">
+    <value>Knoppengroep</value>
+  </data>
+  <data name="Development_Palette_ButtonToolbar" xml:space="preserve">
+    <value>Knoppenbalk</value>
+  </data>
+  <data name="Development_Palette_Dropdown" xml:space="preserve">
+    <value>Uitklapmenu</value>
+  </data>
+  <data name="Development_Palette_SplitButton" xml:space="preserve">
+    <value>Gesplitste knop</value>
+  </data>
+  <data name="Development_Palette_ViewToggle" xml:space="preserve">
+    <value>Weergave wisselen</value>
+  </data>
+  <data name="Development_Palette_List" xml:space="preserve">
+    <value>Lijst</value>
+  </data>
+  <data name="Development_Palette_Map" xml:space="preserve">
+    <value>Kaart</value>
+  </data>
+  <data name="Development_Palette_Actions" xml:space="preserve">
+    <value>Acties</value>
+  </data>
+  <data name="Development_Palette_Delete" xml:space="preserve">
+    <value>Verwijderen</value>
+  </data>
+  <data name="Development_Palette_Save" xml:space="preserve">
+    <value>Opslaan</value>
+  </data>
+  <data name="Development_Palette_ToggleDropdown" xml:space="preserve">
+    <value>Menu openen of sluiten</value>
+  </data>
+  <data name="Development_Palette_SaveNew" xml:space="preserve">
+    <value>Opslaan en nieuw</value>
+  </data>
+  <data name="Development_Palette_SaveAsDraft" xml:space="preserve">
+    <value>Opslaan als concept</value>
+  </data>
+  <data name="Development_Palette_Inputs" xml:space="preserve">
+    <value>Invoervelden</value>
+  </data>
+  <data name="Development_Palette_InputGroup" xml:space="preserve">
+    <value>Invoergroep</value>
+  </data>
+  <data name="Development_Palette_Go" xml:space="preserve">
+    <value>Ga</value>
+  </data>
+  <data name="Development_Palette_Username" xml:space="preserve">
+    <value>gebruikersnaam</value>
+  </data>
+  <data name="Development_Palette_Navigation" xml:space="preserve">
+    <value>Navigatie</value>
+  </data>
+  <data name="Development_Palette_NavTabs" xml:space="preserve">
+    <value>Navigatietabbladen</value>
+  </data>
+  <data name="Development_Palette_NavPills" xml:space="preserve">
+    <value>Pilnavigatie</value>
+  </data>
+  <data name="Development_Palette_Profile" xml:space="preserve">
+    <value>Profiel</value>
+  </data>
+  <data name="Development_Palette_Activity" xml:space="preserve">
+    <value>Activiteit</value>
+  </data>
+  <data name="Development_Palette_ProfilePanel" xml:space="preserve">
+    <value>Profielpaneel.</value>
+  </data>
+  <data name="Development_Palette_TeamsPanel" xml:space="preserve">
+    <value>Teampaneel.</value>
+  </data>
+  <data name="Development_Palette_ActivityPanel" xml:space="preserve">
+    <value>Activiteitenpaneel.</value>
+  </data>
+  <data name="Development_Palette_Dashboard" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="Development_Palette_Breadcrumb" xml:space="preserve">
+    <value>Kruimelpad</value>
+  </data>
+  <data name="Development_Palette_Pagination" xml:space="preserve">
+    <value>Paginering</value>
+  </data>
+  <data name="Development_Palette_PageNavigation" xml:space="preserve">
+    <value>Paginanavigatie</value>
+  </data>
+  <data name="Development_Palette_Prev" xml:space="preserve">
+    <value>Vorige</value>
+  </data>
+  <data name="Development_Palette_DisclosureOverlays" xml:space="preserve">
+    <value>Uitklappen en overlays</value>
+  </data>
+  <data name="Development_Palette_Accordion" xml:space="preserve">
+    <value>Accordeon</value>
+  </data>
+  <data name="Development_Palette_WhatIsAColaborador" xml:space="preserve">
+    <value>Wat is een Colaborador?</value>
+  </data>
+  <data name="Development_Palette_AnActiveContributorWithProjectResponsibilities" xml:space="preserve">
+    <value>Een actieve bijdrager met projectverantwoordelijkheid.</value>
+  </data>
+  <data name="Development_Palette_WhatIsAnAsociado" xml:space="preserve">
+    <value>Wat is een Asociado?</value>
+  </data>
+  <data name="Development_Palette_AVotingHumanWithGovernanceRights" xml:space="preserve">
+    <value>Een stemgerechtigde human met bestuursrechten.</value>
+  </data>
+  <data name="Development_Palette_Collapse" xml:space="preserve">
+    <value>Inklapbaar gebied</value>
+  </data>
+  <data name="Development_Palette_ToggleDetails" xml:space="preserve">
+    <value>Details tonen of verbergen</value>
+  </data>
+  <data name="Development_Palette_ContentRevealedOnToggle" xml:space="preserve">
+    <value>Inhoud na uitklappen.</value>
+  </data>
+  <data name="Development_Palette_Modal" xml:space="preserve">
+    <value>Modaal venster</value>
+  </data>
+  <data name="Development_Palette_OpenModal" xml:space="preserve">
+    <value>Dialoog openen</value>
+  </data>
+  <data name="Development_Palette_ConfirmAction" xml:space="preserve">
+    <value>Actie bevestigen</value>
+  </data>
+  <data name="Development_Palette_AreYouSureYouWantToContinue" xml:space="preserve">
+    <value>Weet je zeker dat je wilt doorgaan?</value>
+  </data>
+  <data name="Development_Palette_Confirm" xml:space="preserve">
+    <value>Bevestigen</value>
+  </data>
+  <data name="Development_Palette_Offcanvas" xml:space="preserve">
+    <value>Zijpaneel</value>
+  </data>
+  <data name="Development_Palette_OpenPanel" xml:space="preserve">
+    <value>Paneel openen</value>
+  </data>
+  <data name="Development_Palette_Filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Development_Palette_SlideInPanelContent" xml:space="preserve">
+    <value>Inhoud van het zijpaneel.</value>
+  </data>
+  <data name="Development_Palette_Tooltip" xml:space="preserve">
+    <value>Tooltip</value>
+  </data>
+  <data name="Development_Palette_IMATooltip" xml:space="preserve">
+    <value>Ik ben een tooltip!</value>
+  </data>
+  <data name="Development_Palette_HoverMe" xml:space="preserve">
+    <value>Wijs mij aan</value>
+  </data>
+  <data name="Development_Palette_Popover" xml:space="preserve">
+    <value>Hulpballon</value>
+  </data>
+  <data name="Development_Palette_PopoverTitle" xml:space="preserve">
+    <value>Hulptitel</value>
+  </data>
+  <data name="Development_Palette_ClickMe" xml:space="preserve">
+    <value>Klik hier</value>
+  </data>
+  <data name="Development_Palette_RicherContentWithATitleAndBody" xml:space="preserve">
+    <value>Uitgebreide inhoud met titel en tekst.</value>
+  </data>
+  <data name="Development_Palette_FeedbackStatus" xml:space="preserve">
+    <value>Meldingen en status</value>
+  </data>
+  <data name="Development_Palette_Spinner" xml:space="preserve">
+    <value>Laadindicator</value>
+  </data>
+  <data name="Development_Palette_Saving" xml:space="preserve">
+    <value>Opslaan...</value>
+  </data>
+  <data name="Development_Palette_Placeholder" xml:space="preserve">
+    <value>Tijdelijke aanduiding</value>
+  </data>
+  <data name="Development_Palette_Content" xml:space="preserve">
+    <value>Inhoud</value>
+  </data>
+  <data name="Development_Palette_ListGroup" xml:space="preserve">
+    <value>Lijstgroep</value>
+  </data>
+  <data name="Development_Palette_Inbox" xml:space="preserve">
+    <value>Postvak IN</value>
+  </data>
+  <data name="Development_Palette_DisabledItem" xml:space="preserve">
+    <value>Uitgeschakeld item</value>
+  </data>
+  <data name="Development_Palette_CloseButton" xml:space="preserve">
+    <value>Sluitknop</value>
+  </data>
+  <data name="Development_Palette_Dismissible" xml:space="preserve">
+    <value>Sluitbaar</value>
+  </data>
+  <data name="Development_Palette_Figure" xml:space="preserve">
+    <value>Afbeelding</value>
+  </data>
+  <data name="Development_Palette_ACaptionForTheImageAbove" xml:space="preserve">
+    <value>Een bijschrift voor de afbeelding hierboven.</value>
+  </data>
+  <data name="Development_Palette_Blockquote" xml:space="preserve">
+    <value>Blokcitaat</value>
+  </data>
+  <data name="Development_Palette_SimplicityIsTheUltimateSophistication" xml:space="preserve">
+    <value>Eenvoud is de ultieme verfijning.</value>
+  </data>
+  <data name="Development_Palette_Typography" xml:space="preserve">
+    <value>Typografie</value>
+  </data>
+  <data name="Development_Palette_DisplayFont" xml:space="preserve">
+    <value>Koplettertype: {0}</value>
+  </data>
+  <data name="Development_Palette_BodyFont" xml:space="preserve">
+    <value>Tekstlettertype: {0}</value>
+  </data>
+  <data name="Development_Palette_Heading" xml:space="preserve">
+    <value>Kop {0} — {1}</value>
+  </data>
+  <data name="Development_Palette_LargeSize" xml:space="preserve">
+    <value>Groot ({0}):</value>
+  </data>
+  <data name="Development_Palette_RegularSize" xml:space="preserve">
+    <value>Normaal ({0}):</value>
+  </data>
+  <data name="Development_Palette_SmallSize" xml:space="preserve">
+    <value>Klein ({0}):</value>
+  </data>
+  <data name="Development_Palette_CaptionSize" xml:space="preserve">
+    <value>Bijschrift ({0}):</value>
+  </data>
+  <data name="Development_Palette_BoldText" xml:space="preserve">
+    <value>Vetgedrukte tekst.</value>
+  </data>
+  <data name="Development_Palette_ItalicText" xml:space="preserve">
+    <value>Cursieve tekst.</value>
+  </data>
+  <data name="Development_Palette_LinkText" xml:space="preserve">
+    <value>Linktekst.</value>
+  </data>
+  <data name="Development_Palette_SmallText" xml:space="preserve">
+    <value>Kleine tekst.</value>
+  </data>
+  <data name="Development_Palette_InlineCode" xml:space="preserve">
+    <value>Code in tekst.</value>
+  </data>
+  <data name="Development_Palette_HighlightedText" xml:space="preserve">
+    <value>Gemarkeerde tekst.</value>
+  </data>
+  <data name="Development_Palette_LeadParagraph" xml:space="preserve">
+    <value>Inleidende alinea — {0}</value>
+  </data>
+  <data name="Development_Palette_Tables" xml:space="preserve">
+    <value>Tabellen</value>
+  </data>
+  <data name="Development_Palette_SampleDataTable" xml:space="preserve">
+    <value>Voorbeeldtabel</value>
+  </data>
+  <data name="Development_Palette_Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Development_Palette_Volunteer" xml:space="preserve">
+    <value>Vrijwilliger</value>
+  </data>
+  <data name="Development_Palette_Suspended" xml:space="preserve">
+    <value>Geschorst</value>
+  </data>
+  <data name="Development_Palette_NotSet" xml:space="preserve">
+    <value>(niet ingesteld)</value>
+  </data>
+  <data name="Development_Palette_Loading" xml:space="preserve">
+    <value>Laden...</value>
+  </data>
+  <data name="Development_Palette_SearchHumans" xml:space="preserve">
+    <value>Humans zoeken...</value>
+  </data>
+  <data name="Development_Palette_GuideButtonGroup" xml:space="preserve">
+    <value>Voegt verwante knoppen samen, bijvoorbeeld voor Lijst / Kalender / Kaart.</value>
+  </data>
+  <data name="Development_Palette_GuideButtonToolbar" xml:space="preserve">
+    <value>Groepeert knoppengroepen met tussenruimte, zoals een opmaakbalk.</value>
+  </data>
+  <data name="Development_Palette_GuideDropdown" xml:space="preserve">
+    <value>Een knop opent acties of links. Voor secundaire acties die de pagina anders vol maken.</value>
+  </data>
+  <data name="Development_Palette_GuideSplitButton" xml:space="preserve">
+    <value>Een hoofdactie met varianten in een menu, zoals Opslaan / Opslaan en nieuw.</value>
+  </data>
+  <data name="Development_Palette_GuideInputGroup" xml:space="preserve">
+    <value>Voegt pictogrammen, tekst of knoppen toe aan invoer, zoals zoeken met knop of het voorvoegsel @.</value>
+  </data>
+  <data name="Development_Palette_GuideNavTabs" xml:space="preserve">
+    <value>Wisselt panelen in hetzelfde gebied. Voor enkele gelijkwaardige weergaven: Profiel / Teams / Activiteit.</value>
+  </data>
+  <data name="Development_Palette_GuideNavPills" xml:space="preserve">
+    <value>Als tabbladen, maar afgerond; vaak verticaal als zijmenu.</value>
+  </data>
+  <data name="Development_Palette_GuideBreadcrumb" xml:space="preserve">
+    <value>Toont de positie in de hiërarchie en de terugweg. Voor geneste pagina’s.</value>
+  </data>
+  <data name="Development_Palette_GuidePagination" xml:space="preserve">
+    <value>Doorloopt lange lijsten per pagina wanneer scrollen onhandig wordt.</value>
+  </data>
+  <data name="Development_Palette_GuideAccordion" xml:space="preserve">
+    <value>Gestapelde inklapbare secties, meestal één open. Voor veelgestelde vragen of stapsgewijze formulieren.</value>
+  </data>
+  <data name="Development_Palette_GuideCollapse" xml:space="preserve">
+    <value>Toont of verbergt één gebied. De eenvoudigere variant van de accordeon.</value>
+  </data>
+  <data name="Development_Palette_GuideModal" xml:space="preserve">
+    <value>Een dialoog boven een verduisterde pagina. Voor bevestigingen of korte onderbrekende formulieren.</value>
+  </data>
+  <data name="Development_Palette_GuideOffcanvas" xml:space="preserve">
+    <value>Een paneel schuift vanaf de rand binnen. Voor filters of mobiele menu’s zonder volledig scherm.</value>
+  </data>
+  <data name="Development_Palette_GuideTooltip" xml:space="preserve">
+    <value>Een kort label bij aanwijzen legt een element uit. Voor knoppen met alleen een pictogram.</value>
+  </data>
+  <data name="Development_Palette_GuidePopover" xml:space="preserve">
+    <value>Een hulpballon met titel en tekst opent bij klikken. Voor uitgebreidere hulp dan een tooltip.</value>
+  </data>
+  <data name="Development_Palette_GuideSpinner" xml:space="preserve">
+    <value>Geeft laden of verwerking aan. Plaats een kleine in een knop tijdens opslaan.</value>
+  </data>
+  <data name="Development_Palette_GuidePlaceholder" xml:space="preserve">
+    <value>Grijze tijdelijke blokken voorkomen verspringen terwijl de inhoud laadt.</value>
+  </data>
+  <data name="Development_Palette_GuideListGroup" xml:space="preserve">
+    <value>Opgemaakte verticale lijst met items, links of acties, eventueel met labels en toestanden.</value>
+  </data>
+  <data name="Development_Palette_GuideCloseButton" xml:space="preserve">
+    <value>Het gebruikelijke sluitkruisje. Voor waarschuwingen, dialogen, meldingen en zijpanelen.</value>
+  </data>
+  <data name="Development_Palette_GuideFigure" xml:space="preserve">
+    <value>Een afbeelding met een bijschrift eronder.</value>
+  </data>
+  <data name="Development_Palette_GuideBlockquote" xml:space="preserve">
+    <value>Een opgemaakt citaat met bronvermelding.</value>
+  </data>
+  <data name="Development_Palette_BuildingIntro" xml:space="preserve">
+    <value>De standaard Bootstrap-bouwstenen voor pagina’s. Elke kaart toont de &lt;strong&gt;naam&lt;/strong&gt;, de &lt;strong&gt;CSS-klasse&lt;/strong&gt;, &lt;strong&gt;wanneer je die gebruikt&lt;/strong&gt; en een voorbeeld. Voor toepassingswidgets, zie</value>
+  </data>
 </root>

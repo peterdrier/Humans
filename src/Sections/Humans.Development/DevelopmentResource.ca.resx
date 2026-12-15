@@ -1282,4 +1282,658 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_ScreenExample_WhyR6" xml:space="preserve">
     <value>Quatre mides, una línia en negreta com a títol i text secundari sense atenuar.</value>
   </data>
+  <data name="Development_Palette_BrandPalette" xml:space="preserve">
+    <value>Paleta de marca</value>
+  </data>
+  <data name="Development_Palette_RenaissanceParchmentAndInkTones" xml:space="preserve">
+    <value>Tons renaixentistes de pergamí i tinta.</value>
+  </data>
+  <data name="Development_Palette_Parchment" xml:space="preserve">
+    <value>Pergamí</value>
+  </data>
+  <data name="Development_Palette_ParchmentLight" xml:space="preserve">
+    <value>Pergamí clar</value>
+  </data>
+  <data name="Development_Palette_ParchmentDark" xml:space="preserve">
+    <value>Pergamí fosc</value>
+  </data>
+  <data name="Development_Palette_AgedInk" xml:space="preserve">
+    <value>Tinta envellida</value>
+  </data>
+  <data name="Development_Palette_AgedInkLight" xml:space="preserve">
+    <value>Tinta envellida clara</value>
+  </data>
+  <data name="Development_Palette_Gold" xml:space="preserve">
+    <value>Daurat</value>
+  </data>
+  <data name="Development_Palette_GoldLight" xml:space="preserve">
+    <value>Daurat clar</value>
+  </data>
+  <data name="Development_Palette_GoldDark" xml:space="preserve">
+    <value>Daurat fosc</value>
+  </data>
+  <data name="Development_Palette_WarmWhite" xml:space="preserve">
+    <value>Blanc càlid</value>
+  </data>
+  <data name="Development_Palette_Sepia" xml:space="preserve">
+    <value>Sèpia</value>
+  </data>
+  <data name="Development_Palette_SepiaLight" xml:space="preserve">
+    <value>Sèpia clara</value>
+  </data>
+  <data name="Development_Palette_Umber" xml:space="preserve">
+    <value>Terra d’ombra</value>
+  </data>
+  <data name="Development_Palette_Vellum" xml:space="preserve">
+    <value>Vitel·la</value>
+  </data>
+  <data name="Development_Palette_Border" xml:space="preserve">
+    <value>Vora</value>
+  </data>
+  <data name="Development_Palette_BorderLight" xml:space="preserve">
+    <value>Vora clara</value>
+  </data>
+  <data name="Development_Palette_StatusSemanticColors" xml:space="preserve">
+    <value>Colors d’estat i semàntics</value>
+  </data>
+  <data name="Development_Palette_WarmShiftedStatusColorsAndTheirSemantic" xml:space="preserve">
+    <value>Colors d’estat càlids i les seves correspondències semàntiques.</value>
+  </data>
+  <data name="Development_Palette_Success" xml:space="preserve">
+    <value>Èxit</value>
+  </data>
+  <data name="Development_Palette_SuccessDark" xml:space="preserve">
+    <value>Èxit fosc</value>
+  </data>
+  <data name="Development_Palette_Warning" xml:space="preserve">
+    <value>Avís</value>
+  </data>
+  <data name="Development_Palette_WarningDark" xml:space="preserve">
+    <value>Avís fosc</value>
+  </data>
+  <data name="Development_Palette_WarningLight" xml:space="preserve">
+    <value>Avís clar</value>
+  </data>
+  <data name="Development_Palette_Danger" xml:space="preserve">
+    <value>Perill</value>
+  </data>
+  <data name="Development_Palette_PrimaryInfo" xml:space="preserve">
+    <value>Primari / Informació</value>
+  </data>
+  <data name="Development_Palette_SemanticTokens" xml:space="preserve">
+    <value>Variables semàntiques</value>
+  </data>
+  <data name="Development_Palette_AbstractedTokensThatReferenceTheBrandPalette" xml:space="preserve">
+    <value>Variables abstractes que fan referència a la paleta de marca.</value>
+  </data>
+  <data name="Development_Palette_TextAgedInk" xml:space="preserve">
+    <value>Text (aged-ink)</value>
+  </data>
+  <data name="Development_Palette_TextSecondarySepia" xml:space="preserve">
+    <value>Text secundari (sepia)</value>
+  </data>
+  <data name="Development_Palette_TextOnDark" xml:space="preserve">
+    <value>Text sobre fosc</value>
+  </data>
+  <data name="Development_Palette_BackgroundParchmentLight" xml:space="preserve">
+    <value>Fons (parchment-light)</value>
+  </data>
+  <data name="Development_Palette_CardBackgroundWarmWhite" xml:space="preserve">
+    <value>Fons de targeta (warm-white)</value>
+  </data>
+  <data name="Development_Palette_ElevatedBackground" xml:space="preserve">
+    <value>Fons elevat</value>
+  </data>
+  <data name="Development_Palette_AccentGold" xml:space="preserve">
+    <value>Accent (gold)</value>
+  </data>
+  <data name="Development_Palette_AccentHoverGoldDark" xml:space="preserve">
+    <value>Accent en passar el cursor (gold-dark)</value>
+  </data>
+  <data name="Development_Palette_AlertTokens" xml:space="preserve">
+    <value>Variables d’alertes</value>
+  </data>
+  <data name="Development_Palette_BackgroundAndTextColorsForAlertFeedback" xml:space="preserve">
+    <value>Colors de fons i text per a alertes i missatges.</value>
+  </data>
+  <data name="Development_Palette_WarningBG" xml:space="preserve">
+    <value>Fons d’avís</value>
+  </data>
+  <data name="Development_Palette_WarningText" xml:space="preserve">
+    <value>Text d’avís</value>
+  </data>
+  <data name="Development_Palette_InfoBG" xml:space="preserve">
+    <value>Fons informatiu</value>
+  </data>
+  <data name="Development_Palette_InfoText" xml:space="preserve">
+    <value>Text informatiu</value>
+  </data>
+  <data name="Development_Palette_SuccessBG" xml:space="preserve">
+    <value>Fons d’èxit</value>
+  </data>
+  <data name="Development_Palette_SuccessText" xml:space="preserve">
+    <value>Text d’èxit</value>
+  </data>
+  <data name="Development_Palette_DangerBG" xml:space="preserve">
+    <value>Fons de perill</value>
+  </data>
+  <data name="Development_Palette_DangerText" xml:space="preserve">
+    <value>Text de perill</value>
+  </data>
+  <data name="Development_Palette_InteractiveTokens" xml:space="preserve">
+    <value>Variables interactives</value>
+  </data>
+  <data name="Development_Palette_ColorsForFormElementsChipsAndInteractive" xml:space="preserve">
+    <value>Colors per a formularis, etiquetes i controls interactius.</value>
+  </data>
+  <data name="Development_Palette_MutedBackground" xml:space="preserve">
+    <value>Fons atenuat</value>
+  </data>
+  <data name="Development_Palette_MutedBorder" xml:space="preserve">
+    <value>Vora atenuada</value>
+  </data>
+  <data name="Development_Palette_MutedBorderHover" xml:space="preserve">
+    <value>Vora atenuada en passar el cursor</value>
+  </data>
+  <data name="Development_Palette_MutedText" xml:space="preserve">
+    <value>Text atenuat</value>
+  </data>
+  <data name="Development_Palette_FocusRing" xml:space="preserve">
+    <value>Contorn de focus</value>
+  </data>
+  <data name="Development_Palette_SelectedBackground" xml:space="preserve">
+    <value>Fons seleccionat</value>
+  </data>
+  <data name="Development_Palette_ChipText" xml:space="preserve">
+    <value>Text d’etiqueta</value>
+  </data>
+  <data name="Development_Palette_ChartTokens" xml:space="preserve">
+    <value>Variables de gràfics</value>
+  </data>
+  <data name="Development_Palette_ColorsForChartJsAndDataVisualization" xml:space="preserve">
+    <value>Colors per a Chart.js i visualització de dades.</value>
+  </data>
+  <data name="Development_Palette_ChartSuccess" xml:space="preserve">
+    <value>Èxit al gràfic</value>
+  </data>
+  <data name="Development_Palette_ChartWarning" xml:space="preserve">
+    <value>Avís al gràfic</value>
+  </data>
+  <data name="Development_Palette_ChartDanger" xml:space="preserve">
+    <value>Perill al gràfic</value>
+  </data>
+  <data name="Development_Palette_ChartMuted" xml:space="preserve">
+    <value>Gràfic atenuat</value>
+  </data>
+  <data name="Development_Palette_UIControls" xml:space="preserve">
+    <value>Controls d’interfície</value>
+  </data>
+  <data name="Development_Palette_LiveBootstrapControlsShowingHowTheCustom" xml:space="preserve">
+    <value>Controls Bootstrap actius que mostren els colors personalitzats.</value>
+  </data>
+  <data name="Development_Palette_Buttons" xml:space="preserve">
+    <value>Botons</value>
+  </data>
+  <data name="Development_Palette_Solid" xml:space="preserve">
+    <value>Ple</value>
+  </data>
+  <data name="Development_Palette_Outline" xml:space="preserve">
+    <value>Contorn</value>
+  </data>
+  <data name="Development_Palette_Disabled" xml:space="preserve">
+    <value>Desactivat</value>
+  </data>
+  <data name="Development_Palette_OutlineDisabled" xml:space="preserve">
+    <value>Contorn desactivat</value>
+  </data>
+  <data name="Development_Palette_Small" xml:space="preserve">
+    <value>Petit</value>
+  </data>
+  <data name="Development_Palette_Large" xml:space="preserve">
+    <value>Gran</value>
+  </data>
+  <data name="Development_Palette_BadgesPills" xml:space="preserve">
+    <value>Insígnies i etiquetes arrodonides</value>
+  </data>
+  <data name="Development_Palette_VariantPill" xml:space="preserve">
+    <value>Etiqueta arrodonida {0}</value>
+  </data>
+  <data name="Development_Palette_Alerts" xml:space="preserve">
+    <value>Alertes</value>
+  </data>
+  <data name="Development_Palette_CardsWithHeaders" xml:space="preserve">
+    <value>Targetes amb capçalera</value>
+  </data>
+  <data name="Development_Palette_DefaultCardHeader" xml:space="preserve">
+    <value>Capçalera de targeta per defecte</value>
+  </data>
+  <data name="Development_Palette_CardTitle" xml:space="preserve">
+    <value>Títol de targeta</value>
+  </data>
+  <data name="Development_Palette_Action" xml:space="preserve">
+    <value>Acció</value>
+  </data>
+  <data name="Development_Palette_PrivateInformation" xml:space="preserve">
+    <value>Informació privada</value>
+  </data>
+  <data name="Development_Palette_Updated2DaysAgo" xml:space="preserve">
+    <value>Actualitzat fa 2 dies</value>
+  </data>
+  <data name="Development_Palette_ListCard" xml:space="preserve">
+    <value>Targeta de llista</value>
+  </data>
+  <data name="Development_Palette_FirstItem" xml:space="preserve">
+    <value>Primer element</value>
+  </data>
+  <data name="Development_Palette_ActiveItem" xml:space="preserve">
+    <value>Element actiu</value>
+  </data>
+  <data name="Development_Palette_ThirdItem" xml:space="preserve">
+    <value>Tercer element</value>
+  </data>
+  <data name="Development_Palette_FormControls" xml:space="preserve">
+    <value>Controls de formulari</value>
+  </data>
+  <data name="Development_Palette_TextInput" xml:space="preserve">
+    <value>Entrada de text</value>
+  </data>
+  <data name="Development_Palette_Select" xml:space="preserve">
+    <value>Selector</value>
+  </data>
+  <data name="Development_Palette_ChooseAnOption" xml:space="preserve">
+    <value>Tria una opció...</value>
+  </data>
+  <data name="Development_Palette_Papyrus" xml:space="preserve">
+    <value>Papir</value>
+  </data>
+  <data name="Development_Palette_Textarea" xml:space="preserve">
+    <value>Àrea de text</value>
+  </data>
+  <data name="Development_Palette_DisabledInput" xml:space="preserve">
+    <value>Entrada desactivada</value>
+  </data>
+  <data name="Development_Palette_DisabledValue" xml:space="preserve">
+    <value>Valor desactivat</value>
+  </data>
+  <data name="Development_Palette_CheckedCheckbox" xml:space="preserve">
+    <value>Casella marcada</value>
+  </data>
+  <data name="Development_Palette_UncheckedCheckbox" xml:space="preserve">
+    <value>Casella sense marcar</value>
+  </data>
+  <data name="Development_Palette_DisabledChecked" xml:space="preserve">
+    <value>Marcada i desactivada</value>
+  </data>
+  <data name="Development_Palette_SelectedRadio" xml:space="preserve">
+    <value>Opció seleccionada</value>
+  </data>
+  <data name="Development_Palette_UnselectedRadio" xml:space="preserve">
+    <value>Opció sense seleccionar</value>
+  </data>
+  <data name="Development_Palette_DisabledSelected" xml:space="preserve">
+    <value>Seleccionada i desactivada</value>
+  </data>
+  <data name="Development_Palette_ProgressBars" xml:space="preserve">
+    <value>Barres de progrés</value>
+  </data>
+  <data name="Development_Palette_ToastsStaticPreview" xml:space="preserve">
+    <value>Avisos (vista prèvia estàtica)</value>
+  </data>
+  <data name="Development_Palette_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Development_Palette_Info" xml:space="preserve">
+    <value>Informació</value>
+  </data>
+  <data name="Development_Palette_JustNow" xml:space="preserve">
+    <value>ara mateix</value>
+  </data>
+  <data name="Development_Palette_ComponentsBuildingBlocks" xml:space="preserve">
+    <value>Components: peces de construcció</value>
+  </data>
+  <data name="Development_Palette_ActionsMenus" xml:space="preserve">
+    <value>Accions i menús</value>
+  </data>
+  <data name="Development_Palette_ButtonGroup" xml:space="preserve">
+    <value>Grup de botons</value>
+  </data>
+  <data name="Development_Palette_ButtonToolbar" xml:space="preserve">
+    <value>Barra de botons</value>
+  </data>
+  <data name="Development_Palette_Dropdown" xml:space="preserve">
+    <value>Menú desplegable</value>
+  </data>
+  <data name="Development_Palette_SplitButton" xml:space="preserve">
+    <value>Botó dividit</value>
+  </data>
+  <data name="Development_Palette_ViewToggle" xml:space="preserve">
+    <value>Canviar vista</value>
+  </data>
+  <data name="Development_Palette_List" xml:space="preserve">
+    <value>Llista</value>
+  </data>
+  <data name="Development_Palette_Map" xml:space="preserve">
+    <value>Mapa</value>
+  </data>
+  <data name="Development_Palette_Actions" xml:space="preserve">
+    <value>Accions</value>
+  </data>
+  <data name="Development_Palette_Delete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="Development_Palette_Save" xml:space="preserve">
+    <value>Desar</value>
+  </data>
+  <data name="Development_Palette_ToggleDropdown" xml:space="preserve">
+    <value>Obrir o tancar el menú</value>
+  </data>
+  <data name="Development_Palette_SaveNew" xml:space="preserve">
+    <value>Desar i crear-ne un altre</value>
+  </data>
+  <data name="Development_Palette_SaveAsDraft" xml:space="preserve">
+    <value>Desar com a esborrany</value>
+  </data>
+  <data name="Development_Palette_Inputs" xml:space="preserve">
+    <value>Entrades</value>
+  </data>
+  <data name="Development_Palette_InputGroup" xml:space="preserve">
+    <value>Grup d’entrada</value>
+  </data>
+  <data name="Development_Palette_Go" xml:space="preserve">
+    <value>Anar</value>
+  </data>
+  <data name="Development_Palette_Username" xml:space="preserve">
+    <value>nom d’usuari</value>
+  </data>
+  <data name="Development_Palette_Navigation" xml:space="preserve">
+    <value>Navegació</value>
+  </data>
+  <data name="Development_Palette_NavTabs" xml:space="preserve">
+    <value>Pestanyes de navegació</value>
+  </data>
+  <data name="Development_Palette_NavPills" xml:space="preserve">
+    <value>Navegació amb etiquetes</value>
+  </data>
+  <data name="Development_Palette_Profile" xml:space="preserve">
+    <value>Perfil</value>
+  </data>
+  <data name="Development_Palette_Activity" xml:space="preserve">
+    <value>Activitat</value>
+  </data>
+  <data name="Development_Palette_ProfilePanel" xml:space="preserve">
+    <value>Panell de perfil.</value>
+  </data>
+  <data name="Development_Palette_TeamsPanel" xml:space="preserve">
+    <value>Panell d’equips.</value>
+  </data>
+  <data name="Development_Palette_ActivityPanel" xml:space="preserve">
+    <value>Panell d’activitat.</value>
+  </data>
+  <data name="Development_Palette_Dashboard" xml:space="preserve">
+    <value>Tauler personal</value>
+  </data>
+  <data name="Development_Palette_Breadcrumb" xml:space="preserve">
+    <value>Ruta de navegació</value>
+  </data>
+  <data name="Development_Palette_Pagination" xml:space="preserve">
+    <value>Paginació</value>
+  </data>
+  <data name="Development_Palette_PageNavigation" xml:space="preserve">
+    <value>Navegació entre pàgines</value>
+  </data>
+  <data name="Development_Palette_Prev" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Development_Palette_DisclosureOverlays" xml:space="preserve">
+    <value>Contingut desplegable i superposat</value>
+  </data>
+  <data name="Development_Palette_Accordion" xml:space="preserve">
+    <value>Acordió</value>
+  </data>
+  <data name="Development_Palette_WhatIsAColaborador" xml:space="preserve">
+    <value>Què és un Colaborador?</value>
+  </data>
+  <data name="Development_Palette_AnActiveContributorWithProjectResponsibilities" xml:space="preserve">
+    <value>Una persona que contribueix activament i té responsabilitats en projectes.</value>
+  </data>
+  <data name="Development_Palette_WhatIsAnAsociado" xml:space="preserve">
+    <value>Què és un Asociado?</value>
+  </data>
+  <data name="Development_Palette_AVotingHumanWithGovernanceRights" xml:space="preserve">
+    <value>Un human amb dret de vot i participació en la governança.</value>
+  </data>
+  <data name="Development_Palette_Collapse" xml:space="preserve">
+    <value>Contingut plegable</value>
+  </data>
+  <data name="Development_Palette_ToggleDetails" xml:space="preserve">
+    <value>Mostrar o amagar detalls</value>
+  </data>
+  <data name="Development_Palette_ContentRevealedOnToggle" xml:space="preserve">
+    <value>Contingut mostrat en desplegar.</value>
+  </data>
+  <data name="Development_Palette_Modal" xml:space="preserve">
+    <value>Diàleg modal</value>
+  </data>
+  <data name="Development_Palette_OpenModal" xml:space="preserve">
+    <value>Obrir diàleg</value>
+  </data>
+  <data name="Development_Palette_ConfirmAction" xml:space="preserve">
+    <value>Confirmar acció</value>
+  </data>
+  <data name="Development_Palette_AreYouSureYouWantToContinue" xml:space="preserve">
+    <value>Segur que vols continuar?</value>
+  </data>
+  <data name="Development_Palette_Confirm" xml:space="preserve">
+    <value>Confirmar</value>
+  </data>
+  <data name="Development_Palette_Offcanvas" xml:space="preserve">
+    <value>Panell lateral</value>
+  </data>
+  <data name="Development_Palette_OpenPanel" xml:space="preserve">
+    <value>Obrir panell</value>
+  </data>
+  <data name="Development_Palette_Filters" xml:space="preserve">
+    <value>Filtres</value>
+  </data>
+  <data name="Development_Palette_SlideInPanelContent" xml:space="preserve">
+    <value>Contingut del panell lateral.</value>
+  </data>
+  <data name="Development_Palette_Tooltip" xml:space="preserve">
+    <value>Ajuda emergent</value>
+  </data>
+  <data name="Development_Palette_IMATooltip" xml:space="preserve">
+    <value>Soc una ajuda emergent!</value>
+  </data>
+  <data name="Development_Palette_HoverMe" xml:space="preserve">
+    <value>Passa-hi el cursor</value>
+  </data>
+  <data name="Development_Palette_Popover" xml:space="preserve">
+    <value>Ajuda desplegable</value>
+  </data>
+  <data name="Development_Palette_PopoverTitle" xml:space="preserve">
+    <value>Títol de l’ajuda</value>
+  </data>
+  <data name="Development_Palette_ClickMe" xml:space="preserve">
+    <value>Fes clic</value>
+  </data>
+  <data name="Development_Palette_RicherContentWithATitleAndBody" xml:space="preserve">
+    <value>Contingut ampliat amb títol i cos.</value>
+  </data>
+  <data name="Development_Palette_FeedbackStatus" xml:space="preserve">
+    <value>Missatges i estat</value>
+  </data>
+  <data name="Development_Palette_Spinner" xml:space="preserve">
+    <value>Indicador de càrrega</value>
+  </data>
+  <data name="Development_Palette_Saving" xml:space="preserve">
+    <value>S’està desant...</value>
+  </data>
+  <data name="Development_Palette_Placeholder" xml:space="preserve">
+    <value>Marcador de càrrega</value>
+  </data>
+  <data name="Development_Palette_Content" xml:space="preserve">
+    <value>Contingut</value>
+  </data>
+  <data name="Development_Palette_ListGroup" xml:space="preserve">
+    <value>Grup de llista</value>
+  </data>
+  <data name="Development_Palette_Inbox" xml:space="preserve">
+    <value>Safata d’entrada</value>
+  </data>
+  <data name="Development_Palette_DisabledItem" xml:space="preserve">
+    <value>Element desactivat</value>
+  </data>
+  <data name="Development_Palette_CloseButton" xml:space="preserve">
+    <value>Botó de tancament</value>
+  </data>
+  <data name="Development_Palette_Dismissible" xml:space="preserve">
+    <value>Es pot tancar</value>
+  </data>
+  <data name="Development_Palette_Figure" xml:space="preserve">
+    <value>Figura</value>
+  </data>
+  <data name="Development_Palette_ACaptionForTheImageAbove" xml:space="preserve">
+    <value>Un peu per a la imatge de sobre.</value>
+  </data>
+  <data name="Development_Palette_Blockquote" xml:space="preserve">
+    <value>Citació en bloc</value>
+  </data>
+  <data name="Development_Palette_SimplicityIsTheUltimateSophistication" xml:space="preserve">
+    <value>La simplicitat és la màxima sofisticació.</value>
+  </data>
+  <data name="Development_Palette_Typography" xml:space="preserve">
+    <value>Tipografia</value>
+  </data>
+  <data name="Development_Palette_DisplayFont" xml:space="preserve">
+    <value>Tipografia de títols: {0}</value>
+  </data>
+  <data name="Development_Palette_BodyFont" xml:space="preserve">
+    <value>Tipografia de text: {0}</value>
+  </data>
+  <data name="Development_Palette_Heading" xml:space="preserve">
+    <value>Títol {0} — {1}</value>
+  </data>
+  <data name="Development_Palette_LargeSize" xml:space="preserve">
+    <value>Gran ({0}):</value>
+  </data>
+  <data name="Development_Palette_RegularSize" xml:space="preserve">
+    <value>Normal ({0}):</value>
+  </data>
+  <data name="Development_Palette_SmallSize" xml:space="preserve">
+    <value>Petit ({0}):</value>
+  </data>
+  <data name="Development_Palette_CaptionSize" xml:space="preserve">
+    <value>Peu ({0}):</value>
+  </data>
+  <data name="Development_Palette_BoldText" xml:space="preserve">
+    <value>Text en negreta.</value>
+  </data>
+  <data name="Development_Palette_ItalicText" xml:space="preserve">
+    <value>Text en cursiva.</value>
+  </data>
+  <data name="Development_Palette_LinkText" xml:space="preserve">
+    <value>Text d’enllaç.</value>
+  </data>
+  <data name="Development_Palette_SmallText" xml:space="preserve">
+    <value>Text petit.</value>
+  </data>
+  <data name="Development_Palette_InlineCode" xml:space="preserve">
+    <value>Codi en línia.</value>
+  </data>
+  <data name="Development_Palette_HighlightedText" xml:space="preserve">
+    <value>Text ressaltat.</value>
+  </data>
+  <data name="Development_Palette_LeadParagraph" xml:space="preserve">
+    <value>Paràgraf destacat — {0}</value>
+  </data>
+  <data name="Development_Palette_Tables" xml:space="preserve">
+    <value>Taules</value>
+  </data>
+  <data name="Development_Palette_SampleDataTable" xml:space="preserve">
+    <value>Taula de dades d’exemple</value>
+  </data>
+  <data name="Development_Palette_Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Development_Palette_Volunteer" xml:space="preserve">
+    <value>Voluntari</value>
+  </data>
+  <data name="Development_Palette_Suspended" xml:space="preserve">
+    <value>Suspès</value>
+  </data>
+  <data name="Development_Palette_NotSet" xml:space="preserve">
+    <value>(sense definir)</value>
+  </data>
+  <data name="Development_Palette_Loading" xml:space="preserve">
+    <value>S’està carregant...</value>
+  </data>
+  <data name="Development_Palette_SearchHumans" xml:space="preserve">
+    <value>Cercar humans...</value>
+  </data>
+  <data name="Development_Palette_GuideButtonGroup" xml:space="preserve">
+    <value>Uneix botons relacionats, com Llista / Calendari / Mapa.</value>
+  </data>
+  <data name="Development_Palette_GuideButtonToolbar" xml:space="preserve">
+    <value>Agrupa diversos grups de botons amb separació, com una barra de format.</value>
+  </data>
+  <data name="Development_Palette_GuideDropdown" xml:space="preserve">
+    <value>Un botó desplega accions o enllaços. Fes-lo servir per a accions secundàries que carregarien la pàgina.</value>
+  </data>
+  <data name="Development_Palette_GuideSplitButton" xml:space="preserve">
+    <value>Una acció principal amb variants en un desplegable, com Desar / Desar i crear-ne un altre.</value>
+  </data>
+  <data name="Development_Palette_GuideInputGroup" xml:space="preserve">
+    <value>Afegeix icones, text o botons a una entrada, com un cercador amb botó o el prefix @.</value>
+  </data>
+  <data name="Development_Palette_GuideNavTabs" xml:space="preserve">
+    <value>Canvia entre panells de la mateixa zona. Per a poques vistes d’un element: Perfil / Equips / Activitat.</value>
+  </data>
+  <data name="Development_Palette_GuideNavPills" xml:space="preserve">
+    <value>Com les pestanyes, amb estil arrodonit; sovint s’apilen com a menú lateral.</value>
+  </data>
+  <data name="Development_Palette_GuideBreadcrumb" xml:space="preserve">
+    <value>Mostra la posició a la jerarquia i el camí de tornada. Per a pàgines imbricades.</value>
+  </data>
+  <data name="Development_Palette_GuidePagination" xml:space="preserve">
+    <value>Recorre llistes llargues per pàgines quan desplaçar-se per tota la llista és incòmode.</value>
+  </data>
+  <data name="Development_Palette_GuideAccordion" xml:space="preserve">
+    <value>Seccions plegables apilades, normalment una d’oberta. Per a preguntes freqüents o formularis per passos.</value>
+  </data>
+  <data name="Development_Palette_GuideCollapse" xml:space="preserve">
+    <value>Mostra o amaga una zona en prémer. Una alternativa més senzilla a l’acordió.</value>
+  </data>
+  <data name="Development_Palette_GuideModal" xml:space="preserve">
+    <value>Un diàleg sobre una pàgina atenuada. Per a confirmacions o formularis breus que interrompen el flux.</value>
+  </data>
+  <data name="Development_Palette_GuideOffcanvas" xml:space="preserve">
+    <value>Un panell entra des de la vora. Per a filtres o menús mòbils sense ocupar tota la pantalla.</value>
+  </data>
+  <data name="Development_Palette_GuideTooltip" xml:space="preserve">
+    <value>Una etiqueta en passar el cursor explica un element. Per a botons amb només una icona.</value>
+  </data>
+  <data name="Development_Palette_GuidePopover" xml:space="preserve">
+    <value>Una ajuda amb títol i cos s’obre en fer clic. Per a ajuda que necessita més espai.</value>
+  </data>
+  <data name="Development_Palette_GuideSpinner" xml:space="preserve">
+    <value>Indica que es carrega o es treballa. Fes-ne servir un de petit en un botó mentre desa.</value>
+  </data>
+  <data name="Development_Palette_GuidePlaceholder" xml:space="preserve">
+    <value>Blocs de càrrega grisos eviten salts mentre arriba el contingut real.</value>
+  </data>
+  <data name="Development_Palette_GuideListGroup" xml:space="preserve">
+    <value>Llista vertical amb estil per a elements, enllaços o accions, amb insígnies i estats opcionals.</value>
+  </data>
+  <data name="Development_Palette_GuideCloseButton" xml:space="preserve">
+    <value>El control de tancament X estàndard. Per a alertes, diàlegs, avisos i panells laterals.</value>
+  </data>
+  <data name="Development_Palette_GuideFigure" xml:space="preserve">
+    <value>Una imatge amb un peu a sota.</value>
+  </data>
+  <data name="Development_Palette_GuideBlockquote" xml:space="preserve">
+    <value>Una citació amb estil i atribució.</value>
+  </data>
+  <data name="Development_Palette_BuildingIntro" xml:space="preserve">
+    <value>Les peces estàndard de Bootstrap per compondre pàgines. Cada targeta mostra el &lt;strong&gt;nom&lt;/strong&gt;, la &lt;strong&gt;classe CSS&lt;/strong&gt;, &lt;strong&gt;quan fer-la servir&lt;/strong&gt; i un exemple. Per als widgets de l’aplicació, consulta</value>
+  </data>
 </root>

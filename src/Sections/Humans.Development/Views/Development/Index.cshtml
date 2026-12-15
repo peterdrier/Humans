@@ -1,3 +1,5 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<Humans.Base.SharedResource> SharedLocalizer
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<DevelopmentResource> HtmlLocalizer
 @{
     ViewData["Title"] = Localizer["Development_ColorPalette"].Value;
 }
@@ -127,101 +129,101 @@
     </div>
 
     <div class="cp-section">
-        <h2><i class="fa-solid fa-palette me-2"></i>Brand Palette</h2>
-        <p class="text-muted mb-3">Renaissance parchment and ink tones.</p>
+        <h2><i class="fa-solid fa-palette me-2"></i>@(Localizer["Development_Palette_BrandPalette"].Value)</h2>
+        <p class="text-muted mb-3">@(Localizer["Development_Palette_RenaissanceParchmentAndInkTones"].Value)</p>
         <div class="cp-grid">
-            @await Html.PartialAsync("_Swatch", ("--h-parchment", "Parchment"))
-            @await Html.PartialAsync("_Swatch", ("--h-parchment-light", "Parchment Light"))
-            @await Html.PartialAsync("_Swatch", ("--h-parchment-dark", "Parchment Dark"))
-            @await Html.PartialAsync("_Swatch", ("--h-aged-ink", "Aged Ink"))
-            @await Html.PartialAsync("_Swatch", ("--h-aged-ink-light", "Aged Ink Light"))
-            @await Html.PartialAsync("_Swatch", ("--h-gold", "Gold"))
-            @await Html.PartialAsync("_Swatch", ("--h-gold-light", "Gold Light"))
-            @await Html.PartialAsync("_Swatch", ("--h-gold-dark", "Gold Dark"))
-            @await Html.PartialAsync("_Swatch", ("--h-warm-white", "Warm White"))
-            @await Html.PartialAsync("_Swatch", ("--h-sepia", "Sepia"))
-            @await Html.PartialAsync("_Swatch", ("--h-sepia-light", "Sepia Light"))
-            @await Html.PartialAsync("_Swatch", ("--h-umber", "Umber"))
-            @await Html.PartialAsync("_Swatch", ("--h-vellum", "Vellum"))
-            @await Html.PartialAsync("_Swatch", ("--h-border", "Border"))
-            @await Html.PartialAsync("_Swatch", ("--h-border-light", "Border Light"))
+            @await Html.PartialAsync("_Swatch", ("--h-parchment", Localizer["Development_Palette_Parchment"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-parchment-light", Localizer["Development_Palette_ParchmentLight"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-parchment-dark", Localizer["Development_Palette_ParchmentDark"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-aged-ink", Localizer["Development_Palette_AgedInk"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-aged-ink-light", Localizer["Development_Palette_AgedInkLight"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-gold", Localizer["Development_Palette_Gold"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-gold-light", Localizer["Development_Palette_GoldLight"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-gold-dark", Localizer["Development_Palette_GoldDark"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-warm-white", Localizer["Development_Palette_WarmWhite"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-sepia", Localizer["Development_Palette_Sepia"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-sepia-light", Localizer["Development_Palette_SepiaLight"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-umber", Localizer["Development_Palette_Umber"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-vellum", Localizer["Development_Palette_Vellum"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-border", Localizer["Development_Palette_Border"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-border-light", Localizer["Development_Palette_BorderLight"].Value))
         </div>
     </div>
 
     <div class="cp-section">
-        <h2><i class="fa-solid fa-circle-check me-2"></i>Status / Semantic Colors</h2>
-        <p class="text-muted mb-3">Warm-shifted status colors and their semantic mappings.</p>
+        <h2><i class="fa-solid fa-circle-check me-2"></i>@(Localizer["Development_Palette_StatusSemanticColors"].Value)</h2>
+        <p class="text-muted mb-3">@(Localizer["Development_Palette_WarmShiftedStatusColorsAndTheirSemantic"].Value)</p>
         <div class="cp-grid">
-            @await Html.PartialAsync("_Swatch", ("--h-sage", "Success"))
-            @await Html.PartialAsync("_Swatch", ("--h-sage-dark", "Success Dark"))
-            @await Html.PartialAsync("_Swatch", ("--h-amber", "Warning"))
-            @await Html.PartialAsync("_Swatch", ("--h-amber-dark", "Warning Dark"))
-            @await Html.PartialAsync("_Swatch", ("--h-amber-light", "Warning Light"))
-            @await Html.PartialAsync("_Swatch", ("--h-rust", "Danger"))
-            @await Html.PartialAsync("_Swatch", ("--h-blue-muted", "Primary / Info"))
+            @await Html.PartialAsync("_Swatch", ("--h-sage", Localizer["Development_Palette_Success"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-sage-dark", Localizer["Development_Palette_SuccessDark"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-amber", Localizer["Development_Palette_Warning"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-amber-dark", Localizer["Development_Palette_WarningDark"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-amber-light", Localizer["Development_Palette_WarningLight"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-rust", Localizer["Development_Palette_Danger"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-blue-muted", Localizer["Development_Palette_PrimaryInfo"].Value))
         </div>
     </div>
 
     <div class="cp-section">
-        <h2><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Semantic Tokens</h2>
-        <p class="text-muted mb-3">Abstracted tokens that reference the brand palette.</p>
+        <h2><i class="fa-solid fa-wand-magic-sparkles me-2"></i>@(Localizer["Development_Palette_SemanticTokens"].Value)</h2>
+        <p class="text-muted mb-3">@(Localizer["Development_Palette_AbstractedTokensThatReferenceTheBrandPalette"].Value)</p>
         <div class="cp-grid">
-            @await Html.PartialAsync("_Swatch", ("--h-text", "Text (aged-ink)"))
-            @await Html.PartialAsync("_Swatch", ("--h-text-secondary", "Text Secondary (sepia)"))
-            @await Html.PartialAsync("_Swatch", ("--h-text-on-dark", "Text on Dark"))
-            @await Html.PartialAsync("_Swatch", ("--h-bg", "Background (parchment-light)"))
-            @await Html.PartialAsync("_Swatch", ("--h-bg-card", "Card Background (warm-white)"))
-            @await Html.PartialAsync("_Swatch", ("--h-bg-elevated", "Elevated Background"))
-            @await Html.PartialAsync("_Swatch", ("--h-accent", "Accent (gold)"))
-            @await Html.PartialAsync("_Swatch", ("--h-accent-hover", "Accent Hover (gold-dark)"))
+            @await Html.PartialAsync("_Swatch", ("--h-text", Localizer["Development_Palette_TextAgedInk"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-text-secondary", Localizer["Development_Palette_TextSecondarySepia"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-text-on-dark", Localizer["Development_Palette_TextOnDark"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-bg", Localizer["Development_Palette_BackgroundParchmentLight"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-bg-card", Localizer["Development_Palette_CardBackgroundWarmWhite"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-bg-elevated", Localizer["Development_Palette_ElevatedBackground"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-accent", Localizer["Development_Palette_AccentGold"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-accent-hover", Localizer["Development_Palette_AccentHoverGoldDark"].Value))
         </div>
     </div>
 
     <div class="cp-section">
-        <h2><i class="fa-solid fa-triangle-exclamation me-2"></i>Alert Tokens</h2>
-        <p class="text-muted mb-3">Background and text colors for alert/feedback UI.</p>
+        <h2><i class="fa-solid fa-triangle-exclamation me-2"></i>@(Localizer["Development_Palette_AlertTokens"].Value)</h2>
+        <p class="text-muted mb-3">@(Localizer["Development_Palette_BackgroundAndTextColorsForAlertFeedback"].Value)</p>
         <div class="cp-grid">
-            @await Html.PartialAsync("_Swatch", ("--h-alert-warning-bg", "Warning BG"))
-            @await Html.PartialAsync("_Swatch", ("--h-alert-warning-text", "Warning Text"))
-            @await Html.PartialAsync("_Swatch", ("--h-alert-info-bg", "Info BG"))
-            @await Html.PartialAsync("_Swatch", ("--h-alert-info-text", "Info Text"))
-            @await Html.PartialAsync("_Swatch", ("--h-alert-success-bg", "Success BG"))
-            @await Html.PartialAsync("_Swatch", ("--h-alert-success-text", "Success Text"))
-            @await Html.PartialAsync("_Swatch", ("--h-alert-danger-bg", "Danger BG"))
-            @await Html.PartialAsync("_Swatch", ("--h-alert-danger-text", "Danger Text"))
+            @await Html.PartialAsync("_Swatch", ("--h-alert-warning-bg", Localizer["Development_Palette_WarningBG"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-alert-warning-text", Localizer["Development_Palette_WarningText"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-alert-info-bg", Localizer["Development_Palette_InfoBG"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-alert-info-text", Localizer["Development_Palette_InfoText"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-alert-success-bg", Localizer["Development_Palette_SuccessBG"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-alert-success-text", Localizer["Development_Palette_SuccessText"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-alert-danger-bg", Localizer["Development_Palette_DangerBG"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-alert-danger-text", Localizer["Development_Palette_DangerText"].Value))
         </div>
     </div>
 
     <div class="cp-section">
-        <h2><i class="fa-solid fa-toggle-on me-2"></i>Interactive Tokens</h2>
-        <p class="text-muted mb-3">Colors for form elements, chips, and interactive UI.</p>
+        <h2><i class="fa-solid fa-toggle-on me-2"></i>@(Localizer["Development_Palette_InteractiveTokens"].Value)</h2>
+        <p class="text-muted mb-3">@(Localizer["Development_Palette_ColorsForFormElementsChipsAndInteractive"].Value)</p>
         <div class="cp-grid">
-            @await Html.PartialAsync("_Swatch", ("--h-muted-bg", "Muted Background"))
-            @await Html.PartialAsync("_Swatch", ("--h-muted-border", "Muted Border"))
-            @await Html.PartialAsync("_Swatch", ("--h-muted-border-hover", "Muted Border Hover"))
-            @await Html.PartialAsync("_Swatch", ("--h-muted-text", "Muted Text"))
-            @await Html.PartialAsync("_Swatch", ("--h-focus-ring", "Focus Ring"))
-            @await Html.PartialAsync("_Swatch", ("--h-selected-bg", "Selected Background"))
-            @await Html.PartialAsync("_Swatch", ("--h-chip-text", "Chip Text"))
+            @await Html.PartialAsync("_Swatch", ("--h-muted-bg", Localizer["Development_Palette_MutedBackground"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-muted-border", Localizer["Development_Palette_MutedBorder"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-muted-border-hover", Localizer["Development_Palette_MutedBorderHover"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-muted-text", Localizer["Development_Palette_MutedText"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-focus-ring", Localizer["Development_Palette_FocusRing"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-selected-bg", Localizer["Development_Palette_SelectedBackground"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-chip-text", Localizer["Development_Palette_ChipText"].Value))
         </div>
     </div>
 
     <div class="cp-section">
-        <h2><i class="fa-solid fa-chart-pie me-2"></i>Chart Tokens</h2>
-        <p class="text-muted mb-3">Colors for Chart.js and data visualization.</p>
+        <h2><i class="fa-solid fa-chart-pie me-2"></i>@(Localizer["Development_Palette_ChartTokens"].Value)</h2>
+        <p class="text-muted mb-3">@(Localizer["Development_Palette_ColorsForChartJsAndDataVisualization"].Value)</p>
         <div class="cp-grid">
-            @await Html.PartialAsync("_Swatch", ("--h-chart-success", "Chart Success"))
-            @await Html.PartialAsync("_Swatch", ("--h-chart-warning", "Chart Warning"))
-            @await Html.PartialAsync("_Swatch", ("--h-chart-danger", "Chart Danger"))
-            @await Html.PartialAsync("_Swatch", ("--h-chart-muted", "Chart Muted"))
+            @await Html.PartialAsync("_Swatch", ("--h-chart-success", Localizer["Development_Palette_ChartSuccess"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-chart-warning", Localizer["Development_Palette_ChartWarning"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-chart-danger", Localizer["Development_Palette_ChartDanger"].Value))
+            @await Html.PartialAsync("_Swatch", ("--h-chart-muted", Localizer["Development_Palette_ChartMuted"].Value))
         </div>
     </div>
 
     <div class="cp-section">
-        <h2><i class="fa-solid fa-sliders me-2"></i>UI Controls</h2>
-        <p class="text-muted mb-3">Live Bootstrap controls showing how the custom color overrides render.</p>
+        <h2><i class="fa-solid fa-sliders me-2"></i>@(Localizer["Development_Palette_UIControls"].Value)</h2>
+        <p class="text-muted mb-3">@(Localizer["Development_Palette_LiveBootstrapControlsShowingHowTheCustom"].Value)</p>
 
-        <h3>Buttons</h3>
+        <h3>@(Localizer["Development_Palette_Buttons"].Value)</h3>
         <div class="cp-controls-grid mb-4">
             @{
                 var btnVariants = new[] { "primary", "secondary", "success", "warning", "danger", "info" };
@@ -231,20 +233,20 @@
                 <div class="cp-variant-card">
                     <h5>@v</h5>
                     <div class="d-flex flex-wrap gap-2 mb-2">
-                        <button type="button" class="btn btn-@v">Solid</button>
-                        <button type="button" class="btn btn-outline-@v">Outline</button>
-                        <button type="button" class="btn btn-@v" disabled>Disabled</button>
-                        <button type="button" class="btn btn-outline-@v" disabled>Outline Disabled</button>
+                        <button type="button" class="btn btn-@v">@(Localizer["Development_Palette_Solid"].Value)</button>
+                        <button type="button" class="btn btn-outline-@v">@(Localizer["Development_Palette_Outline"].Value)</button>
+                        <button type="button" class="btn btn-@v" disabled>@(Localizer["Development_Palette_Disabled"].Value)</button>
+                        <button type="button" class="btn btn-outline-@v" disabled>@(Localizer["Development_Palette_OutlineDisabled"].Value)</button>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-sm btn-@v">Small</button>
-                        <button type="button" class="btn btn-lg btn-@v">Large</button>
+                        <button type="button" class="btn btn-sm btn-@v">@(Localizer["Development_Palette_Small"].Value)</button>
+                        <button type="button" class="btn btn-lg btn-@v">@(Localizer["Development_Palette_Large"].Value)</button>
                     </div>
                 </div>
             }
         </div>
 
-        <h3>Badges &amp; Pills</h3>
+        <h3>@(Localizer["Development_Palette_BadgesPills"].Value)</h3>
         <div class="d-flex flex-wrap gap-2 mb-4">
             @foreach (var v in btnVariants)
             {
@@ -252,11 +254,11 @@
             }
             @foreach (var v in btnVariants)
             {
-                <span class="badge rounded-pill bg-@v">@v pill</span>
+                <span class="badge rounded-pill bg-@v">@Localizer["Development_Palette_VariantPill", v].Value</span>
             }
         </div>
 
-        <h3>Alerts</h3>
+        <h3>@(Localizer["Development_Palette_Alerts"].Value)</h3>
         <div class="row mb-4">
             @foreach (var v in btnVariants)
             {
@@ -268,63 +270,63 @@
             }
         </div>
 
-        <h3>Cards with Headers</h3>
+        <h3>@(Localizer["Development_Palette_CardsWithHeaders"].Value)</h3>
         <div class="row mb-4">
             <div class="col-md-4 mb-3">
                 <div class="card">
-                    <div class="card-header">Default Card Header</div>
+                    <div class="card-header">@(Localizer["Development_Palette_DefaultCardHeader"].Value)</div>
                     <div class="card-body">
-                        <h5 class="card-title">Card Title</h5>
+                        <h5 class="card-title">@(Localizer["Development_Palette_CardTitle"].Value)</h5>
                         <p class="card-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus lacinia odio vitae vestibulum.</p>
-                        <a href="#" class="btn btn-primary">Action</a>
+                        <a href="#" class="btn btn-primary">@(Localizer["Development_Palette_Action"].Value)</a>
                     </div>
                 </div>
             </div>
             <div class="col-md-4 mb-3">
                 <div class="card">
                     <div class="card-header">
-                        <i class="fa-solid fa-lock me-1"></i> Private Information
+                        <i class="fa-solid fa-lock me-1"></i> @(Localizer["Development_Palette_PrivateInformation"].Value)
                     </div>
                     <div class="card-body">
                         <p class="card-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.</p>
-                        <a href="#" class="btn btn-outline-primary">Edit</a>
+                        <a href="#" class="btn btn-outline-primary">@(SharedLocalizer["Common_Edit"].Value)</a>
                     </div>
                     <div class="card-footer text-muted">
-                        Updated 2 days ago
+                        @(Localizer["Development_Palette_Updated2DaysAgo"].Value)
                     </div>
                 </div>
             </div>
             <div class="col-md-4 mb-3">
                 <div class="card">
-                    <div class="card-header">List Card</div>
+                    <div class="card-header">@(Localizer["Development_Palette_ListCard"].Value)</div>
                     <div class="list-group list-group-flush">
-                        <a href="#" class="list-group-item list-group-item-action">First item</a>
-                        <a href="#" class="list-group-item list-group-item-action active">Active item</a>
-                        <a href="#" class="list-group-item list-group-item-action">Third item</a>
+                        <a href="#" class="list-group-item list-group-item-action">@(Localizer["Development_Palette_FirstItem"].Value)</a>
+                        <a href="#" class="list-group-item list-group-item-action active">@(Localizer["Development_Palette_ActiveItem"].Value)</a>
+                        <a href="#" class="list-group-item list-group-item-action">@(Localizer["Development_Palette_ThirdItem"].Value)</a>
                     </div>
                 </div>
             </div>
         </div>
 
-        <h3>Form Controls</h3>
+        <h3>@(Localizer["Development_Palette_FormControls"].Value)</h3>
         <div class="row mb-4">
             <div class="col-md-6">
                 <div class="cp-variant-card">
                     <div class="mb-3">
-                        <label for="palette-text-input" class="form-label">Text Input</label>
+                        <label for="palette-text-input" class="form-label">@(Localizer["Development_Palette_TextInput"].Value)</label>
                         <input id="palette-text-input" type="text" class="form-control" placeholder="Lorem ipsum..." />
                     </div>
                     <div class="mb-3">
-                        <label for="palette-select" class="form-label">Select</label>
+                        <label for="palette-select" class="form-label">@(Localizer["Development_Palette_Select"].Value)</label>
                         <select id="palette-select" class="form-select">
-                            <option selected>Choose an option...</option>
-                            <option>Parchment</option>
-                            <option>Vellum</option>
-                            <option>Papyrus</option>
+                            <option selected>@(Localizer["Development_Palette_ChooseAnOption"].Value)</option>
+                            <option>@(Localizer["Development_Palette_Parchment"].Value)</option>
+                            <option>@(Localizer["Development_Palette_Vellum"].Value)</option>
+                            <option>@(Localizer["Development_Palette_Papyrus"].Value)</option>
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label for="palette-textarea" class="form-label">Textarea</label>
+                        <label for="palette-textarea" class="form-label">@(Localizer["Development_Palette_Textarea"].Value)</label>
                         <textarea id="palette-textarea" class="form-control" rows="3" placeholder="Nulla facilisi. Morbi tempus..."></textarea>
                     </div>
                 </div>
@@ -332,42 +334,42 @@
             <div class="col-md-6">
                 <div class="cp-variant-card">
                     <div class="mb-3">
-                        <label for="palette-disabled-input" class="form-label">Disabled Input</label>
-                        <input id="palette-disabled-input" type="text" class="form-control" value="Disabled value" disabled />
+                        <label for="palette-disabled-input" class="form-label">@(Localizer["Development_Palette_DisabledInput"].Value)</label>
+                        <input id="palette-disabled-input" type="text" class="form-control" value="@(Localizer["Development_Palette_DisabledValue"].Value)" disabled />
                     </div>
                     <div class="mb-3">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="cp-check-1" checked />
-                            <label class="form-check-label" for="cp-check-1">Checked checkbox</label>
+                            <label class="form-check-label" for="cp-check-1">@(Localizer["Development_Palette_CheckedCheckbox"].Value)</label>
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="cp-check-2" />
-                            <label class="form-check-label" for="cp-check-2">Unchecked checkbox</label>
+                            <label class="form-check-label" for="cp-check-2">@(Localizer["Development_Palette_UncheckedCheckbox"].Value)</label>
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="cp-check-3" disabled checked />
-                            <label class="form-check-label" for="cp-check-3">Disabled checked</label>
+                            <label class="form-check-label" for="cp-check-3">@(Localizer["Development_Palette_DisabledChecked"].Value)</label>
                         </div>
                     </div>
                     <div class="mb-3">
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="cp-radio" id="cp-radio-1" checked />
-                            <label class="form-check-label" for="cp-radio-1">Selected radio</label>
+                            <label class="form-check-label" for="cp-radio-1">@(Localizer["Development_Palette_SelectedRadio"].Value)</label>
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="cp-radio" id="cp-radio-2" />
-                            <label class="form-check-label" for="cp-radio-2">Unselected radio</label>
+                            <label class="form-check-label" for="cp-radio-2">@(Localizer["Development_Palette_UnselectedRadio"].Value)</label>
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="cp-radio-disabled" id="cp-radio-3" disabled checked />
-                            <label class="form-check-label" for="cp-radio-3">Disabled selected</label>
+                            <label class="form-check-label" for="cp-radio-3">@(Localizer["Development_Palette_DisabledSelected"].Value)</label>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <h3>Progress Bars</h3>
+        <h3>@(Localizer["Development_Palette_ProgressBars"].Value)</h3>
         <div class="mb-4">
             @foreach (var v in btnVariants)
             {
@@ -380,16 +382,16 @@
             }
         </div>
 
-        <h3>Toasts (Static Preview)</h3>
+        <h3>@(Localizer["Development_Palette_ToastsStaticPreview"].Value)</h3>
         <div class="d-flex flex-wrap gap-3 mb-4">
-            @foreach (var v in new[] { ("success", "fa-check-circle", "Success"), ("warning", "fa-exclamation-triangle", "Warning"), ("danger", "fa-times-circle", "Error"), ("info", "fa-info-circle", "Info") })
+            @foreach (var v in new[] { ("success", "fa-check-circle", Localizer["Development_Palette_Success"].Value), ("warning", "fa-exclamation-triangle", Localizer["Development_Palette_Warning"].Value), ("danger", "fa-times-circle", Localizer["Development_Palette_Error"].Value), ("info", "fa-info-circle", Localizer["Development_Palette_Info"].Value) })
             {
                 <div class="toast show" role="alert" style="min-width: 250px;">
                     <div class="toast-header">
                         <i class="fa-solid @v.Item2 text-@v.Item1 me-2"></i>
                         <strong class="me-auto">@v.Item3</strong>
-                        <small class="text-muted">just now</small>
-                        <button type="button" class="btn-close" aria-label="Close"></button>
+                        <small class="text-muted">@(Localizer["Development_Palette_JustNow"].Value)</small>
+                        <button type="button" class="btn-close" aria-label="@(SharedLocalizer["Common_Close"].Value)"></button>
                     </div>
                     <div class="toast-body">
                         Lorem ipsum dolor sit amet, consectetur adipiscing elit.
@@ -409,28 +411,26 @@
     }
 
     <div class="cp-section">
-        <h2><i class="fa-solid fa-cubes me-2"></i>Components &mdash; Building Blocks</h2>
+        <h2><i class="fa-solid fa-cubes me-2"></i>@(Localizer["Development_Palette_ComponentsBuildingBlocks"].Value)</h2>
         <p class="text-muted mb-4">
-            The standard Bootstrap "legos" you can assemble pages from. Each card shows the component
-            <strong>name</strong>, the <strong>CSS class</strong> you'd type, a note on <strong>when to reach for it</strong>,
-            and a live working example. For app-specific widgets, see
+            @HtmlLocalizer["Development_Palette_BuildingIntro"]
             <a asp-action="Components" class="text-reset">@Localizer["Development_Components"]</a>.
         </p>
 
-        <h3>Actions &amp; Menus</h3>
+        <h3>@(Localizer["Development_Palette_ActionsMenus"].Value)</h3>
         <div class="cp-controls-grid mb-4">
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Button group", ".btn-group", "Joins related buttons into one segmented control — e.g. a List / Calendar / Map view toggle."); }
+                @{ LegoHead(Localizer["Development_Palette_ButtonGroup"].Value, ".btn-group", Localizer["Development_Palette_GuideButtonGroup"].Value); }
                 <div class="cp-lego-demo">
-                    <div class="btn-group" role="group" aria-label="View toggle">
-                        <button type="button" class="btn btn-outline-primary active">List</button>
-                        <button type="button" class="btn btn-outline-primary">Calendar</button>
-                        <button type="button" class="btn btn-outline-primary">Map</button>
+                    <div class="btn-group" role="group" aria-label="@(Localizer["Development_Palette_ViewToggle"].Value)">
+                        <button type="button" class="btn btn-outline-primary active">@(Localizer["Development_Palette_List"].Value)</button>
+                        <button type="button" class="btn btn-outline-primary">@(SharedLocalizer["LinkPreview_Calendar_Title"].Value)</button>
+                        <button type="button" class="btn btn-outline-primary">@(Localizer["Development_Palette_Map"].Value)</button>
                     </div>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Button toolbar", ".btn-toolbar", "Groups several button groups together with spacing — e.g. a mini formatting toolbar."); }
+                @{ LegoHead(Localizer["Development_Palette_ButtonToolbar"].Value, ".btn-toolbar", Localizer["Development_Palette_GuideButtonToolbar"].Value); }
                 <div class="cp-lego-demo">
                     <div class="btn-toolbar gap-2" role="toolbar">
                         <div class="btn-group">
@@ -445,184 +445,184 @@
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Dropdown", ".dropdown / .dropdown-menu", "A button that reveals a menu of actions or links. Use for secondary actions that would clutter the page."); }
+                @{ LegoHead(Localizer["Development_Palette_Dropdown"].Value, ".dropdown / .dropdown-menu", Localizer["Development_Palette_GuideDropdown"].Value); }
                 <div class="cp-lego-demo">
                     <div class="dropdown">
-                        <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
+                        <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">@(Localizer["Development_Palette_Actions"].Value)</button>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="#">Edit</a></li>
-                            <li><a class="dropdown-item" href="#">Duplicate</a></li>
+                            <li><a class="dropdown-item" href="#">@(SharedLocalizer["Common_Edit"].Value)</a></li>
+                            <li><a class="dropdown-item" href="#">@(Localizer["Development_ScreenExample_Duplicate"].Value)</a></li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-danger" href="#">Delete</a></li>
+                            <li><a class="dropdown-item text-danger" href="#">@(Localizer["Development_Palette_Delete"].Value)</a></li>
                         </ul>
                     </div>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Split button", ".dropdown-toggle-split", "A primary action with a dropdown of related variants attached — e.g. Save / Save &amp; new."); }
+                @{ LegoHead(Localizer["Development_Palette_SplitButton"].Value, ".dropdown-toggle-split", Localizer["Development_Palette_GuideSplitButton"].Value); }
                 <div class="cp-lego-demo">
                     <div class="btn-group">
-                        <button type="button" class="btn btn-success">Save</button>
-                        <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">Toggle dropdown</span></button>
+                        <button type="button" class="btn btn-success">@(Localizer["Development_Palette_Save"].Value)</button>
+                        <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">@(Localizer["Development_Palette_ToggleDropdown"].Value)</span></button>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="#">Save &amp; new</a></li>
-                            <li><a class="dropdown-item" href="#">Save as draft</a></li>
+                            <li><a class="dropdown-item" href="#">@(Localizer["Development_Palette_SaveNew"].Value)</a></li>
+                            <li><a class="dropdown-item" href="#">@(Localizer["Development_Palette_SaveAsDraft"].Value)</a></li>
                         </ul>
                     </div>
                 </div>
             </div>
         </div>
 
-        <h3>Inputs</h3>
+        <h3>@(Localizer["Development_Palette_Inputs"].Value)</h3>
         <div class="cp-controls-grid mb-4">
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Input group", ".input-group", "Attaches icons, text, or buttons to an input — e.g. a search box with a button, or an \"@\" username prefix."); }
+                @{ LegoHead(Localizer["Development_Palette_InputGroup"].Value, ".input-group", Localizer["Development_Palette_GuideInputGroup"].Value); }
                 <div class="cp-lego-demo">
                     <div class="input-group mb-2">
                         <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
-                        <input type="text" class="form-control" placeholder="Search humans...">
-                        <button class="btn btn-primary" type="button">Go</button>
+                        <input type="text" class="form-control" placeholder="@(Localizer["Development_Palette_SearchHumans"].Value)">
+                        <button class="btn btn-primary" type="button">@(Localizer["Development_Palette_Go"].Value)</button>
                     </div>
                     <div class="input-group">
                         <span class="input-group-text">@@</span>
-                        <input type="text" class="form-control" placeholder="username">
+                        <input type="text" class="form-control" placeholder="@(Localizer["Development_Palette_Username"].Value)">
                     </div>
                 </div>
             </div>
         </div>
 
-        <h3>Navigation</h3>
+        <h3>@(Localizer["Development_Palette_Navigation"].Value)</h3>
         <div class="cp-controls-grid mb-4">
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Nav tabs", ".nav-tabs", "Switch between panels in the same region. Use for a handful of peer views of one thing (Profile / Teams / Activity)."); }
+                @{ LegoHead(Localizer["Development_Palette_NavTabs"].Value, ".nav-tabs", Localizer["Development_Palette_GuideNavTabs"].Value); }
                 <div class="cp-lego-demo">
                     <ul class="nav nav-tabs" role="tablist">
-                        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#cp-tab-1" type="button" role="tab">Profile</button></li>
-                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#cp-tab-2" type="button" role="tab">Teams</button></li>
-                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#cp-tab-3" type="button" role="tab">Activity</button></li>
+                        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#cp-tab-1" type="button" role="tab">@(Localizer["Development_Palette_Profile"].Value)</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#cp-tab-2" type="button" role="tab">@(SharedLocalizer["Teams_Title"].Value)</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#cp-tab-3" type="button" role="tab">@(Localizer["Development_Palette_Activity"].Value)</button></li>
                     </ul>
                     <div class="tab-content pt-2">
-                        <div class="tab-pane fade show active" id="cp-tab-1" role="tabpanel">Profile panel.</div>
-                        <div class="tab-pane fade" id="cp-tab-2" role="tabpanel">Teams panel.</div>
-                        <div class="tab-pane fade" id="cp-tab-3" role="tabpanel">Activity panel.</div>
+                        <div class="tab-pane fade show active" id="cp-tab-1" role="tabpanel">@(Localizer["Development_Palette_ProfilePanel"].Value)</div>
+                        <div class="tab-pane fade" id="cp-tab-2" role="tabpanel">@(Localizer["Development_Palette_TeamsPanel"].Value)</div>
+                        <div class="tab-pane fade" id="cp-tab-3" role="tabpanel">@(Localizer["Development_Palette_ActivityPanel"].Value)</div>
                     </div>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Nav pills", ".nav-pills", "Same idea as tabs with pill styling — often stacked vertically as a side menu."); }
+                @{ LegoHead(Localizer["Development_Palette_NavPills"].Value, ".nav-pills", Localizer["Development_Palette_GuideNavPills"].Value); }
                 <div class="cp-lego-demo">
                     <ul class="nav nav-pills flex-column" style="max-width: 220px;">
-                        <li class="nav-item"><a class="nav-link active" href="#">Dashboard</a></li>
-                        <li class="nav-item"><a class="nav-link" href="#">Members</a></li>
-                        <li class="nav-item"><a class="nav-link" href="#">Settings</a></li>
+                        <li class="nav-item"><a class="nav-link active" href="#">@(Localizer["Development_Palette_Dashboard"].Value)</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">@(Localizer["Development_ScreenExample_Humans"].Value)</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">@(SharedLocalizer["LinkPreview_Settings_Title"].Value)</a></li>
                     </ul>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Breadcrumb", ".breadcrumb", "Shows where you are in the hierarchy and the path back up. Use on nested pages."); }
+                @{ LegoHead(Localizer["Development_Palette_Breadcrumb"].Value, ".breadcrumb", Localizer["Development_Palette_GuideBreadcrumb"].Value); }
                 <div class="cp-lego-demo">
                     <nav aria-label="breadcrumb">
                         <ol class="breadcrumb mb-0">
-                            <li class="breadcrumb-item"><a href="#">Home</a></li>
-                            <li class="breadcrumb-item"><a href="#">Teams</a></li>
-                            <li class="breadcrumb-item active" aria-current="page">Fire Safety</li>
+                            <li class="breadcrumb-item"><a href="#">@(SharedLocalizer["Home_Title"].Value)</a></li>
+                            <li class="breadcrumb-item"><a href="#">@(SharedLocalizer["Teams_Title"].Value)</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">@(Localizer["Development_Demo_FireSafety"].Value)</li>
                         </ol>
                     </nav>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Pagination", ".pagination", "Step through long lists a page at a time. Use when a list is too long to scroll comfortably."); }
+                @{ LegoHead(Localizer["Development_Palette_Pagination"].Value, ".pagination", Localizer["Development_Palette_GuidePagination"].Value); }
                 <div class="cp-lego-demo">
-                    <nav aria-label="Page navigation">
+                    <nav aria-label="@(Localizer["Development_Palette_PageNavigation"].Value)">
                         <ul class="pagination mb-0">
-                            <li class="page-item disabled"><a class="page-link" href="#">Prev</a></li>
+                            <li class="page-item disabled"><a class="page-link" href="#">@(Localizer["Development_Palette_Prev"].Value)</a></li>
                             <li class="page-item active"><a class="page-link" href="#">1</a></li>
                             <li class="page-item"><a class="page-link" href="#">2</a></li>
                             <li class="page-item"><a class="page-link" href="#">3</a></li>
-                            <li class="page-item"><a class="page-link" href="#">Next</a></li>
+                            <li class="page-item"><a class="page-link" href="#">@(SharedLocalizer["Common_Next"].Value)</a></li>
                         </ul>
                     </nav>
                 </div>
             </div>
         </div>
 
-        <h3>Disclosure &amp; Overlays</h3>
+        <h3>@(Localizer["Development_Palette_DisclosureOverlays"].Value)</h3>
         <div class="cp-controls-grid mb-4">
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Accordion", ".accordion", "Stacked collapsible sections, typically one open at a time. Use for FAQs or long forms split into steps."); }
+                @{ LegoHead(Localizer["Development_Palette_Accordion"].Value, ".accordion", Localizer["Development_Palette_GuideAccordion"].Value); }
                 <div class="cp-lego-demo">
                     <div class="accordion" id="cp-accordion">
                         <div class="accordion-item">
-                            <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#cp-acc-1">What is a Colaborador?</button></h2>
-                            <div id="cp-acc-1" class="accordion-collapse collapse show" data-bs-parent="#cp-accordion"><div class="accordion-body">An active contributor with project responsibilities.</div></div>
+                            <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#cp-acc-1">@(Localizer["Development_Palette_WhatIsAColaborador"].Value)</button></h2>
+                            <div id="cp-acc-1" class="accordion-collapse collapse show" data-bs-parent="#cp-accordion"><div class="accordion-body">@(Localizer["Development_Palette_AnActiveContributorWithProjectResponsibilities"].Value)</div></div>
                         </div>
                         <div class="accordion-item">
-                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cp-acc-2">What is an Asociado?</button></h2>
-                            <div id="cp-acc-2" class="accordion-collapse collapse" data-bs-parent="#cp-accordion"><div class="accordion-body">A voting member with governance rights.</div></div>
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cp-acc-2">@(Localizer["Development_Palette_WhatIsAnAsociado"].Value)</button></h2>
+                            <div id="cp-acc-2" class="accordion-collapse collapse" data-bs-parent="#cp-accordion"><div class="accordion-body">@(Localizer["Development_Palette_AVotingHumanWithGovernanceRights"].Value)</div></div>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Collapse", ".collapse", "Show or hide a single region on toggle. The simpler cousin of the accordion."); }
+                @{ LegoHead(Localizer["Development_Palette_Collapse"].Value, ".collapse", Localizer["Development_Palette_GuideCollapse"].Value); }
                 <div class="cp-lego-demo">
-                    <button class="btn btn-outline-primary mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#cp-collapse">Toggle details</button>
-                    <div class="collapse" id="cp-collapse"><div class="card card-body">Content revealed on toggle.</div></div>
+                    <button class="btn btn-outline-primary mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#cp-collapse">@(Localizer["Development_Palette_ToggleDetails"].Value)</button>
+                    <div class="collapse" id="cp-collapse"><div class="card card-body">@(Localizer["Development_Palette_ContentRevealedOnToggle"].Value)</div></div>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Modal", ".modal", "A focused dialog over a dimmed page. Use for confirmations or short forms that interrupt the flow."); }
+                @{ LegoHead(Localizer["Development_Palette_Modal"].Value, ".modal", Localizer["Development_Palette_GuideModal"].Value); }
                 <div class="cp-lego-demo">
-                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#cp-modal">Open modal</button>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#cp-modal">@(Localizer["Development_Palette_OpenModal"].Value)</button>
                     <div class="modal fade" id="cp-modal" tabindex="-1">
                         <div class="modal-dialog">
                             <div class="modal-content">
-                                <div class="modal-header"><h5 class="modal-title">Confirm action</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                                <div class="modal-body">Are you sure you want to continue?</div>
-                                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary">Confirm</button></div>
+                                <div class="modal-header"><h5 class="modal-title">@(Localizer["Development_Palette_ConfirmAction"].Value)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <div class="modal-body">@(Localizer["Development_Palette_AreYouSureYouWantToContinue"].Value)</div>
+                                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@(SharedLocalizer["Common_Cancel"].Value)</button><button type="button" class="btn btn-primary">@(Localizer["Development_Palette_Confirm"].Value)</button></div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Offcanvas", ".offcanvas", "A panel that slides in from a screen edge. Use for filters or a mobile menu that shouldn't take the whole screen."); }
+                @{ LegoHead(Localizer["Development_Palette_Offcanvas"].Value, ".offcanvas", Localizer["Development_Palette_GuideOffcanvas"].Value); }
                 <div class="cp-lego-demo">
-                    <button class="btn btn-outline-primary" type="button" data-bs-toggle="offcanvas" data-bs-target="#cp-offcanvas">Open panel</button>
+                    <button class="btn btn-outline-primary" type="button" data-bs-toggle="offcanvas" data-bs-target="#cp-offcanvas">@(Localizer["Development_Palette_OpenPanel"].Value)</button>
                     <div class="offcanvas offcanvas-end" tabindex="-1" id="cp-offcanvas">
-                        <div class="offcanvas-header"><h5 class="offcanvas-title">Filters</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button></div>
-                        <div class="offcanvas-body">Slide-in panel content.</div>
+                        <div class="offcanvas-header"><h5 class="offcanvas-title">@(Localizer["Development_Palette_Filters"].Value)</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+                        <div class="offcanvas-body">@(Localizer["Development_Palette_SlideInPanelContent"].Value)</div>
                     </div>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Tooltip", "data-bs-toggle=\"tooltip\"", "A tiny label on hover that explains an element. Use for icon-only buttons."); }
+                @{ LegoHead(Localizer["Development_Palette_Tooltip"].Value, "data-bs-toggle=\"tooltip\"", Localizer["Development_Palette_GuideTooltip"].Value); }
                 <div class="cp-lego-demo">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="tooltip" data-bs-title="I'm a tooltip!">Hover me</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="tooltip" data-bs-title="@(Localizer["Development_Palette_IMATooltip"].Value)">@(Localizer["Development_Palette_HoverMe"].Value)</button>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Popover", "data-bs-toggle=\"popover\"", "A richer bubble (title + body) shown on click. Use for inline help that needs more than a tooltip."); }
+                @{ LegoHead(Localizer["Development_Palette_Popover"].Value, "data-bs-toggle=\"popover\"", Localizer["Development_Palette_GuidePopover"].Value); }
                 <div class="cp-lego-demo">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="popover" data-bs-title="Popover title" data-bs-content="Richer content with a title and body.">Click me</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="popover" data-bs-title="@(Localizer["Development_Palette_PopoverTitle"].Value)" data-bs-content="@(Localizer["Development_Palette_RicherContentWithATitleAndBody"].Value)">@(Localizer["Development_Palette_ClickMe"].Value)</button>
                 </div>
             </div>
         </div>
 
-        <h3>Feedback &amp; Status</h3>
+        <h3>@(Localizer["Development_Palette_FeedbackStatus"].Value)</h3>
         <div class="cp-controls-grid mb-4">
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Spinner", ".spinner-border / .spinner-grow", "Indicates something is loading or working. Drop a small one inside a button while it saves."); }
+                @{ LegoHead(Localizer["Development_Palette_Spinner"].Value, ".spinner-border / .spinner-grow", Localizer["Development_Palette_GuideSpinner"].Value); }
                 <div class="cp-lego-demo">
                     <div class="d-flex align-items-center gap-3">
-                        <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
-                        <div class="spinner-grow text-success" role="status"><span class="visually-hidden">Loading...</span></div>
-                        <button class="btn btn-primary" type="button" disabled><span class="spinner-border spinner-border-sm me-1"></span>Saving...</button>
+                        <div class="spinner-border text-primary" role="status"><span class="visually-hidden">@(Localizer["Development_Palette_Loading"].Value)</span></div>
+                        <div class="spinner-grow text-success" role="status"><span class="visually-hidden">@(Localizer["Development_Palette_Loading"].Value)</span></div>
+                        <button class="btn btn-primary" type="button" disabled><span class="spinner-border spinner-border-sm me-1"></span>@(Localizer["Development_Palette_Saving"].Value)</button>
                     </div>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Placeholder", ".placeholder", "Greyed skeleton blocks shown while real content loads, so the layout doesn't jump."); }
+                @{ LegoHead(Localizer["Development_Palette_Placeholder"].Value, ".placeholder", Localizer["Development_Palette_GuidePlaceholder"].Value); }
                 <div class="cp-lego-demo">
                     <p class="placeholder-glow mb-0">
                         <span class="placeholder col-7"></span>
@@ -634,41 +634,41 @@
             </div>
         </div>
 
-        <h3>Content</h3>
+        <h3>@(Localizer["Development_Palette_Content"].Value)</h3>
         <div class="cp-controls-grid mb-4">
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("List group", ".list-group", "A styled vertical list of items, links, or actions — optionally with badges and active/disabled states."); }
+                @{ LegoHead(Localizer["Development_Palette_ListGroup"].Value, ".list-group", Localizer["Development_Palette_GuideListGroup"].Value); }
                 <div class="cp-lego-demo">
                     <ul class="list-group">
-                        <li class="list-group-item d-flex justify-content-between align-items-center">Inbox <span class="badge bg-primary rounded-pill">14</span></li>
-                        <li class="list-group-item active">Active item</li>
-                        <li class="list-group-item disabled">Disabled item</li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">@(Localizer["Development_Palette_Inbox"].Value) <span class="badge bg-primary rounded-pill">14</span></li>
+                        <li class="list-group-item active">@(Localizer["Development_Palette_ActiveItem"].Value)</li>
+                        <li class="list-group-item disabled">@(Localizer["Development_Palette_DisabledItem"].Value)</li>
                     </ul>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Close button", ".btn-close", "The standard X dismiss control. Pair with alerts, modals, toasts, and offcanvas panels."); }
+                @{ LegoHead(Localizer["Development_Palette_CloseButton"].Value, ".btn-close", Localizer["Development_Palette_GuideCloseButton"].Value); }
                 <div class="cp-lego-demo">
                     <div class="d-flex gap-3 align-items-center">
-                        <button type="button" class="btn-close" aria-label="Close"></button>
-                        <div class="alert alert-warning alert-dismissible mb-0">Dismissible<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+                        <button type="button" class="btn-close" aria-label="@(SharedLocalizer["Common_Close"].Value)"></button>
+                        <div class="alert alert-warning alert-dismissible mb-0">@(Localizer["Development_Palette_Dismissible"].Value)<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(SharedLocalizer["Common_Close"].Value)"></button></div>
                     </div>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Figure", ".figure", "An image paired with a caption underneath it."); }
+                @{ LegoHead(Localizer["Development_Palette_Figure"].Value, ".figure", Localizer["Development_Palette_GuideFigure"].Value); }
                 <div class="cp-lego-demo">
                     <figure class="figure mb-0">
                         <div class="figure-img img-fluid rounded mb-1" style="width: 120px; height: 80px; background: var(--h-muted-bg);"></div>
-                        <figcaption class="figure-caption">A caption for the image above.</figcaption>
+                        <figcaption class="figure-caption">@(Localizer["Development_Palette_ACaptionForTheImageAbove"].Value)</figcaption>
                     </figure>
                 </div>
             </div>
             <div class="cp-variant-card cp-lego">
-                @{ LegoHead("Blockquote", ".blockquote", "A styled quotation with attribution."); }
+                @{ LegoHead(Localizer["Development_Palette_Blockquote"].Value, ".blockquote", Localizer["Development_Palette_GuideBlockquote"].Value); }
                 <div class="cp-lego-demo">
                     <figure class="mb-0">
-                        <blockquote class="blockquote"><p class="mb-0">Simplicity is the ultimate sophistication.</p></blockquote>
+                        <blockquote class="blockquote"><p class="mb-0">@(Localizer["Development_Palette_SimplicityIsTheUltimateSophistication"].Value)</p></blockquote>
                         <figcaption class="blockquote-footer mt-1">Leonardo da Vinci</figcaption>
                     </figure>
                 </div>
@@ -677,92 +677,92 @@
     </div>
 
     <div class="cp-section">
-        <h2><i class="fa-solid fa-font me-2"></i>Typography</h2>
+        <h2><i class="fa-solid fa-font me-2"></i>@(Localizer["Development_Palette_Typography"].Value)</h2>
 
         <div class="row">
             <div class="col-md-6">
                 <div class="cp-typo-sample">
-                    <h4 class="text-muted mb-3">Display Font: Cormorant Garamond</h4>
-                    <h1>Heading 1 &mdash; De Artibus</h1>
-                    <h2>Heading 2 &mdash; Humanitas et Veritas</h2>
-                    <h3>Heading 3 &mdash; Codex Naturae</h3>
-                    <h4>Heading 4 &mdash; Lumen Scientiae</h4>
-                    <h5>Heading 5 &mdash; Virtus et Ingenium</h5>
-                    <h6>Heading 6 &mdash; Ars Longa, Vita Brevis</h6>
+                    <h4 class="text-muted mb-3">@Localizer["Development_Palette_DisplayFont", "Cormorant Garamond"].Value</h4>
+                    <h1>@Localizer["Development_Palette_Heading", 1, "De Artibus"].Value</h1>
+                    <h2>@Localizer["Development_Palette_Heading", 2, "Humanitas et Veritas"].Value</h2>
+                    <h3>@Localizer["Development_Palette_Heading", 3, "Codex Naturae"].Value</h3>
+                    <h4>@Localizer["Development_Palette_Heading", 4, "Lumen Scientiae"].Value</h4>
+                    <h5>@Localizer["Development_Palette_Heading", 5, "Virtus et Ingenium"].Value</h5>
+                    <h6>@Localizer["Development_Palette_Heading", 6, "Ars Longa, Vita Brevis"].Value</h6>
                 </div>
             </div>
             <div class="col-md-6">
                 <div class="cp-typo-sample">
-                    <h4 class="text-muted mb-3">Body Font: Source Sans 3</h4>
+                    <h4 class="text-muted mb-3">@Localizer["Development_Palette_BodyFont", "Source Sans 3"].Value</h4>
                     <p style="font-size: 1.25rem;">
-                        <strong>Large (1.25rem):</strong> Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+                        <strong>@Localizer["Development_Palette_LargeSize", "1.25rem"].Value</strong> Lorem ipsum dolor sit amet, consectetur adipiscing elit.
                         Vivamus lacinia odio vitae vestibulum vestibulum.
                     </p>
                     <p>
-                        <strong>Regular (1rem):</strong> Cras mattis consectetur purus sit amet fermentum.
+                        <strong>@Localizer["Development_Palette_RegularSize", "1rem"].Value</strong> Cras mattis consectetur purus sit amet fermentum.
                         Donec sed odio dui. Nulla vitae elit libero, a pharetra augue. Nullam id dolor id
                         nibh ultricies vehicula ut id elit.
                     </p>
                     <p style="font-size: 0.875rem;">
-                        <strong>Small (0.875rem):</strong> Aenean eu leo quam. Pellentesque ornare sem lacinia
+                        <strong>@Localizer["Development_Palette_SmallSize", "0.875rem"].Value</strong> Aenean eu leo quam. Pellentesque ornare sem lacinia
                         quam venenatis vestibulum. Donec id elit non mi porta gravida at eget metus.
                     </p>
                     <p style="font-size: 0.75rem;" class="text-muted">
-                        <strong>Caption (0.75rem):</strong> Maecenas faucibus mollis interdum.
+                        <strong>@Localizer["Development_Palette_CaptionSize", "0.75rem"].Value</strong> Maecenas faucibus mollis interdum.
                         Integer posuere erat a ante venenatis dapibus posuere velit aliquet.
                     </p>
                     <hr />
                     <p>
-                        <strong>Bold text.</strong> <em>Italic text.</em>
-                        <a href="#">Link text.</a>
-                        <small>Small text.</small>
-                        <code>Inline code.</code>
-                        <mark>Highlighted text.</mark>
+                        <strong>@(Localizer["Development_Palette_BoldText"].Value)</strong> <em>@(Localizer["Development_Palette_ItalicText"].Value)</em>
+                        <a href="#">@(Localizer["Development_Palette_LinkText"].Value)</a>
+                        <small>@(Localizer["Development_Palette_SmallText"].Value)</small>
+                        <code>@(Localizer["Development_Palette_InlineCode"].Value)</code>
+                        <mark>@(Localizer["Development_Palette_HighlightedText"].Value)</mark>
                     </p>
-                    <p class="lead">Lead paragraph &mdash; Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh.</p>
+                    <p class="lead">@Localizer["Development_Palette_LeadParagraph", "Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh."].Value</p>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="cp-section">
-        <h2><i class="fa-solid fa-table me-2"></i>Tables</h2>
+        <h2><i class="fa-solid fa-table me-2"></i>@(Localizer["Development_Palette_Tables"].Value)</h2>
         <div class="card">
-            <div class="card-header">Sample Data Table</div>
+            <div class="card-header">@(Localizer["Development_Palette_SampleDataTable"].Value)</div>
             <div class="card-body p-0">
                 <table class="table table-hover mb-0">
                     <thead>
                         <tr>
-                            <th>Name</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                            <th>Joined</th>
+                            <th>@(Localizer["Development_Table_Name"].Value)</th>
+                            <th>@(SharedLocalizer["MyTeams_Role"].Value)</th>
+                            <th>@(SharedLocalizer["Common_Status"].Value)</th>
+                            <th>@(SharedLocalizer["Admin_Joined"].Value)</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
                             <td>Marcus Aurelius</td>
-                            <td><span class="badge bg-primary">Admin</span></td>
-                            <td><span class="badge bg-success">Active</span></td>
-                            <td>15 Mar 2024</td>
+                            <td><span class="badge bg-primary">@(Localizer["Development_Palette_Admin"].Value)</span></td>
+                            <td><span class="badge bg-success">@(SharedLocalizer["AdminHuman_Active"].Value)</span></td>
+                            <td>@(new NodaTime.LocalDate(2024, 3, 15).ToDate())</td>
                         </tr>
                         <tr>
                             <td>Leonardo da Vinci</td>
-                            <td><span class="badge bg-info">Board</span></td>
-                            <td><span class="badge bg-success">Active</span></td>
-                            <td>02 Jan 2024</td>
+                            <td><span class="badge bg-info">@(SharedLocalizer["Enum_SystemTeamType_Board"].Value)</span></td>
+                            <td><span class="badge bg-success">@(SharedLocalizer["AdminHuman_Active"].Value)</span></td>
+                            <td>@(new NodaTime.LocalDate(2024, 1, 2).ToDate())</td>
                         </tr>
                         <tr>
                             <td>Hypatia of Alexandria</td>
-                            <td><span class="badge bg-secondary">Volunteer</span></td>
-                            <td><span class="badge bg-warning">Pending</span></td>
-                            <td>28 Feb 2025</td>
+                            <td><span class="badge bg-secondary">@(Localizer["Development_Palette_Volunteer"].Value)</span></td>
+                            <td><span class="badge bg-warning">@(SharedLocalizer["AdminApp_Pending"].Value)</span></td>
+                            <td>@(new NodaTime.LocalDate(2025, 2, 28).ToDate())</td>
                         </tr>
                         <tr>
                             <td>Hildegard von Bingen</td>
-                            <td><span class="badge bg-secondary">Volunteer</span></td>
-                            <td><span class="badge bg-danger">Suspended</span></td>
-                            <td>10 Dec 2023</td>
+                            <td><span class="badge bg-secondary">@(Localizer["Development_Palette_Volunteer"].Value)</span></td>
+                            <td><span class="badge bg-danger">@(Localizer["Development_Palette_Suspended"].Value)</span></td>
+                            <td>@(new NodaTime.LocalDate(2023, 12, 10).ToDate())</td>
                         </tr>
                     </tbody>
                 </table>
@@ -779,7 +779,7 @@
             document.querySelectorAll('.cp-swatch-hex[data-var]').forEach(function (el) {
                 const varName = el.getAttribute('data-var');
                 const raw = getComputedStyle(root).getPropertyValue(varName).trim();
-                el.textContent = raw || '(not set)';
+                el.textContent = raw || @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Development_Palette_NotSet"].Value));
             });
         }
         showSwatchValues();
