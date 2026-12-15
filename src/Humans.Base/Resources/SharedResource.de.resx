@@ -1487,4 +1487,5 @@
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Veranstaltungen durchsuchen</value></data>
   <data name="Nav_MySubmissions" xml:space="preserve"><value>Meine Einreichungen</value></data>
   <data name="Nav_MySchedule" xml:space="preserve"><value>Mein Programm</value></data>
+  <data name="Common_GalleryNoParameters" xml:space="preserve"><value>(keine Parameter – verwendet den Kontext der aktuellen Anfrage)</value></data>
 </root>

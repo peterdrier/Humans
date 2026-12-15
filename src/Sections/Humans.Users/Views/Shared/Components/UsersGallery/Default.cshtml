@@ -3,13 +3,15 @@
 @* Rendered here so Debug never names this section's internals; the wg-* classes are the gallery page's. *@
 
 @functions {
-    private static IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
+    private IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
     {
         var html = new System.Text.StringBuilder();
         html.Append("<dl class=\"wg-params\">");
         if (entries.Length == 0)
         {
-            html.Append("<dd class=\"wg-params-none\">(no parameters — uses ambient request context)</dd>");
+            html.Append("<dd class=\"wg-params-none\">")
+                .Append(System.Net.WebUtility.HtmlEncode(SharedLocalizer["Common_GalleryNoParameters"].Value))
+                .Append("</dd>");
         }
         else
         {

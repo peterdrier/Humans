@@ -197,6 +197,8 @@ Adding a favourite requires a currently approved event. A supplied day on a recu
 
 ## Invariants
 
+- Gallery components without parameters use the shared hint localized in every supported culture.
+
 - The member-nav Events dropdown and its Browse Events, My Submissions and My Schedule links use shared translations in every supported culture; operator-only children remain English.
 
 - Configured-guide camp enrichment uses the guide event ID through Camps' existing event-scoped contract, which supplies only the matching season. Browse, schedule, API, dashboard, moderation, print and CSV use that season's name; another event in the same year or a future season cannot replace it. Missing event settings yield no camp enrichment. Authoring labels (My Submissions, camp forms and bulk templates) resolve the configured guide season explicitly, using the slug if that season is absent. Camp-management authorization and managed-camp selection retain their existing policy.

@@ -211,6 +211,8 @@ Authentication routes are served by `AccountController`, which lives in `Humans.
 
 ## Invariants
 
+- Gallery components without parameters use the shared hint localized in every supported culture.
+
 - Signup rejection reports Consent's `ReviewTextTooLong` refusal on the admin detail page instead of a missing-user response. The operator form shows the 4,000-character reason limit.
 
 

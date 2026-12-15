@@ -976,4 +976,5 @@
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Browse Events</value></data>
   <data name="Nav_MySubmissions" xml:space="preserve"><value>My Submissions</value></data>
   <data name="Nav_MySchedule" xml:space="preserve"><value>My Schedule</value></data>
+  <data name="Common_GalleryNoParameters" xml:space="preserve"><value>(no parameters — uses ambient request context)</value></data>
 </root>

@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<Humans.Base.SharedResource> SharedLocalizer
 @model WidgetGalleryViewModel
 @using Humans.Base.Authorization
 @using Humans.Base.Enums
@@ -187,13 +188,15 @@
 </style>
 
 @functions {
-    private static IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
+    private IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
     {
         var html = new System.Text.StringBuilder();
         html.Append("<dl class=\"wg-params\">");
         if (entries.Length == 0)
         {
-            html.Append("<dd class=\"wg-params-none\">(no parameters — uses ambient request context)</dd>");
+            html.Append("<dd class=\"wg-params-none\">")
+                .Append(System.Net.WebUtility.HtmlEncode(SharedLocalizer["Common_GalleryNoParameters"].Value))
+                .Append("</dd>");
         }
         else
         {

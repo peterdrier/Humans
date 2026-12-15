@@ -95,6 +95,8 @@ No one reads audit entries anonymously. The `/Audit` dashboard is gated to Board
 
 ## Invariants
 
+- Gallery components without parameters use the shared hint localized in every supported culture.
+
 - Audit-list paging computes offsets without integer overflow; pages beyond the available entries stay empty and counts remain unchanged.
 
 - **Temporary import (`ITemporaryAuditImport`, `Contracts/`):** Budget's `budget.audit-log-to-audit` data migration copies its retired history table into the temporary side through it, keeping each row's id, time and actor and skipping ids already copied; Events' moderation copy will reuse it. It refuses an action kept forever, so it never writes the permanent side. It goes when the last of those tables is dropped.

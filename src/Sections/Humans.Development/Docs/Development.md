@@ -55,6 +55,8 @@ Dev login and all routes under `/Development/Seed` require the dev-auth gate. Th
 
 ## Invariants
 
+- Gallery components without parameters use the shared hint localized in every supported culture.
+
 - The admin sidebar's **Development** link opens the palette at `/Development` in every environment. Admins see the reference tabs in the admin shell, with **Seed data** last only when the dev-auth gate is open. Other signed-in accounts use the same reference tabs in the member layout. The main navigation has no Development link.
 - `DevelopmentController` requires sign-in. Its reference actions are exempt from the name gate and carry `[AllowBeforeActiveMembership]`. Deleted and merged accounts still reach the status wall.
 - Components uses the viewer or sample data. Each section supplies its own cards through `ChromeSlots.WidgetGallery`. The member dashboard is shown as markup because rendering it can finalize lapsed assembly votes. The antiforgery-protected table demo passes only known sample names through a redirect using TempData. It has no shared or persistent state.

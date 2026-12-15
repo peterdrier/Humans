@@ -59,6 +59,8 @@ The Shell stamps the stored state from the raw Users snapshot, so a merged accou
 
 ## Shared Razor behavior
 
+- `Common_GalleryNoParameters` supplies the component gallery’s empty-parameter hint in all supported cultures.
+
 Base supplies `SharedResource`, shared tag helpers, view components and partials. The section help widget localizes its common controls in Base and renders each section's own help content and access matrix. The Shell owns layouts and navigation composition.
 
 - Shared Markdown sanitizes rendered HTML and allows inputs only as disabled task-list checkboxes.
