@@ -5,19 +5,22 @@ name: Board tidy
 # and comment on issues; it explains every change in a comment and in the job summary.
 # Off the PR path: it never runs on a push or a pull request.
 #
-# Secrets:
-#   CLAUDE_CODE_OAUTH_TOKEN — the same one claude-review.yml uses.
-#   BOARD_TIDY_TOKEN — GITHUB_TOKEN cannot reach org projects. A classic PAT (scopes: project,
-#     public_repo) of a bot account that has write access to the project but is NOT a
-#     collaborator on either repo: then the worst a steered run can do is comment and move
-#     board items, never close or edit issues.
+# Trust boundary: issues and comments are public and untrusted, so Claude gets no shell and no
+# secret. --permission-mode default refuses every tool that --allowedTools does not list (the
+# action's default auto mode can let others through). Claude reads files only inside the
+# checkout, and reaches GitHub only through the hosted GitHub MCP server, limited by
+# X-MCP-Tools to the tools it needs. The MCP tokens sit in a config file outside the checkout.
+# A dry run allows no write tool and sets the server read-only.
 #
-# Trust boundary: issues and comments are public and untrusted, and a steered Claude must not
-# be able to leak the job's secrets. So: --permission-mode default refuses every tool that
-# --allowedTools does not list (the action's default mode can let others through); Claude reads
-# files only inside the checkout; it comments only through .claude/board-tidy-comment.sh, which
-# takes no file flags and refuses tokens; and the report is checked for tokens before it is
-# published. Nothing it can run reads files outside the checkout.
+# Secrets (fine-grained PATs of a bot account; each token is tied to one owner):
+#   CLAUDE_CODE_OAUTH_TOKEN — the same one claude-review.yml uses.
+#   BOARD_TIDY_TOKEN — owner nobodies-collective. Organization: Projects read/write.
+#     Repository nobodies-collective/Humans: Issues read/write, Pull requests read.
+#   BOARD_TIDY_FORK_TOKEN (optional) — owner peterdrier. Repository peterdrier/Humans: Issues
+#     read/write. Without it, questions on peterdrier/Humans issues go to the report instead.
+# projects_write can also delete items and views or create projects, and no token permission
+# narrows that: the PreToolUse hook in .claude/board-tidy-settings.json lets through only
+# add_project_item and update_project_item on this board.
 
 on:
   schedule:
@@ -42,59 +45,86 @@ jobs:
     if: github.repository == 'nobodies-collective/Humans'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      GH_TOKEN: ${{ secrets.BOARD_TIDY_TOKEN }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Fetch board data
+        env:
+          GH_TOKEN: ${{ secrets.BOARD_TIDY_TOKEN }}
         run: .claude/board-tidy-fetch.sh .
 
-      - name: Read prompt
-        id: prompt
+      - name: Configure MCP and prompt
+        id: setup
+        env:
+          ORG_TOKEN: ${{ secrets.BOARD_TIDY_TOKEN }}
+          FORK_TOKEN: ${{ secrets.BOARD_TIDY_FORK_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run == true }}
         run: |
           set -euo pipefail
-          delim="PROMPT_$(openssl rand -hex 16)"
-          echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-          { echo "body<<$delim"; cat .claude/board-tidy-prompt.md; echo "$delim"; } >> "$GITHUB_OUTPUT"
+          url=https://api.githubcopilot.com/mcp/
+          if [ "$DRY_RUN" = true ]; then
+            readonly=true; tools=issue_read,pull_request_read
+          else
+            readonly=false; tools=issue_read,pull_request_read,add_issue_comment,projects_write
+          fi
+          # Outside the checkout: Claude's file tools cannot read it.
+          config="$RUNNER_TEMP/board-tidy-mcp.json"
+          jq -n --arg url "$url" --arg org "$ORG_TOKEN" --arg fork "$FORK_TOKEN" \
+                --arg tools "$tools" --arg ro "$readonly" '
+            def server(token; tools): {type: "http", url: $url, headers: {
+              Authorization: ("Bearer " + token), "X-MCP-Tools": tools, "X-MCP-Readonly": $ro}};
+            {mcpServers: ({board: server($org; $tools)}
+              + if $fork != "" and $ro == "false"
+                then {board_fork: server($fork; "add_issue_comment")} else {} end)}' > "$config"
+
+          allowed="Edit(board-tidy-report.md)"
+          for t in ${tools//,/ }; do allowed+=",mcp__board__$t"; done
+          if [ -n "$FORK_TOKEN" ] && [ "$readonly" = false ]; then
+            allowed+=",mcp__board_fork__add_issue_comment"; fork=available
+          else
+            fork="not available"
+          fi
+          {
+            echo "config=$config"
+            echo "allowed=$allowed"
+            echo "today=$(date -u +%F)"
+            echo "fork=$fork"
+            delim="PROMPT_$(openssl rand -hex 16)"
+            echo "body<<$delim"; cat .claude/board-tidy-prompt.md; echo "$delim"
+          } >> "$GITHUB_OUTPUT"
 
       - id: claude
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ secrets.BOARD_TIDY_TOKEN }}
+          # Read-only (contents: read); Claude never gets a tool that uses it.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             DRY_RUN: ${{ inputs.dry_run == true }}
-            TODAY: ${{ steps.prompt.outputs.today }}
+            TODAY: ${{ steps.setup.outputs.today }}
+            FORK_COMMENTS: ${{ steps.setup.outputs.fork }}
 
-            ${{ steps.prompt.outputs.body }}
+            ${{ steps.setup.outputs.body }}
           claude_args: |
             --model claude-opus-5-5
             --max-turns 150
             --permission-mode default
-            --allowedTools "Edit(board-tidy-report.md),Bash(gh issue view:*),Bash(gh pr view:*),Bash(.claude/board-tidy-comment.sh:*),Bash(gh project item-edit:*),Bash(gh project item-add:*)"
+            --settings .claude/board-tidy-settings.json
+            --mcp-config ${{ steps.setup.outputs.config }}
+            --allowedTools "${{ steps.setup.outputs.allowed }}"
 
       - name: Publish report
         if: always()
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
-          if [ ! -f board-tidy-report.md ]; then
+          if [ -f board-tidy-report.md ]; then
+            cat board-tidy-report.md >> "$GITHUB_STEP_SUMMARY"
+          else
             echo "No report produced. See the Claude step log." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
           fi
-          # Same pattern as .claude/board-tidy-comment.sh.
-          leak=$(grep -cE 'gh[pousr]_|github_pat_|sk-ant-' board-tidy-report.md || true)
-          for secret in "$GH_TOKEN" "$CLAUDE_CODE_OAUTH_TOKEN"; do
-            [ -n "$secret" ] && grep -qF "$secret" board-tidy-report.md && leak=1
-          done
-          if [ "$leak" != 0 ]; then
-            echo "Report withheld: it looks like it holds a token." >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          cat board-tidy-report.md >> "$GITHUB_STEP_SUMMARY"
 
-      # Same report as claude-review.yml: turns, cost, denials and tool errors.
+      # Same report as claude-review.yml: turns, cost and permission denials.
       - name: Run report
         if: always() && steps.claude.outputs.execution_file != ''
         env:
