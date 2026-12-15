@@ -1,30 +1,7 @@
-@inject Microsoft.Extensions.Localization.IStringLocalizer<Humans.Base.SharedResource> SharedLocalizer
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<AuditResource> Localizer
 @model Humans.Audit.ViewComponents.AuditLogComponentViewModel
 
 @* The sample renders both widget layouts without querying the audit log. *@
-
-@functions {
-    private Microsoft.AspNetCore.Html.IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
-    {
-        var html = new System.Text.StringBuilder();
-        html.Append("<dl class=\"wg-params\">");
-        if (entries.Length == 0)
-        {
-            html.Append("<dd class=\"wg-params-none\">")
-                .Append(System.Net.WebUtility.HtmlEncode(SharedLocalizer["Common_GalleryNoParameters"].Value))
-                .Append("</dd>");
-        }
-        else
-        {
-            foreach (var (name, desc) in entries)
-            {
-                html.Append($"<dt>{System.Net.WebUtility.HtmlEncode(name)}</dt><dd>{desc}</dd>");
-            }
-        }
-        html.Append("</dl>");
-        return new Microsoft.AspNetCore.Html.HtmlString(html.ToString());
-    }
-}
 
 <div class="wg-card">
     <div class="wg-card-header">
@@ -34,23 +11,23 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Audit/ViewComponents/AuditLogViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">Filtered audit log — the only sanctioned way for a section to <em>show</em> audit history. Filters can stack; the AuditLog section owns the read and the render.</div>
-    @ParamsBlock(
-        ("subjectType", "<code>string?</code> — e.g. <code>User</code>, <code>Team</code>, <code>Application</code>"),
-        ("subjectId", "<code>Guid?</code> — scoped to one entity"),
-        ("subjectIds", "<code>IReadOnlyList&lt;Guid&gt;?</code> — several entities of one type, merged newest-first"),
-        ("userId", "<code>Guid?</code> — scoped to actions taken by/on a user"),
-        ("includeTargets", "<code>bool</code> — also match entries naming the subject as their target"),
-        ("actions", "<code>string?</code> — CSV of audit action names"),
-        ("since", "<code>Instant?</code> — drop entries older than this"),
-        ("limit", "<code>int</code> — page size (default 20)"),
-        ("layout", "<code>string</code> — <code>line</code> (default, narrative) or <code>table</code>"),
-        ("columns", "<code>string?</code> — CSV subset of When/Actor/Action/Person/Description/Team; <code>table</code> only"),
-        ("columnLabels", "<code>string?</code> — keyed header overrides, <code>when:Fecha,actor:Remitente</code>; <code>table</code> only. Unknown/unsupplied keys keep the English name"),
-        ("title", "<code>string</code> — heading text (default \"Audit History\")"),
-        ("emptyText", "<code>string</code> — no-rows copy (default \"No audit history.\")"),
-        ("showCard", "<code>bool</code> — wrap in a Bootstrap card (default true)")
-    )
+    <div class="wg-card-note">@Localizer["Audit_Gallery_Description"]</div>
+    <dl class="wg-params">
+        <dt>subjectType</dt><dd><code>string?</code> — @Localizer["Audit_Gallery_SubjectType", "User", "Team", "Application"]</dd>
+        <dt>subjectId</dt><dd><code>Guid?</code> — @Localizer["Audit_Gallery_SubjectId"]</dd>
+        <dt>subjectIds</dt><dd><code>IReadOnlyList&lt;Guid&gt;?</code> — @Localizer["Audit_Gallery_SubjectIds"]</dd>
+        <dt>userId</dt><dd><code>Guid?</code> — @Localizer["Audit_Gallery_UserId"]</dd>
+        <dt>includeTargets</dt><dd><code>bool</code> — @Localizer["Audit_Gallery_IncludeTargets"]</dd>
+        <dt>actions</dt><dd><code>string?</code> — @Localizer["Audit_Gallery_Actions"]</dd>
+        <dt>since</dt><dd><code>Instant?</code> — @Localizer["Audit_Gallery_Since"]</dd>
+        <dt>limit</dt><dd><code>int</code> — @Localizer["Audit_Gallery_Limit", "20"]</dd>
+        <dt>layout</dt><dd><code>string</code> — @Localizer["Audit_Gallery_Layout", "line", "table"]</dd>
+        <dt>columns</dt><dd><code>string?</code> — @Localizer["Audit_Gallery_Columns", "When/Actor/Action/Person/Description/Team", "table"]</dd>
+        <dt>columnLabels</dt><dd><code>string?</code> — @Localizer["Audit_Gallery_ColumnLabels", "when:Fecha,actor:Remitente", "table"]</dd>
+        <dt>title</dt><dd><code>string?</code> — @Localizer["Audit_Gallery_Title"]</dd>
+        <dt>emptyText</dt><dd><code>string?</code> — @Localizer["Audit_Gallery_EmptyText"]</dd>
+        <dt>showCard</dt><dd><code>bool</code> — @Localizer["Audit_Gallery_ShowCard", "true"]</dd>
+    </dl>
     <div class="wg-card-example">
         @await Html.PartialAsync("Components/AuditLog/Default", Model)
         @await Html.PartialAsync("Components/AuditLog/Table", new Humans.Audit.ViewComponents.AuditLogComponentViewModel

@@ -434,4 +434,79 @@
   <data name="Audit_TemporaryHint" xml:space="preserve">
     <value>Eliminato quando supera il periodo di conservazione</value>
   </data>
+  <data name="Audit_Title" xml:space="preserve">
+    <value>Cronologia di audit</value>
+  </data>
+  <data name="Audit_Empty" xml:space="preserve">
+    <value>Nessuna cronologia di audit.</value>
+  </data>
+  <data name="Audit_Column_When" xml:space="preserve">
+    <value>Quando</value>
+  </data>
+  <data name="Audit_Column_Actor" xml:space="preserve">
+    <value>Autore</value>
+  </data>
+  <data name="Audit_Column_Action" xml:space="preserve">
+    <value>Azione</value>
+  </data>
+  <data name="Audit_Column_Person" xml:space="preserve">
+    <value>Persona</value>
+  </data>
+  <data name="Audit_Column_Description" xml:space="preserve">
+    <value>Descrizione</value>
+  </data>
+  <data name="Audit_Column_Team" xml:space="preserve">
+    <value>Team</value>
+  </data>
+  <data name="Audit_Gallery_SampleTitle" xml:space="preserve">
+    <value>Cronologia di audit di esempio</value>
+  </data>
+  <data name="Audit_Gallery_SampleDescription" xml:space="preserve">
+    <value>Evento di calendario di esempio creato</value>
+  </data>
+  <data name="Audit_Gallery_Description" xml:space="preserve">
+    <value>Cronologia di audit filtrata. Le sezioni usano questo componente per mostrare la cronologia; Audit gestisce la lettura e la visualizzazione. I filtri si possono combinare.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectType" xml:space="preserve">
+    <value>Tipo di entità, ad esempio {0}, {1} o {2}.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectId" xml:space="preserve">
+    <value>Una sola entità.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectIds" xml:space="preserve">
+    <value>Più entità dello stesso tipo, unite dalla più recente.</value>
+  </data>
+  <data name="Audit_Gallery_UserId" xml:space="preserve">
+    <value>Azioni eseguite da una persona o sui suoi dati.</value>
+  </data>
+  <data name="Audit_Gallery_IncludeTargets" xml:space="preserve">
+    <value>Includere anche le voci che indicano il soggetto come destinatario.</value>
+  </data>
+  <data name="Audit_Gallery_Actions" xml:space="preserve">
+    <value>Nomi delle azioni di audit separati da virgole.</value>
+  </data>
+  <data name="Audit_Gallery_Since" xml:space="preserve">
+    <value>Escludere le voci precedenti a questo istante.</value>
+  </data>
+  <data name="Audit_Gallery_Limit" xml:space="preserve">
+    <value>Dimensione della pagina (predefinita: {0}).</value>
+  </data>
+  <data name="Audit_Gallery_Layout" xml:space="preserve">
+    <value>{0} (predefinito, narrazione) o {1}.</value>
+  </data>
+  <data name="Audit_Gallery_Columns" xml:space="preserve">
+    <value>Sottoinsieme di {0} separato da virgole; solo {1}.</value>
+  </data>
+  <data name="Audit_Gallery_ColumnLabels" xml:space="preserve">
+    <value>Intestazioni personalizzate per chiave, ad esempio {0}; solo {1}. Le chiavi mancanti o sconosciute usano le intestazioni tradotte predefinite.</value>
+  </data>
+  <data name="Audit_Gallery_Title" xml:space="preserve">
+    <value>Testo del titolo; tradotto per impostazione predefinita.</value>
+  </data>
+  <data name="Audit_Gallery_EmptyText" xml:space="preserve">
+    <value>Testo in assenza di voci; tradotto per impostazione predefinita.</value>
+  </data>
+  <data name="Audit_Gallery_ShowCard" xml:space="preserve">
+    <value>Racchiudere in una scheda Bootstrap (predefinito: {0}).</value>
+  </data>
 </root>

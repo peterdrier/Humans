@@ -39,12 +39,12 @@
         {
             switch (column)
             {
-                case "When": builder.Template(Model.Header("When"), whenCell, c => c.Css("text-nowrap").Sort("when"), sortBy: ev => ev.OccurredAt); break;
-                case "Actor": builder.Template(Model.Header("Actor"), actorCell, c => c.Css("text-nowrap")); break;
-                case "Action": builder.Template(Model.Header("Action"), actionCell); break;
-                case "Person": builder.Template(Model.Header("Person"), personCell); break;
-                case "Description": builder.Column(Model.Header("Description"), ev => ev.Description); break;
-                case "Team": builder.Template(Model.Header("Team"), teamCell); break;
+                case "When": builder.Template(Model.Header("When", Localizer["Audit_Column_When"].Value), whenCell, c => c.Css("text-nowrap").Sort("when"), sortBy: ev => ev.OccurredAt); break;
+                case "Actor": builder.Template(Model.Header("Actor", Localizer["Audit_Column_Actor"].Value), actorCell, c => c.Css("text-nowrap")); break;
+                case "Action": builder.Template(Model.Header("Action", Localizer["Audit_Column_Action"].Value), actionCell); break;
+                case "Person": builder.Template(Model.Header("Person", Localizer["Audit_Column_Person"].Value), personCell); break;
+                case "Description": builder.Column(Model.Header("Description", Localizer["Audit_Column_Description"].Value), ev => ev.Description); break;
+                case "Team": builder.Template(Model.Header("Team", Localizer["Audit_Column_Team"].Value), teamCell); break;
                 @* Model.Columns only ever holds AuditLogViewComponent.TableColumns names. A new
                    one added there without a case here would silently drop its column. *@
                 default: throw new InvalidOperationException($"No cell mapped for audit column '{column}'.");
@@ -57,7 +57,7 @@
 @if (Model.ShowCard)
 {
     <div class="card mb-4">
-        <div class="card-header">@Model.Title</div>
+        <div class="card-header">@(Model.Title ?? Localizer["Audit_Title"].Value)</div>
         @if (table is not null)
         {
             <partial name="_Table" model="table" />
@@ -65,7 +65,7 @@
         else
         {
             <div class="card-body text-muted">
-                @Model.EmptyText
+                @(Model.EmptyText ?? Localizer["Audit_Empty"].Value)
             </div>
         }
     </div>
@@ -78,6 +78,6 @@ else
     }
     else
     {
-        <p class="text-muted mb-0">@Model.EmptyText</p>
+        <p class="text-muted mb-0">@(Model.EmptyText ?? Localizer["Audit_Empty"].Value)</p>
     }
 }

@@ -434,4 +434,79 @@
   <data name="Audit_TemporaryHint" xml:space="preserve">
     <value>S'esborra quan supera el període de conservació</value>
   </data>
+  <data name="Audit_Title" xml:space="preserve">
+    <value>Historial d’auditoria</value>
+  </data>
+  <data name="Audit_Empty" xml:space="preserve">
+    <value>No hi ha historial d’auditoria.</value>
+  </data>
+  <data name="Audit_Column_When" xml:space="preserve">
+    <value>Quan</value>
+  </data>
+  <data name="Audit_Column_Actor" xml:space="preserve">
+    <value>Autor</value>
+  </data>
+  <data name="Audit_Column_Action" xml:space="preserve">
+    <value>Acció</value>
+  </data>
+  <data name="Audit_Column_Person" xml:space="preserve">
+    <value>Persona</value>
+  </data>
+  <data name="Audit_Column_Description" xml:space="preserve">
+    <value>Descripció</value>
+  </data>
+  <data name="Audit_Column_Team" xml:space="preserve">
+    <value>Equip</value>
+  </data>
+  <data name="Audit_Gallery_SampleTitle" xml:space="preserve">
+    <value>Historial d’auditoria d’exemple</value>
+  </data>
+  <data name="Audit_Gallery_SampleDescription" xml:space="preserve">
+    <value>Esdeveniment de calendari d’exemple creat</value>
+  </data>
+  <data name="Audit_Gallery_Description" xml:space="preserve">
+    <value>Historial d’auditoria filtrat. Les seccions fan servir aquest component per mostrar l’historial; Auditoria en gestiona la consulta i la visualització. Els filtres es poden combinar.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectType" xml:space="preserve">
+    <value>Tipus d’entitat, per exemple {0}, {1} o {2}.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectId" xml:space="preserve">
+    <value>Una entitat.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectIds" xml:space="preserve">
+    <value>Diverses entitats del mateix tipus, de més recent a més antiga.</value>
+  </data>
+  <data name="Audit_Gallery_UserId" xml:space="preserve">
+    <value>Accions fetes per una persona o sobre les seves dades.</value>
+  </data>
+  <data name="Audit_Gallery_IncludeTargets" xml:space="preserve">
+    <value>Incloure també les entrades que tenen el subjecte com a destinació.</value>
+  </data>
+  <data name="Audit_Gallery_Actions" xml:space="preserve">
+    <value>Noms d’accions d’auditoria separats per comes.</value>
+  </data>
+  <data name="Audit_Gallery_Since" xml:space="preserve">
+    <value>Excloure les entrades anteriors a aquest instant.</value>
+  </data>
+  <data name="Audit_Gallery_Limit" xml:space="preserve">
+    <value>Mida de pàgina (per defecte: {0}).</value>
+  </data>
+  <data name="Audit_Gallery_Layout" xml:space="preserve">
+    <value>{0} (per defecte, narració) o {1}.</value>
+  </data>
+  <data name="Audit_Gallery_Columns" xml:space="preserve">
+    <value>Subconjunt de {0} separat per comes; només {1}.</value>
+  </data>
+  <data name="Audit_Gallery_ColumnLabels" xml:space="preserve">
+    <value>Capçaleres personalitzades per clau, per exemple {0}; només {1}. Les claus absents o desconegudes fan servir les capçaleres traduïdes per defecte.</value>
+  </data>
+  <data name="Audit_Gallery_Title" xml:space="preserve">
+    <value>Text de la capçalera; traduït per defecte.</value>
+  </data>
+  <data name="Audit_Gallery_EmptyText" xml:space="preserve">
+    <value>Text quan no hi ha entrades; traduït per defecte.</value>
+  </data>
+  <data name="Audit_Gallery_ShowCard" xml:space="preserve">
+    <value>Mostrar dins d’una targeta Bootstrap (per defecte: {0}).</value>
+  </data>
 </root>
