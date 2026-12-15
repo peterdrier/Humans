@@ -196,4 +196,40 @@
   <data name="Tasks_Filter_Undated" xml:space="preserve"><value>Solo sin fechas</value></data>
   <data name="Tasks_Graph_Waiting" xml:space="preserve"><value>en espera</value></data>
   <data name="Tasks_Work_Manager" xml:space="preserve"><value>Responsable de tareas: {0}</value></data>
+  <data name="Tasks_Gallery_Description" xml:space="preserve">
+    <value>Tareas en filas de tarjeta: título, prioridad, estado, indicadores de cobertura y aprobación, puntos de plazas, fecha límite, equipo y control para apuntarse. La prioridad da color al borde izquierdo. Se usa en &lt;code&gt;{0}&lt;/code&gt;, las listas de tareas de equipos, &lt;code&gt;{1}&lt;/code&gt; y la tarjeta de tareas de la página del equipo. &lt;code&gt;{2}&lt;/code&gt; ordena las filas por prioridad, fecha límite y título.</value>
+  </data>
+  <data name="Tasks_Gallery_Tasks" xml:space="preserve">
+    <value>ya filtradas y ordenadas</value>
+  </data>
+  <data name="Tasks_Gallery_Display" xml:space="preserve">
+    <value>mostrar el enlace al equipo en listas de varios equipos; mostrar el estado siempre o solo si no está por hacer</value>
+  </data>
+  <data name="Tasks_Gallery_Places" xml:space="preserve">
+    <value>plaza de quien consulta en cada tarea; título de la tarea que bloquea (null si está oculta para quien consulta)</value>
+  </data>
+  <data name="Tasks_Gallery_Return" xml:space="preserve">
+    <value>URL de retorno tras apuntarse; texto sin resultados; diseño de borde a borde dentro de una tarjeta</value>
+  </data>
+  <data name="Tasks_Gallery_SampleRows" xml:space="preserve">
+    <value>filas de ejemplo</value>
+  </data>
+  <data name="Tasks_Gallery_SampleStates" xml:space="preserve">
+    <value>crítica con plazas libres, en espera, requiere aprobación</value>
+  </data>
+  <data name="Tasks_Gallery_SampleFence" xml:space="preserve">
+    <value>Construir la valla perimetral</value>
+  </data>
+  <data name="Tasks_Gallery_SampleSigns" xml:space="preserve">
+    <value>Pintar los carteles</value>
+  </data>
+  <data name="Tasks_Gallery_SampleMap" xml:space="preserve">
+    <value>Dibujar el plano del recinto</value>
+  </data>
+  <data name="Tasks_Gallery_SampleTeam" xml:space="preserve">
+    <value>Producción</value>
+  </data>
+  <data name="Tasks_Gallery_SampleApproval" xml:space="preserve">
+    <value>Requiere buen pulso</value>
+  </data>
 </root>
