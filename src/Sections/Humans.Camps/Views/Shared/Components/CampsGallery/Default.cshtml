@@ -3,34 +3,6 @@
 @* The wg-* classes are the gallery page's (/Development/Components); this renders inside its
    ChromeSlots.WidgetGallery slot, so the section owns its own cards and the host names nothing here. *@
 
-@functions {
-    private IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
-    {
-        var html = new System.Text.StringBuilder();
-        html.Append("<dl class=\"wg-params\">");
-        if (entries.Length == 0)
-        {
-            html.Append("<dd class=\"wg-params-none\">")
-                .Append(System.Net.WebUtility.HtmlEncode(SharedLocalizer["Common_GalleryNoParameters"].Value))
-                .Append("</dd>");
-        }
-        else
-        {
-            foreach (var (name, desc) in entries)
-            {
-                html.Append($"<dt>{System.Net.WebUtility.HtmlEncode(name)}</dt><dd>{desc}</dd>");
-            }
-        }
-        html.Append("</dl>");
-        return new HtmlString(html.ToString());
-    }
-
-    private static IHtmlContent AuthLine(string text)
-    {
-        return new HtmlString($"<div class=\"wg-auth-line\">{text}</div>");
-    }
-}
-
 <div class="wg-card">
     <div class="wg-card-header">
         <div>
@@ -39,12 +11,12 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Camps/ViewComponents/MyCampsViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">Your active event camping plans and camp memberships grouped by event. On another profile, shows the affiliation only if it is visible to the viewer.</div>
-    @ParamsBlock(
-        ("user-id", "<code>Guid</code> — the profiled human"),
-        ("view-mode", "<code>ProfileCardViewMode</code> — the profile audience")
-    )
-    @AuthLine("Authenticated only. The plan form is available to active event ticket holders on their own profile.")
+    <div class="wg-card-note">@Localizer["Camps_Gallery_PlansDescription"]</div>
+    <dl class="wg-params">
+        <dt>user-id</dt><dd><code>Guid</code> — @Localizer["Camps_Gallery_ProfileUser"]</dd>
+        <dt>view-mode</dt><dd><code>ProfileCardViewMode</code> — @Localizer["Camps_Gallery_ProfileAudience"]</dd>
+    </dl>
+    <div class="wg-auth-line">@Localizer["Camps_Gallery_Access"]</div>
     <div class="wg-card-example">
         @if (User.GetUserId() is { } userId)
         {
@@ -62,10 +34,10 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Camps/ViewComponents/CampsSearchResultViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">One camp-search result row (<code>&lt;vc:camps-search-result&gt;</code>), keyed by camp id. Camps resolves the active event’s season name and falls back to the slug when there is no season for that event. Renders nothing when the id does not resolve.</div>
-    @ParamsBlock(
-        ("camp-id", "<code>Guid</code> — the matched camp")
-    )
+    <div class="wg-card-note">@Localizer["Camps_Gallery_SearchDescription", "<vc:camps-search-result>"]</div>
+    <dl class="wg-params">
+        <dt>key</dt><dd><code>Guid</code> — @Localizer["Camps_Gallery_MatchedCamp"]</dd>
+    </dl>
     <div class="wg-card-example">
         <div class="list-group" inert>
             <partial name="~/Views/Shared/Components/CampsSearchResult/Default.cshtml" model="Model" />

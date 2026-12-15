@@ -222,7 +222,7 @@ Admin pages live under `/Camps/Admin/*` — never `/Admin/Camps/*` (per `docs/ar
 
 ## Invariants
 
-- Gallery components without parameters use the shared hint localized in every supported culture.
+- The member-accessible component gallery localizes its descriptions, parameter help, access note and sample barrio name in all supported cultures. Component identifiers and the sample URL slug remain stable.
 
 - Roster shift-count badges distinguish two, three, four and five-or-more signups with 25%, 50%, 75% and solid green backgrounds; their explicit text-color utilities retain readable labels.
 
