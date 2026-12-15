@@ -191,4 +191,4 @@ Settled decisions that read as accidents. Do not re-litigate these.
 | 1 | 2026-08-26 | Gates nothing asked for, removed or queued; docs trued to the code | peterdrier/Humans#1537 |
 | 2 | 2026-09-26 | Finance admins endorse; approval email failure no longer fails the approval; read interface folded; Edit page, submit error and docs trued to the code | peterdrier/Humans#1827 |
 | 3 | 2026-10-13 | Docs and guide trued to the code; dead attachment link and resx keys gone; coordinator check asked of Teams; the queue shows every claim its viewer can sign off; GDPR export and merged-member timeline completed | peterdrier/Humans#1973 |
-| 4 | 2026-12-15 | IBAN and line-page rules and the reviewer's audit label moved behind `ExpenseCaller` and the review service; endorse and approve gates pinned; docs trued; self-review question to Peter | pending |
+| 4 | 2026-12-15 | IBAN and line-page rules and the reviewer's audit label moved behind `ExpenseCaller` and the review service; endorse and approve gates pinned; docs trued; self-review question to Peter | peterdrier/Humans#3197 |
