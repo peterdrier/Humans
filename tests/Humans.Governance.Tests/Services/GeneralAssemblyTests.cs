@@ -763,6 +763,59 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
+    public async Task RunSweepAsync_AssemblyStartsWithinDay_RemindsNonVotersOnce()
+    {
+        var (voted, partly, none) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        _fx.StubActiveUsers(voted, partly, none);
+        var assemblyId = await CreateAssemblyAsync(_fx.Clock.GetCurrentInstant() + Duration.FromHours(20));
+        var budget = await AddOpenItemAsync(assemblyId, "Budget", 1);
+        var statutes = await AddOpenItemAsync(assemblyId, "Statutes", 2);
+        foreach (var member in new[] { voted, partly, none })
+        {
+            var budgetRow = await _fx.AddRosterRowAsync(budget, member, isOfficial: true);
+            var statutesRow = await _fx.AddRosterRowAsync(statutes, member, isOfficial: true);
+            if (member != none) await _fx.AddBallotAsync(budget, budgetRow.Id, AssemblyBallotChoice.Yes);
+            if (member == voted) await _fx.AddBallotAsync(statutes, statutesRow.Id, AssemblyBallotChoice.Yes);
+        }
+
+        await _fx.Service.RunSweepAsync();
+        await _fx.Service.RunSweepAsync();
+
+        var reminders = SentMessages()
+            .Where(m => string.Equals(m.TemplateName, "general_assembly_vote_reminder", StringComparison.Ordinal)).ToList();
+        reminders.Select(m => m.UserId).Should().BeEquivalentTo([partly, none]);
+        var partlyBody = reminders.Single(m => m.UserId == partly).HtmlBody;
+        partlyBody.Should().Contain("Statutes").And.NotContain("Budget").And.Contain($"/Governance/Assembly/{assemblyId}/Vote");
+    }
+
+    [HumansFact]
+    public async Task RunSweepAsync_AssemblyStarted_SendsNoReminder()
+    {
+        var member = Guid.NewGuid();
+        _fx.StubActiveUsers(member);
+        var assemblyId = await CreateAssemblyAsync(_fx.Clock.GetCurrentInstant() + Duration.FromHours(1));
+        var item = await AddOpenItemAsync(assemblyId, "Budget", 1);
+        await _fx.AddRosterRowAsync(item, member, isOfficial: true);
+        _fx.Clock.Advance(Duration.FromHours(2));
+
+        await _fx.Service.RunSweepAsync();
+
+        SentMessages().Should().BeEmpty();
+    }
+
+    private async Task<Guid> AddOpenItemAsync(Guid assemblyId, string title, int agendaOrder)
+    {
+        var vote = await _fx.AddVoteAsync(closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromDays(8));
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id);
+        stored.Title = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = title });
+        stored.GeneralAssemblyId = assemblyId;
+        stored.AgendaOrder = agendaOrder;
+        await _fx.Db.SaveChangesAsync();
+        _fx.Db.ChangeTracker.Clear();
+        return vote.Id;
+    }
+
+    [HumansFact]
     public async Task FindDraftProblemAsync_ElectionEmptyText_Accepts()
     {
         var draft = RankedDraft(await CreateAssemblyAsync(), 1) with

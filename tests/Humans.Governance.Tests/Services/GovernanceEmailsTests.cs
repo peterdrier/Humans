@@ -134,6 +134,7 @@ public sealed class GovernanceEmailsTests
             return new List<(string, AssemblyVoteKind, RequiredMajority)> { ("sample", AssemblyVoteKind.YesNo, RequiredMajority.Simple) };
         if (type == typeof(IReadOnlyList<(string Title, IReadOnlyList<string> Candidates)>))
             return new List<(string, IReadOnlyList<string>)> { ("sample", ["ana"]) };
+        if (type == typeof(IReadOnlyList<string>)) return new List<string> { "sample" };
         throw new NotSupportedException(
             $"GovernanceEmails.{parameter.Member.Name} takes a {type.Name}; teach this test how to sample one.");
     }

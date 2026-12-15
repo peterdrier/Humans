@@ -182,10 +182,10 @@ internal sealed class ShiftSignupService(
             if (!rota.IsVisibleToVolunteers && !isPrivileged)
                 return SignupResult.Fail(localizer["Shifts_Signup_RangeRestricted"]);
 
-            if (rota.Period == RotaPeriod.Build && calendar.IsEarlyEntryClosed(now) && !isPrivileged)
-                return SignupResult.Fail(localizer["Shifts_Signup_EarlyEntryClosed"]);
-
             var shiftsInRange = SelectAllDayRangeShifts(rota, startDayOffset, endDayOffset);
+
+            if (shiftsInRange.Any(s => s.IsEarlyEntry) && calendar.IsEarlyEntryClosed(now) && !isPrivileged)
+                return SignupResult.Fail(localizer["Shifts_Signup_EarlyEntryClosed"]);
 
             if (!isPrivileged && shiftsInRange.Any(s => s.AdminOnly))
                 return SignupResult.Fail(localizer["Shifts_Signup_RangeRestricted"]);
@@ -226,8 +226,7 @@ internal sealed class ShiftSignupService(
 
             availableShifts = capacitySelection.AvailableShifts;
 
-            if (rota.Period == RotaPeriod.Build)
-                warning = await AppendEarlyEntryRangeWarningAsync(warning, availableShifts, calendar);
+            warning = await AppendEarlyEntryRangeWarningAsync(warning, availableShifts, calendar);
 
             var blockId = Guid.NewGuid();
             autoConfirm = await IsAutoConfirmedAsync(userId, rota, enrollment, canApprove);
@@ -473,9 +472,7 @@ internal sealed class ShiftSignupService(
         var calendar = await calendarResolver.GetByIdAsync(first.Shift.Rota.EventSettingsId);
         if (calendar is null) return "Shifts_EventCalendarNotConfigured";
         var isOwner = first.UserId == actorUserId;
-        var earlyEntryClosed = group.Any(s => s.Shift.IsEarlyEntry) && calendar.IsEarlyEntryClosed(clock.GetCurrentInstant());
-        var isPrivileged = (!isOwner || earlyEntryClosed)
-            && await shiftsCaller.CanApproveAsync(first.Shift.Rota.TeamId);
+        var isPrivileged = !isOwner && await shiftsCaller.CanApproveAsync(first.Shift.Rota.TeamId);
 
         if (!isOwner && !isPrivileged)
             return notAuthorizedKey;
@@ -488,7 +485,8 @@ internal sealed class ShiftSignupService(
             return first.Status == SignupStatus.Bailed ? "Shifts_Bail_AlreadyBailed" : "Shifts_Bail_NotActive";
         }
 
-        if (earlyEntryClosed && !isPrivileged)
+        if (isOwner && group.Any(s => s.Shift.IsEarlyEntry)
+            && await shiftsCaller.IsEarlyEntryBailLockedAsync(first.Shift.Rota.TeamId, calendar, clock.GetCurrentInstant()))
             return "Shifts_Bail_EarlyEntryClosed";
 
         if (IsStatusReasonTooLong(reason, first.Id, actorUserId))
@@ -943,7 +941,7 @@ internal sealed class ShiftSignupService(
 
     public async Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct)
     {
-        // Active commitments only; history is out of feed scope (spec 2026-06-09-ical-feed).
+        // Active commitments only; history is out of feed scope (src/Sections/Humans.Calendar/Docs/2026-06-09-ical-feed-design.md).
         var signups = (await repo.GetForUsersAsync([userId], ct: ct))
             .Where(ss => ss.Status is SignupStatus.Confirmed or SignupStatus.Pending)
             .ToList();

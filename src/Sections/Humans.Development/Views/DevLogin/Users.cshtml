@@ -1,15 +1,19 @@
 @model List<(Guid Id, string DisplayName, string Email)>
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @{
-    ViewData["Title"] = "Dev Login — Choose User";
+    ViewData["Title"] = Localizer["Development_DevLogin_ChooserTitle"].Value;
     var returnUrl = ViewData["ReturnUrl"] as string;
     var rows = Model.Select(u => new { u.Id, u.DisplayName, u.Email }).ToList();
     var table = TableModel.For(rows)
-        .Column("Name", r => r.DisplayName)
-        .Column("Email", r => r.Email)
+        .Column(Localizer["Development_Table_Name"].Value, r => r.DisplayName)
+        .Column(SharedLocalizer["About_Cat_Email"].Value, r => r.Email)
         .Template("", r =>
         {
             var url = Url.Action("SignInAsUser", "DevLogin", new { id = r.Id, returnUrl });
-            return new HtmlString($"""<a href="{HtmlEncoder.Default.Encode(url ?? string.Empty)}" class="btn btn-sm btn-outline-primary">Sign in</a>""");
+            return new HtmlContentBuilder().AppendHtml("<a href=\"").Append(url ?? string.Empty)
+                .AppendHtml("\" class=\"btn btn-sm btn-outline-primary\">")
+                .Append(SharedLocalizer["Login_Login"].Value).AppendHtml("</a>");
         }, c => c.NoSort().End())
         .Build();
 }
@@ -18,10 +22,10 @@
     <div class="col-md-8">
         <div class="card mt-5 border-warning">
             <div class="card-header bg-warning text-dark">
-                <strong>Dev Login — Sign in as any user</strong>
+                <strong>@Localizer["Development_DevLogin_ChooserHeading"]</strong>
             </div>
             <div class="card-body">
-                <p class="text-muted mb-3">Select a user to sign in as. This is only available in dev/preview environments.</p>
+                <p class="text-muted mb-3">@Localizer["Development_DevLogin_ChooserHelp"]</p>
                 <partial name="_Table" model="table" />
             </div>
         </div>

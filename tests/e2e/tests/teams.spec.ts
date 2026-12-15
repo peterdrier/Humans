@@ -91,7 +91,7 @@ test.describe('Teams — Management (06-teams)', () => {
     await page.goto('/Teams/Summary');
 
     expect(new URL(page.url()).pathname).toBe('/Teams/Summary');
-    await expect(page.getByRole('heading', { name: 'Teams Summary', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Teams summary', exact: true })).toBeVisible();
     await expect(page.getByText('Dev Test Department', { exact: true }).first()).toBeVisible();
   });
 });

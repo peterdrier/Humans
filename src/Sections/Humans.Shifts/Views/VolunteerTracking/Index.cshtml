@@ -20,7 +20,7 @@
 
     @if (!Model.HasActiveEvent)
     {
-        <div class="alert alert-info">
+        <div role="status" class="alert alert-info">
             <i class="fa-solid fa-circle-info me-2"></i>@Localizer["Shifts_VolTrack_NoActiveEvent"]
         </div>
         return;
@@ -87,7 +87,7 @@
 
     @if (Model.MainCohort.Count == 0 && Model.UnbookedCohort.Count == 0)
     {
-        <div class="alert alert-success">
+        <div role="status" class="alert alert-success">
             <i class="fa-solid fa-circle-check me-2"></i>@Localizer["Shifts_VolTrack_AllClear"]
         </div>
     }

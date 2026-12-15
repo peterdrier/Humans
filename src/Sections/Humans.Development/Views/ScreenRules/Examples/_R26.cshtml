@@ -1,26 +1,28 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Dialog order on a page form: at the right, Cancel first, away from the fields' left edge.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR26"].Value;
     }
 }
-<label class="form-label" for="@Model.Id("r26-name")">Team name</label>
-<input type="text" class="form-control mb-3" id="@Model.Id("r26-name")" value="Fire safety" />
-<label class="form-label" for="@Model.Id("r26-email")">Team email</label>
+<label class="form-label" for="@Model.Id("r26-name")">@(Localizer["Development_ScreenExample_TeamName"].Value)</label>
+<input type="text" class="form-control mb-3" id="@Model.Id("r26-name")" value="@(Localizer["Development_Demo_FireSafety"].Value)" />
+<label class="form-label" for="@Model.Id("r26-email")">@(Localizer["Development_ScreenExample_TeamEmail"].Value)</label>
 <input type="email" class="form-control mb-3" id="@Model.Id("r26-email")" value="fire@example.org" />
 @if (Model.Do)
 {
     <div>
-        <button type="button" class="btn btn-primary">Save changes</button>
-        <a href="#" class="ms-2">Cancel</a>
+        <button type="button" class="btn btn-primary">@(Localizer["Development_ScreenExample_SaveChanges"].Value)</button>
+        <a href="#" class="ms-2">@(SharedLocalizer["Common_Cancel"].Value)</a>
     </div>
 }
 else
 {
     <div class="d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-outline-secondary">Cancel</button>
-        <button type="button" class="btn btn-primary">Save changes</button>
+        <button type="button" class="btn btn-outline-secondary">@(SharedLocalizer["Common_Cancel"].Value)</button>
+        <button type="button" class="btn btn-primary">@(Localizer["Development_ScreenExample_SaveChanges"].Value)</button>
     </div>
 }

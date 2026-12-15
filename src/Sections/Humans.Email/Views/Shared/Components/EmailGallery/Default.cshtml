@@ -1,20 +1,7 @@
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<EmailResource> HtmlLocalizer
 @model CommunicationPreferencesViewModel
 
 @* The wg-* CSS classes belong to the gallery page this renders inside. *@
-
-@functions {
-    private static IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
-    {
-        var html = new System.Text.StringBuilder();
-        html.Append("<dl class=\"wg-params\">");
-        foreach (var (name, desc) in entries)
-        {
-            html.Append($"<dt>{System.Net.WebUtility.HtmlEncode(name)}</dt><dd>{desc}</dd>");
-        }
-        html.Append("</dl>");
-        return new HtmlString(html.ToString());
-    }
-}
 
 <div class="wg-card">
     <div class="wg-card-header">
@@ -25,21 +12,21 @@
         <span class="wg-card-path">src/Sections/Humans.Email/ViewComponents/CommunicationPreferencesPanelViewComponent.cs</span>
     </div>
     <div class="wg-card-note">
-        Per-user communication-preferences matrix. Write mode (default) renders toggle checkboxes that POST to <code>/Email/CommunicationPreferences/Update</code>. Read-only mode hides the form and surfaces <code>UpdateSource</code> + <code>UpdatedAt</code> per category — used on <code>/Users/Admin/{id}</code>.
+        @HtmlLocalizer["Email_Gallery_Description", "/Email/CommunicationPreferences/Update", "UpdateSource", "UpdatedAt", "/Users/Admin/{id}"]
     </div>
-    @ParamsBlock(
-        ("userId", "<code>Guid</code> — required"),
-        ("readOnly", "<code>bool</code> — default <code>false</code>; <code>true</code> hides forms and adds attribution columns")
-    )
+    <dl class="wg-params">
+        <dt>userId</dt><dd><code>Guid</code> — @SharedLocalizer["Common_Required"]</dd>
+        <dt>readOnly</dt><dd><code>bool</code> — @HtmlLocalizer["Email_Gallery_ReadOnlyParameter", "false", "true"]</dd>
+    </dl>
     <div class="wg-variants">
-        <div class="wg-variant-label">read-only="false"<span class="wg-variant-sub">controls disabled in this example</span></div>
+        <div class="wg-variant-label">read-only="false"<span class="wg-variant-sub">@Localizer["Email_Gallery_ControlsDisabled"]</span></div>
         <div class="wg-variant-render" style="display:block;">
             <fieldset disabled>
                 @await Html.PartialAsync("Components/CommunicationPreferencesPanel/Default", Model)
             </fieldset>
         </div>
 
-        <div class="wg-variant-label">read-only="true"<span class="wg-variant-sub">admin view</span></div>
+        <div class="wg-variant-label">read-only="true"<span class="wg-variant-sub">@Localizer["Email_Gallery_AdminView"]</span></div>
         <div class="wg-variant-render" style="display:block;">
             @await Html.PartialAsync("Components/CommunicationPreferencesPanel/Default", new CommunicationPreferencesViewModel
             {

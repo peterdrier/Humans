@@ -1,17 +1,18 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Body text in the display serif: harder to read at this size, and the title no longer stands apart.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR75"].Value;
     }
 }
-<div class="h5 mb-2">Kitchen</div>
+<div class="h5 mb-2">@(Localizer["Development_ScreenExample_Kitchen"].Value)</div>
 @if (Model.Do)
 {
-    <p class="mb-0">Cooks breakfast and dinner for the build crew. Shifts are four hours, and everyone on a shift eats first.</p>
+    <p class="mb-0">@(Localizer["Development_ScreenExample_KitchenFullDescription"].Value)</p>
 }
 else
 {
-    <p class="mb-0" style="font-family: var(--h-font-display)">Cooks breakfast and dinner for the build crew. Shifts are four hours, and everyone on a shift eats first.</p>
+    <p class="mb-0" style="font-family: var(--h-font-display)">@(Localizer["Development_ScreenExample_KitchenFullDescription"].Value)</p>
 }

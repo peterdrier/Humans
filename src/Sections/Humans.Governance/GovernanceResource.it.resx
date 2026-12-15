@@ -1013,6 +1013,15 @@
 &lt;p&gt;&lt;a href="{4}"&gt;Leggi l'ordine del giorno e vota&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Grazie,&lt;br/&gt;Il Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidature: {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Subject" xml:space="preserve"><value>Non hai ancora votato: Assemblea generale del {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;Non hai ancora votato&lt;/h2&gt;
+&lt;p&gt;Ciao {0},&lt;/p&gt;
+&lt;p&gt;L'Assemblea generale inizia il &lt;strong&gt;{2}&lt;/strong&gt; e non hai ancora votato su:&lt;/p&gt;
+{1}
+&lt;p&gt;Puoi votare già ora, prima dell'assemblea. La votazione termina quando il Consiglio la chiude durante l'assemblea.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Vota ora&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Grazie,&lt;br/&gt;Il Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>La votazione termina durante l'assemblea</value></data>
   <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve">
     <value>Riepilogo del profilo</value>
@@ -1102,4 +1111,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>gli aventi diritto</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Rinnova lo stato di {0}</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>chi deve rinnovare</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>Il distintivo del livello Colaborador/Asociado accanto al nome nel pannello. Un posto nel Consiglio Direttivo ha la precedenza. Le persone Volunteer senza un posto nel Consiglio non hanno un distintivo, quindi questo esempio può essere vuoto.</value>
+  </data>
 </root>

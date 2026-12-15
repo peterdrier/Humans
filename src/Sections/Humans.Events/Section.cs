@@ -131,15 +131,15 @@ public sealed class Section :
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
     [
         new(
-            "Events",
+            "LinkPreview_Events_Title",
             Policy: PolicyNames.AppAccess,
             Weight: 50,
             Visible: (sp, _) => GuideEnabled(sp),
             Children:
             [
-                new("Browse Events", Controller: "Events", Action: "Browse"),
-                new("My Submissions", Controller: "Events", Action: "MySubmissions"),
-                new("My Schedule", Controller: "Events", Action: "Schedule"),
+                new("Nav_BrowseEvents", Controller: "Events", Action: "Browse"),
+                new("Nav_MySubmissions", Controller: "Events", Action: "MySubmissions"),
+                new("Nav_MySchedule", Controller: "Events", Action: "Schedule"),
                 new("", Divider: true, Policy: EventsPolicies.Read),
                 new("Guide Dashboard", Controller: "EventsDashboard", Action: "Index", Policy: EventsPolicies.Read),
                 new("Moderate Events", Controller: "EventsModeration", Action: "Index", Policy: EventsPolicies.Read),

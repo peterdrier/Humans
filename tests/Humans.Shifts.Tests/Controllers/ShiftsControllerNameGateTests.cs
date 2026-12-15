@@ -49,7 +49,8 @@ public class ShiftsControllerNameGateTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(userInfo);
         var ctrl = new ShiftsController(
             _shiftMgmt, _burnSettings, _signupService, _volunteerTrackingService, _shiftView, _teamService,
-            _userService, _localizer, _clock, _builder, _logger);
+            _userService, _localizer, _clock, _builder, _logger,
+            TestShiftsCaller.CreateReader(userId, _userService, _burnSettings, _shiftView));
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(

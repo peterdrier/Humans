@@ -952,9 +952,6 @@
   <data name="Todo_ShiftInfo_Action" xml:space="preserve">
     <value>Remplir les infos de quart</value>
   </data>
-  <data name="Shifts_All" xml:space="preserve">
-    <value>Tous</value>
-  </data>
   <data name="Shifts_SetUp" xml:space="preserve">
     <value>Montage</value>
   </data>
@@ -963,12 +960,6 @@
   </data>
   <data name="Shifts_Strike" xml:space="preserve">
     <value>Démontage</value>
-  </data>
-  <data name="Shifts_NoShiftsAvailable" xml:space="preserve">
-    <value>Aucun quart disponible pour le moment.</value>
-  </data>
-  <data name="Shifts_AllPhases" xml:space="preserve">
-    <value>Toutes les phases</value>
   </data>
   <data name="Nav_Legal" xml:space="preserve">
     <value>Juridique</value>
@@ -1493,4 +1484,8 @@
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Les gardiens de l'annuaire des humans. Ils gèrent les profils, les attributions de rôles et la création des comptes Workspace. Si vous existez dans ce système, ils y sont sans doute pour quelque chose.</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>Aucune donnée à afficher.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>Aucun résultat correspondant. Modifiez ou effacez les filtres.</value></data>
+  <data name="Nav_BrowseEvents" xml:space="preserve"><value>Parcourir les événements</value></data>
+  <data name="Nav_MySubmissions" xml:space="preserve"><value>Mes propositions</value></data>
+  <data name="Nav_MySchedule" xml:space="preserve"><value>Mon programme</value></data>
+  <data name="Common_GalleryNoParameters" xml:space="preserve"><value>(aucun paramètre : utilise le contexte de la requête en cours)</value></data>
 </root>

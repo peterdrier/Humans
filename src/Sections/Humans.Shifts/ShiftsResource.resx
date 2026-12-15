@@ -50,6 +50,9 @@
   <data name="Shifts_ShiftInfo_OtherPrefs" xml:space="preserve"><value>Other preferences</value></data>
   <data name="Shifts_ShiftInfo_OtherLanguages" xml:space="preserve"><value>What other languages do you speak?</value></data>
   <data name="Shifts_ShiftInfo_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Shifts_All" xml:space="preserve"><value>All</value></data>
+  <data name="Shifts_NoShiftsAvailable" xml:space="preserve"><value>No shifts available yet.</value></data>
+  <data name="Shifts_AllPhases" xml:space="preserve"><value>All Phases</value></data>
   <data name="Shifts_Title" xml:space="preserve"><value>Shifts</value></data>
   <data name="Shifts_BrowseTitle" xml:space="preserve"><value>Browse Volunteer Options</value></data>
   <data name="Shifts_Department" xml:space="preserve"><value>Department</value></data>
@@ -63,11 +66,8 @@
   <data name="Shifts_PieCoverage_TipDismiss" xml:space="preserve"><value>Dismiss tip</value></data>
   <data name="Shifts_FilterChip_Prefix" xml:space="preserve"><value>Filter:</value></data>
   <data name="Shifts_FilterChip_Clear" xml:space="preserve"><value>Clear department filter</value></data>
-  <data name="Shifts_From" xml:space="preserve"><value>From</value></data>
-  <data name="Shifts_To" xml:space="preserve"><value>To</value></data>
   <data name="Shifts_ClearFilters" xml:space="preserve"><value>Clear Filters</value></data>
   <data name="Shifts_FilterByTag" xml:space="preserve"><value>Filter by tag:</value></data>
-  <data name="Shifts_SetPreferences" xml:space="preserve"><value>Set your preferences</value></data>
   <data name="Shifts_PreferencesHelp" xml:space="preserve"><value>Select tags that match the kind of work you enjoy. Matching shifts will be highlighted with a star.</value></data>
   <data name="Shifts_SavePreferences" xml:space="preserve"><value>Save Preferences</value></data>
   <data name="Shifts_HeroTitle" xml:space="preserve"><value>Find your perfect shift</value></data>
@@ -75,14 +75,12 @@
   <data name="Shifts_LearnMore" xml:space="preserve"><value>Learn more</value></data>
   <data name="Shifts_EditPreferences" xml:space="preserve"><value>Edit preferences</value></data>
   <data name="Shifts_NotOpenYet" xml:space="preserve"><value>Shifts aren't open yet. Only coordinators and admins can see this page.</value></data>
-  <data name="Shifts_AllShiftsFull" xml:space="preserve"><value>All {0} shifts are full.</value><comment>{0} = period name</comment></data>
   <data name="Shifts_Start" xml:space="preserve"><value>Start</value></data>
   <data name="Shifts_End" xml:space="preserve"><value>End</value></data>
   <data name="Shifts_SignUpForDates" xml:space="preserve"><value>Sign up for {0} dates</value><comment>{0} = period name (e.g. set-up, strike)</comment></data>
   <data name="Shifts_Date" xml:space="preserve"><value>Date</value></data>
   <data name="Shifts_Filled" xml:space="preserve"><value>Filled</value></data>
   <data name="Shifts_Days" xml:space="preserve"><value>days</value></data>
-  <data name="Shifts_Total" xml:space="preserve"><value>total</value></data>
   <data name="Shifts_SignedUpAllDays" xml:space="preserve"><value>Signed up (all {0} days)</value><comment>{0} = count</comment></data>
   <data name="Shifts_SignedUpPartial" xml:space="preserve"><value>Signed up ({0} of {1})</value><comment>{0} = count</comment></data>
   <data name="Shifts_Full" xml:space="preserve"><value>Full</value></data>
@@ -115,7 +113,7 @@
   <data name="Shifts_Toast_SignedUp" xml:space="preserve"><value>You're signed up.</value></data>
   <data name="Shifts_Toast_Applied" xml:space="preserve"><value>Applied — we'll let you know.</value></data>
   <data name="Shifts_Toast_Removed" xml:space="preserve"><value>Removed.</value></data>
-  <data name="Shifts_Toggle_Error" xml:space="preserve"><value>Something went wrong. Please try again.</value></data>
+  <data name="Shifts_Toggle_Error" xml:space="preserve"><value>That change was not saved. Try again.</value></data>
   <data name="Shifts_Toggle_Remove" xml:space="preserve"><value>You're on — tap to remove</value></data>
   <data name="Shifts_BrowsingClosed" xml:space="preserve"><value>Shift browsing is not yet open. Check back later!</value></data>
   <data name="Shifts_NoActiveEvent" xml:space="preserve"><value>No active event is configured. An admin needs to set up event settings first.</value></data>
@@ -149,16 +147,11 @@
   <data name="Shifts_ConfirmSignup_Conflicts_AllBlocked" xml:space="preserve"><value>Looks like you already have a shift booked on every day in this range, so we can't add any of these.</value></data>
   <data name="Shifts_ShiftDash_Title" xml:space="preserve"><value>Shift Dashboard</value></data>
   <data name="Shifts_ShiftDash_ShiftsCount" xml:space="preserve"><value>{0} shifts</value><comment>{0} = count</comment></data>
-  <data name="Shifts_ShiftDash_Date" xml:space="preserve"><value>Date</value></data>
   <data name="Shifts_ShiftDash_Department" xml:space="preserve"><value>Department</value></data>
   <data name="Shifts_ShiftDash_AllDepartments" xml:space="preserve"><value>All departments</value></data>
   <data name="Shifts_ShiftDash_Filter" xml:space="preserve"><value>Filter</value></data>
   <data name="Shifts_ShiftDash_Clear" xml:space="preserve"><value>Clear</value></data>
   <data name="Shifts_ShiftDash_NoShiftsMatch" xml:space="preserve"><value>No shifts match the current filters.</value></data>
-  <data name="Shifts_ShiftDash_Shift" xml:space="preserve"><value>Shift</value></data>
-  <data name="Shifts_ShiftDash_DateTime" xml:space="preserve"><value>Date / Time</value></data>
-  <data name="Shifts_ShiftDash_Slots" xml:space="preserve"><value>Slots</value></data>
-  <data name="Shifts_ShiftDash_Priority" xml:space="preserve"><value>Priority</value></data>
   <data name="Shifts_ShiftDash_Voluntell" xml:space="preserve"><value>Voluntell</value></data>
   <data name="Shifts_ShiftDash_SearchHumans" xml:space="preserve"><value>Search humans for: {0}</value><comment>{0} = shift/rota name</comment></data>
   <data name="Shifts_ShiftDash_SearchPlaceholder" xml:space="preserve"><value>Type a name (min 2 chars)...</value></data>
@@ -213,7 +206,6 @@
   <data name="Shifts_ShiftDash_Heatmap_Tooltip_None" xml:space="preserve"><value>{0} — no shifts that day</value></data>
   <data name="Shifts_ShiftDash_Heatmap_Legend" xml:space="preserve"><value>Hover a cell for details. Scroll horizontally to see all days.</value></data>
   <data name="Shifts_ShiftDash_Departments_Col_Department" xml:space="preserve"><value>Department</value></data>
-  <data name="Shifts_ShiftDash_Departments_Col_Total" xml:space="preserve"><value>Total</value></data>
   <data name="Shifts_ShiftDash_Departments_Col_Filled" xml:space="preserve"><value>Filled</value></data>
   <data name="Shifts_ShiftDash_Departments_Col_Pct" xml:space="preserve"><value>%</value></data>
   <data name="Shifts_ShiftDash_Departments_Col_SlotsRemaining" xml:space="preserve"><value>Slots remaining</value></data>
@@ -271,7 +263,6 @@
   <data name="Shifts_VolTrack_Main_Subtitle" xml:space="preserve"><value>{0} volunteers shown</value><comment>{0} = count</comment></data>
   <data name="Shifts_VolTrack_Main_Empty" xml:space="preserve"><value>No volunteers with build-period signups.</value></data>
   <data name="Shifts_VolTrack_Search_Placeholder" xml:space="preserve"><value>Search by name or playa name…</value></data>
-  <data name="Shifts_VolTrack_Search_NoMatch" xml:space="preserve"><value>No volunteers match “{0}”.</value></data>
   <data name="Shifts_VolTrack_Col_Volunteer" xml:space="preserve"><value>Volunteer</value></data>
   <data name="Shifts_VolTrack_GapBadge" xml:space="preserve"><value>{0} gaps</value><comment>{0} = count</comment></data>
   <data name="Shifts_VolTrack_CampSetupTooltip" xml:space="preserve"><value>On camp set-up since {0}</value><comment>{0} = date</comment></data>
@@ -295,8 +286,6 @@
   <data name="Shifts_VolTrack_DayOffBadge" xml:space="preserve"><value>{0} day off</value></data>
   <data name="Shifts_VolTrack_Err_DayOffWithSignups" xml:space="preserve"><value>Volunteer has signups on that day — bail them first.</value></data>
   <data name="Shifts_VolTrack_Err_DayOffOutsideBuild" xml:space="preserve"><value>Day off must be inside the build period.</value></data>
-  <data name="Shifts_VolTrack_AuditAction_DayOffMarked" xml:space="preserve"><value>Day off marked</value></data>
-  <data name="Shifts_VolTrack_AuditAction_DayOffCleared" xml:space="preserve"><value>Day off cleared</value></data>
   <data name="Shifts_VolTrack_State_Confirmed" xml:space="preserve"><value>Confirmed</value></data>
   <data name="Shifts_VolTrack_State_Pending" xml:space="preserve"><value>Pending</value></data>
   <data name="Shifts_VolTrack_State_Gap" xml:space="preserve"><value>Gap</value></data>
@@ -329,14 +318,12 @@
   <data name="Shifts_VolTrack_Popover_UnmarkAvailable" xml:space="preserve"><value>Unmark available</value></data>
   <data name="Shifts_VolTrack_Err_BadRequest" xml:space="preserve"><value>Invalid request.</value></data>
   <data name="Shifts_VolTrack_Err_BadDate" xml:space="preserve"><value>That date could not be read. Use year-month-day, like 2026-06-05.</value></data>
-  <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve"><value>Something went wrong. Please try again.</value></data>
+  <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve"><value>That change was not saved. Try again.</value></data>
   <data name="Shifts_VolTrack_Err_SetupAtOrAfterGateOpen" xml:space="preserve"><value>Set-up date must be inside the build period (before gate-open day).</value></data>
   <data name="Shifts_VolTrack_Err_SetupBeforeFirstSignup" xml:space="preserve"><value>Set-up date must be on or after the volunteer's first build signup.</value></data>
   <data name="Shifts_ShiftDash_VolTrackEntry_Title" xml:space="preserve"><value>Volunteer Tracking</value></data>
   <data name="Shifts_ShiftDash_VolTrackEntry_Subtitle" xml:space="preserve"><value>Identify gaps, mark camp set-up dates, surface declared-but-unbooked volunteers.</value></data>
   <data name="Shifts_ShiftDash_VolTrackEntry_Open" xml:space="preserve"><value>Open</value></data>
-  <data name="Shifts_VolTrack_AuditAction_CampSetupSet" xml:space="preserve"><value>Camp set-up date set</value></data>
-  <data name="Shifts_VolTrack_AuditAction_CampSetupCleared" xml:space="preserve"><value>Camp set-up date cleared</value></data>
   <data name="Shifts_EmailRota_Title" xml:space="preserve"><value>Email rota: {0}</value><comment>{0} = rota name</comment></data>
   <data name="Shifts_EmailRota_Breadcrumb" xml:space="preserve"><value>Email rota</value></data>
   <data name="Shifts_EmailRota_Heading" xml:space="preserve"><value>Email everyone on rota: {0}</value><comment>{0} = rota name</comment></data>
@@ -346,7 +333,6 @@
   <data name="Shifts_EmailRota_MessageHelp" xml:space="preserve"><value>Each recipient will see this body plus their own shift list on this rota.</value></data>
   <data name="Shifts_EmailRota_Button" xml:space="preserve"><value>Email a rota</value></data>
   <data name="Shifts_EmailRota_Send" xml:space="preserve"><value>Send to {0} recipient(s)</value><comment>{0} = recipient count</comment></data>
-  <data name="Shifts_EmailRota_NoActiveSignups" xml:space="preserve"><value>This rota has no active signups to email.</value></data>
   <data name="Shifts_EmailTeamRotas_Title" xml:space="preserve"><value>Email team: {0}</value><comment>{0} = team name</comment></data>
   <data name="Shifts_EmailTeamRotas_Breadcrumb" xml:space="preserve"><value>Email team</value></data>
   <data name="Shifts_EmailTeamRotas_Heading" xml:space="preserve"><value>Email everyone with a shift in: {0}</value><comment>{0} = team name</comment></data>
@@ -379,9 +365,9 @@
   <data name="Shifts_Dashboard_CampsDescription" xml:space="preserve"><value>The neighbourhoods that make Elsewhere feel like home.</value></data>
   <data name="Shifts_ViewAllMyShifts" xml:space="preserve"><value>View All My Shifts</value></data>
   <data name="Shifts_SortOrder" xml:space="preserve"><value>Sort order</value></data>
-  <data name="Shifts_BailRangeSuccess" xml:space="preserve"><value>Successfully bailed from shift range.</value></data>
+  <data name="Shifts_BailRangeSuccess" xml:space="preserve"><value>You bailed from the shift range.</value></data>
   <data name="Shifts_BailFailed" xml:space="preserve"><value>Shift bail failed.</value></data>
-  <data name="Shifts_BailSuccess" xml:space="preserve"><value>Successfully bailed from shift.</value></data>
+  <data name="Shifts_BailSuccess" xml:space="preserve"><value>You bailed from the shift.</value></data>
   <data name="Shifts_AvailabilityUpdated" xml:space="preserve"><value>Availability updated.</value></data>
   <data name="Shifts_TagPreferencesSaved" xml:space="preserve"><value>Tag preferences saved.</value></data>
   <data name="Shifts_VolTrack_Msg_DayOffNotSet" xml:space="preserve"><value>No day off was set for that day.</value></data>
@@ -486,19 +472,6 @@
   <data name="Shifts_Notification_CoverageGapTitle" xml:space="preserve"><value>Coverage gap: {0} on {1}</value></data>
   <data name="Shifts_Notification_CoverageGapBody" xml:space="preserve"><value>Only {0}/{1} humans confirmed.</value></data>
   <data name="Shifts_Notification_FindCover" xml:space="preserve"><value>Find cover →</value></data>
-  <data name="Shifts_Notification_SignupChangeTitle" xml:space="preserve"><value>Shift signup change: {0}</value></data>
-  <data name="Shifts_Notification_View" xml:space="preserve"><value>View →</value></data>
-  <data name="Shifts_Notification_ChangeConfirmed" xml:space="preserve"><value>New confirmed signup for '{0}' on {1}.</value></data>
-  <data name="Shifts_Notification_ChangeApproved" xml:space="preserve"><value>Signup approved for '{0}' on {1}.</value></data>
-  <data name="Shifts_Notification_ChangeRefused" xml:space="preserve"><value>Signup refused for '{0}' on {1}.</value></data>
-  <data name="Shifts_Notification_ChangeBailed" xml:space="preserve"><value>Human bailed from '{0}' on {1}.</value></data>
-  <data name="Shifts_Notification_ChangeAssigned" xml:space="preserve"><value>Voluntold for '{0}' on {1}.</value></data>
-  <data name="Shifts_Notification_ChangeRemoved" xml:space="preserve"><value>Removed from '{0}' on {1}.</value></data>
-  <data name="Shifts_Notification_ChangeAssignedRange" xml:space="preserve"><value>Voluntold range for '{0}' ({1} shifts).</value></data>
-  <data name="Shifts_Notification_ChangeConfirmedRange" xml:space="preserve"><value>Range signup for '{0}' ({1} shifts, confirmed).</value></data>
-  <data name="Shifts_Notification_ChangeApprovedRange" xml:space="preserve"><value>Range approved ({1} shifts) for '{0}'.</value></data>
-  <data name="Shifts_Notification_ChangeRefusedRange" xml:space="preserve"><value>Range refused ({1} shifts) for '{0}'.</value></data>
-  <data name="Shifts_Notification_ChangeBailedRange" xml:space="preserve"><value>Range bail from '{0}' ({1} shifts).</value></data>
   <data name="Shifts_TagPreferencesInvalid" xml:space="preserve"><value>Some selected tags are no longer available. Review your selection and try again.</value></data>
   <data name="Shifts_Profile_NoShowHistory" xml:space="preserve"><value>No-Show History ({0})</value></data>
   <data name="Shifts_Profile_MarkedBy" xml:space="preserve"><value>Marked By</value></data>
@@ -521,4 +494,103 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Your shifts for {0} are ready to review</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Your rotas were copied from the last event and are hidden from volunteers. Adjust them, then use the eye button to show each rota to volunteers.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Review shifts →</value></data>
+  <data name="Shifts_Gallery_Header" xml:space="preserve">
+    <value>Rota heading with its name, description, priority and signup policy.</value>
+  </data>
+  <data name="Shifts_Gallery_Badges" xml:space="preserve">
+    <value>Priority, phase, visibility, preference and tag badges shared by rota headings and shift browsing.</value>
+  </data>
+  <data name="Shifts_Gallery_Details" xml:space="preserve">
+    <value>Optional description and practical information, rendered as Markdown in rota headings and shift browsing.</value>
+  </data>
+  <data name="Shifts_Gallery_Table" xml:space="preserve">
+    <value>Sample shifts showing phase, available places and signup status.</value>
+  </data>
+  <data name="Shifts_Gallery_VolunteerBadges" xml:space="preserve">
+    <value>Sample volunteer profile badges: skills, preferences and languages.</value>
+  </data>
+  <data name="Shifts_Gallery_Signups" xml:space="preserve">
+    <value>The person’s active-event signups, grouped into upcoming, pending and past shifts.</value>
+  </data>
+  <data name="Shifts_Gallery_Staffing" xml:space="preserve">
+    <value>Daily staffing: confirmed bookings and total places by phase. Each chart needs a unique ID. Sample days below.</value>
+  </data>
+  <data name="Shifts_Gallery_Hours" xml:space="preserve">
+    <value>Daily staffing hours by priority: duration × maximum volunteers. All-day shifts count as eight hours per place. Sample days below.</value>
+  </data>
+  <data name="Shifts_Gallery_Search" xml:space="preserve">
+    <value>One rota search result ({0}). Shifts resolves the team name and links to the department’s shift list. Renders nothing if the rota cannot be found.</value>
+  </data>
+  <data name="Shifts_Gallery_Heatmap" xml:space="preserve">
+    <value>Not rendered here: {0} with {1} appears on another member’s profile. The full tracking view, {2}, requires {3}.</value>
+  </data>
+  <data name="Shifts_Gallery_Team" xml:space="preserve">
+    <value>The team’s staffing card: progress, places and sub-team totals. Sample numbers below.</value>
+  </data>
+  <data name="Shifts_Gallery_FromProfile" xml:space="preserve">
+    <value>From the volunteer event profile.</value>
+  </data>
+  <data name="Shifts_Gallery_BookingsByDay" xml:space="preserve">
+    <value>Places and bookings by day.</value>
+  </data>
+  <data name="Shifts_Gallery_Filters" xml:space="preserve">
+    <value>Includes filter state.</value>
+  </data>
+  <data name="Shifts_Gallery_MatchedRota" xml:space="preserve">
+    <value>The matched rota.</value>
+  </data>
+  <data name="Shifts_Gallery_SampleEvent" xml:space="preserve">
+    <value>Sample Event</value>
+  </data>
+  <data name="Shifts_Gallery_GateSupport" xml:space="preserve">
+    <value>Gate Support</value>
+  </data>
+  <data name="Shifts_Gallery_RotaDescription" xml:space="preserve">
+    <value>Welcome volunteers, check wristbands, and keep arrivals moving.</value>
+  </data>
+  <data name="Shifts_Gallery_PracticalInfo" xml:space="preserve">
+    <value>Meet at the gate desk. Bring water and a charged phone.</value>
+  </data>
+  <data name="Shifts_Gallery_Outdoor" xml:space="preserve">
+    <value>Outdoor</value>
+  </data>
+  <data name="Shifts_Gallery_Radio" xml:space="preserve">
+    <value>Radio</value>
+  </data>
+  <data name="Shifts_Gallery_Welding" xml:space="preserve">
+    <value>Welding</value>
+  </data>
+  <data name="Shifts_Gallery_EarlyRiser" xml:space="preserve">
+    <value>Early riser</value>
+  </data>
+  <data name="Shifts_Gallery_CoffeeSnob" xml:space="preserve">
+    <value>Coffee snob</value>
+  </data>
+  <data name="Shifts_Gallery_Day" xml:space="preserve">
+    <value>Day {0}</value>
+  </data>
+  <data name="Shifts_Gallery_Gate" xml:space="preserve">
+    <value>Gate</value>
+  </data>
+  <data name="Shifts_Staffing_Remaining" xml:space="preserve">
+    <value>Remaining</value>
+  </data>
+  <data name="Shifts_Staffing_Minimum" xml:space="preserve">
+    <value>Min needed</value>
+  </data>
+  <data name="Shifts_Staffing_Title" xml:space="preserve">
+    <value>{0} Staffing</value>
+  </data>
+  <data name="Shifts_Staffing_Total" xml:space="preserve">
+    <value>Total: {0} ({1}% confirmed)</value>
+  </data>
+  <data name="Shifts_Staffing_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shifts_Staffing_Hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="Shifts_Staffing_HoursTitle" xml:space="preserve">
+    <value>Staffing Hours by Priority</value>
+  </data>
 </root>

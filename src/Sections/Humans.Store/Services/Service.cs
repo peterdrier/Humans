@@ -904,6 +904,15 @@ internal sealed class Service(
         }).ToList();
     }
 
+    /// <summary>Every order of the year with its counterparty label and totals, selected and priced as the accounting reads are.</summary>
+    internal async Task<IReadOnlyList<(Order Order, string Label, BalanceCalculator.Result Totals)>> GetPricedOrdersAsync(
+        int year, CancellationToken ct)
+    {
+        var (orders, context) = await LoadYearOrdersForAccountingAsync(year, ct);
+        var totalsByOrder = PriceAll(orders, context);
+        return [.. orders.Select(o => (o, CounterpartyOf(o, context).Label, totalsByOrder[o.Id]))];
+    }
+
     /// <summary>Far above any real order's trail; a cap only so a runaway writer can't make the export unbounded.</summary>
     private const int HistoryLimit = 5000;
 

@@ -58,6 +58,10 @@ internal sealed class GovernanceEmailPreviews(GovernanceEmails emails) : IEmailP
                         (SampleVoteTitle, []),
                     ],
                     isOfficial: true, $"/Governance/Assembly/{SampleVoteId}", culture)),
+            new EmailPreviewSample("general-assembly-vote-reminder", "General Assembly Vote Reminder",
+                emails.GeneralAssemblyVoteReminder(Guid.Empty, email, name, SampleAssemblyStartsAt,
+                    ["Election of the Secretary and two Vocales", SampleVoteTitle],
+                    isOfficial: true, $"/Governance/Assembly/{SampleVoteId}/Vote", culture)),
         ];
     }
 }

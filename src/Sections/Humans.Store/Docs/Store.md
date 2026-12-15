@@ -208,6 +208,7 @@ Stored as **string** via `HasConversion<string>()`. The column carried a `Paid` 
 - `/Store/Admin/Transfers/Book` — POST, `StorePolicies.Manage`: posts every ready entry (see *Team transfers* under Invariants).
 - `/Store/Admin/OrderYears` — review every legacy order whose stored year is zero, including rows whose camp season can no longer be resolved.
 - `/Store/Admin/OrderYears/Repair` — POST: after explicit confirmation, rescan and repair every resolvable row; each save emits `StoreOrderYearBackfilled` with the operator as actor.
+- MCP `store_camps` (`Mcp/StoreCampsTool.cs`), `StorePolicies.Manage`, read only: one row per camp order of a year (default: current event year), selected and priced as the accounting reads are, with total, counted payments by method (card, bank, other, refunded, returned, written off; they tie to the balance), kept deposits, balance, and either `ready`, `not ready` with the reason issuing would give (issuing's own checks short of those that ask Holded) or `invoiced` with the invoice number, Holded id, date and booking state. `status` filters; a TOTAL row sums the money columns. Free text is IBAN-masked; no Holded or Stripe call.
 - `/Store/StripeWebhook` — anonymous endpoint for Stripe checkout-session events (`StoreStripeWebhookController`).
 - Stripe session reads require explicit EUR currency. Unsupported or missing currency returns 400 on the webhook and fails the complete reconciliation read before reporting or recording payments; foreign amounts never become euro credits.
 
@@ -317,6 +318,7 @@ Stored as **string** via `HasConversion<string>()`. The column carried a `Paid` 
 - Anyone other than a full Admin (including FinanceAdmin and StoreAdmin) **cannot** delete a payment; nobody can on a team order.
 - A new invoice **cannot** be issued or a draft approved while the order balance is nonzero; an already approved document may still be recovered.
 - A deposit return **cannot** exceed its product's deposit still held on the order, and a new one **cannot** be recorded without its product.
+- Anyone other than a store admin (StoreAdmin, FinanceAdmin, Admin) **cannot** call the `store_camps` MCP tool, Board included: it shows what the order page shows, and the read behind it makes the same check. It only reads, so issuing and booking stay on the order page.
 - A StoreAdmin **cannot** write off a shortfall, retry booking or resend the invoice — FinanceAdmin and Admin only. Nobody can write off after invoicing.
 
 ## Triggers

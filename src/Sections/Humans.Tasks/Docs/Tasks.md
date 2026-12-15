@@ -21,6 +21,8 @@ Pieces of work with an end, hanging on a team. A task is to a role (standing res
 
 ## Pages
 
+The component gallery localizes task-row guidance, parameter help, variant captions and synthetic task, team and approval text in every supported culture. Sample identifiers, team slug, dates, status, priority and slot counts retain their demo values; the shared task rows already localize their controls and badges.
+
 | Route | What | Who |
 |---|---|---|
 | `GET /Tasks` | All tasks the viewer may see as rows, filters (event, team, priority, status, include finished); listed tasks by default. Links a manager to each team they manage. In the main nav. | Signed-in members |

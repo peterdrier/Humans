@@ -134,7 +134,7 @@ internal sealed class EditTeamViewModel : TeamFormViewModelBase
     public bool IsSensitive { get; set; }
     public bool IsPromotedToDirectory { get; set; }
 
-    [Display(Name = "Enable Early Entry")]
+    [Display(Name = "Enable early entry")]
     [BindRequired]
     public bool EarlyEntryEnabled { get; set; }
 }

@@ -127,18 +127,15 @@
 
 @section Scripts {
 <style>
-    /* Progress dots */
     .progress-dot {
         width: 10px; height: 10px; border-radius: 50%;
         background: var(--h-muted-border); display: inline-block; transition: background 0.2s;
     }
     .progress-dot.active, .progress-dot.done { background: var(--h-focus-ring); }
 
-    /* Step panes */
     .step-pane { display: none; }
     .step-pane.active { display: block; }
 
-    /* Chip grid */
     .chip-grid { display: flex; flex-wrap: wrap; gap: 10px; }
     .chip {
         display: inline-flex; align-items: center; gap: 4px;
@@ -153,7 +150,6 @@
     }
     .chip-emoji { font-size: 1rem; min-width: 1.5em; text-align: center; }
 
-    /* Radio cards */
     .radio-card-grid {
         display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
     }

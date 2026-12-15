@@ -1,14 +1,15 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Green beside red: two loud buttons of equal weight, one slip apart.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR27"].Value;
     }
 }
-<p class="mb-1 fw-semibold">Expense: gaffer tape for the bar</p>
-<p class="text-muted mb-3">@(42m.ToEuro()) from the Bar budget</p>
+<p class="mb-1 fw-semibold">@(Localizer["Development_ScreenExample_ExpenseTape"].Value)</p>
+<p class="text-muted mb-3">@Localizer["Development_ScreenExample_FromBarBudget", 42m.ToEuro()]</p>
 <div class="d-flex gap-2">
-    <button type="button" class="btn @(Model.Do ? "btn-primary" : "btn-success")">Approve</button>
-    <button type="button" class="btn @(Model.Do ? "btn-outline-danger" : "btn-danger")">Reject</button>
+    <button type="button" class="btn @(Model.Do ? "btn-primary" : "btn-success")">@(Localizer["Development_Approve"].Value)</button>
+    <button type="button" class="btn @(Model.Do ? "btn-outline-danger" : "btn-danger")">@(Localizer["Development_ScreenExample_Reject"].Value)</button>
 </div>

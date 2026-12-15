@@ -24,7 +24,18 @@ internal static class TestShiftsCaller
         users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
         return new ShiftsCaller(caller, users, roles,
-            new LookupPermissions(caller, lookup ?? Substitute.For<IPermissionLookup>(), holdsAll));
+            new LookupPermissions(caller, lookup ?? Substitute.For<IPermissionLookup>(), holdsAll),
+            Substitute.For<IBurnSettingsService>(), Substitute.For<IShiftRowView>());
+    }
+
+    public static ShiftsCaller CreateReader(
+        Guid userId, IUserService users, IBurnSettingsService settings, IShiftRowView views,
+        IPermissionService? permissions = null, ISystemRoleService? roles = null)
+    {
+        var caller = new FakeCurrentUserContext();
+        caller.AsUser(userId);
+        return new(caller, users, roles ?? Substitute.For<ISystemRoleService>(),
+            permissions ?? Substitute.For<IPermissionService>(), settings, views);
     }
 
     private sealed class LookupPermissions(ICurrentUserContext caller, IPermissionLookup lookup, Func<bool> holdsAll)

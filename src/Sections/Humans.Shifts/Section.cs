@@ -145,7 +145,7 @@ public sealed class Section :
         services.AddMcpServer().WithTools<ShiftsTool>().WithTools<ShiftManagerTool>();
 
         // Base cannot name these enums, so the section registers them. An unregistered value falls back to
-        // "bg-secondary" silently; ShiftsBadgeRowsTests pins every row.
+        // "bg-secondary" silently.
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {
             [ShiftPeriod.Build] = "bg-info",
@@ -194,7 +194,7 @@ public sealed class Section :
                 Of("Create/edit rotas & shifts", ("Volunteer", Denied), ("Coordinator", Allowed), ("ShiftsAdmin", Allowed)),
                 Of("Approve/refuse signups", ("Volunteer", Denied), ("Coordinator", Allowed), ("ShiftsAdmin", Allowed)),
                 Of("Voluntell", ("Volunteer", Denied), ("Coordinator", Allowed), ("ShiftsAdmin", Allowed)),
-                Of("Staffing dashboard", ("Volunteer", Denied), ("Coordinator", Denied), ("ShiftsAdmin", Allowed)),
+                Of("Staffing dashboard", ("Volunteer", Denied), ("Coordinator", Allowed), ("ShiftsAdmin", Allowed)),
             ]
         }
     ];
@@ -278,7 +278,7 @@ public sealed class Section :
     {
         // DepartmentRead below additionally admits any team coordinator.
         options.AddPolicy(ShiftsPolicies.Read, policy =>
-            policy.RequireRole(RoleNames.Admin, RoleNames.Board, ShiftsRoles.ShiftsAdmin));
+            policy.RequireRole(ShiftsCaller.ReadRoles));
 
         options.AddPolicy(ShiftsManagerPolicy.Name, policy =>
             policy.RequireAuthenticatedUser().AddRequirements(new ShiftsManagerRequirement()));

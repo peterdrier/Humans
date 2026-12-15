@@ -105,4 +105,1865 @@
   <data name="Development_Orphans" xml:space="preserve"><value>Ces clés sont absentes du fichier de ressources anglais.</value></data>
   <data name="Development_Key" xml:space="preserve"><value>Clé</value></data>
   <data name="Development_Fallback" xml:space="preserve"><value>Traduction manquante. Le texte anglais est affiché.</value></data>
+  <data name="Development_Table_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Development_Table_Approved" xml:space="preserve">
+    <value>Approuvé</value>
+  </data>
+  <data name="Development_Table_Vip" xml:space="preserve">
+    <value>VIP</value>
+  </data>
+  <data name="Development_Table_SearchRows" xml:space="preserve">
+    <value>Rechercher des lignes d’exemple...</value>
+  </data>
+  <data name="Development_Table_SearchGroups" xml:space="preserve">
+    <value>Rechercher des lignes groupées...</value>
+  </data>
+  <data name="Development_Table_SearchCards" xml:space="preserve">
+    <value>Rechercher des cartes...</value>
+  </data>
+  <data name="Development_Table_Empty" xml:space="preserve">
+    <value>Aucune ligne pour le moment.</value>
+  </data>
+  <data name="Development_Table_Detail" xml:space="preserve">
+    <value>Détail pour {0} : tout contenu Razor, comme une note, un formulaire ou un tableau imbriqué.</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_Valid" xml:space="preserve">
+    <value>Valide</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_Void" xml:space="preserve">
+    <value>Annulé</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_CheckedIn" xml:space="preserve">
+    <value>Entrée enregistrée</value>
+  </data>
+  <data name="Development_Demo_EditProfile" xml:space="preserve">
+    <value>Modifier le profil</value>
+  </data>
+  <data name="Development_Demo_ProfileDescription" xml:space="preserve">
+    <value>Ouvrir les paramètres du profil.</value>
+  </data>
+  <data name="Development_Demo_FireSafety" xml:space="preserve">
+    <value>Sécurité incendie</value>
+  </data>
+  <data name="Development_Demo_SearchName" xml:space="preserve">
+    <value>Saisissez un nom à rechercher…</value>
+  </data>
+  <data name="Development_Demo_Markdown" xml:space="preserve">
+    <value>**Bonjour**, _éditeur_.</value>
+  </data>
+  <data name="Development_Demo_EmailSubject" xml:space="preserve">
+    <value>Un message de la galerie</value>
+  </data>
+  <data name="Development_Demo_EmailBody" xml:space="preserve">
+    <value>**Bonjour** — voici un _aperçu_ d’un e-mail rédigé par une personne.</value>
+  </data>
+  <data name="Development_Demo_Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Development_Demo_Recipients" xml:space="preserve">
+    <value>Bénévoles des créneaux de l’équipe cuisine</value>
+  </data>
+  <data name="Development_Demo_BudgetTitle" xml:space="preserve">
+    <value>Budget {0}</value>
+  </data>
+  <data name="Development_Demo_BudgetYear" xml:space="preserve">
+    <value>Exercice budgétaire</value>
+  </data>
+  <data name="Development_Demo_OpeningShift" xml:space="preserve">
+    <value>Créneau d’ouverture</value>
+  </data>
+  <data name="Development_Demo_CantinaTeam" xml:space="preserve">
+    <value>Équipe cantine</value>
+  </data>
+  <data name="Development_Demo_SignUp" xml:space="preserve">
+    <value>S’inscrire</value>
+  </data>
+  <data name="Development_Demo_Rideshare" xml:space="preserve">
+    <value>Covoiturage</value>
+  </data>
+  <data name="Development_Demo_OfferRide" xml:space="preserve">
+    <value>Proposer un trajet</value>
+  </data>
+  <data name="Development_Demo_Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="Development_Demo_Copied" xml:space="preserve">
+    <value>Copié</value>
+  </data>
+  <data name="Development_Demo_LineBreak" xml:space="preserve">
+    <value>Première ligne
+Deuxième ligne (pre-wrap conserve ce saut)</value>
+  </data>
+  <data name="Development_Demo_NoWorkgroups" xml:space="preserve">
+    <value>Aucun groupe de travail pour le moment.</value>
+  </data>
+  <data name="Development_Demo_NoInterests" xml:space="preserve">
+    <value>Aucun centre d’intérêt pour le moment.</value>
+  </data>
+  <data name="Development_Demo_ShiftsFilled" xml:space="preserve">
+    <value>Créneaux pourvus</value>
+  </data>
+  <data name="Development_Demo_Responses" xml:space="preserve">
+    <value>Réponses</value>
+  </data>
+  <data name="Development_Demo_SinceMonday" xml:space="preserve">
+    <value>depuis lundi</value>
+  </data>
+  <data name="Development_Demo_StalePending" xml:space="preserve">
+    <value>En attente depuis longtemps</value>
+  </data>
+  <data name="Development_Demo_OlderThanDays" xml:space="preserve">
+    <value>depuis plus de {0} jours</value>
+  </data>
+  <data name="Development_Demo_ResponseRate" xml:space="preserve">
+    <value>Taux de réponse</value>
+  </data>
+  <data name="Development_Demo_FlashEmpty" xml:space="preserve">
+    <value>↑ vide lorsqu’aucune clé TempData n’est présente.</value>
+  </data>
+  <data name="Development_Demo_AdminNavFallback" xml:space="preserve">
+    <value>↑ affiche l’entrée correspondante de navigation d’administration ou le titre de la page.</value>
+  </data>
+  <data name="Development_Demo_NoPolicyOutput" xml:space="preserve">
+    <value>(rien ne devrait apparaître à gauche de cette ligne.)</value>
+  </data>
+  <data name="Development_Demo_SlotEmpty" xml:space="preserve">
+    <value>↑ vide jusqu’à la contribution d’une section ; chaque lien dépend des droits de la personne qui le voit.</value>
+  </data>
+  <data name="Development_Reference_Note_Human" xml:space="preserve">
+    <value>Référence à une personne : lien texte, avatar, avatar avec nom ou carte. Le nom et l’avatar sont résolus en interne depuis Profile par l’ID de la personne.</value>
+  </data>
+  <data name="Development_Reference_Note_SectionWidgets" xml:space="preserve">
+    <value>Chaque carte arrive par l’emplacement &lt;code&gt;{0}&lt;/code&gt; (voir &lt;code&gt;{1}&lt;/code&gt; sous &lt;a href="#layout"&gt;Éléments de mise en page&lt;/a&gt;). Chaque section fournit son composant depuis &lt;code&gt;{2}&lt;/code&gt; (&lt;code&gt;{3}&lt;/code&gt;) ; cette page ne nomme aucune section, et la désactivation d’une section retire ses cartes. Elles sont regroupées par section, dans l’ordre des contributions.</value>
+  </data>
+  <data name="Development_Reference_Note_DashboardActionCard" xml:space="preserve">
+    <value>Carte d’action réutilisable pour les tableaux de bord et comptes sans profil. L’appelant fournit la route, le texte, l’icône, la variante visuelle et le mode compact ou complet.</value>
+  </data>
+  <data name="Development_Reference_Note_ThingsToDo" xml:space="preserve">
+    <value>Liste d’accueil du tableau de bord, réunissant les contributions &lt;code&gt;{0}&lt;/code&gt; des sections pour la personne connectée. Seules les tâches ouvertes apparaissent ; si rien ne s’affiche, il ne reste rien à faire.</value>
+  </data>
+  <data name="Development_Reference_Note_TempDataAlerts" xml:space="preserve">
+    <value>Affiche les messages temporaires de &lt;code&gt;{0}&lt;/code&gt; (succès, erreur ou information). Vide ici car cette requête n’en a défini aucun ; voir &lt;code&gt;{1}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_AdminSectionName" xml:space="preserve">
+    <value>Nom de section dans la barre d’administration : le groupe de navigation de la route actuelle, issu de &lt;code&gt;{0}&lt;/code&gt;. Sans correspondance, utilise le titre de la page. Le cadre d’administration ignore &lt;code&gt;{1}&lt;/code&gt; et n’affiche pas de fil d’Ariane ; la mise en page membre utilise &lt;code&gt;{2}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_Breadcrumb" xml:space="preserve">
+    <value>Fil d’Ariane de la mise en page membre : enveloppe les éléments de &lt;code&gt;{0}&lt;/code&gt; dans &lt;code&gt;{1}&lt;/code&gt; de Bootstrap avec le libellé partagé &lt;code&gt;{2}&lt;/code&gt;. Chaque élément de premier niveau est une étape (&lt;code&gt;{3}&lt;/code&gt; pour les liens, &lt;code&gt;{4}&lt;/code&gt; pour le texte) ; la dernière est la page actuelle. Aucun affichage si le fil est vide.</value>
+  </data>
+  <data name="Development_Reference_Note_UserParts" xml:space="preserve">
+    <value>Parties du profil fournies par les sections actives via &lt;code&gt;{0}&lt;/code&gt; pour la personne cible, dans l’ordre des poids (la carte Events sert d’exemple). Users ne nomme aucun contributeur ; les erreurs sont journalisées puis ignorées. Aucun affichage sans contribution.</value>
+  </data>
+  <data name="Development_Reference_Note_AccessMatrix" xml:space="preserve">
+    <value>Aide de section : guide Markdown, glossaire et matrice d’accès. Aucun affichage sans contenu d’aide enregistré.</value>
+  </data>
+  <data name="Development_Reference_Note_HumanSearch" xml:space="preserve">
+    <value>Sélecteur de personnes avec suggestions (&lt;code&gt;{0}&lt;/code&gt;). Interroge &lt;code&gt;{1}&lt;/code&gt; ; l’ID choisi est placé dans un champ masqué envoyé avec le formulaire. Utiliser &lt;code&gt;{2}&lt;/code&gt; pour préremplir les formulaires de modification.</value>
+  </data>
+  <data name="Development_Reference_Note_LanguageChooser" xml:space="preserve">
+    <value>Menu de changement de langue ; envoie &lt;code&gt;{0}&lt;/code&gt; et &lt;code&gt;{1}&lt;/code&gt; à &lt;code&gt;{2}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_MarkdownEditor" xml:space="preserve">
+    <value>Zone de texte enrichie par EasyMDE : outils, aperçu et aide Markdown. Envoie toujours du Markdown brut ; &lt;code&gt;{0}&lt;/code&gt; gère le rendu. Charge EasyMDE depuis jsDelivr avec SRI et reste une zone simple si JavaScript échoue. Le bouton « ? » ajoute la modale &lt;code&gt;{1}&lt;/code&gt; une fois par requête ; inutile d’inclure &lt;code&gt;{2}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_MarkdownHelp" xml:space="preserve">
+    <value>Modale Bootstrap masquée : l’inclure une fois par page, puis l’ouvrir avec &lt;code&gt;{0}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
+    <value>Composant partagé de rédaction d’e-mails : objet facultatif, corps Markdown EasyMDE (&lt;code&gt;{0}&lt;/code&gt;) et destinataires en lecture seule (avertissement et confirmation à partir de &lt;code&gt;{1}&lt;/code&gt;, 25 par défaut). L’aperçu montre l’envoi nettoyé et mis en forme via &lt;code&gt;{2}&lt;/code&gt;, sans créer de ligne en boîte d’envoi. « M’envoyer » le met en file pour la personne connectée via &lt;code&gt;{3}&lt;/code&gt;. Tous les formulaires de messages, contacts de camp, créneaux, sondages, réponses, commentaires et campagnes utilisent ce composant.</value>
+  </data>
+  <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
+    <value>En-tête de page : un seul &lt;code&gt;{0}&lt;/code&gt;, un insigne facultatif hors du titre, un sous-titre discret et des actions à droite. Tous les titres l’utilisent. &lt;code&gt;{1}&lt;/code&gt; fournit le texte simple, &lt;code&gt;{2}&lt;/code&gt; le contenu avec liens ou Markdown nettoyé. Pour icônes, liens ou suffixes &lt;code&gt;{3}&lt;/code&gt;, utiliser &lt;code&gt;{4}&lt;/code&gt;. Un état enum va dans &lt;code&gt;{5}&lt;/code&gt; à l’intérieur de &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; active la bande d’administration &lt;code&gt;{8}&lt;/code&gt;. Les autres enfants sont des actions.</value>
+  </data>
+  <data name="Development_Reference_Note_AuthorizationPill" xml:space="preserve">
+    <value>Indicateur avec cadenas décrivant les rôles autorisés à effectuer une action. Aucun affichage sans rôles.</value>
+  </data>
+  <data name="Development_Reference_Note_Clipboard" xml:space="preserve">
+    <value>Gestionnaire de clic délégué : copie l’élément indiqué dans le presse-papiers (&lt;code&gt;{0}&lt;/code&gt; pour les champs et zones de texte, sinon &lt;code&gt;{1}&lt;/code&gt;). Aucun script par vue nécessaire.</value>
+  </data>
+  <data name="Development_Reference_Note_CssUtilities" xml:space="preserve">
+    <value>Remplace les styles en ligne isolés. &lt;code&gt;{0}&lt;/code&gt; et &lt;code&gt;{1}&lt;/code&gt; conservent les sauts de ligne ; &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;, &lt;code&gt;{4}&lt;/code&gt;, &lt;code&gt;{5}&lt;/code&gt; et &lt;code&gt;{6}&lt;/code&gt; limitent les largeurs en pixels. &lt;code&gt;{7}&lt;/code&gt; et &lt;code&gt;{8}&lt;/code&gt; de Bootstrap couvrent le reste.</value>
+  </data>
+  <data name="Development_Reference_Note_Pager" xml:space="preserve">
+    <value>Pagination numérotée avec première et dernière page et fenêtre. Masquée si &lt;code&gt;{0}&lt;/code&gt;. Huit pages d’exemple ci-dessous.</value>
+  </data>
+  <data name="Development_Reference_Note_EmptyState" xml:space="preserve">
+    <value>Message de liste ou collection vide : discret et centré, comme la ligne &lt;code&gt;{1}&lt;/code&gt; de &lt;code&gt;{0}&lt;/code&gt;. Produit &lt;code&gt;{2}&lt;/code&gt; ; le contenu enfant est le message. Ni pour l’aide ni à l’intérieur des tableaux.</value>
+  </data>
+  <data name="Development_Reference_Note_StatTile" xml:space="preserve">
+    <value>Libellé, grande valeur et sous-ligne facultative. Regrouper les tuiles dans &lt;code&gt;{0}&lt;/code&gt; : quatre colonnes sur ordinateur, deux sur tablette et une sur téléphone ; &lt;code&gt;{1}&lt;/code&gt; change les colonnes sur ordinateur. Même aspect que le tableau de bord d’administration.</value>
+  </data>
+  <data name="Development_Reference_Note_Authorization" xml:space="preserve">
+    <value>Attribut affichant un élément selon une stratégie d’autorisation ASP.NET Core. Les stratégies inconnues masquent l’élément et journalisent un avertissement.</value>
+  </data>
+  <data name="Development_Reference_Note_ChromeSlot" xml:space="preserve">
+    <value>Emplacement de mise en page rempli par les sections actives via &lt;code&gt;{0}&lt;/code&gt; et &lt;code&gt;{1}&lt;/code&gt;, dans l’ordre des poids. Désactiver une section retire son contenu. Le tableau de bord membre apparaît sur l’accueil ; les autres exemples montrent les contributions réelles pour la personne connectée.</value>
+  </data>
+  <data name="Development_Reference_Note_SectionNav" xml:space="preserve">
+    <value>Navigation supérieure des membres fournie via &lt;code&gt;{0}&lt;/code&gt;, dans l’ordre des poids. Les éléments avec enfants deviennent des menus. Produit des éléments &lt;code&gt;{1}&lt;/code&gt; pour le &lt;code&gt;{2}&lt;/code&gt; de la mise en page ; l’exemple fournit donc sa propre liste. Aucun affichage sans contribution.</value>
+  </data>
+  <data name="Development_Reference_Note_StatusBadge" xml:space="preserve">
+    <value>État enum en insigne : couleur issue de &lt;code&gt;{0}&lt;/code&gt; (les sections enregistrent leurs valeurs dans &lt;code&gt;{1}&lt;/code&gt;) et texte issu de la traduction de l’enum. Les vues ne choisissent pas les couleurs.</value>
+  </data>
+  <data name="Development_Reference_Note_SharedJs" xml:space="preserve">
+    <value>Chargé par les deux mises en page et réutilisé par les vues et scripts des sections. &lt;code&gt;{0}&lt;/code&gt; arrive après les scripts du corps : l’appeler depuis les événements ou &lt;code&gt;{1}&lt;/code&gt;, pas au niveau supérieur du corps de vue.</value>
+  </data>
+  <data name="Development_Reference_Note_Table" xml:space="preserve">
+    <value>Composant central des tableaux à modèle de colonnes. Chaque colonne définit tri, filtres et format. Mode client illustré : en-têtes pour trier, ligne de filtres et recherche. Le mode serveur avec liens de requête, formulaire GET et _Pager est sur /Tickets/Attendees.</value>
+  </data>
+  <data name="Development_Reference_Note_InPlace" xml:space="preserve">
+    <value>Les formulaires POST des lignes s’envoient en arrière-plan. Si l’action redirige ici, seules les lignes du tableau sont remplacées : défilement, tri et filtres restent, et TempData apparaît en notification. Les autres réponses déclenchent une navigation complète. Définir &lt;code&gt;{0}&lt;/code&gt; pour les tableaux conditionnels ; les actions doivent rediriger après le POST. Les approbations restent dans cet onglet seulement.</value>
+  </data>
+  <data name="Development_Reference_Note_TableDetails" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; ajoute une colonne de dépliage : le contenu apparaît sous la ligne et suit tri et filtre ; sans modèle, aucun bouton. Les liens de ligne mènent à cette section, le bouton ne navigue pas. &lt;code&gt;{1}&lt;/code&gt; ajoute un en-tête par groupe consécutif : fournir des lignes déjà groupées ; aucun tri client, mais la recherche fonctionne. &lt;code&gt;{2}&lt;/code&gt; masque l’en-tête visuellement, pas aux lecteurs d’écran.</value>
+  </data>
+  <data name="Development_Reference_Note_PhoneCards" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; transforme le tableau en cartes sous 768 px : Primary est le titre ; Key et les colonnes non déclarées affichent leur libellé ; Detail se déplie avec &lt;code&gt;{1}&lt;/code&gt; ; Action devient des boutons larges (l’approbation en arrière-plan conserve les cartes). Les en-têtes de tri deviennent des boutons, les filtres s’empilent, &lt;code&gt;{2}&lt;/code&gt; sépare les groupes et &lt;code&gt;{3}&lt;/code&gt; permet la navigation. Sans priorités, le tableau reste tel quel ; les pages d’administration sont réservées à l’ordinateur. Réduire la fenêtre pour essayer.</value>
+  </data>
+  <data name="Development_Reference_Param_Human_UserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — obligatoire</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Layout" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Text (par défaut) · Avatar · AvatarName · Card</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Link" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Public (par défaut) · Admin · InsideControl · Kiosk ; aucun lien sans connexion</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Popover" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — résumé du profil au survol (true par défaut)</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Size" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — taille de l’avatar en pixels (40 par défaut) ; hors mise en page Text</value>
+  </data>
+  <data name="Development_Reference_Param_Human_CssClass" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — classes supplémentaires de l’avatar</value>
+  </data>
+  <data name="Development_Reference_Param_Human_BgColor" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — classe de fond des initiales (&lt;code&gt;{1}&lt;/code&gt; par défaut)</value>
+  </data>
+  <data name="Development_Reference_Param_DashboardActionCard_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Controller, Action, Title, Description, IconCssClass, IconVariant, ColumnClass, Compact, IsPost, ConfirmMessage</value>
+  </data>
+  <data name="Development_Reference_Param_Breadcrumb_Trail" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — section &lt;code&gt;{1}&lt;/code&gt; rendue ; fournie par &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_Slot" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — constante de &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_UserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, obligatoire : profil consulté, jamais la personne qui le consulte</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_ViewMode" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Self · Public · Admin</value>
+  </data>
+  <data name="Development_Reference_Param_AccessMatrix_Section" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — clé fournie via &lt;code&gt;{1}&lt;/code&gt; (par ex. Teams, Shifts, Profile)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_FieldName" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — nom du champ masqué (&lt;code&gt;{1}&lt;/code&gt; par défaut)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — obligatoire pour plusieurs instances sur une page</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — texte indicatif (par défaut « Rechercher par nom… »)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_ExcludeUserIds" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — masque ces personnes dans les résultats</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Scope" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — &lt;code&gt;{1}&lt;/code&gt; limite la recherche au nom burner ; &lt;code&gt;{2}&lt;/code&gt; (par défaut) cherche dans tout le texte</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_SelectedUserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — préremplit le sélecteur avec cette personne (null par défaut : vide)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_AllowEmail" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — avec true (false par défaut), une requête contenant &lt;code&gt;{1}&lt;/code&gt; cherche une adresse vérifiée exacte sans tenir compte de la casse : zéro ou un résultat, sans énumération d’adresses ; utilisable hors administration</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_TicketLookupUrl" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — interroge aussi cette URL (&lt;code&gt;{1}&lt;/code&gt;) en parallèle et ajoute ses lignes après les profils ; Early Entry l’utilise pour les codes-barres (null par défaut : désactivé)</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_AspFor" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — liaison standard au modèle (préférée) ; validation et ModelState comme pour une zone de texte simple</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Name" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — nom explicite sans &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Value" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — valeur initiale explicite sans &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Id" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — ID explicite facultatif ; dérivé de asp-for/name par défaut</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Rows" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — hauteur de la zone avant EasyMDE (6 par défaut)</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — classes CSS supplémentaires ; &lt;code&gt;{1}&lt;/code&gt; est toujours appliquée</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Required" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — produit &lt;code&gt;{1}&lt;/code&gt; en HTML</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Maxlength" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — produit &lt;code&gt;{1}&lt;/code&gt; en HTML si &amp;gt; 0</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Placeholder" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — HTML &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_EmailComposer_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — RecipientCount/RecipientSummary/RecipientUserId/WarnRecipientCount pour les destinataires ; BodyName/BodyValue/BodyLabel/BodyRows/BodyRequired/BodyMaxLength/BodyHelpText/BodyPlaceholder/BodyLabelVisuallyHidden pour le corps ; SubjectName/SubjectValue/SubjectLabel/SubjectRequired/SubjectMaxLength facultatifs ; Category (nom de &lt;code&gt;{1}&lt;/code&gt;, utilisé pour le pied de désinscription de l’aperçu) ; PreviewSubjectName/PreviewModalId/IncludePreviewModal pour plusieurs instances ou insertion AJAX (Feedback/Issues)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Title" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; : seul &lt;code&gt;{1}&lt;/code&gt; de la page ; ignoré avec un enfant &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Subtitle" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — ligne de texte discrète ; ignorée avec un enfant &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_BadgeBadgeClass" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — texte et classes Bootstrap de l’insigne (&lt;code&gt;{1}&lt;/code&gt; par défaut)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Variant" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; : &lt;code&gt;{1}&lt;/code&gt; active la bande d’administration &lt;code&gt;{2}&lt;/code&gt;, actions alignées en bas</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderTitle" xml:space="preserve">
+    <value>élément enfant : titre mis en forme avec icône, lien ou suffixe &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderSubtitle" xml:space="preserve">
+    <value>élément enfant : sous-titre mis en forme</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderBadge" xml:space="preserve">
+    <value>élément enfant : insigne, généralement &lt;code&gt;{0}&lt;/code&gt; ; prioritaire sur &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_ChildContent" xml:space="preserve">
+    <value>actions alignées à droite</value>
+  </data>
+  <data name="Development_Reference_Param_AuthorizationPill_ViewDataAuthPillRoles" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — texte affiché (par ex. « Admin · Board · Coordinator »)</value>
+  </data>
+  <data name="Development_Reference_Param_Clipboard_DataCopy" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — sélecteur CSS de l’élément à copier ; à placer sur le bouton</value>
+  </data>
+  <data name="Development_Reference_Param_Clipboard_DataCopied" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — notification facultative après copie réussie ; utiliser du texte traduit</value>
+  </data>
+  <data name="Development_Reference_Param_Pager_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — TotalPages, CurrentPage, Action, Window (2 par défaut)</value>
+  </data>
+  <data name="Development_Reference_Param_EmptyState_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — facultatif ; ajoute un espacement selon le contexte (&lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;…)</value>
+  </data>
+  <data name="Development_Reference_Param_EmptyState_ChildContent" xml:space="preserve">
+    <value>Le message : texte ou contenu traduit mis en forme</value>
+  </data>
+  <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (fin discrète de la valeur), Subline, Severity (couleur de Subline), Extra (contenu sous Subline)</value>
+  </data>
+  <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — obligatoire ; doit correspondre à une stratégie enregistrée de &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_ChromeSlot_Name" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — nom d’emplacement de &lt;code&gt;{1}&lt;/code&gt; : &lt;code&gt;{2}&lt;/code&gt; · &lt;code&gt;{3}&lt;/code&gt; · &lt;code&gt;{4}&lt;/code&gt; · &lt;code&gt;{5}&lt;/code&gt; · &lt;code&gt;{6}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Value" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — obligatoire ; null n’affiche rien</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — classes supplémentaires facultatives après &lt;code&gt;{1}&lt;/code&gt; (&lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Text" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — texte facultatif remplaçant le libellé de l’enum</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Localizer" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — facultatif ; passer le &lt;code&gt;{1}&lt;/code&gt; de la vue si les clés &lt;code&gt;{2}&lt;/code&gt; sont dans la section (&lt;code&gt;{3}&lt;/code&gt; par défaut)</value>
+  </data>
+  <data name="Development_Reference_Param_InPlace_ActInPlace" xml:space="preserve">
+    <value>sans arguments : activer par tableau ; sans &lt;code&gt;{0}&lt;/code&gt;, identification par position</value>
+  </data>
+  <data name="Development_Reference_Access_Authorization" xml:space="preserve">
+    <value>Seuls les administrateurs voient le premier exemple. La stratégie inconnue masque le second pour tout le monde.</value>
+  </data>
+  <data name="Development_Reference_Access_SectionNav" xml:space="preserve">
+    <value>Chaque élément est filtré par sa &lt;code&gt;{0}&lt;/code&gt; facultative et son prédicat &lt;code&gt;{1}&lt;/code&gt;. Même règle pour les enfants ; un menu sans enfant visible est omis.</value>
+  </data>
+  <data name="Development_Reference_Heading_Sections" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="Development_Reference_Heading_ProfileIdentity" xml:space="preserve">
+    <value>Profil et identité</value>
+  </data>
+  <data name="Development_Reference_Heading_SectionWidgets" xml:space="preserve">
+    <value>Composants de section</value>
+  </data>
+  <data name="Development_Reference_Heading_PersonalDashboard" xml:space="preserve">
+    <value>Tableau de bord personnel</value>
+  </data>
+  <data name="Development_Reference_Heading_NotificationsAlerts" xml:space="preserve">
+    <value>Notifications et alertes</value>
+  </data>
+  <data name="Development_Reference_Heading_AdminChrome" xml:space="preserve">
+    <value>Cadre d’administration</value>
+  </data>
+  <data name="Development_Reference_Heading_FormsInputs" xml:space="preserve">
+    <value>Formulaires et champs</value>
+  </data>
+  <data name="Development_Reference_Heading_LayoutBits" xml:space="preserve">
+    <value>Éléments de mise en page</value>
+  </data>
+  <data name="Development_Reference_Heading_SkippedWithReason" xml:space="preserve">
+    <value>Omis (avec motif)</value>
+  </data>
+  <data name="Development_Reference_Heading_ChoosingBetweenThem" xml:space="preserve">
+    <value>Comment choisir</value>
+  </data>
+  <data name="Development_Reference_Heading_Tables" xml:space="preserve">
+    <value>Tableaux</value>
+  </data>
+  <data name="Development_Reference_Heading_DecisionFlow" xml:space="preserve">
+    <value>Parcours de décision</value>
+  </data>
+  <data name="Development_Reference_Heading_CommonPitfalls" xml:space="preserve">
+    <value>Pièges courants</value>
+  </data>
+  <data name="Development_Reference_Variant_Human" xml:space="preserve">
+    <value>layout="Text"&lt;span class="wg-variant-sub"&gt;par défaut&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Human2" xml:space="preserve">
+    <value>link="Admin"&lt;span class="wg-variant-sub"&gt;lien vers AdminDetail&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Human3" xml:space="preserve">
+    <value>link="InsideControl"&lt;span class="wg-variant-sub"&gt;sans lien ni fenêtre : dans un autre lien ou bouton&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader" xml:space="preserve">
+    <value>titre seul</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader2" xml:space="preserve">
+    <value>insigne + attribut de sous-titre + actions</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader3" xml:space="preserve">
+    <value>&amp;lt;page-header-subtitle&amp;gt; avec lien&lt;span class="wg-variant-sub"&gt;sous-titre mis en forme&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader4" xml:space="preserve">
+    <value>&amp;lt;page-header-title&amp;gt; + &amp;lt;page-header-badge&amp;gt;&lt;span class="wg-variant-sub"&gt;icône, petit suffixe, status-badge&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader5" xml:space="preserve">
+    <value>variant="compact"&lt;span class="wg-variant-sub"&gt;page-head du cadre d’administration&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_EmptyState" xml:space="preserve">
+    <value>par défaut</value>
+  </data>
+  <data name="Development_Reference_Variant_Authorization" xml:space="preserve">
+    <value>authorize-policy="AdminOnly"&lt;span class="wg-variant-sub"&gt;visible pour les administrateurs&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Authorization2" xml:space="preserve">
+    <value>authorize-policy="BogusPolicy"&lt;span class="wg-variant-sub"&gt;doit être masqué&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot" xml:space="preserve">
+    <value>name="header-right"&lt;span class="wg-variant-sub"&gt;navigation membre, près de la langue et de la connexion&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot2" xml:space="preserve">
+    <value>name="above-content"&lt;span class="wg-variant-sub"&gt;entre en-tête et page, pour membres et administration&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot3" xml:space="preserve">
+    <value>name="member-dashboard"&lt;span class="wg-variant-sub"&gt;zone de contributions du tableau de bord membre&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot4" xml:space="preserve">
+    <value>name="guest-page"&lt;span class="wg-variant-sub"&gt;zone de contributions de la page sans profil&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_SkippedIntro" xml:space="preserve">
+    <value>Certains composants de Base et Shell ne sont pas présentés isolément. Ceux de chaque section, même non affichables seuls, sont décrits dans sa contribution sous &lt;a href="#sections"&gt;Composants de section&lt;/a&gt;. Une vue partielle propre à une seule page n’est pas un composant réutilisable et n’a pas d’entrée.</value>
+  </data>
+  <data name="Development_Reference_ChoosingIntro" xml:space="preserve">
+    <value>Les trois types de carte (&lt;span class="wg-card-kind kind-th"&gt;TagHelper&lt;/span&gt; &lt;span class="wg-card-kind kind-vc"&gt;ViewComponent&lt;/span&gt; &lt;span class="wg-card-kind kind-pa"&gt;Partial&lt;/span&gt;) ne sont pas interchangeables. Ils occupent différentes couches de Razor ; le choix influe sur performances, tests et emplacement de l’accès aux données.</value>
+  </data>
+  <data name="Development_Reference_SkippedAdminShell" xml:space="preserve">
+    <value>&lt;strong&gt;Cadre d’administration&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; : affichés dans la mise en page d’administration.</value>
+  </data>
+  <data name="Development_Reference_SkippedLayouts" xml:space="preserve">
+    <value>&lt;strong&gt;Vues partielles de mise en page&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;, &lt;code&gt;{4}&lt;/code&gt; : cadre de page non affichable seul.</value>
+  </data>
+  <data name="Development_Reference_SkippedDashboard" xml:space="preserve">
+    <value>&lt;strong&gt;Tableau de bord de coordination&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt; : réunit les tuiles des sections et apparaît seulement dans une requête avec identité d’administration. Voir &lt;a href="/Admin/Dashboard"&gt;/Admin/Dashboard&lt;/a&gt;.</value>
+  </data>
+  <data name="Development_Reference_SkippedSignIn" xml:space="preserve">
+    <value>&lt;strong&gt;Compteur des méthodes de connexion&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt; : carte Shell utilisant le décompte en mémoire du processus. Aucun projet ne référence Shell, donc impossible à appeler ici. Voir &lt;a href="/Admin"&gt;/Admin&lt;/a&gt;.</value>
+  </data>
+  <data name="Development_Reference_SkippedScripts" xml:space="preserve">
+    <value>&lt;strong&gt;Vues partielles de scripts seuls&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; : produisent seulement du JavaScript.</value>
+  </data>
+  <data name="Development_Reference_SkippedNonce" xml:space="preserve">
+    <value>&lt;strong&gt;Tag helper d’infrastructure&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt; : applique des nonces CSP à &lt;code&gt;{1}&lt;/code&gt;/&lt;code&gt;{2}&lt;/code&gt; ; aucun affichage visible.</value>
+  </data>
+  <data name="Development_Reference_DecisionData" xml:space="preserve">
+    <value>&lt;strong&gt;Doit-il charger des données, utiliser DI ou vérifier lui-même les droits ?&lt;/strong&gt; Oui → &lt;span class="wg-card-kind kind-vc"&gt;ViewComponent&lt;/span&gt;. Le composant charge les données ; l’appelant l’inclut simplement.</value>
+  </data>
+  <data name="Development_Reference_DecisionHtml" xml:space="preserve">
+    <value>&lt;strong&gt;Sinon, doit-il s’intégrer comme du HTML natif ?&lt;/strong&gt; Par exemple ajouter un comportement via &lt;code&gt;{0}&lt;/code&gt;. Oui → &lt;span class="wg-card-kind kind-th"&gt;TagHelper&lt;/span&gt;. Évite de répéter le même HTML avec de petites variantes.</value>
+  </data>
+  <data name="Development_Reference_DecisionPresentation" xml:space="preserve">
+    <value>&lt;strong&gt;Sinon, l’appelant a-t-il les données et partage-t-on seulement la présentation ?&lt;/strong&gt; Oui → &lt;span class="wg-card-kind kind-pa"&gt;Partial&lt;/span&gt;. Le choix le plus simple et léger si les données sont déjà dans le modèle de la vue parente.</value>
+  </data>
+  <data name="Development_Reference_PitfallUsePartial" xml:space="preserve">
+    <value>&lt;strong&gt;Ne pas utiliser un ViewComponent si un Partial suffit.&lt;/strong&gt; Chaque rendu crée un « mini contrôleur et vue ». Si l’appelant a déjà les données, un Partial est plus rapide, simple et facile à tester.</value>
+  </data>
+  <data name="Development_Reference_PitfallUseComponent" xml:space="preserve">
+    <value>&lt;strong&gt;Ne pas utiliser un TagHelper si des données sont nécessaires.&lt;/strong&gt; DI est possible, mais la classe devient un contrôleur caché. ViewComponent exprime ce modèle explicitement.</value>
+  </data>
+  <data name="Development_Reference_PitfallNoFetching" xml:space="preserve">
+    <value>&lt;strong&gt;Ne pas charger de données dans un Partial&lt;/strong&gt; en injectant des services dans &lt;code&gt;{0}&lt;/code&gt; via &lt;code&gt;{1}&lt;/code&gt;. Ce serait un ViewComponent déguisé, difficile à tester et propice au N+1.</value>
+  </data>
+  <data name="Development_Reference_PitfallAuthorization" xml:space="preserve">
+    <value>&lt;strong&gt;Le composant contrôle son propre accès&lt;/strong&gt; : vérifier les droits d’administration ou la connexion dans le ViewComponent et renvoyer &lt;code&gt;{0}&lt;/code&gt;. L’appelant n’a pas à retenir la règle. &lt;code&gt;{1}&lt;/code&gt; est l’exemple du bouton flottant.</value>
+  </data>
+  <data name="Development_Reference_PitfallUniqueIds" xml:space="preserve">
+    <value>&lt;strong&gt;Plusieurs instances nécessitent des ID uniques.&lt;/strong&gt; Les boutons flottants comme &lt;code&gt;{0}&lt;/code&gt; ont des ID fixes et &lt;code&gt;{1}&lt;/code&gt; les inclut une seule fois. Ne pas ajouter un second &lt;code&gt;{2}&lt;/code&gt; à la page ; ils viennent donc ici uniquement de la mise en page.</value>
+  </data>
+  <data name="Development_Reference_Comparison_Aspect" xml:space="preserve">
+    <value>Aspect</value>
+  </data>
+  <data name="Development_Reference_Comparison_Shape" xml:space="preserve">
+    <value>Forme sur disque</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapeTagHelper" xml:space="preserve">
+    <value>Une classe C# dérivée de &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapeViewComponent" xml:space="preserve">
+    <value>Une classe C# dérivée de &lt;code&gt;{0}&lt;/code&gt; et un &lt;code&gt;{1}&lt;/code&gt; sous &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapePartial" xml:space="preserve">
+    <value>Un fichier &lt;code&gt;{0}&lt;/code&gt; avec &lt;code&gt;{1}&lt;/code&gt;, sans classe associée</value>
+  </data>
+  <data name="Development_Reference_Comparison_Invocation" xml:space="preserve">
+    <value>Comment l’appeler</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationTagHelper" xml:space="preserve">
+    <value>Syntaxe HTML : nom d’élément (&lt;code&gt;{0}&lt;/code&gt;) ou attribut d’un élément (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationViewComponent" xml:space="preserve">
+    <value>Tag helper &lt;code&gt;{0}&lt;/code&gt;, ou par &lt;code&gt;{1}&lt;/code&gt; pour les composants internes via &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationPartial" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; ou &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_Data" xml:space="preserve">
+    <value>Chargement des données</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataTagHelper" xml:space="preserve">
+    <value>Oui : DI et asynchrone possibles (&lt;code&gt;{0}&lt;/code&gt;) ; chargement dans &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataViewComponent" xml:space="preserve">
+    <value>Oui : DI et &lt;code&gt;{0}&lt;/code&gt; asynchrone ; la classe charge les données, la vue les présente</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataPartial" xml:space="preserve">
+    <value>Non : l’appelant fournit le modèle complet</value>
+  </data>
+  <data name="Development_Reference_Comparison_Authorization" xml:space="preserve">
+    <value>Contrôle d’accès interne</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationTagHelper" xml:space="preserve">
+    <value>Possible : &lt;code&gt;{0}&lt;/code&gt; lit &lt;code&gt;{1}&lt;/code&gt; ; ce n’est pas l’usage habituel</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationViewComponent" xml:space="preserve">
+    <value>Courant : lire &lt;code&gt;{0}&lt;/code&gt; et renvoyer &lt;code&gt;{1}&lt;/code&gt; sans autorisation ; voir &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationPartial" xml:space="preserve">
+    <value>Non : l’appelant décide de l’affichage</value>
+  </data>
+  <data name="Development_Reference_Comparison_Output" xml:space="preserve">
+    <value>Forme de sortie</value>
+  </data>
+  <data name="Development_Reference_Comparison_OutputTagHelper" xml:space="preserve">
+    <value>Modifie l’élément HTML environnant : nom de balise, attributs et contenu</value>
+  </data>
+  <data name="Development_Reference_Comparison_OutputViewComponent" xml:space="preserve">
+    <value>Produit son propre fragment de vue en &lt;code&gt;{0}&lt;/code&gt; complet</value>
+  </data>
+  <data name="Development_Reference_Comparison_Cost" xml:space="preserve">
+    <value>Coût par rendu</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostTagHelper" xml:space="preserve">
+    <value>Faible : une instance de classe, aucune recherche de vue supplémentaire</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostViewComponent" xml:space="preserve">
+    <value>Le plus élevé : instance du composant, résolution et rendu de vue séparés</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostPartial" xml:space="preserve">
+    <value>Le plus faible : aucune instance de classe, seulement une recherche de vue</value>
+  </data>
+  <data name="Development_Reference_Comparison_Discovery" xml:space="preserve">
+    <value>Découverte</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryTagHelper" xml:space="preserve">
+    <value>Enregistré via &lt;code&gt;{0}&lt;/code&gt; dans &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryViewComponent" xml:space="preserve">
+    <value>Découvert automatiquement par le framework</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryPartial" xml:space="preserve">
+    <value>Recherche par chemin de fichier ; convention &lt;code&gt;{0}&lt;/code&gt; pour réutilisation entre zones</value>
+  </data>
+  <data name="Development_Reference_Comparison_Testing" xml:space="preserve">
+    <value>Tests</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingTagHelper" xml:space="preserve">
+    <value>Tests unitaires comme une classe C# simple</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingViewComponent" xml:space="preserve">
+    <value>Tests unitaires de la classe C# ; vue testée via l’hôte</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingPartial" xml:space="preserve">
+    <value>Tests via l’hôte Razor ; aucune classe pour des tests unitaires</value>
+  </data>
+  <data name="Development_Reference_Comparison_Examples" xml:space="preserve">
+    <value>Exemples de cette galerie</value>
+  </data>
+  <data name="Development_Reference_Js_Confirm" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — sur lien, bouton ou formulaire : demande &lt;code&gt;{1}&lt;/code&gt; et annule avec Non. Aucun gestionnaire local.</value>
+  </data>
+  <data name="Development_Reference_Js_AutoSubmit" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — sur un conteneur : envoie le formulaire lorsqu’un contrôle interne change.</value>
+  </data>
+  <data name="Development_Reference_Js_RowHref" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — sur &lt;code&gt;{1}&lt;/code&gt; : navigue au clic sur la ligne, sauf sur les liens et contrôles internes.</value>
+  </data>
+  <data name="Development_Reference_Js_Toast" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — notification Bootstrap de la mise en page ; &lt;code&gt;{1}&lt;/code&gt; est &lt;code&gt;{2}&lt;/code&gt; (par défaut) ou &lt;code&gt;{3}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Js_Csrf" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — jeton antifalsification de la page, ou &lt;code&gt;{1}&lt;/code&gt; si absent.</value>
+  </data>
+  <data name="Development_Reference_Js_Escape" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — échappe &lt;code&gt;{1}&lt;/code&gt; ; &lt;code&gt;{2}&lt;/code&gt; devient &lt;code&gt;{3}&lt;/code&gt;. Sûr pour texte et attributs entre guillemets.</value>
+  </data>
+  <data name="Development_Reference_Js_PostJson" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — POST via &lt;code&gt;{1}&lt;/code&gt; avec en-tête antifalsification et corps JSON ; &lt;code&gt;{2}&lt;/code&gt; passe en PUT et &lt;code&gt;{3}&lt;/code&gt;/&lt;code&gt;{4}&lt;/code&gt; sont transmis. Renvoie &lt;code&gt;{5}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Js_PostForm" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — équivalent pour &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; ou objet simple ; ajoute aussi le jeton au corps.</value>
+  </data>
+  <data name="Development_Reference_Js_Chart" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — charge une seule fois la version fixée de Chart.js avec contrôle SRI et renvoie &lt;code&gt;{1}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Kind_JSattribute" xml:space="preserve">
+    <value>Attribut JS</value>
+  </data>
+  <data name="Development_Reference_Kind_CSSutility" xml:space="preserve">
+    <value>Utilitaire CSS</value>
+  </data>
+  <data name="Development_Reference_CustomText" xml:space="preserve">
+    <value>Texte personnalisé</value>
+  </data>
+  <data name="Development_Reference_SharedJsCaption" xml:space="preserve">
+    <value>JavaScript partagé ({0})</value>
+  </data>
+  <data name="Development_Reference_PhoneCardsCaption" xml:space="preserve">
+    <value>{0} : cartes sur téléphone ({1})</value>
+  </data>
+  <data name="Development_Reference_ThingsToDoPath" xml:space="preserve">
+    <value>{0} + {1} de chaque section</value>
+  </data>
+  <data name="Development_Reference_UserPartsPath" xml:space="preserve">
+    <value>{0} + {1} de chaque section contributrice</value>
+  </data>
+  <data name="Development_Reference_ChildContent" xml:space="preserve">
+    <value>contenu enfant</value>
+  </data>
+  <data name="Development_ScreenExample_Team" xml:space="preserve">
+    <value>Équipe</value>
+  </data>
+  <data name="Development_ScreenExample_Humans" xml:space="preserve">
+    <value>Humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShifts" xml:space="preserve">
+    <value>Créneaux disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_When" xml:space="preserve">
+    <value>Quand</value>
+  </data>
+  <data name="Development_ScreenExample_What" xml:space="preserve">
+    <value>Quoi</value>
+  </data>
+  <data name="Development_ScreenExample_Item" xml:space="preserve">
+    <value>Article</value>
+  </data>
+  <data name="Development_ScreenExample_Open" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="Development_ScreenExample_Reject" xml:space="preserve">
+    <value>Refuser</value>
+  </data>
+  <data name="Development_ScreenExample_Bar" xml:space="preserve">
+    <value>Bar</value>
+  </data>
+  <data name="Development_ScreenExample_Gate" xml:space="preserve">
+    <value>Entrée</value>
+  </data>
+  <data name="Development_ScreenExample_Kitchen" xml:space="preserve">
+    <value>Cuisine</value>
+  </data>
+  <data name="Development_ScreenExample_HumansCount" xml:space="preserve">
+    <value>{0} humans</value>
+  </data>
+  <data name="Development_ScreenExample_OpenShiftsCount" xml:space="preserve">
+    <value>{0} créneaux disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_EmptyShifts" xml:space="preserve">
+    <value>Aucun créneau pour le moment. Ajoutez le premier avec Ajouter un créneau.</value>
+  </data>
+  <data name="Development_ScreenExample_Tape" xml:space="preserve">
+    <value>Ruban adhésif toilé</value>
+  </data>
+  <data name="Development_ScreenExample_Tanks" xml:space="preserve">
+    <value>Réservoirs d’eau</value>
+  </data>
+  <data name="Development_ScreenExample_Rope" xml:space="preserve">
+    <value>Corde</value>
+  </data>
+  <data name="Development_ScreenExample_TeamCreated" xml:space="preserve">
+    <value>Équipe créée</value>
+  </data>
+  <data name="Development_ScreenExample_ThreeHumansAdded" xml:space="preserve">
+    <value>Trois humans ajoutés</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftTimesChanged" xml:space="preserve">
+    <value>Horaires des créneaux modifiés</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftReminder" xml:space="preserve">
+    <value>Rappel de créneau</value>
+  </data>
+  <data name="Development_ScreenExample_BuildPlan" xml:space="preserve">
+    <value>Planning de la semaine de montage</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR3" xml:space="preserve">
+    <value>Comparer des équipes dans des cartes oblige le regard à sauter d’un cadre à l’autre pour aligner les nombres.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR47" xml:space="preserve">
+    <value>« {0} » ne dit pas ce qui devrait figurer ici ni comment l’ajouter.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR54" xml:space="preserve">
+    <value>Montants alignés à gauche : les chiffres ne s’alignent pas et ne peuvent pas être comparés.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR55" xml:space="preserve">
+    <value>Le nom est du texte simple ; le lien Ouvrir se trouve à l’autre bout de la ligne.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR56" xml:space="preserve">
+    <value>Quatre liens textuels à la suite : difficiles à viser et à distinguer.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
+    <value>Un journal du plus ancien au plus récent : ce qui vient de se passer est tout en bas.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
+    <value>Équipes colorées comme les états : l’ambre désigne à la fois une équipe et un besoin d’attention.</value>
+  </data>
+  <data name="Development_ScreenExample_TicketSales" xml:space="preserve">
+    <value>Vente de billets</value>
+  </data>
+  <data name="Development_ScreenExample_SalesSoFar" xml:space="preserve">
+    <value>Ventes pour 2027 à ce jour.</value>
+  </data>
+  <data name="Development_ScreenExample_Sold" xml:space="preserve">
+    <value>Vendus</value>
+  </data>
+  <data name="Development_ScreenExample_Left" xml:space="preserve">
+    <value>Restants</value>
+  </data>
+  <data name="Development_ScreenExample_OpenSales" xml:space="preserve">
+    <value>Ouvrir les ventes</value>
+  </data>
+  <data name="Development_ScreenExample_YourShifts" xml:space="preserve">
+    <value>Vos créneaux</value>
+  </data>
+  <data name="Development_ScreenExample_FridayShift" xml:space="preserve">
+    <value>Vendredi, de 10:00 à 14:00</value>
+  </data>
+  <data name="Development_ScreenExample_UnfilledShifts" xml:space="preserve">
+    <value>37 créneaux non pourvus dans toutes les équipes.</value>
+  </data>
+  <data name="Development_ScreenExample_FindShifts" xml:space="preserve">
+    <value>Trouver d’autres créneaux</value>
+  </data>
+  <data name="Development_ScreenExample_ExportCsv" xml:space="preserve">
+    <value>Exporter en CSV</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftDetails" xml:space="preserve">
+    <value>Détails du créneau</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenFriday" xml:space="preserve">
+    <value>Cuisine, vendredi, de 10:00 à 14:00.</value>
+  </data>
+  <data name="Development_ScreenExample_BringShoes" xml:space="preserve">
+    <value>Apportez des chaussures fermées et un chapeau.</value>
+  </data>
+  <data name="Development_ScreenExample_TeamCounts" xml:space="preserve">
+    <value>24 humans, 3 créneaux disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_NextShift" xml:space="preserve">
+    <value>Prochain créneau</value>
+  </data>
+  <data name="Development_ScreenExample_SaturdayShift" xml:space="preserve">
+    <value>Samedi, de 14:00 à 18:00</value>
+  </data>
+  <data name="Development_ScreenExample_MeetingPoint" xml:space="preserve">
+    <value>Lieu de rendez-vous</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenDescription" xml:space="preserve">
+    <value>Prépare le petit-déjeuner et le dîner de l’équipe de montage.</value>
+  </data>
+  <data name="Development_ScreenExample_PlaceholderDescription" xml:space="preserve">
+    <value>La description va ici.</value>
+  </data>
+  <data name="Development_ScreenExample_JoinTeam" xml:space="preserve">
+    <value>Rejoindre l’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenOpen" xml:space="preserve">
+    <value>Cuisine : 2 créneaux disponibles</value>
+  </data>
+  <data name="Development_ScreenExample_BarFull" xml:space="preserve">
+    <value>Bar : complet</value>
+  </data>
+  <data name="Development_ScreenExample_GateWarning" xml:space="preserve">
+    <value>Entrée : un créneau commence dans une heure sans personne d’inscrit</value>
+  </data>
+  <data name="Development_ScreenExample_StatsSentence" xml:space="preserve">
+    <value>86 humans · 12 créneaux disponibles · 3 en attente</value>
+  </data>
+  <data name="Development_ScreenExample_EarlyEntryRequest" xml:space="preserve">
+    <value>Demande d’entrée anticipée</value>
+  </data>
+  <data name="Development_ScreenExample_Rejected" xml:space="preserve">
+    <value>Refusée</value>
+  </data>
+  <data name="Development_ScreenExample_BuildRequest" xml:space="preserve">
+    <value>Deux jours de montage pour l’équipe du Bar, à partir de lundi.</value>
+  </data>
+  <data name="Development_ScreenExample_BuildReason" xml:space="preserve">
+    <value>Motif : cette année, le site ouvre mercredi.</value>
+  </data>
+  <data name="Development_ScreenExample_SaveChanges" xml:space="preserve">
+    <value>Enregistrer les modifications</value>
+  </data>
+  <data name="Development_ScreenExample_TeamName" xml:space="preserve">
+    <value>Nom de l’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_TeamEmail" xml:space="preserve">
+    <value>E-mail de l’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_You" xml:space="preserve">
+    <value>Vous</value>
+  </data>
+  <data name="Development_ScreenExample_Phone" xml:space="preserve">
+    <value>Téléphone</value>
+  </data>
+  <data name="Development_ScreenExample_EmergencyContact" xml:space="preserve">
+    <value>Contact d’urgence</value>
+  </data>
+  <data name="Development_ScreenExample_WhoToCall" xml:space="preserve">
+    <value>Qui appeler</value>
+  </data>
+  <data name="Development_ScreenExample_MySister" xml:space="preserve">
+    <value>Ma sœur</value>
+  </data>
+  <data name="Development_ScreenExample_TheirPhone" xml:space="preserve">
+    <value>Son téléphone</value>
+  </data>
+  <data name="Development_ScreenExample_TeamNameHint" xml:space="preserve">
+    <value>Affiché sur la page d’équipe et dans les e-mails.</value>
+  </data>
+  <data name="Development_ScreenExample_DeleteTeam" xml:space="preserve">
+    <value>Supprimer l’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_AddHuman" xml:space="preserve">
+    <value>Ajouter un human</value>
+  </data>
+  <data name="Development_ScreenExample_EditTeam" xml:space="preserve">
+    <value>Modifier l’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_MoreActions" xml:space="preserve">
+    <value>Autres actions</value>
+  </data>
+  <data name="Development_ScreenExample_TicketLink" xml:space="preserve">
+    <value>Le lien de votre billet</value>
+  </data>
+  <data name="Development_ScreenExample_StepThree" xml:space="preserve">
+    <value>Étape 3 sur 3</value>
+  </data>
+  <data name="Development_ScreenExample_JoinReason" xml:space="preserve">
+    <value>Pourquoi souhaitez-vous nous rejoindre ?</value>
+  </data>
+  <data name="Development_ScreenExample_BarExperience" xml:space="preserve">
+    <value>J’ai tenu le bar lors de deux burns.</value>
+  </data>
+  <data name="Development_ScreenExample_SubmitApplication" xml:space="preserve">
+    <value>Envoyer la candidature</value>
+  </data>
+  <data name="Development_ScreenExample_SignAgreement" xml:space="preserve">
+    <value>Signer l’accord de bénévolat</value>
+  </data>
+  <data name="Development_ScreenExample_AddContact" xml:space="preserve">
+    <value>Ajouter un contact d’urgence</value>
+  </data>
+  <data name="Development_ScreenExample_FillProfile" xml:space="preserve">
+    <value>Compléter votre profil</value>
+  </data>
+  <data name="Development_ScreenExample_AddPhoto" xml:space="preserve">
+    <value>Ajouter une photo</value>
+  </data>
+  <data name="Development_ScreenExample_Submit" xml:space="preserve">
+    <value>Envoyer</value>
+  </data>
+  <data name="Development_ScreenExample_BadAddHuman" xml:space="preserve">
+    <value>Ajouter Un Human</value>
+  </data>
+  <data name="Development_ScreenExample_ExpenseTape" xml:space="preserve">
+    <value>Dépense : ruban adhésif toilé pour le bar</value>
+  </data>
+  <data name="Development_ScreenExample_FromBarBudget" xml:space="preserve">
+    <value>{0} du budget du Bar</value>
+  </data>
+  <data name="Development_ScreenExample_BailShift" xml:space="preserve">
+    <value>Se désinscrire du créneau</value>
+  </data>
+  <data name="Development_ScreenExample_EmailAddresses" xml:space="preserve">
+    <value>Adresses e-mail</value>
+  </data>
+  <data name="Development_ScreenExample_SendInvites" xml:space="preserve">
+    <value>Envoyer les invitations</value>
+  </data>
+  <data name="Development_ScreenExample_NeedEmail" xml:space="preserve">
+    <value>Ajoutez d’abord au moins une adresse e-mail.</value>
+  </data>
+  <data name="Development_ScreenExample_More" xml:space="preserve">
+    <value>Plus</value>
+  </data>
+  <data name="Development_ScreenExample_Duplicate" xml:space="preserve">
+    <value>Dupliquer</value>
+  </data>
+  <data name="Development_ScreenExample_Export" xml:space="preserve">
+    <value>Exporter</value>
+  </data>
+  <data name="Development_ScreenExample_Archive" xml:space="preserve">
+    <value>Archiver</value>
+  </data>
+  <data name="Development_ScreenExample_OptionalPhone" xml:space="preserve">
+    <value>Téléphone (facultatif)</value>
+  </data>
+  <data name="Development_ScreenExample_ShirtSize" xml:space="preserve">
+    <value>Taille de t-shirt</value>
+  </data>
+  <data name="Development_ScreenExample_StandardTickets" xml:space="preserve">
+    <value>2 × billet standard</value>
+  </data>
+  <data name="Development_ScreenExample_TotalAmount" xml:space="preserve">
+    <value>Total : {0}</value>
+  </data>
+  <data name="Development_ScreenExample_PayAmount" xml:space="preserve">
+    <value>Payer {0}</value>
+  </data>
+  <data name="Development_ScreenExample_TeamNotSaved" xml:space="preserve">
+    <value>L’équipe n’a pas été enregistrée : une autre s’appelle déjà Sécurité incendie. Choisissez un autre nom.</value>
+  </data>
+  <data name="Development_ScreenExample_TechnicalError" xml:space="preserve">
+    <value>Une erreur s’est produite : {0}</value>
+  </data>
+  <data name="Development_ScreenExample_UnreadableFile" xml:space="preserve">
+    <value>Le fichier n’a pas pu être lu. Importez un CSV avec une adresse e-mail par ligne.</value>
+  </data>
+  <data name="Development_ScreenExample_ShiftNotSaved" xml:space="preserve">
+    <value>Le créneau n’a pas été enregistré :</value>
+  </data>
+  <data name="Development_ScreenExample_EndBeforeStart" xml:space="preserve">
+    <value>L’heure de fin précède l’heure de début.</value>
+  </data>
+  <data name="Development_ScreenExample_NeedTeam" xml:space="preserve">
+    <value>Choisissez au moins une équipe.</value>
+  </data>
+  <data name="Development_ScreenExample_NoExpenses" xml:space="preserve">
+    <value>Aucune dépense</value>
+  </data>
+  <data name="Development_ScreenExample_NoExpensesYet" xml:space="preserve">
+    <value>Aucune dépense pour le moment.</value>
+  </data>
+  <data name="Development_ScreenExample_NothingToShow" xml:space="preserve">
+    <value>Rien à afficher.</value>
+  </data>
+  <data name="Development_ScreenExample_SearchTape" xml:space="preserve">
+    <value>Une recherche de « ruban » ne trouve rien</value>
+  </data>
+  <data name="Development_ScreenExample_NoTapeMatch" xml:space="preserve">
+    <value>Aucune dépense ne correspond à « ruban ».</value>
+  </data>
+  <data name="Development_ScreenExample_ListFailed" xml:space="preserve">
+    <value>La liste n’a pas pu être chargée</value>
+  </data>
+  <data name="Development_ScreenExample_ExpensesFailed" xml:space="preserve">
+    <value>Les dépenses n’ont pas pu être chargées. Réessayez dans une minute.</value>
+  </data>
+  <data name="Development_ScreenExample_WelcomeEmail" xml:space="preserve">
+    <value>E-mail de bienvenue</value>
+  </data>
+  <data name="Development_ScreenExample_SentSentence" xml:space="preserve">
+    <value>Envoyé à 86 humans, voir qui l’a ouvert</value>
+  </data>
+  <data name="Development_ScreenExample_Overview" xml:space="preserve">
+    <value>Vue d’ensemble</value>
+  </data>
+  <data name="Development_ScreenExample_ManageSettings" xml:space="preserve">
+    <value>Gérer les paramètres d’équipe</value>
+  </data>
+  <data name="Development_ScreenExample_Emails" xml:space="preserve">
+    <value>E-mails</value>
+  </data>
+  <data name="Development_ScreenExample_Documents" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Development_ScreenExample_History" xml:space="preserve">
+    <value>Historique</value>
+  </data>
+  <data name="Development_ScreenExample_ReminderOrigin" xml:space="preserve">
+    <value>Nobodies Collective, rappel de créneau</value>
+  </data>
+  <data name="Development_ScreenExample_LinkExpired" xml:space="preserve">
+    <value>Ce lien a expiré</value>
+  </data>
+  <data name="Development_ScreenExample_ReminderExpiry" xml:space="preserve">
+    <value>Les liens des rappels sont valables 7 jours. Connectez-vous pour voir vos créneaux.</value>
+  </data>
+  <data name="Development_ScreenExample_BadLinkExpired" xml:space="preserve">
+    <value>Lien expiré.</value>
+  </data>
+  <data name="Development_ScreenExample_BadShiftDetails" xml:space="preserve">
+    <value>Détails Du Créneau</value>
+  </data>
+  <data name="Development_ScreenExample_StartTime" xml:space="preserve">
+    <value>Heure de début</value>
+  </data>
+  <data name="Development_ScreenExample_BadStartTime" xml:space="preserve">
+    <value>Heure De Début</value>
+  </data>
+  <data name="Development_ScreenExample_SaveShift" xml:space="preserve">
+    <value>Enregistrer le créneau</value>
+  </data>
+  <data name="Development_ScreenExample_BadSaveShift" xml:space="preserve">
+    <value>Enregistrer Le Créneau</value>
+  </data>
+  <data name="Development_ScreenExample_Payment" xml:space="preserve">
+    <value>Paiement</value>
+  </data>
+  <data name="Development_ScreenExample_WaitingTransfer" xml:space="preserve">
+    <value>En attente du virement bancaire</value>
+  </data>
+  <data name="Development_ScreenExample_Ticket" xml:space="preserve">
+    <value>Billet</value>
+  </data>
+  <data name="Development_ScreenExample_Standard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Development_ScreenExample_KitchenFullDescription" xml:space="preserve">
+    <value>Prépare le petit-déjeuner et le dîner de l’équipe de montage. Les créneaux durent quatre heures et les personnes de service mangent en premier.</value>
+  </data>
+  <data name="Development_ScreenExample_SundayShift" xml:space="preserve">
+    <value>Dimanche, de 08:00 à 12:00</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR63" xml:space="preserve">
+    <value>Huit onglets aux longs libellés passent sur deux lignes et brouillent la position de la page.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR15" xml:space="preserve">
+    <value>L’action rare et dangereuse vient en premier, là où se pose la main.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR45" xml:space="preserve">
+    <value>Une erreur dans une note informative ressemble à une remarque plutôt qu’à un problème.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR4" xml:space="preserve">
+    <value>Une carte dans une carte : deux bordures répètent le même message.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR64" xml:space="preserve">
+    <value>Expiré : de qui, à quel sujet ? Une personne venant d’un e-mail ne sait pas où elle est.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR46" xml:space="preserve">
+    <value>Deux alertes empilées rivalisent pour attirer l’attention et font crier la page deux fois.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR74" xml:space="preserve">
+    <value>Une bande verte décorative retire au vert son sens de terminé.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR12" xml:space="preserve">
+    <value>Enregistrer se trouve au-dessus des champs à enregistrer.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR21" xml:space="preserve">
+    <value>Ce qui est terminé vient d’abord et repousse ce qui reste à faire.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
+    <value>Quatre tailles cachées dans une liste exigent un clic de plus et ne sont pas visibles ensemble.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
+    <value>Un nom d’énumération et une clé de ressource parlent au code, pas au lectorat.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR19" xml:space="preserve">
+    <value>Le seul retour est un lien en bas dont le texte ne nomme pas la destination.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR16" xml:space="preserve">
+    <value>Une longue adresse sans retour à la ligne est coupée ou élargit la page sur téléphone.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR31" xml:space="preserve">
+    <value>Cinq boutons à la suite obligent à tous les lire pour trouver le bon.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR2" xml:space="preserve">
+    <value>Une page pour humans avec chiffres et export d’administration mélange deux publics.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR20" xml:space="preserve">
+    <value>Sans compteur d’étapes et avec Suivant comme dernier bouton, l’envoi n’est pas clair.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR65" xml:space="preserve">
+    <value>Des majuscules de titre dans l’en-tête, le libellé et le bouton.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR75" xml:space="preserve">
+    <value>Le corps en police de titre est moins lisible et le titre ne se distingue plus.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR30" xml:space="preserve">
+    <value>La raison figure seulement dans une infobulle inaccessible au téléphone ou au clavier.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR10" xml:space="preserve">
+    <value>L’état vient en dernier : le refus n’apparaît qu’après avoir tout lu.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR41" xml:space="preserve">
+    <value>Le total est une ligne en gras dans un paragraphe et le bouton de paiement reste de taille normale.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR8" xml:space="preserve">
+    <value>Une icône à chaque ligne empêche l’avertissement important de ressortir.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR14" xml:space="preserve">
+    <value>Libellé, aide et bouton centrés font perdre le bord gauche à chaque ligne.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR59" xml:space="preserve">
+    <value>Un point rouge seul n’informe ni les personnes daltoniennes ni les lecteurs d’écran.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR9" xml:space="preserve">
+    <value>Les chiffres clés réunis dans une phrase par des points ne se repèrent pas d’un coup d’œil.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR13" xml:space="preserve">
+    <value>Un cadre par champ et des espaces uniformes masquent les regroupements.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR24" xml:space="preserve">
+    <value>Deux boutons pleins ne permettent pas d’identifier l’action principale.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR7" xml:space="preserve">
+    <value>Le texte touche le bord de la carte et un texte de remplacement subsiste.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR1" xml:space="preserve">
+    <value>Tout est mis en valeur : texte gras et nombres colorés rivalisent, rien ne ressort.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR61" xml:space="preserve">
+    <value>Une phrase dans un badge ne se lit pas d’un coup d’œil et ressemble à un bouton.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR43" xml:space="preserve">
+    <value>Des détails internes sans étape suivante : on ne comprend ni l’erreur ni quoi faire.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR35" xml:space="preserve">
+    <value>Un astérisque indique le champ obligatoire, sans préciser que le téléphone est facultatif.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR25" xml:space="preserve">
+    <value>« {0} » ne dit pas ce qui se passe ; « {1} » multiplie les majuscules.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR48" xml:space="preserve">
+    <value>Un message pour trois situations ne distingue pas une liste vide, filtrée ou en panne.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR27" xml:space="preserve">
+    <value>Vert à côté du rouge : deux boutons aussi voyants, faciles à confondre.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR26" xml:space="preserve">
+    <value>Ordre de dialogue dans un formulaire de page : à droite, Annuler d’abord, loin du bord des champs.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR80" xml:space="preserve">
+    <value>Un bouton de moins de 40 px sur une page pour humans est difficile à viser au pouce.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR28" xml:space="preserve">
+    <value>Annuler ne dit pas s’il s’agit de la vue ou du créneau ; nommer le créneau est clair.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR6" xml:space="preserve">
+    <value>Quatre tailles, une ligne en gras en guise de titre et du texte secondaire non atténué.</value>
+  </data>
+  <data name="Development_Palette_BrandPalette" xml:space="preserve">
+    <value>Palette de marque</value>
+  </data>
+  <data name="Development_Palette_RenaissanceParchmentAndInkTones" xml:space="preserve">
+    <value>Tons Renaissance de parchemin et d’encre.</value>
+  </data>
+  <data name="Development_Palette_Parchment" xml:space="preserve">
+    <value>Parchemin</value>
+  </data>
+  <data name="Development_Palette_ParchmentLight" xml:space="preserve">
+    <value>Parchemin clair</value>
+  </data>
+  <data name="Development_Palette_ParchmentDark" xml:space="preserve">
+    <value>Parchemin foncé</value>
+  </data>
+  <data name="Development_Palette_AgedInk" xml:space="preserve">
+    <value>Encre vieillie</value>
+  </data>
+  <data name="Development_Palette_AgedInkLight" xml:space="preserve">
+    <value>Encre vieillie claire</value>
+  </data>
+  <data name="Development_Palette_Gold" xml:space="preserve">
+    <value>Or</value>
+  </data>
+  <data name="Development_Palette_GoldLight" xml:space="preserve">
+    <value>Or clair</value>
+  </data>
+  <data name="Development_Palette_GoldDark" xml:space="preserve">
+    <value>Or foncé</value>
+  </data>
+  <data name="Development_Palette_WarmWhite" xml:space="preserve">
+    <value>Blanc chaud</value>
+  </data>
+  <data name="Development_Palette_Sepia" xml:space="preserve">
+    <value>Sépia</value>
+  </data>
+  <data name="Development_Palette_SepiaLight" xml:space="preserve">
+    <value>Sépia clair</value>
+  </data>
+  <data name="Development_Palette_Umber" xml:space="preserve">
+    <value>Terre d’ombre</value>
+  </data>
+  <data name="Development_Palette_Vellum" xml:space="preserve">
+    <value>Vélin</value>
+  </data>
+  <data name="Development_Palette_Border" xml:space="preserve">
+    <value>Bordure</value>
+  </data>
+  <data name="Development_Palette_BorderLight" xml:space="preserve">
+    <value>Bordure claire</value>
+  </data>
+  <data name="Development_Palette_StatusSemanticColors" xml:space="preserve">
+    <value>Couleurs d’état et sémantiques</value>
+  </data>
+  <data name="Development_Palette_WarmShiftedStatusColorsAndTheirSemantic" xml:space="preserve">
+    <value>Couleurs d’état réchauffées et leurs correspondances sémantiques.</value>
+  </data>
+  <data name="Development_Palette_Success" xml:space="preserve">
+    <value>Succès</value>
+  </data>
+  <data name="Development_Palette_SuccessDark" xml:space="preserve">
+    <value>Succès foncé</value>
+  </data>
+  <data name="Development_Palette_Warning" xml:space="preserve">
+    <value>Avertissement</value>
+  </data>
+  <data name="Development_Palette_WarningDark" xml:space="preserve">
+    <value>Avertissement foncé</value>
+  </data>
+  <data name="Development_Palette_WarningLight" xml:space="preserve">
+    <value>Avertissement clair</value>
+  </data>
+  <data name="Development_Palette_Danger" xml:space="preserve">
+    <value>Danger</value>
+  </data>
+  <data name="Development_Palette_PrimaryInfo" xml:space="preserve">
+    <value>Principal / Information</value>
+  </data>
+  <data name="Development_Palette_SemanticTokens" xml:space="preserve">
+    <value>Variables sémantiques</value>
+  </data>
+  <data name="Development_Palette_AbstractedTokensThatReferenceTheBrandPalette" xml:space="preserve">
+    <value>Variables abstraites faisant référence à la palette de marque.</value>
+  </data>
+  <data name="Development_Palette_TextAgedInk" xml:space="preserve">
+    <value>Texte (aged-ink)</value>
+  </data>
+  <data name="Development_Palette_TextSecondarySepia" xml:space="preserve">
+    <value>Texte secondaire (sepia)</value>
+  </data>
+  <data name="Development_Palette_TextOnDark" xml:space="preserve">
+    <value>Texte sur fond sombre</value>
+  </data>
+  <data name="Development_Palette_BackgroundParchmentLight" xml:space="preserve">
+    <value>Arrière-plan (parchment-light)</value>
+  </data>
+  <data name="Development_Palette_CardBackgroundWarmWhite" xml:space="preserve">
+    <value>Fond de carte (warm-white)</value>
+  </data>
+  <data name="Development_Palette_ElevatedBackground" xml:space="preserve">
+    <value>Fond surélevé</value>
+  </data>
+  <data name="Development_Palette_AccentGold" xml:space="preserve">
+    <value>Accent (gold)</value>
+  </data>
+  <data name="Development_Palette_AccentHoverGoldDark" xml:space="preserve">
+    <value>Accent au survol (gold-dark)</value>
+  </data>
+  <data name="Development_Palette_AlertTokens" xml:space="preserve">
+    <value>Variables d’alerte</value>
+  </data>
+  <data name="Development_Palette_BackgroundAndTextColorsForAlertFeedback" xml:space="preserve">
+    <value>Couleurs de fond et de texte pour alertes et messages.</value>
+  </data>
+  <data name="Development_Palette_WarningBG" xml:space="preserve">
+    <value>Fond d’avertissement</value>
+  </data>
+  <data name="Development_Palette_WarningText" xml:space="preserve">
+    <value>Texte d’avertissement</value>
+  </data>
+  <data name="Development_Palette_InfoBG" xml:space="preserve">
+    <value>Fond d’information</value>
+  </data>
+  <data name="Development_Palette_InfoText" xml:space="preserve">
+    <value>Texte d’information</value>
+  </data>
+  <data name="Development_Palette_SuccessBG" xml:space="preserve">
+    <value>Fond de succès</value>
+  </data>
+  <data name="Development_Palette_SuccessText" xml:space="preserve">
+    <value>Texte de succès</value>
+  </data>
+  <data name="Development_Palette_DangerBG" xml:space="preserve">
+    <value>Fond de danger</value>
+  </data>
+  <data name="Development_Palette_DangerText" xml:space="preserve">
+    <value>Texte de danger</value>
+  </data>
+  <data name="Development_Palette_InteractiveTokens" xml:space="preserve">
+    <value>Variables interactives</value>
+  </data>
+  <data name="Development_Palette_ColorsForFormElementsChipsAndInteractive" xml:space="preserve">
+    <value>Couleurs des formulaires, pastilles et commandes interactives.</value>
+  </data>
+  <data name="Development_Palette_MutedBackground" xml:space="preserve">
+    <value>Fond atténué</value>
+  </data>
+  <data name="Development_Palette_MutedBorder" xml:space="preserve">
+    <value>Bordure atténuée</value>
+  </data>
+  <data name="Development_Palette_MutedBorderHover" xml:space="preserve">
+    <value>Bordure atténuée au survol</value>
+  </data>
+  <data name="Development_Palette_MutedText" xml:space="preserve">
+    <value>Texte atténué</value>
+  </data>
+  <data name="Development_Palette_FocusRing" xml:space="preserve">
+    <value>Contour de focus</value>
+  </data>
+  <data name="Development_Palette_SelectedBackground" xml:space="preserve">
+    <value>Fond sélectionné</value>
+  </data>
+  <data name="Development_Palette_ChipText" xml:space="preserve">
+    <value>Texte de pastille</value>
+  </data>
+  <data name="Development_Palette_ChartTokens" xml:space="preserve">
+    <value>Variables de graphique</value>
+  </data>
+  <data name="Development_Palette_ColorsForChartJsAndDataVisualization" xml:space="preserve">
+    <value>Couleurs pour Chart.js et la visualisation des données.</value>
+  </data>
+  <data name="Development_Palette_ChartSuccess" xml:space="preserve">
+    <value>Succès du graphique</value>
+  </data>
+  <data name="Development_Palette_ChartWarning" xml:space="preserve">
+    <value>Avertissement du graphique</value>
+  </data>
+  <data name="Development_Palette_ChartDanger" xml:space="preserve">
+    <value>Danger du graphique</value>
+  </data>
+  <data name="Development_Palette_ChartMuted" xml:space="preserve">
+    <value>Graphique atténué</value>
+  </data>
+  <data name="Development_Palette_UIControls" xml:space="preserve">
+    <value>Commandes d’interface</value>
+  </data>
+  <data name="Development_Palette_LiveBootstrapControlsShowingHowTheCustom" xml:space="preserve">
+    <value>Commandes Bootstrap actives montrant les couleurs personnalisées.</value>
+  </data>
+  <data name="Development_Palette_Buttons" xml:space="preserve">
+    <value>Boutons</value>
+  </data>
+  <data name="Development_Palette_Solid" xml:space="preserve">
+    <value>Plein</value>
+  </data>
+  <data name="Development_Palette_Outline" xml:space="preserve">
+    <value>Contour</value>
+  </data>
+  <data name="Development_Palette_Disabled" xml:space="preserve">
+    <value>Désactivé</value>
+  </data>
+  <data name="Development_Palette_OutlineDisabled" xml:space="preserve">
+    <value>Contour désactivé</value>
+  </data>
+  <data name="Development_Palette_Small" xml:space="preserve">
+    <value>Petit</value>
+  </data>
+  <data name="Development_Palette_Large" xml:space="preserve">
+    <value>Grand</value>
+  </data>
+  <data name="Development_Palette_BadgesPills" xml:space="preserve">
+    <value>Badges et pastilles</value>
+  </data>
+  <data name="Development_Palette_VariantPill" xml:space="preserve">
+    <value>Pastille {0}</value>
+  </data>
+  <data name="Development_Palette_Alerts" xml:space="preserve">
+    <value>Alertes</value>
+  </data>
+  <data name="Development_Palette_CardsWithHeaders" xml:space="preserve">
+    <value>Cartes avec en-têtes</value>
+  </data>
+  <data name="Development_Palette_DefaultCardHeader" xml:space="preserve">
+    <value>En-tête de carte par défaut</value>
+  </data>
+  <data name="Development_Palette_CardTitle" xml:space="preserve">
+    <value>Titre de carte</value>
+  </data>
+  <data name="Development_Palette_Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Development_Palette_PrivateInformation" xml:space="preserve">
+    <value>Informations privées</value>
+  </data>
+  <data name="Development_Palette_Updated2DaysAgo" xml:space="preserve">
+    <value>Mis à jour il y a 2 jours</value>
+  </data>
+  <data name="Development_Palette_ListCard" xml:space="preserve">
+    <value>Carte de liste</value>
+  </data>
+  <data name="Development_Palette_FirstItem" xml:space="preserve">
+    <value>Premier élément</value>
+  </data>
+  <data name="Development_Palette_ActiveItem" xml:space="preserve">
+    <value>Élément actif</value>
+  </data>
+  <data name="Development_Palette_ThirdItem" xml:space="preserve">
+    <value>Troisième élément</value>
+  </data>
+  <data name="Development_Palette_FormControls" xml:space="preserve">
+    <value>Champs de formulaire</value>
+  </data>
+  <data name="Development_Palette_TextInput" xml:space="preserve">
+    <value>Champ de texte</value>
+  </data>
+  <data name="Development_Palette_Select" xml:space="preserve">
+    <value>Liste de sélection</value>
+  </data>
+  <data name="Development_Palette_ChooseAnOption" xml:space="preserve">
+    <value>Choisissez une option...</value>
+  </data>
+  <data name="Development_Palette_Papyrus" xml:space="preserve">
+    <value>Papyrus</value>
+  </data>
+  <data name="Development_Palette_Textarea" xml:space="preserve">
+    <value>Zone de texte</value>
+  </data>
+  <data name="Development_Palette_DisabledInput" xml:space="preserve">
+    <value>Champ désactivé</value>
+  </data>
+  <data name="Development_Palette_DisabledValue" xml:space="preserve">
+    <value>Valeur désactivée</value>
+  </data>
+  <data name="Development_Palette_CheckedCheckbox" xml:space="preserve">
+    <value>Case cochée</value>
+  </data>
+  <data name="Development_Palette_UncheckedCheckbox" xml:space="preserve">
+    <value>Case non cochée</value>
+  </data>
+  <data name="Development_Palette_DisabledChecked" xml:space="preserve">
+    <value>Cochée et désactivée</value>
+  </data>
+  <data name="Development_Palette_SelectedRadio" xml:space="preserve">
+    <value>Option sélectionnée</value>
+  </data>
+  <data name="Development_Palette_UnselectedRadio" xml:space="preserve">
+    <value>Option non sélectionnée</value>
+  </data>
+  <data name="Development_Palette_DisabledSelected" xml:space="preserve">
+    <value>Sélectionnée et désactivée</value>
+  </data>
+  <data name="Development_Palette_ProgressBars" xml:space="preserve">
+    <value>Barres de progression</value>
+  </data>
+  <data name="Development_Palette_ToastsStaticPreview" xml:space="preserve">
+    <value>Notifications (aperçu statique)</value>
+  </data>
+  <data name="Development_Palette_Error" xml:space="preserve">
+    <value>Erreur</value>
+  </data>
+  <data name="Development_Palette_Info" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="Development_Palette_JustNow" xml:space="preserve">
+    <value>à l’instant</value>
+  </data>
+  <data name="Development_Palette_ComponentsBuildingBlocks" xml:space="preserve">
+    <value>Composants — éléments de base</value>
+  </data>
+  <data name="Development_Palette_ActionsMenus" xml:space="preserve">
+    <value>Actions et menus</value>
+  </data>
+  <data name="Development_Palette_ButtonGroup" xml:space="preserve">
+    <value>Groupe de boutons</value>
+  </data>
+  <data name="Development_Palette_ButtonToolbar" xml:space="preserve">
+    <value>Barre de boutons</value>
+  </data>
+  <data name="Development_Palette_Dropdown" xml:space="preserve">
+    <value>Menu déroulant</value>
+  </data>
+  <data name="Development_Palette_SplitButton" xml:space="preserve">
+    <value>Bouton scindé</value>
+  </data>
+  <data name="Development_Palette_ViewToggle" xml:space="preserve">
+    <value>Changer de vue</value>
+  </data>
+  <data name="Development_Palette_List" xml:space="preserve">
+    <value>Liste</value>
+  </data>
+  <data name="Development_Palette_Map" xml:space="preserve">
+    <value>Carte</value>
+  </data>
+  <data name="Development_Palette_Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Development_Palette_Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Development_Palette_Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Development_Palette_ToggleDropdown" xml:space="preserve">
+    <value>Ouvrir ou fermer le menu</value>
+  </data>
+  <data name="Development_Palette_SaveNew" xml:space="preserve">
+    <value>Enregistrer et créer</value>
+  </data>
+  <data name="Development_Palette_SaveAsDraft" xml:space="preserve">
+    <value>Enregistrer comme brouillon</value>
+  </data>
+  <data name="Development_Palette_Inputs" xml:space="preserve">
+    <value>Champs de saisie</value>
+  </data>
+  <data name="Development_Palette_InputGroup" xml:space="preserve">
+    <value>Groupe de saisie</value>
+  </data>
+  <data name="Development_Palette_Go" xml:space="preserve">
+    <value>Aller</value>
+  </data>
+  <data name="Development_Palette_Username" xml:space="preserve">
+    <value>nom d’utilisateur</value>
+  </data>
+  <data name="Development_Palette_Navigation" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="Development_Palette_NavTabs" xml:space="preserve">
+    <value>Onglets de navigation</value>
+  </data>
+  <data name="Development_Palette_NavPills" xml:space="preserve">
+    <value>Navigation par pastilles</value>
+  </data>
+  <data name="Development_Palette_Profile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="Development_Palette_Activity" xml:space="preserve">
+    <value>Activité</value>
+  </data>
+  <data name="Development_Palette_ProfilePanel" xml:space="preserve">
+    <value>Panneau de profil.</value>
+  </data>
+  <data name="Development_Palette_TeamsPanel" xml:space="preserve">
+    <value>Panneau des équipes.</value>
+  </data>
+  <data name="Development_Palette_ActivityPanel" xml:space="preserve">
+    <value>Panneau d’activité.</value>
+  </data>
+  <data name="Development_Palette_Dashboard" xml:space="preserve">
+    <value>Tableau de bord</value>
+  </data>
+  <data name="Development_Palette_Breadcrumb" xml:space="preserve">
+    <value>Fil d’Ariane</value>
+  </data>
+  <data name="Development_Palette_Pagination" xml:space="preserve">
+    <value>Pagination</value>
+  </data>
+  <data name="Development_Palette_PageNavigation" xml:space="preserve">
+    <value>Navigation entre pages</value>
+  </data>
+  <data name="Development_Palette_Prev" xml:space="preserve">
+    <value>Précédent</value>
+  </data>
+  <data name="Development_Palette_DisclosureOverlays" xml:space="preserve">
+    <value>Contenus dépliables et superposés</value>
+  </data>
+  <data name="Development_Palette_Accordion" xml:space="preserve">
+    <value>Accordéon</value>
+  </data>
+  <data name="Development_Palette_WhatIsAColaborador" xml:space="preserve">
+    <value>Qu’est-ce qu’un Colaborador ?</value>
+  </data>
+  <data name="Development_Palette_AnActiveContributorWithProjectResponsibilities" xml:space="preserve">
+    <value>Une personne contribuant activement avec des responsabilités de projet.</value>
+  </data>
+  <data name="Development_Palette_WhatIsAnAsociado" xml:space="preserve">
+    <value>Qu’est-ce qu’un Asociado ?</value>
+  </data>
+  <data name="Development_Palette_AVotingHumanWithGovernanceRights" xml:space="preserve">
+    <value>Un human disposant du droit de vote et de droits de gouvernance.</value>
+  </data>
+  <data name="Development_Palette_Collapse" xml:space="preserve">
+    <value>Contenu repliable</value>
+  </data>
+  <data name="Development_Palette_ToggleDetails" xml:space="preserve">
+    <value>Afficher ou masquer les détails</value>
+  </data>
+  <data name="Development_Palette_ContentRevealedOnToggle" xml:space="preserve">
+    <value>Contenu révélé à l’ouverture.</value>
+  </data>
+  <data name="Development_Palette_Modal" xml:space="preserve">
+    <value>Dialogue modal</value>
+  </data>
+  <data name="Development_Palette_OpenModal" xml:space="preserve">
+    <value>Ouvrir le dialogue</value>
+  </data>
+  <data name="Development_Palette_ConfirmAction" xml:space="preserve">
+    <value>Confirmer l’action</value>
+  </data>
+  <data name="Development_Palette_AreYouSureYouWantToContinue" xml:space="preserve">
+    <value>Voulez-vous vraiment continuer ?</value>
+  </data>
+  <data name="Development_Palette_Confirm" xml:space="preserve">
+    <value>Confirmer</value>
+  </data>
+  <data name="Development_Palette_Offcanvas" xml:space="preserve">
+    <value>Panneau latéral</value>
+  </data>
+  <data name="Development_Palette_OpenPanel" xml:space="preserve">
+    <value>Ouvrir le panneau</value>
+  </data>
+  <data name="Development_Palette_Filters" xml:space="preserve">
+    <value>Filtres</value>
+  </data>
+  <data name="Development_Palette_SlideInPanelContent" xml:space="preserve">
+    <value>Contenu du panneau latéral.</value>
+  </data>
+  <data name="Development_Palette_Tooltip" xml:space="preserve">
+    <value>Infobulle</value>
+  </data>
+  <data name="Development_Palette_IMATooltip" xml:space="preserve">
+    <value>Je suis une infobulle !</value>
+  </data>
+  <data name="Development_Palette_HoverMe" xml:space="preserve">
+    <value>Survolez-moi</value>
+  </data>
+  <data name="Development_Palette_Popover" xml:space="preserve">
+    <value>Bulle d’aide</value>
+  </data>
+  <data name="Development_Palette_PopoverTitle" xml:space="preserve">
+    <value>Titre de l’aide</value>
+  </data>
+  <data name="Development_Palette_ClickMe" xml:space="preserve">
+    <value>Cliquez ici</value>
+  </data>
+  <data name="Development_Palette_RicherContentWithATitleAndBody" xml:space="preserve">
+    <value>Contenu enrichi avec titre et corps.</value>
+  </data>
+  <data name="Development_Palette_FeedbackStatus" xml:space="preserve">
+    <value>Messages et état</value>
+  </data>
+  <data name="Development_Palette_Spinner" xml:space="preserve">
+    <value>Indicateur de chargement</value>
+  </data>
+  <data name="Development_Palette_Saving" xml:space="preserve">
+    <value>Enregistrement...</value>
+  </data>
+  <data name="Development_Palette_Placeholder" xml:space="preserve">
+    <value>Espace réservé</value>
+  </data>
+  <data name="Development_Palette_Content" xml:space="preserve">
+    <value>Contenu</value>
+  </data>
+  <data name="Development_Palette_ListGroup" xml:space="preserve">
+    <value>Groupe de liste</value>
+  </data>
+  <data name="Development_Palette_Inbox" xml:space="preserve">
+    <value>Boîte de réception</value>
+  </data>
+  <data name="Development_Palette_DisabledItem" xml:space="preserve">
+    <value>Élément désactivé</value>
+  </data>
+  <data name="Development_Palette_CloseButton" xml:space="preserve">
+    <value>Bouton de fermeture</value>
+  </data>
+  <data name="Development_Palette_Dismissible" xml:space="preserve">
+    <value>Peut être fermé</value>
+  </data>
+  <data name="Development_Palette_Figure" xml:space="preserve">
+    <value>Figure</value>
+  </data>
+  <data name="Development_Palette_ACaptionForTheImageAbove" xml:space="preserve">
+    <value>Une légende pour l’image ci-dessus.</value>
+  </data>
+  <data name="Development_Palette_Blockquote" xml:space="preserve">
+    <value>Citation en bloc</value>
+  </data>
+  <data name="Development_Palette_SimplicityIsTheUltimateSophistication" xml:space="preserve">
+    <value>La simplicité est la sophistication suprême.</value>
+  </data>
+  <data name="Development_Palette_Typography" xml:space="preserve">
+    <value>Typographie</value>
+  </data>
+  <data name="Development_Palette_DisplayFont" xml:space="preserve">
+    <value>Police de titre : {0}</value>
+  </data>
+  <data name="Development_Palette_BodyFont" xml:space="preserve">
+    <value>Police de texte : {0}</value>
+  </data>
+  <data name="Development_Palette_Heading" xml:space="preserve">
+    <value>Titre {0} — {1}</value>
+  </data>
+  <data name="Development_Palette_LargeSize" xml:space="preserve">
+    <value>Grand ({0}) :</value>
+  </data>
+  <data name="Development_Palette_RegularSize" xml:space="preserve">
+    <value>Normal ({0}) :</value>
+  </data>
+  <data name="Development_Palette_SmallSize" xml:space="preserve">
+    <value>Petit ({0}) :</value>
+  </data>
+  <data name="Development_Palette_CaptionSize" xml:space="preserve">
+    <value>Légende ({0}) :</value>
+  </data>
+  <data name="Development_Palette_BoldText" xml:space="preserve">
+    <value>Texte en gras.</value>
+  </data>
+  <data name="Development_Palette_ItalicText" xml:space="preserve">
+    <value>Texte en italique.</value>
+  </data>
+  <data name="Development_Palette_LinkText" xml:space="preserve">
+    <value>Texte du lien.</value>
+  </data>
+  <data name="Development_Palette_SmallText" xml:space="preserve">
+    <value>Petit texte.</value>
+  </data>
+  <data name="Development_Palette_InlineCode" xml:space="preserve">
+    <value>Code en ligne.</value>
+  </data>
+  <data name="Development_Palette_HighlightedText" xml:space="preserve">
+    <value>Texte surligné.</value>
+  </data>
+  <data name="Development_Palette_LeadParagraph" xml:space="preserve">
+    <value>Paragraphe introductif — {0}</value>
+  </data>
+  <data name="Development_Palette_Tables" xml:space="preserve">
+    <value>Tableaux</value>
+  </data>
+  <data name="Development_Palette_SampleDataTable" xml:space="preserve">
+    <value>Tableau de données d’exemple</value>
+  </data>
+  <data name="Development_Palette_Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Development_Palette_Volunteer" xml:space="preserve">
+    <value>Bénévole</value>
+  </data>
+  <data name="Development_Palette_Suspended" xml:space="preserve">
+    <value>Suspendu</value>
+  </data>
+  <data name="Development_Palette_NotSet" xml:space="preserve">
+    <value>(non défini)</value>
+  </data>
+  <data name="Development_Palette_Loading" xml:space="preserve">
+    <value>Chargement...</value>
+  </data>
+  <data name="Development_Palette_SearchHumans" xml:space="preserve">
+    <value>Rechercher des humans...</value>
+  </data>
+  <data name="Development_Palette_GuideButtonGroup" xml:space="preserve">
+    <value>Réunit des boutons liés, par exemple pour Liste / Calendrier / Carte.</value>
+  </data>
+  <data name="Development_Palette_GuideButtonToolbar" xml:space="preserve">
+    <value>Rassemble plusieurs groupes de boutons espacés, comme une barre de mise en forme.</value>
+  </data>
+  <data name="Development_Palette_GuideDropdown" xml:space="preserve">
+    <value>Un bouton ouvre des actions ou des liens. Pour les actions secondaires qui encombreraient la page.</value>
+  </data>
+  <data name="Development_Palette_GuideSplitButton" xml:space="preserve">
+    <value>Une action principale avec des variantes dans un menu, comme Enregistrer / Enregistrer et créer.</value>
+  </data>
+  <data name="Development_Palette_GuideInputGroup" xml:space="preserve">
+    <value>Ajoute icônes, texte ou boutons à un champ, comme une recherche avec bouton ou le préfixe @.</value>
+  </data>
+  <data name="Development_Palette_GuideNavTabs" xml:space="preserve">
+    <value>Alterne les panneaux d’une même zone. Pour quelques vues d’un objet : Profil / Équipes / Activité.</value>
+  </data>
+  <data name="Development_Palette_GuideNavPills" xml:space="preserve">
+    <value>Comme les onglets, avec des pastilles ; souvent empilées en menu latéral.</value>
+  </data>
+  <data name="Development_Palette_GuideBreadcrumb" xml:space="preserve">
+    <value>Montre la position dans la hiérarchie et le chemin de retour. Pour les pages imbriquées.</value>
+  </data>
+  <data name="Development_Palette_GuidePagination" xml:space="preserve">
+    <value>Parcourt les longues listes par pages quand le défilement devient peu pratique.</value>
+  </data>
+  <data name="Development_Palette_GuideAccordion" xml:space="preserve">
+    <value>Sections repliables empilées, généralement une ouverte. Pour FAQ ou formulaires par étapes.</value>
+  </data>
+  <data name="Development_Palette_GuideCollapse" xml:space="preserve">
+    <value>Affiche ou masque une zone. Une alternative plus simple à l’accordéon.</value>
+  </data>
+  <data name="Development_Palette_GuideModal" xml:space="preserve">
+    <value>Un dialogue sur une page assombrie. Pour confirmations ou petits formulaires interrompant le parcours.</value>
+  </data>
+  <data name="Development_Palette_GuideOffcanvas" xml:space="preserve">
+    <value>Un panneau arrive depuis le bord. Pour filtres ou menus mobiles sans plein écran.</value>
+  </data>
+  <data name="Development_Palette_GuideTooltip" xml:space="preserve">
+    <value>Un bref libellé au survol explique un élément. Pour les boutons avec seulement une icône.</value>
+  </data>
+  <data name="Development_Palette_GuidePopover" xml:space="preserve">
+    <value>Une bulle avec titre et corps s’ouvre au clic. Pour une aide plus détaillée qu’une infobulle.</value>
+  </data>
+  <data name="Development_Palette_GuideSpinner" xml:space="preserve">
+    <value>Indique un chargement ou un traitement. Placez-en un petit dans un bouton pendant l’enregistrement.</value>
+  </data>
+  <data name="Development_Palette_GuidePlaceholder" xml:space="preserve">
+    <value>Des blocs gris évitent les sauts de mise en page pendant le chargement.</value>
+  </data>
+  <data name="Development_Palette_GuideListGroup" xml:space="preserve">
+    <value>Liste verticale stylée d’éléments, liens ou actions, avec badges et états facultatifs.</value>
+  </data>
+  <data name="Development_Palette_GuideCloseButton" xml:space="preserve">
+    <value>La commande X habituelle. Pour alertes, dialogues, notifications et panneaux latéraux.</value>
+  </data>
+  <data name="Development_Palette_GuideFigure" xml:space="preserve">
+    <value>Une image avec une légende en dessous.</value>
+  </data>
+  <data name="Development_Palette_GuideBlockquote" xml:space="preserve">
+    <value>Une citation mise en forme avec attribution.</value>
+  </data>
+  <data name="Development_Palette_BuildingIntro" xml:space="preserve">
+    <value>Les éléments Bootstrap pour composer les pages. Chaque carte indique le &lt;strong&gt;nom&lt;/strong&gt;, la &lt;strong&gt;classe CSS&lt;/strong&gt;, &lt;strong&gt;quand l’utiliser&lt;/strong&gt; et un exemple. Pour les widgets de l’application, voir</value>
+  </data>
+  <data name="Development_DevLogin_PanelHeading" xml:space="preserve">
+    <value>Connexion de développement — {0}</value>
+  </data>
+  <data name="Development_DevLogin_PanelHelp" xml:space="preserve">
+    <value>Ignorez Google OAuth et connectez-vous directement.</value>
+  </data>
+  <data name="Development_DevLogin_ChooseHuman" xml:space="preserve">
+    <value>Choisir un human...</value>
+  </data>
+  <data name="Development_DevLogin_ChooserTitle" xml:space="preserve">
+    <value>Connexion de développement — Choisir un human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHeading" xml:space="preserve">
+    <value>Connexion de développement — Se connecter en tant que human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHelp" xml:space="preserve">
+    <value>Sélectionnez un human pour vous connecter. Disponible uniquement en développement ou en prévisualisation.</value>
+  </data>
+  <data name="Development_DevLogin_PersonaFailed" xml:space="preserve">
+    <value>Impossible de créer l’identité de développement</value>
+  </data>
+  <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
+    <value>Impossible de créer l’identité invitée de développement</value>
+  </data>
+  <data name="Development_NotShown_ReadingWidth" xml:space="preserve">
+    <value>la largeur de lecture ne se voit qu’à l’échelle de la page, pas dans un exemple sur une demi-page.</value>
+  </data>
+  <data name="Development_NotShown_PhoneCards" xml:space="preserve">
+    <value>les cartes n’apparaissent qu’en dessous de 768px de largeur ; réduisez la fenêtre dans la démonstration des cartes pour téléphone sur /Development/Components.</value>
+  </data>
 </root>

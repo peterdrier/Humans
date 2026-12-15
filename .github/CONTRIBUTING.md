@@ -51,7 +51,7 @@ A preview runs the image CI builds for the PR: once the tests pass, the **Build 
 
 Only after approving the code for project hardware and QA data, push the **exact tested SHA** to a new branch in `peterdrier/Humans` and open a PR from it. Check the workflow files before pushing because that branch can run trusted automation. Later commits on the fork stay separate.
 
-To re-create a preview database, run **Preview Database** from `main` with the number of the open, ready, same-repository PR targeting `main`.
+To re-create a preview database, run **Preview Database** from `main` with the number of the open, ready, same-repository PR targeting `main`. Run it with no number to remove every preview whose PR is no longer open and ready; that sweep also runs daily.
 
 ### Why Not PR Directly to Production?
 

@@ -23,7 +23,7 @@
                         <input type="hidden" asp-for="TeamName" />
                         <input type="hidden" asp-for="PreviewedAudience" />
 
-                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                        <div role="alert" asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
                         @if (Model.AudienceChanged)
                         {

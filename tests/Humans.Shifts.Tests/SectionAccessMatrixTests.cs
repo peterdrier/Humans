@@ -32,6 +32,6 @@ public class SectionAccessMatrixTests
                 "Create/edit rotas & shifts: Volunteer=Denied, Coordinator=Allowed, ShiftsAdmin=Allowed",
                 "Approve/refuse signups: Volunteer=Denied, Coordinator=Allowed, ShiftsAdmin=Allowed",
                 "Voluntell: Volunteer=Denied, Coordinator=Allowed, ShiftsAdmin=Allowed",
-                "Staffing dashboard: Volunteer=Denied, Coordinator=Denied, ShiftsAdmin=Allowed");
+                "Staffing dashboard: Volunteer=Denied, Coordinator=Allowed, ShiftsAdmin=Allowed");
     }
 }

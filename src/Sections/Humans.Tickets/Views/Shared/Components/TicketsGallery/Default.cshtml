@@ -1,27 +1,6 @@
 @* The wg-* classes are the gallery page's (/Development/Components); this renders inside its
    ChromeSlots.WidgetGallery slot, so the section owns its own cards and the host names nothing here. *@
 
-@functions {
-    private static IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
-    {
-        var html = new System.Text.StringBuilder();
-        html.Append("<dl class=\"wg-params\">");
-        if (entries.Length == 0)
-        {
-            html.Append("<dd class=\"wg-params-none\">(no parameters — uses ambient request context)</dd>");
-        }
-        else
-        {
-            foreach (var (name, desc) in entries)
-            {
-                html.Append($"<dt>{System.Net.WebUtility.HtmlEncode(name)}</dt><dd>{desc}</dd>");
-            }
-        }
-        html.Append("</dl>");
-        return new HtmlString(html.ToString());
-    }
-}
-
 <div class="wg-card">
     <div class="wg-card-header">
         <div>
@@ -30,13 +9,13 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Tickets/Contracts/TicketStubViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">Renders one held ticket as a physical admission stub. Shared by the <code>/Profile/Me</code> ticket card and the homepage. Voided tickets render muted with a struck name. The event label is currently a constant (open item to source from the active event).</div>
-    @ParamsBlock(
-        ("stub", "<code>TicketStubInfo</code> — projection (attendee name + email, status, <code>EarlyEntryDate</code>) from <code>ITicketService</code>")
-    )
+    <div class="wg-card-note">@Localizer["Tickets_Gallery_StubDescription", "/Profile/Me"]</div>
+    <dl class="wg-params">
+        <dt>stub</dt><dd><code>TicketStubInfo</code> — @Localizer["Tickets_Gallery_StubParameter", "EarlyEntryDate", "ITicketService"]</dd>
+    </dl>
     <div class="wg-card-example" style="display:flex; gap:16px; flex-wrap:wrap;">
-        <vc:ticket-stub stub="@(new TicketStubInfo("Sample Human", "sample@example.com", TicketAttendeeStatus.Valid, new NodaTime.LocalDate(2026, 8, 24)))" />
-        <vc:ticket-stub stub="@(new TicketStubInfo("Sample Human", "sample@example.com", TicketAttendeeStatus.Void, null))" />
+        <vc:ticket-stub stub="@(new TicketStubInfo(Localizer["Tickets_Gallery_SampleHuman"].Value, "sample@example.com", TicketAttendeeStatus.Valid, new NodaTime.LocalDate(2026, 8, 24)))" />
+        <vc:ticket-stub stub="@(new TicketStubInfo(Localizer["Tickets_Gallery_SampleHuman"].Value, "sample@example.com", TicketAttendeeStatus.Void, null))" />
     </div>
 </div>
 
@@ -48,12 +27,10 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Tickets/ViewComponents/MemberTicketStatusViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">
-        The member dashboard's ticket card for the signed-in viewer: confirmed, not attending, or
-        missing, with actions for each state. The sample shows the missing-ticket state without
-        an edition to declare attendance for.
-    </div>
-    @ParamsBlock()
+    <div class="wg-card-note">@Localizer["Tickets_Gallery_MemberStatus"]</div>
+    <dl class="wg-params">
+        <dd class="wg-params-none">@SharedLocalizer["Common_GalleryNoParameters"]</dd>
+    </dl>
     <div class="wg-card-example">
         <partial name="~/Views/Shared/Components/MemberTicketStatus/Default.cshtml"
                  model="new Humans.Tickets.ViewComponents.MemberTicketStatusViewModel(Guid.Empty, true, 0, null, null)" />
@@ -68,12 +45,10 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Tickets/ViewComponents/GuestTicketOrdersViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">
-        The profileless-account page's ticket card: the orders the signed-in viewer bought.
-        Renders nothing for an account with no ticket and no order — so it's empty here unless
-        your account has one.
-    </div>
-    @ParamsBlock()
+    <div class="wg-card-note">@Localizer["Tickets_Gallery_GuestOrders"]</div>
+    <dl class="wg-params">
+        <dd class="wg-params-none">@SharedLocalizer["Common_GalleryNoParameters"]</dd>
+    </dl>
     <div class="wg-card-example">
         <vc:guest-ticket-orders />
     </div>
@@ -87,10 +62,8 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Tickets/ViewComponents/MyTicketStubsViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">
-        Not rendered here: it fetches the viewer's owned-ticket holdings plus their cross-source Early Entry date and
-        renders nothing without them. The stub it draws is the <code>&lt;vc:ticket-stub&gt;</code> card above. See the
-        homepage <a href="/">dashboard</a>.
-    </div>
-    @ParamsBlock()
+    <div class="wg-card-note">@Localizer["Tickets_Gallery_MyStubs", "<vc:ticket-stub>"] <a href="/">@SharedLocalizer["Common_ReturnHome"]</a></div>
+    <dl class="wg-params">
+        <dt>userId</dt><dd><code>Guid</code> — @SharedLocalizer["Common_Required"]</dd>
+    </dl>
 </div>

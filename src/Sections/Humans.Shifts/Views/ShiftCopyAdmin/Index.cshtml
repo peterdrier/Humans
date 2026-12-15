@@ -14,7 +14,7 @@
 
     @if (Model.ActiveEventName is null)
     {
-        <div class="alert alert-warning">No active event is configured — activate the new event in Settings first.</div>
+        <div role="status" class="alert alert-warning">No active event is configured — activate the new event in Settings first.</div>
         return;
     }
 
@@ -22,7 +22,7 @@
     {
         if (result.Refusal is not null)
         {
-            <div class="alert alert-danger">@result.Refusal</div>
+            <div role="alert" class="alert alert-danger">@result.Refusal</div>
         }
         else
         {
@@ -30,11 +30,11 @@
             var skipped = result.Teams.Where(t => t.Status != TeamCopyStatus.Copied).ToList();
             if (copied.Count == 0)
             {
-                <div class="alert alert-info">Nothing new to copy — every team below was skipped.</div>
+                <div role="status" class="alert alert-info">Nothing new to copy — every team below was skipped.</div>
             }
             else
             {
-                <div class="alert alert-success">
+                <div role="status" class="alert alert-success">
                     Copied @copied.Sum(t => t.Rotas) rotas and @copied.Sum(t => t.Shifts) shifts for @copied.Count teams.
                     The copied rotas are hidden from volunteers until coordinators publish them.
                 </div>
@@ -75,7 +75,7 @@
             </p>
             @if (Model.Sources.Count == 0)
             {
-                <div class="alert alert-info mb-0">There is no earlier event to copy from.</div>
+                <div role="status" class="alert alert-info mb-0">There is no earlier event to copy from.</div>
             }
             else
             {

@@ -1,22 +1,24 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Five buttons in a row: the eye has to read every one to find the right one.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR31"].Value;
     }
 }
 <div class="d-flex flex-wrap gap-2">
-    <button type="button" class="btn btn-primary">Save changes</button>
-    <button type="button" class="btn btn-outline-secondary">Preview</button>
+    <button type="button" class="btn btn-primary">@(Localizer["Development_ScreenExample_SaveChanges"].Value)</button>
+    <button type="button" class="btn btn-outline-secondary">@(SharedLocalizer["Common_Preview"].Value)</button>
     @if (Model.Do)
     {
-        <button type="button" class="btn btn-outline-secondary dropdown-toggle">More</button>
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle">@(Localizer["Development_ScreenExample_More"].Value)</button>
     }
     else
     {
-        <button type="button" class="btn btn-outline-secondary">Duplicate</button>
-        <button type="button" class="btn btn-outline-secondary">Export</button>
-        <button type="button" class="btn btn-outline-secondary">Archive</button>
+        <button type="button" class="btn btn-outline-secondary">@(Localizer["Development_ScreenExample_Duplicate"].Value)</button>
+        <button type="button" class="btn btn-outline-secondary">@(Localizer["Development_ScreenExample_Export"].Value)</button>
+        <button type="button" class="btn btn-outline-secondary">@(Localizer["Development_ScreenExample_Archive"].Value)</button>
     }
 </div>

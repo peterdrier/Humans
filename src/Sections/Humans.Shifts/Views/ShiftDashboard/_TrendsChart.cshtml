@@ -148,7 +148,7 @@
                     var url = new URL(window.location.href);
                     url.searchParams.set('trendWindow', win);
                     history.replaceState({}, '', url.toString());
-                } catch (_) { /* ignore */ }
+                } catch (_) { /* URL sync is cosmetic; the chart already switched */ }
             });
         });
     }

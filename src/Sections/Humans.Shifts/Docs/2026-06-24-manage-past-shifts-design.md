@@ -108,7 +108,7 @@ panel". Reword to: past shifts expose the **same Manage control** as future shif
 |------|--------|
 | `src/Humans.Web/Views/ShiftAdmin/Index.cshtml` | Ungate Manage button (~469) and panel body (~570) from `!isPast`; add `isPast`-only No-Show/Bail-Range actions + history rows into the panel; delete the old `isPast` "Signups" panel (~604–660). |
 | `docs/sections/Shifts.md` | Reword invariant (~232): past shifts use the unified Manage control. |
-| `docs/superpowers/specs/2026-06-16-voluntell-past-shifts-design.md` | (Optional) add a one-line "superseded-in-part by 2026-06-24" pointer. |
+| `2026-06-16-voluntell-past-shifts-design.md` | (Optional) add a one-line "superseded-in-part by 2026-06-24" pointer. |
 
 No service, controller, repository, DTO, or locale changes. No new public surface (reuse-first).
 

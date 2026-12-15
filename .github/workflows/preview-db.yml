@@ -3,12 +3,16 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed]
     branches: [main]
-  # Manual path: re-create a preview database by hand (CONTRIBUTING.md).
+  # Daily sweep: removes the previews a failed or missed close run left behind.
+  schedule:
+    - cron: '30 4 * * *'
+  # Manual path (CONTRIBUTING.md): with a PR number, re-create that preview database;
+  # with none, run the sweep now.
   workflow_dispatch:
     inputs:
       pr_number:
-        description: PR number to create a preview database for
-        required: true
+        description: PR number to create a preview database for. Blank runs the sweep.
+        required: false
         type: string
 
 permissions:
@@ -23,7 +27,7 @@ jobs:
   clone-db:
     if: >-
       vars.COOLIFY_PREVIEWS_ENABLED == 'true' &&
-      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.pr_number != '') ||
        (github.event.pull_request.head.repo.full_name == github.repository &&
         github.event.action != 'closed' && !github.event.pull_request.draft))
     runs-on: [self-hosted, nuc]
@@ -110,44 +114,81 @@ jobs:
             chown "$(stat -c %u:%g /h/uploads)" "$d"
             echo "Copied QA uploads to $d ($(du -sh "$d" | cut -f1))"'
 
+  # A close or a move to draft removes that PR's preview. The sweep removes every preview
+  # whose PR no longer qualifies for one.
   cleanup-db:
     if: >-
       vars.COOLIFY_PREVIEWS_ENABLED == 'true' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.action == 'closed' || github.event.action == 'converted_to_draft')
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.pr_number == '') ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        (github.event.action == 'closed' || github.event.action == 'converted_to_draft')))
     runs-on: [self-hosted, nuc]
     steps:
-      - name: Drop preview database
-        run: |
-          docker exec humans-db psql -U humans -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'humans_pr_${{ github.event.pull_request.number }}' AND pid <> pg_backend_pid();" || true
-          docker exec humans-db psql -U humans -c "DROP DATABASE IF EXISTS humans_pr_${{ github.event.pull_request.number }};"
-
-      - name: Remove preview uploads
+      # A preview leaves a database, an uploads folder and a Coolify container, each naming
+      # its PR. They are listed before the open PRs, so a preview created during the run is
+      # never swept.
+      - name: List previews to remove
+        id: list
         env:
-          PR_ID: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT_PR: ${{ github.event.pull_request.number }}
+          APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
         run: |
-          docker run --rm -e PR_ID -v /opt/docker/human:/h alpine:3.20 sh -euc '
-            d="/h/uploads-pr-$PR_ID"
-            [ -d "$d" ] || { echo "No $d"; exit 0; }
-            find "$d" -mindepth 1 -delete
-            rmdir "$d"
-            echo "Removed $d"'
+          set -euo pipefail
+          if [ -n "$EVENT_PR" ]; then
+            echo "prs=$EVENT_PR" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            docker exec humans-db psql -U humans -tAc "SELECT datname FROM pg_database WHERE datname LIKE 'humans_pr_%';"
+            docker run --rm -v /opt/docker/human:/h alpine:3.20 find /h -maxdepth 1 -name 'uploads-pr-*'
+            docker ps -a --filter "label=coolify.applicationUuid=$APP_UUID" --format '{{.Label "coolify.pullRequestId"}}'
+          } > "$RUNNER_TEMP/found"
+          found=$(sed -E 's/.*[-_]pr[-_]//' "$RUNNER_TEMP/found" | { grep -xE '[1-9][0-9]*' || true; } | sort -u)
+          live=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" \
+            --jq ".[] | select(.draft == false and .head.repo.full_name == \"$GITHUB_REPOSITORY\") | .number" | sort -u)
+          prs=$(comm -23 <(echo "$found") <(echo "$live") | xargs)
+          echo "Previews to remove: ${prs:-none}"
+          echo "prs=$prs" >> "$GITHUB_OUTPUT"
 
-      # The preview that build.yml's deploy job opened. 404 = this PR never had one
-      # (a draft, or a PR that changed no image path). Fork PRs get no secrets.
-      - name: Remove Coolify preview
-        if: vars.COOLIFY_APP_UUID != '' && vars.COOLIFY_PREVIEWS_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+      # The Coolify preview goes first, so the app is not connected to what is deleted after
+      # it. 404 = this PR never had one (a draft, or a PR that changed no image path). One
+      # PR failing does not stop the rest.
+      - name: Remove previews
         env:
+          PRS: ${{ steps.list.outputs.prs }}
           COOLIFY_API_URL: ${{ secrets.COOLIFY_API_URL }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          status=$(curl -sS -o "$RUNNER_TEMP/coolify-response" -w '%{http_code}' -X DELETE \
-            "${COOLIFY_API_URL%/}/api/v1/applications/$APP_UUID/previews/$PR_NUMBER" \
-            -H "Authorization: Bearer $COOLIFY_API_TOKEN")
-          cat "$RUNNER_TEMP/coolify-response"; echo
-          case "$status" in
-            200|404) ;;
-            *) echo "::error::Coolify answered $status removing the preview for PR $PR_NUMBER"; exit 1 ;;
-          esac
+          remove() {
+            if [ -n "$APP_UUID" ]; then
+              status=$(curl -sS -o "$RUNNER_TEMP/coolify-response" -w '%{http_code}' -X DELETE \
+                "${COOLIFY_API_URL%/}/api/v1/applications/$APP_UUID/previews/$1" \
+                -H "Authorization: Bearer $COOLIFY_API_TOKEN") || return 1
+              cat "$RUNNER_TEMP/coolify-response"; echo
+              case "$status" in
+                200|404) ;;
+                *) echo "Coolify answered $status"; return 1 ;;
+              esac
+            fi
+
+            # FORCE: a preview still shutting down reconnects faster than a separate terminate-then-drop.
+            docker exec humans-db psql -U humans -c "DROP DATABASE IF EXISTS humans_pr_$1 WITH (FORCE);" || return 1
+
+            docker run --rm -e PR_ID="$1" -v /opt/docker/human:/h alpine:3.20 sh -euc '
+              d="/h/uploads-pr-$PR_ID"
+              [ -d "$d" ] || { echo "No $d"; exit 0; }
+              find "$d" -mindepth 1 -delete
+              rmdir "$d"
+              echo "Removed $d"'
+          }
+
+          failed=
+          for n in $PRS; do
+            echo "::group::PR $n"
+            remove "$n" || { echo "::error::Preview for PR $n was not fully removed"; failed=1; }
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ]

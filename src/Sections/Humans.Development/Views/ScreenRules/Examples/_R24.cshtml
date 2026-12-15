@@ -1,16 +1,18 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Two filled buttons: nothing says which one the page is for.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR24"].Value;
     }
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <div class="h5 mb-0">Fire safety</div>
-    <button type="button" class="btn btn-sm @(Model.Do ? "btn-outline-secondary" : "btn-primary")">Add member</button>
+    <div class="h5 mb-0">@(Localizer["Development_Demo_FireSafety"].Value)</div>
+    <button type="button" class="btn btn-sm @(Model.Do ? "btn-outline-secondary" : "btn-primary")">@(Localizer["Development_ScreenExample_AddHuman"].Value)</button>
 </div>
-<label class="form-label" for="@Model.Id("r24-name")">Team name</label>
-<input type="text" class="form-control mb-3" id="@Model.Id("r24-name")" value="Fire safety" />
-<button type="button" class="btn btn-primary">Save changes</button>
-<a href="#" class="ms-2">Cancel</a>
+<label class="form-label" for="@Model.Id("r24-name")">@(Localizer["Development_ScreenExample_TeamName"].Value)</label>
+<input type="text" class="form-control mb-3" id="@Model.Id("r24-name")" value="@(Localizer["Development_Demo_FireSafety"].Value)" />
+<button type="button" class="btn btn-primary">@(Localizer["Development_ScreenExample_SaveChanges"].Value)</button>
+<a href="#" class="ms-2">@(SharedLocalizer["Common_Cancel"].Value)</a>

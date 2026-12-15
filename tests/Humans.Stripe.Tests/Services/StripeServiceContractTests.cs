@@ -31,10 +31,8 @@ public class StripeServiceContractTests
         var settings = new StripeSettings { TicketsKey = key, StoreKey = key, WebhookRegistrarKey = key };
         var http = Substitute.For<IHttpClient>();
         var service = new StripeService(Options.Create(settings), new CapturingLogger<StripeService>(), http);
-        service.IsConfigured.Should().BeFalse();
         service.IsStoreCheckoutConfigured.Should().BeFalse();
         settings.IsWebhookRegistrarConfigured.Should().BeFalse();
-        (await service.GetPaymentDetailsAsync("pi_test_x")).Should().BeNull();
         (await service.ListStoreCheckoutSessionsAsync()).Should().BeNull();
         var create = () => service.CreateCheckoutSessionAsync(Guid.NewGuid(), 1m, "https://humans.test/success", "https://humans.test/cancel",
             null, "Order");
@@ -51,181 +49,6 @@ public class StripeServiceContractTests
         configure?.Invoke(settings);
         var log = new CapturingLogger<StripeService>();
         return (new StripeService(Options.Create(settings), log), log);
-    }
-
-    [HumansFact]
-    public async Task GetPaymentDetails_TicketsKeyUnset_ReturnsNull()
-    {
-        var (svc, log) = Build();
-
-        var result = await svc.GetPaymentDetailsAsync("pi_test_x");
-
-        result.Should().BeNull();
-        log.Entries.Should().Contain(e => e.Level == LogLevel.Warning);
-    }
-
-    [HumansFact]
-    public async Task PaymentDetails_FeesPending_RecordsNoZero()
-    {
-        var http = Substitute.For<IHttpClient>();
-        using var headers = new HttpResponseMessage();
-        const string pending = """
-            {"id":"pi_async","object":"payment_intent","latest_charge":{
-              "id":"ch_async","object":"charge","payment_method_details":{"type":"card","card":{"brand":"visa"}},
-              "balance_transaction":null}}
-            """;
-        const string captured = """
-            {"id":"pi_async","object":"payment_intent","latest_charge":{
-              "id":"ch_async","object":"charge","payment_method_details":{"type":"card","card":{"brand":"visa"}},
-              "balance_transaction":{"id":"txn_async","object":"balance_transaction","currency":"eur",
-                "fee_details":[{"type":"stripe_fee","amount":123,"currency":"eur"},{"type":"application_fee","amount":45,"currency":"eur"}]}}}
-            """;
-        http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(
-            new StripeResponse(HttpStatusCode.OK, headers.Headers, pending),
-            new StripeResponse(HttpStatusCode.OK, headers.Headers, captured));
-        var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }),
-            new CapturingLogger<StripeService>(), http);
-
-        (await service.GetPaymentDetailsAsync("pi_async")).Should().BeNull();
-        var available = await service.GetPaymentDetailsAsync("pi_async");
-
-        available.Should().NotBeNull();
-        available.StripeFee.Should().Be(1.23m);
-        available.ApplicationFee.Should().Be(0.45m);
-        available.PaymentMethod.Should().Be("card");
-        available.PaymentMethodDetail.Should().Be("visa");
-    }
-
-    [HumansFact]
-    public async Task PaymentDetails_ExplicitZeroFees_AreKept()
-    {
-        var http = Substitute.For<IHttpClient>();
-        using var headers = new HttpResponseMessage();
-        const string payload = """
-            {"id":"pi_zero","object":"payment_intent","latest_charge":{
-              "id":"ch_zero","object":"charge","payment_method_details":{"type":"card"},
-              "balance_transaction":{"id":"txn_zero","object":"balance_transaction","currency":"eur","fee_details":[]}}}
-            """;
-        http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new StripeResponse(HttpStatusCode.OK, headers.Headers, payload));
-        var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }),
-            new CapturingLogger<StripeService>(), http);
-
-        var available = await service.GetPaymentDetailsAsync("pi_zero");
-
-        available.Should().NotBeNull();
-        available.StripeFee.Should().Be(0m);
-        available.ApplicationFee.Should().Be(0m);
-    }
-
-    [HumansFact]
-    public async Task PaymentDetails_FeesCoverTotal_LogsNothing()
-    {
-        var http = Substitute.For<IHttpClient>();
-        using var headers = new HttpResponseMessage();
-        const string payload = """
-            {"id":"pi_all","object":"payment_intent","latest_charge":{
-              "id":"ch_all","object":"charge","payment_method_details":{"type":"card"},
-              "balance_transaction":{"id":"txn_all","object":"balance_transaction","currency":"eur","fee":214,
-                "fee_details":[{"type":"stripe_fee","amount":100,"currency":"eur"},
-                               {"type":"payment_method_passthrough_fee","amount":20,"currency":"eur"},
-                               {"type":"application_fee","amount":45,"currency":"eur"},
-                               {"type":"tax","amount":25,"currency":"eur"},
-                               {"type":"withheld_tax","amount":24,"currency":"eur"}]}}}
-            """;
-        http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new StripeResponse(HttpStatusCode.OK, headers.Headers, payload));
-        var log = new CapturingLogger<StripeService>();
-        var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }), log, http);
-
-        var details = await service.GetPaymentDetailsAsync("pi_all");
-
-        details.Should().NotBeNull();
-        details.StripeFee.Should().Be(1.20m);
-        details.ApplicationFee.Should().Be(0.45m);
-        details.FeeTax.Should().Be(0.25m);
-        details.WithheldTax.Should().Be(0.24m);
-        log.Entries.Should().NotContain(e => e.Level == LogLevel.Warning);
-    }
-
-    [HumansFact]
-    public async Task PaymentDetails_UnknownFeeType_Warns()
-    {
-        var http = Substitute.For<IHttpClient>();
-        using var headers = new HttpResponseMessage();
-        const string payload = """
-            {"id":"pi_new","object":"payment_intent","latest_charge":{
-              "id":"ch_new","object":"charge","payment_method_details":{"type":"card"},
-              "balance_transaction":{"id":"txn_new","object":"balance_transaction","currency":"eur","fee":150,
-                "fee_details":[{"type":"stripe_fee","amount":100,"currency":"eur"},
-                               {"type":"some_future_fee","amount":50,"currency":"eur"}]}}}
-            """;
-        http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new StripeResponse(HttpStatusCode.OK, headers.Headers, payload));
-        var log = new CapturingLogger<StripeService>();
-        var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }), log, http);
-
-        var details = await service.GetPaymentDetailsAsync("pi_new");
-
-        details.Should().NotBeNull();
-        details.StripeFee.Should().Be(1.00m);
-        log.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning && e.Message.Contains("pi_new"));
-    }
-
-    [HumansTheory]
-    [InlineData("transaction", null, true)]
-    [InlineData("transaction", null, false)]
-    [InlineData("transaction", "", false)]
-    [InlineData("transaction", "usd", false)]
-    [InlineData("transaction", "eur", false)]
-    [InlineData("transaction", "EUR", false)]
-    [InlineData("stripe_fee", null, true)]
-    [InlineData("stripe_fee", null, false)]
-    [InlineData("stripe_fee", "", false)]
-    [InlineData("stripe_fee", "usd", false)]
-    [InlineData("stripe_fee", "eur", false)]
-    [InlineData("stripe_fee", "EUR", false)]
-    [InlineData("application_fee", null, true)]
-    [InlineData("application_fee", null, false)]
-    [InlineData("application_fee", "", false)]
-    [InlineData("application_fee", "usd", false)]
-    [InlineData("application_fee", "eur", false)]
-    [InlineData("application_fee", "EUR", false)]
-    public async Task PaymentDetails_NonEuroFee_IsRejected(string target, string? currency, bool omitted)
-    {
-        var payload = JsonNode.Parse("""
-            {"id":"pi_currency","object":"payment_intent","status":"succeeded","currency":"eur","latest_charge":{
-              "id":"ch_currency","object":"charge","currency":"eur","payment_method_details":{"type":"card"},
-              "balance_transaction":{"id":"txn_currency","object":"balance_transaction","currency":"eur",
-                "fee_details":[{"type":"stripe_fee","amount":123,"currency":"eur"},{"type":"application_fee","amount":45,"currency":"eur"}]}}}
-            """)!;
-        var transaction = payload["latest_charge"]!["balance_transaction"]!.AsObject();
-        var fees = transaction["fee_details"]!.AsArray();
-        var field = target switch
-        {
-            "transaction" => transaction,
-            "stripe_fee" => fees[0]!.AsObject(),
-            _ => fees[1]!.AsObject()
-        };
-        if (omitted) field.Remove("currency");
-        else field["currency"] = currency;
-        var http = Substitute.For<IHttpClient>();
-        using var headers = new HttpResponseMessage();
-        http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new StripeResponse(HttpStatusCode.OK, headers.Headers, payload.ToJsonString()));
-        var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }),
-            new CapturingLogger<StripeService>(), http);
-        var read = () => service.GetPaymentDetailsAsync("pi_currency");
-
-        if (!omitted && string.Equals(currency, "eur", StringComparison.OrdinalIgnoreCase))
-        {
-            var details = await read();
-            details.Should().NotBeNull();
-            details.StripeFee.Should().Be(1.23m);
-            details.ApplicationFee.Should().Be(0.45m);
-        }
-        else
-            await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*EUR*");
     }
 
     [HumansFact]
@@ -398,10 +221,8 @@ public class StripeServiceContractTests
     [HumansFact]
     public async Task Reads_KeyLacksScope_ReturnNull()
     {
-        var tickets = Answering(new StripeSettings { TicketsKey = "rk_test_t" }, HttpStatusCode.Forbidden, PermissionErrorBody);
         var store = Answering(new StripeSettings { StoreKey = "rk_test_s" }, HttpStatusCode.Forbidden, PermissionErrorBody);
 
-        (await tickets.GetPaymentDetailsAsync("pi_x")).Should().BeNull();
         (await store.ListStoreCheckoutSessionsAsync()).Should().BeNull();
     }
 
@@ -414,12 +235,10 @@ public class StripeServiceContractTests
         var body = $$$"""{"error":{"type":"{{{type}}}","message":"boom"}}""";
         var settings = new StripeSettings { TicketsKey = "rk_test_t", StoreKey = "rk_test_s" };
 
-        var paymentDetails = () => Answering(settings, status, body).GetPaymentDetailsAsync("pi_x");
         var list = () => Answering(settings, status, body).ListStoreCheckoutSessionsAsync();
         var create = () => Answering(settings, status, body).CreateCheckoutSessionAsync(
             Guid.NewGuid(), 10m, "https://x/ok", "https://x/no", null, "Order");
 
-        await paymentDetails.Should().ThrowAsync<StripeException>();
         await list.Should().ThrowAsync<StripeException>();
         await create.Should().ThrowAsync<StripeException>();
     }
@@ -475,15 +294,6 @@ public class StripeServiceContractTests
 
         result.Status.Should().Be("expired");
         result.Url.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task PaymentDetails_IntentNoCharge_ReturnsNull()
-    {
-        var svc = Answering(new StripeSettings { TicketsKey = "rk_test_t" }, HttpStatusCode.OK,
-            """{"id":"pi_none","object":"payment_intent","latest_charge":null}""");
-
-        (await svc.GetPaymentDetailsAsync("pi_none")).Should().BeNull();
     }
 
     [HumansFact]

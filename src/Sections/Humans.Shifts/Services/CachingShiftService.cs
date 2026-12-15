@@ -13,7 +13,7 @@ namespace Humans.Shifts.Services;
 
 /// <summary>
 /// Holds every rota with its shifts and signups, across all events, and refreshes the touched rotas after each write.
-/// Reads still go to the inner services; they move onto <see cref="IShiftRotaRows"/> area by area.
+/// Reads still go to the inner services.
 /// </summary>
 internal sealed class CachingShiftService(
     IServiceScopeFactory scopeFactory,
@@ -280,7 +280,7 @@ internal sealed class CachingShiftService(
         IEnumerable<Guid> userIds, CancellationToken ct) =>
         (await GetUsersAsync(userIds, ct)).ToSummaries();
 
-    // ── Reads, passed through until each moves onto the rows ────────────
+    // ── Reads, passed through to the inner services ──
 
     public Task<bool> CanApproveSignupsAsync(Guid departmentTeamId, CancellationToken ct = default) =>
         MgmtAsync(m => m.CanApproveSignupsAsync(departmentTeamId, ct));

@@ -131,6 +131,8 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 
 ## Invariants
 
+- The Workspace email badge localizes its account and non-primary-address tooltips in all supported cultures, including the member-accessible component gallery. Its admin-only detail controls remain operator copy.
+
 - The Admin community summary shows the latest successful Google sync action and the current pending outbox count, only to Admin. The timestamp records one successful action.
 
 - Workspace identity's final fallback directly selects the minimum verified address using ordinal comparison ignoring case; designated, domain and primary-address preferences still precede it.

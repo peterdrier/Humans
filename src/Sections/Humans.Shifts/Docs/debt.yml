@@ -1,5 +1,9 @@
 # Section debt ledger for Humans.Shifts. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 13
-inbox: []
+next_id: 20
+inbox:
+  - added: 2026-12-14
+    id: SHIFTS-13
+    what: "Shift-plan writes take authorization from the surface: ShiftManagementService rota create, update and team move and shift create, update and generate check no permission (ShiftAdminController and ShiftManagerTool each check Shifts.Manage), and VoluntellAsync, VoluntellRangeAsync and the reviewer-id RefuseAsync overload trust a caller-supplied actor id. Governing rule: docs/architecture/design-rules.md, Authorization: edge writes take no actor, read ICurrentUserContext and check Shifts.Manage in the service (ShiftsCaller.RequireManagerAsync); the demo story writes through an internal seeding path, as Tasks and Teams did (docs/plans/2026-12-08-caller-context.md, steps 8 and 9). Found by section doctor 2026-12-14 (Controller intent)."
+    review: panel

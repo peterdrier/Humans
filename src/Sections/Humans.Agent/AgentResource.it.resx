@@ -143,4 +143,10 @@
   <data name="Agent_DisabledReply" xml:space="preserve"><value>(L’assistente è attualmente disattivato.)</value></data>
   <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Limite giornaliero raggiunto — riprova domani.)</value></data>
   <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(Si è verificato un errore nella risposta. Riprova.)</value></data>
+  <data name="Agent_Gallery_Description" xml:space="preserve"><value>Pulsante mobile «{0}» con un menu a comparsa; sostituisce i precedenti pulsanti separati per le segnalazioni e l’Assistente. Voci del menu: «{1}» (quando &lt;code&gt;{2}&lt;/code&gt;) e «{3}». È già inserito tramite lo spazio &lt;code&gt;{4}&lt;/code&gt; dell’interfaccia in ogni pagina, compresa questa; cerca il pulsante mobile nell’interfaccia invece di mostrarne qui un duplicato.</value></data>
+  <data name="Agent_Gallery_Access" xml:space="preserve"><value>Solo per chi ha effettuato l’accesso. Il pannello dell’Assistente include un link «{0}» (&lt;code&gt;{1}&lt;/code&gt;) sotto l’editor; nessun passaggio di consenso richiesto.</value></data>
+  <data name="Agent_Gallery_RenderedElsewhere" xml:space="preserve"><value>Visualizzato nell’interfaccia della pagina: cerca il pulsante mobile in basso a destra.</value></data>
+  <data name="Enum_AgentRole_User" xml:space="preserve"><value>Utente</value></data>
+  <data name="Enum_AgentRole_Assistant" xml:space="preserve"><value>Assistente</value></data>
+  <data name="Enum_AgentRole_Tool" xml:space="preserve"><value>Strumento</value></data>
 </root>

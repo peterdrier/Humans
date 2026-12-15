@@ -136,7 +136,8 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("Dev Login — Sign in as any user");
+        // The em dash is HTML-encoded once the heading comes from the localizer.
+        html.Should().Contain("Sign in as any human");
         // _Table resolves by name across parts; the built TableModel puts the seeded persona in a row.
         html.Should().Contain("<table");
         html.Should().Contain("dev-admin@localhost");

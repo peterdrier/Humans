@@ -176,4 +176,25 @@
   <data name="Events_CategoryUnavailable" xml:space="preserve"><value>Choose an active category. The selected category is no longer available.</value></data>
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Choose an active venue. The selected venue is no longer available.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Events</value></data>
+  <data name="Events_Gallery_SearchDescription" xml:space="preserve">
+    <value>One event-search result row ({0}), keyed by event ID. Events builds the {1} link because there is no single-event page. Callers, including this gallery and {2}, check {3}; the component has no feature check of its own. Renders nothing if the ID is not an approved event.</value>
+  </data>
+  <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
+    <value>The matched approved event.</value>
+  </data>
+  <data name="Events_Gallery_CardDescription" xml:space="preserve">
+    <value>Not rendered here: it needs a live camp ID or user ID with approved events in the current edition. It requires a signed-in viewer and hides when {0} is off. Profile and camp slots invoke the internal component by type. See a barrio detail page or your profile.</value>
+  </data>
+  <data name="Events_Gallery_Camp" xml:space="preserve">
+    <value>The camp whose approved events to list.</value>
+  </data>
+  <data name="Events_Gallery_User" xml:space="preserve">
+    <value>Or the person whose events to list.</value>
+  </data>
+  <data name="Events_Gallery_SampleTitle" xml:space="preserve">
+    <value>Sample workshop</value>
+  </data>
+  <data name="Events_Gallery_SampleCategory" xml:space="preserve">
+    <value>Art</value>
+  </data>
 </root>

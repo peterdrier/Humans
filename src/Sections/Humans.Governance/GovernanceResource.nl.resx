@@ -1013,6 +1013,15 @@
 &lt;p&gt;&lt;a href="{4}"&gt;Lees de agenda en stem&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Bedankt,&lt;br/&gt;Het Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Kandidaten: {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Subject" xml:space="preserve"><value>Je hebt nog niet gestemd: algemene vergadering op {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;Je hebt nog niet gestemd&lt;/h2&gt;
+&lt;p&gt;Hoi {0},&lt;/p&gt;
+&lt;p&gt;De algemene vergadering begint op &lt;strong&gt;{2}&lt;/strong&gt; en je hebt nog niet gestemd over:&lt;/p&gt;
+{1}
+&lt;p&gt;Je kunt nu al stemmen, voor de vergadering. De stemming eindigt wanneer het bestuur haar tijdens de vergadering sluit.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Nu stemmen&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Bedankt,&lt;br/&gt;Het Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>De stemming eindigt tijdens de vergadering</value></data>
   <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve">
     <value>Profieloverzicht</value>
@@ -1102,4 +1111,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>stemgerechtigden</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Verleng de status van {0}</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>leden van wie de termijn afloopt</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>Het Colaborador-/Asociado-insigne naast de naam op het dashboard. Een bestuurszetel heeft voorrang. Volunteers zonder bestuurszetel hebben geen insigne, dus dit voorbeeld kan leeg blijven.</value>
+  </data>
 </root>

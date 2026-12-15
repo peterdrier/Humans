@@ -11,7 +11,7 @@ public static class ShiftsRoles
 {
     /// <summary>
     /// Shifts Admin: system-wide shift management (rotas, departments, approvals) and the facilitation contact for
-    /// onboarding humans. Stored as <c>VolunteerCoordinator</c> before 2026-10.
+    /// onboarding humans.
     /// </summary>
     public const string ShiftsAdmin = "ShiftsAdmin";
 

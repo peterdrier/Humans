@@ -24,9 +24,7 @@ public class StripeCheckoutAmountTests
 
     /// <summary>
     /// The inverse. Dividing a long by 100m is exact, so there is no rounding rule to pin on
-    /// this side — what matters is that it stays decimal. Both live fee paths
-    /// (GetPaymentDetailsAsync's fee sum, MapSession's AmountEur) run through here, and a
-    /// change to double would silently skew every fee figure the finance pages show.
+    /// this side — what matters is that it stays decimal for checkout, refund and charge amounts.
     /// </summary>
     [HumansTheory]
     [InlineData(0L, 0)]

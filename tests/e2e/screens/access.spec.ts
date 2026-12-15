@@ -67,13 +67,12 @@ test('A member can open a personal draft. A different member cannot read it', as
     await expect(author.locator('main')).toContainText('Screen invoice');
     const response = await other.goto(route.url);
     expect(response?.headers()['x-screen-actor']).toBe(manifest.fixture.people.coordinator);
-    // The expense controller currently catches AccessDeniedException and returns to the list.
-    const from = response?.request().redirectedFrom();
-    expect(from?.url()).toBe(manifest.url + route.url);
-    expect((await from!.response())?.status()).toBe(302);
-    expect(new URL(other.url()).pathname).toBe('/Expenses');
-    expect(response?.headers()['x-screen-action']).toBe('Expenses/Index');
-    await expect(other.getByText('Failed to load the expense report.', { exact: true })).toBeVisible();
+    // A report the caller may not view answers like a missing one, so its existence does not leak.
+    expect(response?.status()).toBe(404);
+    expect(new URL(other.url()).pathname).toBe(route.url);
+    // ASP.NET re-executes the error action for a bare NotFound result.
+    expect(response?.headers()['x-screen-action']).toBe('Home/Error');
+    await expect(other.getByText('Failed to load the expense report.', { exact: true })).toHaveCount(0);
     await expect(other.locator('body')).not.toContainText('Screen invoice');
   } finally {
     await author.context().close();

@@ -1,14 +1,15 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Centred label, hint and button: the eye loses the left edge on every line.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR14"].Value;
     }
 }
 <div class="@(Model.Do ? null : "text-center")">
-    <label class="form-label" for="@Model.Id("r14-name")">Team name</label>
-    <input type="text" class="form-control mb-1" id="@Model.Id("r14-name")" value="Fire safety" />
-    <div class="form-text mb-3">Shown on the team page and in emails.</div>
-    <button type="button" class="btn btn-primary">Save changes</button>
+    <label class="form-label" for="@Model.Id("r14-name")">@(Localizer["Development_ScreenExample_TeamName"].Value)</label>
+    <input type="text" class="form-control mb-1" id="@Model.Id("r14-name")" value="@(Localizer["Development_Demo_FireSafety"].Value)" />
+    <div class="form-text mb-3">@(Localizer["Development_ScreenExample_TeamNameHint"].Value)</div>
+    <button type="button" class="btn btn-primary">@(Localizer["Development_ScreenExample_SaveChanges"].Value)</button>
 </div>

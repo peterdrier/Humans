@@ -330,4 +330,25 @@
   <data name="Camps_Plans_People" xml:space="preserve"><value>Campers</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Camps</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Sign in to meet other free campers</value></data>
+  <data name="Camps_Gallery_PlansDescription" xml:space="preserve">
+    <value>Your active event camping plans and camp memberships, grouped by event. On another profile, shows the affiliation only if it is visible to the viewer.</value>
+  </data>
+  <data name="Camps_Gallery_ProfileUser" xml:space="preserve">
+    <value>The profiled human.</value>
+  </data>
+  <data name="Camps_Gallery_ProfileAudience" xml:space="preserve">
+    <value>The profile audience.</value>
+  </data>
+  <data name="Camps_Gallery_Access" xml:space="preserve">
+    <value>Signed-in viewers only. Active event ticket holders can edit their own camping plan on their profile.</value>
+  </data>
+  <data name="Camps_Gallery_SearchDescription" xml:space="preserve">
+    <value>One camp-search result row ({0}), keyed by camp ID. Camps resolves the active event’s season name and falls back to the slug when that event has no season. Renders nothing if the ID does not resolve.</value>
+  </data>
+  <data name="Camps_Gallery_MatchedCamp" xml:space="preserve">
+    <value>The matched camp.</value>
+  </data>
+  <data name="Camps_Gallery_SampleBarrio" xml:space="preserve">
+    <value>Sample barrio</value>
+  </data>
 </root>
