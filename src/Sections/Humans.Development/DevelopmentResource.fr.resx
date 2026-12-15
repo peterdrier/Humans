@@ -1960,4 +1960,10 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
     <value>Impossible de créer l’identité invitée de développement</value>
   </data>
+  <data name="Development_NotShown_ReadingWidth" xml:space="preserve">
+    <value>la largeur de lecture ne se voit qu’à l’échelle de la page, pas dans un exemple sur une demi-page.</value>
+  </data>
+  <data name="Development_NotShown_PhoneCards" xml:space="preserve">
+    <value>les cartes n’apparaissent qu’en dessous de 768px de largeur ; réduisez la fenêtre dans la démonstration des cartes pour téléphone sur /Development/Components.</value>
+  </data>
 </root>

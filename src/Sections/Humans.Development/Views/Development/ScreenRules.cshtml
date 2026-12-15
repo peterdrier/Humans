@@ -4,9 +4,9 @@
 
     Func<ScreenRule, IHtmlContent> ruleText = @<text>
         <partial name="_RuleText" model="item.Text" />
-        @if (ScreenRulesGuide.NotShown.TryGetValue(item.Number, out var why))
+        @if (ScreenRulesGuide.NotShown.TryGetValue(item.Number, out var whyKey))
         {
-            <div class="small text-muted">@Localizer["Development_NotShown"] @why</div>
+            <div class="small text-muted">@Localizer["Development_NotShown"] @Localizer[whyKey]</div>
         }
     </text>;
 

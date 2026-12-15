@@ -1960,4 +1960,10 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
     <value>No s’ha pogut crear la identitat convidada de desenvolupament</value>
   </data>
+  <data name="Development_NotShown_ReadingWidth" xml:space="preserve">
+    <value>l’amplada de lectura només s’aprecia a pàgina completa, no en un exemple de mitja pàgina.</value>
+  </data>
+  <data name="Development_NotShown_PhoneCards" xml:space="preserve">
+    <value>les targetes només apareixen amb una amplada inferior a 768px; estreny la finestra a la demostració de targetes per a mòbil de /Development/Components.</value>
+  </data>
 </root>

@@ -1960,4 +1960,10 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
     <value>Impossibile creare l’identità ospite di sviluppo</value>
   </data>
+  <data name="Development_NotShown_ReadingWidth" xml:space="preserve">
+    <value>la larghezza di lettura si vede solo a tutta pagina, non in un esempio largo metà pagina.</value>
+  </data>
+  <data name="Development_NotShown_PhoneCards" xml:space="preserve">
+    <value>le schede appaiono solo sotto i 768px di larghezza; restringi la finestra nella demo delle schede per telefono in /Development/Components.</value>
+  </data>
 </root>

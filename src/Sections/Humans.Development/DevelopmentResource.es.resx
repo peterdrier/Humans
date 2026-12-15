@@ -1960,4 +1960,10 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
     <value>No se pudo crear la identidad invitada de desarrollo</value>
   </data>
+  <data name="Development_NotShown_ReadingWidth" xml:space="preserve">
+    <value>el ancho de lectura solo se aprecia a página completa, no en un ejemplo de media página.</value>
+  </data>
+  <data name="Development_NotShown_PhoneCards" xml:space="preserve">
+    <value>las tarjetas solo aparecen con un ancho inferior a 768px; estrecha la ventana en la demostración de tarjetas para móvil de /Development/Components.</value>
+  </data>
 </root>

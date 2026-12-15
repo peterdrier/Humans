@@ -1960,4 +1960,10 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
     <value>Ontwikkelgast kon niet worden aangemaakt</value>
   </data>
+  <data name="Development_NotShown_ReadingWidth" xml:space="preserve">
+    <value>de leesbreedte is alleen op volledige paginabreedte te zien, niet in een voorbeeld op halve breedte.</value>
+  </data>
+  <data name="Development_NotShown_PhoneCards" xml:space="preserve">
+    <value>de kaarten verschijnen alleen onder 768px breedte; verklein het venster bij de mobiele kaartweergave op /Development/Components.</value>
+  </data>
 </root>

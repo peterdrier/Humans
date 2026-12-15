@@ -1960,4 +1960,10 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
     <value>Entwicklungsgast konnte nicht angelegt werden</value>
   </data>
+  <data name="Development_NotShown_ReadingWidth" xml:space="preserve">
+    <value>die Lesebreite lässt sich nur bei voller Seitenbreite zeigen, nicht in einem halbbreiten Beispiel.</value>
+  </data>
+  <data name="Development_NotShown_PhoneCards" xml:space="preserve">
+    <value>die Karten erscheinen nur unter 768px Breite; verkleinere das Fenster bei der Kartenansicht für Mobiltelefone unter /Development/Components.</value>
+  </data>
 </root>

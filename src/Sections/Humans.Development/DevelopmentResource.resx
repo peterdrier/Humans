@@ -1960,4 +1960,10 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
     <value>Dev guest seeding failed</value>
   </data>
+  <data name="Development_NotShown_ReadingWidth" xml:space="preserve">
+    <value>reading width shows only at the width of a page, not in a half-width example.</value>
+  </data>
+  <data name="Development_NotShown_PhoneCards" xml:space="preserve">
+    <value>the cards appear only below 768px wide; narrow the window on the phone-cards demo in /Development/Components.</value>
+  </data>
 </root>
