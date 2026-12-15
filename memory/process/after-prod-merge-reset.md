@@ -27,7 +27,7 @@ test -z "$(git rev-list --merges "$P..$T")"
 
 # 5. Rebuild: production, then the fork work merged since P, in order. Stop on a conflict (git cherry-pick --abort).
 git checkout -B main upstream/main
-git cherry-pick "$P..$T"   # nothing to do when T = P
+[ "$T" = "$P" ] || git cherry-pick "$P..$T"   # an empty range is an error, not a no-op
 git diff --quiet "$T" main # the rebuilt main must hold exactly the content the fork had
 
 # 6. Push against the tip checked in step 3, never a refreshed tracking ref.
