@@ -1,3 +1,5 @@
+using Humans.Auth.Contracts;
+using Humans.Base.Constants;
 using System.Security.Claims;
 using System.Text.Json;
 using AwesomeAssertions;
@@ -10,7 +12,6 @@ using Humans.Shifts.Services;
 using Humans.Shifts.Services.Dtos;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -26,6 +27,7 @@ public sealed class ShiftsMcpToolTests
     private readonly IShiftManagement _shifts = Substitute.For<IShiftManagement>();
     private readonly IBurnSettingsService _settings = Substitute.For<IBurnSettingsService>();
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IShiftRowView _signups = Substitute.For<IShiftRowView>();
@@ -58,7 +60,8 @@ public sealed class ShiftsMcpToolTests
 
     private void Allow() => _permissions.HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(_team.Id)).Returns(true);
     private ShiftManagerTool Write() => new(_shifts, _settings, _teams, _permissions, SystemClock.Instance);
-    private ShiftsTool Read() => new(_shifts, _settings, _signups, _teams, _users, _permissions, Substitute.For<IAuthorizationService>());
+    private ShiftsTool Read() => new(_shifts, _settings, _teams, _permissions,
+        TestShiftsCaller.CreateReader(_actor, _users, _settings, _signups, _permissions, _roles));
 
     [HumansFact]
     public async Task Read_ClosedBrowsing_RefusesVolunteer()
@@ -82,15 +85,66 @@ public sealed class ShiftsMcpToolTests
     [HumansFact]
     public async Task Read_Approver_SeesPlanWithoutIdentities()
     {
-        _shifts.CanApproveSignupsAsync(_team.Id).Returns(true);
+        _permissions.HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(_team.Id)).Returns(true);
         var json = JsonSerializer.Serialize(await Read().ReadAsync(Context(), "gate", _rota.Id));
         json.Should().Contain("Secret instructions").And.Contain(_slot.Id.ToString()).And.NotContain(_signup.UserId.ToString());
+    }
+
+    [HumansTheory]
+    [InlineData(RoleNames.Admin)]
+    [InlineData(RoleNames.Board)]
+    [InlineData(ShiftsRoles.ShiftsAdmin)]
+    public async Task Read_ReaderRole_SeesPlanning(string role)
+    {
+        _roles.GetActiveForUserAsync(_actor).Returns([new SystemRoleSnapshot(role, null)]);
+
+        var json = JsonSerializer.Serialize(await Read().ReadAsync(Context(), "gate", _rota.Id));
+
+        json.Should().Contain("Secret instructions").And.NotContain(_signup.UserId.ToString());
+    }
+
+    [HumansFact]
+    public async Task Read_ExistingSignup_BypassesClosedBrowsing()
+    {
+        _signups.GetUserAsync(_actor).Returns(new ShiftUserView(null, null, [], [new(_signup, _slot, _rota)]));
+        _shifts.GetBrowseShiftsAsync(new ShiftBrowseQuery(_burn.Id)).Returns([
+            new(_slot with { AdminOnly = false }, _rota with { IsVisibleToVolunteers = true }, _team.Name,
+                _burn.GateOpeningDate, default, default, default, 0, 1, 2, [])]);
+
+        var json = JsonSerializer.Serialize(await Read().ReadAsync(Context(), shift: _slot.Id));
+
+        json.Should().Contain(_slot.Id.ToString()).And.NotContain("Secret instructions");
+    }
+
+    [HumansFact]
+    public async Task Read_ManagerElsewhere_UsesRestrictedBrowse()
+    {
+        _permissions.GetOwnersAsync(ShiftsPermissions.Manage).Returns([TeamOwner.Of(Guid.NewGuid())]);
+        _shifts.GetBrowseShiftsAsync(new ShiftBrowseQuery(_burn.Id,
+            Flags: ShiftBrowseQueryFlags.IncludeAdminOnly | ShiftBrowseQueryFlags.IncludeHidden)).Returns([
+            new(_slot, _rota, _team.Name, _burn.GateOpeningDate, default, default, default, 0, 1, 2, [])]);
+
+        var json = JsonSerializer.Serialize(await Read().ReadAsync(Context(), shift: _slot.Id));
+
+        json.Should().Contain(_slot.Id.ToString()).And.Contain("\"AdminOnly\":true").And.NotContain("Secret instructions");
+    }
+
+    [HumansFact]
+    public async Task Read_NamelessVolunteer_RefusesBrowsing()
+    {
+        _users.GetUserInfoAsync(_actor).Returns(UserFixtures.MakeUserInfo(_actor) with { FirstName = "" });
+        _settings.GetActiveAsync().Returns(_burn with { IsShiftBrowsingOpen = true });
+
+        var error = await Assert.ThrowsAsync<McpException>(() => Read().ReadAsync(Context()));
+
+        error.Message.Should().Contain("Complete your name");
+        await _shifts.DidNotReceiveWithAnyArgs().GetBrowseShiftsAsync(default!);
     }
 
     [HumansFact]
     public async Task Manage_ApproverOnly_RefusesBeforeReadingPlan()
     {
-        _shifts.CanApproveSignupsAsync(_team.Id).Returns(true);
+        _permissions.HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(_team.Id)).Returns(true);
         await Assert.ThrowsAsync<McpException>(() => Write().ManageAsync(Context(), ShiftManageAction.EditRota, "gate", _rota.Id, name: "New"));
         await _shifts.DidNotReceiveWithAnyArgs().GetRotasByDepartmentAsync(default, default);
     }

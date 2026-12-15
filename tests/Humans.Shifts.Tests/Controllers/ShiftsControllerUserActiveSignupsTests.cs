@@ -189,7 +189,8 @@ public class ShiftsControllerUserActiveSignupsTests
             _shiftMgmt, _burnSettings, _signupService, _volunteerTracking, _shiftView, _teamService,
             _userService, _localizer, _clock,
             new ShiftBrowsePageBuilder(_shiftMgmt, _burnSettings, _teamService),
-            NullLogger<ShiftsController>.Instance);
+            NullLogger<ShiftsController>.Instance,
+            TestShiftsCaller.CreateReader(_userId, _userService, _burnSettings, _shiftView));
 
         var http = new DefaultHttpContext
         {

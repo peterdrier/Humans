@@ -26,6 +26,12 @@ department read access. No scheduled slots displays a dash. The department break
 - Writes use the existing management service and refresh the same caches. The service records the caller and target under `ShiftPlanChanged`, once per saved mutation from either web forms or MCP. No signup actions, assignments, moves or deletions are exposed by MCP.
 - Tests cover visibility, target ownership, omitted fields and date conversion in `ShiftsMcpToolTests`, preview persistence in `ShiftManagementWriteGuardTests` and the OAuth gateway in `BackdoorPlanningMcpTests`.
 
+## Planning and browse access
+
+The scoped `ShiftsCaller` owns the planning and browse decisions shared by web pages and MCP. A team's management or approval permission opens its planning view; the Shifts read roles also open it with both controls off. The read-role set is shared with `ShiftsPolicies.Read`.
+
+Browse access requires the caller's name first, then an active calendar. Closed browsing admits callers holding either Shifts permission on any team, or callers with any signup in the active event. Only those permission holders receive hidden/admin-only query flags. The result carries the resolved user, calendar and user view to the web renderer. No caller-shaped result is cached.
+
 ## Plan audits
 
 `ShiftManagementService` writes `ShiftPlanChanged` after rota or shift creation, edits and deletion commit. Deleting an empty plan still leaves an entry; cancellation entries for affected signups remain separate. Build/strike and Event generation write one rota entry with the inserted shift count. Previews, refused writes, failed persistence and generation that adds no shifts write no plan entry. Audit resolves the current person or named system caller; deletion uses its already-resolved actor. Event copying and team moves retain their dedicated actions.
