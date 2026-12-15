@@ -105,4 +105,37 @@
   <data name="Development_Orphans" xml:space="preserve"><value>Deze sleutels ontbreken in het Engelse bronbestand.</value></data>
   <data name="Development_Key" xml:space="preserve"><value>Sleutel</value></data>
   <data name="Development_Fallback" xml:space="preserve"><value>Vertaling ontbreekt. Engels wordt getoond.</value></data>
+  <data name="Development_Table_Name" xml:space="preserve">
+    <value>Naam</value>
+  </data>
+  <data name="Development_Table_Approved" xml:space="preserve">
+    <value>Goedgekeurd</value>
+  </data>
+  <data name="Development_Table_Vip" xml:space="preserve">
+    <value>VIP</value>
+  </data>
+  <data name="Development_Table_SearchRows" xml:space="preserve">
+    <value>Voorbeeldrijen doorzoeken...</value>
+  </data>
+  <data name="Development_Table_SearchGroups" xml:space="preserve">
+    <value>Gegroepeerde rijen doorzoeken...</value>
+  </data>
+  <data name="Development_Table_SearchCards" xml:space="preserve">
+    <value>Kaartrijen doorzoeken...</value>
+  </data>
+  <data name="Development_Table_Empty" xml:space="preserve">
+    <value>Nog geen rijen.</value>
+  </data>
+  <data name="Development_Table_Detail" xml:space="preserve">
+    <value>Details voor {0}: willekeurige Razor-inhoud, zoals een notitie, formulier of geneste tabel.</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_Valid" xml:space="preserve">
+    <value>Geldig</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_Void" xml:space="preserve">
+    <value>Ongeldig</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_CheckedIn" xml:space="preserve">
+    <value>Ingecheckt</value>
+  </data>
 </root>

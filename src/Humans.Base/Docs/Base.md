@@ -64,6 +64,7 @@ The Shell stamps the stored state from the raw Users snapshot, so a merged accou
 Base supplies `SharedResource`, shared tag helpers, view components and partials. The section help widget localizes its common controls in Base and renders each section's own help content and access matrix. The Shell owns layouts and navigation composition.
 
 - Shared Markdown sanitizes rendered HTML and allows inputs only as disabled task-list checkboxes.
+- Table enum badges encode an optional display label while retaining enum values and registered colours. Boolean check icons resolve the shared Yes translation in the current UI culture on every render.
 - A client table with a declared matching sort key exposes the existing direction through `aria-sort`. The first click reverses that order. Grouped and headerless tables omit the initial client sort state. Server tables use `.ServerMode(...)`. Empty tables use a localized default unless the caller supplies a custom message, which Razor encodes. Client filters preserve that empty-data message. When filters hide every data row, a distinct localized status asks the reader to change or clear them; matching rows hide the status again.
 - The human-search picker keeps focus in the combobox, supports arrow keys and Enter, and ignores IME keystrokes while composing. Dismissal invalidates pending lookups. Each input rejects stale responses independently.
 - Only the latest preview for each email modal can update its frame, subject or error.

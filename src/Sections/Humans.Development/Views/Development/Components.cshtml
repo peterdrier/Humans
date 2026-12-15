@@ -1065,13 +1065,13 @@ Line two (pre-wrap keeps this break)</p>
                     <div class="wg-card-example">
                         @{
                             var demoTable = TableModel.For(Model.SampleTableRows)
-                                .Column("Name", r => r.Name, c => c.TextFilter())
-                                .Column("Joined", r => r.JoinedAt, c => c.Date())
-                                .Column("Amount", r => r.Amount, c => c.Currency().End())
-                                .Column("Status", r => r.Status, c => c.EnumBadge().SelectFilter())
-                                .Column("VIP", r => r.IsVip, c => c.BoolIcon())
-                                .SearchBox(placeholder: "Search demo rows...")
-                                .Footer(new TableFooterCell("Total"), new TableFooterCell(""),
+                                .Column(Localizer["Development_Table_Name"].Value, r => r.Name, c => c.TextFilter())
+                                .Column(SharedLocalizer["Admin_Joined"].Value, r => r.JoinedAt, c => c.Date())
+                                .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End())
+                                .Column(SharedLocalizer["Common_Status"].Value, r => r.Status, c => c.EnumBadge(Localizer.EnumDisplay).SelectFilter())
+                                .Column(Localizer["Development_Table_Vip"].Value, r => r.IsVip, c => c.BoolIcon())
+                                .SearchBox(placeholder: Localizer["Development_Table_SearchRows"].Value)
+                                .Footer(new TableFooterCell(SharedLocalizer["Common_Total"].Value), new TableFooterCell(""),
                                         new TableFooterCell(Model.SampleTableRows.Sum(r => r.Amount).ToString("N2", System.Globalization.CultureInfo.CurrentCulture), "text-end"),
                                         new TableFooterCell(""), new TableFooterCell(""))
                                 .Build();
@@ -1108,8 +1108,8 @@ Line two (pre-wrap keeps this break)</p>
                                 </form>
                             </text>;
                             var actInPlaceTable = TableModel.For(Model.SampleTableRows)
-                                .Column("Name", r => r.Name, c => c.TextFilter())
-                                .Column("Approved", r => r.IsApproved, c => c.BoolIcon())
+                                .Column(Localizer["Development_Table_Name"].Value, r => r.Name, c => c.TextFilter())
+                                .Column(Localizer["Development_Table_Approved"].Value, r => r.IsApproved, c => c.BoolIcon())
                                 .Template("", approveCell, c => c.NoSort())
                                 .Id("wg-act-in-place-table")
                                 .ActInPlace()
@@ -1137,22 +1137,22 @@ Line two (pre-wrap keeps this break)</p>
                     <div class="wg-card-example">
                         @{
                             Func<TableDemoRow, IHtmlContent> demoDetail =
-                                @<text><div class="small text-muted py-1">Detail for @item.Name: any Razor content, such as a note, a form or a nested table.</div></text>;
+                                @<text><div class="small text-muted py-1">@Localizer["Development_Table_Detail", item.Name]</div></text>;
                             var detailTable = TableModel.For(Model.SampleTableRows)
-                                .Column("Name", r => r.Name, c => c.TextFilter())
-                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .Column(Localizer["Development_Table_Name"].Value, r => r.Name, c => c.TextFilter())
+                                .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End())
                                 .Detail(r => r.Amount >= 100m ? demoDetail(r) : null)
                                 .RowHref(_ => "#wg-tables")
                                 .Build();
                             var groupedTable = TableModel.For(Model.SampleTableRows.OrderBy(r => r.Status).ToList())
-                                .Column("Name", r => r.Name)
-                                .Column("Amount", r => r.Amount, c => c.Currency().End())
-                                .GroupBy(r => r.Status.ToString())
-                                .SearchBox(placeholder: "Search grouped rows...")
+                                .Column(Localizer["Development_Table_Name"].Value, r => r.Name)
+                                .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End())
+                                .GroupBy(r => r.Status.ToString(), r => new HtmlString(Html.Encode(Localizer.EnumDisplay(r.Status))))
+                                .SearchBox(placeholder: Localizer["Development_Table_SearchGroups"].Value)
                                 .Build();
                             var noHeaderTable = TableModel.For(Model.SampleTableRows)
-                                .Column("Name", r => r.Name)
-                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .Column(Localizer["Development_Table_Name"].Value, r => r.Name)
+                                .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End())
                                 .NoHeader()
                                 .Build();
                         }
@@ -1181,31 +1181,31 @@ Line two (pre-wrap keeps this break)</p>
                     <div class="wg-card-example">
                         @{
                             var cardTable = TableModel.For(Model.SampleTableRows)
-                                .Column("Name", r => r.Name, c => c.Phone(PhonePriority.Primary).TextFilter())
-                                .Column("Status", r => r.Status, c => c.EnumBadge().SelectFilter().Phone(PhonePriority.Key))
-                                .Column("Amount", r => r.Amount, c => c.Currency().End().Phone(PhonePriority.Key))
-                                .Column("Joined", r => r.JoinedAt, c => c.Date().Phone(PhonePriority.Detail))
-                                .Column("VIP", r => r.IsVip, c => c.BoolIcon().Phone(PhonePriority.Detail))
+                                .Column(Localizer["Development_Table_Name"].Value, r => r.Name, c => c.Phone(PhonePriority.Primary).TextFilter())
+                                .Column(SharedLocalizer["Common_Status"].Value, r => r.Status, c => c.EnumBadge(Localizer.EnumDisplay).SelectFilter().Phone(PhonePriority.Key))
+                                .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End().Phone(PhonePriority.Key))
+                                .Column(SharedLocalizer["Admin_Joined"].Value, r => r.JoinedAt, c => c.Date().Phone(PhonePriority.Detail))
+                                .Column(Localizer["Development_Table_Vip"].Value, r => r.IsVip, c => c.BoolIcon().Phone(PhonePriority.Detail))
                                 .Template(string.Empty, approveCell, c => c.NoSort().End().Phone(PhonePriority.Action))
                                 .Detail(r => r.Amount >= 100m ? demoDetail(r) : null)
-                                .SearchBox(placeholder: "Search card rows...")
+                                .SearchBox(placeholder: Localizer["Development_Table_SearchCards"].Value)
                                 .Id("wg-card-table")
                                 .ActInPlace()
-                                .Footer(new TableFooterCell("Total"), new TableFooterCell(""),
+                                .Footer(new TableFooterCell(SharedLocalizer["Common_Total"].Value), new TableFooterCell(""),
                                         new TableFooterCell(Model.SampleTableRows.Sum(r => r.Amount).ToString("N2", System.Globalization.CultureInfo.CurrentCulture), "text-end"),
                                         new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""))
                                 .Build();
                             var groupedCardTable = TableModel.For(Model.SampleTableRows.OrderBy(r => r.Status).ToList())
-                                .Column("Name", r => r.Name, c => c.Phone(PhonePriority.Primary))
-                                .Column("Amount", r => r.Amount, c => c.Currency().End())
-                                .Column("Joined", r => r.JoinedAt, c => c.Date().Phone(PhonePriority.Detail))
-                                .GroupBy(r => r.Status.ToString())
+                                .Column(Localizer["Development_Table_Name"].Value, r => r.Name, c => c.Phone(PhonePriority.Primary))
+                                .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End())
+                                .Column(SharedLocalizer["Admin_Joined"].Value, r => r.JoinedAt, c => c.Date().Phone(PhonePriority.Detail))
+                                .GroupBy(r => r.Status.ToString(), r => new HtmlString(Html.Encode(Localizer.EnumDisplay(r.Status))))
                                 .RowHref(_ => "#wg-tables")
                                 .Build();
                             var emptyCardTable = TableModel.For(new List<TableDemoRow>())
-                                .Column("Name", r => r.Name, c => c.Phone(PhonePriority.Primary))
-                                .Column("Amount", r => r.Amount, c => c.Currency().End())
-                                .Empty("No rows yet.")
+                                .Column(Localizer["Development_Table_Name"].Value, r => r.Name, c => c.Phone(PhonePriority.Primary))
+                                .Column(SharedLocalizer["Common_Amount"].Value, r => r.Amount, c => c.Currency().End())
+                                .Empty(Localizer["Development_Table_Empty"].Value)
                                 .Build();
                         }
                         <partial name="_Table" model="cardTable" />

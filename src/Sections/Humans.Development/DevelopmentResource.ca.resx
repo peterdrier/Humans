@@ -105,4 +105,37 @@
   <data name="Development_Orphans" xml:space="preserve"><value>Aquestes claus falten al fitxer de recursos en anglès.</value></data>
   <data name="Development_Key" xml:space="preserve"><value>Clau</value></data>
   <data name="Development_Fallback" xml:space="preserve"><value>Falta la traducció. Es mostra en anglès.</value></data>
+  <data name="Development_Table_Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Development_Table_Approved" xml:space="preserve">
+    <value>Aprovat</value>
+  </data>
+  <data name="Development_Table_Vip" xml:space="preserve">
+    <value>VIP</value>
+  </data>
+  <data name="Development_Table_SearchRows" xml:space="preserve">
+    <value>Cerca files d’exemple...</value>
+  </data>
+  <data name="Development_Table_SearchGroups" xml:space="preserve">
+    <value>Cerca files agrupades...</value>
+  </data>
+  <data name="Development_Table_SearchCards" xml:space="preserve">
+    <value>Cerca targetes...</value>
+  </data>
+  <data name="Development_Table_Empty" xml:space="preserve">
+    <value>Encara no hi ha files.</value>
+  </data>
+  <data name="Development_Table_Detail" xml:space="preserve">
+    <value>Detall de {0}: qualsevol contingut Razor, com una nota, un formulari o una taula imbricada.</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_Valid" xml:space="preserve">
+    <value>Vàlida</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_Void" xml:space="preserve">
+    <value>Anul·lada</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_CheckedIn" xml:space="preserve">
+    <value>Entrada registrada</value>
+  </data>
 </root>

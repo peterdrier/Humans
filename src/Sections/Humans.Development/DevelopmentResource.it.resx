@@ -105,4 +105,37 @@
   <data name="Development_Orphans" xml:space="preserve"><value>Queste chiavi mancano nel file di risorse inglese.</value></data>
   <data name="Development_Key" xml:space="preserve"><value>Chiave</value></data>
   <data name="Development_Fallback" xml:space="preserve"><value>Traduzione mancante. Si mostra il testo inglese.</value></data>
+  <data name="Development_Table_Name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="Development_Table_Approved" xml:space="preserve">
+    <value>Approvato</value>
+  </data>
+  <data name="Development_Table_Vip" xml:space="preserve">
+    <value>VIP</value>
+  </data>
+  <data name="Development_Table_SearchRows" xml:space="preserve">
+    <value>Cerca righe di esempio...</value>
+  </data>
+  <data name="Development_Table_SearchGroups" xml:space="preserve">
+    <value>Cerca righe raggruppate...</value>
+  </data>
+  <data name="Development_Table_SearchCards" xml:space="preserve">
+    <value>Cerca schede...</value>
+  </data>
+  <data name="Development_Table_Empty" xml:space="preserve">
+    <value>Nessuna riga ancora.</value>
+  </data>
+  <data name="Development_Table_Detail" xml:space="preserve">
+    <value>Dettagli per {0}: qualsiasi contenuto Razor, come una nota, un modulo o una tabella annidata.</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_Valid" xml:space="preserve">
+    <value>Valido</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_Void" xml:space="preserve">
+    <value>Annullato</value>
+  </data>
+  <data name="Enum_TicketAttendeeStatus_CheckedIn" xml:space="preserve">
+    <value>Ingresso registrato</value>
+  </data>
 </root>
