@@ -181,4 +181,25 @@
   <data name="Events_CategoryUnavailable" xml:space="preserve"><value>Scegli una categoria attiva. La categoria selezionata non è più disponibile.</value></data>
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Scegli uno spazio attivo. Lo spazio selezionato non è più disponibile.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Eventi</value></data>
+  <data name="Events_Gallery_SearchDescription" xml:space="preserve">
+    <value>Una riga dei risultati di ricerca degli eventi ({0}), identificata dall’ID dell’evento. Events crea il collegamento {1} perché non esiste una pagina per il singolo evento. Chi richiama il componente, inclusi questa galleria e {2}, controlla {3}; il componente non verifica autonomamente la funzione. Non mostra nulla se l’ID non corrisponde a un evento approvato.</value>
+  </data>
+  <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
+    <value>L’evento approvato trovato.</value>
+  </data>
+  <data name="Events_Gallery_CardDescription" xml:space="preserve">
+    <value>Non visualizzato qui: richiede un ID reale di camp o persona con eventi approvati nell’edizione corrente. Richiede l’accesso e si nasconde quando {0} è disattivato. Gli spazi di profili e camp richiamano il componente interno per tipo. Consulta la pagina di un barrio o il tuo profilo.</value>
+  </data>
+  <data name="Events_Gallery_Camp" xml:space="preserve">
+    <value>Il camp di cui elencare gli eventi approvati.</value>
+  </data>
+  <data name="Events_Gallery_User" xml:space="preserve">
+    <value>Oppure la persona di cui elencare gli eventi.</value>
+  </data>
+  <data name="Events_Gallery_SampleTitle" xml:space="preserve">
+    <value>Laboratorio di esempio</value>
+  </data>
+  <data name="Events_Gallery_SampleCategory" xml:space="preserve">
+    <value>Arte</value>
+  </data>
 </root>

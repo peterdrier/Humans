@@ -197,7 +197,7 @@ Adding a favourite requires a currently approved event. A supplied day on a recu
 
 ## Invariants
 
-- Gallery components without parameters use the shared hint localized in every supported culture.
+- The member-accessible component gallery localizes its descriptions, parameter help, sample event title and category in every supported culture. Component identifiers, route examples and feature-flag names remain stable.
 
 - The member-nav Events dropdown and its Browse Events, My Submissions and My Schedule links use shared translations in every supported culture; operator-only children remain English.
 

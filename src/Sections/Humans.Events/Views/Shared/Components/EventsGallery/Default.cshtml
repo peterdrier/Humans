@@ -3,29 +3,6 @@
 @* The wg-* classes are the gallery page's (/Development/Components); this renders inside its
    ChromeSlots.WidgetGallery slot, so the section owns its own cards and the host names nothing here. *@
 
-@functions {
-    private Microsoft.AspNetCore.Html.IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
-    {
-        var html = new System.Text.StringBuilder();
-        html.Append("<dl class=\"wg-params\">");
-        if (entries.Length == 0)
-        {
-            html.Append("<dd class=\"wg-params-none\">")
-                .Append(System.Net.WebUtility.HtmlEncode(SharedLocalizer["Common_GalleryNoParameters"].Value))
-                .Append("</dd>");
-        }
-        else
-        {
-            foreach (var (name, desc) in entries)
-            {
-                html.Append($"<dt>{System.Net.WebUtility.HtmlEncode(name)}</dt><dd>{desc}</dd>");
-            }
-        }
-        html.Append("</dl>");
-        return new Microsoft.AspNetCore.Html.HtmlString(html.ToString());
-    }
-}
-
 <div class="wg-card">
     <div class="wg-card-header">
         <div>
@@ -34,10 +11,10 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Events/ViewComponents/EventsSearchResultViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">One event-search result row (<code>&lt;vc:events-search-result&gt;</code>), keyed by event id. Events builds the <code>/Events/Browse?q=</code> link itself, since there is no single-event page. The component has no feature check of its own — callers gate on <code>Features:Events</code>, as this card and <code>/Search</code> both do. Renders nothing when the id is not an approved event.</div>
-    @ParamsBlock(
-        ("event-id", "<code>Guid</code> — the matched approved event")
-    )
+    <div class="wg-card-note">@Localizer["Events_Gallery_SearchDescription", "<vc:events-search-result>", "/Events/Browse?q=", "/Search", "Features:Events"]</div>
+    <dl class="wg-params">
+        <dt>key</dt><dd><code>Guid</code> — @Localizer["Events_Gallery_MatchedEvent"]</dd>
+    </dl>
     <div class="wg-card-example">
         <div class="list-group" inert>
             <partial name="~/Views/Shared/Components/EventsSearchResult/Default.cshtml" model="Model" />
@@ -54,13 +31,11 @@
         <span class="wg-card-path">src/Sections/Humans.Events/ViewComponents/EventsCardViewComponent.cs</span>
     </div>
     <div class="wg-card-note">
-        Not rendered here: it needs a live camp id (or user id) whose approved events exist in the current edition,
-        self-gates to authenticated viewers, and hides entirely when the <code>Features:Events</code> flag is off.
-        The internal component is invoked by type through the profile and camp slots.
-        See a barrio detail page under <a href="/Barrios">/Barrios</a> or a <a href="/Profile/Me">profile</a>.
+        @Localizer["Events_Gallery_CardDescription", "Features:Events"]
+        <a href="/Barrios">/Barrios</a> · <a href="/Profile/Me">/Profile/Me</a>
     </div>
-    @ParamsBlock(
-        ("camp-id", "<code>Guid?</code> — the camp whose approved events to list"),
-        ("user-id", "<code>Guid?</code> — or the person whose events to list")
-    )
+    <dl class="wg-params">
+        <dt>camp-id</dt><dd><code>Guid?</code> — @Localizer["Events_Gallery_Camp"]</dd>
+        <dt>user-id</dt><dd><code>Guid?</code> — @Localizer["Events_Gallery_User"]</dd>
+    </dl>
 </div>

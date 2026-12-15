@@ -181,4 +181,25 @@
   <data name="Events_CategoryUnavailable" xml:space="preserve"><value>Choisissez une catégorie active. La catégorie sélectionnée n’est plus disponible.</value></data>
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Choisissez un lieu actif. Le lieu sélectionné n’est plus disponible.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Événements</value></data>
+  <data name="Events_Gallery_SearchDescription" xml:space="preserve">
+    <value>Une ligne de résultat de recherche d’événements ({0}), identifiée par l’ID de l’événement. Events crée le lien {1}, car il n’existe pas de page par événement. Les appelants, dont cette galerie et {2}, vérifient {3} ; le composant ne vérifie pas lui-même cette fonction. N’affiche rien si l’ID ne correspond pas à un événement approuvé.</value>
+  </data>
+  <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
+    <value>L’événement approuvé trouvé.</value>
+  </data>
+  <data name="Events_Gallery_CardDescription" xml:space="preserve">
+    <value>Non affiché ici : nécessite un véritable ID de camp ou de personne ayant des événements approuvés pour l’édition actuelle. Nécessite une connexion et disparaît lorsque {0} est désactivé. Les emplacements des profils et des camps appellent le composant interne par type. Consultez la page d’un barrio ou votre profil.</value>
+  </data>
+  <data name="Events_Gallery_Camp" xml:space="preserve">
+    <value>Le camp dont afficher les événements approuvés.</value>
+  </data>
+  <data name="Events_Gallery_User" xml:space="preserve">
+    <value>Ou la personne dont afficher les événements.</value>
+  </data>
+  <data name="Events_Gallery_SampleTitle" xml:space="preserve">
+    <value>Atelier d’exemple</value>
+  </data>
+  <data name="Events_Gallery_SampleCategory" xml:space="preserve">
+    <value>Art</value>
+  </data>
 </root>
