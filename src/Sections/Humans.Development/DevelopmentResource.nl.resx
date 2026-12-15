@@ -232,4 +232,541 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_Demo_SlotEmpty" xml:space="preserve">
     <value>↑ leeg totdat een sectie bijdraagt; elke link wordt gecontroleerd voor de huidige kijker.</value>
   </data>
+  <data name="Development_Reference_Note_Human" xml:space="preserve">
+    <value>Centrale persoonsverwijzing: tekstlink, avatar, avatar met naam of kaart. Weergavenaam en avatar worden intern via het persoons-ID uit Profile opgehaald.</value>
+  </data>
+  <data name="Development_Reference_Note_SectionWidgets" xml:space="preserve">
+    <value>Elke kaart komt via de plek &lt;code&gt;{0}&lt;/code&gt; (zie &lt;code&gt;{1}&lt;/code&gt; onder &lt;a href="#layout"&gt;Layoutonderdelen&lt;/a&gt;). Elke sectie levert de eigen component via &lt;code&gt;{2}&lt;/code&gt; (&lt;code&gt;{3}&lt;/code&gt;); deze pagina noemt geen secties en uitschakelen verwijdert hun kaarten. Gegroepeerd per sectie, in volgorde van bijdragen.</value>
+  </data>
+  <data name="Development_Reference_Note_DashboardActionCard" xml:space="preserve">
+    <value>Herbruikbare actiekaart voor dashboards en accounts zonder profiel. De aanroeper levert route, tekst, pictogram, visuele variant en compacte of volledige modus.</value>
+  </data>
+  <data name="Development_Reference_Note_ThingsToDo" xml:space="preserve">
+    <value>Introductielijst op het dashboard, samengesteld uit de &lt;code&gt;{0}&lt;/code&gt;-bijdragen van elke sectie voor de aangemelde persoon. Toont alleen open taken; als niets verschijnt, is er niets meer te doen.</value>
+  </data>
+  <data name="Development_Reference_Note_TempDataAlerts" xml:space="preserve">
+    <value>Toont tijdelijke meldingen uit &lt;code&gt;{0}&lt;/code&gt; (succes, fout of informatie). Hier leeg omdat deze aanvraag geen melding instelde; zie &lt;code&gt;{1}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_AdminSectionName" xml:space="preserve">
+    <value>Sectienaam in de beheerbalk: de navigatiegroep van de huidige route uit &lt;code&gt;{0}&lt;/code&gt;. Zonder overeenkomst wordt de paginatitel gebruikt. Het beheerraamwerk negeert &lt;code&gt;{1}&lt;/code&gt; en toont geen kruimelpad; de ledenlayout gebruikt daarvoor &lt;code&gt;{2}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_Breadcrumb" xml:space="preserve">
+    <value>Kruimelpad van de ledenlayout: plaatst de onderdelen van &lt;code&gt;{0}&lt;/code&gt; in Bootstrap-&lt;code&gt;{1}&lt;/code&gt; met het gedeelde label &lt;code&gt;{2}&lt;/code&gt;. Elk element op het hoogste niveau is één onderdeel (&lt;code&gt;{3}&lt;/code&gt; voor links, &lt;code&gt;{4}&lt;/code&gt; voor tekst); het laatste is de huidige pagina. Geen uitvoer bij een leeg pad.</value>
+  </data>
+  <data name="Development_Reference_Note_UserParts" xml:space="preserve">
+    <value>Profielonderdelen van actieve secties via &lt;code&gt;{0}&lt;/code&gt; voor de doelpersoon, op gewicht gesorteerd (de Events-kaart is het voorbeeld). Users noemt geen bijdragers; fouten worden gelogd en overgeslagen. Geen uitvoer zonder bijdragen.</value>
+  </data>
+  <data name="Development_Reference_Note_AccessMatrix" xml:space="preserve">
+    <value>Sectiehulp: Markdown-gids, woordenlijst en toegangsmatrix. Geen uitvoer zonder geregistreerde hulpinhoud.</value>
+  </data>
+  <data name="Development_Reference_Note_HumanSearch" xml:space="preserve">
+    <value>Personenkiezer met suggesties (&lt;code&gt;{0}&lt;/code&gt;). Bevraagt &lt;code&gt;{1}&lt;/code&gt;; het gekozen ID komt in een verborgen veld dat met het formulier wordt verzonden. Gebruik &lt;code&gt;{2}&lt;/code&gt; om bewerkformulieren vooraf in te vullen.</value>
+  </data>
+  <data name="Development_Reference_Note_LanguageChooser" xml:space="preserve">
+    <value>Keuzelijst voor de interfacetaal; verstuurt &lt;code&gt;{0}&lt;/code&gt; en &lt;code&gt;{1}&lt;/code&gt; naar &lt;code&gt;{2}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_MarkdownEditor" xml:space="preserve">
+    <value>Tekstvak met EasyMDE, werkbalk, voorbeeld en Markdown-hulp. Verstuurt nog steeds ruwe Markdown; &lt;code&gt;{0}&lt;/code&gt; verzorgt de weergave. Laadt EasyMDE via jsDelivr met SRI en blijft een normaal tekstvak als JavaScript faalt. De knop «?» voegt het venster &lt;code&gt;{1}&lt;/code&gt; eenmaal per aanvraag toe; &lt;code&gt;{2}&lt;/code&gt; hoeft niet handmatig te worden opgenomen.</value>
+  </data>
+  <data name="Development_Reference_Note_MarkdownHelp" xml:space="preserve">
+    <value>Verborgen Bootstrap-venster: eenmaal per pagina opnemen en openen met &lt;code&gt;{0}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
+    <value>Gedeelde editor voor door personen geschreven e-mail: optioneel onderwerp, EasyMDE-Markdown-tekst (&lt;code&gt;{0}&lt;/code&gt;) en een alleen-lezen ontvangersregel (waarschuwing en bevestiging vanaf &lt;code&gt;{1}&lt;/code&gt;, standaard 25). Het voorbeeld toont de opgeschoonde, opgemaakte verzending via &lt;code&gt;{2}&lt;/code&gt;, zonder uitgaande rij. «Naar mij sturen» zet hem via &lt;code&gt;{3}&lt;/code&gt; klaar voor de aangemelde persoon. Alle formulieren voor berichten, campcontacten, diensten, enquêtes, reacties, opmerkingen en campagnes gebruiken dit component.</value>
+  </data>
+  <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
+    <value>Paginakop: precies één &lt;code&gt;{0}&lt;/code&gt;, optioneel insigne buiten de titel, gedempte ondertitel en acties rechts. Alle paginatitels gebruiken hem. &lt;code&gt;{1}&lt;/code&gt; levert gewone tekst, &lt;code&gt;{2}&lt;/code&gt; inhoud met links of opgeschoonde Markdown. Gebruik &lt;code&gt;{4}&lt;/code&gt; voor pictogrammen, links of een &lt;code&gt;{3}&lt;/code&gt;-achtervoegsel. Een enumstatus komt als &lt;code&gt;{5}&lt;/code&gt; in &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; activeert de beheerbalk &lt;code&gt;{8}&lt;/code&gt;. Andere kinderen zijn acties.</value>
+  </data>
+  <data name="Development_Reference_Note_AuthorizationPill" xml:space="preserve">
+    <value>Label met slotje dat aangeeft welke rollen een actie mogen uitvoeren. Geen uitvoer zonder rollen.</value>
+  </data>
+  <data name="Development_Reference_Note_Clipboard" xml:space="preserve">
+    <value>Gedelegeerde klikafhandeling: kopieert het gekozen element naar het klembord (&lt;code&gt;{0}&lt;/code&gt; voor invoervelden en tekstvakken, anders &lt;code&gt;{1}&lt;/code&gt;). Geen script per weergave nodig.</value>
+  </data>
+  <data name="Development_Reference_Note_CssUtilities" xml:space="preserve">
+    <value>Vervangt losse inline-stijlen. &lt;code&gt;{0}&lt;/code&gt; en &lt;code&gt;{1}&lt;/code&gt; behouden regeleinden; &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;, &lt;code&gt;{4}&lt;/code&gt;, &lt;code&gt;{5}&lt;/code&gt; en &lt;code&gt;{6}&lt;/code&gt; begrenzen breedten in pixels. Bootstrap-&lt;code&gt;{7}&lt;/code&gt; en &lt;code&gt;{8}&lt;/code&gt; dekken de rest.</value>
+  </data>
+  <data name="Development_Reference_Note_Pager" xml:space="preserve">
+    <value>Genummerde paginering met eerste en laatste pagina en een venster. Verborgen bij &lt;code&gt;{0}&lt;/code&gt;. Hieronder acht voorbeeldpagina’s.</value>
+  </data>
+  <data name="Development_Reference_Note_EmptyState" xml:space="preserve">
+    <value>Melding voor een lege lijst of verzameling: gedempt en gecentreerd zoals de &lt;code&gt;{1}&lt;/code&gt;-rij van &lt;code&gt;{0}&lt;/code&gt;. Maakt &lt;code&gt;{2}&lt;/code&gt;; de kindinhoud is de melding. Niet voor hulptekst of binnen tabellen.</value>
+  </data>
+  <data name="Development_Reference_Note_StatTile" xml:space="preserve">
+    <value>Label, grote waarde en optionele subregel. Groepeer tegels in &lt;code&gt;{0}&lt;/code&gt;: vier kolommen op desktop, twee op tablet en één op telefoon; &lt;code&gt;{1}&lt;/code&gt; wijzigt de desktopkolommen. Dezelfde stijl als het beheerdashboard.</value>
+  </data>
+  <data name="Development_Reference_Note_Authorization" xml:space="preserve">
+    <value>Attribuut voor voorwaardelijke weergave volgens een ASP.NET Core-autorisatiebeleid. Onbekend beleid verbergt het element en logt een waarschuwing.</value>
+  </data>
+  <data name="Development_Reference_Note_ChromeSlot" xml:space="preserve">
+    <value>Benoemde plek in de layout voor bijdragen van actieve secties via &lt;code&gt;{0}&lt;/code&gt; en &lt;code&gt;{1}&lt;/code&gt;, op gewicht gesorteerd. Uitschakelen verwijdert hun inhoud. Het ledendashboard staat op de startpagina; andere voorbeelden tonen echte bijdragen voor de aangemelde persoon.</value>
+  </data>
+  <data name="Development_Reference_Note_SectionNav" xml:space="preserve">
+    <value>Bovenste ledennavigatie via &lt;code&gt;{0}&lt;/code&gt;, op gewicht gesorteerd. Onderdelen met kinderen worden keuzemenu’s. Levert &lt;code&gt;{1}&lt;/code&gt;-elementen voor de &lt;code&gt;{2}&lt;/code&gt; van de layout; daarom heeft het voorbeeld een eigen lijst. Geen uitvoer zonder bijdragen.</value>
+  </data>
+  <data name="Development_Reference_Note_StatusBadge" xml:space="preserve">
+    <value>Enumstatus als insigne: kleur uit &lt;code&gt;{0}&lt;/code&gt; (secties registreren waarden in &lt;code&gt;{1}&lt;/code&gt;), tekst uit de enumvertaling. Weergaven kiezen geen kleuren.</value>
+  </data>
+  <data name="Development_Reference_Note_SharedJs" xml:space="preserve">
+    <value>Beide layouts laden dit; weergaven en sectiescripts gebruiken het opnieuw. &lt;code&gt;{0}&lt;/code&gt; komt na de bodyscripts: aanroepen vanuit gebeurtenissen of &lt;code&gt;{1}&lt;/code&gt;, niet bovenaan de weergavebody.</value>
+  </data>
+  <data name="Development_Reference_Note_Table" xml:space="preserve">
+    <value>Centraal tabelcomponent met kolommodel. Elke kolom bepaalt sortering, filters en opmaak. Hier in clientmodus: koppen om te sorteren, filterrij en zoekvak. De servermodus met querylinks, GET-filter en _Pager staat op /Tickets/Attendees.</value>
+  </data>
+  <data name="Development_Reference_Note_InPlace" xml:space="preserve">
+    <value>POST-formulieren per rij worden op de achtergrond verzonden. Bij terugverwijzing naar deze pagina worden alleen de tabelrijen vervangen: scrollpositie, sortering en filters blijven, TempData verschijnt als melding. Andere antwoorden geven volledige navigatie. Gebruik &lt;code&gt;{0}&lt;/code&gt; voor voorwaardelijke tabellen; acties moeten na POST doorverwijzen. Goedkeuringen blijven alleen in dit tabblad.</value>
+  </data>
+  <data name="Development_Reference_Note_TableDetails" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; voegt een uitklapkolom toe: inhoud verschijnt onder de rij en volgt sortering en filter; zonder sjabloon geen knop. Rijlinks verwijzen naar deze sectie, de knop navigeert niet. &lt;code&gt;{1}&lt;/code&gt; voegt een kop toe per opeenvolgende groep: geef vooraf gegroepeerde rijen; geen clientsortering, zoeken blijft werken. &lt;code&gt;{2}&lt;/code&gt; verbergt de kop visueel, niet voor schermlezers.</value>
+  </data>
+  <data name="Development_Reference_Note_PhoneCards" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; maakt onder 768 px kaarten van de tabel: Primary is de titel; Key en niet opgegeven kolommen tonen hun label; Detail klapt uit met &lt;code&gt;{1}&lt;/code&gt;; Action wordt brede knoppen (goedkeuring op de achtergrond behoudt de kaarten). Sorteerkoppen worden knoppen, filters stapelen, &lt;code&gt;{2}&lt;/code&gt; scheidt groepen en &lt;code&gt;{3}&lt;/code&gt; laat navigeren. Zonder prioriteiten blijft een tabel; beheerpagina’s zijn alleen voor desktop. Verklein het venster om dit te zien.</value>
+  </data>
+  <data name="Development_Reference_Param_Human_UserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — verplicht</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Layout" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Text (standaard) · Avatar · AvatarName · Card</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Link" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Public (standaard) · Admin · InsideControl · Kiosk; zonder aanmelding geen link</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Popover" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — profieloverzicht bij aanwijzen (standaard true)</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Size" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — avatargrootte in pixels (standaard 40); voor andere layouts dan Text</value>
+  </data>
+  <data name="Development_Reference_Param_Human_CssClass" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — extra klassen op de avatar</value>
+  </data>
+  <data name="Development_Reference_Param_Human_BgColor" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — achtergrondklasse voor initialen (standaard &lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_DashboardActionCard_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Controller, Action, Title, Description, IconCssClass, IconVariant, ColumnClass, Compact, IsPost, ConfirmMessage</value>
+  </data>
+  <data name="Development_Reference_Param_Breadcrumb_Trail" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — weergegeven sectie &lt;code&gt;{1}&lt;/code&gt;; geleverd door &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_Slot" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — constante uit &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_UserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, verplicht: bekeken profiel, nooit de kijker</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_ViewMode" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Self · Public · Admin</value>
+  </data>
+  <data name="Development_Reference_Param_AccessMatrix_Section" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — sleutel geleverd via &lt;code&gt;{1}&lt;/code&gt; (bijv. Teams, Shifts, Profile)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_FieldName" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — naam van het verborgen veld (standaard &lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — verplicht bij meerdere instanties op één pagina</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — invoerhint (standaard «Zoeken op naam…»)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_ExcludeUserIds" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — verbergt deze personen in resultaten</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Scope" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — &lt;code&gt;{1}&lt;/code&gt; zoekt alleen op burnernaam; &lt;code&gt;{2}&lt;/code&gt; (standaard) doorzoekt alle tekst</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_SelectedUserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — vult de kiezer vooraf met deze persoon (standaard null: leeg)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_AllowEmail" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — bij true (standaard false) zoekt een query met &lt;code&gt;{1}&lt;/code&gt; exact een geverifieerd e-mailadres, hoofdletterongevoelig: nul of één resultaat, geen adresopsomming; veilig buiten beheerpagina’s</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_TicketLookupUrl" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — bevraagt deze URL (&lt;code&gt;{1}&lt;/code&gt;) ook parallel en voegt rijen na de profielen toe; Early Entry gebruikt dit voor barcodes (standaard null: uitgeschakeld)</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_AspFor" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — standaard modelbinding (voorkeur); validatie en ModelState zoals bij een normaal tekstvak</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Name" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — expliciete naam zonder &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Value" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — expliciete beginwaarde zonder &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Id" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optioneel expliciet ID; standaard afgeleid van asp-for/name</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Rows" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — hoogte van het tekstvak vóór EasyMDE (standaard 6)</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — extra CSS-klassen; &lt;code&gt;{1}&lt;/code&gt; wordt altijd toegepast</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Required" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — maakt HTML-&lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Maxlength" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — maakt HTML-&lt;code&gt;{1}&lt;/code&gt; bij &amp;gt; 0</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Placeholder" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — HTML &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_EmailComposer_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — RecipientCount/RecipientSummary/RecipientUserId/WarnRecipientCount voor ontvangers; BodyName/BodyValue/BodyLabel/BodyRows/BodyRequired/BodyMaxLength/BodyHelpText/BodyPlaceholder/BodyLabelVisuallyHidden voor de tekst; optionele SubjectName/SubjectValue/SubjectLabel/SubjectRequired/SubjectMaxLength; Category (naam uit &lt;code&gt;{1}&lt;/code&gt; voor de afmeldvoet in het voorbeeld); PreviewSubjectName/PreviewModalId/IncludePreviewModal voor meerdere instanties of AJAX-invoeging (Feedback/Issues)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Title" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: enige &lt;code&gt;{1}&lt;/code&gt; op de pagina; genegeerd bij een kind &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Subtitle" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — gedempte tekstregel; genegeerd bij een kind &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_BadgeBadgeClass" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — insignetekst en Bootstrap-klassen (standaard &lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Variant" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: &lt;code&gt;{1}&lt;/code&gt; activeert beheerbalk &lt;code&gt;{2}&lt;/code&gt;, acties onderaan uitgelijnd</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderTitle" xml:space="preserve">
+    <value>kindelement: opgemaakte titel met pictogram, link of &lt;code&gt;{0}&lt;/code&gt;-achtervoegsel</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderSubtitle" xml:space="preserve">
+    <value>kindelement: opgemaakte ondertitel</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderBadge" xml:space="preserve">
+    <value>kindelement: insigne, meestal &lt;code&gt;{0}&lt;/code&gt;; gaat vóór &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_ChildContent" xml:space="preserve">
+    <value>acties rechts uitgelijnd</value>
+  </data>
+  <data name="Development_Reference_Param_AuthorizationPill_ViewDataAuthPillRoles" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — weergavetekst (bijv. «Admin · Board · Coordinator»)</value>
+  </data>
+  <data name="Development_Reference_Param_Clipboard_DataCopy" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — CSS-selector van het te kopiëren element; op de knop plaatsen</value>
+  </data>
+  <data name="Development_Reference_Param_Clipboard_DataCopied" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optionele melding na geslaagd kopiëren; gebruik vertaalde tekst</value>
+  </data>
+  <data name="Development_Reference_Param_Pager_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — TotalPages, CurrentPage, Action, Window (standaard 2)</value>
+  </data>
+  <data name="Development_Reference_Param_EmptyState_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optioneel; voegt afstand toe voor de context (&lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;…)</value>
+  </data>
+  <data name="Development_Reference_Param_EmptyState_ChildContent" xml:space="preserve">
+    <value>De melding: tekst of vertaalde opgemaakte inhoud</value>
+  </data>
+  <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (gedempt waardeachtervoegsel), Subline, Severity (kleur van Subline), Extra (inhoud onder Subline)</value>
+  </data>
+  <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — verplicht; moet overeenkomen met geregistreerd beleid uit &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_ChromeSlot_Name" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — pleknaam uit &lt;code&gt;{1}&lt;/code&gt;: &lt;code&gt;{2}&lt;/code&gt; · &lt;code&gt;{3}&lt;/code&gt; · &lt;code&gt;{4}&lt;/code&gt; · &lt;code&gt;{5}&lt;/code&gt; · &lt;code&gt;{6}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Value" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — verplicht; null toont niets</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optionele extra klassen na &lt;code&gt;{1}&lt;/code&gt; (&lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Text" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optionele tekst in plaats van het enumlabel</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Localizer" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optioneel; geef &lt;code&gt;{1}&lt;/code&gt; van de weergave mee als de &lt;code&gt;{2}&lt;/code&gt;-sleutels in de sectie staan (standaard &lt;code&gt;{3}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_InPlace_ActInPlace" xml:space="preserve">
+    <value>zonder argumenten: per tabel inschakelen; zonder &lt;code&gt;{0}&lt;/code&gt; wordt op positie gekoppeld</value>
+  </data>
+  <data name="Development_Reference_Access_Authorization" xml:space="preserve">
+    <value>Alleen beheerders zien het eerste voorbeeld. Het onbekende beleid verbergt het tweede voor iedereen.</value>
+  </data>
+  <data name="Development_Reference_Access_SectionNav" xml:space="preserve">
+    <value>Elk item wordt gefilterd via optioneel &lt;code&gt;{0}&lt;/code&gt; en het predicaat &lt;code&gt;{1}&lt;/code&gt;. Dit geldt ook voor kinderen; een menu zonder zichtbare kinderen wordt weggelaten.</value>
+  </data>
+  <data name="Development_Reference_Heading_Sections" xml:space="preserve">
+    <value>Secties</value>
+  </data>
+  <data name="Development_Reference_Heading_ProfileIdentity" xml:space="preserve">
+    <value>Profiel en identiteit</value>
+  </data>
+  <data name="Development_Reference_Heading_SectionWidgets" xml:space="preserve">
+    <value>Sectiecomponenten</value>
+  </data>
+  <data name="Development_Reference_Heading_PersonalDashboard" xml:space="preserve">
+    <value>Persoonlijk dashboard</value>
+  </data>
+  <data name="Development_Reference_Heading_NotificationsAlerts" xml:space="preserve">
+    <value>Meldingen en waarschuwingen</value>
+  </data>
+  <data name="Development_Reference_Heading_AdminChrome" xml:space="preserve">
+    <value>Beheerraamwerk</value>
+  </data>
+  <data name="Development_Reference_Heading_FormsInputs" xml:space="preserve">
+    <value>Formulieren en invoervelden</value>
+  </data>
+  <data name="Development_Reference_Heading_LayoutBits" xml:space="preserve">
+    <value>Layoutonderdelen</value>
+  </data>
+  <data name="Development_Reference_Heading_SkippedWithReason" xml:space="preserve">
+    <value>Overgeslagen (met reden)</value>
+  </data>
+  <data name="Development_Reference_Heading_ChoosingBetweenThem" xml:space="preserve">
+    <value>Een keuze maken</value>
+  </data>
+  <data name="Development_Reference_Heading_Tables" xml:space="preserve">
+    <value>Tabellen</value>
+  </data>
+  <data name="Development_Reference_Heading_DecisionFlow" xml:space="preserve">
+    <value>Beslisroute</value>
+  </data>
+  <data name="Development_Reference_Heading_CommonPitfalls" xml:space="preserve">
+    <value>Veelvoorkomende valkuilen</value>
+  </data>
+  <data name="Development_Reference_Variant_Human" xml:space="preserve">
+    <value>layout="Text"&lt;span class="wg-variant-sub"&gt;standaard&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Human2" xml:space="preserve">
+    <value>link="Admin"&lt;span class="wg-variant-sub"&gt;linkt naar AdminDetail&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Human3" xml:space="preserve">
+    <value>link="InsideControl"&lt;span class="wg-variant-sub"&gt;geen link of popover: binnen een andere link of knop&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader" xml:space="preserve">
+    <value>alleen titel</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader2" xml:space="preserve">
+    <value>insigne + ondertitelattribuut + acties</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader3" xml:space="preserve">
+    <value>&amp;lt;page-header-subtitle&amp;gt; met link&lt;span class="wg-variant-sub"&gt;opgemaakte ondertitel&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader4" xml:space="preserve">
+    <value>&amp;lt;page-header-title&amp;gt; + &amp;lt;page-header-badge&amp;gt;&lt;span class="wg-variant-sub"&gt;pictogram, klein achtervoegsel, status-badge&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader5" xml:space="preserve">
+    <value>variant="compact"&lt;span class="wg-variant-sub"&gt;page-head van beheerraamwerk&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_EmptyState" xml:space="preserve">
+    <value>standaard</value>
+  </data>
+  <data name="Development_Reference_Variant_Authorization" xml:space="preserve">
+    <value>authorize-policy="AdminOnly"&lt;span class="wg-variant-sub"&gt;zichtbaar voor beheerders&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Authorization2" xml:space="preserve">
+    <value>authorize-policy="BogusPolicy"&lt;span class="wg-variant-sub"&gt;moet verborgen worden&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot" xml:space="preserve">
+    <value>name="header-right"&lt;span class="wg-variant-sub"&gt;ledennavigatie naast taal en aanmelding&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot2" xml:space="preserve">
+    <value>name="above-content"&lt;span class="wg-variant-sub"&gt;tussen kop en pagina, voor leden en beheer&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot3" xml:space="preserve">
+    <value>name="member-dashboard"&lt;span class="wg-variant-sub"&gt;bijdragegebied van het ledendashboard&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot4" xml:space="preserve">
+    <value>name="guest-page"&lt;span class="wg-variant-sub"&gt;bijdragegebied van de pagina zonder profiel&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_SkippedIntro" xml:space="preserve">
+    <value>Sommige componenten van Base en Shell worden hier niet los getoond. Sectiecomponenten, ook als ze niet zelfstandig kunnen verschijnen, staan bij hun bijdrage onder &lt;a href="#sections"&gt;Sectiecomponenten&lt;/a&gt;. Een deelweergave voor maar één pagina is geen herbruikbaar component en krijgt geen vermelding.</value>
+  </data>
+  <data name="Development_Reference_ChoosingIntro" xml:space="preserve">
+    <value>De drie kaarttypen (&lt;span class="wg-card-kind kind-th"&gt;TagHelper&lt;/span&gt; &lt;span class="wg-card-kind kind-vc"&gt;ViewComponent&lt;/span&gt; &lt;span class="wg-card-kind kind-pa"&gt;Partial&lt;/span&gt;) zijn niet uitwisselbaar. Ze zitten op verschillende Razor-lagen; de keuze bepaalt prestaties, testbaarheid en waar gegevens worden opgehaald.</value>
+  </data>
+  <data name="Development_Reference_SkippedAdminShell" xml:space="preserve">
+    <value>&lt;strong&gt;Beheerraamwerk&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;: verschijnen in de beheerlayout.</value>
+  </data>
+  <data name="Development_Reference_SkippedLayouts" xml:space="preserve">
+    <value>&lt;strong&gt;Layoutdeelweergaven&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;, &lt;code&gt;{4}&lt;/code&gt;: paginaraamwerk dat niet los verschijnt.</value>
+  </data>
+  <data name="Development_Reference_SkippedDashboard" xml:space="preserve">
+    <value>&lt;strong&gt;Coördinatiedashboard&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;: samengesteld uit sectietegels; verschijnt alleen bij aanvragen met een beheeridentiteit. Zie &lt;a href="/Admin/Dashboard"&gt;/Admin/Dashboard&lt;/a&gt;.</value>
+  </data>
+  <data name="Development_Reference_SkippedSignIn" xml:space="preserve">
+    <value>&lt;strong&gt;Aanmeldmethodeteller&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;: Shell-kaart met procesbrede telling in het geheugen. Geen project verwijst naar Shell, dus hier niet aan te roepen. Zie &lt;a href="/Admin"&gt;/Admin&lt;/a&gt;.</value>
+  </data>
+  <data name="Development_Reference_SkippedScripts" xml:space="preserve">
+    <value>&lt;strong&gt;Deelweergaven met alleen scripts&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;: leveren alleen JavaScript.</value>
+  </data>
+  <data name="Development_Reference_SkippedNonce" xml:space="preserve">
+    <value>&lt;strong&gt;Infrastructuur-taghelper&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;: voegt CSP-nonces toe aan &lt;code&gt;{1}&lt;/code&gt;/&lt;code&gt;{2}&lt;/code&gt;; geen zichtbare uitvoer.</value>
+  </data>
+  <data name="Development_Reference_DecisionData" xml:space="preserve">
+    <value>&lt;strong&gt;Moet het zelf gegevens ophalen, DI gebruiken of rechten controleren?&lt;/strong&gt; Ja → &lt;span class="wg-card-kind kind-vc"&gt;ViewComponent&lt;/span&gt;. Het component haalt gegevens op; de aanroeper voegt het alleen in.</value>
+  </data>
+  <data name="Development_Reference_DecisionHtml" xml:space="preserve">
+    <value>&lt;strong&gt;Anders: moet het aanvoelen als gewone HTML?&lt;/strong&gt; Bijvoorbeeld gedrag toevoegen via &lt;code&gt;{0}&lt;/code&gt;. Ja → &lt;span class="wg-card-kind kind-th"&gt;TagHelper&lt;/span&gt;. Voorkomt herhaalde HTML met kleine variaties.</value>
+  </data>
+  <data name="Development_Reference_DecisionPresentation" xml:space="preserve">
+    <value>&lt;strong&gt;Zo niet: heeft de aanroeper de gegevens al en deelt u alleen weergave?&lt;/strong&gt; Ja → &lt;span class="wg-card-kind kind-pa"&gt;Partial&lt;/span&gt;. De goedkoopste en eenvoudigste keuze wanneer gegevens al op het bovenliggende weergavemodel staan.</value>
+  </data>
+  <data name="Development_Reference_PitfallUsePartial" xml:space="preserve">
+    <value>&lt;strong&gt;Gebruik geen ViewComponent als een Partial volstaat.&lt;/strong&gt; Elke weergave maakt een «minicontroller met weergave». Als de aanroeper al gegevens heeft, is een Partial sneller, eenvoudiger en makkelijker te testen.</value>
+  </data>
+  <data name="Development_Reference_PitfallUseComponent" xml:space="preserve">
+    <value>&lt;strong&gt;Gebruik geen TagHelper als gegevens nodig zijn.&lt;/strong&gt; DI kan, maar de klasse wordt een verborgen controller. ViewComponent maakt dat patroon expliciet.</value>
+  </data>
+  <data name="Development_Reference_PitfallNoFetching" xml:space="preserve">
+    <value>&lt;strong&gt;Haal geen gegevens op in een Partial&lt;/strong&gt; door diensten via &lt;code&gt;{1}&lt;/code&gt; in &lt;code&gt;{0}&lt;/code&gt; te injecteren. Dat is een vermomd ViewComponent, moeilijk te testen en gevoelig voor N+1.</value>
+  </data>
+  <data name="Development_Reference_PitfallAuthorization" xml:space="preserve">
+    <value>&lt;strong&gt;Het component controleert zelf zijn toegang&lt;/strong&gt;: controleer beheerrechten of aanmelding in het ViewComponent en geef &lt;code&gt;{0}&lt;/code&gt; terug. De aanroeper hoeft de regel dan niet te onthouden. &lt;code&gt;{1}&lt;/code&gt; is het voorbeeld voor een zwevende knop.</value>
+  </data>
+  <data name="Development_Reference_PitfallUniqueIds" xml:space="preserve">
+    <value>&lt;strong&gt;Meerdere instanties vereisen unieke ID’s.&lt;/strong&gt; Zwevende knoppen zoals &lt;code&gt;{0}&lt;/code&gt; hebben vaste ID’s en worden door &lt;code&gt;{1}&lt;/code&gt; eenmaal ingevoegd. Voeg geen tweede &lt;code&gt;{2}&lt;/code&gt; toe op dezelfde pagina; daarom komen ze hier alleen uit de layout.</value>
+  </data>
+  <data name="Development_Reference_Comparison_Aspect" xml:space="preserve">
+    <value>Aspect</value>
+  </data>
+  <data name="Development_Reference_Comparison_Shape" xml:space="preserve">
+    <value>Vorm op schijf</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapeTagHelper" xml:space="preserve">
+    <value>Eén C#-klasse afgeleid van &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapeViewComponent" xml:space="preserve">
+    <value>Eén C#-klasse afgeleid van &lt;code&gt;{0}&lt;/code&gt; en een &lt;code&gt;{1}&lt;/code&gt; onder &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapePartial" xml:space="preserve">
+    <value>Eén &lt;code&gt;{0}&lt;/code&gt;-bestand met &lt;code&gt;{1}&lt;/code&gt;, zonder achterliggende klasse</value>
+  </data>
+  <data name="Development_Reference_Comparison_Invocation" xml:space="preserve">
+    <value>Aanroepen</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationTagHelper" xml:space="preserve">
+    <value>HTML-syntaxis: elementnaam (&lt;code&gt;{0}&lt;/code&gt;) of attribuut op een element (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationViewComponent" xml:space="preserve">
+    <value>Taghelper &lt;code&gt;{0}&lt;/code&gt;, of voor interne componenten via &lt;code&gt;{1}&lt;/code&gt; met &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationPartial" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; of &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_Data" xml:space="preserve">
+    <value>Gegevens ophalen</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataTagHelper" xml:space="preserve">
+    <value>Ja: DI en asynchroon mogelijk (&lt;code&gt;{0}&lt;/code&gt;); ophalen in &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataViewComponent" xml:space="preserve">
+    <value>Ja: DI en asynchrone &lt;code&gt;{0}&lt;/code&gt;; de klasse haalt gegevens op, de weergave toont ze</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataPartial" xml:space="preserve">
+    <value>Nee: de aanroeper levert het volledige model</value>
+  </data>
+  <data name="Development_Reference_Comparison_Authorization" xml:space="preserve">
+    <value>Eigen toegangscontrole</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationTagHelper" xml:space="preserve">
+    <value>Mogelijk: &lt;code&gt;{0}&lt;/code&gt; leest &lt;code&gt;{1}&lt;/code&gt;; niet het gebruikelijke doel</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationViewComponent" xml:space="preserve">
+    <value>Gebruikelijk: &lt;code&gt;{0}&lt;/code&gt; lezen, zonder rechten &lt;code&gt;{1}&lt;/code&gt; teruggeven; zie &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationPartial" xml:space="preserve">
+    <value>Nee: de aanroeper beslist over weergave</value>
+  </data>
+  <data name="Development_Reference_Comparison_Output" xml:space="preserve">
+    <value>Uitvoervorm</value>
+  </data>
+  <data name="Development_Reference_Comparison_OutputTagHelper" xml:space="preserve">
+    <value>Wijzigt het omringende HTML-element: tagnaam, attributen en inhoud</value>
+  </data>
+  <data name="Development_Reference_Comparison_OutputViewComponent" xml:space="preserve">
+    <value>Maakt een eigen weergavefragment als volledige &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_Cost" xml:space="preserve">
+    <value>Kosten per weergave</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostTagHelper" xml:space="preserve">
+    <value>Laag: één klasse-instantie, geen extra weergavezoekactie</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostViewComponent" xml:space="preserve">
+    <value>Hoogst: componentinstantie en afzonderlijke resolutie en weergave van de view</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostPartial" xml:space="preserve">
+    <value>Laagst: geen klasse-instantie, alleen een weergavezoekactie</value>
+  </data>
+  <data name="Development_Reference_Comparison_Discovery" xml:space="preserve">
+    <value>Vindbaarheid</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryTagHelper" xml:space="preserve">
+    <value>Geregistreerd via &lt;code&gt;{0}&lt;/code&gt; in &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryViewComponent" xml:space="preserve">
+    <value>Automatisch gevonden door het framework</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryPartial" xml:space="preserve">
+    <value>Opzoeken via bestandspad; conventie &lt;code&gt;{0}&lt;/code&gt; voor hergebruik tussen gebieden</value>
+  </data>
+  <data name="Development_Reference_Comparison_Testing" xml:space="preserve">
+    <value>Testbaarheid</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingTagHelper" xml:space="preserve">
+    <value>Unit-tests als gewone C#-klasse</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingViewComponent" xml:space="preserve">
+    <value>Unit-tests van de C#-klasse; de weergave wordt via de host getest</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingPartial" xml:space="preserve">
+    <value>Tests via de Razor-host; geen klasse voor unit-tests</value>
+  </data>
+  <data name="Development_Reference_Comparison_Examples" xml:space="preserve">
+    <value>Voorbeelden uit deze galerij</value>
+  </data>
+  <data name="Development_Reference_Js_Confirm" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — op link, knop of formulier: vraagt &lt;code&gt;{1}&lt;/code&gt; en annuleert bij Nee. Geen lokale afhandeling.</value>
+  </data>
+  <data name="Development_Reference_Js_AutoSubmit" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — op een container: verstuurt het formulier bij wijziging van een intern veld.</value>
+  </data>
+  <data name="Development_Reference_Js_RowHref" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — op &lt;code&gt;{1}&lt;/code&gt;: navigeert bij klikken op de rij, behalve op interne links en velden.</value>
+  </data>
+  <data name="Development_Reference_Js_Toast" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Bootstrap-melding in de layout; &lt;code&gt;{1}&lt;/code&gt; is &lt;code&gt;{2}&lt;/code&gt; (standaard) of &lt;code&gt;{3}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Js_Csrf" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — antiforgerytoken van de pagina, anders &lt;code&gt;{1}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Js_Escape" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — escapet &lt;code&gt;{1}&lt;/code&gt;; &lt;code&gt;{2}&lt;/code&gt; wordt &lt;code&gt;{3}&lt;/code&gt;. Veilig voor tekst en geciteerde attributen.</value>
+  </data>
+  <data name="Development_Reference_Js_PostJson" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — POST via &lt;code&gt;{1}&lt;/code&gt; met antiforgeryheader en JSON-inhoud; &lt;code&gt;{2}&lt;/code&gt; schakelt naar PUT, &lt;code&gt;{3}&lt;/code&gt;/&lt;code&gt;{4}&lt;/code&gt; worden doorgegeven. Geeft &lt;code&gt;{5}&lt;/code&gt; terug.</value>
+  </data>
+  <data name="Development_Reference_Js_PostForm" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — hetzelfde voor &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; of een gewoon object; voegt het token ook aan de inhoud toe.</value>
+  </data>
+  <data name="Development_Reference_Js_Chart" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — laadt de vastgelegde Chart.js-versie eenmaal met SRI-controle en geeft &lt;code&gt;{1}&lt;/code&gt; terug.</value>
+  </data>
+  <data name="Development_Reference_Kind_JSattribute" xml:space="preserve">
+    <value>JS-attribuut</value>
+  </data>
+  <data name="Development_Reference_Kind_CSSutility" xml:space="preserve">
+    <value>CSS-hulpklasse</value>
+  </data>
+  <data name="Development_Reference_CustomText" xml:space="preserve">
+    <value>Aangepaste tekst</value>
+  </data>
+  <data name="Development_Reference_SharedJsCaption" xml:space="preserve">
+    <value>Gedeeld JavaScript ({0})</value>
+  </data>
+  <data name="Development_Reference_PhoneCardsCaption" xml:space="preserve">
+    <value>{0}: kaarten op de telefoon ({1})</value>
+  </data>
+  <data name="Development_Reference_ThingsToDoPath" xml:space="preserve">
+    <value>{0} + {1} van elke sectie</value>
+  </data>
+  <data name="Development_Reference_UserPartsPath" xml:space="preserve">
+    <value>{0} + {1} van elke bijdragende sectie</value>
+  </data>
+  <data name="Development_Reference_ChildContent" xml:space="preserve">
+    <value>kindinhoud</value>
+  </data>
 </root>

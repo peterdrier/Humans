@@ -232,4 +232,541 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Demo_SlotEmpty" xml:space="preserve">
     <value>↑ empty until a section contributes; each link is gated for the current viewer.</value>
   </data>
+  <data name="Development_Reference_Note_Human" xml:space="preserve">
+    <value>One-stop human reference — text link, avatar, avatar+name, or card. Display name and avatar are resolved internally from the Profile section by human id.</value>
+  </data>
+  <data name="Development_Reference_Note_SectionWidgets" xml:space="preserve">
+    <value>Every card below arrives through one chrome slot, &lt;code&gt;{0}&lt;/code&gt; (see &lt;code&gt;{1}&lt;/code&gt; under &lt;a href="#layout"&gt;Layout Bits&lt;/a&gt;). Each section owns its own gallery view component and contributes it from its &lt;code&gt;{2}&lt;/code&gt; (&lt;code&gt;{3}&lt;/code&gt;), so this page names no section and a section that is switched off takes its cards with it. Cards are grouped by contributing section, in contribution order.</value>
+  </data>
+  <data name="Development_Reference_Note_DashboardActionCard" xml:space="preserve">
+    <value>Reusable dashboard/guest action card. Caller supplies the route, text, icon, visual variant, and compact/full layout mode.</value>
+  </data>
+  <data name="Development_Reference_Note_ThingsToDo" xml:space="preserve">
+    <value>Onboarding checklist on the human dashboard, merged from every section's &lt;code&gt;{0}&lt;/code&gt; contribution for the signed-in member. Lists only what is still open — if you see nothing here, there is nothing to do.</value>
+  </data>
+  <data name="Development_Reference_Note_TempDataAlerts" xml:space="preserve">
+    <value>Renders flash messages from &lt;code&gt;{0}&lt;/code&gt; (success / error / info). Empty here because no flash was set on this request — see &lt;code&gt;{1}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_AdminSectionName" xml:space="preserve">
+    <value>The admin top bar's section name: the nav group the current route belongs to, from the sections' &lt;code&gt;{0}&lt;/code&gt; contributions. Falls back to the page title when no nav item matches. The admin shell shows no breadcrumb and ignores a page's &lt;code&gt;{1}&lt;/code&gt;; the member layout renders it through &lt;code&gt;{2}&lt;/code&gt; below.</value>
+  </data>
+  <data name="Development_Reference_Note_Breadcrumb" xml:space="preserve">
+    <value>The member layout's breadcrumb: wraps the page's &lt;code&gt;{0}&lt;/code&gt; section items in the standard Bootstrap &lt;code&gt;{1}&lt;/code&gt; with the shared &lt;code&gt;{2}&lt;/code&gt; label. Each top-level element is one item (&lt;code&gt;{3}&lt;/code&gt; for links, a bare &lt;code&gt;{4}&lt;/code&gt; for text); the last is the current page. Renders nothing for an empty trail.</value>
+  </data>
+  <data name="Development_Reference_Note_UserParts" xml:space="preserve">
+    <value>The section-contributed parts of a profile page, merged from every active section's &lt;code&gt;{0}&lt;/code&gt; descriptors for the target user and rendered in weight order (Events' card is the reference contributor). Users names no contributor; a contributor that throws is logged and skipped. Renders nothing when no section contributes.</value>
+  </data>
+  <data name="Development_Reference_Note_AccessMatrix" xml:space="preserve">
+    <value>Section-help bundle: guide markdown + glossary + access matrix. Renders nothing for sections with no help content registered.</value>
+  </data>
+  <data name="Development_Reference_Note_HumanSearch" xml:space="preserve">
+    <value>Type-ahead human picker (&lt;code&gt;{0}&lt;/code&gt;). Hits &lt;code&gt;{1}&lt;/code&gt;; the picked human's id ends up on a hidden input so it submits with the surrounding form. Pass &lt;code&gt;{2}&lt;/code&gt; to prefill for edit forms.</value>
+  </data>
+  <data name="Development_Reference_Note_LanguageChooser" xml:space="preserve">
+    <value>Dropdown to switch UI culture; posts &lt;code&gt;{0}&lt;/code&gt; + &lt;code&gt;{1}&lt;/code&gt; to &lt;code&gt;{2}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_MarkdownEditor" xml:space="preserve">
+    <value>Textarea upgraded with the EasyMDE WYSIWYG-ish Markdown editor (toolbar, preview, syntax help). Server-side rendering is unchanged — the textarea posts raw Markdown and &lt;code&gt;{0}&lt;/code&gt; still owns rendering. Loads EasyMDE from jsDelivr with SRI; degrades to a plain textarea if JS fails. The toolbar "?" button modal (&lt;code&gt;{1}&lt;/code&gt;) is auto-emitted once per request — no manual &lt;code&gt;{2}&lt;/code&gt; needed.</value>
+  </data>
+  <data name="Development_Reference_Note_MarkdownHelp" xml:space="preserve">
+    <value>Hidden Bootstrap modal — include once per page, then trigger with &lt;code&gt;{0}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
+    <value>Shared human-composed-email component: optional subject field, an EasyMDE Markdown body (&lt;code&gt;{0}&lt;/code&gt;), a read-only "To:" line (warning + confirm-on-submit at or above &lt;code&gt;{1}&lt;/code&gt;, default 25), a "Preview" button showing the exact branded, sanitized send via &lt;code&gt;{2}&lt;/code&gt; (no outbox row is created), and a "Send to me" button that queues that send to the signed-in human via &lt;code&gt;{3}&lt;/code&gt;. Every compose form — profile message, camp contact, rota messages, survey invitation, feedback reply, issue comment, campaign — renders through this one component.</value>
+  </data>
+  <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
+    <value>The page title band: exactly one &lt;code&gt;{0}&lt;/code&gt;, an optional badge beside it (outside the heading), an optional muted subtitle, and a right-aligned actions area. Every page title goes through it. Plain subtitle: the &lt;code&gt;{1}&lt;/code&gt; attribute. A subtitle with markup (links, sanitized markdown): a nested &lt;code&gt;{2}&lt;/code&gt;. A title with an icon, link or &lt;code&gt;{3}&lt;/code&gt; suffix: a nested &lt;code&gt;{4}&lt;/code&gt;. An enum status: a &lt;code&gt;{5}&lt;/code&gt; inside &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; renders the admin-shell &lt;code&gt;{8}&lt;/code&gt; band. Every other child is an action.</value>
+  </data>
+  <data name="Development_Reference_Note_AuthorizationPill" xml:space="preserve">
+    <value>Locked-pill describing which roles can perform an action. Renders nothing when no roles are passed.</value>
+  </data>
+  <data name="Development_Reference_Note_Clipboard" xml:space="preserve">
+    <value>Delegated click handler: copies the referenced element to the clipboard (&lt;code&gt;{0}&lt;/code&gt; for inputs and textareas, otherwise &lt;code&gt;{1}&lt;/code&gt;). No per-view script needed.</value>
+  </data>
+  <data name="Development_Reference_Note_CssUtilities" xml:space="preserve">
+    <value>Replace one-off inline styles. &lt;code&gt;{0}&lt;/code&gt; / &lt;code&gt;{1}&lt;/code&gt; keep user-entered line breaks; &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;, &lt;code&gt;{4}&lt;/code&gt;, &lt;code&gt;{5}&lt;/code&gt;, &lt;code&gt;{6}&lt;/code&gt; cap a form card or input group (px). Bootstrap's &lt;code&gt;{7}&lt;/code&gt; / &lt;code&gt;{8}&lt;/code&gt; cover the rest.</value>
+  </data>
+  <data name="Development_Reference_Note_Pager" xml:space="preserve">
+    <value>Numbered pager with first/last + window. Hidden entirely when &lt;code&gt;{0}&lt;/code&gt;. Synthetic 8-page pager below.</value>
+  </data>
+  <data name="Development_Reference_Note_EmptyState" xml:space="preserve">
+    <value>The "nothing here yet" message for a list or collection that is empty: muted, centered, the same look &lt;code&gt;{0}&lt;/code&gt; gives its &lt;code&gt;{1}&lt;/code&gt; row. Renders a &lt;code&gt;{2}&lt;/code&gt;; child content is the message. Not for hints or help text, and not inside tables.</value>
+  </data>
+  <data name="Development_Reference_Note_StatTile" xml:space="preserve">
+    <value>A label, one big value and an optional subline. Wrap tiles in &lt;code&gt;{0}&lt;/code&gt; (4 columns, 2 on tablets, 1 on phones; &lt;code&gt;{1}&lt;/code&gt; sets the desktop column count). Same look as the admin dashboard tiles.</value>
+  </data>
+  <data name="Development_Reference_Note_Authorization" xml:space="preserve">
+    <value>Attribute that conditionally renders an element based on a named ASP.NET Core authorization policy. Unknown policies fail closed (element hidden + warning logged).</value>
+  </data>
+  <data name="Development_Reference_Note_ChromeSlot" xml:space="preserve">
+    <value>A named hole in the layout that sections fill. Renders whatever the active sections contributed through &lt;code&gt;{0}&lt;/code&gt; / &lt;code&gt;{1}&lt;/code&gt;, ordered by weight — so a section that is switched off takes its chrome with it. The member dashboard renders on the home page. The remaining examples show live contributions for the signed-in viewer.</value>
+  </data>
+  <data name="Development_Reference_Note_SectionNav" xml:space="preserve">
+    <value>The member top-nav links sections contributed through &lt;code&gt;{0}&lt;/code&gt;, ordered by weight, with an item carrying children rendering as a dropdown. Emits bare &lt;code&gt;{1}&lt;/code&gt; elements for the layout's &lt;code&gt;{2}&lt;/code&gt;, so the example below supplies its own list. Renders nothing while no section contributes.</value>
+  </data>
+  <data name="Development_Reference_Note_StatusBadge" xml:space="preserve">
+    <value>Enum status as a badge: colour from &lt;code&gt;{0}&lt;/code&gt; (sections register their rows in &lt;code&gt;{1}&lt;/code&gt;), text from the enum's localized display. Views never pick a badge colour themselves.</value>
+  </data>
+  <data name="Development_Reference_Note_SharedJs" xml:space="preserve">
+    <value>Loaded by both layouts, so views and section scripts use these instead of re-writing them. &lt;code&gt;{0}&lt;/code&gt; arrives after body scripts run: call it from event handlers or &lt;code&gt;{1}&lt;/code&gt;, not at the top level of a view body.</value>
+  </data>
+  <data name="Development_Reference_Note_Table" xml:space="preserve">
+    <value>Column-model table component — the single authority for list tables. Sorting, filtering, and formatting are per-column config. Client mode shown here (sort: click headers; filter row + search box). Server mode (query-param sort links, GET filter form, _Pager) is live on /Tickets/Attendees.</value>
+  </data>
+  <data name="Development_Reference_Note_InPlace" xml:space="preserve">
+    <value>Row POST forms submit in the background. When the action redirects back to this page, only this table's rows are swapped in: scroll, client sort and filters stay, and the TempData message shows as a toast. Any other answer (error, other page, no such table) gets a normal full navigation. Give it &lt;code&gt;{0}&lt;/code&gt; where tables render conditionally; row actions must redirect after the POST. This demo keeps the sample approvals in this tab only.</value>
+  </data>
+  <data name="Development_Reference_Note_TableDetails" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; adds a toggle column; each row's content expands underneath it, moves with it when sorted and hides with it when filtered; a null template means no toggle. Its rows link to this section: the toggle never navigates. &lt;code&gt;{1}&lt;/code&gt; puts a heading row before each run of rows sharing a key (pass rows ordered by group; grouped tables don't client-sort, the search box still filters). &lt;code&gt;{2}&lt;/code&gt; hides the header row from sight but not from screen readers.</value>
+  </data>
+  <data name="Development_Reference_Note_PhoneCards" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; on any column makes the table one card per row under 768px: Primary is the title, Key (and any undeclared column) shows with its header as a label, Detail collapses behind the card's Details toggle together with the &lt;code&gt;{1}&lt;/code&gt; row, Action cells become full-width buttons (here the act-in-place Approve form: a swap keeps the cards). Sortable headers turn into sort buttons above the cards, filters stack, a &lt;code&gt;{2}&lt;/code&gt; heading sits between cards and a &lt;code&gt;{3}&lt;/code&gt; card navigates. A table with no priorities stays a table: admin pages are desktop only. Narrow the window to see the cards.</value>
+  </data>
+  <data name="Development_Reference_Param_Human_UserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — required</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Layout" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Text (default) · Avatar · AvatarName · Card</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Link" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Public (default) · Admin · InsideControl · Kiosk; signed-out viewers get no link</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Popover" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — hover-popover with profile summary (default true)</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Size" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — avatar pixel size (default 40); applies to non-Text layouts</value>
+  </data>
+  <data name="Development_Reference_Param_Human_CssClass" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — extra classes on the avatar element</value>
+  </data>
+  <data name="Development_Reference_Param_Human_BgColor" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — background class for the initial fallback (default &lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_DashboardActionCard_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; -- Controller, Action, Title, Description, IconCssClass, IconVariant, ColumnClass, Compact, IsPost, ConfirmMessage</value>
+  </data>
+  <data name="Development_Reference_Param_Breadcrumb_Trail" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — the rendered &lt;code&gt;{1}&lt;/code&gt; section; &lt;code&gt;{2}&lt;/code&gt; supplies it</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_Slot" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — a &lt;code&gt;{1}&lt;/code&gt; constant</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_UserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, required: the profile being viewed, never the viewer</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_ViewMode" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Self · Public · Admin</value>
+  </data>
+  <data name="Development_Reference_Param_AccessMatrix_Section" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — access-matrix key a section contributes through &lt;code&gt;{1}&lt;/code&gt; (e.g. Teams, Shifts, Profile)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_FieldName" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — name of the hidden input (default &lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — required when multiple instances render on the same page</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — input placeholder (default "Search by name…")</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_ExcludeUserIds" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — hide these users from results</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Scope" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — &lt;code&gt;{1}&lt;/code&gt; narrows to burner-name match; &lt;code&gt;{2}&lt;/code&gt; (default) = full-text</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_SelectedUserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — prefill the picker with this user (default null = empty)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_AllowEmail" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — when true (default false), an &lt;code&gt;{1}&lt;/code&gt;-containing query resolves by exact, case-insensitive verified email (0-or-1 result, no enumeration leak); safe on non-admin surfaces</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_TicketLookupUrl" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — when set, the picker also queries this URL (&lt;code&gt;{1}&lt;/code&gt;) in parallel and merges any rows after the profile results; used by the Early Entry card for ticket-barcode lookup (default null = disabled)</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_AspFor" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — standard model binding (preferred); validation/ModelState work as with a plain textarea</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Name" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — explicit name when &lt;code&gt;{1}&lt;/code&gt; is not used</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Value" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — explicit initial value when &lt;code&gt;{1}&lt;/code&gt; is not used</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Id" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optional explicit id; defaults to the asp-for/name expression</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Rows" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — textarea height before the EasyMDE upgrade (default 6)</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — additional CSS classes for the textarea (&lt;code&gt;{1}&lt;/code&gt; is always applied)</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Required" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — emits HTML &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Maxlength" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — emits HTML &lt;code&gt;{1}&lt;/code&gt; when &amp;gt; 0</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Placeholder" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — HTML &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_EmailComposer_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — RecipientCount/RecipientSummary/RecipientUserId/WarnRecipientCount for the To: line, BodyName/BodyValue/BodyLabel/BodyRows/BodyRequired/BodyMaxLength/BodyHelpText/BodyPlaceholder/BodyLabelVisuallyHidden, optional SubjectName/SubjectValue/SubjectLabel/SubjectRequired/SubjectMaxLength, Category (a &lt;code&gt;{1}&lt;/code&gt; name — drives the placeholder unsubscribe footer in the preview), and PreviewSubjectName/PreviewModalId/IncludePreviewModal for hosts with more than one instance on a page or that inject this partial via AJAX (Feedback/Issues)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Title" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: the page's single &lt;code&gt;{1}&lt;/code&gt;; ignored when a &lt;code&gt;{2}&lt;/code&gt; child is present</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Subtitle" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — plain-text muted line; ignored when a &lt;code&gt;{1}&lt;/code&gt; child is present</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_BadgeBadgeClass" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — badge text and Bootstrap classes (default &lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Variant" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: &lt;code&gt;{1}&lt;/code&gt; for the admin-shell &lt;code&gt;{2}&lt;/code&gt; band (actions bottom-aligned)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderTitle" xml:space="preserve">
+    <value>child element: markup title (icon, link, &lt;code&gt;{0}&lt;/code&gt; suffix)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderSubtitle" xml:space="preserve">
+    <value>child element — markup subtitle</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderBadge" xml:space="preserve">
+    <value>child element: badge markup, typically &lt;code&gt;{0}&lt;/code&gt;; wins over &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_ChildContent" xml:space="preserve">
+    <value>actions, right-aligned</value>
+  </data>
+  <data name="Development_Reference_Param_AuthorizationPill_ViewDataAuthPillRoles" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — display text (e.g. "Admin · Board · Coordinator")</value>
+  </data>
+  <data name="Development_Reference_Param_Clipboard_DataCopy" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — CSS selector of the element to copy; put it on the button</value>
+  </data>
+  <data name="Development_Reference_Param_Clipboard_DataCopied" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optional; toast text shown after a successful copy (pass a localized string)</value>
+  </data>
+  <data name="Development_Reference_Param_Pager_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — TotalPages, CurrentPage, Action, Window (default 2)</value>
+  </data>
+  <data name="Development_Reference_Param_EmptyState_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optional; appended for context spacing (&lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;…)</value>
+  </data>
+  <data name="Development_Reference_Param_EmptyState_ChildContent" xml:space="preserve">
+    <value>The message — plain text or localized markup</value>
+  </data>
+  <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (de-emphasised tail of the value), Subline, Severity (colours the subline), Extra (markup under the subline)</value>
+  </data>
+  <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — required; must match a registered policy name from &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_ChromeSlot_Name" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — slot name from &lt;code&gt;{1}&lt;/code&gt;: &lt;code&gt;{2}&lt;/code&gt; · &lt;code&gt;{3}&lt;/code&gt; · &lt;code&gt;{4}&lt;/code&gt; · &lt;code&gt;{5}&lt;/code&gt; · &lt;code&gt;{6}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Value" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — required; a null value renders nothing</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optional extra classes after &lt;code&gt;{1}&lt;/code&gt; (&lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Text" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optional text replacing the enum display, for views that show non-enum text</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Localizer" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — optional; pass the view's &lt;code&gt;{1}&lt;/code&gt; when the enum's &lt;code&gt;{2}&lt;/code&gt; keys live in the section's own resource (default: &lt;code&gt;{3}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_InPlace_ActInPlace" xml:space="preserve">
+    <value>no arguments — opt in per table; without &lt;code&gt;{0}&lt;/code&gt; the table is matched by position</value>
+  </data>
+  <data name="Development_Reference_Access_Authorization" xml:space="preserve">
+    <value>Only admins see the first example. The unknown policy hides the second example for everyone.</value>
+  </data>
+  <data name="Development_Reference_Access_SectionNav" xml:space="preserve">
+    <value>Every item is filtered by its optional &lt;code&gt;{0}&lt;/code&gt; and its &lt;code&gt;{1}&lt;/code&gt; predicate. Dropdown children are gated the same way, and a dropdown left with no visible children is dropped rather than rendered empty.</value>
+  </data>
+  <data name="Development_Reference_Heading_Sections" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="Development_Reference_Heading_ProfileIdentity" xml:space="preserve">
+    <value>Profile &amp;amp; Identity</value>
+  </data>
+  <data name="Development_Reference_Heading_SectionWidgets" xml:space="preserve">
+    <value>Section widgets</value>
+  </data>
+  <data name="Development_Reference_Heading_PersonalDashboard" xml:space="preserve">
+    <value>Personal Dashboard</value>
+  </data>
+  <data name="Development_Reference_Heading_NotificationsAlerts" xml:space="preserve">
+    <value>Notifications &amp;amp; Alerts</value>
+  </data>
+  <data name="Development_Reference_Heading_AdminChrome" xml:space="preserve">
+    <value>Admin Chrome</value>
+  </data>
+  <data name="Development_Reference_Heading_FormsInputs" xml:space="preserve">
+    <value>Forms &amp;amp; Inputs</value>
+  </data>
+  <data name="Development_Reference_Heading_LayoutBits" xml:space="preserve">
+    <value>Layout Bits</value>
+  </data>
+  <data name="Development_Reference_Heading_SkippedWithReason" xml:space="preserve">
+    <value>Skipped (with reason)</value>
+  </data>
+  <data name="Development_Reference_Heading_ChoosingBetweenThem" xml:space="preserve">
+    <value>Choosing between them</value>
+  </data>
+  <data name="Development_Reference_Heading_Tables" xml:space="preserve">
+    <value>Tables</value>
+  </data>
+  <data name="Development_Reference_Heading_DecisionFlow" xml:space="preserve">
+    <value>Decision flow</value>
+  </data>
+  <data name="Development_Reference_Heading_CommonPitfalls" xml:space="preserve">
+    <value>Common pitfalls</value>
+  </data>
+  <data name="Development_Reference_Variant_Human" xml:space="preserve">
+    <value>layout="Text"&lt;span class="wg-variant-sub"&gt;default&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Human2" xml:space="preserve">
+    <value>link="Admin"&lt;span class="wg-variant-sub"&gt;links to AdminDetail&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Human3" xml:space="preserve">
+    <value>link="InsideControl"&lt;span class="wg-variant-sub"&gt;no link, no popover: inside another link or button&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader" xml:space="preserve">
+    <value>title only</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader2" xml:space="preserve">
+    <value>badge + subtitle attribute + actions</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader3" xml:space="preserve">
+    <value>&amp;lt;page-header-subtitle&amp;gt; with a link&lt;span class="wg-variant-sub"&gt;markup subtitle&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader4" xml:space="preserve">
+    <value>&amp;lt;page-header-title&amp;gt; + &amp;lt;page-header-badge&amp;gt;&lt;span class="wg-variant-sub"&gt;icon, small suffix, status-badge&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader5" xml:space="preserve">
+    <value>variant="compact"&lt;span class="wg-variant-sub"&gt;admin-shell page-head&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_EmptyState" xml:space="preserve">
+    <value>default</value>
+  </data>
+  <data name="Development_Reference_Variant_Authorization" xml:space="preserve">
+    <value>authorize-policy="AdminOnly"&lt;span class="wg-variant-sub"&gt;visible to admins&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Authorization2" xml:space="preserve">
+    <value>authorize-policy="BogusPolicy"&lt;span class="wg-variant-sub"&gt;should be suppressed&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot" xml:space="preserve">
+    <value>name="header-right"&lt;span class="wg-variant-sub"&gt;member top nav, beside language + login&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot2" xml:space="preserve">
+    <value>name="above-content"&lt;span class="wg-variant-sub"&gt;between header and page, member + admin layouts&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot3" xml:space="preserve">
+    <value>name="member-dashboard"&lt;span class="wg-variant-sub"&gt;contributed area of the member dashboard&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot4" xml:space="preserve">
+    <value>name="guest-page"&lt;span class="wg-variant-sub"&gt;contributed area of the profileless-account page&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_SkippedIntro" xml:space="preserve">
+    <value>A handful of Base and Shell widgets are intentionally not rendered standalone here. A section's own widgets, including the ones it cannot render in isolation, are described in that section's gallery contribution under &lt;a href="#sections"&gt;Section widgets&lt;/a&gt;; a partial that is a piece of one page is not a widget and gets no entry anywhere.</value>
+  </data>
+  <data name="Development_Reference_ChoosingIntro" xml:space="preserve">
+    <value>The three card types above (&lt;span class="wg-card-kind kind-th"&gt;TagHelper&lt;/span&gt; &lt;span class="wg-card-kind kind-vc"&gt;ViewComponent&lt;/span&gt; &lt;span class="wg-card-kind kind-pa"&gt;Partial&lt;/span&gt;) are not interchangeable. They sit at different layers of the Razor pipeline and the choice matters for performance, testability, and where data fetching lives.</value>
+  </data>
+  <data name="Development_Reference_SkippedAdminShell" xml:space="preserve">
+    <value>&lt;strong&gt;Admin shell chrome&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;: these render inside the admin layout.</value>
+  </data>
+  <data name="Development_Reference_SkippedLayouts" xml:space="preserve">
+    <value>&lt;strong&gt;Layout partials&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;, &lt;code&gt;{4}&lt;/code&gt;: page chrome that doesn't render in isolation.</value>
+  </data>
+  <data name="Development_Reference_SkippedDashboard" xml:space="preserve">
+    <value>&lt;strong&gt;Coordinator dashboard&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;: the summary strip is assembled from the tiles sections contribute, so it only renders inside a request that carries an admin identity. See &lt;a href="/Admin/Dashboard"&gt;/Admin/Dashboard&lt;/a&gt;.</value>
+  </data>
+  <data name="Development_Reference_SkippedSignIn" xml:space="preserve">
+    <value>&lt;strong&gt;Sign-in method dial&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;: Shell-owned dashboard card over the process-wide in-memory sign-in tally; nothing references the Shell, so it can't be invoked from here. See &lt;a href="/Admin"&gt;/Admin&lt;/a&gt;.</value>
+  </data>
+  <data name="Development_Reference_SkippedScripts" xml:space="preserve">
+    <value>&lt;strong&gt;Script-only partials&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;: emit JS only.</value>
+  </data>
+  <data name="Development_Reference_SkippedNonce" xml:space="preserve">
+    <value>&lt;strong&gt;Infrastructure tag helper&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;: applies CSP nonces to &lt;code&gt;{1}&lt;/code&gt;/&lt;code&gt;{2}&lt;/code&gt;; nothing visible to render.</value>
+  </data>
+  <data name="Development_Reference_DecisionData" xml:space="preserve">
+    <value>&lt;strong&gt;Does it need to fetch data, hit DI, or check authorization itself?&lt;/strong&gt; Yes → &lt;span class="wg-card-kind kind-vc"&gt;ViewComponent&lt;/span&gt;. The widget is the data-fetcher; the caller just drops it in.</value>
+  </data>
+  <data name="Development_Reference_DecisionHtml" xml:space="preserve">
+    <value>&lt;strong&gt;Otherwise — does it want to feel native to HTML?&lt;/strong&gt; i.e. add behavior to an element via an attribute (&lt;code&gt;{0}&lt;/code&gt;). Yes → &lt;span class="wg-card-kind kind-th"&gt;TagHelper&lt;/span&gt;. Best when the caller would otherwise hand-write the same HTML repeatedly with small variations.</value>
+  </data>
+  <data name="Development_Reference_DecisionPresentation" xml:space="preserve">
+    <value>&lt;strong&gt;Otherwise — caller has the data, you're sharing presentation only?&lt;/strong&gt; Yes → &lt;span class="wg-card-kind kind-pa"&gt;Partial&lt;/span&gt;. Cheapest, simplest. Use this whenever the data is already on the parent's view model.</value>
+  </data>
+  <data name="Development_Reference_PitfallUsePartial" xml:space="preserve">
+    <value>&lt;strong&gt;Don't reach for a ViewComponent when a Partial would do.&lt;/strong&gt; ViewComponents are a "mini controller + view" — every render spins one up. If the caller already has the data, a Partial is faster, simpler, and easier to test.</value>
+  </data>
+  <data name="Development_Reference_PitfallUseComponent" xml:space="preserve">
+    <value>&lt;strong&gt;Don't reach for a TagHelper when you really need data.&lt;/strong&gt; TagHelpers can do DI, but the result is a class that's secretly a controller. ViewComponents are the explicit form of that pattern.</value>
+  </data>
+  <data name="Development_Reference_PitfallNoFetching" xml:space="preserve">
+    <value>&lt;strong&gt;Don't put data fetching in a Partial&lt;/strong&gt; by injecting services into the &lt;code&gt;{0}&lt;/code&gt; via &lt;code&gt;{1}&lt;/code&gt;. That's a ViewComponent in disguise, untestable, and easy to N+1.</value>
+  </data>
+  <data name="Development_Reference_PitfallAuthorization" xml:space="preserve">
+    <value>&lt;strong&gt;Self-gating belongs in the widget, not the caller&lt;/strong&gt; — when something is admin-only or hides for unauthenticated viewers, do it inside the ViewComponent (return &lt;code&gt;{0}&lt;/code&gt;) so callers don't have to remember the auth rule. &lt;code&gt;{1}&lt;/code&gt; is the canonical floating-widget example.</value>
+  </data>
+  <data name="Development_Reference_PitfallUniqueIds" xml:space="preserve">
+    <value>&lt;strong&gt;Multi-instance widgets need unique IDs.&lt;/strong&gt; Floating-button widgets (e.g. &lt;code&gt;{0}&lt;/code&gt;) hard-code DOM IDs and are injected by &lt;code&gt;{1}&lt;/code&gt; exactly once — don't drop a second &lt;code&gt;{2}&lt;/code&gt; on the same page (this gallery's earlier draft did, hence the floating buttons here are layout-only).</value>
+  </data>
+  <data name="Development_Reference_Comparison_Aspect" xml:space="preserve">
+    <value>Aspect</value>
+  </data>
+  <data name="Development_Reference_Comparison_Shape" xml:space="preserve">
+    <value>Shape on disk</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapeTagHelper" xml:space="preserve">
+    <value>One C# class deriving from &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapeViewComponent" xml:space="preserve">
+    <value>One C# class deriving from &lt;code&gt;{0}&lt;/code&gt; + a &lt;code&gt;{1}&lt;/code&gt; under &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapePartial" xml:space="preserve">
+    <value>One &lt;code&gt;{0}&lt;/code&gt; file with a &lt;code&gt;{1}&lt;/code&gt;, no code-behind</value>
+  </data>
+  <data name="Development_Reference_Comparison_Invocation" xml:space="preserve">
+    <value>How it's invoked</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationTagHelper" xml:space="preserve">
+    <value>HTML-like syntax — element name (&lt;code&gt;{0}&lt;/code&gt;) or attribute on an existing element (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationViewComponent" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; tag helper, or by &lt;code&gt;{1}&lt;/code&gt; for an internal component via a &lt;code&gt;{2}&lt;/code&gt; overload</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationPartial" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; or &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_Data" xml:space="preserve">
+    <value>Data fetching</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataTagHelper" xml:space="preserve">
+    <value>Yes — has DI, can be async (&lt;code&gt;{0}&lt;/code&gt;); fetch in &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataViewComponent" xml:space="preserve">
+    <value>Yes — has DI, async &lt;code&gt;{0}&lt;/code&gt;; the class is the data fetcher, the view is presentation</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataPartial" xml:space="preserve">
+    <value>No — caller must pass a fully-populated model</value>
+  </data>
+  <data name="Development_Reference_Comparison_Authorization" xml:space="preserve">
+    <value>Self-gating by auth</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationTagHelper" xml:space="preserve">
+    <value>Possible (e.g. &lt;code&gt;{0}&lt;/code&gt; reads &lt;code&gt;{1}&lt;/code&gt;); not the typical use</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationViewComponent" xml:space="preserve">
+    <value>Common — read &lt;code&gt;{0}&lt;/code&gt; in the class, return &lt;code&gt;{1}&lt;/code&gt; when not authorized (see &lt;code&gt;{2}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationPartial" xml:space="preserve">
+    <value>No — caller decides whether to render</value>
+  </data>
+  <data name="Development_Reference_Comparison_Output" xml:space="preserve">
+    <value>Output shape</value>
+  </data>
+  <data name="Development_Reference_Comparison_OutputTagHelper" xml:space="preserve">
+    <value>Mutates the surrounding HTML element (sets tag name, attributes, content) — feels native to HTML</value>
+  </data>
+  <data name="Development_Reference_Comparison_OutputViewComponent" xml:space="preserve">
+    <value>Renders its own view fragment, full &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_Cost" xml:space="preserve">
+    <value>Cost per render</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostTagHelper" xml:space="preserve">
+    <value>Low — single class instance, no extra view lookup beyond what the parent already does</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostViewComponent" xml:space="preserve">
+    <value>Highest — per-render component instance, separate view resolution + rendering pipeline</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostPartial" xml:space="preserve">
+    <value>Lowest — no class instance, just a view lookup</value>
+  </data>
+  <data name="Development_Reference_Comparison_Discovery" xml:space="preserve">
+    <value>Discoverability</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryTagHelper" xml:space="preserve">
+    <value>Registered via &lt;code&gt;{0}&lt;/code&gt; in &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryViewComponent" xml:space="preserve">
+    <value>Auto-discovered by the framework</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryPartial" xml:space="preserve">
+    <value>Looked up by file path; conventions in &lt;code&gt;{0}&lt;/code&gt; for cross-area reuse</value>
+  </data>
+  <data name="Development_Reference_Comparison_Testing" xml:space="preserve">
+    <value>Testability</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingTagHelper" xml:space="preserve">
+    <value>Unit-testable as a plain C# class</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingViewComponent" xml:space="preserve">
+    <value>Unit-testable as a plain C# class; the view is integration-tested via the host</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingPartial" xml:space="preserve">
+    <value>Integration-tested via Razor host; no class to unit-test</value>
+  </data>
+  <data name="Development_Reference_Comparison_Examples" xml:space="preserve">
+    <value>Examples in this gallery</value>
+  </data>
+  <data name="Development_Reference_Js_Confirm" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — on a link, button or form: asks &lt;code&gt;{1}&lt;/code&gt; first and cancels on No. No local handler needed.</value>
+  </data>
+  <data name="Development_Reference_Js_AutoSubmit" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — on a wrapper: submits the enclosing form when a control inside changes.</value>
+  </data>
+  <data name="Development_Reference_Js_RowHref" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — on a &lt;code&gt;{1}&lt;/code&gt;: the row navigates on click, ignoring clicks on links and controls inside it.</value>
+  </data>
+  <data name="Development_Reference_Js_Toast" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Bootstrap toast in the layout's toast container; &lt;code&gt;{1}&lt;/code&gt; is &lt;code&gt;{2}&lt;/code&gt; (default) or &lt;code&gt;{3}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Js_Csrf" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — the page's antiforgery token, or &lt;code&gt;{1}&lt;/code&gt; when absent.</value>
+  </data>
+  <data name="Development_Reference_Js_Escape" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — escapes &lt;code&gt;{1}&lt;/code&gt;; &lt;code&gt;{2}&lt;/code&gt; becomes &lt;code&gt;{3}&lt;/code&gt;. Safe in text and quoted attributes.</value>
+  </data>
+  <data name="Development_Reference_Js_PostJson" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — &lt;code&gt;{1}&lt;/code&gt; POST with the antiforgery header and a JSON body; &lt;code&gt;{2}&lt;/code&gt; switches to PUT, and &lt;code&gt;{3}&lt;/code&gt; / &lt;code&gt;{4}&lt;/code&gt; pass through. Resolves to the &lt;code&gt;{5}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Js_PostForm" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — same for a &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; or plain object; the token is added to the body as well.</value>
+  </data>
+  <data name="Development_Reference_Js_Chart" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — loads the pinned Chart.js once (SRI-checked) and resolves to &lt;code&gt;{1}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Kind_JSattribute" xml:space="preserve">
+    <value>JS attribute</value>
+  </data>
+  <data name="Development_Reference_Kind_CSSutility" xml:space="preserve">
+    <value>CSS utility</value>
+  </data>
+  <data name="Development_Reference_CustomText" xml:space="preserve">
+    <value>Custom text</value>
+  </data>
+  <data name="Development_Reference_SharedJsCaption" xml:space="preserve">
+    <value>Shared JavaScript ({0})</value>
+  </data>
+  <data name="Development_Reference_PhoneCardsCaption" xml:space="preserve">
+    <value>{0}: phone cards ({1})</value>
+  </data>
+  <data name="Development_Reference_ThingsToDoPath" xml:space="preserve">
+    <value>{0} + each section’s {1}</value>
+  </data>
+  <data name="Development_Reference_UserPartsPath" xml:space="preserve">
+    <value>{0} + each contributing section’s {1}</value>
+  </data>
+  <data name="Development_Reference_ChildContent" xml:space="preserve">
+    <value>child content</value>
+  </data>
 </root>

@@ -232,4 +232,541 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Demo_SlotEmpty" xml:space="preserve">
     <value>↑ buit fins que una secció contribueix; cada enllaç depèn dels permisos de qui el veu.</value>
   </data>
+  <data name="Development_Reference_Note_Human" xml:space="preserve">
+    <value>Referència de persones: enllaç de text, avatar, avatar i nom, o targeta. El nom i l’avatar es resolen internament des de Profile per ID de persona.</value>
+  </data>
+  <data name="Development_Reference_Note_SectionWidgets" xml:space="preserve">
+    <value>Cada targeta arriba mitjançant l’espai &lt;code&gt;{0}&lt;/code&gt; (vegeu &lt;code&gt;{1}&lt;/code&gt; a &lt;a href="#layout"&gt;Elements de disseny&lt;/a&gt;). Cada secció aporta el seu component des de &lt;code&gt;{2}&lt;/code&gt; (&lt;code&gt;{3}&lt;/code&gt;); aquesta pàgina no anomena seccions i desactivar-ne una retira les seves targetes. S’agrupen per secció, en ordre d’aportació.</value>
+  </data>
+  <data name="Development_Reference_Note_DashboardActionCard" xml:space="preserve">
+    <value>Targeta d’acció reutilitzable per a taulers i comptes sense perfil. Qui la fa servir aporta ruta, text, icona, variant visual i mode compacte o complet.</value>
+  </data>
+  <data name="Development_Reference_Note_ThingsToDo" xml:space="preserve">
+    <value>Llista d’incorporació del tauler, unida a partir de les aportacions &lt;code&gt;{0}&lt;/code&gt; de cada secció per a la persona connectada. Només mostra tasques pendents; si no hi ha res, no queda res per fer.</value>
+  </data>
+  <data name="Development_Reference_Note_TempDataAlerts" xml:space="preserve">
+    <value>Mostra missatges temporals de &lt;code&gt;{0}&lt;/code&gt; (èxit, error o informació). Aquí és buit perquè aquesta petició no n’ha definit cap; vegeu &lt;code&gt;{1}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_AdminSectionName" xml:space="preserve">
+    <value>Nom de secció a la barra administrativa: el grup de navegació de la ruta actual, obtingut de &lt;code&gt;{0}&lt;/code&gt;. Si no coincideix cap entrada, fa servir el títol de la pàgina. El marc administratiu ignora &lt;code&gt;{1}&lt;/code&gt; i no mostra el camí; el disseny de membres el mostra mitjançant &lt;code&gt;{2}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_Breadcrumb" xml:space="preserve">
+    <value>Camí del disseny de membres: envolta els elements de &lt;code&gt;{0}&lt;/code&gt; amb &lt;code&gt;{1}&lt;/code&gt; de Bootstrap i l’etiqueta compartida &lt;code&gt;{2}&lt;/code&gt;. Cada element superior és un pas (&lt;code&gt;{3}&lt;/code&gt; per a enllaços i &lt;code&gt;{4}&lt;/code&gt; per a text); l’últim és la pàgina actual. No mostra res si el camí és buit.</value>
+  </data>
+  <data name="Development_Reference_Note_UserParts" xml:space="preserve">
+    <value>Parts del perfil aportades per les seccions actives mitjançant &lt;code&gt;{0}&lt;/code&gt; per a la persona indicada, en ordre de pes (la targeta d’Events és l’exemple). Users no anomena qui contribueix; un error es registra i s’omet. No mostra res sense aportacions.</value>
+  </data>
+  <data name="Development_Reference_Note_AccessMatrix" xml:space="preserve">
+    <value>Ajuda de la secció: guia Markdown, glossari i matriu d’accés. No mostra res si la secció no registra ajuda.</value>
+  </data>
+  <data name="Development_Reference_Note_HumanSearch" xml:space="preserve">
+    <value>Selector de persones amb suggeriments (&lt;code&gt;{0}&lt;/code&gt;). Consulta &lt;code&gt;{1}&lt;/code&gt;; l’ID triat es desa en un camp ocult enviat amb el formulari. Fes servir &lt;code&gt;{2}&lt;/code&gt; per omplir formularis d’edició.</value>
+  </data>
+  <data name="Development_Reference_Note_LanguageChooser" xml:space="preserve">
+    <value>Desplegable per canviar la llengua de la interfície; envia &lt;code&gt;{0}&lt;/code&gt; i &lt;code&gt;{1}&lt;/code&gt; a &lt;code&gt;{2}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_MarkdownEditor" xml:space="preserve">
+    <value>Àrea de text millorada amb EasyMDE: eines, previsualització i ajuda Markdown. Continua enviant Markdown sense processar; &lt;code&gt;{0}&lt;/code&gt; en controla la visualització. Carrega EasyMDE des de jsDelivr amb SRI i conserva una àrea normal si falla JavaScript. El botó «?» afegeix el modal &lt;code&gt;{1}&lt;/code&gt; un cop per petició; no cal incloure &lt;code&gt;{2}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_MarkdownHelp" xml:space="preserve">
+    <value>Modal Bootstrap ocult: inclou-lo un cop per pàgina i obre’l amb &lt;code&gt;{0}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
+    <value>Compositor compartit de correu escrit per persones: assumpte opcional, cos Markdown EasyMDE (&lt;code&gt;{0}&lt;/code&gt;) i destinataris de només lectura (avís i confirmació des de &lt;code&gt;{1}&lt;/code&gt;, per defecte 25). La previsualització mostra l’enviament sanejat i amb marca mitjançant &lt;code&gt;{2}&lt;/code&gt;, sense crear cap fila de sortida. «Envia’m» l’encua per a la persona connectada mitjançant &lt;code&gt;{3}&lt;/code&gt;. Tots els formularis de missatges, contactes de campament, torns, enquestes, respostes, comentaris i campanyes fan servir aquest component.</value>
+  </data>
+  <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
+    <value>Capçalera de pàgina: un únic &lt;code&gt;{0}&lt;/code&gt;, insígnia opcional fora del títol, subtítol tènue i accions a la dreta. Tots els títols hi passen. &lt;code&gt;{1}&lt;/code&gt; aporta text senzill i &lt;code&gt;{2}&lt;/code&gt; contingut amb enllaços o Markdown sanejat. Per a icones, enllaços o sufixos &lt;code&gt;{3}&lt;/code&gt;, fes servir &lt;code&gt;{4}&lt;/code&gt;. Un estat enum va a &lt;code&gt;{5}&lt;/code&gt; dins de &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; activa la banda administrativa &lt;code&gt;{8}&lt;/code&gt;. Els altres fills són accions.</value>
+  </data>
+  <data name="Development_Reference_Note_AuthorizationPill" xml:space="preserve">
+    <value>Indicador amb cadenat que descriu quins rols poden fer una acció. No mostra res si no s’indiquen rols.</value>
+  </data>
+  <data name="Development_Reference_Note_Clipboard" xml:space="preserve">
+    <value>Gestor delegat de clics: copia l’element indicat al porta-retalls (&lt;code&gt;{0}&lt;/code&gt; per a camps i àrees de text; &lt;code&gt;{1}&lt;/code&gt; per als altres). No necessita scripts per vista.</value>
+  </data>
+  <data name="Development_Reference_Note_CssUtilities" xml:space="preserve">
+    <value>Substitueix estils en línia aïllats. &lt;code&gt;{0}&lt;/code&gt; i &lt;code&gt;{1}&lt;/code&gt; conserven els salts de línia; &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;, &lt;code&gt;{4}&lt;/code&gt;, &lt;code&gt;{5}&lt;/code&gt; i &lt;code&gt;{6}&lt;/code&gt; limiten l’amplada en píxels. &lt;code&gt;{7}&lt;/code&gt; i &lt;code&gt;{8}&lt;/code&gt; de Bootstrap cobreixen la resta.</value>
+  </data>
+  <data name="Development_Reference_Note_Pager" xml:space="preserve">
+    <value>Paginador numerat amb primera i última pàgina i finestra. S’oculta si &lt;code&gt;{0}&lt;/code&gt;. A sota es mostren vuit pàgines d’exemple.</value>
+  </data>
+  <data name="Development_Reference_Note_EmptyState" xml:space="preserve">
+    <value>Missatge de llista o col·lecció buida: tènue, centrat i amb l’aspecte de la fila &lt;code&gt;{1}&lt;/code&gt; de &lt;code&gt;{0}&lt;/code&gt;. Genera &lt;code&gt;{2}&lt;/code&gt;; el contingut fill és el missatge. No es fa servir per a ajuda ni dins de taules.</value>
+  </data>
+  <data name="Development_Reference_Note_StatTile" xml:space="preserve">
+    <value>Etiqueta, valor gran i línia secundària opcional. Agrupa les targetes a &lt;code&gt;{0}&lt;/code&gt;: quatre columnes a l’escriptori, dues a tauletes i una al mòbil; &lt;code&gt;{1}&lt;/code&gt; canvia les columnes d’escriptori. Mateix aspecte que el tauler administratiu.</value>
+  </data>
+  <data name="Development_Reference_Note_Authorization" xml:space="preserve">
+    <value>Atribut que mostra un element segons una política d’autorització ASP.NET Core. Les polítiques desconegudes oculten l’element i registren un avís.</value>
+  </data>
+  <data name="Development_Reference_Note_ChromeSlot" xml:space="preserve">
+    <value>Espai del disseny que omplen les seccions actives mitjançant &lt;code&gt;{0}&lt;/code&gt; i &lt;code&gt;{1}&lt;/code&gt;, en ordre de pes. Desactivar una secció retira el seu contingut. El tauler de membres apareix a l’inici; els altres exemples mostren aportacions reals per a qui ha iniciat sessió.</value>
+  </data>
+  <data name="Development_Reference_Note_SectionNav" xml:space="preserve">
+    <value>Navegació superior aportada mitjançant &lt;code&gt;{0}&lt;/code&gt;, en ordre de pes. Els elements amb fills es mostren com a desplegables. Genera elements &lt;code&gt;{1}&lt;/code&gt; per al &lt;code&gt;{2}&lt;/code&gt; del disseny; per això l’exemple aporta la seva pròpia llista. No mostra res sense aportacions.</value>
+  </data>
+  <data name="Development_Reference_Note_StatusBadge" xml:space="preserve">
+    <value>Estat enum com a insígnia: color de &lt;code&gt;{0}&lt;/code&gt; (les seccions registren les files a &lt;code&gt;{1}&lt;/code&gt;) i text de la traducció de l’enum. Les vistes no trien colors.</value>
+  </data>
+  <data name="Development_Reference_Note_SharedJs" xml:space="preserve">
+    <value>Tots dos dissenys el carreguen; les vistes i scripts de secció el reutilitzen. &lt;code&gt;{0}&lt;/code&gt; arriba després dels scripts del cos: fes-lo servir en esdeveniments o a &lt;code&gt;{1}&lt;/code&gt;, no al nivell superior del cos.</value>
+  </data>
+  <data name="Development_Reference_Note_Table" xml:space="preserve">
+    <value>Component únic per a taules de llistes amb model de columnes. Cada columna configura ordenació, filtres i format. Aquí es mostra el mode client: capçaleres per ordenar, fila de filtres i cercador. El mode servidor, amb enllaços de consulta, formulari GET i _Pager, és a /Tickets/Attendees.</value>
+  </data>
+  <data name="Development_Reference_Note_InPlace" xml:space="preserve">
+    <value>Els formularis POST de fila s’envien en segon pla. Si l’acció redirigeix aquí, només se substitueixen les files de la taula: es conserven desplaçament, ordre i filtres, i TempData apareix com a avís. Altres respostes fan navegació completa. Fes servir &lt;code&gt;{0}&lt;/code&gt; en taules condicionals; les accions han de redirigir després del POST. Les aprovacions només es conserven en aquesta pestanya.</value>
+  </data>
+  <data name="Development_Reference_Note_TableDetails" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; afegeix una columna d’expansió: el contingut apareix sota la fila i segueix l’ordre i el filtre; una plantilla nul·la no mostra botó. Els enllaços de fila porten a aquesta secció; el botó no navega. &lt;code&gt;{1}&lt;/code&gt; afegeix una capçalera per grup consecutiu: passa files ja agrupades; no s’ordenen al client, però la cerca funciona. &lt;code&gt;{2}&lt;/code&gt; oculta la capçalera visualment, no als lectors de pantalla.</value>
+  </data>
+  <data name="Development_Reference_Note_PhoneCards" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; converteix la taula en targetes sota 768 px: Primary és el títol; Key i les columnes sense declarar porten l’etiqueta; Detail es desplega amb &lt;code&gt;{1}&lt;/code&gt;; Action crea botons amples (l’aprovació en segon pla conserva les targetes). Les capçaleres ordenables es tornen botons, els filtres s’apilen, &lt;code&gt;{2}&lt;/code&gt; separa grups i &lt;code&gt;{3}&lt;/code&gt; permet navegar. Sense prioritats es manté la taula; les pàgines administratives són només d’escriptori. Redueix la finestra per provar-ho.</value>
+  </data>
+  <data name="Development_Reference_Param_Human_UserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — obligatori</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Layout" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Text (per defecte) · Avatar · AvatarName · Card</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Link" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Public (per defecte) · Admin · InsideControl · Kiosk; sense enllaç si no s’ha iniciat sessió</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Popover" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — resum del perfil en passar el cursor (per defecte true)</value>
+  </data>
+  <data name="Development_Reference_Param_Human_Size" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — mida de l’avatar en píxels (per defecte 40); per a dissenys diferents de Text</value>
+  </data>
+  <data name="Development_Reference_Param_Human_CssClass" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — classes addicionals de l’avatar</value>
+  </data>
+  <data name="Development_Reference_Param_Human_BgColor" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — classe de fons per a les inicials (per defecte &lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_DashboardActionCard_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Controller, Action, Title, Description, IconCssClass, IconVariant, ColumnClass, Compact, IsPost, ConfirmMessage</value>
+  </data>
+  <data name="Development_Reference_Param_Breadcrumb_Trail" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — secció &lt;code&gt;{1}&lt;/code&gt; ja renderitzada; l’aporta &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_Slot" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — constant de &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_UserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, obligatori: perfil consultat, mai qui el consulta</value>
+  </data>
+  <data name="Development_Reference_Param_UserParts_ViewMode" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Self · Public · Admin</value>
+  </data>
+  <data name="Development_Reference_Param_AccessMatrix_Section" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — clau aportada mitjançant &lt;code&gt;{1}&lt;/code&gt; (p. ex., Teams, Shifts, Profile)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_FieldName" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — nom del camp ocult (per defecte &lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — obligatori si hi ha diverses instàncies en una pàgina</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — text indicatiu del camp (per defecte «Cerca per nom…»)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_ExcludeUserIds" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — oculta aquestes persones dels resultats</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Scope" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — &lt;code&gt;{1}&lt;/code&gt; cerca només pel nom burner; &lt;code&gt;{2}&lt;/code&gt; (predeterminat) cerca a tot el text</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_SelectedUserId" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — omple el selector amb aquesta persona (per defecte null: buit)</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_AllowEmail" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — amb true (per defecte false), una consulta amb &lt;code&gt;{1}&lt;/code&gt; cerca un correu verificat exacte sense distingir majúscules: zero o un resultat, sense enumeració d’adreces; apte fora d’administració</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_TicketLookupUrl" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — consulta també aquest URL (&lt;code&gt;{1}&lt;/code&gt;) en paral·lel i afegeix les files després dels perfils; Early Entry ho fa servir per a codis de barres (per defecte null: desactivat)</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_AspFor" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — enllaç estàndard al model (preferit); validació i ModelState com en una àrea de text normal</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Name" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — nom explícit quan no es fa servir &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Value" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — valor inicial explícit quan no es fa servir &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Id" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — ID explícit opcional; per defecte fa servir asp-for/name</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Rows" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — alçada de l’àrea abans de carregar EasyMDE (per defecte 6)</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — classes CSS addicionals; sempre s’aplica &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Required" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — genera &lt;code&gt;{1}&lt;/code&gt; en HTML</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Maxlength" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — genera &lt;code&gt;{1}&lt;/code&gt; en HTML si és &amp;gt; 0</value>
+  </data>
+  <data name="Development_Reference_Param_MarkdownEditor_Placeholder" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — HTML &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_EmailComposer_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — RecipientCount/RecipientSummary/RecipientUserId/WarnRecipientCount per als destinataris; BodyName/BodyValue/BodyLabel/BodyRows/BodyRequired/BodyMaxLength/BodyHelpText/BodyPlaceholder/BodyLabelVisuallyHidden per al cos; SubjectName/SubjectValue/SubjectLabel/SubjectRequired/SubjectMaxLength opcionals; Category (nom de &lt;code&gt;{1}&lt;/code&gt;, emprat per al peu de baixa de la previsualització); PreviewSubjectName/PreviewModalId/IncludePreviewModal per a diverses instàncies o inserció AJAX (Feedback/Issues)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Title" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: l’únic &lt;code&gt;{1}&lt;/code&gt; de la pàgina; s’ignora si hi ha un fill &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Subtitle" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — línia tènue de text; s’ignora si hi ha un fill &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_BadgeBadgeClass" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — text i classes Bootstrap de la insígnia (per defecte &lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_Variant" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: &lt;code&gt;{1}&lt;/code&gt; activa la banda administrativa &lt;code&gt;{2}&lt;/code&gt;, amb accions alineades a baix</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderTitle" xml:space="preserve">
+    <value>element fill: títol amb format, icona, enllaç o sufix &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderSubtitle" xml:space="preserve">
+    <value>element fill: subtítol amb format</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_PageHeaderBadge" xml:space="preserve">
+    <value>element fill: insígnia, normalment &lt;code&gt;{0}&lt;/code&gt;; preval sobre &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_PageHeader_ChildContent" xml:space="preserve">
+    <value>accions alineades a la dreta</value>
+  </data>
+  <data name="Development_Reference_Param_AuthorizationPill_ViewDataAuthPillRoles" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — text mostrat (p. ex., «Admin · Board · Coordinator»)</value>
+  </data>
+  <data name="Development_Reference_Param_Clipboard_DataCopy" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — selector CSS de l’element que cal copiar; va al botó</value>
+  </data>
+  <data name="Development_Reference_Param_Clipboard_DataCopied" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — avís opcional després de copiar correctament; fes servir text traduït</value>
+  </data>
+  <data name="Development_Reference_Param_Pager_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — TotalPages, CurrentPage, Action, Window (per defecte 2)</value>
+  </data>
+  <data name="Development_Reference_Param_EmptyState_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — opcional; afegeix espaiat segons el context (&lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;…)</value>
+  </data>
+  <data name="Development_Reference_Param_EmptyState_ChildContent" xml:space="preserve">
+    <value>El missatge: text o contingut traduït amb format</value>
+  </data>
+  <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (cua tènue del valor), Subline, Severity (color de Subline), Extra (contingut sota Subline)</value>
+  </data>
+  <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — obligatori; ha de coincidir amb una política registrada de &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_ChromeSlot_Name" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — nom d’espai de &lt;code&gt;{1}&lt;/code&gt;: &lt;code&gt;{2}&lt;/code&gt; · &lt;code&gt;{3}&lt;/code&gt; · &lt;code&gt;{4}&lt;/code&gt; · &lt;code&gt;{5}&lt;/code&gt; · &lt;code&gt;{6}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Value" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — obligatori; null no mostra res</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Class" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — classes addicionals opcionals després de &lt;code&gt;{1}&lt;/code&gt; (&lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Text" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — text opcional que substitueix l’etiqueta de l’enum</value>
+  </data>
+  <data name="Development_Reference_Param_StatusBadge_Localizer" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — opcional; passa el &lt;code&gt;{1}&lt;/code&gt; de la vista si les claus &lt;code&gt;{2}&lt;/code&gt; són a la secció (per defecte &lt;code&gt;{3}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_InPlace_ActInPlace" xml:space="preserve">
+    <value>sense arguments: s’activa per taula; sense &lt;code&gt;{0}&lt;/code&gt; s’identifica per posició</value>
+  </data>
+  <data name="Development_Reference_Access_Authorization" xml:space="preserve">
+    <value>Només administració veu el primer exemple. La política desconeguda oculta el segon per a tothom.</value>
+  </data>
+  <data name="Development_Reference_Access_SectionNav" xml:space="preserve">
+    <value>Cada element es filtra mitjançant la &lt;code&gt;{0}&lt;/code&gt; opcional i el predicat &lt;code&gt;{1}&lt;/code&gt;. També s’aplica als fills; un desplegable sense fills visibles s’omet.</value>
+  </data>
+  <data name="Development_Reference_Heading_Sections" xml:space="preserve">
+    <value>Seccions</value>
+  </data>
+  <data name="Development_Reference_Heading_ProfileIdentity" xml:space="preserve">
+    <value>Perfil i identitat</value>
+  </data>
+  <data name="Development_Reference_Heading_SectionWidgets" xml:space="preserve">
+    <value>Components de secció</value>
+  </data>
+  <data name="Development_Reference_Heading_PersonalDashboard" xml:space="preserve">
+    <value>Tauler personal</value>
+  </data>
+  <data name="Development_Reference_Heading_NotificationsAlerts" xml:space="preserve">
+    <value>Notificacions i avisos</value>
+  </data>
+  <data name="Development_Reference_Heading_AdminChrome" xml:space="preserve">
+    <value>Marc administratiu</value>
+  </data>
+  <data name="Development_Reference_Heading_FormsInputs" xml:space="preserve">
+    <value>Formularis i camps</value>
+  </data>
+  <data name="Development_Reference_Heading_LayoutBits" xml:space="preserve">
+    <value>Elements de disseny</value>
+  </data>
+  <data name="Development_Reference_Heading_SkippedWithReason" xml:space="preserve">
+    <value>Omesos (amb motiu)</value>
+  </data>
+  <data name="Development_Reference_Heading_ChoosingBetweenThem" xml:space="preserve">
+    <value>Com triar</value>
+  </data>
+  <data name="Development_Reference_Heading_Tables" xml:space="preserve">
+    <value>Taules</value>
+  </data>
+  <data name="Development_Reference_Heading_DecisionFlow" xml:space="preserve">
+    <value>Procés de decisió</value>
+  </data>
+  <data name="Development_Reference_Heading_CommonPitfalls" xml:space="preserve">
+    <value>Errors habituals</value>
+  </data>
+  <data name="Development_Reference_Variant_Human" xml:space="preserve">
+    <value>layout="Text"&lt;span class="wg-variant-sub"&gt;per defecte&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Human2" xml:space="preserve">
+    <value>link="Admin"&lt;span class="wg-variant-sub"&gt;enllaça a AdminDetail&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Human3" xml:space="preserve">
+    <value>link="InsideControl"&lt;span class="wg-variant-sub"&gt;sense enllaç ni finestra emergent: dins d’un altre enllaç o botó&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader" xml:space="preserve">
+    <value>només títol</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader2" xml:space="preserve">
+    <value>insígnia + atribut de subtítol + accions</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader3" xml:space="preserve">
+    <value>&amp;lt;page-header-subtitle&amp;gt; amb enllaç&lt;span class="wg-variant-sub"&gt;subtítol amb format&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader4" xml:space="preserve">
+    <value>&amp;lt;page-header-title&amp;gt; + &amp;lt;page-header-badge&amp;gt;&lt;span class="wg-variant-sub"&gt;icona, sufix petit, status-badge&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeader5" xml:space="preserve">
+    <value>variant="compact"&lt;span class="wg-variant-sub"&gt;page-head del marc administratiu&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_EmptyState" xml:space="preserve">
+    <value>per defecte</value>
+  </data>
+  <data name="Development_Reference_Variant_Authorization" xml:space="preserve">
+    <value>authorize-policy="AdminOnly"&lt;span class="wg-variant-sub"&gt;visible per a administració&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_Authorization2" xml:space="preserve">
+    <value>authorize-policy="BogusPolicy"&lt;span class="wg-variant-sub"&gt;s’ha d’ocultar&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot" xml:space="preserve">
+    <value>name="header-right"&lt;span class="wg-variant-sub"&gt;navegació de membres, al costat de llengua i accés&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot2" xml:space="preserve">
+    <value>name="above-content"&lt;span class="wg-variant-sub"&gt;entre capçalera i pàgina, per a membres i administració&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot3" xml:space="preserve">
+    <value>name="member-dashboard"&lt;span class="wg-variant-sub"&gt;zona d’aportacions del tauler de membres&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_Variant_ChromeSlot4" xml:space="preserve">
+    <value>name="guest-page"&lt;span class="wg-variant-sub"&gt;zona d’aportacions de la pàgina sense perfil&lt;/span&gt;</value>
+  </data>
+  <data name="Development_Reference_SkippedIntro" xml:space="preserve">
+    <value>Alguns components de Base i Shell no es mostren aquí de manera aïllada. Els de cada secció, inclosos els que no es poden mostrar sols, es descriuen a la seva aportació sota &lt;a href="#sections"&gt;Components de secció&lt;/a&gt;. Un parcial d’una sola pàgina no és un component reutilitzable i no té entrada.</value>
+  </data>
+  <data name="Development_Reference_ChoosingIntro" xml:space="preserve">
+    <value>Els tres tipus de targeta (&lt;span class="wg-card-kind kind-th"&gt;TagHelper&lt;/span&gt; &lt;span class="wg-card-kind kind-vc"&gt;ViewComponent&lt;/span&gt; &lt;span class="wg-card-kind kind-pa"&gt;Partial&lt;/span&gt;) no són intercanviables. Ocupen capes diferents de Razor; la tria afecta el rendiment, les proves i on s’obtenen les dades.</value>
+  </data>
+  <data name="Development_Reference_SkippedAdminShell" xml:space="preserve">
+    <value>&lt;strong&gt;Marc administratiu&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;: es mostren dins del disseny administratiu.</value>
+  </data>
+  <data name="Development_Reference_SkippedLayouts" xml:space="preserve">
+    <value>&lt;strong&gt;Parcials de disseny&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;, &lt;code&gt;{3}&lt;/code&gt;, &lt;code&gt;{4}&lt;/code&gt;: marc de pàgina que no es mostra aïllat.</value>
+  </data>
+  <data name="Development_Reference_SkippedDashboard" xml:space="preserve">
+    <value>&lt;strong&gt;Tauler de coordinació&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;: reuneix targetes aportades per seccions i només es mostra en peticions amb identitat administrativa. Vegeu &lt;a href="/Admin/Dashboard"&gt;/Admin/Dashboard&lt;/a&gt;.</value>
+  </data>
+  <data name="Development_Reference_SkippedSignIn" xml:space="preserve">
+    <value>&lt;strong&gt;Comptador de mètodes d’accés&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;: targeta de Shell amb el recompte en memòria del procés. Cap projecte referencia Shell, de manera que no es pot cridar aquí. Vegeu &lt;a href="/Admin"&gt;/Admin&lt;/a&gt;.</value>
+  </data>
+  <data name="Development_Reference_SkippedScripts" xml:space="preserve">
+    <value>&lt;strong&gt;Parcials només de scripts&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt;: només generen JavaScript.</value>
+  </data>
+  <data name="Development_Reference_SkippedNonce" xml:space="preserve">
+    <value>&lt;strong&gt;Tag helper d’infraestructura&lt;/strong&gt; — &lt;code&gt;{0}&lt;/code&gt;: afegeix nonces CSP a &lt;code&gt;{1}&lt;/code&gt;/&lt;code&gt;{2}&lt;/code&gt;; no hi ha res visible.</value>
+  </data>
+  <data name="Development_Reference_DecisionData" xml:space="preserve">
+    <value>&lt;strong&gt;Ha d’obtenir dades, fer servir DI o comprovar permisos per si mateix?&lt;/strong&gt; Sí → &lt;span class="wg-card-kind kind-vc"&gt;ViewComponent&lt;/span&gt;. El component obté les dades; qui el fa servir només l’inclou.</value>
+  </data>
+  <data name="Development_Reference_DecisionHtml" xml:space="preserve">
+    <value>&lt;strong&gt;Si no, s’ha d’integrar com a HTML natiu?&lt;/strong&gt; Per exemple, afegir comportament mitjançant &lt;code&gt;{0}&lt;/code&gt;. Sí → &lt;span class="wg-card-kind kind-th"&gt;TagHelper&lt;/span&gt;. Evita repetir el mateix HTML amb petites variants.</value>
+  </data>
+  <data name="Development_Reference_DecisionPresentation" xml:space="preserve">
+    <value>&lt;strong&gt;Si no, qui crida ja té les dades i només es comparteix la presentació?&lt;/strong&gt; Sí → &lt;span class="wg-card-kind kind-pa"&gt;Partial&lt;/span&gt;. L’opció més senzilla i lleugera si les dades ja són al model de la vista pare.</value>
+  </data>
+  <data name="Development_Reference_PitfallUsePartial" xml:space="preserve">
+    <value>&lt;strong&gt;No facis servir un ViewComponent si n’hi ha prou amb un Partial.&lt;/strong&gt; Cada renderització crea un «minicontrolador i vista». Si qui crida ja té les dades, un Partial és més ràpid, senzill i fàcil de provar.</value>
+  </data>
+  <data name="Development_Reference_PitfallUseComponent" xml:space="preserve">
+    <value>&lt;strong&gt;No facis servir un TagHelper si necessites dades.&lt;/strong&gt; Pot fer servir DI, però acabaria sent un controlador ocult. ViewComponent expressa aquest patró explícitament.</value>
+  </data>
+  <data name="Development_Reference_PitfallNoFetching" xml:space="preserve">
+    <value>&lt;strong&gt;No obtinguis dades dins d’un Partial&lt;/strong&gt; injectant serveis a &lt;code&gt;{0}&lt;/code&gt; mitjançant &lt;code&gt;{1}&lt;/code&gt;. Seria un ViewComponent disfressat, difícil de provar i propens a N+1.</value>
+  </data>
+  <data name="Development_Reference_PitfallAuthorization" xml:space="preserve">
+    <value>&lt;strong&gt;El component ha de controlar el seu accés&lt;/strong&gt;: si és només d’administració o requereix sessió, comprova-ho dins del ViewComponent i retorna &lt;code&gt;{0}&lt;/code&gt;. Així qui el crida no ha de recordar la regla. &lt;code&gt;{1}&lt;/code&gt; és l’exemple del botó flotant.</value>
+  </data>
+  <data name="Development_Reference_PitfallUniqueIds" xml:space="preserve">
+    <value>&lt;strong&gt;Diverses instàncies necessiten ID únics.&lt;/strong&gt; Els botons flotants, com &lt;code&gt;{0}&lt;/code&gt;, tenen ID fixos i &lt;code&gt;{1}&lt;/code&gt; els inclou un sol cop. No afegeixis un segon &lt;code&gt;{2}&lt;/code&gt; a la pàgina; per això aquí només apareixen des del disseny.</value>
+  </data>
+  <data name="Development_Reference_Comparison_Aspect" xml:space="preserve">
+    <value>Aspecte</value>
+  </data>
+  <data name="Development_Reference_Comparison_Shape" xml:space="preserve">
+    <value>Forma al disc</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapeTagHelper" xml:space="preserve">
+    <value>Una classe C# derivada de &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapeViewComponent" xml:space="preserve">
+    <value>Una classe C# derivada de &lt;code&gt;{0}&lt;/code&gt; i un &lt;code&gt;{1}&lt;/code&gt; a &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_ShapePartial" xml:space="preserve">
+    <value>Un fitxer &lt;code&gt;{0}&lt;/code&gt; amb &lt;code&gt;{1}&lt;/code&gt;, sense classe associada</value>
+  </data>
+  <data name="Development_Reference_Comparison_Invocation" xml:space="preserve">
+    <value>Com es crida</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationTagHelper" xml:space="preserve">
+    <value>Sintaxi HTML: nom d’element (&lt;code&gt;{0}&lt;/code&gt;) o atribut d’un element (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationViewComponent" xml:space="preserve">
+    <value>Tag helper &lt;code&gt;{0}&lt;/code&gt;, o per &lt;code&gt;{1}&lt;/code&gt; per a components interns mitjançant &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_InvocationPartial" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; o &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_Data" xml:space="preserve">
+    <value>Obtenció de dades</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataTagHelper" xml:space="preserve">
+    <value>Sí: té DI i pot ser asíncron (&lt;code&gt;{0}&lt;/code&gt;); obté dades a &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataViewComponent" xml:space="preserve">
+    <value>Sí: DI i &lt;code&gt;{0}&lt;/code&gt; asíncron; la classe obté dades i la vista les presenta</value>
+  </data>
+  <data name="Development_Reference_Comparison_DataPartial" xml:space="preserve">
+    <value>No: qui crida ha d’aportar el model complet</value>
+  </data>
+  <data name="Development_Reference_Comparison_Authorization" xml:space="preserve">
+    <value>Control d’accés propi</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationTagHelper" xml:space="preserve">
+    <value>Possible: &lt;code&gt;{0}&lt;/code&gt; llegeix &lt;code&gt;{1}&lt;/code&gt;; no és l’ús habitual</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationViewComponent" xml:space="preserve">
+    <value>Habitual: llegeix &lt;code&gt;{0}&lt;/code&gt; i retorna &lt;code&gt;{1}&lt;/code&gt; sense permís; vegeu &lt;code&gt;{2}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_AuthorizationPartial" xml:space="preserve">
+    <value>No: qui crida decideix si es mostra</value>
+  </data>
+  <data name="Development_Reference_Comparison_Output" xml:space="preserve">
+    <value>Forma de sortida</value>
+  </data>
+  <data name="Development_Reference_Comparison_OutputTagHelper" xml:space="preserve">
+    <value>Modifica l’element HTML contenidor: nom d’etiqueta, atributs i contingut</value>
+  </data>
+  <data name="Development_Reference_Comparison_OutputViewComponent" xml:space="preserve">
+    <value>Genera el seu propi fragment de vista com a &lt;code&gt;{0}&lt;/code&gt; complet</value>
+  </data>
+  <data name="Development_Reference_Comparison_Cost" xml:space="preserve">
+    <value>Cost per renderització</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostTagHelper" xml:space="preserve">
+    <value>Baix: una instància de classe, sense cerca addicional de vista</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostViewComponent" xml:space="preserve">
+    <value>El més alt: instància del component i resolució i renderització de vista separades</value>
+  </data>
+  <data name="Development_Reference_Comparison_CostPartial" xml:space="preserve">
+    <value>El més baix: sense instància de classe, només cerca de vista</value>
+  </data>
+  <data name="Development_Reference_Comparison_Discovery" xml:space="preserve">
+    <value>Com es troba</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryTagHelper" xml:space="preserve">
+    <value>Registrat mitjançant &lt;code&gt;{0}&lt;/code&gt; a &lt;code&gt;{1}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryViewComponent" xml:space="preserve">
+    <value>Descobriment automàtic del framework</value>
+  </data>
+  <data name="Development_Reference_Comparison_DiscoveryPartial" xml:space="preserve">
+    <value>Cerca per ruta de fitxer; convenció &lt;code&gt;{0}&lt;/code&gt; per reutilitzar entre àrees</value>
+  </data>
+  <data name="Development_Reference_Comparison_Testing" xml:space="preserve">
+    <value>Proves</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingTagHelper" xml:space="preserve">
+    <value>Proves unitàries com a classe C# normal</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingViewComponent" xml:space="preserve">
+    <value>Proves unitàries de la classe C#; la vista es prova mitjançant el host</value>
+  </data>
+  <data name="Development_Reference_Comparison_TestingPartial" xml:space="preserve">
+    <value>Proves mitjançant el host Razor; no hi ha classe per a proves unitàries</value>
+  </data>
+  <data name="Development_Reference_Comparison_Examples" xml:space="preserve">
+    <value>Exemples d’aquesta galeria</value>
+  </data>
+  <data name="Development_Reference_Js_Confirm" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — a enllaç, botó o formulari: demana &lt;code&gt;{1}&lt;/code&gt; i cancel·la amb No. Sense gestor local.</value>
+  </data>
+  <data name="Development_Reference_Js_AutoSubmit" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — en un contenidor: envia el formulari quan canvia un control interior.</value>
+  </data>
+  <data name="Development_Reference_Js_RowHref" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — a &lt;code&gt;{1}&lt;/code&gt;: navega en fer clic a la fila, excepte en enllaços i controls interns.</value>
+  </data>
+  <data name="Development_Reference_Js_Toast" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — avís Bootstrap del disseny; &lt;code&gt;{1}&lt;/code&gt; és &lt;code&gt;{2}&lt;/code&gt; (predeterminat) o &lt;code&gt;{3}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Js_Csrf" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — token antifalsificació de la pàgina, o &lt;code&gt;{1}&lt;/code&gt; si manca.</value>
+  </data>
+  <data name="Development_Reference_Js_Escape" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — escapa &lt;code&gt;{1}&lt;/code&gt;; &lt;code&gt;{2}&lt;/code&gt; es converteix en &lt;code&gt;{3}&lt;/code&gt;. Segur en text i atributs entre cometes.</value>
+  </data>
+  <data name="Development_Reference_Js_PostJson" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — POST de &lt;code&gt;{1}&lt;/code&gt; amb capçalera antifalsificació i cos JSON; &lt;code&gt;{2}&lt;/code&gt; canvia a PUT i &lt;code&gt;{3}&lt;/code&gt;/&lt;code&gt;{4}&lt;/code&gt; es transmeten. Retorna &lt;code&gt;{5}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Js_PostForm" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — igual per a &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; o objecte senzill; també afegeix el token al cos.</value>
+  </data>
+  <data name="Development_Reference_Js_Chart" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — carrega la versió fixada de Chart.js un cop, comprovant SRI, i retorna &lt;code&gt;{1}&lt;/code&gt;.</value>
+  </data>
+  <data name="Development_Reference_Kind_JSattribute" xml:space="preserve">
+    <value>Atribut JS</value>
+  </data>
+  <data name="Development_Reference_Kind_CSSutility" xml:space="preserve">
+    <value>Utilitat CSS</value>
+  </data>
+  <data name="Development_Reference_CustomText" xml:space="preserve">
+    <value>Text personalitzat</value>
+  </data>
+  <data name="Development_Reference_SharedJsCaption" xml:space="preserve">
+    <value>JavaScript compartit ({0})</value>
+  </data>
+  <data name="Development_Reference_PhoneCardsCaption" xml:space="preserve">
+    <value>{0}: targetes mòbils ({1})</value>
+  </data>
+  <data name="Development_Reference_ThingsToDoPath" xml:space="preserve">
+    <value>{0} + {1} de cada secció</value>
+  </data>
+  <data name="Development_Reference_UserPartsPath" xml:space="preserve">
+    <value>{0} + {1} de cada secció que contribueix</value>
+  </data>
+  <data name="Development_Reference_ChildContent" xml:space="preserve">
+    <value>contingut fill</value>
+  </data>
 </root>
