@@ -151,7 +151,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 
 ## Invariants
 
-- Gallery components without parameters use the shared hint localized in every supported culture.
+- The member-accessible component gallery localizes its descriptions, role captions, color captions, parameter help and sample department name in every supported culture. Role enum identifiers and the sample URL slug remain stable.
 
 - Teams pages have a level-one title. Directory sections are level two and their cards level three; public directory cards are level two. Detail/role sections sit directly below the page title, and resource groups nest under their Resource Access heading. Heading levels preserve existing visual sizes; dialog titles and authored Markdown retain their own structure.
 

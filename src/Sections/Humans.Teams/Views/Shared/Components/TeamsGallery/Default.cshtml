@@ -3,29 +3,6 @@
 @* The wg-* classes are the gallery page's (/Development/Components); this renders inside its
    ChromeSlots.WidgetGallery slot, so the section owns its own cards and the host names nothing here. *@
 
-@functions {
-    private IHtmlContent ParamsBlock(params (string Name, string Description)[] entries)
-    {
-        var html = new System.Text.StringBuilder();
-        html.Append("<dl class=\"wg-params\">");
-        if (entries.Length == 0)
-        {
-            html.Append("<dd class=\"wg-params-none\">")
-                .Append(System.Net.WebUtility.HtmlEncode(SharedLocalizer["Common_GalleryNoParameters"].Value))
-                .Append("</dd>");
-        }
-        else
-        {
-            foreach (var (name, desc) in entries)
-            {
-                html.Append($"<dt>{System.Net.WebUtility.HtmlEncode(name)}</dt><dd>{desc}</dd>");
-            }
-        }
-        html.Append("</dl>");
-        return new HtmlString(html.ToString());
-    }
-}
-
 <div class="wg-card">
     <div class="wg-card-header">
         <div>
@@ -34,15 +11,15 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Teams/Views/Shared/_RoleBadge.cshtml</span>
     </div>
-    <div class="wg-card-note">Badge for a TeamMemberRole. Coordinator = warning gold; Member = secondary.</div>
-    @ParamsBlock(
-        ("@@model", "<code>TeamMemberRole</code> — Coordinator · Member")
-    )
+    <div class="wg-card-note">@Localizer["Teams_Gallery_RoleBadge"]</div>
+    <dl class="wg-params">
+        <dt>@@model</dt><dd><code>TeamMemberRole — Coordinator · Member</code></dd>
+    </dl>
     <div class="wg-variants">
-        <div class="wg-variant-label">Coordinator<span class="wg-variant-sub">warning gold</span></div>
+        <div class="wg-variant-label">@SharedLocalizer["Profile_Coordinator"]<span class="wg-variant-sub">@Localizer["Teams_Gallery_WarningGold"]</span></div>
         <div class="wg-variant-render">@await Html.PartialAsync("_RoleBadge", TeamMemberRole.Coordinator)</div>
 
-        <div class="wg-variant-label">Member<span class="wg-variant-sub">secondary grey</span></div>
+        <div class="wg-variant-label">@SharedLocalizer["Teams_Member"]<span class="wg-variant-sub">@Localizer["Teams_Gallery_SecondaryGrey"]</span></div>
         <div class="wg-variant-render">@await Html.PartialAsync("_RoleBadge", TeamMemberRole.Member)</div>
     </div>
 </div>
@@ -55,10 +32,10 @@
         </div>
         <span class="wg-card-path">src/Sections/Humans.Teams/ViewComponents/TeamsSearchResultViewComponent.cs</span>
     </div>
-    <div class="wg-card-note">One team-search result row (<code>&lt;vc:teams-search-result&gt;</code>), keyed by team id. Rendered by <code>/Search</code>; the caller wraps the rows in a <code>.list-group</code> and owns its own empty state. Teams owns how a team renders — including the slug the row links to — so no caller builds a display model. Renders nothing when the id does not resolve.</div>
-    @ParamsBlock(
-        ("team-id", "<code>Guid</code> — the matched team")
-    )
+    <div class="wg-card-note">@Localizer["Teams_Gallery_SearchDescription", "<vc:teams-search-result>", "/Search", ".list-group"]</div>
+    <dl class="wg-params">
+        <dt>key</dt><dd><code>Guid</code> — @Localizer["Teams_Gallery_MatchedTeam"]</dd>
+    </dl>
     <div class="wg-card-example">
         <div class="list-group" inert>
             <partial name="~/Views/Shared/Components/TeamsSearchResult/Default.cshtml" model="Model" />

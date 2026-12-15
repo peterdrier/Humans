@@ -540,4 +540,22 @@
   <data name="Teams_Permission_EarlyEntry_Title" xml:space="preserve"><value>Gérer l'entrée anticipée</value></data>
   <data name="Teams_Permission_EarlyEntry_Blurb" xml:space="preserve"><value>Accorder une entrée anticipée aux projets de l'équipe.</value></data>
   <data name="Teams_Work_Coordinator" xml:space="preserve"><value>Coordination de l’équipe</value></data>
+  <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
+    <value>Insigne du rôle dans l’équipe, avec ses variantes coordination et membre.</value>
+  </data>
+  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
+    <value>doré d’avertissement</value>
+  </data>
+  <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
+    <value>gris secondaire</value>
+  </data>
+  <data name="Teams_Gallery_SearchDescription" xml:space="preserve">
+    <value>Un résultat de recherche d’équipes ({0}), identifié par l’ID de l’équipe. {1} regroupe les lignes dans {2} et fournit l’état vide. Teams détermine le nom affiché et l’identifiant d’URL du lien. N’affiche rien si l’ID est introuvable.</value>
+  </data>
+  <data name="Teams_Gallery_MatchedTeam" xml:space="preserve">
+    <value>L’équipe trouvée.</value>
+  </data>
+  <data name="Teams_Gallery_SampleDepartment" xml:space="preserve">
+    <value>Exemple de département</value>
+  </data>
 </root>
