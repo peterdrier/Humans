@@ -1936,4 +1936,28 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_Palette_BuildingIntro" xml:space="preserve">
     <value>Les éléments Bootstrap pour composer les pages. Chaque carte indique le &lt;strong&gt;nom&lt;/strong&gt;, la &lt;strong&gt;classe CSS&lt;/strong&gt;, &lt;strong&gt;quand l’utiliser&lt;/strong&gt; et un exemple. Pour les widgets de l’application, voir</value>
   </data>
+  <data name="Development_DevLogin_PanelHeading" xml:space="preserve">
+    <value>Connexion de développement — {0}</value>
+  </data>
+  <data name="Development_DevLogin_PanelHelp" xml:space="preserve">
+    <value>Ignorez Google OAuth et connectez-vous directement.</value>
+  </data>
+  <data name="Development_DevLogin_ChooseHuman" xml:space="preserve">
+    <value>Choisir un human...</value>
+  </data>
+  <data name="Development_DevLogin_ChooserTitle" xml:space="preserve">
+    <value>Connexion de développement — Choisir un human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHeading" xml:space="preserve">
+    <value>Connexion de développement — Se connecter en tant que human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHelp" xml:space="preserve">
+    <value>Sélectionnez un human pour vous connecter. Disponible uniquement en développement ou en prévisualisation.</value>
+  </data>
+  <data name="Development_DevLogin_PersonaFailed" xml:space="preserve">
+    <value>Impossible de créer l’identité de développement</value>
+  </data>
+  <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
+    <value>Impossible de créer l’identité invitée de développement</value>
+  </data>
 </root>

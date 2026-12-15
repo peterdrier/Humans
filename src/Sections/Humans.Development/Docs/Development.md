@@ -56,6 +56,7 @@ Dev login and all routes under `/Development/Seed` require the dev-auth gate. Th
 ## Invariants
 
 - Gallery components without parameters use the shared hint localized in every supported culture.
+- The dev-login panel, human chooser and sign-in failure responses use localized copy in every supported culture. Chooser links encode both URLs and translated labels. Persona names remain seeded identity data; environment, Admin, seeding and local-return checks retain their existing behaviour.
 
 - The admin sidebar's **Development** link opens the palette at `/Development` in every environment. Admins see the reference tabs in the admin shell, with **Seed data** last only when the dev-auth gate is open. Other signed-in accounts use the same reference tabs in the member layout. The main navigation has no Development link.
 - `DevelopmentController` requires sign-in. Its reference actions are exempt from the name gate and carry `[AllowBeforeActiveMembership]`. Deleted and merged accounts still reach the status wall.

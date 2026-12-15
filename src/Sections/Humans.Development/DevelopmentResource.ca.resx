@@ -1936,4 +1936,28 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Palette_BuildingIntro" xml:space="preserve">
     <value>Les peces estàndard de Bootstrap per compondre pàgines. Cada targeta mostra el &lt;strong&gt;nom&lt;/strong&gt;, la &lt;strong&gt;classe CSS&lt;/strong&gt;, &lt;strong&gt;quan fer-la servir&lt;/strong&gt; i un exemple. Per als widgets de l’aplicació, consulta</value>
   </data>
+  <data name="Development_DevLogin_PanelHeading" xml:space="preserve">
+    <value>Accés de desenvolupament — {0}</value>
+  </data>
+  <data name="Development_DevLogin_PanelHelp" xml:space="preserve">
+    <value>Omet Google OAuth i inicia sessió directament.</value>
+  </data>
+  <data name="Development_DevLogin_ChooseHuman" xml:space="preserve">
+    <value>Triar qualsevol human...</value>
+  </data>
+  <data name="Development_DevLogin_ChooserTitle" xml:space="preserve">
+    <value>Accés de desenvolupament — Triar human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHeading" xml:space="preserve">
+    <value>Accés de desenvolupament — Inicia sessió com qualsevol human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHelp" xml:space="preserve">
+    <value>Selecciona un human per iniciar sessió. Només està disponible en entorns de desenvolupament o vista prèvia.</value>
+  </data>
+  <data name="Development_DevLogin_PersonaFailed" xml:space="preserve">
+    <value>No s’ha pogut crear la identitat de desenvolupament</value>
+  </data>
+  <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
+    <value>No s’ha pogut crear la identitat convidada de desenvolupament</value>
+  </data>
 </root>

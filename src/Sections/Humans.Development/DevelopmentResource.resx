@@ -1936,4 +1936,28 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Palette_BuildingIntro" xml:space="preserve">
     <value>The standard Bootstrap building blocks for composing pages. Each card shows the component &lt;strong&gt;name&lt;/strong&gt;, its &lt;strong&gt;CSS class&lt;/strong&gt;, &lt;strong&gt;when to use it&lt;/strong&gt; and a working example. For app-specific widgets, see</value>
   </data>
+  <data name="Development_DevLogin_PanelHeading" xml:space="preserve">
+    <value>Dev login — {0}</value>
+  </data>
+  <data name="Development_DevLogin_PanelHelp" xml:space="preserve">
+    <value>Skip Google OAuth and sign in directly.</value>
+  </data>
+  <data name="Development_DevLogin_ChooseHuman" xml:space="preserve">
+    <value>Choose any human...</value>
+  </data>
+  <data name="Development_DevLogin_ChooserTitle" xml:space="preserve">
+    <value>Dev Login — Choose Human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHeading" xml:space="preserve">
+    <value>Dev Login — Sign in as any human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHelp" xml:space="preserve">
+    <value>Select a human to sign in as. This is only available in dev/preview environments.</value>
+  </data>
+  <data name="Development_DevLogin_PersonaFailed" xml:space="preserve">
+    <value>Dev persona seeding failed</value>
+  </data>
+  <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
+    <value>Dev guest seeding failed</value>
+  </data>
 </root>

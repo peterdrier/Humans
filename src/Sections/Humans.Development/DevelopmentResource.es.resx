@@ -1936,4 +1936,28 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_Palette_BuildingIntro" xml:space="preserve">
     <value>Las piezas estándar de Bootstrap para componer páginas. Cada tarjeta muestra el &lt;strong&gt;nombre&lt;/strong&gt;, la &lt;strong&gt;clase CSS&lt;/strong&gt;, &lt;strong&gt;cuándo usarla&lt;/strong&gt; y un ejemplo. Para los widgets de la aplicación, consulta</value>
   </data>
+  <data name="Development_DevLogin_PanelHeading" xml:space="preserve">
+    <value>Acceso de desarrollo — {0}</value>
+  </data>
+  <data name="Development_DevLogin_PanelHelp" xml:space="preserve">
+    <value>Omite Google OAuth e inicia sesión directamente.</value>
+  </data>
+  <data name="Development_DevLogin_ChooseHuman" xml:space="preserve">
+    <value>Elegir cualquier human...</value>
+  </data>
+  <data name="Development_DevLogin_ChooserTitle" xml:space="preserve">
+    <value>Acceso de desarrollo — Elegir human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHeading" xml:space="preserve">
+    <value>Acceso de desarrollo — Inicia sesión como cualquier human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHelp" xml:space="preserve">
+    <value>Selecciona un human para iniciar sesión. Solo está disponible en entornos de desarrollo o vista previa.</value>
+  </data>
+  <data name="Development_DevLogin_PersonaFailed" xml:space="preserve">
+    <value>No se pudo crear la identidad de desarrollo</value>
+  </data>
+  <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
+    <value>No se pudo crear la identidad invitada de desarrollo</value>
+  </data>
 </root>

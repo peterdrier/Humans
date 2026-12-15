@@ -1936,4 +1936,28 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_Palette_BuildingIntro" xml:space="preserve">
     <value>De standaard Bootstrap-bouwstenen voor pagina’s. Elke kaart toont de &lt;strong&gt;naam&lt;/strong&gt;, de &lt;strong&gt;CSS-klasse&lt;/strong&gt;, &lt;strong&gt;wanneer je die gebruikt&lt;/strong&gt; en een voorbeeld. Voor toepassingswidgets, zie</value>
   </data>
+  <data name="Development_DevLogin_PanelHeading" xml:space="preserve">
+    <value>Ontwikkelaanmelding — {0}</value>
+  </data>
+  <data name="Development_DevLogin_PanelHelp" xml:space="preserve">
+    <value>Sla Google OAuth over en meld je direct aan.</value>
+  </data>
+  <data name="Development_DevLogin_ChooseHuman" xml:space="preserve">
+    <value>Kies een human...</value>
+  </data>
+  <data name="Development_DevLogin_ChooserTitle" xml:space="preserve">
+    <value>Ontwikkelaanmelding — Human kiezen</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHeading" xml:space="preserve">
+    <value>Ontwikkelaanmelding — Aanmelden als een human</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHelp" xml:space="preserve">
+    <value>Kies een human om als aan te melden. Alleen beschikbaar in ontwikkel- en voorbeeldomgevingen.</value>
+  </data>
+  <data name="Development_DevLogin_PersonaFailed" xml:space="preserve">
+    <value>Ontwikkelidentiteit kon niet worden aangemaakt</value>
+  </data>
+  <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
+    <value>Ontwikkelgast kon niet worden aangemaakt</value>
+  </data>
 </root>

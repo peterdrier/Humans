@@ -1936,4 +1936,28 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Palette_BuildingIntro" xml:space="preserve">
     <value>Die üblichen Bootstrap-Bausteine für Seiten. Jede Karte zeigt den &lt;strong&gt;Namen&lt;/strong&gt;, die &lt;strong&gt;CSS-Klasse&lt;/strong&gt;, &lt;strong&gt;wann sie passt&lt;/strong&gt; und ein Beispiel. Anwendungsspezifische Widgets stehen unter</value>
   </data>
+  <data name="Development_DevLogin_PanelHeading" xml:space="preserve">
+    <value>Entwicklungsanmeldung — {0}</value>
+  </data>
+  <data name="Development_DevLogin_PanelHelp" xml:space="preserve">
+    <value>Google OAuth überspringen und direkt anmelden.</value>
+  </data>
+  <data name="Development_DevLogin_ChooseHuman" xml:space="preserve">
+    <value>Beliebigen human auswählen...</value>
+  </data>
+  <data name="Development_DevLogin_ChooserTitle" xml:space="preserve">
+    <value>Entwicklungsanmeldung — Human auswählen</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHeading" xml:space="preserve">
+    <value>Entwicklungsanmeldung — Als beliebiger human anmelden</value>
+  </data>
+  <data name="Development_DevLogin_ChooserHelp" xml:space="preserve">
+    <value>Wähle einen human für die Anmeldung. Nur in Entwicklungs- und Vorschauumgebungen verfügbar.</value>
+  </data>
+  <data name="Development_DevLogin_PersonaFailed" xml:space="preserve">
+    <value>Entwicklungsidentität konnte nicht angelegt werden</value>
+  </data>
+  <data name="Development_DevLogin_GuestFailed" xml:space="preserve">
+    <value>Entwicklungsgast konnte nicht angelegt werden</value>
+  </data>
 </root>
