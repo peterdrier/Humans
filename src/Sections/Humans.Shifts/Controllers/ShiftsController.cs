@@ -264,17 +264,7 @@ internal sealed class ShiftsController(
 
         var teamIds = signups.Select(signup => signup.Rota.TeamId).Distinct().ToList();
 
-        // Mirrors the per-team bail gate in ShiftSignupService: after early-entry close only those who can approve
-        // for the signup's own department may bail. Checked once per distinct team, not per row.
-        var bailLockedTeamIds = new HashSet<Guid>();
-        if (es is not null && es.IsEarlyEntryClosed(now))
-        {
-            foreach (var teamId in teamIds)
-            {
-                if (!await shiftMgmt.CanApproveSignupsAsync(teamId))
-                    bailLockedTeamIds.Add(teamId);
-            }
-        }
+        var bailLocks = await caller.GetBailLocksAsync(signups, es, now);
 
         IReadOnlyDictionary<Guid, string> mineTeamNames = new Dictionary<Guid, string>();
         if (teamIds.Count > 0)
@@ -287,8 +277,7 @@ internal sealed class ShiftsController(
         var buckets = ShiftSignupBucketer.Build(signups, es, mineTeamNames, now);
 
         foreach (var item in buckets.Upcoming.Concat(buckets.Pending))
-            item.BailLocked = item.Signup.Shift.IsEarlyEntry &&
-                              bailLockedTeamIds.Contains(item.Signup.Rota.TeamId);
+            item.BailLocked = bailLocks.Contains(item.Signup.Id);
 
         model.Upcoming = buckets.Upcoming;
         model.Pending = buckets.Pending;

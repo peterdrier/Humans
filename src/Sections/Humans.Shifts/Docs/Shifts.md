@@ -32,6 +32,8 @@ The scoped `ShiftsCaller` owns the planning and browse decisions shared by web p
 
 Browse access requires the caller's name first, then an active calendar. Closed browsing admits callers holding either Shifts permission on any team, or callers with any signup in the active event. Only those permission holders receive hidden/admin-only query flags. The result carries the resolved user, calendar and user view to the web renderer. No caller-shaped result is cached.
 
+Mine's per-signup bail locks and single/range bail mutations use `ShiftsCaller.IsEarlyEntryBailLockedAsync`: a closed early-entry window locks a signup unless the caller approves that signup's team. Mine resolves approval once per early-entry team. Non-owners still require team approval to bail; owners outside the closed early-entry window perform no approval lookup. The locks are computed per request, never cached in `ShiftUserView`.
+
 ## Plan audits
 
 `ShiftManagementService` writes `ShiftPlanChanged` after rota or shift creation, edits and deletion commit. Deleting an empty plan still leaves an entry; cancellation entries for affected signups remain separate. Build/strike and Event generation write one rota entry with the inserted shift count. Previews, refused writes, failed persistence and generation that adds no shifts write no plan entry. Audit resolves the current person or named system caller; deletion uses its already-resolved actor. Event copying and team moves retain their dedicated actions.

@@ -1,3 +1,4 @@
+using Humans.Permissions.Contracts;
 using Humans.Shifts.Domain;
 using AwesomeAssertions;
 using System.Security.Claims;
@@ -40,6 +41,7 @@ public class ShiftsControllerUserActiveSignupsTests
     private static readonly BurnSettingsInfo PastBurn =
         MakeBurn(PastBurnId, "Southern 2025", 2025, "Pacific/Auckland", new LocalDate(2025, 1, 15));
 
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly IShiftManagement _shiftMgmt = Substitute.For<IShiftManagement>();
     private readonly IBurnSettingsService _burnSettings = Substitute.For<IBurnSettingsService>();
     private readonly IShiftSignupService _signupService = Substitute.For<IShiftSignupService>();
@@ -71,6 +73,38 @@ public class ShiftsControllerUserActiveSignupsTests
 
         _shiftView.GetUserAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new ShiftUserView(null, null, [], []));
+    }
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Mine_BailLocks_FollowTeamApproval(bool closed)
+    {
+        var now = _clock.GetCurrentInstant();
+        var calendar = ActiveBurn with { EarlyEntryClose = closed ? now : now + Duration.FromHours(1) };
+        _burnSettings.GetActiveAsync().Returns(calendar);
+        var approvedTeam = Guid.NewGuid();
+        var otherTeam = Guid.NewGuid();
+        var approvedRota = new RotaInfo(Guid.NewGuid(), calendar.Id, approvedTeam, "Gate", null, null,
+            ShiftPriority.Normal, SignupPolicy.Public, RotaPeriod.All, true, []);
+        var otherRota = approvedRota with { Id = Guid.NewGuid(), TeamId = otherTeam };
+        ShiftUserSignup Signup(RotaInfo rota, int day, SignupStatus status) => new(
+            new(Guid.NewGuid(), _userId, null, status, now),
+            new(Guid.NewGuid(), rota.Id, null, day, new LocalTime(8, 0), 4, 1, 2, false, false, day < 0), rota);
+        var approved = Signup(approvedRota, -3, SignupStatus.Confirmed);
+        var other = Signup(otherRota, -2, SignupStatus.Confirmed);
+        var pending = Signup(otherRota, -1, SignupStatus.Pending);
+        var eventDay = Signup(otherRota, 1, SignupStatus.Confirmed);
+        _shiftView.GetUserAsync(_userId).Returns(new ShiftUserView(null, null, [], [approved, other, pending, eventDay]));
+        _permissions.HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(approvedTeam)).Returns(true);
+
+        var result = await BuildSut().Mine();
+
+        var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MyShiftsViewModel>().Subject;
+        var locked = model.Upcoming.Concat(model.Pending).Where(item => item.BailLocked).Select(item => item.Signup.Id);
+        locked.Should().BeEquivalentTo(closed ? new[] { other.Id, pending.Id } : []);
+        await _permissions.Received(closed ? 1 : 0).HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(approvedTeam));
+        await _permissions.Received(closed ? 1 : 0).HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(otherTeam));
     }
 
     [HumansFact]
@@ -190,7 +224,7 @@ public class ShiftsControllerUserActiveSignupsTests
             _userService, _localizer, _clock,
             new ShiftBrowsePageBuilder(_shiftMgmt, _burnSettings, _teamService),
             NullLogger<ShiftsController>.Instance,
-            TestShiftsCaller.CreateReader(_userId, _userService, _burnSettings, _shiftView));
+            TestShiftsCaller.CreateReader(_userId, _userService, _burnSettings, _shiftView, _permissions));
 
         var http = new DefaultHttpContext
         {

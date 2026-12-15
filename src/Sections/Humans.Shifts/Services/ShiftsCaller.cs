@@ -1,3 +1,4 @@
+using NodaTime;
 using Humans.Base.Constants;
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
@@ -33,6 +34,23 @@ internal sealed class ShiftsCaller(
         var assignments = await roles.GetActiveForUserAsync(userId, ct);
         return (false, false, assignments.Any(role => ReadRoles.Contains(role.RoleName, StringComparer.Ordinal)));
     }
+
+    public async Task<IReadOnlySet<Guid>> GetBailLocksAsync(
+        IReadOnlyList<ShiftUserSignup> signups, BurnSettingsInfo? calendar, Instant now, CancellationToken ct = default)
+    {
+        var locked = new HashSet<Guid>();
+        if (calendar is null) return locked;
+        foreach (var team in signups.Where(signup => signup.Shift.IsEarlyEntry).GroupBy(signup => signup.Rota.TeamId))
+        {
+            if (await IsEarlyEntryBailLockedAsync(team.Key, calendar, now, ct))
+                locked.UnionWith(team.Select(signup => signup.Id));
+        }
+        return locked;
+    }
+
+    public async Task<bool> IsEarlyEntryBailLockedAsync(
+        Guid teamId, BurnSettingsInfo calendar, Instant now, CancellationToken ct = default) =>
+        calendar.IsEarlyEntryClosed(now) && !await CanApproveAsync(teamId, ct);
 
     public async Task<ShiftBrowseAccess> GetBrowseAccessAsync(CancellationToken ct = default)
     {

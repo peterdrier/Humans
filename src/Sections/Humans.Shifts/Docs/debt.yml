@@ -16,10 +16,6 @@ inbox:
     status: needs-detail
     blocked_on: "Peter's call whether both rules apply on every surface or only to MCP edits."
   - added: 2026-12-14
-    id: SHIFTS-17
-    what: "ShiftsController.Mine recomputes the bail lock (early entry closed, per-team approver exemption) that the ShiftSignupService bail gate owns; the signup read could carry the service's own answer. Found by section doctor 2026-12-14 (Controller intent)."
-    review: panel
-  - added: 2026-12-14
     id: SHIFTS-18
     what: "The dashboard partials _TrendsChart.cshtml and _OverviewCounters.cshtml hide ticket figures behind a TEMP showTicketData flag while the services still compute them. Found by section doctor 2026-12-14 (Comments)."
     review: light
