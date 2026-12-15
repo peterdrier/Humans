@@ -3,26 +3,27 @@ using Humans.Shifts.Contracts;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using NodaTime;
 
 namespace Humans.Shifts.ViewComponents;
 
 /// <summary>Shows sample rotas and shifts alongside the viewer's own signup summary.</summary>
-internal sealed class ShiftsGalleryViewComponent : ViewComponent
+internal sealed class ShiftsGalleryViewComponent(IStringLocalizer<ShiftsResource> localizer) : ViewComponent
 {
     public IViewComponentResult Invoke()
     {
         var date = new LocalDate(2026, 8, 24);
         var settings = new BurnSettingsInfo(
-            Guid.Empty, "Sample Event", date.Year, "Europe/Madrid", date,
+            Guid.Empty, localizer["Shifts_Gallery_SampleEvent"].Value, date.Year, "Europe/Madrid", date,
             BuildStartOffset: -14, EventEndOffset: 6, StrikeEndOffset: 13,
             FirstCrewStartOffset: -14, SetupWeekStartOffset: -7, PreEventWeekStartOffset: -5,
             FinishingWeekendStartOffset: -2, EarlyEntryCapacity: new Dictionary<int, int>(),
             BarriosEarlyEntryAllocation: null, EarlyEntryClose: null, IsShiftBrowsingOpen: true);
         var rota = new RotaInfo(
-            Guid.Empty, Guid.Empty, Guid.Empty, "Gate Support",
-            "Welcome volunteers, check wristbands, and keep arrivals moving.",
-            "Meet at the gate desk. Bring water and a charged phone.",
+            Guid.Empty, Guid.Empty, Guid.Empty, localizer["Shifts_Gallery_GateSupport"].Value,
+            localizer["Shifts_Gallery_RotaDescription"].Value,
+            localizer["Shifts_Gallery_PracticalInfo"].Value,
             ShiftPriority.Normal, SignupPolicy.Public, RotaPeriod.Event, true, []);
         var morning = new ShiftInfo(
             Guid.NewGuid(), rota.Id, null, 0, new LocalTime(10, 0), 2, 2, 4,

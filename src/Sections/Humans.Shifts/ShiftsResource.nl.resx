@@ -1268,4 +1268,103 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Je diensten voor {0} staan klaar om te bekijken</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Je roosters zijn gekopieerd van het vorige evenement en zijn verborgen voor vrijwilligers. Pas ze aan en gebruik dan de oogknop om elk rooster aan vrijwilligers te tonen.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Diensten bekijken →</value></data>
+  <data name="Shifts_Gallery_Header" xml:space="preserve">
+    <value>Roosterkop met naam, beschrijving, prioriteit en aanmeldbeleid.</value>
+  </data>
+  <data name="Shifts_Gallery_Badges" xml:space="preserve">
+    <value>Insignes voor prioriteit, fase, zichtbaarheid, voorkeuren en tags in roosterkoppen en de dienstenzoeker.</value>
+  </data>
+  <data name="Shifts_Gallery_Details" xml:space="preserve">
+    <value>Optionele beschrijving en praktische informatie als Markdown in roosterkoppen en de dienstenzoeker.</value>
+  </data>
+  <data name="Shifts_Gallery_Table" xml:space="preserve">
+    <value>Voorbeelddiensten met fase, beschikbare plaatsen en aanmeldstatus.</value>
+  </data>
+  <data name="Shifts_Gallery_VolunteerBadges" xml:space="preserve">
+    <value>Voorbeeldinsignes voor een vrijwilligersprofiel: vaardigheden, voorkeuren en talen.</value>
+  </data>
+  <data name="Shifts_Gallery_Signups" xml:space="preserve">
+    <value>Aanmeldingen van de persoon voor het actieve evenement, verdeeld in komende, wachtende en afgelopen diensten.</value>
+  </data>
+  <data name="Shifts_Gallery_Staffing" xml:space="preserve">
+    <value>Dagelijkse bezetting: bevestigde boekingen en alle plaatsen per fase. Elke grafiek vereist een uniek ID. Hieronder staan voorbeelddagen.</value>
+  </data>
+  <data name="Shifts_Gallery_Hours" xml:space="preserve">
+    <value>Dagelijkse uren per prioriteit: duur × maximaal aantal vrijwilligers. Dagdiensten tellen als acht uur per plaats. Hieronder staan voorbeelddagen.</value>
+  </data>
+  <data name="Shifts_Gallery_Search" xml:space="preserve">
+    <value>Eén roosterzoekresultaat ({0}). Shifts bepaalt de teamnaam en linkt naar de dienstenlijst van de afdeling. Toont niets als het rooster niet wordt gevonden.</value>
+  </data>
+  <data name="Shifts_Gallery_Heatmap" xml:space="preserve">
+    <value>Hier niet weergegeven: {0} met {1} verschijnt op het profiel van een andere persoon. De volledige overzichtsweergave {2} vereist {3}.</value>
+  </data>
+  <data name="Shifts_Gallery_Team" xml:space="preserve">
+    <value>Bezettingskaart van het team: voortgang, plaatsen en totalen van subteams. Hieronder staan voorbeeldcijfers.</value>
+  </data>
+  <data name="Shifts_Gallery_FromProfile" xml:space="preserve">
+    <value>Uit het vrijwilligersprofiel voor het evenement.</value>
+  </data>
+  <data name="Shifts_Gallery_BookingsByDay" xml:space="preserve">
+    <value>Plaatsen en boekingen per dag.</value>
+  </data>
+  <data name="Shifts_Gallery_Filters" xml:space="preserve">
+    <value>Bevat de filterstatus.</value>
+  </data>
+  <data name="Shifts_Gallery_MatchedRota" xml:space="preserve">
+    <value>Het gevonden rooster.</value>
+  </data>
+  <data name="Shifts_Gallery_SampleEvent" xml:space="preserve">
+    <value>Voorbeeldevenement</value>
+  </data>
+  <data name="Shifts_Gallery_GateSupport" xml:space="preserve">
+    <value>Ondersteuning bij de ingang</value>
+  </data>
+  <data name="Shifts_Gallery_RotaDescription" xml:space="preserve">
+    <value>Verwelkom vrijwilligers, controleer polsbandjes en houd de aankomst op gang.</value>
+  </data>
+  <data name="Shifts_Gallery_PracticalInfo" xml:space="preserve">
+    <value>Verzamel bij de ingang. Neem water en een opgeladen telefoon mee.</value>
+  </data>
+  <data name="Shifts_Gallery_Outdoor" xml:space="preserve">
+    <value>Buiten</value>
+  </data>
+  <data name="Shifts_Gallery_Radio" xml:space="preserve">
+    <value>Radio</value>
+  </data>
+  <data name="Shifts_Gallery_Welding" xml:space="preserve">
+    <value>Lassen</value>
+  </data>
+  <data name="Shifts_Gallery_EarlyRiser" xml:space="preserve">
+    <value>Vroege vogel</value>
+  </data>
+  <data name="Shifts_Gallery_CoffeeSnob" xml:space="preserve">
+    <value>Koffiefijnproever</value>
+  </data>
+  <data name="Shifts_Gallery_Day" xml:space="preserve">
+    <value>Dag {0}</value>
+  </data>
+  <data name="Shifts_Gallery_Gate" xml:space="preserve">
+    <value>Ingang</value>
+  </data>
+  <data name="Shifts_Staffing_Remaining" xml:space="preserve">
+    <value>Resterend</value>
+  </data>
+  <data name="Shifts_Staffing_Minimum" xml:space="preserve">
+    <value>Minimaal nodig</value>
+  </data>
+  <data name="Shifts_Staffing_Title" xml:space="preserve">
+    <value>Bezetting: {0}</value>
+  </data>
+  <data name="Shifts_Staffing_Total" xml:space="preserve">
+    <value>Totaal: {0} ({1}% bevestigd)</value>
+  </data>
+  <data name="Shifts_Staffing_Normal" xml:space="preserve">
+    <value>Normaal</value>
+  </data>
+  <data name="Shifts_Staffing_Hours" xml:space="preserve">
+    <value>Uren</value>
+  </data>
+  <data name="Shifts_Staffing_HoursTitle" xml:space="preserve">
+    <value>Bezettingsuren per prioriteit</value>
+  </data>
 </root>

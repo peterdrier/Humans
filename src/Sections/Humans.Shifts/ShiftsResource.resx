@@ -494,4 +494,103 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Your shifts for {0} are ready to review</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Your rotas were copied from the last event and are hidden from volunteers. Adjust them, then use the eye button to show each rota to volunteers.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Review shifts →</value></data>
+  <data name="Shifts_Gallery_Header" xml:space="preserve">
+    <value>Rota heading with its name, description, priority and signup policy.</value>
+  </data>
+  <data name="Shifts_Gallery_Badges" xml:space="preserve">
+    <value>Priority, phase, visibility, preference and tag badges shared by rota headings and shift browsing.</value>
+  </data>
+  <data name="Shifts_Gallery_Details" xml:space="preserve">
+    <value>Optional description and practical information, rendered as Markdown in rota headings and shift browsing.</value>
+  </data>
+  <data name="Shifts_Gallery_Table" xml:space="preserve">
+    <value>Sample shifts showing phase, available places and signup status.</value>
+  </data>
+  <data name="Shifts_Gallery_VolunteerBadges" xml:space="preserve">
+    <value>Sample volunteer profile badges: skills, preferences and languages.</value>
+  </data>
+  <data name="Shifts_Gallery_Signups" xml:space="preserve">
+    <value>The person’s active-event signups, grouped into upcoming, pending and past shifts.</value>
+  </data>
+  <data name="Shifts_Gallery_Staffing" xml:space="preserve">
+    <value>Daily staffing: confirmed bookings and total places by phase. Each chart needs a unique ID. Sample days below.</value>
+  </data>
+  <data name="Shifts_Gallery_Hours" xml:space="preserve">
+    <value>Daily staffing hours by priority: duration × maximum volunteers. All-day shifts count as eight hours per place. Sample days below.</value>
+  </data>
+  <data name="Shifts_Gallery_Search" xml:space="preserve">
+    <value>One rota search result ({0}). Shifts resolves the team name and links to the department’s shift list. Renders nothing if the rota cannot be found.</value>
+  </data>
+  <data name="Shifts_Gallery_Heatmap" xml:space="preserve">
+    <value>Not rendered here: {0} with {1} appears on another member’s profile. The full tracking view, {2}, requires {3}.</value>
+  </data>
+  <data name="Shifts_Gallery_Team" xml:space="preserve">
+    <value>The team’s staffing card: progress, places and sub-team totals. Sample numbers below.</value>
+  </data>
+  <data name="Shifts_Gallery_FromProfile" xml:space="preserve">
+    <value>From the volunteer event profile.</value>
+  </data>
+  <data name="Shifts_Gallery_BookingsByDay" xml:space="preserve">
+    <value>Places and bookings by day.</value>
+  </data>
+  <data name="Shifts_Gallery_Filters" xml:space="preserve">
+    <value>Includes filter state.</value>
+  </data>
+  <data name="Shifts_Gallery_MatchedRota" xml:space="preserve">
+    <value>The matched rota.</value>
+  </data>
+  <data name="Shifts_Gallery_SampleEvent" xml:space="preserve">
+    <value>Sample Event</value>
+  </data>
+  <data name="Shifts_Gallery_GateSupport" xml:space="preserve">
+    <value>Gate Support</value>
+  </data>
+  <data name="Shifts_Gallery_RotaDescription" xml:space="preserve">
+    <value>Welcome volunteers, check wristbands, and keep arrivals moving.</value>
+  </data>
+  <data name="Shifts_Gallery_PracticalInfo" xml:space="preserve">
+    <value>Meet at the gate desk. Bring water and a charged phone.</value>
+  </data>
+  <data name="Shifts_Gallery_Outdoor" xml:space="preserve">
+    <value>Outdoor</value>
+  </data>
+  <data name="Shifts_Gallery_Radio" xml:space="preserve">
+    <value>Radio</value>
+  </data>
+  <data name="Shifts_Gallery_Welding" xml:space="preserve">
+    <value>Welding</value>
+  </data>
+  <data name="Shifts_Gallery_EarlyRiser" xml:space="preserve">
+    <value>Early riser</value>
+  </data>
+  <data name="Shifts_Gallery_CoffeeSnob" xml:space="preserve">
+    <value>Coffee snob</value>
+  </data>
+  <data name="Shifts_Gallery_Day" xml:space="preserve">
+    <value>Day {0}</value>
+  </data>
+  <data name="Shifts_Gallery_Gate" xml:space="preserve">
+    <value>Gate</value>
+  </data>
+  <data name="Shifts_Staffing_Remaining" xml:space="preserve">
+    <value>Remaining</value>
+  </data>
+  <data name="Shifts_Staffing_Minimum" xml:space="preserve">
+    <value>Min needed</value>
+  </data>
+  <data name="Shifts_Staffing_Title" xml:space="preserve">
+    <value>{0} Staffing</value>
+  </data>
+  <data name="Shifts_Staffing_Total" xml:space="preserve">
+    <value>Total: {0} ({1}% confirmed)</value>
+  </data>
+  <data name="Shifts_Staffing_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shifts_Staffing_Hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="Shifts_Staffing_HoursTitle" xml:space="preserve">
+    <value>Staffing Hours by Priority</value>
+  </data>
 </root>

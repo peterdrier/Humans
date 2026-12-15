@@ -276,6 +276,8 @@ A team's coordinator role holds both, and a holding reaches every sub-team below
 
 ## Invariants
 
+- The member-accessible component gallery localizes descriptions and sample content in every supported culture. Shared staffing charts localize headings, legends, tooltips and accessibility labels while retaining stable phase codes, chart identifiers and calculations. Rota badges use localized phase labels.
+
 - Operator shift create/edit and event-slot forms carry MVC invariant-field metadata for fractional duration hours, including hidden all-day edit values. Added time slots carry their indexed duration key, and removing a slot renumbers that metadata with its field names. Dot-decimal hours bind in every supported culture.
 
 - The internal `ShiftStaffingAggregation` owns dashboard slot totals, period totals, department/subgroup rows and the parent-team grouping rule shared by dashboard reads and post-event statistics.

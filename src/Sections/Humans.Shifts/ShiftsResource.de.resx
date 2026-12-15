@@ -1267,4 +1267,103 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Deine Schichten für {0} sind bereit zur Durchsicht</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Deine Schichtpläne wurden von der letzten Veranstaltung kopiert und sind für Freiwillige verborgen. Passe sie an und zeige dann jeden Schichtplan mit dem Augen-Button den Freiwilligen an.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Schichten prüfen →</value></data>
+  <data name="Shifts_Gallery_Header" xml:space="preserve">
+    <value>Dienstplankopf mit Name, Beschreibung, Priorität und Anmelderichtlinie.</value>
+  </data>
+  <data name="Shifts_Gallery_Badges" xml:space="preserve">
+    <value>Abzeichen für Priorität, Phase, Sichtbarkeit, Präferenzen und Tags in Dienstplanköpfen und der Dienstsuche.</value>
+  </data>
+  <data name="Shifts_Gallery_Details" xml:space="preserve">
+    <value>Optionale Beschreibung und praktische Hinweise als Markdown in Dienstplanköpfen und der Dienstsuche.</value>
+  </data>
+  <data name="Shifts_Gallery_Table" xml:space="preserve">
+    <value>Beispieldienste mit Phase, freien Plätzen und Anmeldestatus.</value>
+  </data>
+  <data name="Shifts_Gallery_VolunteerBadges" xml:space="preserve">
+    <value>Beispielabzeichen eines Freiwilligenprofils: Fähigkeiten, Präferenzen und Sprachen.</value>
+  </data>
+  <data name="Shifts_Gallery_Signups" xml:space="preserve">
+    <value>Anmeldungen der Person für die aktive Veranstaltung, nach bevorstehenden, ausstehenden und vergangenen Diensten gruppiert.</value>
+  </data>
+  <data name="Shifts_Gallery_Staffing" xml:space="preserve">
+    <value>Tägliche Besetzung: bestätigte Buchungen und Gesamtplätze nach Phase. Jedes Diagramm benötigt eine eindeutige ID. Unten stehen Beispieltage.</value>
+  </data>
+  <data name="Shifts_Gallery_Hours" xml:space="preserve">
+    <value>Tägliche Personalstunden nach Priorität: Dauer × maximale Freiwilligenzahl. Ganztägige Dienste zählen als acht Stunden pro Platz. Unten stehen Beispieltage.</value>
+  </data>
+  <data name="Shifts_Gallery_Search" xml:space="preserve">
+    <value>Ein Dienstplan-Suchergebnis ({0}). Shifts ermittelt den Teamnamen und verlinkt die Dienstliste der Abteilung. Ohne passenden Dienstplan wird nichts angezeigt.</value>
+  </data>
+  <data name="Shifts_Gallery_Heatmap" xml:space="preserve">
+    <value>Hier nicht dargestellt: {0} mit {1} erscheint auf dem Profil einer anderen Person. Die vollständige Übersicht {2} benötigt {3}.</value>
+  </data>
+  <data name="Shifts_Gallery_Team" xml:space="preserve">
+    <value>Besetzungskarte des Teams: Fortschritt, Plätze und Unterteam-Summen. Unten stehen Beispielzahlen.</value>
+  </data>
+  <data name="Shifts_Gallery_FromProfile" xml:space="preserve">
+    <value>Aus dem Freiwilligenprofil der Veranstaltung.</value>
+  </data>
+  <data name="Shifts_Gallery_BookingsByDay" xml:space="preserve">
+    <value>Plätze und Buchungen pro Tag.</value>
+  </data>
+  <data name="Shifts_Gallery_Filters" xml:space="preserve">
+    <value>Enthält den Filterzustand.</value>
+  </data>
+  <data name="Shifts_Gallery_MatchedRota" xml:space="preserve">
+    <value>Der gefundene Dienstplan.</value>
+  </data>
+  <data name="Shifts_Gallery_SampleEvent" xml:space="preserve">
+    <value>Beispielveranstaltung</value>
+  </data>
+  <data name="Shifts_Gallery_GateSupport" xml:space="preserve">
+    <value>Einlasshilfe</value>
+  </data>
+  <data name="Shifts_Gallery_RotaDescription" xml:space="preserve">
+    <value>Begrüße Freiwillige, prüfe Armbänder und sorge für einen zügigen Einlass.</value>
+  </data>
+  <data name="Shifts_Gallery_PracticalInfo" xml:space="preserve">
+    <value>Treffpunkt ist der Einlassschalter. Bring Wasser und ein geladenes Handy mit.</value>
+  </data>
+  <data name="Shifts_Gallery_Outdoor" xml:space="preserve">
+    <value>Im Freien</value>
+  </data>
+  <data name="Shifts_Gallery_Radio" xml:space="preserve">
+    <value>Funk</value>
+  </data>
+  <data name="Shifts_Gallery_Welding" xml:space="preserve">
+    <value>Schweißen</value>
+  </data>
+  <data name="Shifts_Gallery_EarlyRiser" xml:space="preserve">
+    <value>Frühaufsteher</value>
+  </data>
+  <data name="Shifts_Gallery_CoffeeSnob" xml:space="preserve">
+    <value>Kaffeekenner</value>
+  </data>
+  <data name="Shifts_Gallery_Day" xml:space="preserve">
+    <value>Tag {0}</value>
+  </data>
+  <data name="Shifts_Gallery_Gate" xml:space="preserve">
+    <value>Einlass</value>
+  </data>
+  <data name="Shifts_Staffing_Remaining" xml:space="preserve">
+    <value>Verbleibend</value>
+  </data>
+  <data name="Shifts_Staffing_Minimum" xml:space="preserve">
+    <value>Mindestens benötigt</value>
+  </data>
+  <data name="Shifts_Staffing_Title" xml:space="preserve">
+    <value>Besetzung: {0}</value>
+  </data>
+  <data name="Shifts_Staffing_Total" xml:space="preserve">
+    <value>Gesamt: {0} ({1}% bestätigt)</value>
+  </data>
+  <data name="Shifts_Staffing_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shifts_Staffing_Hours" xml:space="preserve">
+    <value>Stunden</value>
+  </data>
+  <data name="Shifts_Staffing_HoursTitle" xml:space="preserve">
+    <value>Personalstunden nach Priorität</value>
+  </data>
 </root>

@@ -1267,4 +1267,103 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Els teus torns per a {0} estan llestos per revisar</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Les teves rotes s'han copiat de l'última edició i estan ocultes per als voluntaris. Ajusta-les i després fes servir el botó de l'ull per mostrar cada rota als voluntaris.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revisar torns →</value></data>
+  <data name="Shifts_Gallery_Header" xml:space="preserve">
+    <value>Capçalera del torn amb nom, descripció, prioritat i política d’inscripció.</value>
+  </data>
+  <data name="Shifts_Gallery_Badges" xml:space="preserve">
+    <value>Insígnies de prioritat, fase, visibilitat, preferències i etiquetes compartides per les capçaleres i la cerca de torns.</value>
+  </data>
+  <data name="Shifts_Gallery_Details" xml:space="preserve">
+    <value>Descripció i informació pràctica opcionals, mostrades com a Markdown a les capçaleres i la cerca de torns.</value>
+  </data>
+  <data name="Shifts_Gallery_Table" xml:space="preserve">
+    <value>Torns d’exemple amb fase, places disponibles i estat d’inscripció.</value>
+  </data>
+  <data name="Shifts_Gallery_VolunteerBadges" xml:space="preserve">
+    <value>Insígnies d’exemple del perfil de voluntariat: habilitats, preferències i llengües.</value>
+  </data>
+  <data name="Shifts_Gallery_Signups" xml:space="preserve">
+    <value>Inscripcions de la persona a l’esdeveniment actiu, agrupades en torns propers, pendents i passats.</value>
+  </data>
+  <data name="Shifts_Gallery_Staffing" xml:space="preserve">
+    <value>Dotació diària: inscripcions confirmades i places totals per fase. Cada gràfic necessita un ID únic. Dies d’exemple a sota.</value>
+  </data>
+  <data name="Shifts_Gallery_Hours" xml:space="preserve">
+    <value>Hores diàries per prioritat: durada × màxim de voluntaris. Els torns de dia complet compten com vuit hores per plaça. Dies d’exemple a sota.</value>
+  </data>
+  <data name="Shifts_Gallery_Search" xml:space="preserve">
+    <value>Un resultat de cerca de torns ({0}). Shifts resol el nom de l’equip i enllaça la seva llista de torns. No mostra res si no troba el torn.</value>
+  </data>
+  <data name="Shifts_Gallery_Heatmap" xml:space="preserve">
+    <value>No es mostra aquí: {0} amb {1} apareix al perfil d’una altra persona. La vista completa de seguiment, {2}, necessita {3}.</value>
+  </data>
+  <data name="Shifts_Gallery_Team" xml:space="preserve">
+    <value>Targeta de dotació de l’equip: progrés, places i totals de subequips. Xifres d’exemple a sota.</value>
+  </data>
+  <data name="Shifts_Gallery_FromProfile" xml:space="preserve">
+    <value>Del perfil de voluntariat de l’esdeveniment.</value>
+  </data>
+  <data name="Shifts_Gallery_BookingsByDay" xml:space="preserve">
+    <value>Places i inscripcions per dia.</value>
+  </data>
+  <data name="Shifts_Gallery_Filters" xml:space="preserve">
+    <value>Inclou l’estat dels filtres.</value>
+  </data>
+  <data name="Shifts_Gallery_MatchedRota" xml:space="preserve">
+    <value>El torn trobat.</value>
+  </data>
+  <data name="Shifts_Gallery_SampleEvent" xml:space="preserve">
+    <value>Esdeveniment d’exemple</value>
+  </data>
+  <data name="Shifts_Gallery_GateSupport" xml:space="preserve">
+    <value>Suport a l’entrada</value>
+  </data>
+  <data name="Shifts_Gallery_RotaDescription" xml:space="preserve">
+    <value>Rep les persones voluntàries, revisa les polseres i agilitza les arribades.</value>
+  </data>
+  <data name="Shifts_Gallery_PracticalInfo" xml:space="preserve">
+    <value>Ens veiem al punt d’entrada. Porta aigua i el telèfon carregat.</value>
+  </data>
+  <data name="Shifts_Gallery_Outdoor" xml:space="preserve">
+    <value>A l’aire lliure</value>
+  </data>
+  <data name="Shifts_Gallery_Radio" xml:space="preserve">
+    <value>Ràdio</value>
+  </data>
+  <data name="Shifts_Gallery_Welding" xml:space="preserve">
+    <value>Soldadura</value>
+  </data>
+  <data name="Shifts_Gallery_EarlyRiser" xml:space="preserve">
+    <value>Matiner</value>
+  </data>
+  <data name="Shifts_Gallery_CoffeeSnob" xml:space="preserve">
+    <value>Exigent amb el cafè</value>
+  </data>
+  <data name="Shifts_Gallery_Day" xml:space="preserve">
+    <value>Dia {0}</value>
+  </data>
+  <data name="Shifts_Gallery_Gate" xml:space="preserve">
+    <value>Entrada</value>
+  </data>
+  <data name="Shifts_Staffing_Remaining" xml:space="preserve">
+    <value>Restants</value>
+  </data>
+  <data name="Shifts_Staffing_Minimum" xml:space="preserve">
+    <value>Mínim necessari</value>
+  </data>
+  <data name="Shifts_Staffing_Title" xml:space="preserve">
+    <value>Dotació: {0}</value>
+  </data>
+  <data name="Shifts_Staffing_Total" xml:space="preserve">
+    <value>Total: {0} ({1}% confirmat)</value>
+  </data>
+  <data name="Shifts_Staffing_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shifts_Staffing_Hours" xml:space="preserve">
+    <value>Hores</value>
+  </data>
+  <data name="Shifts_Staffing_HoursTitle" xml:space="preserve">
+    <value>Hores de dotació per prioritat</value>
+  </data>
 </root>

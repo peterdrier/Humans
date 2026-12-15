@@ -1267,4 +1267,103 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Tes créneaux pour {0} sont prêts à être revus</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Tes plannings ont été copiés de la dernière édition et sont masqués aux bénévoles. Ajuste-les, puis utilise le bouton en forme d'œil pour afficher chaque planning aux bénévoles.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revoir les créneaux →</value></data>
+  <data name="Shifts_Gallery_Header" xml:space="preserve">
+    <value>En-tête du planning avec nom, description, priorité et règles d’inscription.</value>
+  </data>
+  <data name="Shifts_Gallery_Badges" xml:space="preserve">
+    <value>Insignes de priorité, phase, visibilité, préférences et étiquettes partagés entre les en-têtes et la recherche de créneaux.</value>
+  </data>
+  <data name="Shifts_Gallery_Details" xml:space="preserve">
+    <value>Description et informations pratiques facultatives, affichées en Markdown dans les en-têtes et la recherche de créneaux.</value>
+  </data>
+  <data name="Shifts_Gallery_Table" xml:space="preserve">
+    <value>Exemples de créneaux avec phase, places disponibles et statut d’inscription.</value>
+  </data>
+  <data name="Shifts_Gallery_VolunteerBadges" xml:space="preserve">
+    <value>Exemples d’insignes de profil bénévole : compétences, préférences et langues.</value>
+  </data>
+  <data name="Shifts_Gallery_Signups" xml:space="preserve">
+    <value>Inscriptions de la personne à l’événement actif, réparties entre créneaux à venir, en attente et passés.</value>
+  </data>
+  <data name="Shifts_Gallery_Staffing" xml:space="preserve">
+    <value>Effectifs quotidiens : inscriptions confirmées et places totales par phase. Chaque graphique nécessite un ID unique. Exemples de jours ci-dessous.</value>
+  </data>
+  <data name="Shifts_Gallery_Hours" xml:space="preserve">
+    <value>Heures quotidiennes par priorité : durée × nombre maximal de bénévoles. Les créneaux d’une journée comptent pour huit heures par place. Exemples de jours ci-dessous.</value>
+  </data>
+  <data name="Shifts_Gallery_Search" xml:space="preserve">
+    <value>Un résultat de recherche de planning ({0}). Shifts détermine le nom de l’équipe et renvoie à sa liste de créneaux. N’affiche rien si le planning est introuvable.</value>
+  </data>
+  <data name="Shifts_Gallery_Heatmap" xml:space="preserve">
+    <value>Non affiché ici : {0} avec {1} apparaît sur le profil d’une autre personne. La vue de suivi complète, {2}, nécessite {3}.</value>
+  </data>
+  <data name="Shifts_Gallery_Team" xml:space="preserve">
+    <value>Carte des effectifs de l’équipe : progression, places et totaux des sous-équipes. Exemples de chiffres ci-dessous.</value>
+  </data>
+  <data name="Shifts_Gallery_FromProfile" xml:space="preserve">
+    <value>Depuis le profil bénévole de l’événement.</value>
+  </data>
+  <data name="Shifts_Gallery_BookingsByDay" xml:space="preserve">
+    <value>Places et inscriptions par jour.</value>
+  </data>
+  <data name="Shifts_Gallery_Filters" xml:space="preserve">
+    <value>Inclut l’état des filtres.</value>
+  </data>
+  <data name="Shifts_Gallery_MatchedRota" xml:space="preserve">
+    <value>Le planning trouvé.</value>
+  </data>
+  <data name="Shifts_Gallery_SampleEvent" xml:space="preserve">
+    <value>Exemple d’événement</value>
+  </data>
+  <data name="Shifts_Gallery_GateSupport" xml:space="preserve">
+    <value>Accueil à l’entrée</value>
+  </data>
+  <data name="Shifts_Gallery_RotaDescription" xml:space="preserve">
+    <value>Accueillez les bénévoles, vérifiez les bracelets et facilitez les arrivées.</value>
+  </data>
+  <data name="Shifts_Gallery_PracticalInfo" xml:space="preserve">
+    <value>Rendez-vous au bureau d’entrée. Apportez de l’eau et un téléphone chargé.</value>
+  </data>
+  <data name="Shifts_Gallery_Outdoor" xml:space="preserve">
+    <value>En plein air</value>
+  </data>
+  <data name="Shifts_Gallery_Radio" xml:space="preserve">
+    <value>Radio</value>
+  </data>
+  <data name="Shifts_Gallery_Welding" xml:space="preserve">
+    <value>Soudure</value>
+  </data>
+  <data name="Shifts_Gallery_EarlyRiser" xml:space="preserve">
+    <value>Lève-tôt</value>
+  </data>
+  <data name="Shifts_Gallery_CoffeeSnob" xml:space="preserve">
+    <value>Amateur de bon café</value>
+  </data>
+  <data name="Shifts_Gallery_Day" xml:space="preserve">
+    <value>Jour {0}</value>
+  </data>
+  <data name="Shifts_Gallery_Gate" xml:space="preserve">
+    <value>Entrée</value>
+  </data>
+  <data name="Shifts_Staffing_Remaining" xml:space="preserve">
+    <value>Restantes</value>
+  </data>
+  <data name="Shifts_Staffing_Minimum" xml:space="preserve">
+    <value>Minimum requis</value>
+  </data>
+  <data name="Shifts_Staffing_Title" xml:space="preserve">
+    <value>Effectifs : {0}</value>
+  </data>
+  <data name="Shifts_Staffing_Total" xml:space="preserve">
+    <value>Total : {0} ({1}% confirmé)</value>
+  </data>
+  <data name="Shifts_Staffing_Normal" xml:space="preserve">
+    <value>Normale</value>
+  </data>
+  <data name="Shifts_Staffing_Hours" xml:space="preserve">
+    <value>Heures</value>
+  </data>
+  <data name="Shifts_Staffing_HoursTitle" xml:space="preserve">
+    <value>Heures de présence par priorité</value>
+  </data>
 </root>
