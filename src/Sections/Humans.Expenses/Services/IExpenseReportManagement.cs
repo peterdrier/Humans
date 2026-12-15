@@ -108,16 +108,12 @@ internal interface IExpenseReview : IApplicationService
     Task<IReadOnlyList<ExpenseReportDto>> GetCoordinatorQueueAsync(CancellationToken ct = default);
 
     /// <summary>A null cap uses the grant ceiling on pre-approved reports and leaves other reports uncapped. Only the category's coordinator, the grant's manager, Admin or Finance Admin.</summary>
-    /// <remarks><paramref name="auditReviewerLabel"/> records review context in audit text only.</remarks>
     Task<ExpenseMutationResult> CoordinatorEndorseAsync(
-        Guid reportId, decimal? maxAmount,
-        CancellationToken ct = default, string? auditReviewerLabel = null);
+        Guid reportId, decimal? maxAmount, CancellationToken ct = default);
 
     /// <summary>The same reviewers as endorsing; the repository enforces Submitted status.</summary>
-    /// <remarks><paramref name="auditReviewerLabel"/> records review context in audit text only.</remarks>
     Task<ExpenseMutationResult> CoordinatorRejectAsync(
-        Guid reportId, string reason,
-        CancellationToken ct = default, string? auditReviewerLabel = null);
+        Guid reportId, string reason, CancellationToken ct = default);
 
     /// <summary>
     /// For Submitted reports, and CoordinatorEndorsed ones when the caller is Admin or Finance Admin; the

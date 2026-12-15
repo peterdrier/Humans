@@ -620,8 +620,7 @@ internal sealed class ExpensesController(
             return RedirectToAction(nameof(Detail), new { id });
         }
 
-        var result = await review.CoordinatorEndorseAsync(
-            id, input.MaxAmount, auditReviewerLabel: await IsFinanceAdminAsync() ? "Finance admin" : null);
+        var result = await review.CoordinatorEndorseAsync(id, input.MaxAmount);
         SetMutationResult(result, localizer["Expenses_Flash_ReportEndorsed"], localizer["Expenses_Flash_EndorseFailed"]);
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -640,8 +639,7 @@ internal sealed class ExpensesController(
             return RedirectToAction(nameof(Detail), new { id });
         }
 
-        var result = await review.CoordinatorRejectAsync(
-            id, input.Reason, auditReviewerLabel: await IsFinanceAdminAsync() ? "Finance admin" : null);
+        var result = await review.CoordinatorRejectAsync(id, input.Reason);
         SetMutationResult(result, localizer["Expenses_Flash_ReportRejected"], localizer["Expenses_Flash_RejectFailed"]);
 
         return RedirectToAction(nameof(Detail), new { id });

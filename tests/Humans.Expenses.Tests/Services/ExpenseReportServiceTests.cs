@@ -2493,10 +2493,10 @@ public sealed class ExpenseReportServiceTests
         var reportId = Guid.NewGuid();
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
-        var financeAdmin = Guid.NewGuid();
+        var financeAdmin = AsFinance(Guid.NewGuid());
         _permissions.HoldsAsync(financeAdmin, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId!.Value), Arg.Any<CancellationToken>()).Returns(false);
 
-        var ok = (await _review.As(Caller, financeAdmin).CoordinatorEndorseAsync(reportId, null, auditReviewerLabel: "Finance admin")).Succeeded;
+        var ok = (await _review.As(Caller, financeAdmin).CoordinatorEndorseAsync(reportId, null)).Succeeded;
 
         ok.Should().BeTrue();
         (await _sut.GetAsync(reportId))!
@@ -2513,10 +2513,10 @@ public sealed class ExpenseReportServiceTests
         var reportId = Guid.NewGuid();
         await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, Guid.NewGuid(),
             ExpenseReportStatus.Submitted);
-        var financeAdmin = Guid.NewGuid();
+        var financeAdmin = AsFinance(Guid.NewGuid());
         _permissions.HoldsAsync(financeAdmin, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId!.Value), Arg.Any<CancellationToken>()).Returns(false);
 
-        var ok = (await _review.As(Caller, financeAdmin).CoordinatorRejectAsync(reportId, "Missing invoice", auditReviewerLabel: "Finance admin")).Succeeded;
+        var ok = (await _review.As(Caller, financeAdmin).CoordinatorRejectAsync(reportId, "Missing invoice")).Succeeded;
 
         ok.Should().BeTrue();
         (await _sut.GetAsync(reportId))!
@@ -4063,7 +4063,7 @@ public sealed class ExpenseReportServiceTests
 
         var result = approve
             ? await _review.As(Caller, Guid.NewGuid()).ApproveAsync(id, null, amount)
-            : await _review.As(Caller, Guid.NewGuid()).CoordinatorEndorseAsync(id, amount, auditReviewerLabel: "Finance admin");
+            : await _review.As(Caller, Guid.NewGuid()).CoordinatorEndorseAsync(id, amount);
 
         result.Succeeded.Should().Be(expectedSuccess);
         var loaded = (await _sut.GetAsync(id))!;
