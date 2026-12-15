@@ -952,9 +952,6 @@
   <data name="Todo_ShiftInfo_Action" xml:space="preserve">
     <value>Schichtinformationen ausfüllen</value>
   </data>
-  <data name="Shifts_All" xml:space="preserve">
-    <value>Alle</value>
-  </data>
   <data name="Shifts_SetUp" xml:space="preserve">
     <value>Aufbau</value>
   </data>
@@ -963,12 +960,6 @@
   </data>
   <data name="Shifts_Strike" xml:space="preserve">
     <value>Abbau</value>
-  </data>
-  <data name="Shifts_NoShiftsAvailable" xml:space="preserve">
-    <value>Noch keine Schichten verfügbar.</value>
-  </data>
-  <data name="Shifts_AllPhases" xml:space="preserve">
-    <value>Alle Phasen</value>
   </data>
   <data name="Nav_Legal" xml:space="preserve">
     <value>Recht</value>

@@ -610,12 +610,9 @@
   <!-- ======================== -->
   <!-- User-Facing Views        -->
   <!-- ======================== -->
-  <data name="Shifts_All" xml:space="preserve"><value>All</value></data>
   <data name="Shifts_SetUp" xml:space="preserve"><value>Set-up</value></data>
   <data name="Shifts_Event" xml:space="preserve"><value>Event</value></data>
   <data name="Shifts_Strike" xml:space="preserve"><value>Strike</value></data>
-  <data name="Shifts_NoShiftsAvailable" xml:space="preserve"><value>No shifts available yet.</value></data>
-  <data name="Shifts_AllPhases" xml:space="preserve"><value>All Phases</value></data>
   <data name="Nav_Legal" xml:space="preserve"><value>Legal</value></data>
   <data name="Nav_Staff" xml:space="preserve"><value>Staff</value></data>
   <data name="Nav_Guide" xml:space="preserve"><value>Help</value></data>

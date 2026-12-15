@@ -21,7 +21,3 @@ inbox:
     review: light
     status: needs-detail
     blocked_on: "Peter saying ticket figures are shareable (flip the flag) or not wanted (stop computing them)."
-  - added: 2026-12-14
-    id: SHIFTS-19
-    what: "Shifts keys rendered by Onboarding views still live in SharedResource although Humans.Onboarding now references Humans.Shifts, so they can move into ShiftsResource; the Teams-rendered ones must stay. Found by section doctor 2026-12-14 (Comments)."
-    review: light

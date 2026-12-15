@@ -50,6 +50,9 @@
   <data name="Shifts_ShiftInfo_OtherPrefs" xml:space="preserve"><value>Other preferences</value></data>
   <data name="Shifts_ShiftInfo_OtherLanguages" xml:space="preserve"><value>What other languages do you speak?</value></data>
   <data name="Shifts_ShiftInfo_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Shifts_All" xml:space="preserve"><value>All</value></data>
+  <data name="Shifts_NoShiftsAvailable" xml:space="preserve"><value>No shifts available yet.</value></data>
+  <data name="Shifts_AllPhases" xml:space="preserve"><value>All Phases</value></data>
   <data name="Shifts_Title" xml:space="preserve"><value>Shifts</value></data>
   <data name="Shifts_BrowseTitle" xml:space="preserve"><value>Browse Volunteer Options</value></data>
   <data name="Shifts_Department" xml:space="preserve"><value>Department</value></data>

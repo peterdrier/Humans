@@ -1,5 +1,7 @@
 @model ShiftsStepViewModel
 @using Humans.Onboarding.Contracts
+@using Humans.Shifts
+@inject IStringLocalizer<ShiftsResource> ShiftsLocalizer
 @inject IOnboardingShiftsStep ShiftsStep
 @{
     ViewData["Title"] = Localizer["Onboarding_ShiftsTitle"].Value;
@@ -40,7 +42,7 @@
                 <div class="btn-group" role="group" aria-label="@Localizer["Onboarding_ShiftsPriorityFilter"]">
                     <a asp-action="Shifts" asp-route-priority="critical" class="@PillCss("critical")">@Localizer["Onboarding_PriorityCritical"]</a>
                     <a asp-action="Shifts" asp-route-priority="important" class="@PillCss("important")">@Localizer["Onboarding_PriorityImportant"]</a>
-                    <a asp-action="Shifts" asp-route-priority="all" class="@PillCss("all")">@SharedLocalizer["Shifts_All"]</a>
+                    <a asp-action="Shifts" asp-route-priority="all" class="@PillCss("all")">@ShiftsLocalizer["Shifts_All"]</a>
                 </div>
                 <form asp-action="Skip" method="post" class="d-inline ms-auto">
                     @Html.AntiForgeryToken()
@@ -68,7 +70,7 @@
                     }
                     else
                     {
-                        <p class="mb-0">@SharedLocalizer["Shifts_NoShiftsAvailable"]</p>
+                        <p class="mb-0">@ShiftsLocalizer["Shifts_NoShiftsAvailable"]</p>
                     }
                 </div>
             }

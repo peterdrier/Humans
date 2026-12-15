@@ -952,9 +952,6 @@
   <data name="Todo_ShiftInfo_Action" xml:space="preserve">
     <value>Completar info de turno</value>
   </data>
-  <data name="Shifts_All" xml:space="preserve">
-    <value>Todos</value>
-  </data>
   <data name="Shifts_SetUp" xml:space="preserve">
     <value>Montaje</value>
   </data>
@@ -963,12 +960,6 @@
   </data>
   <data name="Shifts_Strike" xml:space="preserve">
     <value>Desmontaje</value>
-  </data>
-  <data name="Shifts_NoShiftsAvailable" xml:space="preserve">
-    <value>Aún no hay turnos disponibles.</value>
-  </data>
-  <data name="Shifts_AllPhases" xml:space="preserve">
-    <value>Todas las fases</value>
   </data>
   <data name="Nav_Legal" xml:space="preserve">
     <value>Legal</value>

@@ -86,6 +86,15 @@
   <data name="Shifts_ShiftInfo_Continue" xml:space="preserve">
     <value>Continuar</value>
   </data>
+  <data name="Shifts_All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="Shifts_NoShiftsAvailable" xml:space="preserve">
+    <value>Aún no hay turnos disponibles.</value>
+  </data>
+  <data name="Shifts_AllPhases" xml:space="preserve">
+    <value>Todas las fases</value>
+  </data>
   <data name="Shifts_Title" xml:space="preserve">
     <value>Turnos</value>
   </data>
