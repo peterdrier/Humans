@@ -63,7 +63,6 @@
   <data name="Enum_ExpenseReportStatus_Draft" xml:space="preserve"><value>Concept</value></data>
   <data name="Enum_ExpenseReportStatus_Submitted" xml:space="preserve"><value>Ingediend</value></data>
   <data name="Enum_ExpenseReportStatus_Withdrawn" xml:space="preserve"><value>Ingetrokken</value></data>
-  <data name="Expenses_ColDepartment" xml:space="preserve"><value>Afdeling</value></data>
   <data name="Expenses_ColPayable" xml:space="preserve"><value>Uit te betalen</value></data>
   <data name="Expenses_ColReport" xml:space="preserve"><value>Declaratie</value></data>
   <data name="Expenses_ColRequested" xml:space="preserve"><value>Aangevraagd</value></data>
@@ -151,9 +150,7 @@
   <data name="Expenses_EditReport" xml:space="preserve"><value>Declaratie bewerken</value></data>
   <data name="Expenses_Edit" xml:space="preserve"><value>Bewerken</value></data>
   <data name="Expenses_ReportHeader" xml:space="preserve"><value>Declaratiegegevens</value></data>
-  <data name="Expenses_BudgetCategory" xml:space="preserve"><value>Budgetcategorie</value></data>
   <data name="Expenses_CategoryChangeWarning" xml:space="preserve"><value>Om de categorie na indiening te wijzigen, moet je de declaratie intrekken en opnieuw indienen.</value></data>
-  <data name="Expenses_Optional" xml:space="preserve"><value>(optioneel)</value></data>
   <data name="Expenses_SaveHeader" xml:space="preserve"><value>Declaratiegegevens opslaan</value></data>
   <data name="Expenses_ExpenseLines" xml:space="preserve"><value>Declaratieregels</value></data>
   <data name="Expenses_NoLinesYet" xml:space="preserve"><value>Nog geen regels. Voeg hieronder je eerste bon of factuur toe.</value></data>
@@ -200,14 +197,12 @@
   <data name="Expenses_ProofPlaceholder" xml:space="preserve"><value>bijv. Materialen van de bouwmarkt</value></data>
   <data name="Expenses_Done" xml:space="preserve"><value>Klaar</value></data>
   <data name="Expenses_NewExpenseReport" xml:space="preserve"><value>Nieuwe declaratie</value></data>
-  <data name="Expenses_SelectCategory" xml:space="preserve"><value>— Kies een categorie —</value></data>
   <data name="Expenses_HoldedAccount" xml:space="preserve"><value>Rekening</value></data>
   <data name="Expenses_SelectAccount" xml:space="preserve"><value>— Kies een rekening —</value></data>
   <data name="Expenses_AccountGroupBudgetCategories" xml:space="preserve"><value>Budgetcategorieën</value></data>
   <data name="Expenses_AccountGroupOther" xml:space="preserve"><value>Overige rekeningen</value></data>
   <data name="Expenses_Validation_AccountNotFound" xml:space="preserve"><value>Die rekening bestaat niet.</value></data>
   <data name="Expenses_Validation_AccountInactive" xml:space="preserve"><value>Die rekening staat niet meer open voor onkosten.</value></data>
-  <data name="Expenses_OptionalMaxChars" xml:space="preserve"><value>(optioneel, max. 500 tekens)</value></data>
   <data name="Expenses_SubjectPlaceholder" xml:space="preserve"><value>Beschrijf de declaratie…</value></data>
   <data name="Expenses_CreateDraft" xml:space="preserve"><value>Concept aanmaken</value></data>
   <data name="Expenses_HowItWorks" xml:space="preserve"><value>Zo werkt het</value></data>
