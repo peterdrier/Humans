@@ -1114,6 +1114,45 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
+    public async Task Bail_OwnerApprovesTeam_OverridesEarlyEntryLock()
+    {
+        var (calendar, rota, shift) = SeedShiftScenario(SignupPolicy.Public);
+        shift.DayOffset = -1;
+        Calendars[calendar.Id].EarlyEntryClose = TestNow;
+        var userId = Guid.NewGuid();
+        var signup = SeedSignup(userId, shift.Id, SignupStatus.Confirmed);
+        CallerHoldsAll = false;
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
+        await SaveAllAsync();
+
+        var result = await _service.As(Caller, userId).BailAsync(signup.Id, null);
+
+        result.Success.Should().BeTrue();
+        Saved(result).Status.Should().Be(SignupStatus.Bailed);
+    }
+
+    [HumansFact]
+    public async Task BailRange_OwnerApprovesTeam_OverridesEarlyEntryLock()
+    {
+        var (calendar, rota, _) = SeedShiftScenario(SignupPolicy.Public);
+        rota.Period = RotaPeriod.Build;
+        Calendars[calendar.Id].EarlyEntryClose = TestNow;
+        var userId = Guid.NewGuid();
+        var block = Guid.NewGuid();
+        foreach (var day in new[] { -3, -2 })
+            SeedSignup(userId, SeedAllDayShift(rota, day).Id, SignupStatus.Confirmed).SignupBlockId = block;
+        CallerHoldsAll = false;
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
+        await SaveAllAsync();
+
+        var result = await _service.As(Caller, userId).BailRangeAsync(block);
+
+        result.ErrorKey.Should().BeNull();
+        var saved = await ShiftsDb.ShiftSignups.Where(signup => signup.SignupBlockId == block).ToListAsync();
+        saved.Should().HaveCount(2).And.OnlyContain(signup => signup.Status == SignupStatus.Bailed);
+    }
+
+    [HumansFact]
     public async Task Bail_NonPrivilegedAfterEeClose_ReturnsError()
     {
         var (es, _, shift) = SeedShiftScenario(SignupPolicy.Public);

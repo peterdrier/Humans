@@ -1,5 +1,15 @@
 @model (List<DailyStaffingData> Data, string ChartId)
 
+@functions {
+    private string PeriodLabel(string period) => period switch
+    {
+        "Set-up" => SharedLocalizer["Shifts_SetUp"].Value,
+        "Event" => SharedLocalizer["Shifts_Event"].Value,
+        "Strike" => SharedLocalizer["Shifts_Strike"].Value,
+        _ => period
+    };
+}
+
 @{
     var periods = Model.Data.GroupBy(d => d.Period).OrderBy(g => g.Key switch { "Set-up" => 0, "Event" => 1, "Strike" => 2, _ => 3 }).ToList();
 }
@@ -22,6 +32,14 @@
         var jsonOpts = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
         <text>
     window['render_@(chartKey)'] = function() {
+        var copy = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
+        {
+            Confirmed = Localizer["Shifts_VolTrack_State_Confirmed"].Value,
+            Remaining = Localizer["Shifts_Staffing_Remaining"].Value,
+            Minimum = Localizer["Shifts_Staffing_Minimum"].Value,
+            Total = Localizer["Shifts_Staffing_Total"].Value,
+            Period = PeriodLabel(group.Key)
+        }, jsonOpts));
         var data = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(group.ToList(), jsonOpts));
         var labels = data.map(function(d) { return d.dateLabel; });
         var confirmed = data.map(function(d) { return d.confirmedCount; });
@@ -73,9 +91,9 @@
             data: {
                 labels: labels,
                 datasets: [
-                    { label: 'Confirmed', data: confirmed, backgroundColor: confirmedColors },
-                    { label: 'Remaining', data: remaining, backgroundColor: chartMuted },
-                    { label: 'Min needed', data: minLine, type: 'line', borderColor: chartDanger, borderDash: [5, 5], pointRadius: 0, fill: false, order: 0 }
+                    { label: copy.confirmed, data: confirmed, backgroundColor: confirmedColors },
+                    { label: copy.remaining, data: remaining, backgroundColor: chartMuted },
+                    { label: copy.minimum, data: minLine, type: 'line', borderColor: chartDanger, borderDash: [5, 5], pointRadius: 0, fill: false, order: 0 }
                 ]
             },
             options: {
@@ -90,17 +108,17 @@
                 plugins: {
                     tooltip: {
                         callbacks: {
-                            afterTitle: function(items) { return data[items[0].dataIndex].period; },
+                            afterTitle: function(items) { return copy.period; },
                             footer: function(items) {
                                 var conf = 0, rem = 0;
                                 items.forEach(function(item) {
-                                    if (item.dataset.label === 'Confirmed') conf = item.parsed.y;
-                                    else if (item.dataset.label === 'Remaining') rem = item.parsed.y;
+                                    if (item.dataset.label === copy.confirmed) conf = item.parsed.y;
+                                    else if (item.dataset.label === copy.remaining) rem = item.parsed.y;
                                 });
                                 var total = conf + rem;
                                 if (total === 0) return '';
                                 var pct = Math.round(100 * conf / total);
-                                return 'Total: ' + total + ' (' + pct + '% confirmed)';
+                                return copy.total.replace('{0}', total).replace('{1}', pct);
                             }
                         }
                     }
@@ -120,9 +138,9 @@
         if (totalSlots > 0)
         {
             <div class="card mb-4">
-                <div class="card-header"><h6 class="mb-0">@group.Key Staffing</h6></div>
+                <div class="card-header"><h6 class="mb-0">@Localizer["Shifts_Staffing_Title", PeriodLabel(group.Key)]</h6></div>
                 <div class="card-body">
-                    <canvas id="@chartKey" height="100" role="img" aria-label="@(group.Key) Staffing"></canvas>
+                    <canvas id="@chartKey" height="100" role="img" aria-label="@Localizer["Shifts_Staffing_Title", PeriodLabel(group.Key)]"></canvas>
                 </div>
             </div>
         }

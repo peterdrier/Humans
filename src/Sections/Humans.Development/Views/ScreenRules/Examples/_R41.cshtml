@@ -1,21 +1,23 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "The total is a bold line in a paragraph, and the pay button is an ordinary size.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR41"].Value;
     }
     var total = 240m.ToEuro();
 }
-<p class="mb-2">2 &times; standard ticket</p>
+<p class="mb-2">@Localizer["Development_ScreenExample_StandardTickets"]</p>
 @if (Model.Do)
 {
     <div class="stats mb-3" style="--stats-cols: 1">
-        <partial name="_StatTile" model='new StatTileViewModel("Total", total)' />
+        <partial name="_StatTile" model='new StatTileViewModel(SharedLocalizer["Common_Total"].Value, total)' />
     </div>
 }
 else
 {
-    <p class="fw-bold mb-3">Total: @total</p>
+    <p class="fw-bold mb-3">@Localizer["Development_ScreenExample_TotalAmount", total]</p>
 }
-<button type="button" class="btn btn-primary @(Model.Do ? "btn-lg w-100" : null)">Pay @total</button>
+<button type="button" class="btn btn-primary @(Model.Do ? "btn-lg w-100" : null)">@Localizer["Development_ScreenExample_PayAmount", total]</button>

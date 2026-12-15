@@ -1,18 +1,23 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "The only way back is a link at the bottom, and its words do not name the page it opens.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR19"].Value;
     }
 }
 @if (Model.Do)
 {
-    <vc:breadcrumb trail='new HtmlString("<a href=\"#\">Teams</a><span>Fire safety</span>")' />
+    var trail = new HtmlContentBuilder().AppendHtml("<a href=\"#\">")
+        .Append(SharedLocalizer["Teams_Title"].Value).AppendHtml("</a><span>")
+        .Append(Localizer["Development_Demo_FireSafety"].Value).AppendHtml("</span>");
+    <vc:breadcrumb trail="@trail" />
 }
-<div class="h5 mb-2">Fire safety</div>
-<p class="mb-0">24 members, 3 open shifts.</p>
+<div class="h5 mb-2">@(Localizer["Development_Demo_FireSafety"].Value)</div>
+<p class="mb-0">@(Localizer["Development_ScreenExample_TeamCounts"].Value + ".")</p>
 @if (!Model.Do)
 {
-    <a href="#" class="d-inline-block mt-3"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Back</a>
+    <a href="#" class="d-inline-block mt-3"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>@(SharedLocalizer["Common_Back"].Value)</a>
 }

@@ -157,4 +157,7 @@
   <data name="Google_TeamResources_ServiceAccount" xml:space="preserve"><value>Serviceaccount: {0}</value><comment>{0} = service account email</comment></data>
   <data name="Google_Permission_ManageResources_Title" xml:space="preserve"><value>Google-bronnen beheren</value></data>
   <data name="Google_Permission_ManageResources_Blurb" xml:space="preserve"><value>Drive-mappen en Google-groepen van de afdeling koppelen en ontkoppelen.</value></data>
+  <data name="Google_NobodiesEmailBadge_NotPrimary" xml:space="preserve">
+    <value>Heeft een @nobodies.team-adres maar gebruikt het niet als primair adres</value>
+  </data>
 </root>

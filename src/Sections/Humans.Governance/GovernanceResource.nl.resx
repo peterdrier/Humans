@@ -1111,4 +1111,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>stemgerechtigden</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Verleng de status van {0}</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>leden van wie de termijn afloopt</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>Het Colaborador-/Asociado-insigne naast de naam op het dashboard. Een bestuurszetel heeft voorrang. Volunteers zonder bestuurszetel hebben geen insigne, dus dit voorbeeld kan leeg blijven.</value>
+  </data>
 </root>

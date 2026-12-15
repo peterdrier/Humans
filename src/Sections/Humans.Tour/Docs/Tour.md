@@ -56,13 +56,15 @@ None — content-only section. No tables, no DbContext, no repository, no migrat
 
 ## Invariants
 
+- The anonymous nav entry uses the shared localized Tour title; the destination page remains English only.
+
 - `/Tour` renders anonymously: `[AllowAnonymous]` at class scope on `TourController`.
 - The page shows no member data and calls no services — `TourController` injects nothing and
   the view reads no model. Stats in the hero are static marketing copy, not live queries.
 - The nav link is offered only while signed out (`SectionNavTests`); a member reaches the page
   from the dashboard card the section contributes (`SectionMemberDashboardTests`).
 - The fixed header bar renders on every Tour page with a link back to `/`.
-- All copy is deliberately hardcoded English, because the audience is external visitors evaluating the platform;
+- All destination-page copy is deliberately hardcoded English, because the audience is external visitors evaluating the platform;
   the section carries no resource set and binds no localizer.
 - The page degrades to fully visible content without JavaScript: the scroll-animation hidden
   state applies only under the `tour-js` class the layout's inline script sets. That script is

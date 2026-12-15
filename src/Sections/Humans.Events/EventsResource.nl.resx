@@ -181,4 +181,25 @@
   <data name="Events_CategoryUnavailable" xml:space="preserve"><value>Kies een actieve categorie. De geselecteerde categorie is niet meer beschikbaar.</value></data>
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Kies een actieve locatie. De geselecteerde locatie is niet meer beschikbaar.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Evenementen</value></data>
+  <data name="Events_Gallery_SearchDescription" xml:space="preserve">
+    <value>Eén zoekresultaat voor evenementen ({0}), op basis van het evenement-ID. Events maakt de link {1}, omdat er geen pagina per evenement is. Aanroepers, waaronder deze galerij en {2}, controleren {3}; het component controleert de functie niet zelf. Toont niets als het ID geen goedgekeurd evenement is.</value>
+  </data>
+  <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
+    <value>Het gevonden goedgekeurde evenement.</value>
+  </data>
+  <data name="Events_Gallery_CardDescription" xml:space="preserve">
+    <value>Hier niet weergegeven: vereist een bestaand camp- of persoons-ID met goedgekeurde evenementen in de huidige editie. Vereist een aangemelde kijker en wordt verborgen als {0} uitstaat. Profiel- en campslots roepen het interne component via het type aan. Bekijk de detailpagina van een barrio of je profiel.</value>
+  </data>
+  <data name="Events_Gallery_Camp" xml:space="preserve">
+    <value>Het camp waarvan de goedgekeurde evenementen worden getoond.</value>
+  </data>
+  <data name="Events_Gallery_User" xml:space="preserve">
+    <value>Of de persoon waarvan de evenementen worden getoond.</value>
+  </data>
+  <data name="Events_Gallery_SampleTitle" xml:space="preserve">
+    <value>Voorbeeldworkshop</value>
+  </data>
+  <data name="Events_Gallery_SampleCategory" xml:space="preserve">
+    <value>Kunst</value>
+  </data>
 </root>

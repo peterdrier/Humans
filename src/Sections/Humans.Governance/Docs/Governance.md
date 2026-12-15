@@ -339,6 +339,8 @@ The Consent Admin review queue (`GET /Consent/ReviewQueue`, `POST /Consent/Revie
 
 - **Every General Assembly vote gets a reminder.** Before an assembly starts, every member on the roster of one of its open items who has not voted on all of them is reminded once (24 hours before the start). No change may drop it, whether directly or as a side effect of how agenda items close.
 
+- The member-accessible component gallery localizes the tier-badge description and required-parameter hint in every supported culture. Colaborador and Asociado remain canonical tier names.
+
 - Adding a Board seat resolves an active member, then asks Auth to grant that exact account. Auth's `UserUnavailable` refusal maps to the existing inactive-account result and HTTP 404; it never triggers a body sync.
 
 - The internal `AssemblyVotePresentation` owns the plain-text acta and the closing-time conversion to the org time zone shared with roster emails. Result loading, embargo decisions and audits remain in `AssemblyVoteService`; the internal result reader resolves closer names.

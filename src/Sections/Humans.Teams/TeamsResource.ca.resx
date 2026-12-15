@@ -540,4 +540,22 @@
   <data name="Teams_Permission_EarlyEntry_Title" xml:space="preserve"><value>Gestionar l'entrada anticipada</value></data>
   <data name="Teams_Permission_EarlyEntry_Blurb" xml:space="preserve"><value>Concedir entrada anticipada als projectes de l'equip.</value></data>
   <data name="Teams_Work_Coordinator" xml:space="preserve"><value>Coordinadors de l’equip</value></data>
+  <data name="Teams_Gallery_RoleBadge" xml:space="preserve">
+    <value>Insígnia del rol a l’equip, en les variants de coordinació i membre.</value>
+  </data>
+  <data name="Teams_Gallery_WarningGold" xml:space="preserve">
+    <value>daurat d’avís</value>
+  </data>
+  <data name="Teams_Gallery_SecondaryGrey" xml:space="preserve">
+    <value>gris secundari</value>
+  </data>
+  <data name="Teams_Gallery_SearchDescription" xml:space="preserve">
+    <value>Un resultat de cerca d’equips ({0}), identificat per l’ID de l’equip. {1} agrupa les files a {2} i mostra l’estat buit. Teams resol el nom i l’identificador d’URL de l’enllaç. No mostra res si no troba l’ID.</value>
+  </data>
+  <data name="Teams_Gallery_MatchedTeam" xml:space="preserve">
+    <value>L’equip trobat.</value>
+  </data>
+  <data name="Teams_Gallery_SampleDepartment" xml:space="preserve">
+    <value>Departament d’exemple</value>
+  </data>
 </root>

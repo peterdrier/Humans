@@ -18,7 +18,7 @@ else if (Model.Rota.Priority == ShiftPriority.Important)
 @if (Model.ShowPeriodBadge)
 {
     <status-badge value="@Model.Rota.Period" class="@spacing"
-                  text="@(Model.Rota.Period switch { RotaPeriod.Build => SharedLocalizer["Shifts_SetUp"].Value, RotaPeriod.All => SharedLocalizer["Shifts_AllPhases"].Value, _ => Model.Rota.Period.ToString() })" />
+                  text="@(Model.Rota.Period switch { RotaPeriod.Build => SharedLocalizer["Shifts_SetUp"].Value, RotaPeriod.All => Localizer["Shifts_AllPhases"].Value, RotaPeriod.Event => SharedLocalizer["Shifts_Event"].Value, RotaPeriod.Strike => SharedLocalizer["Shifts_Strike"].Value, _ => Model.Rota.Period.ToString() })" />
 }
 @if (!Model.Rota.IsVisibleToVolunteers)
 {

@@ -66,6 +66,8 @@ None — Search owns no tables. It is a read-only fan-out over the contributed c
 
 ## Invariants
 
+- The signed-in nav search icon uses the shared localized search title for its accessible name.
+
 - A query shorter than 2 characters after trim lists every enabled category with an empty bucket — no category's search is called (labels still resolve, for the hint).
 - `filter` skips every other category entirely — not called, rather than called and discarded.
 - Categories render in ascending `Weight` (Humans 0, Teams 10, Camps 20, Shifts 30, Events 40), then key.

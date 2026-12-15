@@ -34,12 +34,12 @@ internal sealed class StripeStartupSmokeService(IOptions<StripeSettings> setting
 
         var probes = new List<Task>();
         if (_settings.IsConfigured)
-            probes.Add(ProbeAsync("Tickets", "PaymentIntent read", "Fee enrichment",
+            probes.Add(ProbeAsync("Tickets", "PaymentIntent read", "Box Office payment reads",
                 token => new PaymentIntentService(new StripeClient(_settings.TicketsKey))
                     .ListAsync(new PaymentIntentListOptions { Limit = 1 }, cancellationToken: token),
                 cts.Token));
         else
-            logger.LogWarning("Stripe Tickets key not set — fee enrichment disabled.");
+            logger.LogWarning("Stripe Tickets key not set — Box Office takes no orders.");
 
         if (_settings.IsStoreCheckoutConfigured)
             probes.Add(ProbeAsync("Store", "Checkout Session", "Pay button",

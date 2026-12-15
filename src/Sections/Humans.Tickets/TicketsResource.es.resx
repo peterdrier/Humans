@@ -622,4 +622,22 @@
   <data name="Tickets_Cancel_Email_Donation" xml:space="preserve">
     <value>Las donaciones no se devuelven automáticamente. Si quieres que te devolvamos la tuya, responde a este correo.</value>
   </data>
+  <data name="Tickets_Gallery_StubDescription" xml:space="preserve">
+    <value>Una entrada en posesión de la persona, mostrada como resguardo de acceso en {0} y en la página de inicio. Las entradas anuladas tienen el nombre atenuado y tachado. La etiqueta del evento usa el nombre configurado del evento activo.</value>
+  </data>
+  <data name="Tickets_Gallery_StubParameter" xml:space="preserve">
+    <value>Proyección del nombre, correo, estado y {0} de la persona asistente, proporcionada por {1}.</value>
+  </data>
+  <data name="Tickets_Gallery_SampleHuman" xml:space="preserve">
+    <value>Persona de ejemplo</value>
+  </data>
+  <data name="Tickets_Gallery_MemberStatus" xml:space="preserve">
+    <value>Tarjeta de entradas del panel de la persona conectada, con acciones para los estados de entrada confirmada, no asistencia y entrada pendiente. Este ejemplo no tiene entrada ni edición para declarar la asistencia.</value>
+  </data>
+  <data name="Tickets_Gallery_GuestOrders" xml:space="preserve">
+    <value>Tarjeta de entradas de una cuenta sin perfil. Muestra los pedidos de la persona conectada si se encuentra una coincidencia como titular de entrada; en caso contrario, no muestra nada.</value>
+  </data>
+  <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
+    <value>No se muestra aquí: resguardos de entradas de la persona indicada, con su fecha de Early Entry. No muestra nada si no tiene entradas. Usa la tarjeta {0} de arriba y aparece en la página de inicio.</value>
+  </data>
 </root>

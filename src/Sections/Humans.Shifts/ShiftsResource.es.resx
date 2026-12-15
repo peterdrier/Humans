@@ -86,6 +86,15 @@
   <data name="Shifts_ShiftInfo_Continue" xml:space="preserve">
     <value>Continuar</value>
   </data>
+  <data name="Shifts_All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="Shifts_NoShiftsAvailable" xml:space="preserve">
+    <value>Aún no hay turnos disponibles.</value>
+  </data>
+  <data name="Shifts_AllPhases" xml:space="preserve">
+    <value>Todas las fases</value>
+  </data>
   <data name="Shifts_Title" xml:space="preserve">
     <value>Turnos</value>
   </data>
@@ -1259,4 +1268,103 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Tus turnos para {0} están listos para revisar</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Tus rotas se copiaron de la última edición y están ocultas para los voluntarios. Ajústalas y luego usa el botón del ojo para mostrar cada rota a los voluntarios.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revisar turnos →</value></data>
+  <data name="Shifts_Gallery_Header" xml:space="preserve">
+    <value>Cabecera del turno con nombre, descripción, prioridad y política de inscripción.</value>
+  </data>
+  <data name="Shifts_Gallery_Badges" xml:space="preserve">
+    <value>Insignias de prioridad, fase, visibilidad, preferencias y etiquetas compartidas por las cabeceras y la búsqueda de turnos.</value>
+  </data>
+  <data name="Shifts_Gallery_Details" xml:space="preserve">
+    <value>Descripción e información práctica opcionales, mostradas como Markdown en cabeceras y búsqueda de turnos.</value>
+  </data>
+  <data name="Shifts_Gallery_Table" xml:space="preserve">
+    <value>Turnos de ejemplo con fase, plazas disponibles y estado de inscripción.</value>
+  </data>
+  <data name="Shifts_Gallery_VolunteerBadges" xml:space="preserve">
+    <value>Insignias de ejemplo del perfil de voluntariado: habilidades, preferencias e idiomas.</value>
+  </data>
+  <data name="Shifts_Gallery_Signups" xml:space="preserve">
+    <value>Inscripciones de la persona en el evento activo, agrupadas en próximos turnos, pendientes y pasados.</value>
+  </data>
+  <data name="Shifts_Gallery_Staffing" xml:space="preserve">
+    <value>Dotación diaria: inscripciones confirmadas y plazas totales por fase. Cada gráfico necesita un ID único. Días de ejemplo abajo.</value>
+  </data>
+  <data name="Shifts_Gallery_Hours" xml:space="preserve">
+    <value>Horas diarias por prioridad: duración × máximo de voluntarios. Los turnos de día completo cuentan como ocho horas por plaza. Días de ejemplo abajo.</value>
+  </data>
+  <data name="Shifts_Gallery_Search" xml:space="preserve">
+    <value>Un resultado de búsqueda de turnos ({0}). Shifts resuelve el nombre del equipo y enlaza su lista de turnos. No muestra nada si no encuentra el turno.</value>
+  </data>
+  <data name="Shifts_Gallery_Heatmap" xml:space="preserve">
+    <value>No se muestra aquí: {0} con {1} aparece en el perfil de otra persona. La vista completa de seguimiento, {2}, necesita {3}.</value>
+  </data>
+  <data name="Shifts_Gallery_Team" xml:space="preserve">
+    <value>Tarjeta de dotación del equipo: progreso, plazas y totales de subequipos. Cifras de ejemplo abajo.</value>
+  </data>
+  <data name="Shifts_Gallery_FromProfile" xml:space="preserve">
+    <value>Del perfil de voluntariado del evento.</value>
+  </data>
+  <data name="Shifts_Gallery_BookingsByDay" xml:space="preserve">
+    <value>Plazas e inscripciones por día.</value>
+  </data>
+  <data name="Shifts_Gallery_Filters" xml:space="preserve">
+    <value>Incluye el estado de los filtros.</value>
+  </data>
+  <data name="Shifts_Gallery_MatchedRota" xml:space="preserve">
+    <value>El turno encontrado.</value>
+  </data>
+  <data name="Shifts_Gallery_SampleEvent" xml:space="preserve">
+    <value>Evento de ejemplo</value>
+  </data>
+  <data name="Shifts_Gallery_GateSupport" xml:space="preserve">
+    <value>Apoyo en la entrada</value>
+  </data>
+  <data name="Shifts_Gallery_RotaDescription" xml:space="preserve">
+    <value>Recibe a las personas voluntarias, revisa las pulseras y agiliza las llegadas.</value>
+  </data>
+  <data name="Shifts_Gallery_PracticalInfo" xml:space="preserve">
+    <value>Nos vemos en el puesto de entrada. Trae agua y el teléfono cargado.</value>
+  </data>
+  <data name="Shifts_Gallery_Outdoor" xml:space="preserve">
+    <value>Al aire libre</value>
+  </data>
+  <data name="Shifts_Gallery_Radio" xml:space="preserve">
+    <value>Radio</value>
+  </data>
+  <data name="Shifts_Gallery_Welding" xml:space="preserve">
+    <value>Soldadura</value>
+  </data>
+  <data name="Shifts_Gallery_EarlyRiser" xml:space="preserve">
+    <value>Madrugador</value>
+  </data>
+  <data name="Shifts_Gallery_CoffeeSnob" xml:space="preserve">
+    <value>Exigente con el café</value>
+  </data>
+  <data name="Shifts_Gallery_Day" xml:space="preserve">
+    <value>Día {0}</value>
+  </data>
+  <data name="Shifts_Gallery_Gate" xml:space="preserve">
+    <value>Entrada</value>
+  </data>
+  <data name="Shifts_Staffing_Remaining" xml:space="preserve">
+    <value>Restantes</value>
+  </data>
+  <data name="Shifts_Staffing_Minimum" xml:space="preserve">
+    <value>Mínimo necesario</value>
+  </data>
+  <data name="Shifts_Staffing_Title" xml:space="preserve">
+    <value>Dotación: {0}</value>
+  </data>
+  <data name="Shifts_Staffing_Total" xml:space="preserve">
+    <value>Total: {0} ({1}% confirmado)</value>
+  </data>
+  <data name="Shifts_Staffing_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Shifts_Staffing_Hours" xml:space="preserve">
+    <value>Horas</value>
+  </data>
+  <data name="Shifts_Staffing_HoursTitle" xml:space="preserve">
+    <value>Horas de dotación por prioridad</value>
+  </data>
 </root>

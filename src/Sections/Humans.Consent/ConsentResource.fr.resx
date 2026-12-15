@@ -386,4 +386,19 @@
   <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Statuts</value></data>
   <data name="Consent_LegalDocument_AgentChat" xml:space="preserve"><value>Conditions du chat IA</value></data>
   <data name="Consent_Meter_Personal" xml:space="preserve"><value>toi</value></data>
+  <data name="Consent_Gallery_Description" xml:space="preserve">
+    <value>Étape de signature des consentements pour une page guidant un human à travers plusieurs documents : progression, en-tête du document, onglets et formulaire de consentement explicite. Le formulaire est envoyé à &lt;code&gt;{0}&lt;/code&gt; puis revient à &lt;code&gt;{1}&lt;/code&gt;. Non affiché ici : une vraie version non signée est nécessaire et l’envoi enregistre une vraie signature. Voir l’étape des consentements du parcours d’accueil (&lt;code&gt;{2}&lt;/code&gt;).</value>
+  </data>
+  <data name="Consent_Gallery_Document" xml:space="preserve">
+    <value>version non signée du document à afficher</value>
+  </data>
+  <data name="Consent_Gallery_CurrentIndex" xml:space="preserve">
+    <value>position dans la séquence de la page, à partir de 1</value>
+  </data>
+  <data name="Consent_Gallery_TotalRequired" xml:space="preserve">
+    <value>nombre de documents dans la séquence de la page</value>
+  </data>
+  <data name="Consent_Gallery_ReturnUrl" xml:space="preserve">
+    <value>URL locale de retour après l’envoi</value>
+  </data>
 </root>

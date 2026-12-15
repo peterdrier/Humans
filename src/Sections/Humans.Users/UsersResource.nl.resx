@@ -829,4 +829,73 @@
 &lt;p&gt;Twee Humans-accounts die allebei van jou waren, zijn samengevoegd tot één. Alles uit beide staat op het account dat overblijft, en elk adres waarmee je inlogde werkt nog steeds.&lt;/p&gt;
 &lt;p&gt;Was jij dit niet, schrijf dan meteen naar {1}.&lt;/p&gt;
 &lt;p&gt;Het Humans-team&lt;/p&gt;</value></data>
+  <data name="Users_Gallery_ProfileSummary" xml:space="preserve">
+    <value>Compact profieloverzicht: avatar, naam, e-mail en statusinsignes. Gebruikt in beheertabellen.</value>
+  </data>
+  <data name="Users_Gallery_Popover" xml:space="preserve">
+    <value>Inhoud bij aanwijzen van {0} met {1} en een linkmodus. Hier direct getoond; normaal geleverd via {2}.</value>
+  </data>
+  <data name="Users_Gallery_PreferredLanguageAccess" xml:space="preserve">
+    <value>De vlag voor de voorkeurstaal vereist {0}, gecontroleerd door {1} in de deelweergave.</value>
+  </data>
+  <data name="Users_Gallery_ProfileCard" xml:space="preserve">
+    <value>Volledige profielkaart. De weergavemodus bepaalt gevoelige velden zoals officiële naam, bestuursnotities en noodcontacten.</value>
+  </data>
+  <data name="Users_Gallery_ProfileAccess" xml:space="preserve">
+    <value>In de modus {0} zien alleen bestuursleden de officiële naamvelden.</value>
+  </data>
+  <data name="Users_Gallery_CurrentHuman" xml:space="preserve">
+    <value>huidige persoon</value>
+  </data>
+  <data name="Users_Gallery_HumanSummary" xml:space="preserve">
+    <value>Ingebedde versie van {0}: avatar, naam, lidmaatschapsinsigne, locatie, teams en talen. Geeft beoordelaars identiteitscontext zonder aanwijzen.</value>
+  </data>
+  <data name="Users_Gallery_HiddenTeamsAccess" xml:space="preserve">
+    <value>Verborgen teams vereisen {0}; de controle staat in {1}.</value>
+  </data>
+  <data name="Users_Gallery_HasProfile" xml:space="preserve">
+    <value>heeft een profiel</value>
+  </data>
+  <data name="Users_Gallery_GoogleEmail" xml:space="preserve">
+    <value>Toont of een persoon een Workspace-adres voor {0} heeft. De aanroeper kiest een van vier weergavemodi.</value>
+  </data>
+  <data name="Users_Gallery_GoogleMode" xml:space="preserve">
+    <value>Weergavemodus; {0} is de standaard.</value>
+  </data>
+  <data name="Users_Gallery_BadgeCaption" xml:space="preserve">
+    <value>pictograminsigne voor kaarten</value>
+  </data>
+  <data name="Users_Gallery_StatusCaption" xml:space="preserve">
+    <value>waarschuwing als dit niet het primaire adres is</value>
+  </data>
+  <data name="Users_Gallery_EmailCaption" xml:space="preserve">
+    <value>adres tonen</value>
+  </data>
+  <data name="Users_Gallery_Merged" xml:space="preserve">
+    <value>Beide richtingen van een accountsamenvoeging: het overgebleven account en de daarin opgenomen accounts. Toont niets zonder samenvoeging, dus beheerpagina’s kunnen het altijd aanroepen.</value>
+  </data>
+  <data name="Users_Gallery_MergedExample" xml:space="preserve">
+    <value>Bekijk deze widget op de beheerpagina van een account dat bij een samenvoeging betrokken is.</value>
+  </data>
+  <data name="Users_Gallery_Search" xml:space="preserve">
+    <value>Eén personenzoekresultaat ({0}). {1} groepeert de rijen in {2} en verzorgt de lege toestand. Users bepaalt de weergave van de persoon, zodat aanroepers geen weergavemodel bouwen.</value>
+  </data>
+  <data name="Users_Gallery_MatchedHuman" xml:space="preserve">
+    <value>De gevonden persoon.</value>
+  </data>
+  <data name="Users_Gallery_MatchField" xml:space="preserve">
+    <value>Vertaalde naam van het gevonden veld; geen insigne bij null.</value>
+  </data>
+  <data name="Users_Gallery_MatchSnippet" xml:space="preserve">
+    <value>Tekstfragment, indien beschikbaar.</value>
+  </data>
+  <data name="Users_Gallery_MatchedEmail" xml:space="preserve">
+    <value>Het gevonden adres, indien geleverd door de zoekopdracht.</value>
+  </data>
+  <data name="Users_Gallery_SampleSnippet" xml:space="preserve">
+    <value>...houd van vuurdansen en lassen...</value>
+  </data>
+  <data name="Users_Gallery_SampleTeam" xml:space="preserve">
+    <value>Voorbeeldteam</value>
+  </data>
 </root>

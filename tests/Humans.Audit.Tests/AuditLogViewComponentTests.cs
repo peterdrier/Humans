@@ -132,9 +132,9 @@ public class AuditLogViewComponentTests
             layout: "table", columns: "when,actor,description",
             columnLabels: "DESCRIPTION: Vista previa , when:Fecha"));
 
-        model.Header("When").Should().Be("Fecha");
-        model.Header("Description").Should().Be("Vista previa");
-        model.Header("Actor").Should().Be("Actor", "an unsupplied key keeps the English default");
+        model.Header("When", "Cuándo").Should().Be("Fecha");
+        model.Header("Description", "Descripción").Should().Be("Vista previa");
+        model.Header("Actor", "Autor").Should().Be("Autor", "an unsupplied key uses the localized default");
     }
 
     [HumansTheory]
@@ -144,11 +144,11 @@ public class AuditLogViewComponentTests
     [InlineData("when")]
     [InlineData(":Fecha")]
     [InlineData("when:")]
-    public async Task ColumnLabels_Junk_UsesColumnName(string? columnLabels)
+    public async Task ColumnLabels_Junk_UsesLocalizedDefault(string? columnLabels)
     {
         var (_, model) = Unwrap(await BuildSut().InvokeAsync(layout: "table", columnLabels: columnLabels));
 
-        model.Header("When").Should().Be("When");
+        model.Header("When", "Cuándo").Should().Be("Cuándo");
     }
 
     [HumansFact]

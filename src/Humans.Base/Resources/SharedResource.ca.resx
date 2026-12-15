@@ -952,9 +952,6 @@
   <data name="Todo_ShiftInfo_Action" xml:space="preserve">
     <value>Completa info de torn</value>
   </data>
-  <data name="Shifts_All" xml:space="preserve">
-    <value>Tots</value>
-  </data>
   <data name="Shifts_SetUp" xml:space="preserve">
     <value>Muntatge</value>
   </data>
@@ -963,12 +960,6 @@
   </data>
   <data name="Shifts_Strike" xml:space="preserve">
     <value>Desmuntatge</value>
-  </data>
-  <data name="Shifts_NoShiftsAvailable" xml:space="preserve">
-    <value>Encara no hi ha torns disponibles.</value>
-  </data>
-  <data name="Shifts_AllPhases" xml:space="preserve">
-    <value>Totes les fases</value>
   </data>
   <data name="Nav_Legal" xml:space="preserve">
     <value>Legal</value>
@@ -1493,4 +1484,8 @@
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Guardians del directori d'humans. Gestionen perfils, s'ocupen de les assignacions de rols i creen els comptes de Workspace. Si existeixes en aquest sistema, probablement hi van tenir a veure.</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>No hi ha dades per mostrar.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>No hi ha resultats coincidents. Canvia o esborra els filtres.</value></data>
+  <data name="Nav_BrowseEvents" xml:space="preserve"><value>Explora els esdeveniments</value></data>
+  <data name="Nav_MySubmissions" xml:space="preserve"><value>Les meves propostes</value></data>
+  <data name="Nav_MySchedule" xml:space="preserve"><value>La meva agenda</value></data>
+  <data name="Common_GalleryNoParameters" xml:space="preserve"><value>(sense paràmetres: utilitza el context de la sol·licitud actual)</value></data>
 </root>

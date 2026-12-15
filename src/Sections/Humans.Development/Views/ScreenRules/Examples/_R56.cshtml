@@ -1,25 +1,27 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @functions {
     private sealed record Expense(string Item, decimal Amount);
 
-    private static readonly Expense[] Expenses = [new("Gaffer tape", 42m), new("Rope", 8.5m)];
+    private Expense[] Expenses => [new(Localizer["Development_ScreenExample_Tape"].Value, 42m), new(Localizer["Development_ScreenExample_Rope"].Value, 8.5m)];
 }
 @{
     if (!Model.Do)
     {
-        Model.Why = "A run of four text links: hard to hit, hard to tell apart.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR56"].Value;
     }
     Func<Expense, IHtmlContent> buttons = @<div class="d-flex justify-content-end gap-1">
-        <button type="button" class="btn btn-sm btn-outline-secondary">Approve</button>
-        <button type="button" class="btn btn-sm btn-outline-danger">Reject</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary">@Localizer["Development_Approve"]</button>
+        <button type="button" class="btn btn-sm btn-outline-danger">@Localizer["Development_ScreenExample_Reject"].Value</button>
     </div>;
     Func<Expense, IHtmlContent> links = @<span class="text-nowrap">
-        <a href="#">View</a> | <a href="#">Edit</a> | <a href="#">Approve</a> | <a href="#">Reject</a>
+        <a href="#">@SharedLocalizer["Common_View"].Value</a> | <a href="#">@SharedLocalizer["Common_Edit"].Value</a> | <a href="#">@Localizer["Development_Approve"]</a> | <a href="#">@Localizer["Development_ScreenExample_Reject"].Value</a>
     </span>;
     var table = TableModel.For(Expenses)
-        .Column("Item", e => e.Item, c => c.NoSort())
-        .Column("Amount (€)", e => e.Amount, c => c.NoSort().Currency().End())
+        .Column(Localizer["Development_ScreenExample_Item"].Value, e => e.Item, c => c.NoSort())
+        .Column(SharedLocalizer["Common_Amount"].Value + " (€)", e => e.Amount, c => c.NoSort().Currency().End())
         .Template("", Model.Do ? buttons : links, c => c.NoSort().End())
         .Build();
 }

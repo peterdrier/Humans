@@ -386,4 +386,19 @@
   <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Statuten</value></data>
   <data name="Consent_LegalDocument_AgentChat" xml:space="preserve"><value>Voorwaarden AI-chat</value></data>
   <data name="Consent_Meter_Personal" xml:space="preserve"><value>jou</value></data>
+  <data name="Consent_Gallery_Description" xml:space="preserve">
+    <value>Toestemmingsstap voor een pagina die een human door meerdere documenten leidt: voortgang, documentkop, tabbladen en een formulier voor uitdrukkelijke toestemming. Het formulier verstuurt naar &lt;code&gt;{0}&lt;/code&gt; en keert terug naar &lt;code&gt;{1}&lt;/code&gt;. Hier niet getoond: er is een echte, nog niet ondertekende versie nodig en verzenden legt een echte handtekening vast. Zie de toestemmingsstap bij de introductie (&lt;code&gt;{2}&lt;/code&gt;).</value>
+  </data>
+  <data name="Consent_Gallery_Document" xml:space="preserve">
+    <value>te tonen, nog niet ondertekende documentversie</value>
+  </data>
+  <data name="Consent_Gallery_CurrentIndex" xml:space="preserve">
+    <value>positie in de reeks van de pagina, beginnend bij 1</value>
+  </data>
+  <data name="Consent_Gallery_TotalRequired" xml:space="preserve">
+    <value>aantal documenten in de reeks van de pagina</value>
+  </data>
+  <data name="Consent_Gallery_ReturnUrl" xml:space="preserve">
+    <value>lokale URL om na het verzenden naar terug te keren</value>
+  </data>
 </root>

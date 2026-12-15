@@ -381,4 +381,25 @@
   <data name="Camps_Plans_People" xml:space="preserve"><value>Persones que acampen</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Barris</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Inicia sessió per conèixer altres persones d’acampada lliure</value></data>
+  <data name="Camps_Gallery_PlansDescription" xml:space="preserve">
+    <value>Els teus plans d’acampada i pertinences a campaments de l’esdeveniment actiu, agrupats per esdeveniment. En un altre perfil, només mostra l’afiliació si és visible per a qui el consulta.</value>
+  </data>
+  <data name="Camps_Gallery_ProfileUser" xml:space="preserve">
+    <value>La persona del perfil.</value>
+  </data>
+  <data name="Camps_Gallery_ProfileAudience" xml:space="preserve">
+    <value>El públic del perfil.</value>
+  </data>
+  <data name="Camps_Gallery_Access" xml:space="preserve">
+    <value>Només per a persones que hagin iniciat sessió. Qui tingui una entrada per a l’esdeveniment actiu pot editar el seu pla d’acampada al seu propi perfil.</value>
+  </data>
+  <data name="Camps_Gallery_SearchDescription" xml:space="preserve">
+    <value>Una fila dels resultats de cerca de campaments ({0}), identificada per l’ID del campament. Camps resol el nom de la temporada de l’esdeveniment actiu i fa servir l’identificador d’URL si no hi ha temporada per a aquell esdeveniment. No mostra res si no es troba l’ID.</value>
+  </data>
+  <data name="Camps_Gallery_MatchedCamp" xml:space="preserve">
+    <value>El campament trobat.</value>
+  </data>
+  <data name="Camps_Gallery_SampleBarrio" xml:space="preserve">
+    <value>Barrio d’exemple</value>
+  </data>
 </root>

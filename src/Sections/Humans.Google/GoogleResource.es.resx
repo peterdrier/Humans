@@ -157,4 +157,7 @@
   <data name="Google_TeamResources_ServiceAccount" xml:space="preserve"><value>Cuenta de servicio: {0}</value><comment>{0} = service account email</comment></data>
   <data name="Google_Permission_ManageResources_Title" xml:space="preserve"><value>Gestionar recursos de Google</value></data>
   <data name="Google_Permission_ManageResources_Blurb" xml:space="preserve"><value>Vincular y desvincular las carpetas de Drive y los Grupos de Google del departamento.</value></data>
+  <data name="Google_NobodiesEmailBadge_NotPrimary" xml:space="preserve">
+    <value>Tiene correo @nobodies.team, pero no lo usa como principal</value>
+  </data>
 </root>

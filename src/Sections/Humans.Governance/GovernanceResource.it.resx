@@ -1111,4 +1111,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>gli aventi diritto</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Rinnova lo stato di {0}</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>chi deve rinnovare</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>Il distintivo del livello Colaborador/Asociado accanto al nome nel pannello. Un posto nel Consiglio Direttivo ha la precedenza. Le persone Volunteer senza un posto nel Consiglio non hanno un distintivo, quindi questo esempio può essere vuoto.</value>
+  </data>
 </root>

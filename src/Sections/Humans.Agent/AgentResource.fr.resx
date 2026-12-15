@@ -143,4 +143,10 @@
   <data name="Agent_DisabledReply" xml:space="preserve"><value>(L’assistant est actuellement désactivé.)</value></data>
   <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Limite quotidienne atteinte — réessaie demain.)</value></data>
   <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(Une erreur est survenue lors de la réponse. Réessaie.)</value></data>
+  <data name="Agent_Gallery_Description" xml:space="preserve"><value>Bouton flottant « {0} » avec un menu contextuel ; remplace les anciens boutons séparés de signalement et de l’Assistant. Entrées du menu : « {1} » (si &lt;code&gt;{2}&lt;/code&gt;) et « {3} ». Déjà intégré via l’emplacement &lt;code&gt;{4}&lt;/code&gt; de l’interface sur chaque page, y compris celle-ci : utilisez le bouton flottant de la page plutôt que d’en afficher un second ici.</value></data>
+  <data name="Agent_Gallery_Access" xml:space="preserve"><value>Personnes connectées uniquement. Le panneau de l’Assistant comporte un lien « {0} » (&lt;code&gt;{1}&lt;/code&gt;) sous l’éditeur ; aucune étape de consentement requise.</value></data>
+  <data name="Agent_Gallery_RenderedElsewhere" xml:space="preserve"><value>Intégré à l’interface de la page : cherchez le bouton flottant en bas à droite.</value></data>
+  <data name="Enum_AgentRole_User" xml:space="preserve"><value>Utilisateur</value></data>
+  <data name="Enum_AgentRole_Assistant" xml:space="preserve"><value>Assistant</value></data>
+  <data name="Enum_AgentRole_Tool" xml:space="preserve"><value>Outil</value></data>
 </root>

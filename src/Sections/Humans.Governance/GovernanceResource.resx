@@ -545,4 +545,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>eligible voters</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renew {0} status</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>members nearing renewal</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>The member’s Colaborador/Asociado tier badge beside their name on the dashboard. A Board seat takes precedence. Volunteers without a Board seat have no badge, so this example may be empty.</value>
+  </data>
 </root>

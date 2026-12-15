@@ -3,7 +3,7 @@ using Humans.Base.Enums;
 namespace Humans.Camps.Models;
 
 internal sealed class CampDirectoryPageBuilder(
-    ICampManagement campService,
+    ICampService campService,
     ICampRoleService campRoleService)
 {
     public async Task<(CampIndexViewModel Model, int PendingCount)> BuildAsync(

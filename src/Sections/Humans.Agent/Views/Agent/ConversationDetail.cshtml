@@ -36,7 +36,7 @@
     {
         <div class="card mb-2 @(msg.Role == AgentRole.User ? "border-primary" : "border-secondary")">
             <div class="card-header d-flex justify-content-between">
-                <span><strong>@msg.Role</strong></span>
+                <span><strong>@Localizer.EnumDisplay(msg.Role)</strong></span>
                 <span class="text-muted small">@msg.CreatedAt.ToInvariantTimestamp() UTC</span>
             </div>
             <div class="card-body">

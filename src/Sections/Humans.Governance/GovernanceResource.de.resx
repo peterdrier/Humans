@@ -1111,4 +1111,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>Stimmberechtigte</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Status als {0} verlängern</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>Mitglieder vor der Verlängerung</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>Das Colaborador-/Asociado-Abzeichen neben dem Namen im Dashboard. Ein Vorstandssitz hat Vorrang. Volunteers ohne Vorstandssitz haben kein Abzeichen, daher kann dieses Beispiel leer bleiben.</value>
+  </data>
 </root>

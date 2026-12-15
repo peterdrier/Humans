@@ -181,4 +181,25 @@
   <data name="Events_CategoryUnavailable" xml:space="preserve"><value>Tria una categoria activa. La categoria seleccionada ja no està disponible.</value></data>
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Tria un espai actiu. L’espai seleccionat ja no està disponible.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Esdeveniments</value></data>
+  <data name="Events_Gallery_SearchDescription" xml:space="preserve">
+    <value>Una fila dels resultats de cerca d’esdeveniments ({0}), identificada per l’ID de l’esdeveniment. Events crea l’enllaç {1} perquè no hi ha una pàgina per esdeveniment. Qui crida el component, incloses aquesta galeria i {2}, comprova {3}; el component no comprova aquesta funció per si mateix. No mostra res si l’ID no correspon a un esdeveniment aprovat.</value>
+  </data>
+  <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
+    <value>L’esdeveniment aprovat trobat.</value>
+  </data>
+  <data name="Events_Gallery_CardDescription" xml:space="preserve">
+    <value>No es mostra aquí: necessita un ID real de campament o persona amb esdeveniments aprovats a l’edició actual. Cal haver iniciat sessió i s’oculta quan {0} està desactivat. Els espais de perfils i campaments criden el component intern per tipus. Consulta la pàgina d’un barrio o el teu perfil.</value>
+  </data>
+  <data name="Events_Gallery_Camp" xml:space="preserve">
+    <value>El campament del qual es mostraran els esdeveniments aprovats.</value>
+  </data>
+  <data name="Events_Gallery_User" xml:space="preserve">
+    <value>O la persona de qui es mostraran els esdeveniments.</value>
+  </data>
+  <data name="Events_Gallery_SampleTitle" xml:space="preserve">
+    <value>Taller d’exemple</value>
+  </data>
+  <data name="Events_Gallery_SampleCategory" xml:space="preserve">
+    <value>Art</value>
+  </data>
 </root>

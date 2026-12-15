@@ -199,4 +199,8 @@
   <data name="Email_CommPrefs_AlwaysOnCategoryCannotChange" xml:space="preserve"><value>No se pueden cambiar las categorías siempre activas.</value></data>
   <data name="Email_CommPrefs_LoadFailed" xml:space="preserve"><value>No se pudieron cargar las preferencias de comunicación.</value></data>
   <data name="Email_CommPrefs_TicketingLockedCannotChange" xml:space="preserve"><value>Los mensajes de entradas siguen activos mientras tengas una entrada para este año.</value></data>
+  <data name="Email_Gallery_Description" xml:space="preserve"><value>Matriz de preferencias de comunicación por persona. El modo de edición (predeterminado) muestra casillas que envían una solicitud POST a &lt;code&gt;{0}&lt;/code&gt;. El modo de solo lectura oculta el formulario y muestra &lt;code&gt;{1}&lt;/code&gt; + &lt;code&gt;{2}&lt;/code&gt; por categoría; se utiliza en &lt;code&gt;{3}&lt;/code&gt;.</value></data>
+  <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>valor predeterminado: &lt;code&gt;{0}&lt;/code&gt;; &lt;code&gt;{1}&lt;/code&gt; oculta los formularios y añade columnas con información de actualización</value></data>
+  <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>controles desactivados en este ejemplo</value></data>
+  <data name="Email_Gallery_AdminView" xml:space="preserve"><value>vista de administración</value></data>
 </root>

@@ -143,4 +143,10 @@
   <data name="Agent_DisabledReply" xml:space="preserve"><value>(L’assistent està desactivat actualment.)</value></data>
   <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Has arribat al límit diari — torna-ho a intentar demà.)</value></data>
   <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(S’ha produït un error en respondre. Torna-ho a intentar.)</value></data>
+  <data name="Agent_Gallery_Description" xml:space="preserve"><value>Botó flotant «{0}» amb un menú emergent; substitueix els botons separats d’incidències i de l’Assistent. Opcions del menú: «{1}» (quan &lt;code&gt;{2}&lt;/code&gt;) i «{3}». Ja s’inclou mitjançant l’espai &lt;code&gt;{4}&lt;/code&gt; de la interfície a totes les pàgines, inclosa aquesta; busca el botó flotant a la interfície en lloc de mostrar-ne aquí un duplicat.</value></data>
+  <data name="Agent_Gallery_Access" xml:space="preserve"><value>Només per a persones que han iniciat sessió. El tauler de l’Assistent inclou un enllaç «{0}» (&lt;code&gt;{1}&lt;/code&gt;) sota l’editor; no requereix cap pas de consentiment.</value></data>
+  <data name="Agent_Gallery_RenderedElsewhere" xml:space="preserve"><value>Es mostra a la interfície de la pàgina: busca el botó flotant a la cantonada inferior dreta.</value></data>
+  <data name="Enum_AgentRole_User" xml:space="preserve"><value>Usuari</value></data>
+  <data name="Enum_AgentRole_Assistant" xml:space="preserve"><value>Assistent</value></data>
+  <data name="Enum_AgentRole_Tool" xml:space="preserve"><value>Eina</value></data>
 </root>

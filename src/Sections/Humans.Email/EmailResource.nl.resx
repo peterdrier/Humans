@@ -199,4 +199,8 @@
   <data name="Email_CommPrefs_AlwaysOnCategoryCannotChange" xml:space="preserve"><value>Categorieën die altijd aan staan, kunnen niet worden gewijzigd.</value></data>
   <data name="Email_CommPrefs_LoadFailed" xml:space="preserve"><value>Kon communicatievoorkeuren niet laden.</value></data>
   <data name="Email_CommPrefs_TicketingLockedCannotChange" xml:space="preserve"><value>Ticketberichten blijven aan zolang je een ticket voor dit jaar hebt.</value></data>
+  <data name="Email_Gallery_Description" xml:space="preserve"><value>Matrix met communicatievoorkeuren per persoon. De bewerkingsmodus (standaard) toont selectievakjes die een POST-verzoek naar &lt;code&gt;{0}&lt;/code&gt; sturen. De alleen-lezenmodus verbergt het formulier en toont &lt;code&gt;{1}&lt;/code&gt; + &lt;code&gt;{2}&lt;/code&gt; per categorie; gebruikt op &lt;code&gt;{3}&lt;/code&gt;.</value></data>
+  <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>standaard: &lt;code&gt;{0}&lt;/code&gt;; &lt;code&gt;{1}&lt;/code&gt; verbergt formulieren en voegt kolommen met wijzigingsgegevens toe</value></data>
+  <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>bedieningselementen uitgeschakeld in dit voorbeeld</value></data>
+  <data name="Email_Gallery_AdminView" xml:space="preserve"><value>beheerdersweergave</value></data>
 </root>
