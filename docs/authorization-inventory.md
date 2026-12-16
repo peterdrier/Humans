@@ -331,7 +331,7 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 | `ConsentAdminBoardOrAdmin` | ConsentAdmin, Board, Admin | Same |
 | `ShiftsPolicies.Read` | ShiftsAdmin, Board, Admin | Volunteer tracking, workload, post-event stats |
 | `ShiftsPolicies.Manage` | ShiftsAdmin, Admin | Voluntell from the dashboard, the volunteer-tracking export |
-| `ShiftsPolicies.ManageVolunteers` | ShiftsAdmin, Admin | Rota moves and the volunteer-tracking grid; also `ShiftsRoles.IsVolunteerManager` |
+| `ShiftsPolicies.ManageVolunteers` | ShiftsAdmin, Admin | Rota moves and the volunteer-tracking grid |
 | `ShiftsPolicies.DepartmentRead` | `ShiftsPolicies.Read` OR any team coordinator | Composite (`IsAnyTeamManagerOrCoordinatorHandler`); the dashboard and shift summaries |
 | `ShiftsPolicies.PrivilegedSignupApprover` | Admin | Also `ShiftsRoles.IsPrivilegedSignupApprover` |
 | `AppAccess` | `UserState == Active` | The single nav-visibility gate |
@@ -490,10 +490,8 @@ Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is 
 | `TeamsRoles.IsTeamsAdmin` | (no standalone policy — used by Store's privileged-reader check and `OrderAuthorizationHandler`) |
 | `TeamsRoles.IsTeamsAdminBoardOrAdmin` | `TeamsPolicies.Read` |
 | `CampsRoles.IsCampsAdmin` | `CampsPolicies.Manage` |
-| `UsersRoleChecks.IsUsersAdmin` | (no standalone policy; `UsersPolicies.Read` and `Manage` list the role) |
 | `FinanceRoles.IsFinanceAdmin` | `FinancePolicies.Manage` |
 | `StoreRoles.CanAdministerStore` | `StorePolicies.Manage` |
-| `IsVolunteerManager` | `ShiftsPolicies.ManageVolunteers` |
 | `SystemRoleRules.Assignable` (Auth) | `SystemRoleOperationRequirement.Manage` (resource-based, see §6) |
 
 ### ShiftsRoles Methods → Canonical Policy Mapping
@@ -501,4 +499,3 @@ Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is 
 | Method | Canonical Policy |
 |---|---|
 | `IsPrivilegedSignupApprover` | `ShiftsPolicies.PrivilegedSignupApprover` |
-| `CanManageDepartment` | `ShiftsPolicies.DepartmentRead` (role-list portion; composite extends with team-manager OR) |
