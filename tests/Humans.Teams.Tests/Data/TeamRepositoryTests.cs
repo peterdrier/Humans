@@ -236,17 +236,6 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetAllActiveAsync_ExcludesInactiveTeams()
-    {
-        await SeedTeamAsync("Active", isActive: true);
-        await SeedTeamAsync("Inactive", isActive: false);
-
-        var all = await _repo.GetAllActiveAsync();
-
-        all.Should().ContainSingle(t => t.Name == "Active");
-    }
-
-    [HumansFact]
     public async Task TryAddMemberAsync_PersistsMember()
     {
         var team = await SeedTeamAsync("Test");

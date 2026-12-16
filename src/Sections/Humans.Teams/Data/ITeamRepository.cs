@@ -19,9 +19,6 @@ internal interface ITeamRepository : IRepository
     /// <summary>Matches <c>Slug</c> or <c>CustomSlug</c>, ignoring <paramref name="excludingTeamId"/>.</summary>
     Task<bool> SlugExistsAsync(string slug, Guid? excludingTeamId, CancellationToken ct = default);
 
-    /// <summary>With active members and children.</summary>
-    Task<IReadOnlyList<Team>> GetAllActiveAsync(CancellationToken ct = default);
-
     /// <summary>Active and inactive, with active members. Detached.</summary>
     Task<IReadOnlyList<Team>> GetAllWithMembersAsync(CancellationToken ct = default);
 
