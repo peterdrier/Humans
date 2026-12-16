@@ -191,7 +191,6 @@
   <data name="Governance_Votes_YourRecordedBallotHeading" xml:space="preserve"><value>Your recorded ballot</value></data>
   <data name="Governance_Votes_RevisionLabel" xml:space="preserve"><value>Revision {0}</value><comment>{0} = revision number</comment></data>
   <data name="Governance_Votes_UpdatedAtLabel" xml:space="preserve"><value>Last changed {0}</value><comment>{0} = date/time</comment></data>
-  <data name="Governance_Votes_NoRanking" xml:space="preserve"><value>No options ranked</value></data>
   <data name="Governance_Votes_HistoryHeading" xml:space="preserve"><value>Revision history</value></data>
   <data name="Governance_Votes_HistoryRevisionHeader" xml:space="preserve"><value>Revision</value></data>
   <data name="Governance_Votes_HistoryChoiceHeader" xml:space="preserve"><value>Choice</value></data>
