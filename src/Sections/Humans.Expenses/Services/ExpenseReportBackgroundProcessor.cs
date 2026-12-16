@@ -329,8 +329,10 @@ internal sealed class ExpenseReportBackgroundProcessor(
     /// <summary>What a per-line push writes as the document's description; Finance matches on it.</summary>
     internal static string DocDescription(string lineDescription) => $"ER: {lineDescription}";
 
-    /// <summary>What a push writes as the document's notes; Finance matches on it.</summary>
-    internal static string DocNotes(Guid reportId) => $"Expense report {reportId}";
+    /// <summary>What a push writes as the document's notes; Finance matches on it. A no-receipt line carries its
+    /// reason, the accountant's only paperwork for it.</summary>
+    internal static string DocNotes(Guid reportId, string? noReceiptReason) =>
+        noReceiptReason is null ? $"Expense report {reportId}" : $"Expense report {reportId}. No receipt: {noReceiptReason}";
 
     /// <summary>
     /// Each step is idempotent: create on the line's <c>HoldedDocId</c>, upload on <c>HoldedUploadedAt</c>, approve on
@@ -392,7 +394,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
                         // The report's Note stays in Humans: the accountant needs the breadcrumb to the report, which
                         // goes in Notes so the Holded-rendered ledger description stays readable.
                         Description = DocDescription(line.Description),
-                        Notes = DocNotes(report.Id),
+                        Notes = DocNotes(report.Id, line.NoReceiptReason),
                         Lines = docLines,
                     }, ct);
                 if (!await repo.SetLineHoldedDocIdAsync(line.Id, holdedDocId, now, ct))

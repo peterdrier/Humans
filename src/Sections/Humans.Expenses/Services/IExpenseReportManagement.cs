@@ -36,7 +36,7 @@ internal interface IExpenseReportManagement : IExpenseReportService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Receipt or Invoice only; travel amounts are computed. <paramref name="file"/> is validated before the line is
+    /// Receipt or Invoice only; travel amounts are computed and no-receipt lines have their own command. <paramref name="file"/> is validated before the line is
     /// created, so a bad upload leaves nothing half-made. A non-null <paramref name="parentLineId"/> adds a proof row
     /// backing that Invoice line.
     /// </summary>
@@ -82,6 +82,13 @@ internal interface IExpenseReportManagement : IExpenseReportService
     /// entries naming both, with the raw IBAN.</summary>
     Task<ExpenseIbanSaveResult> SaveSubmitterIbanAsync(
         Guid reportId, string? iban, CancellationToken ct = default);
+
+    /// <summary>A line with no receipt, booked without an attachment. Only an Admin or Finance Admin, on someone
+    /// else's report; <paramref name="reason"/> says why there is no receipt. Not editable afterwards.</summary>
+    Task<ExpenseMutationResult> AddNoReceiptLineAsync(
+        Guid reportId,
+        string description, decimal amount, string reason,
+        CancellationToken ct = default);
 
     Task<ExpenseMutationResult> AddMileageLineAsync(
         Guid reportId,

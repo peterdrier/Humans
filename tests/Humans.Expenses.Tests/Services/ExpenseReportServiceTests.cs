@@ -1186,6 +1186,62 @@ public sealed class ExpenseReportServiceTests
     }
 
     [HumansFact]
+    public async Task AddNoReceiptLine_OnBehalf_SubmitsWithoutFile()
+    {
+        SetupActiveYear();
+        var member = Guid.NewGuid();
+        var admin = Guid.NewGuid();
+        var id = (await _sut.As(Caller, member).CreateDraftAsync(member, CategoryAccountNumber, "Project X")).ReportId!.Value;
+
+        var result = await _sut.As(Caller, AsFinance(admin)).AddNoReceiptLineAsync(id, "Gas canister", 12.50m, " Cash, no ticket ");
+
+        result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
+        var line = (await _sut.GetAsync(id))!.Lines.Single();
+        line.LineType.Should().Be(ExpenseLineType.NoReceipt);
+        line.NoReceiptReason.Should().Be("Cash, no ticket");
+        await _auditLog.Received(1).LogAsync(
+            ExpensesAuditActions.ExpenseEditedOnBehalf, ExpensesAuditSubjectTypes.Report, id,
+            Arg.Is<string>(d => d.Contains("no-receipt", StringComparison.Ordinal) && d.Contains("Cash, no ticket", StringComparison.Ordinal)),
+            admin, member, AuditSubjectTypes.User);
+        SetupUser(member, "Bob", "ES1234");
+        (await _sut.As(Caller, admin).SubmitAsync(id)).Succeeded.Should().BeTrue();
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AddNoReceiptLine_NotOnBehalfAdmin_Refused(bool ownReport)
+    {
+        SetupActiveYear();
+        var member = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var id = (await _sut.As(Caller, member).CreateDraftAsync(member, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        // An admin on their own report, or a plain member on someone else's.
+        if (!ownReport)
+            _callerRoles.IsUserAdminAsync(other, Arg.Any<CancellationToken>()).Returns(false);
+
+        var act = () => _sut.As(Caller, ownReport ? member : other).AddNoReceiptLineAsync(id, "Gas", 12m, "Cash");
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        (await _sut.As(Caller, member).GetAsync(id))!.Lines.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task UpdateLine_NoReceiptLine_Refused()
+    {
+        SetupActiveYear();
+        var member = Guid.NewGuid();
+        var id = (await _sut.As(Caller, member).CreateDraftAsync(member, CategoryAccountNumber, "Project X")).ReportId!.Value;
+        await _sut.As(Caller, AsFinance(Guid.NewGuid())).AddNoReceiptLineAsync(id, "Gas", 12m, "Cash");
+        var lineId = (await _sut.GetAsync(id))!.Lines.Single().Id;
+
+        var result = await _sut.As(Caller, member).UpdateLineAsync(id, lineId, "Gas", 120m);
+
+        result.Error!.ResourceKey.Should().Be("Expenses_Validation_NoReceiptLinesCannotEdit");
+        (await _sut.GetAsync(id))!.Lines.Single().Amount.Should().Be(12m);
+    }
+
+    [HumansFact]
     public async Task AddLineAsync_RollsBackLine_WhenUploadFailsAfterCreation()
     {
         SetupActiveYear();

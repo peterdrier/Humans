@@ -228,6 +228,16 @@ internal sealed class ExpenseReportService(
             description, amount, lineType, parentLineId, file, ct);
     }
 
+    public async Task<ExpenseMutationResult> AddNoReceiptLineAsync(
+        Guid reportId,
+        string description, decimal amount, string reason,
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.AddNoReceiptLine, ct);
+        return await RunMutationAsync(logger, ct, async () => await AddNoReceiptLineCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), description, amount, reason, ct),
+            "Error adding no-receipt line to report {ReportId}", reportId);
+    }
+
     public async Task<ExpenseMutationResult> AddMileageLineAsync(
         Guid reportId,
         string origin, string destination, decimal km,
@@ -992,6 +1002,7 @@ internal sealed class ExpenseReportService(
                     l.LineType,
                     l.ParentLineId,
                     l.SortOrder,
+                    l.NoReceiptReason,
                     l.Declined,
                     l.DeclinedReason,
                     DeclinedAt = l.DeclinedAt?.ToIso8601(),
@@ -1030,7 +1041,7 @@ internal sealed class ExpenseReportService(
     private async Task<(ExpenseAddLineResult Result, ExpenseReportDto? Report)> AddLineWithoutAuditAsync(
         Guid reportId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         string description, decimal amount, ExpenseLineType lineType,
-        Guid? parentLineId, CancellationToken ct)
+        Guid? parentLineId, CancellationToken ct, string? noReceiptReason = null)
     {
         var (editableReport, refusal) = await GetEditableReportAsync(reportId, allowedStatuses, ct);
         if (refusal is not null) return (new(false, refusal.Error, null), null);
@@ -1054,7 +1065,8 @@ internal sealed class ExpenseReportService(
             Description = description,
             Amount = amount,
             LineType = lineType,
-            ParentLineId = parentLineId
+            ParentLineId = parentLineId,
+            NoReceiptReason = noReceiptReason
         };
         try
         {
@@ -1178,6 +1190,23 @@ internal sealed class ExpenseReportService(
         return ExpenseMutationResult.Success;
     }
 
+    internal async Task<ExpenseMutationResult> AddNoReceiptLineCoreAsync(
+        Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
+        string description, decimal amount, string reason,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            return ExpenseMutationResult.Failure("Expenses_Validation_NoReceiptReasonRequired");
+        if (decimal.Round(amount, 2) != amount)
+            return ExpenseMutationResult.Failure("Expenses_Validation_AmountPrecision");
+        var (added, report) = await AddLineWithoutAuditAsync(
+            reportId, allowedStatuses, description, amount, ExpenseLineType.NoReceipt, null, ct, reason.Trim());
+        if (added.Error is not null) return new(false, added.Error);
+        await AuditOnBehalfEditAsync(report!, actorUserId,
+            string.Create(CultureInfo.InvariantCulture, $"Added no-receipt line \"{description}\" €{amount} (reason: {reason.Trim()})"), ct);
+        return ExpenseMutationResult.Success;
+    }
+
     internal async Task<ExpenseMutationResult> AddMileageLineCoreAsync(
         Guid reportId, Guid actorUserId,
         string origin, string destination, decimal km,
@@ -1226,6 +1255,9 @@ internal sealed class ExpenseReportService(
         // arbitrary unreceipted claim. Remove and re-add to recompute.
         if (existing.LineType is ExpenseLineType.Mileage or ExpenseLineType.PerDiem)
             return ExpenseMutationResult.Failure("Expenses_Validation_TravelLinesComputedCannotEdit");
+        // Only an on-behalf Admin or Finance Admin adds one, so a submitter's Draft edit must not reprice it.
+        if (existing.LineType == ExpenseLineType.NoReceipt)
+            return ExpenseMutationResult.Failure("Expenses_Validation_NoReceiptLinesCannotEdit");
 
         if (decimal.Round(amount, 2) != amount)
             return ExpenseMutationResult.Failure("Expenses_Validation_AmountPrecision");

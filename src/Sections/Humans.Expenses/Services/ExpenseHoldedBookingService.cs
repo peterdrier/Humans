@@ -26,7 +26,7 @@ internal sealed class ExpenseHoldedBookingService(
                     report.HoldedContactId,
                     a.Line.HoldedDocId!,
                     ExpenseReportBackgroundProcessor.DocDescription(a.Line.Description),
-                    ExpenseReportBackgroundProcessor.DocNotes(report.Id),
+                    ExpenseReportBackgroundProcessor.DocNotes(report.Id, a.Line.NoReceiptReason),
                     a.Booked)))
             .ToList();
     }

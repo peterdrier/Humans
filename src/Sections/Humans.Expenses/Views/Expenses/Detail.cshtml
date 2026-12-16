@@ -119,6 +119,10 @@
                                     {
                                         <span class="badge bg-info text-dark">@Localizer[line.LineType == ExpenseLineType.Mileage ? "Expenses_Mileage" : "Expenses_PerDiem"]</span>
                                     }
+                                    else if (line.LineType == ExpenseLineType.NoReceipt)
+                                    {
+                                        <span class="badge bg-secondary">@Localizer["Expenses_NoReceipt"]</span>
+                                    }
                                     else if (line.Attachment is not null)
                                     {
                                         if (line.Attachment.IsImage)
@@ -157,6 +161,10 @@
                                             <span class="badge bg-primary me-1">@Localizer["Expenses_Invoice"]</span>
                                         }
                                         @line.Description
+                                        @if (line.NoReceiptReason is not null)
+                                        {
+                                            <div class="small text-muted">@Localizer["Expenses_NoReceiptReasonShown", line.NoReceiptReason]</div>
+                                        }
                                         @if (line.Declined)
                                         {
                                             <div>

@@ -146,6 +146,7 @@ internal sealed class ExpenseLineNewViewModel
     public required Guid ReportId { get; init; }
     /// <summary>The payee is a business invoicing the association (VAT-recoverable).</summary>
     public required bool IsInvoice { get; init; }
+    public bool CanAddNoReceipt { get; init; }
 }
 
 internal sealed class ExpenseLineEditViewModel
@@ -177,6 +178,19 @@ internal sealed class AddLineInputModel
     public ExpenseLineType LineType { get; set; } = ExpenseLineType.Receipt;
 
     public Guid? ParentLineId { get; set; }
+}
+
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
+internal sealed class NoReceiptLineInputModel
+{
+    [Required(ErrorMessage = "Validation_Required"), StringLength(500, ErrorMessage = "Validation_MaxLength")]
+    public string Description { get; set; } = "";
+
+    [Required(ErrorMessage = "Validation_Required"), Range(0.01, 1_000_000, ErrorMessage = "Validation_Range")]
+    public decimal Amount { get; set; }
+
+    [Required(ErrorMessage = "Validation_Required"), StringLength(1000, ErrorMessage = "Validation_MaxLength")]
+    public string Reason { get; set; } = "";
 }
 
 internal sealed class EditLineInputModel

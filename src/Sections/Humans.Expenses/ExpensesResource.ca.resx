@@ -335,4 +335,13 @@
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Darrer error:</value></data>
   <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Corregeix o retira l?informe de despeses</value></data>
   <data name="Expenses_Work_Submitter" xml:space="preserve"><value>El teu informe de despeses</value></data>
+  <data name="Expenses_NoReceipt" xml:space="preserve"><value>Sense rebut</value></data>
+  <data name="Expenses_NoReceiptChoiceDescription" xml:space="preserve"><value>Només per a administració, per a una despesa sense cap rebut. Escriviu la descripció i el motiu, i aquesta línia serveix de justificant per a la gestoria.</value></data>
+  <data name="Expenses_AddNoReceipt" xml:space="preserve"><value>Afegeix una línia sense rebut</value></data>
+  <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Per què no hi ha rebut</value></data>
+  <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Això arriba a la gestoria amb l'assentament. Indiqueu què es va pagar, quan i per què no hi ha rebut.</value></data>
+  <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Sense rebut: {0}</value></data>
+  <data name="Expenses_NoReceiptLineReadOnly" xml:space="preserve"><value>Les línies sense rebut no es poden editar. Elimineu la línia i torneu-la a afegir per canviar-la.</value></data>
+  <data name="Expenses_Validation_NoReceiptLinesCannotEdit" xml:space="preserve"><value>Les línies sense rebut no es poden editar. Elimineu la línia i torneu-la a afegir per canviar-la.</value></data>
+  <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indiqueu per què no hi ha rebut.</value></data>
 </root>
