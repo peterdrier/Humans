@@ -463,7 +463,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await service.UpdateLineAsync(
-            id, input.LineId, input.Description, input.Amount);
+            id, input.LineId, input.Description, input.Amount, input.Reason);
         SetMutationResultWithDetails(result, localizer["Expenses_Flash_LineUpdated"], localizer["Expenses_Flash_UpdateLineFailed"]);
 
         return RedirectToAction(nameof(LineEdit), new { id, lineId = input.LineId });

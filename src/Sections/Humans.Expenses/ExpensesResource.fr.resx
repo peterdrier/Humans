@@ -341,7 +341,5 @@
   <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Pourquoi il n'y a pas de reçu</value></data>
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Ceci part chez le comptable avec l'écriture. Indiquez ce qui a été payé, quand et pourquoi il n'y a pas de reçu.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Sans reçu : {0}</value></data>
-  <data name="Expenses_NoReceiptLineReadOnly" xml:space="preserve"><value>Les lignes sans reçu ne peuvent pas être modifiées. Supprimez la ligne et ajoutez-la de nouveau pour la modifier.</value></data>
-  <data name="Expenses_Validation_NoReceiptLinesCannotEdit" xml:space="preserve"><value>Les lignes sans reçu ne peuvent pas être modifiées. Supprimez la ligne et ajoutez-la de nouveau pour la modifier.</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indiquez pourquoi il n'y a pas de reçu.</value></data>
 </root>

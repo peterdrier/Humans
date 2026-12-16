@@ -341,7 +341,5 @@
   <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Waarom er geen bon is</value></data>
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Dit gaat met de boeking naar de boekhouder. Geef aan wat er wanneer is betaald en waarom er geen bon is.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Geen bon: {0}</value></data>
-  <data name="Expenses_NoReceiptLineReadOnly" xml:space="preserve"><value>Regels zonder bon kunnen niet worden bewerkt. Verwijder de regel en voeg deze opnieuw toe om hem te wijzigen.</value></data>
-  <data name="Expenses_Validation_NoReceiptLinesCannotEdit" xml:space="preserve"><value>Regels zonder bon kunnen niet worden bewerkt. Verwijder de regel en voeg deze opnieuw toe om hem te wijzigen.</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Geef aan waarom er geen bon is.</value></data>
 </root>

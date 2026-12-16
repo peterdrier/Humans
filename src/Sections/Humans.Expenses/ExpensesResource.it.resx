@@ -341,7 +341,5 @@
   <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Perché non c’è la ricevuta</value></data>
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Questo arriva al commercialista insieme alla registrazione. Indica cosa è stato pagato, quando e perché non c’è la ricevuta.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Senza ricevuta: {0}</value></data>
-  <data name="Expenses_NoReceiptLineReadOnly" xml:space="preserve"><value>Le righe senza ricevuta non possono essere modificate. Rimuovi la riga e aggiungila di nuovo per cambiarla.</value></data>
-  <data name="Expenses_Validation_NoReceiptLinesCannotEdit" xml:space="preserve"><value>Le righe senza ricevuta non possono essere modificate. Rimuovi la riga e aggiungila di nuovo per cambiarla.</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indica perché non c’è la ricevuta.</value></data>
 </root>

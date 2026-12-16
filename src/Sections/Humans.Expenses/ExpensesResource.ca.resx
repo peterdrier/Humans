@@ -341,7 +341,5 @@
   <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Per què no hi ha rebut</value></data>
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Això arriba a la gestoria amb l'assentament. Indiqueu què es va pagar, quan i per què no hi ha rebut.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Sense rebut: {0}</value></data>
-  <data name="Expenses_NoReceiptLineReadOnly" xml:space="preserve"><value>Les línies sense rebut no es poden editar. Elimineu la línia i torneu-la a afegir per canviar-la.</value></data>
-  <data name="Expenses_Validation_NoReceiptLinesCannotEdit" xml:space="preserve"><value>Les línies sense rebut no es poden editar. Elimineu la línia i torneu-la a afegir per canviar-la.</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indiqueu per què no hi ha rebut.</value></data>
 </root>

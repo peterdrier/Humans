@@ -48,9 +48,10 @@ internal interface IExpenseReportManagement : IExpenseReportService
         ExpenseFileUpload? file = null,
         CancellationToken ct = default);
 
+    /// <summary><paramref name="noReceiptReason"/> is required for, and only kept on, a NoReceipt line.</summary>
     Task<ExpenseMutationResult> UpdateLineAsync(
         Guid reportId,
-        Guid lineId, string description, decimal amount,
+        Guid lineId, string description, decimal amount, string? noReceiptReason = null,
         CancellationToken ct = default);
 
     Task<ExpenseMutationResult> RemoveLineAsync(
@@ -83,8 +84,8 @@ internal interface IExpenseReportManagement : IExpenseReportService
     Task<ExpenseIbanSaveResult> SaveSubmitterIbanAsync(
         Guid reportId, string? iban, CancellationToken ct = default);
 
-    /// <summary>A line with no receipt, booked without an attachment. Only an Admin or Finance Admin, on someone
-    /// else's report; <paramref name="reason"/> says why there is no receipt. Not editable afterwards.</summary>
+    /// <summary>A line with no receipt, booked without an attachment. Only an Admin or Finance Admin adds one;
+    /// <paramref name="reason"/> says why there is no receipt.</summary>
     Task<ExpenseMutationResult> AddNoReceiptLineAsync(
         Guid reportId,
         string description, decimal amount, string reason,

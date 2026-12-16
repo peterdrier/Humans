@@ -49,8 +49,7 @@ internal sealed class ExpenseCaller(
         Guid userId, ExpenseReportDto report, ExpenseReportOperation op, CancellationToken ct)
     {
         if (op == ExpenseReportOperation.AddNoReceiptLine)
-            return userId != report.SubmitterUserId
-                && await ExpenseReportService.IsFinanceAdminAsync(roles, userId, ct)
+            return await ExpenseReportService.IsFinanceAdminAsync(roles, userId, ct)
                 && FinanceAdminMay(ExpenseReportOperation.Edit, report.Status);
 
         if (await ExpenseReportService.IsFinanceAdminAsync(roles, userId, ct) && FinanceAdminMay(op, report.Status))

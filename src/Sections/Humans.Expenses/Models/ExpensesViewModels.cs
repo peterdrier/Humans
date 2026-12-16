@@ -205,6 +205,10 @@ internal sealed class EditLineInputModel
 
     [Required(ErrorMessage = "Validation_Required"), Range(0.01, 1_000_000, ErrorMessage = "Validation_Range")]
     public decimal Amount { get; set; }
+
+    /// <summary>Only sent, and required, for a NoReceipt line.</summary>
+    [StringLength(1000, ErrorMessage = "Validation_MaxLength")]
+    public string? Reason { get; set; }
 }
 
 internal sealed class ReasonInputModel

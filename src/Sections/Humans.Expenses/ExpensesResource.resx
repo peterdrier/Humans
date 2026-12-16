@@ -354,7 +354,5 @@
   <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Why there is no receipt</value></data>
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>This goes to the accountant with the booking. Say what was paid for, when, and why there is no receipt.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>No receipt: {0}</value></data>
-  <data name="Expenses_NoReceiptLineReadOnly" xml:space="preserve"><value>Lines with no receipt cannot be edited. Remove the line and add it again to change it.</value></data>
-  <data name="Expenses_Validation_NoReceiptLinesCannotEdit" xml:space="preserve"><value>Lines with no receipt cannot be edited. Remove the line and add it again to change it.</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Say why there is no receipt.</value></data>
 </root>

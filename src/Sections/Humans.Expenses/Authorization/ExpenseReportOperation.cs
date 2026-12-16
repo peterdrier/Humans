@@ -14,6 +14,6 @@ internal enum ExpenseReportOperation
     RequeueHoldedPush,
     /// <summary>Whoever may Endorse or Approve, while the report awaits them; never the submitter.</summary>
     DeclineLine,
-    /// <summary>Admin or Finance Admin, on someone else's report, inside the on-behalf edit window.</summary>
+    /// <summary>Admin or Finance Admin, inside their edit window (Draft, Submitted, CoordinatorEndorsed).</summary>
     AddNoReceiptLine
 }

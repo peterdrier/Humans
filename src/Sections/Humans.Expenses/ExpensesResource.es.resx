@@ -341,7 +341,5 @@
   <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Por qué no hay recibo</value></data>
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Esto llega a la gestoría junto con el asiento. Indica qué se pagó, cuándo y por qué no hay recibo.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Sin recibo: {0}</value></data>
-  <data name="Expenses_NoReceiptLineReadOnly" xml:space="preserve"><value>Las líneas sin recibo no se pueden editar. Quita la línea y añádela de nuevo para cambiarla.</value></data>
-  <data name="Expenses_Validation_NoReceiptLinesCannotEdit" xml:space="preserve"><value>Las líneas sin recibo no se pueden editar. Quita la línea y añádela de nuevo para cambiarla.</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indica por qué no hay recibo.</value></data>
 </root>

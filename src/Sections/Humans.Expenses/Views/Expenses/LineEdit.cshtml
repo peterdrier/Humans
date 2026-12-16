@@ -45,13 +45,6 @@
                         @Localizer["Expenses_TravelLineReadOnly"]
                     </p>
                 }
-                else if (isNoReceipt)
-                {
-                    <p class="mb-1">@line.Description</p>
-                    <p class="mb-2"><strong>@line.Amount.ToEuro()</strong></p>
-                    <p class="mb-2">@Localizer["Expenses_NoReceiptReasonShown", line.NoReceiptReason ?? ""]</p>
-                    <p class="text-muted small mb-0">@Localizer["Expenses_NoReceiptLineReadOnly"]</p>
-                }
                 else if (Model.CanEditLines)
                 {
                     <form asp-action="UpdateLine" asp-route-id="@r.Id" method="post">
@@ -66,6 +59,13 @@
                             <input type="hidden" name="__Invariant" value="Amount" />
                             <input id="lineAmount-@line.Id" type="number" name="Amount" value="@line.Amount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" step="0.01" min="0.01" required style="max-width:200px;" />
                         </div>
+                        @if (isNoReceipt)
+                        {
+                            <div class="mb-3">
+                                <label for="lineReason-@line.Id" class="form-label">@Localizer["Expenses_NoReceiptReason"] <span class="text-danger">*</span></label>
+                                <textarea id="lineReason-@line.Id" name="Reason" class="form-control" rows="4" maxlength="1000" required>@line.NoReceiptReason</textarea>
+                            </div>
+                        }
                         <button type="submit" class="btn btn-primary">@Localizer["Expenses_Save"]</button>
                     </form>
                 }
@@ -73,6 +73,10 @@
                 {
                     <p class="mb-1">@line.Description</p>
                     <p class="mb-0"><strong>@line.Amount.ToEuro()</strong></p>
+                    @if (line.NoReceiptReason is not null)
+                    {
+                        <p class="mt-2 mb-0">@Localizer["Expenses_NoReceiptReasonShown", line.NoReceiptReason]</p>
+                    }
                 }
             </div>
         </div>
