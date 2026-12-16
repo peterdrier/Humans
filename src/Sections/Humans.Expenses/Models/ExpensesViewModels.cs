@@ -147,6 +147,8 @@ internal sealed class ExpenseLineNewViewModel
     /// <summary>The payee is a business invoicing the association (VAT-recoverable).</summary>
     public required bool IsInvoice { get; init; }
     public bool CanAddNoReceipt { get; init; }
+    /// <summary>What was typed into the no-receipt form, kept when it is shown again after an error.</summary>
+    public NoReceiptLineInputModel? NoReceipt { get; init; }
 }
 
 internal sealed class ExpenseLineEditViewModel

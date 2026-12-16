@@ -331,10 +331,18 @@ internal sealed class ExpensesController(
         var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.AddNoReceiptLine);
         if (errorResult is not null) return errorResult;
 
+        IActionResult BackToForm() => View("NewNoReceiptLine", new ExpenseLineNewViewModel
+        {
+            ReportId = id,
+            IsInvoice = false,
+            CanAddNoReceipt = true,
+            NoReceipt = input,
+        });
+
         if (!ModelState.IsValid)
         {
             SetError(localizer["Expenses_Flash_InvalidLineData"]);
-            return RedirectToAction(nameof(NewLine), new { id, type = ExpenseLineType.NoReceipt });
+            return BackToForm();
         }
 
         var result = await service.AddNoReceiptLineAsync(id, input.Description, input.Amount, input.Reason);
@@ -343,7 +351,7 @@ internal sealed class ExpensesController(
             SetError(GetErrorMessage(result.Error) is null
                 ? localizer["Expenses_Flash_AddLineFailed"]
                 : $"{localizer["Expenses_Flash_AddLineFailed"]} {GetErrorMessage(result.Error)}");
-            return RedirectToAction(nameof(NewLine), new { id, type = ExpenseLineType.NoReceipt });
+            return BackToForm();
         }
         SetSuccess(localizer["Expenses_Flash_LineAdded"]);
         return RedirectToAction(nameof(Edit), new { id });
