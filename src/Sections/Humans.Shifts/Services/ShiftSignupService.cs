@@ -401,7 +401,6 @@ internal sealed class ShiftSignupService(
         if (calendar is null) return SignupResult.Fail(localizer["Shifts_EventCalendarNotConfigured"]);
 
         var warnings = new List<string>();
-        var now = clock.GetCurrentInstant();
         var existingSignups = await GetActiveUserSignupsAsync(group[0].UserId);
         var conflictingDays = await GetConflictingRangeDaysAsync(
             group.Select(s => s.Shift).ToList(), existingSignups, calendar);
