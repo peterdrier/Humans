@@ -9,6 +9,8 @@ internal enum DemoLedgerState
     Made,
     Retired,
     LeftBehind,
+    /// <summary>Retirement was requested before calling the owning section, so a retry never rebuilds this row.</summary>
+    Retiring,
 }
 
 /// <summary>One row the demo made in another section, by id only: the ledger holds no personal data.</summary>
