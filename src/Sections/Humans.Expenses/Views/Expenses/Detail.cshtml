@@ -10,7 +10,13 @@
 }
 
 <page-header title="@(Localizer["Expenses_ReportTitle"].Value)">
-    <page-header-badge><status-badge value="@r.Status" localizer="@Localizer" class="fs-6" /></page-header-badge>
+    <page-header-badge>
+        <status-badge value="@r.Status" localizer="@Localizer" class="fs-6" />
+        @if (r.CoordinatorEndorsedByUserId == r.SubmitterUserId)
+        {
+            <span class="badge text-bg-warning fs-6 ms-1" title="@Localizer["Expenses_SelfEndorsedTitle"]">@Localizer["Expenses_SelfEndorsed"]</span>
+        }
+    </page-header-badge>
     @if (Model.CanEdit)
     {
         <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-outline-primary">

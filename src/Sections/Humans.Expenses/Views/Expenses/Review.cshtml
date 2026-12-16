@@ -62,7 +62,10 @@
 else
 {
     Func<ExpenseReportDto, IHtmlContent> reportCell =
-        @<text><a asp-action="Detail" asp-route-id="@item.Id">@item.Id.ToString()[..8]…</a></text>;
+        @<text><a asp-action="Detail" asp-route-id="@item.Id">@item.Id.ToString()[..8]…</a>@if (item.CoordinatorEndorsedByUserId == item.SubmitterUserId)
+        {
+            <span class="badge text-bg-warning ms-1" title="@Localizer["Expenses_SelfEndorsedTitle"]">@Localizer["Expenses_SelfEndorsed"]</span>
+        }</text>;
     Func<ExpenseReportDto, IHtmlContent> creditorCell =
         @<text>@if (item.HoldedSupplierAccountNum is { } accountNum)
         {
