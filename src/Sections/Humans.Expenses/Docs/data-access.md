@@ -53,7 +53,8 @@ No `IMemoryCache`.
 
 No repository. Writes through `ExpenseReportService` and `ExpenseReviewService` core methods as the admin who started
 the run; withdrawals as the submitter. Reads `IFinanceService.ListExpenseAccountsAsync` / `GetIbanAsync`,
-`IBudgetService.GetActiveYearAsync` and `IHoldedService.IsConfigured`.
+`IBudgetService.GetActiveYearAsync` and `IHoldedService.IsConfigured` (a host with a Holded key gets no demo claims).
+Never approves, so nothing is ever queued for Holded.
 
 ### ExpenseReportBackgroundProcessor (Scoped — `IExpenseReportBackgroundProcessor`)
 

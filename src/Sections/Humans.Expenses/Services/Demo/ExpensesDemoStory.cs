@@ -8,13 +8,15 @@ using Humans.Holded.Contracts;
 namespace Humans.Expenses.Services.Demo;
 
 /// <summary>
-/// Seven travel claims by cast members, one or two in each place a report can stand: a draft, one sent back by its
-/// coordinator, two waiting for review, one endorsed, one approved and one withdrawn. Travel lines need no receipt
-/// file, so every claim can be submitted. Books to an active expense account from the Holded mirror, a budget
-/// category of the active year when there is one; with none, the report says so and nothing is made. Submitters
-/// without an IBAN get a test one. The admin who started the run reviews. Approval queues the Holded push, so the
-/// approved claim stays endorsed on a host where Holded is configured.
+/// Six travel claims by cast members: a draft, one sent back by its coordinator, two waiting for review, one endorsed
+/// and one withdrawn. Travel lines need no receipt file, so every claim can be submitted. Books to an active expense
+/// account from the Holded mirror, a budget category of the active year when there is one; with none, the report says
+/// so and nothing is made. Submitters without an IBAN get a test one. The admin who started the run reviews.
 /// </summary>
+/// <remarks>
+/// Holded has no test company: every key reaches the real books. So the story makes nothing on a host with a Holded
+/// key, and never approves, because approval is the only step that queues a report for Holded. Keep it that way.
+/// </remarks>
 internal sealed class ExpensesDemoStory(
     ExpenseReportService reports,
     ExpenseReviewService review,
@@ -36,7 +38,6 @@ internal sealed class ExpensesDemoStory(
         new("submitted-mileage", 33, Target.Submitted, "Build week van run", new Mileage("Barcelona", "Fraga", 320)),
         new("submitted-perdiem", 34, Target.Submitted, "Gate training day", new PerDiem(PerDiemKind.DayTrip, 1)),
         new("endorsed", 36, Target.Endorsed, "Strike crew transport", new Mileage("Zaragoza", "Fraga", 210)),
-        new("approved", 37, Target.Approved, "Welfare team meeting", new PerDiem(PerDiemKind.Overnight, 1)),
         new("withdrawn", 38, Target.Withdrawn, "Supplier visit", new Mileage("Madrid", "Fraga", 880)),
     ];
 
@@ -46,15 +47,20 @@ internal sealed class ExpensesDemoStory(
 
     public async Task TellAsync(IDemoWorld world, CancellationToken ct)
     {
+        if (holded.IsConfigured)
+        {
+            world.Report("expenses: this host has a Holded key, and Holded has no test company, so no demo claims.");
+            return;
+        }
+
         if (await PickAccountAsync(ct) is not { } account)
         {
-            world.Report("expenses: no active expense account in the Holded mirror, so no demo claims. Sync Holded, then top up.");
+            world.Report("expenses: no active expense account in the Holded mirror, so no demo claims.");
             return;
         }
 
         var crowd = await world.MadeAsync(DemoCast.HumanKeyPrefix, ct);
         var existing = (await reports.GetAllAsync(ct)).Select(r => r.Id).ToHashSet();
-        var approves = !holded.IsConfigured;
         foreach (var spec in Claims)
         {
             if (!crowd.TryGetValue(DemoCast.HumanKey(spec.Human), out var submitter))
@@ -65,12 +71,10 @@ internal sealed class ExpensesDemoStory(
                 (id, _) => Task.FromResult(existing.Contains(id)),
                 async (_, token) => await CreateAsync(spec, submitter, account, world.ActorUserId, token),
                 ct);
-            await SettleAsync(spec, reportId, submitter, world.ActorUserId, approves, ct);
+            await SettleAsync(spec, reportId, submitter, world.ActorUserId, ct);
         }
 
-        world.Report(approves
-            ? "expenses: seven demo claims, one or two in each status."
-            : "expenses: seven demo claims; the one meant to be approved stays endorsed, because approving pushes it to the real Holded books.");
+        world.Report("expenses: six demo claims, none approved.");
     }
 
     public async Task RetireAsync(IDemoWorld world, CancellationToken ct)
@@ -93,11 +97,8 @@ internal sealed class ExpensesDemoStory(
                     else
                         await world.MarkLeftBehindAsync(key, $"withdraw refused: {Describe(withdrawn)}", ct);
                     break;
-                case ExpenseReportStatus.Approved:
-                    await world.MarkLeftBehindAsync(key, "an approved report is final", ct);
-                    break;
                 default:
-                    await world.MarkLeftBehindAsync(key, "a draft has no action that ends it", ct);
+                    await world.MarkLeftBehindAsync(key, $"no action ends a {report.Status} report", ct);
                     break;
             }
         }
@@ -128,7 +129,7 @@ internal sealed class ExpensesDemoStory(
 
     /// <summary>Walks the claim forward from wherever it stands, so a cut-off run is finished by the next.</summary>
     private async Task SettleAsync(
-        ClaimSpec spec, Guid reportId, Guid submitter, Guid adminId, bool approves, CancellationToken ct)
+        ClaimSpec spec, Guid reportId, Guid submitter, Guid adminId, CancellationToken ct)
     {
         var report = await ReadAsync(submitter, reportId, ct);
         if (report is null)
@@ -166,14 +167,10 @@ internal sealed class ExpensesDemoStory(
                 Target.Returned => await review.CoordinatorRejectCoreAsync(
                     reportId, adminId, "Please split the trip into one line per day.", ct),
                 Target.Withdrawn => await reports.WithdrawCoreAsync(reportId, submitter, ct),
-                Target.Endorsed or Target.Approved => await review.CoordinatorEndorseCoreAsync(reportId, adminId, null, ct),
+                Target.Endorsed => await review.CoordinatorEndorseCoreAsync(reportId, adminId, null, ct),
                 _ => ExpenseMutationResult.Success,
             });
-            report = await ReadAsync(submitter, reportId, ct);
         }
-
-        if (spec.Target == Target.Approved && approves && report?.Status == ExpenseReportStatus.CoordinatorEndorsed)
-            Check(spec, await review.ApproveCoreAsync(reportId, adminId, null, null, ct));
     }
 
     private async Task<ExpenseReportDto?> ReadAsync(Guid submitter, Guid reportId, CancellationToken ct) =>
@@ -190,7 +187,7 @@ internal sealed class ExpensesDemoStory(
     private static string Describe(ExpenseError? error) =>
         error?.OperatorMessage ?? error?.ResourceKey ?? "no reason given";
 
-    private enum Target { Draft, Returned, Submitted, Endorsed, Approved, Withdrawn }
+    private enum Target { Draft, Returned, Submitted, Endorsed, Withdrawn }
 
     private abstract record DemoLine;
 
