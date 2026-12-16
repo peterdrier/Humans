@@ -1,6 +1,5 @@
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Data;
-using Humans.Expenses.Domain;
 using Humans.Base.Interfaces;
 
 namespace Humans.Expenses.Services;
@@ -82,16 +81,6 @@ internal interface IExpenseReportManagement : IExpenseReportService
     /// entries naming both, with the raw IBAN.</summary>
     Task<ExpenseIbanSaveResult> SaveSubmitterIbanAsync(
         Guid reportId, string? iban, CancellationToken ct = default);
-
-    Task<ExpenseMutationResult> AddMileageLineAsync(
-        Guid reportId,
-        string origin, string destination, decimal km,
-        CancellationToken ct = default);
-
-    Task<ExpenseMutationResult> AddPerDiemLineAsync(
-        Guid reportId,
-        PerDiemKind kind, int days, string? note,
-        CancellationToken ct = default);
 
     /// <summary>
     /// What a report books to from the account picked: a budget-category account also carries its

@@ -22,7 +22,6 @@ using Humans.Preapprovals.Contracts;
 using Humans.Expenses.Data;
 using Humans.Teams.Contracts;
 using Humans.Expenses.Services;
-using Humans.Expenses.Services.Dtos;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Localization;
 using Humans.Audit.Contracts;
@@ -162,7 +161,7 @@ public sealed class ExpenseReportServiceTests
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
 
         _expenseCaller = NewExpenseCaller();
-        _sut = new ExpenseReportService(_expenseRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        _sut = new ExpenseReportService(_expenseRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
         _review = new ExpenseReviewService(_expenseRepo, _sut, _expenseCaller, _budgetService, PermissionService(), _userService, _roles, _emailService, TestExpensesEmails.Create(), _auditLog, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReviewService>.Instance);
         _backgroundProcessor = new ExpenseReportBackgroundProcessor(
             _expenseRepo, _fileStorage, _userService, _holdedService, _holdedWrite, _finance, _financeWrite, _auditLog, _clock,
@@ -311,7 +310,7 @@ public sealed class ExpenseReportServiceTests
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
             _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
-        var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
 
         var result = await service.As(Caller, actor).CreateDraftAsync(submitter, CategoryAccountNumber, "Draft");
 
@@ -611,13 +610,24 @@ public sealed class ExpenseReportServiceTests
 
 
 
+    /// <summary>A travel line as old reports hold it; the service can no longer add one.</summary>
+    private async Task AddOldMileageLineAsync(Guid reportId) =>
+        await _expenseRepo.AddLineAsync(reportId, new ExpenseLine
+        {
+            Id = Guid.NewGuid(),
+            ExpenseReportId = reportId,
+            Description = "Berlin to Barcelona, 100 km",
+            Amount = 26m,
+            LineType = ExpenseLineType.Mileage
+        });
+
     [HumansFact]
     public async Task UpdateLineAsync_TravelLine_KeepsAmount()
     {
         SetupActiveYear();
         var submitter = Guid.NewGuid();
         var id = (await _sut.As(Caller, submitter).CreateDraftAsync(submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
-        await _sut.AddMileageLineAsync(id, "Berlin", "Barcelona", 100m);
+        await AddOldMileageLineAsync(id);
         var line = (await _sut.GetAsync(id))!.Lines[0];
         var originalAmount = line.Amount;
 
@@ -721,7 +731,7 @@ public sealed class ExpenseReportServiceTests
         string fileName, string contentType, int byteCount, string expectedMessage)
     {
         var logger = new CapturingLogger<ExpenseReportService>();
-        var sut = new ExpenseReportService(_expenseRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
+        var sut = new ExpenseReportService(_expenseRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger);
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
@@ -823,7 +833,7 @@ public sealed class ExpenseReportServiceTests
         failingRepo.AddLineAsync(Arg.Any<Guid>(), Arg.Any<ExpenseLine>(), Arg.Any<CancellationToken>())
             .Returns(false);
 
-        var sut = new ExpenseReportService(failingRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
+        var sut = new ExpenseReportService(failingRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger);
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
@@ -942,7 +952,7 @@ public sealed class ExpenseReportServiceTests
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
             _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
-        var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
 
         var result = removeLine
             ? await service.As(Caller, AsFinance(actor)).RemoveLineAsync(reportId, lineId)
@@ -1008,7 +1018,7 @@ public sealed class ExpenseReportServiceTests
         var options = new DbContextOptionsBuilder<ExpensesDbContext>(_expensesOptions).AddInterceptors(interceptor).Options;
         var factory = new TestDbContextFactory<ExpensesDbContext>(options);
         var repo = new ExpenseRepository(factory);
-        var service = new ExpenseReportService(repo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
         var actor = Guid.NewGuid();
         var id = (await service.As(Caller, actor).CreateDraftAsync(actor, CategoryAccountNumber, "Project X")).ReportId!.Value;
         var lineId = (await service.As(Caller, actor).AddLineAsync(id, "Item", 10m)).LineId!.Value;
@@ -1144,7 +1154,7 @@ public sealed class ExpenseReportServiceTests
             }
             return Task.CompletedTask;
         });
-        var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
         using var content = new MemoryStream([1, 2, 3]);
 
         var result = await service.As(Caller, AsFinance(actor)).AddLineAsync(reportId, "Receipt", 10m,
@@ -1377,7 +1387,7 @@ public sealed class ExpenseReportServiceTests
         var options = new DbContextOptionsBuilder<ExpensesDbContext>(_expensesOptions)
             .AddInterceptors(interceptor).Options;
         var repo = new ExpenseRepository(new TestDbContextFactory<ExpensesDbContext>(options));
-        var service = new ExpenseReportService(repo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
         string? newKey = null;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(call => { newKey = call.Arg<string>(); return Task.CompletedTask; });
@@ -1441,7 +1451,7 @@ public sealed class ExpenseReportServiceTests
         string? uploadedKey = null;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(call => { uploadedKey = call.Arg<string>(); return Task.CompletedTask; });
-        var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
         using var content = new MemoryStream([1, 2, 3]);
 
         var result = await service.As(Caller, submitter).AttachFileToLineAsync(id, lineId,
@@ -1809,7 +1819,7 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var submitter = Guid.NewGuid();
         var id = (await _sut.As(Caller, submitter).CreateDraftAsync(submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
-        await _sut.AddMileageLineAsync(id, "Berlin", "Barcelona", 100m);
+        await AddOldMileageLineAsync(id);
         SetupUser(submitter, "Alice Tester", "ES9121000418450200051332");
 
         var result = await _sut.As(Caller, submitter).SubmitAsync(id);
@@ -1836,7 +1846,7 @@ public sealed class ExpenseReportServiceTests
     public async Task SubmitAsync_ValidationFails_LogsWarning()
     {
         var logger = new CapturingLogger<ExpenseReportService>();
-        var sut = new ExpenseReportService(_expenseRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
+        var sut = new ExpenseReportService(_expenseRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger);
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
@@ -1861,7 +1871,7 @@ public sealed class ExpenseReportServiceTests
     public async Task SubmitAsync_GenuineFault_LogsError()
     {
         var logger = new CapturingLogger<ExpenseReportService>();
-        var sut = new ExpenseReportService(_expenseRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
+        var sut = new ExpenseReportService(_expenseRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger);
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
@@ -1895,7 +1905,7 @@ public sealed class ExpenseReportServiceTests
         string operation, bool callerCancelled)
     {
         var logger = new CapturingLogger<ExpenseReportService>();
-        var sut = new ExpenseReportService(_expenseRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
+        var sut = new ExpenseReportService(_expenseRepo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger);
         SetupActiveYear();
         var submitter = Guid.NewGuid();
         var id = (await sut.As(Caller, submitter).CreateDraftAsync(submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
@@ -2785,7 +2795,7 @@ public sealed class ExpenseReportServiceTests
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
             _auditLog.LogAsync(ExpensesAuditActions.ExpenseApprove, ExpensesAuditSubjectTypes.Report, reportId, Arg.Any<string>(), actor)
                 .Returns(Task.FromException(failure));
-        var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
         var serviceReview = new ExpenseReviewService(repository, service, _expenseCaller, _budgetService, PermissionService(), _userService, _roles, _emailService, TestExpensesEmails.Create(), _auditLog, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReviewService>.Instance);
 
         var result = await serviceReview.As(Caller, actor).ApproveAsync(reportId, null, null);
@@ -3222,54 +3232,6 @@ public sealed class ExpenseReportServiceTests
         timeline.PaidOn.Should().Be(new LocalDate(2026, 4, 20));
     }
 
-    [HumansFact]
-    public async Task AddMileageLineAsync_ValidTrip_ComputesAmount()
-    {
-        SetupActiveYear();
-        var userId = Guid.NewGuid();
-        var id = (await _sut.As(Caller, userId).CreateDraftAsync(userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
-
-        var result = await _sut.AddMileageLineAsync(id, "Berlin", "Barcelona", 1281m);
-
-        result.Succeeded.Should().BeTrue();
-        var line = (await _sut.GetAsync(id))!.Lines.Single();
-        line.LineType.Should().Be(ExpenseLineType.Mileage);
-        line.Amount.Should().Be(333.06m); // 1281 * 0.26
-        line.Description.Should().Be("Berlin to Barcelona, 1281 km @ €0.26 = €333.06");
-        line.AttachmentId.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task AddPerDiemLineAsync_Overnight_ComputesAmount()
-    {
-        SetupActiveYear();
-        var userId = Guid.NewGuid();
-        var id = (await _sut.As(Caller, userId).CreateDraftAsync(userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
-
-        var result = await _sut.AddPerDiemLineAsync(id, PerDiemKind.Overnight, 3, "Assembly Madrid");
-
-        result.Succeeded.Should().BeTrue();
-        var line = (await _sut.GetAsync(id))!.Lines.Single();
-        line.LineType.Should().Be(ExpenseLineType.PerDiem);
-        line.Amount.Should().Be(160.02m); // 3 * 53.34
-        line.Description.Should().Be("Per diem: 3 days overnight @ €53.34 = €160.02 — Assembly Madrid");
-        line.AttachmentId.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task AddPerDiemLineAsync_OneDay_UsesDayTripRate()
-    {
-        SetupActiveYear();
-        var userId = Guid.NewGuid();
-        var id = (await _sut.As(Caller, userId).CreateDraftAsync(userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
-
-        await _sut.AddPerDiemLineAsync(id, PerDiemKind.DayTrip, 1, null);
-
-        var line = (await _sut.GetAsync(id))!.Lines.Single();
-        line.Amount.Should().Be(26.67m);
-        line.Description.Should().Be("Per diem: 1 day day-trip @ €26.67 = €26.67");
-    }
-
     [HumansTheory]
     [InlineData(ExpenseReportStatus.Draft, false)]
     [InlineData(ExpenseReportStatus.Draft, true)]
@@ -3589,7 +3551,7 @@ public sealed class ExpenseReportServiceTests
         var options = new DbContextOptionsBuilder<ExpensesDbContext>(_expensesOptions)
             .AddInterceptors(new FailReceiptReacceptance()).Options;
         var repo = new ExpenseRepository(new TestDbContextFactory<ExpensesDbContext>(options));
-        var service = new ExpenseReportService(repo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repo, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
         string? newKey = null;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(call => { newKey = call.Arg<string>(); return Task.CompletedTask; });
@@ -4132,7 +4094,7 @@ public sealed class ExpenseReportServiceTests
         ExpenseReportService ScopedService() => new(repository, _expenseCaller, _fileStorage, _budgetService,
             _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(),
             _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock,
-            NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+            NullLogger<ExpenseReportService>.Instance);
         var first = ScopedService().As(Caller, owner).SubmitAsync(firstId);
         await saving.Task.WaitAsync(TestContext.Current.CancellationToken);
         var next = ScopedService().As(Caller, owner).SubmitAsync(nextId);
@@ -4899,8 +4861,6 @@ public sealed class ExpenseReportServiceTests
         ["CreateDraftForAnother"] = (t, _, _, _) => t._sut.CreateDraftAsync(Guid.NewGuid(), CategoryAccountNumber, "x"),
         ["UpdateHeader"] = (t, r, _, _) => t._sut.UpdateHeaderAsync(r, CategoryAccountNumber, "x"),
         ["AddLine"] = (t, r, _, _) => t._sut.AddLineAsync(r, "x", 1m),
-        ["AddMileageLine"] = (t, r, _, _) => t._sut.AddMileageLineAsync(r, "A", "B", 1m),
-        ["AddPerDiemLine"] = (t, r, _, _) => t._sut.AddPerDiemLineAsync(r, PerDiemKind.DayTrip, 1, null),
         ["UpdateLine"] = (t, r, l, _) => t._sut.UpdateLineAsync(r, l, "x", 1m),
         ["RemoveLine"] = (t, r, l, _) => t._sut.RemoveLineAsync(r, l),
         ["AttachFile"] = (t, r, l, _) =>

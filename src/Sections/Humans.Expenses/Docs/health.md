@@ -126,10 +126,6 @@ silently.
 
 ## 5. Seams — specified but unbuilt
 
-- **Travel lines (Mileage and PerDiem) cannot be created.** The forms and endpoints are gone; the
-  service methods, enum members, `PerDiemKind` and `TravelReimbursementConfig` remain so existing
-  lines still render, total and submit. Turning it back on is restoring the controller actions and
-  their forms. Retained deliberately, not dead code.
 - **Deleting a Draft.** A draft is abandoned, not removed.
 - **Recategorise after push.** `UpdateIncomingDocTag` outbox events drain to a log line: Holded v2
   has no tag endpoint, so the correction is made inside Holded. The enum member survives so old
