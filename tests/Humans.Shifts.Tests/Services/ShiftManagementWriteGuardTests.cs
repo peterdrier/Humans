@@ -32,6 +32,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
     public ShiftManagementWriteGuardTests()
         : base(TestNow)
     {
+        Caller.AsUser(Guid.NewGuid());
         _teamService = Substitute.For<ITeamService>();
         var roleAssignments = Substitute.For<ISystemRoleService>();
         var userService = Substitute.For<IUserService>();
@@ -63,6 +64,136 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             NewCalendarResolver(),
             Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateRota_NoPermission_IsDenied(bool signedIn)
+    {
+        var es = SeedEventSettings();
+        var team = SeedDepartment("Gate");
+        await SaveAllAsync();
+        if (!signedIn) Caller.AsNobody();
+
+        await DenyPlanWriteAsync(() => _service.CreateRotaAsync(NewRota(es.Id, team.Id)));
+
+        (await ShiftsDb.Rotas.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task UpdateRota_OtherTeamPermission_IsDenied()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+
+        await DenyPlanWriteAsync(() => _service.UpdateRotaAsync(EditOf(rota, "Denied edit", null)));
+
+        (await ShiftsDb.Rotas.AsNoTracking().SingleAsync()).Name.Should().Be(rota.Name);
+    }
+
+    [HumansFact]
+    public async Task MoveRota_Coordinator_IsDenied()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+        _permissions.HoldsAsync(Caller.UserId!.Value, ShiftsPermissions.Manage, TeamOwner.Of(rota.TeamId),
+            Arg.Any<CancellationToken>()).Returns(true);
+
+        await DenyPlanWriteAsync(() => _service.MoveRotaToTeamAsync(new(rota.Id, rota.TeamId, Guid.NewGuid())));
+
+        (await ShiftsDb.Rotas.AsNoTracking().SingleAsync()).TeamId.Should().Be(rota.TeamId);
+    }
+
+    [HumansFact]
+    public async Task CreateShift_OtherTeamPermission_IsDenied()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+
+        await DenyPlanWriteAsync(() => _service.CreateShiftAsync(NewShiftInput(rota, 0)));
+
+        (await ShiftsDb.Shifts.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task CreateShift_ManagerOnly_CreatesShift()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+        CallerHoldsAll = false;
+        _permissions.HoldsAsync(Caller.UserId!.Value, ShiftsPermissions.Manage, TeamOwner.Of(rota.TeamId),
+            Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _service.CreateShiftAsync(NewShiftInput(rota, 0));
+
+        result.Succeeded.Should().BeTrue();
+        (await ShiftsDb.Shifts.CountAsync()).Should().Be(1);
+    }
+
+    [HumansFact]
+    public async Task UpdateShift_OtherTeamPermission_IsDenied()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        var shift = SeedShift(rota, 0);
+        await SaveAllAsync();
+
+        await DenyPlanWriteAsync(() => _service.UpdateShiftAsync(NewUpdateInput(shift, rota.TeamId, 1)));
+
+        (await ShiftsDb.Shifts.AsNoTracking().SingleAsync()).DayOffset.Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task GenerateEventShifts_OtherTeamPermission_IsDenied()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+
+        await DenyPlanWriteAsync(() => _service.GenerateEventShiftsAsync(new(rota.Id, rota.TeamId, 0, 1,
+            [new(new LocalTime(8, 0), 4)], 1, 3)));
+
+        (await ShiftsDb.Shifts.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task CreateBuildStrikeShifts_OtherTeamPermission_IsDenied()
+    {
+        var (_, rota, _) = SeedRotaScenario(RotaPeriod.Build);
+        await SaveAllAsync();
+
+        await DenyPlanWriteAsync(() => _service.CreateBuildStrikeShiftsAsync(new(rota.Id, rota.TeamId, [new(-3, 1, 3)])));
+
+        (await ShiftsDb.Shifts.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task Seeding_NoCaller_CreatesPlan()
+    {
+        var es = SeedEventSettings();
+        var team = SeedDepartment("Gate");
+        await SaveAllAsync();
+        Caller.AsNobody();
+        var seeding = (IShiftSeeding)_service;
+        var rotaId = Guid.NewGuid();
+
+        (await seeding.CreateRotaAsync(new(team.Id, es.Id, "Demo", ShiftPriority.Normal,
+            SignupPolicy.RequireApproval, RotaPeriod.Event, true, rotaId))).Should().Be(rotaId);
+        var rota = await ShiftsDb.Rotas.AsNoTracking().SingleAsync();
+        (await seeding.CreateShiftAsync(NewShiftInput(rota, 0))).Succeeded.Should().BeTrue();
+
+        (await ShiftsDb.Shifts.CountAsync()).Should().Be(1);
+    }
+
+    private async Task DenyPlanWriteAsync(Func<Task> write)
+    {
+        CallerHoldsAll = false;
+        if (Caller.UserId is { } id)
+            _permissions.HoldsAsync(id, ShiftsPermissions.Manage, TeamOwner.Of(Guid.NewGuid()),
+                Arg.Any<CancellationToken>()).Returns(true);
+
+        await write.Should().ThrowAsync<AccessDeniedException>();
+
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -461,7 +592,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var result = await _service.MoveRotaToTeamAsync(
-            new MoveRotaInput(Guid.NewGuid(), Guid.NewGuid(), target.Id, Guid.NewGuid()));
+            new MoveRotaInput(Guid.NewGuid(), Guid.NewGuid(), target.Id));
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Be("Rota not found.");
@@ -475,7 +606,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var result = await _service.MoveRotaToTeamAsync(
-            new MoveRotaInput(rota.Id, Guid.NewGuid(), target.Id, Guid.NewGuid()));
+            new MoveRotaInput(rota.Id, Guid.NewGuid(), target.Id));
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Be("Rota not found.");
@@ -490,7 +621,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var result = await _service.MoveRotaToTeamAsync(
-            new MoveRotaInput(rota.Id, rota.TeamId, Guid.NewGuid(), Guid.NewGuid()));
+            new MoveRotaInput(rota.Id, rota.TeamId, Guid.NewGuid()));
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Be("Target team not found.");
@@ -504,7 +635,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var result = await _service.MoveRotaToTeamAsync(
-            new MoveRotaInput(rota.Id, rota.TeamId, subTeam.Id, Guid.NewGuid()));
+            new MoveRotaInput(rota.Id, rota.TeamId, subTeam.Id));
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Be("Rotas can only be moved to parent teams (departments).");
@@ -518,7 +649,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var result = await _service.MoveRotaToTeamAsync(
-            new MoveRotaInput(rota.Id, rota.TeamId, systemTeam.Id, Guid.NewGuid()));
+            new MoveRotaInput(rota.Id, rota.TeamId, systemTeam.Id));
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Be("Rotas cannot be moved to system teams.");
@@ -531,7 +662,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var result = await _service.MoveRotaToTeamAsync(
-            new MoveRotaInput(rota.Id, rota.TeamId, department.Id, Guid.NewGuid()));
+            new MoveRotaInput(rota.Id, rota.TeamId, department.Id));
 
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Be("Rota is already in this team.");
@@ -548,7 +679,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var result = await _service.MoveRotaToTeamAsync(
-            new MoveRotaInput(rota.Id, rota.TeamId, target.Id, Guid.NewGuid()));
+            new MoveRotaInput(rota.Id, rota.TeamId, target.Id));
 
         result.Succeeded.Should().BeTrue();
         result.RedirectSlug.Should().Be(target.Slug);
