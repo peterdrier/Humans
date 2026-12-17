@@ -26,6 +26,7 @@ internal static class TestGovernanceEmails
         ["Governance_Email_GeneralAssembly_Body"] = "<p>Hi {0}</p><p>{1} at {2}</p>{3}{4}<a href=\"{5}\">Agenda</a>",
         ["Governance_Email_GeneralAssemblyVotingOpened_Body"] = "<p>Hi {0}</p>{1}<p>{2}</p>{3}<a href=\"{4}\">Agenda</a>",
         ["Governance_Email_GeneralAssemblyVotingOpened_Candidates"] = "Candidates: {0}",
+        ["Governance_Email_GeneralAssemblyVoteReminder_Body"] = "<p>Hi {0}</p>{1}<p>{2}</p>{3}<a href=\"{4}\">Vote</a>",
     };
 
     public static GovernanceEmails Create()

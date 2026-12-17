@@ -1,14 +1,15 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "One message for three situations: the reader cannot tell empty from filtered from broken.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR48"].Value;
     }
 }
-<div class="small text-muted mb-1">No expenses at all</div>
-<empty-state class="border rounded py-2">@(Model.Do ? "No expenses yet." : "Nothing to show.")</empty-state>
-<div class="small text-muted mb-1">A search for "tape" finds none</div>
-<empty-state class="border rounded py-2">@(Model.Do ? "No expenses match \"tape\"." : "Nothing to show.")</empty-state>
-<div class="small text-muted mb-1">The list could not load</div>
-<empty-state class="border rounded py-2 mb-0">@(Model.Do ? "The expenses could not be loaded. Try again in a minute." : "Nothing to show.")</empty-state>
+<div class="small text-muted mb-1">@(Localizer["Development_ScreenExample_NoExpenses"].Value)</div>
+<empty-state class="border rounded py-2">@(Model.Do ? Localizer["Development_ScreenExample_NoExpensesYet"].Value : Localizer["Development_ScreenExample_NothingToShow"].Value)</empty-state>
+<div class="small text-muted mb-1">@(Localizer["Development_ScreenExample_SearchTape"].Value)</div>
+<empty-state class="border rounded py-2">@(Model.Do ? Localizer["Development_ScreenExample_NoTapeMatch"].Value : Localizer["Development_ScreenExample_NothingToShow"].Value)</empty-state>
+<div class="small text-muted mb-1">@(Localizer["Development_ScreenExample_ListFailed"].Value)</div>
+<empty-state class="border rounded py-2 mb-0">@(Model.Do ? Localizer["Development_ScreenExample_ExpensesFailed"].Value : Localizer["Development_ScreenExample_NothingToShow"].Value)</empty-state>

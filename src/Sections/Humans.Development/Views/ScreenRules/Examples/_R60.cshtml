@@ -1,30 +1,32 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @using Humans.Base.Enums
 @functions {
-    private sealed record Email(string Subject, string Team, EmailOutboxStatus Status);
+    private sealed record Email(string Subject, string Team, string TeamLabel, EmailOutboxStatus Status);
 
-    private static readonly Email[] Emails =
+    private Email[] Emails =>
     [
-        new("Shift reminder", "Kitchen", EmailOutboxStatus.Sent),
-        new("Build week plan", "Gate", EmailOutboxStatus.Queued),
+        new(Localizer["Development_ScreenExample_ShiftReminder"].Value, "Kitchen", Localizer["Development_ScreenExample_Kitchen"].Value, EmailOutboxStatus.Sent),
+        new(Localizer["Development_ScreenExample_BuildPlan"].Value, "Gate", Localizer["Development_ScreenExample_Gate"].Value, EmailOutboxStatus.Queued),
     ];
 }
 @{
     if (!Model.Do)
     {
-        Model.Why = "Teams coloured like states: amber now means both a team and needs attention.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR60"].Value;
     }
-    Func<Email, IHtmlContent> team = @<span class="badge @(item.Team == "Gate" ? "bg-warning" : "bg-success")">@item.Team</span>;
-    var builder = TableModel.For(Emails).Column("Email", e => e.Subject, c => c.NoSort());
+    Func<Email, IHtmlContent> team = @<span class="badge @(item.Team == "Gate" ? "bg-warning" : "bg-success")">@item.TeamLabel</span>;
+    var builder = TableModel.For(Emails).Column(SharedLocalizer["About_Cat_Email"].Value, e => e.Subject, c => c.NoSort());
     if (Model.Do)
     {
-        builder.Column("Team", e => e.Team, c => c.NoSort());
+        builder.Column(Localizer["Development_ScreenExample_Team"].Value, e => e.TeamLabel, c => c.NoSort());
     }
     else
     {
-        builder.Template("Team", team, c => c.NoSort());
+        builder.Template(Localizer["Development_ScreenExample_Team"].Value, team, c => c.NoSort());
     }
-    builder.Column("Status", e => e.Status, c => c.NoSort().EnumBadge());
+    builder.Column(SharedLocalizer["Common_Status"].Value, e => e.Status, c => c.NoSort().EnumBadge(SharedLocalizer.EnumDisplay));
 }
 <partial name="_Table" model="builder.Build()" />

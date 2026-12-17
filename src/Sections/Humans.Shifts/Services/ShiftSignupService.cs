@@ -472,9 +472,7 @@ internal sealed class ShiftSignupService(
         var calendar = await calendarResolver.GetByIdAsync(first.Shift.Rota.EventSettingsId);
         if (calendar is null) return "Shifts_EventCalendarNotConfigured";
         var isOwner = first.UserId == actorUserId;
-        var earlyEntryClosed = group.Any(s => s.Shift.IsEarlyEntry) && calendar.IsEarlyEntryClosed(clock.GetCurrentInstant());
-        var isPrivileged = (!isOwner || earlyEntryClosed)
-            && await shiftsCaller.CanApproveAsync(first.Shift.Rota.TeamId);
+        var isPrivileged = !isOwner && await shiftsCaller.CanApproveAsync(first.Shift.Rota.TeamId);
 
         if (!isOwner && !isPrivileged)
             return notAuthorizedKey;
@@ -487,7 +485,8 @@ internal sealed class ShiftSignupService(
             return first.Status == SignupStatus.Bailed ? "Shifts_Bail_AlreadyBailed" : "Shifts_Bail_NotActive";
         }
 
-        if (earlyEntryClosed && !isPrivileged)
+        if (isOwner && group.Any(s => s.Shift.IsEarlyEntry)
+            && await shiftsCaller.IsEarlyEntryBailLockedAsync(first.Shift.Rota.TeamId, calendar, clock.GetCurrentInstant()))
             return "Shifts_Bail_EarlyEntryClosed";
 
         if (IsStatusReasonTooLong(reason, first.Id, actorUserId))

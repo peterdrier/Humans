@@ -278,7 +278,7 @@ public sealed class Section :
     {
         // DepartmentRead below additionally admits any team coordinator.
         options.AddPolicy(ShiftsPolicies.Read, policy =>
-            policy.RequireRole(RoleNames.Admin, RoleNames.Board, ShiftsRoles.ShiftsAdmin));
+            policy.RequireRole(ShiftsCaller.ReadRoles));
 
         options.AddPolicy(ShiftsManagerPolicy.Name, policy =>
             policy.RequireAuthenticatedUser().AddRequirements(new ShiftsManagerRequirement()));

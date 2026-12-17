@@ -1,23 +1,24 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     Model.Framed = false;
     if (!Model.Do)
     {
-        Model.Why = "A green band for decoration: green no longer means done.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR74"].Value;
     }
 }
 <div class="card">
     @if (!Model.Do)
     {
-        <div class="card-header bg-success text-white">Kitchen</div>
+        <div class="card-header bg-success text-white">@(Localizer["Development_ScreenExample_Kitchen"].Value)</div>
     }
     <div class="card-body">
         @if (Model.Do)
         {
-            <div class="h5 mb-2">Kitchen</div>
+            <div class="h5 mb-2">@(Localizer["Development_ScreenExample_Kitchen"].Value)</div>
         }
-        <p class="mb-3">Cooks breakfast and dinner for the build crew.</p>
-        <button type="button" class="btn btn-primary">Join team</button>
+        <p class="mb-3">@(Localizer["Development_ScreenExample_KitchenDescription"].Value)</p>
+        <button type="button" class="btn btn-primary">@(Localizer["Development_ScreenExample_JoinTeam"].Value)</button>
     </div>
 </div>

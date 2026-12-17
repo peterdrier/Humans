@@ -114,10 +114,23 @@ public class TableColumnTests
     }
 
     [HumansFact]
-    public void BoolIcon_Rendered_ShowsCheckOrDash()
+    public void EnumBadge_CustomLabel_EncodesText()
     {
+        var column = new TableColumn<Row>("Status", CellFormat.Text, r => r.Status, template: null,
+            new TableColumnOptions().EnumBadge(_ => "Enviado <correo>"));
+
+        Render(column.Cell(new Row { Status = EmailOutboxStatus.Sent }))
+            .Should().Be("""<span class="badge bg-success">Enviado &lt;correo&gt;</span>""");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("en", "Yes")]
+    [Xunit.InlineData("es", "Sí")]
+    public void BoolIcon_Culture_LocalizesAccessibleLabel(string culture, string yes)
+    {
+        using var scope = new CultureScope(culture);
         var col = Col(CellFormat.BoolIcon, r => r.Flag);
-        Render(col.Cell(new Row { Flag = true })).Should().Contain("fa-check");
+        Render(col.Cell(new Row { Flag = true })).Should().Contain($"aria-label=\"{HtmlEncoder.Default.Encode(yes)}\"");
         Render(col.Cell(new Row { Flag = false })).Should().Contain("text-muted");
     }
 

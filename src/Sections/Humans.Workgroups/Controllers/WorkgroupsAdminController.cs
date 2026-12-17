@@ -75,7 +75,7 @@ internal sealed class WorkgroupsAdminController(
         RegisterExistingViewAsync(new RegisterExistingViewModel
         {
             RegisteredOn = clock.GetCurrentInstant().InUtc().Date,
-            Budget = new WorkgroupBudgetFormViewModel { AccountMode = "create" }
+            Budget = new WorkgroupBudgetFormViewModel { Account = "create" }
         });
 
     [HttpPost("RegisterExisting")]
@@ -148,8 +148,19 @@ internal sealed class WorkgroupsAdminController(
 
     [HttpPost("{id:guid}/GoogleGroup")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> GoogleGroup(Guid id, string? prefix, string? slug) =>
-        ActAsync(() => workgroups.SetGoogleGroupAsync(id, prefix), "Email group saved", id, slug);
+    public async Task<IActionResult> GoogleGroup(Guid id, string? prefix, string? slug)
+    {
+        var inUseElsewhere = false;
+        var response = await ActAsync(async () =>
+        {
+            var result = await workgroups.SetGoogleGroupAsync(id, prefix);
+            inUseElsewhere = result.Value;
+            return result;
+        }, "Email group saved", id, slug);
+        if (inUseElsewhere)
+            SetError("This email address is already in use elsewhere in Humans. Google stops syncing its members until only one thing uses it.");
+        return response;
+    }
 
     [HttpPost("Documents/{id:guid}/Disposition")]
     [ValidateAntiForgeryToken]

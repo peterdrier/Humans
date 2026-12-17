@@ -1,7 +1,8 @@
+using Humans.Auth.Contracts;
+using Humans.Base.Constants;
 using System.Security.Claims;
 using System.Text.Json;
 using AwesomeAssertions;
-using Humans.Audit.Contracts;
 using Humans.Base.Enums;
 using Humans.Permissions.Contracts;
 using Humans.Shifts.Contracts;
@@ -11,7 +12,6 @@ using Humans.Shifts.Services;
 using Humans.Shifts.Services.Dtos;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -27,10 +27,10 @@ public sealed class ShiftsMcpToolTests
     private readonly IShiftManagement _shifts = Substitute.For<IShiftManagement>();
     private readonly IBurnSettingsService _settings = Substitute.For<IBurnSettingsService>();
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IShiftRowView _signups = Substitute.For<IShiftRowView>();
-    private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly TeamInfo _team = new(Guid.NewGuid(), "Gate", null, "gate", true, false,
         SystemTeamType.None, true, false, false, true, default, []);
     private readonly BurnSettingsInfo _burn = new(Guid.NewGuid(), "Burn", 2027, "Europe/Madrid", new(2027, 7, 5),
@@ -59,8 +59,9 @@ public sealed class ShiftsMcpToolTests
     };
 
     private void Allow() => _permissions.HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(_team.Id)).Returns(true);
-    private ShiftManagerTool Write() => new(_shifts, _settings, _teams, _permissions, _audit, SystemClock.Instance);
-    private ShiftsTool Read() => new(_shifts, _settings, _signups, _teams, _users, _permissions, Substitute.For<IAuthorizationService>());
+    private ShiftManagerTool Write() => new(_shifts, _settings, _teams, _permissions, SystemClock.Instance);
+    private ShiftsTool Read() => new(_shifts, _settings, _teams, _permissions,
+        TestShiftsCaller.CreateReader(_actor, _users, _settings, _signups, _permissions, _roles));
 
     [HumansFact]
     public async Task Read_ClosedBrowsing_RefusesVolunteer()
@@ -84,15 +85,66 @@ public sealed class ShiftsMcpToolTests
     [HumansFact]
     public async Task Read_Approver_SeesPlanWithoutIdentities()
     {
-        _shifts.CanApproveSignupsAsync(_team.Id).Returns(true);
+        _permissions.HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(_team.Id)).Returns(true);
         var json = JsonSerializer.Serialize(await Read().ReadAsync(Context(), "gate", _rota.Id));
         json.Should().Contain("Secret instructions").And.Contain(_slot.Id.ToString()).And.NotContain(_signup.UserId.ToString());
+    }
+
+    [HumansTheory]
+    [InlineData(RoleNames.Admin)]
+    [InlineData(RoleNames.Board)]
+    [InlineData(ShiftsRoles.ShiftsAdmin)]
+    public async Task Read_ReaderRole_SeesPlanning(string role)
+    {
+        _roles.GetActiveForUserAsync(_actor).Returns([new SystemRoleSnapshot(role, null)]);
+
+        var json = JsonSerializer.Serialize(await Read().ReadAsync(Context(), "gate", _rota.Id));
+
+        json.Should().Contain("Secret instructions").And.NotContain(_signup.UserId.ToString());
+    }
+
+    [HumansFact]
+    public async Task Read_ExistingSignup_BypassesClosedBrowsing()
+    {
+        _signups.GetUserAsync(_actor).Returns(new ShiftUserView(null, null, [], [new(_signup, _slot, _rota)]));
+        _shifts.GetBrowseShiftsAsync(new ShiftBrowseQuery(_burn.Id)).Returns([
+            new(_slot with { AdminOnly = false }, _rota with { IsVisibleToVolunteers = true }, _team.Name,
+                _burn.GateOpeningDate, default, default, default, 0, 1, 2, [])]);
+
+        var json = JsonSerializer.Serialize(await Read().ReadAsync(Context(), shift: _slot.Id));
+
+        json.Should().Contain(_slot.Id.ToString()).And.NotContain("Secret instructions");
+    }
+
+    [HumansFact]
+    public async Task Read_ManagerElsewhere_UsesRestrictedBrowse()
+    {
+        _permissions.GetOwnersAsync(ShiftsPermissions.Manage).Returns([TeamOwner.Of(Guid.NewGuid())]);
+        _shifts.GetBrowseShiftsAsync(new ShiftBrowseQuery(_burn.Id,
+            Flags: ShiftBrowseQueryFlags.IncludeAdminOnly | ShiftBrowseQueryFlags.IncludeHidden)).Returns([
+            new(_slot, _rota, _team.Name, _burn.GateOpeningDate, default, default, default, 0, 1, 2, [])]);
+
+        var json = JsonSerializer.Serialize(await Read().ReadAsync(Context(), shift: _slot.Id));
+
+        json.Should().Contain(_slot.Id.ToString()).And.Contain("\"AdminOnly\":true").And.NotContain("Secret instructions");
+    }
+
+    [HumansFact]
+    public async Task Read_NamelessVolunteer_RefusesBrowsing()
+    {
+        _users.GetUserInfoAsync(_actor).Returns(UserFixtures.MakeUserInfo(_actor) with { FirstName = "" });
+        _settings.GetActiveAsync().Returns(_burn with { IsShiftBrowsingOpen = true });
+
+        var error = await Assert.ThrowsAsync<McpException>(() => Read().ReadAsync(Context()));
+
+        error.Message.Should().Contain("Complete your name");
+        await _shifts.DidNotReceiveWithAnyArgs().GetBrowseShiftsAsync(default!);
     }
 
     [HumansFact]
     public async Task Manage_ApproverOnly_RefusesBeforeReadingPlan()
     {
-        _shifts.CanApproveSignupsAsync(_team.Id).Returns(true);
+        _permissions.HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(_team.Id)).Returns(true);
         await Assert.ThrowsAsync<McpException>(() => Write().ManageAsync(Context(), ShiftManageAction.EditRota, "gate", _rota.Id, name: "New"));
         await _shifts.DidNotReceiveWithAnyArgs().GetRotasByDepartmentAsync(default, default);
     }
@@ -122,7 +174,6 @@ public sealed class ShiftsMcpToolTests
         await Write().ManageAsync(Context(), ShiftManageAction.AddRota, "gate", name: "Water", tags: ["lifting"]);
         await _shifts.Received().CreateRotaAsync(Arg.Is<Rota>(r => r.TeamId == _team.Id && r.EventSettingsId == _burn.Id
             && r.Name == "Water" && !r.IsVisibleToVolunteers), Arg.Is<IReadOnlyList<Guid>>(ids => ids.Single() == tag.Id));
-        await _audit.Received().LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), Arg.Any<Guid>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -142,7 +193,6 @@ public sealed class ShiftsMcpToolTests
         _shifts.UpdateShiftAsync(Arg.Any<UpdateShiftInput>()).Returns(ShiftMutationResult.Success("Updated", _slot.Id));
         await Write().ManageAsync(Context(), ShiftManageAction.EditShift, "gate", _rota.Id, _slot.Id, max: 6);
         await _shifts.Received().UpdateShiftAsync(new(_slot.Id, _team.Id, "Keep", 0, _slot.StartTime, 4, 1, 6, true));
-        await _audit.Received().LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), _slot.Id, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -156,22 +206,12 @@ public sealed class ShiftsMcpToolTests
     }
 
     [HumansFact]
-    public async Task Manage_DuplicateEventSlot_RejectsWholeRange()
-    {
-        Allow();
-        await Assert.ThrowsAsync<McpException>(() => Write().ManageAsync(Context(), ShiftManageAction.Generate, "gate", _rota.Id,
-            date: "2027-07-05", end: "2027-07-10", start: "08:00", hours: 4, min: 1, max: 3));
-        await _shifts.DidNotReceiveWithAnyArgs().GenerateEventShiftsAsync(default!);
-    }
-
-    [HumansFact]
-    public async Task Manage_Preview_DoesNotAuditWrite()
+    public async Task Manage_Preview_UsesPreviewGeneration()
     {
         Allow();
         _shifts.GenerateEventShiftsAsync(Arg.Any<GenerateEventShiftsInput>()).Returns(ShiftGenerationResult.Success("Would create 2"));
         await Write().ManageAsync(Context(), ShiftManageAction.Preview, "gate", _rota.Id,
             date: "2027-07-06", end: "2027-07-07", start: "08:00", hours: 4, min: 1, max: 3);
         await _shifts.Received().GenerateEventShiftsAsync(Arg.Is<GenerateEventShiftsInput>(i => i.Preview && i.StartDayOffset == 1 && i.EndDayOffset == 2));
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
     }
 }

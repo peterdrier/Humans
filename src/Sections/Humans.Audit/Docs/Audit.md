@@ -95,6 +95,8 @@ No one reads audit entries anonymously. The `/Audit` dashboard is gated to Board
 
 ## Invariants
 
+- The member-accessible widget gallery localizes its parameter descriptions and sample history in every supported culture.
+
 - Audit-list paging computes offsets without integer overflow; pages beyond the available entries stay empty and counts remain unchanged.
 
 - **Temporary import (`ITemporaryAuditImport`, `Contracts/`):** Budget's `budget.audit-log-to-audit` data migration copies its retired history table into the temporary side through it, keeping each row's id, time and actor and skipping ids already copied; Events' moderation copy will reuse it. It refuses an action kept forever, so it never writes the permanent side. It goes when the last of those tables is dropped.
@@ -117,7 +119,7 @@ A section that wants to *show* audit history emits `<vc:audit-log>` with a predi
 - **Predicates** (first match wins): `subject-ids` (several ids, one query each, merged newest-first, capped at `limit`); otherwise `subject-type` / `subject-id` / `user-id` / `actions`. `since` drops anything older, applied after the read.
 - Actions starts in the registry's ordinal name order. The audit-log table sorts When newest first by timestamp, independent of the retention badge. Clicking the active header reverses the order. The paged audit page keeps server sorting.
 - **Layouts** (`layout`): `line` (default) is the narrative one-line-per-entry list; `table` is When · Actor · Action · Person · Description · Team, subsettable via `columns`. The Google sync grid is Google's own internal `GoogleSyncLogViewComponent`, not a layout here.
-- **Chrome:** `title`, `empty-text`, `column-labels` and `show-card`. A localized host page supplies the chrome; AuditResource supplies entry labels, action badges and narrative verbs in all supported cultures, keyed by action name, and a definition without entries renders its English verb and its name split into words. `column-labels` is **keyed, not positional** (`when:Fecha,actor:Remitente`): an unsupplied or unknown key falls back to the English column name, and reordering `columns` can never silently mis-header the table.
+- **Chrome:** `title`, `empty-text`, `column-labels` and `show-card`. AuditResource supplies localized default titles, empty states, column headings and entry labels; host pages can override the chrome. It also supplies action badges and narrative verbs in all supported cultures, keyed by action name, and a definition without entries renders its English verb and its name split into words. `column-labels` is **keyed, not positional** (`when:Fecha,actor:Remitente`): an unsupplied or unknown key falls back to the localized default column heading, and reordering `columns` can never silently mis-header the table.
 - Every consuming assembly needs `@addTagHelper *, Humans.Audit` in its `_ViewImports.cshtml`. Missing it is silent: the element ships as inert literal markup with a green build and no runtime error. Pinned by `AuditPageRenderTests` (`Humans.Integration.Tests`, a PR check).
 
 ## Negative Access Rules

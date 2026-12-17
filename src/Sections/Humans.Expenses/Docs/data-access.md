@@ -32,7 +32,7 @@ grant's lifecycle follows the report's), plus
 `IClock`. Implements `IUserDataContributor`. No
 `IMemoryCache`.
 
-### ExpenseReviewService (Scoped — `IExpenseReview`)
+### ExpenseReviewService (Scoped — `IExpenseReview`, and itself for the demo story)
 
 Coordinator and finance decisions, the coordinator queue and the Holded push re-queue.
 Repository: `IExpenseRepository`. Also implements `INotificationMeterContributor`: submitter-owned reports needing correction are matched to Preapprovals' exact grant/report prompt identity and checked with `ExpenseCaller`.
@@ -48,6 +48,13 @@ Cross-section calls via `IBudgetService` and `ITeamService` (coordinator queue),
 `IUserService`, `IEmailService` with `ExpensesEmails` (approval email), `IAuditLogService`,
 `IPreapprovalService` / `IPreapprovalWrite` (`ConsumeAsync` at approval), plus `IClock`.
 No `IMemoryCache`.
+
+### ExpensesDemoStory (Scoped, non-production only)
+
+No repository. Writes through `ExpenseReportService` and `ExpenseReviewService` core methods as the admin who started
+the run; withdrawals as the submitter. Reads `IFinanceService.ListExpenseAccountsAsync` / `GetIbanAsync`,
+`IBudgetService.GetActiveYearAsync` and `IHoldedService.IsConfigured` (a host with a Holded key gets no demo claims).
+Never approves, so nothing is ever queued for Holded.
 
 ### ExpenseReportBackgroundProcessor (Scoped — `IExpenseReportBackgroundProcessor`)
 

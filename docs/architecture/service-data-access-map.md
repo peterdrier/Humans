@@ -380,7 +380,6 @@ separately below the key table.
 > The `Gate*`, `tickets:rules`, `guide` and `agent` keys are owned by the helper that sets them
 > (`GateSignInThrottle` in `src/Humans.Web/Services/`, `GatePinThrottle` in
 > `src/Sections/Humans.Gate/Services/Stores/`) and have no `CacheKeys.Metadata` entry.
-> `CacheKeys.Metadata` still lists a `NavBadge` prefix that no code sets.
 
 ### Section Decorator Caches (`TrackedCache`, not `IMemoryCache`)
 

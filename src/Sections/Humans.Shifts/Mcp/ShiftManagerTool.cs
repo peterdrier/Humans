@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
-using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
 using Humans.Permissions.Contracts;
 using Humans.Shifts.Authorization;
@@ -33,7 +32,7 @@ internal enum ShiftManageAction
 [Authorize(Policy = ShiftsManagerPolicy.Name)]
 internal sealed class ShiftManagerTool(
     IShiftManagement shifts, IBurnSettingsService settings, ITeamService teams, IPermissionService permissions,
-    IAuditLogService audit, IClock clock)
+    IClock clock)
 {
     [McpServerTool(Name = "shift_manage", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("New rotas hidden. Preview/generate daily through end.")]
@@ -119,8 +118,6 @@ internal sealed class ShiftManagerTool(
             else if (!await shifts.UpdateRotaAsync(input))
                 throw new McpException("Rota not found.");
 
-            await audit.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), input.RotaId,
-                $"MCP {action} for team {department.Id}, visible {input.IsVisibleToVolunteers}.");
             return new { Rota = input.RotaId, input.Name, Hidden = !input.IsVisibleToVolunteers };
         }
 
@@ -148,32 +145,23 @@ internal sealed class ShiftManagerTool(
             var last = end == null ? day : Offset(end, burn);
             if (last < day) throw new McpException("End precedes date.");
             var preview = action == ShiftManageAction.Preview;
-            if (!allDay && plan.Shifts.Any(s => s.Shift.DayOffset >= day && s.Shift.DayOffset <= last && s.Shift.StartTime == time))
-                throw new McpException("A shift already starts at that time in this range.");
             var result = allDay
                 ? await shifts.CreateBuildStrikeShiftsAsync(new(plan.Rota.Id, department.Id,
                     Enumerable.Range(day, last - day + 1).Select(d => new DayStaffingInput(d, minimum, maximum)).ToArray(), preview))
                 : await shifts.GenerateEventShiftsAsync(new(plan.Rota.Id, department.Id, day, last,
                     [new ShiftTimeSlotInput(time, duration)], minimum, maximum, preview));
             if (!result.Succeeded) throw new McpException(result.Message);
-            if (!preview)
-                await audit.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), plan.Rota.Id,
-                    $"MCP generated shifts for team {department.Id}, days {day} to {last}, staffing {minimum}-{maximum}.");
             return new { Rota = plan.Rota.Id, result.Message };
         }
 
         if (end != null || !hasShiftFields && description == null)
             throw new McpException("Supply individual shift fields without end.");
-        if (previous != null && maximum < previous.ConfirmedCount)
-            throw new McpException("Maximum is below confirmed attendance.");
         var change = slot == null
             ? await shifts.CreateShiftAsync(new(plan.Rota.Id, department.Id, description, day, time, duration,
                 minimum, maximum, adminOnly ?? false, allDay))
             : await shifts.UpdateShiftAsync(new(slot.Id, department.Id, description ?? slot.Description,
                 day, time, duration, minimum, maximum, adminOnly ?? slot.AdminOnly));
         if (!change.Succeeded || !change.ShiftId.HasValue) throw new McpException(change.Message);
-        await audit.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), change.ShiftId.Value,
-            $"MCP {action} on rota {plan.Rota.Id}, day {day}, staffing {minimum}-{maximum}.");
         return new { Rota = plan.Rota.Id, Shift = change.ShiftId.Value, change.Message };
     }
 

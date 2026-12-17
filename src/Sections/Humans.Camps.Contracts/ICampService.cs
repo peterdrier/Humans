@@ -23,11 +23,6 @@ public interface ICampService : IApplicationService
     Task<CampSettingsInfo> GetSettingsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<CampSearchHit>> SearchAsync(string query, int max, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// The active event's season only, never an earlier one. <see cref="CampUserInfo.Season"/> is null and
-    /// <see cref="CampUserInfo.Roles"/> empty when the user is not an Active member of any camp for that event.
-    /// </summary>
-    Task<CampUserInfo> GetCampUserInfoAsync(Guid userId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>One visible declaration. A null camp id means free camping.</summary>

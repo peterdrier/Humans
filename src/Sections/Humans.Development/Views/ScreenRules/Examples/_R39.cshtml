@@ -1,16 +1,17 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Four sizes hidden in a select: one more click, and the choices cannot be seen at once.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR39"].Value;
     }
     var sizes = new[] { "S", "M", "L", "XL" };
 }
 @if (Model.Do)
 {
     <fieldset>
-        <legend class="form-label">T-shirt size</legend>
+        <legend class="form-label">@(Localizer["Development_ScreenExample_ShirtSize"].Value)</legend>
         @foreach (var size in sizes)
         {
             <div class="form-check form-check-inline">
@@ -22,7 +23,7 @@
 }
 else
 {
-    <label class="form-label" for="@Model.Id("r39-size")">T-shirt size</label>
+    <label class="form-label" for="@Model.Id("r39-size")">@(Localizer["Development_ScreenExample_ShirtSize"].Value)</label>
     <select class="form-select" id="@Model.Id("r39-size")">
         @foreach (var size in sizes)
         {

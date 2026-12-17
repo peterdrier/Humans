@@ -19,7 +19,7 @@ public class ProfileAdminControllerTests
 {
     private readonly IEmailProblemsService _emailProblems = Substitute.For<IEmailProblemsService>();
     private readonly IUserEmailService _userEmails = Substitute.For<IUserEmailService>();
-    private readonly IUserManagement _users = Substitute.For<IUserManagement>();
+    private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly Guid _adminUserId = Guid.NewGuid();
 
     public ProfileAdminControllerTests()
@@ -38,8 +38,7 @@ public class ProfileAdminControllerTests
         var c = new ProfileAdminController(
             _users,
             _emailProblems,
-            _userEmails,
-            _users);
+            _userEmails);
 
         var identity = new ClaimsIdentity([
             new Claim(ClaimTypes.NameIdentifier, _adminUserId.ToString())

@@ -1278,6 +1278,91 @@ internal sealed class AssemblyVoteService(
                 logger.LogError(ex, "Failed to prepare assembly vote {VoteId} reminders.", vote.Id);
             }
         }
+
+        // Its agenda items have no deadline to mail, so a General Assembly's electorate is
+        // reminded once in the 24 hours before it starts.
+        foreach (var assembly in (await repository.GetAssembliesAsync(ct))
+                     .Where(a => a.StartsAt > now && a.StartsAt <= now + ReminderLeadTime))
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                await SendAssemblyRemindersAsync(assembly, failures, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                failures.Add(ex);
+                logger.LogError(ex, "Failed to prepare General Assembly {AssemblyId} reminders.", assembly.Id);
+            }
+        }
+    }
+
+    /// <summary>
+    /// One email per human listing the open items of the assembly they have not voted on. Every
+    /// row of a reminded human is stamped, so nobody is reminded twice for one assembly.
+    /// </summary>
+    private async Task SendAssemblyRemindersAsync(
+        GeneralAssembly assembly, ICollection<Exception> failures, CancellationToken ct)
+    {
+        var items = AgendaVotes(await repository.GetAllAsync(ct), assembly.Id)
+            .Where(v => v.Status == AssemblyVoteStatus.Open)
+            .ToList();
+        if (items.Count == 0) return;
+
+        var roster = new List<AssemblyVoteRoster>();
+        foreach (var item in items)
+        {
+            roster.AddRange(await repository.GetRosterAsync(item.Id, ct));
+        }
+
+        var startsAt = assembly.StartsAt.InZone(orgTimeZone.Zone).LocalDateTime;
+        var reminded = 0;
+        try
+        {
+            foreach (var (rosterRow, rows, info, address, language) in await RecipientsAsync(roster, ct))
+            {
+                ct.ThrowIfCancellationRequested();
+                if (rows.Any(r => r.ReminderSentAt is not null)) continue;
+
+                try
+                {
+                    var unvoted = new List<string>();
+                    foreach (var item in items)
+                    {
+                        var itemRows = rows.Where(r => r.VoteId == item.Id).ToList();
+                        if (itemRows.Count > 0 && !await HasBallotOnAnyRowAsync(item.Id, itemRows, ct))
+                            unvoted.Add(EmailTitle(item, language));
+                    }
+                    if (unvoted.Count == 0) continue;
+
+                    var message = messages.GeneralAssemblyVoteReminder(
+                        info.Id, address, info.BurnerName, startsAt, unvoted, rosterRow.IsOfficial,
+                        VoteFlowUrl(assembly.Id), language);
+                    await email.SendAsync(WithContentDeliveryId(message, assembly.Id, info.Id), CancellationToken.None);
+                    await repository.StampReminderSentAsync(
+                        rows.Select(r => r.Id).ToList(), clock.GetCurrentInstant(), CancellationToken.None);
+                    reminded++;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    failures.Add(ex);
+                    logger.LogError(ex,
+                        "Failed to send the General Assembly {AssemblyId} reminder to user {UserId}.",
+                        assembly.Id, info.Id);
+                }
+            }
+        }
+        finally
+        {
+            if (reminded > 0)
+            {
+                await audit.LogAsync(
+                    GovernanceAuditActions.AssemblyVoteRemindersSent, GovernanceAuditSubjectTypes.GeneralAssembly, assembly.Id,
+                    $"Reminded {reminded} member(s) who had not voted on every open item of the General Assembly of "
+                    + $"{assembly.StartsAt.ToIso8601()}.",
+                    LapseJobName);
+            }
+        }
     }
 
     private async Task SendVoteRemindersAsync(
@@ -1984,7 +2069,7 @@ internal sealed class AssemblyVoteService(
     {
         var votes = await repository.GetAllAsync(ct);
         var culture = CultureInfo.CurrentUICulture.Name;
-        var voters = await VotersByAssemblyAsync(votes, ct);
+        var turnout = await TurnoutByAssemblyAsync(votes, ct);
 
         return (await repository.GetAssembliesAsync(ct))
             .Select(a => new GeneralAssemblyListItem(
@@ -1992,32 +2077,37 @@ internal sealed class AssemblyVoteService(
                 a.Intro.Resolve(culture, CultureCatalog.DefaultCultureCode),
                 a.AnnouncedAt, votes.Count(v => v.GeneralAssemblyId == a.Id),
                 votes.Where(v => v.GeneralAssemblyId == a.Id).Min(v => v.OpenedAt),
-                voters.GetValueOrDefault(a.Id)))
+                turnout.GetValueOrDefault(a.Id).Voters,
+                turnout.GetValueOrDefault(a.Id).Electorate))
             .ToList();
     }
 
     /// <summary>
-    /// People with a ballot on at least one item of each assembly. An erased member's roster row
+    /// Official voters and official electorate of each assembly: people with an official ballot
+    /// on at least one opened item, out of people on any opened item's official roster. Indicative
+    /// rows are left out because they never count toward a result. An erased member's roster row
     /// has no user id left, so it counts on its own.
     /// </summary>
-    private async Task<Dictionary<Guid, int>> VotersByAssemblyAsync(
+    private async Task<Dictionary<Guid, (int Voters, int Electorate)>> TurnoutByAssemblyAsync(
         IReadOnlyList<AssemblyVote> votes, CancellationToken ct)
     {
         var voters = new Dictionary<Guid, HashSet<Guid>>();
+        var electorate = new Dictionary<Guid, HashSet<Guid>>();
         foreach (var vote in votes.Where(v => v.GeneralAssemblyId is not null && v.OpenedAt is not null))
         {
+            var assemblyId = vote.GeneralAssemblyId!.Value;
             var ballotRosters = (await repository.GetBallotsAsync(vote.Id, ct)).Select(b => b.RosterId).ToHashSet();
-            if (ballotRosters.Count == 0) continue;
-
-            var people = voters.TryGetValue(vote.GeneralAssemblyId!.Value, out var set)
-                ? set : voters[vote.GeneralAssemblyId.Value] = [];
-            foreach (var row in await repository.GetRosterAsync(vote.Id, ct))
+            var people = voters.TryGetValue(assemblyId, out var cast) ? cast : voters[assemblyId] = [];
+            var entitled = electorate.TryGetValue(assemblyId, out var all) ? all : electorate[assemblyId] = [];
+            foreach (var row in (await repository.GetRosterAsync(vote.Id, ct)).Where(r => r.IsOfficial))
             {
-                if (ballotRosters.Contains(row.Id)) people.Add(row.UserId ?? row.Id);
+                var person = row.UserId ?? row.Id;
+                entitled.Add(person);
+                if (ballotRosters.Contains(row.Id)) people.Add(person);
             }
         }
 
-        return voters.ToDictionary(p => p.Key, p => p.Value.Count);
+        return electorate.ToDictionary(e => e.Key, e => (voters[e.Key].Count, e.Value.Count));
     }
 
     public async Task<GeneralAssemblyAgenda?> GetAgendaAsync(
@@ -2538,4 +2628,6 @@ internal sealed class AssemblyVoteService(
     };
 
     private static string AgendaUrl(Guid assemblyId) => $"/Governance/Assembly/{assemblyId}";
+
+    private static string VoteFlowUrl(Guid assemblyId) => $"/Governance/Assembly/{assemblyId}/Vote";
 }

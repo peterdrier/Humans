@@ -434,4 +434,79 @@
   <data name="Audit_TemporaryHint" xml:space="preserve">
     <value>Verwijderd zodra het ouder is dan de bewaartermijn</value>
   </data>
+  <data name="Audit_Title" xml:space="preserve">
+    <value>Auditgeschiedenis</value>
+  </data>
+  <data name="Audit_Empty" xml:space="preserve">
+    <value>Geen auditgeschiedenis.</value>
+  </data>
+  <data name="Audit_Column_When" xml:space="preserve">
+    <value>Wanneer</value>
+  </data>
+  <data name="Audit_Column_Actor" xml:space="preserve">
+    <value>Uitgevoerd door</value>
+  </data>
+  <data name="Audit_Column_Action" xml:space="preserve">
+    <value>Actie</value>
+  </data>
+  <data name="Audit_Column_Person" xml:space="preserve">
+    <value>Persoon</value>
+  </data>
+  <data name="Audit_Column_Description" xml:space="preserve">
+    <value>Beschrijving</value>
+  </data>
+  <data name="Audit_Column_Team" xml:space="preserve">
+    <value>Team</value>
+  </data>
+  <data name="Audit_Gallery_SampleTitle" xml:space="preserve">
+    <value>Voorbeeld van auditgeschiedenis</value>
+  </data>
+  <data name="Audit_Gallery_SampleDescription" xml:space="preserve">
+    <value>Voorbeeldagenda-item aangemaakt</value>
+  </data>
+  <data name="Audit_Gallery_Description" xml:space="preserve">
+    <value>Gefilterde auditgeschiedenis. Secties tonen hun geschiedenis met deze widget; Audit verzorgt het lezen en weergeven. Filters kunnen worden gecombineerd.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectType" xml:space="preserve">
+    <value>Type entiteit, bijvoorbeeld {0}, {1} of {2}.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectId" xml:space="preserve">
+    <value>Eén entiteit.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectIds" xml:space="preserve">
+    <value>Meerdere entiteiten van hetzelfde type, nieuwste eerst samengevoegd.</value>
+  </data>
+  <data name="Audit_Gallery_UserId" xml:space="preserve">
+    <value>Acties door of op een persoon.</value>
+  </data>
+  <data name="Audit_Gallery_IncludeTargets" xml:space="preserve">
+    <value>Ook vermeldingen opnemen die het onderwerp als doel noemen.</value>
+  </data>
+  <data name="Audit_Gallery_Actions" xml:space="preserve">
+    <value>Namen van auditacties gescheiden door komma’s.</value>
+  </data>
+  <data name="Audit_Gallery_Since" xml:space="preserve">
+    <value>Vermeldingen van vóór dit tijdstip uitsluiten.</value>
+  </data>
+  <data name="Audit_Gallery_Limit" xml:space="preserve">
+    <value>Paginagrootte (standaard: {0}).</value>
+  </data>
+  <data name="Audit_Gallery_Layout" xml:space="preserve">
+    <value>{0} (standaard, verhalend) of {1}.</value>
+  </data>
+  <data name="Audit_Gallery_Columns" xml:space="preserve">
+    <value>Door komma’s gescheiden selectie uit {0}; alleen {1}.</value>
+  </data>
+  <data name="Audit_Gallery_ColumnLabels" xml:space="preserve">
+    <value>Kolomkoppen per sleutel aanpassen, bijvoorbeeld {0}; alleen {1}. Ontbrekende of onbekende sleutels gebruiken vertaalde standaardkoppen.</value>
+  </data>
+  <data name="Audit_Gallery_Title" xml:space="preserve">
+    <value>Koptekst; standaard vertaald.</value>
+  </data>
+  <data name="Audit_Gallery_EmptyText" xml:space="preserve">
+    <value>Tekst zonder vermeldingen; standaard vertaald.</value>
+  </data>
+  <data name="Audit_Gallery_ShowCard" xml:space="preserve">
+    <value>In een Bootstrap-kaart weergeven (standaard: {0}).</value>
+  </data>
 </root>

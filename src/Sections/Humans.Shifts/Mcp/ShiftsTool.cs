@@ -6,7 +6,6 @@ using Humans.Shifts.Authorization;
 using Humans.Shifts.Contracts;
 using Humans.Shifts.Services;
 using Humans.Teams.Contracts;
-using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -18,8 +17,8 @@ namespace Humans.Shifts.Mcp;
 [McpServerToolType]
 [Authorize]
 internal sealed class ShiftsTool(
-    IShiftManagement shifts, IBurnSettingsService settings, IShiftRowView signups, ITeamService teams,
-    IUserService users, IPermissionService permissions, IAuthorizationService authorization)
+    IShiftManagement shifts, IBurnSettingsService settings, ITeamService teams,
+    IPermissionService permissions, ShiftsCaller caller)
 {
     [McpServerTool(Name = "shifts", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Active event rotas and coverage. Give rota or shift for details. Include team to see its planning view.")]
@@ -31,7 +30,7 @@ internal sealed class ShiftsTool(
         [Description("List teams whose shifts you manage.")] bool managed = false,
         CancellationToken ct = default)
     {
-        var actor = context.User?.GetUserId() ?? throw new McpException("Sign in required.");
+        if (context.User?.GetUserId() is null) throw new McpException("Sign in required.");
         if (managed)
         {
             if (team != null || rota != null || shift != null)
@@ -42,9 +41,9 @@ internal sealed class ShiftsTool(
 
         var burn = await settings.GetActiveAsync(ct) ?? throw new McpException("No active event.");
         var department = team == null ? null : await ResolveTeamAsync(teams, team, ct);
-        var canManage = department != null && await permissions.HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(department.Id), ct);
-        var planning = department != null && (canManage || await shifts.CanApproveSignupsAsync(department.Id, ct)
-            || (await authorization.AuthorizeAsync(context.User!, ShiftsPolicies.Read)).Succeeded);
+        var access = department == null ? default : await caller.GetPlanningAccessAsync(department.Id, ct);
+        var canManage = access.CanManage;
+        var planning = access.CanRead;
         IEnumerable<Plan> plans;
         if (planning)
         {
@@ -54,13 +53,12 @@ internal sealed class ShiftsTool(
         }
         else
         {
-            if (await users.GetUserInfoAsync(actor, ct) is not { HasRequiredNameFields: true })
-                throw new McpException("Complete your name before browsing shifts.");
-            var privileged = await shifts.CanManageOrApproveAnyShiftsAsync(ct);
-            if (!burn.IsShiftBrowsingOpen && !privileged && (await signups.GetUserAsync(actor, ct)).Signups.Count == 0)
-                throw new McpException("Shift browsing is closed.");
-            var flags = privileged ? ShiftBrowseQueryFlags.IncludeAdminOnly | ShiftBrowseQueryFlags.IncludeHidden : ShiftBrowseQueryFlags.None;
-            var rows = await shifts.GetBrowseShiftsAsync(new ShiftBrowseQuery(burn.Id, department?.Id, Flags: flags), ct);
+            var browse = await caller.GetBrowseAccessAsync(ct);
+            if (browse.Status == ShiftBrowseStatus.SignInRequired) throw new McpException("Sign in required.");
+            if (browse.Status == ShiftBrowseStatus.NameRequired) throw new McpException("Complete your name before browsing shifts.");
+            if (browse.Status == ShiftBrowseStatus.NoActiveEvent) throw new McpException("No active event.");
+            if (browse.Status == ShiftBrowseStatus.Closed) throw new McpException("Shift browsing is closed.");
+            var rows = await shifts.GetBrowseShiftsAsync(new ShiftBrowseQuery(burn.Id, department?.Id, Flags: browse.Flags), ct);
             plans = rows.GroupBy(r => r.Rota.Id).Select(g => new Plan(g.First().Rota, g.First().DepartmentName,
                 g.Select(s => new Slot(s.Shift, s.ConfirmedCount)).ToArray()));
         }

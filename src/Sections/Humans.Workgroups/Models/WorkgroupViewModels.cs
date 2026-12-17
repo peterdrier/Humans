@@ -55,33 +55,29 @@ internal sealed class WorkgroupBudgetFormViewModel : IValidatableObject
     /// posts "12.34", which a comma-decimal request culture would read as 1234.</summary>
     public string? Amount { get; set; }
 
-    /// <summary>"create" or "link"; required only when a budget is enabled.</summary>
-    public string? AccountMode { get; set; }
+    /// <summary>"create" (or keep the bound account), or the number of an existing account to link; required only when
+    /// a budget is enabled. One field, so an account picked in the list can never be dropped by a separate mode switch.</summary>
+    public string? Account { get; set; }
 
-    public int? ExistingAccountNum { get; set; }
-
-    private bool IsLink => string.Equals(AccountMode, "link", StringComparison.Ordinal);
+    private int? ExistingAccountNum =>
+        int.TryParse(Account, NumberStyles.None, CultureInfo.InvariantCulture, out var num) ? num : null;
 
     public decimal? ParsedAmount =>
         decimal.TryParse(Amount, NumberStyles.Float, CultureInfo.InvariantCulture, out var amount) ? amount : null;
 
-    public WorkgroupBudgetSave ToSave() => new(
-        HasBudget ? ParsedAmount : null,
-        IsLink ? ExistingAccountNum : null);
+    public WorkgroupBudgetSave ToSave() => new(HasBudget ? ParsedAmount : null, ExistingAccountNum);
 
-    // A ticked box with no amount would clear the budget, and "link" with no account would create one: both are
+    // A ticked box with no amount would clear the budget, and no account choice would create one: both are
     // incomplete submissions, not their silent fallbacks.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (!HasBudget) yield break;
-        if (AccountMode is not ("create" or "link"))
-            yield return new ValidationResult("Choose whether to create or link the Holded account.", [nameof(AccountMode)]);
+        if (!string.Equals(Account, "create", StringComparison.Ordinal) && ExistingAccountNum is null)
+            yield return new ValidationResult("Choose the Holded account.", [nameof(Account)]);
         if (string.IsNullOrWhiteSpace(Amount))
             yield return new ValidationResult("Enter the budget amount.", [nameof(Amount)]);
         else if (ParsedAmount is not (>= 0m and <= 99_999_999m))
             yield return new ValidationResult("Enter an amount between 0 and 99,999,999.", [nameof(Amount)]);
-        if (IsLink && ExistingAccountNum is null)
-            yield return new ValidationResult("Choose the Holded account to link.", [nameof(ExistingAccountNum)]);
     }
 }
 

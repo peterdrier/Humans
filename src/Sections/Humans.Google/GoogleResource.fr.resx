@@ -157,4 +157,7 @@
   <data name="Google_TeamResources_ServiceAccount" xml:space="preserve"><value>Compte de service : {0}</value><comment>{0} = service account email</comment></data>
   <data name="Google_Permission_ManageResources_Title" xml:space="preserve"><value>Gérer les ressources Google</value></data>
   <data name="Google_Permission_ManageResources_Blurb" xml:space="preserve"><value>Lier et délier les dossiers Drive et les Groupes Google du département.</value></data>
+  <data name="Google_NobodiesEmailBadge_NotPrimary" xml:space="preserve">
+    <value>Possède une adresse @nobodies.team mais ne l’utilise pas comme adresse principale</value>
+  </data>
 </root>

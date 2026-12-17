@@ -506,9 +506,6 @@
   <data name="Governance_Votes_UpdatedAtLabel" xml:space="preserve">
     <value>Zuletzt geändert {0}</value>
   </data>
-  <data name="Governance_Votes_NoRanking" xml:space="preserve">
-    <value>Keine Option eingeordnet</value>
-  </data>
   <data name="Governance_Votes_HistoryHeading" xml:space="preserve">
     <value>Änderungsverlauf</value>
   </data>
@@ -862,6 +859,7 @@
   <data name="Governance_Manage_FileRemoved" xml:space="preserve"><value>Drive-Ordner oder -Datei entfernt. Die Freigabe bleibt, wie sie ist.</value></data>
   <data name="Governance_Manage_InvalidGroupName" xml:space="preserve"><value>Verwende für den Gruppennamen nur Kleinbuchstaben, Ziffern und Bindestriche.</value></data>
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Ein anderes Gremium nutzt diese Gruppe bereits.</value></data>
+  <data name="Governance_Manage_GroupInUse" xml:space="preserve"><value>Diese E-Mail-Adresse wird bereits an anderer Stelle in Humans verwendet. Google synchronisiert ihre Mitglieder erst wieder, wenn nur noch eine Stelle sie nutzt.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Dieser Drive-Ordner oder diese Datei steht schon auf der Liste.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Dieser Drive-Ordner oder diese Datei steht nicht mehr auf der Liste.</value></data>
   <data name="Governance_Assembly_Title" xml:space="preserve"><value>Generalversammlung</value></data>
@@ -1013,6 +1011,15 @@
 &lt;p&gt;&lt;a href="{4}"&gt;Tagesordnung lesen und abstimmen&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Vielen Dank,&lt;br/&gt;Das Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Kandidaturen: {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Subject" xml:space="preserve"><value>Du hast noch nicht abgestimmt: Generalversammlung am {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;Du hast noch nicht abgestimmt&lt;/h2&gt;
+&lt;p&gt;Hallo {0},&lt;/p&gt;
+&lt;p&gt;Die Generalversammlung beginnt am &lt;strong&gt;{2}&lt;/strong&gt;, und du hast noch nicht abgestimmt über:&lt;/p&gt;
+{1}
+&lt;p&gt;Du kannst jetzt schon abstimmen, vor der Versammlung. Die Abstimmung endet, wenn der Vorstand sie während der Versammlung schließt.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Jetzt abstimmen&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Vielen Dank,&lt;br/&gt;Das Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>Die Abstimmung endet während der Versammlung</value></data>
   <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve">
     <value>Profilübersicht</value>
@@ -1102,4 +1109,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>Stimmberechtigte</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Status als {0} verlängern</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>Mitglieder vor der Verlängerung</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>Das Colaborador-/Asociado-Abzeichen neben dem Namen im Dashboard. Ein Vorstandssitz hat Vorrang. Volunteers ohne Vorstandssitz haben kein Abzeichen, daher kann dieses Beispiel leer bleiben.</value>
+  </data>
 </root>

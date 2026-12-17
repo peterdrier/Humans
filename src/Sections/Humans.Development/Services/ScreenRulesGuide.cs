@@ -11,11 +11,11 @@ internal static class ScreenRulesGuide
 {
     public const string ExamplesFolder = "/Views/ScreenRules/Examples/";
 
-    /// <summary>Look rules a do and a don't cannot honestly show, with the one-line reason the page prints.</summary>
+    /// <summary>Resource keys explaining look rules that a do and a don't cannot honestly show.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotShown = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["R5"] = "reading width shows only at the width of a page, not in a half-width example.",
-        ["R58"] = "the cards appear only below 768px wide; narrow the window on the phone-cards demo in /Development/Components.",
+        ["R5"] = "Development_NotShown_ReadingWidth",
+        ["R58"] = "Development_NotShown_PhoneCards",
     };
 
     private static readonly Lazy<IReadOnlySet<string>> CompiledExamples = new(FindExamples);

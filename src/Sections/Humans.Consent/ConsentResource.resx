@@ -168,4 +168,19 @@
   <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Statutes</value></data>
   <data name="Consent_LegalDocument_AgentChat" xml:space="preserve"><value>Agent Chat Terms</value></data>
   <data name="Consent_Meter_Personal" xml:space="preserve"><value>you</value></data>
+  <data name="Consent_Gallery_Description" xml:space="preserve">
+    <value>Consent signing step for a host page that walks a human through several documents: progress, document header, tabbed content and explicit-consent form. The form posts to &lt;code&gt;{0}&lt;/code&gt; and returns to &lt;code&gt;{1}&lt;/code&gt;. Not rendered here: it needs a live unsigned version, and submitting records a real signature. See the onboarding widget’s Consents step (&lt;code&gt;{2}&lt;/code&gt;).</value>
+  </data>
+  <data name="Consent_Gallery_Document" xml:space="preserve">
+    <value>unsigned document version to show</value>
+  </data>
+  <data name="Consent_Gallery_CurrentIndex" xml:space="preserve">
+    <value>position in the host’s sequence, starting at 1</value>
+  </data>
+  <data name="Consent_Gallery_TotalRequired" xml:space="preserve">
+    <value>number of documents in the host’s sequence</value>
+  </data>
+  <data name="Consent_Gallery_ReturnUrl" xml:space="preserve">
+    <value>local URL to return to after submitting</value>
+  </data>
 </root>

@@ -6,21 +6,11 @@ namespace Humans.Stripe.Contracts;
 
 public interface IStripeService : IApplicationService
 {
-    /// <summary>True when the Tickets-account key is set (fee enrichment available).</summary>
-    bool IsConfigured { get; }
-
     /// <summary>True when the Store-account key is set (Checkout Session creation available).</summary>
     bool IsStoreCheckoutConfigured { get; }
 
     /// <summary>True when the Store webhook signing secret is set (webhook signature verification available).</summary>
     bool IsStoreWebhookConfigured { get; }
-
-    /// <summary>
-    /// EUR fees and payment method for a PaymentIntent; missing or non-EUR currency throws. Null only when the
-    /// Tickets key is unset or lacks the scope, or the intent has no charge or balance transaction yet. Every
-    /// other Stripe failure propagates.
-    /// </summary>
-    Task<StripePaymentDetails?> GetPaymentDetailsAsync(string paymentIntentId, CancellationToken ct = default);
 
     /// <summary>
     /// Creates a hosted-checkout session; <paramref name="storeOrderId"/> round-trips in the
@@ -143,21 +133,6 @@ public sealed record StoreRefundData(string RefundId, string PaymentIntentId, de
 
 /// <summary><paramref name="AmountEur"/> is the gross charge, positive, converted from minor units.</summary>
 public sealed record StoreChargeData(decimal AmountEur, Instant CreatedAt);
-
-/// <summary>One amount per Stripe balance-transaction fee bucket, in EUR.</summary>
-/// <remarks>
-/// <paramref name="PaymentMethodDetail"/> is the card brand for cards, else null. <paramref name="StripeFee"/> is
-/// <c>stripe_fee</c> plus <c>payment_method_passthrough_fee</c>. <paramref name="ApplicationFee"/> is Ticket Tailor's
-/// <c>application_fee</c>. <paramref name="FeeTax"/> is VAT Stripe charged on its fees; <paramref name="WithheldTax"/>
-/// is tax withheld from the payout.
-/// </remarks>
-public record StripePaymentDetails(
-    string PaymentMethod,
-    string? PaymentMethodDetail,
-    decimal StripeFee,
-    decimal ApplicationFee,
-    decimal FeeTax,
-    decimal WithheldTax);
 
 public enum StoreCheckoutEventKind
 {

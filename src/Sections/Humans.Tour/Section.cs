@@ -19,7 +19,7 @@ public sealed class Section : SectionBase, ISectionMemberDashboard, ISectionNav
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
     [
         new(
-            "Tour",
+            "LinkPreview_Tour_Title",
             Controller: "Tour",
             Action: "Index",
             Weight: 1000,

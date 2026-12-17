@@ -32,6 +32,7 @@ internal sealed class ShiftAdminController(
     ShiftVolunteerSearchBuilder volunteerSearchBuilder,
     IRotaCoordinatorMessageService rotaMessenger,
     IPermissionService permissions,
+    ShiftsCaller caller,
     ILogger<ShiftAdminController> logger,
     IStringLocalizer<ShiftsResource> localizer) : HumansTeamControllerBase(userService, teamService, authorizationService)
 {
@@ -45,11 +46,10 @@ internal sealed class ShiftAdminController(
             slug,
             async (resolvedTeam, _) =>
             {
-                canManage = await CanManageDepartmentAsync(resolvedTeam);
-                canApprove = await CanApproveDepartmentAsync(resolvedTeam);
-                // Board reads every department's rotas with both flags off.
-                return canManage || canApprove
-                    || (await AuthorizationService.AuthorizeAsync(User, ShiftsPolicies.Read)).Succeeded;
+                var access = await caller.GetPlanningAccessAsync(resolvedTeam.Id);
+                canManage = access.CanManage;
+                canApprove = access.CanApprove;
+                return access.CanRead;
             });
         if (teamError is not null) return teamError;
         var es = await burnSettings.GetActiveAsync();

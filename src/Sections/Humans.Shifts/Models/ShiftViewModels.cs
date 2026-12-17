@@ -278,8 +278,7 @@ internal sealed class MySignupItem
     public Instant AbsoluteEnd { get; set; }
 
     /// <summary>
-    /// Locks bail on an early-entry shift after close when the viewer cannot approve for its department, mirroring
-    /// ShiftSignupService.BailAsync. Only the Mine action sets it.
+    /// The shared service bail gate's answer for this signup, projected by Mine onto pending/upcoming rows.
     /// </summary>
     public bool BailLocked { get; set; }
 }

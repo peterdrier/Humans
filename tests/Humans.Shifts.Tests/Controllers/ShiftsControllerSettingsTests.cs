@@ -69,10 +69,11 @@ public sealed class ShiftsControllerSettingsTests
 
     private ShiftsController BuildSut()
     {
+        var actorId = Guid.NewGuid();
         var ctrl = new ShiftsController(
             _shiftMgmt, _burnSettings, _signupService, _volunteerTrackingService, _shiftView, _teamService,
-            _userService, _localizer, _clock, _builder, _logger);
-        var actorId = Guid.NewGuid();
+            _userService, _localizer, _clock, _builder, _logger,
+            TestShiftsCaller.CreateReader(actorId, _userService, _burnSettings, _shiftView));
         _userService.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(UserFixtures.MakeUserInfo(actorId));
         var http = new DefaultHttpContext

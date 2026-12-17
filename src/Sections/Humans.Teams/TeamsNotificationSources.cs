@@ -11,9 +11,9 @@ internal sealed class TeamsNotificationSources : NotificationSourceContributor
     public static readonly NotificationSourceDefinition TeamMemberRemoved = new("TeamMemberRemoved", MessageCategory.TeamUpdates);
 
     /// <summary>Notifies the team's coordinators.</summary>
-    public static readonly NotificationSourceDefinition TeamJoinRequestSubmitted = new("TeamJoinRequestSubmitted", MessageCategory.TeamUpdates, NotificationInboxGroup.Approvals);
+    public static readonly NotificationSourceDefinition TeamJoinRequestSubmitted = new("TeamJoinRequestSubmitted", MessageCategory.TeamUpdates);
 
     /// <summary>Notifies the requester.</summary>
-    public static readonly NotificationSourceDefinition TeamJoinRequestDecided = new("TeamJoinRequestDecided", MessageCategory.TeamUpdates, NotificationInboxGroup.Approvals);
+    public static readonly NotificationSourceDefinition TeamJoinRequestDecided = new("TeamJoinRequestDecided", MessageCategory.TeamUpdates);
     internal static string Key(Guid requestId) => requestId.ToString();
 }

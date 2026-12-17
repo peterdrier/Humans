@@ -434,4 +434,79 @@
   <data name="Audit_TemporaryHint" xml:space="preserve">
     <value>Supprimé une fois plus ancien que la durée de conservation</value>
   </data>
+  <data name="Audit_Title" xml:space="preserve">
+    <value>Historique d’audit</value>
+  </data>
+  <data name="Audit_Empty" xml:space="preserve">
+    <value>Aucun historique d’audit.</value>
+  </data>
+  <data name="Audit_Column_When" xml:space="preserve">
+    <value>Quand</value>
+  </data>
+  <data name="Audit_Column_Actor" xml:space="preserve">
+    <value>Auteur</value>
+  </data>
+  <data name="Audit_Column_Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Audit_Column_Person" xml:space="preserve">
+    <value>Personne</value>
+  </data>
+  <data name="Audit_Column_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Audit_Column_Team" xml:space="preserve">
+    <value>Équipe</value>
+  </data>
+  <data name="Audit_Gallery_SampleTitle" xml:space="preserve">
+    <value>Exemple d’historique d’audit</value>
+  </data>
+  <data name="Audit_Gallery_SampleDescription" xml:space="preserve">
+    <value>Exemple d’événement de calendrier créé</value>
+  </data>
+  <data name="Audit_Gallery_Description" xml:space="preserve">
+    <value>Historique d’audit filtré. Les sections utilisent ce composant pour afficher leur historique ; Audit gère la lecture et l’affichage. Les filtres peuvent être combinés.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectType" xml:space="preserve">
+    <value>Type d’entité, par exemple {0}, {1} ou {2}.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectId" xml:space="preserve">
+    <value>Une seule entité.</value>
+  </data>
+  <data name="Audit_Gallery_SubjectIds" xml:space="preserve">
+    <value>Plusieurs entités du même type, de la plus récente à la plus ancienne.</value>
+  </data>
+  <data name="Audit_Gallery_UserId" xml:space="preserve">
+    <value>Actions effectuées par une personne ou sur ses données.</value>
+  </data>
+  <data name="Audit_Gallery_IncludeTargets" xml:space="preserve">
+    <value>Inclure aussi les entrées désignant le sujet comme cible.</value>
+  </data>
+  <data name="Audit_Gallery_Actions" xml:space="preserve">
+    <value>Noms des actions d’audit séparés par des virgules.</value>
+  </data>
+  <data name="Audit_Gallery_Since" xml:space="preserve">
+    <value>Exclure les entrées antérieures à cet instant.</value>
+  </data>
+  <data name="Audit_Gallery_Limit" xml:space="preserve">
+    <value>Taille de page (par défaut : {0}).</value>
+  </data>
+  <data name="Audit_Gallery_Layout" xml:space="preserve">
+    <value>{0} (par défaut, récit) ou {1}.</value>
+  </data>
+  <data name="Audit_Gallery_Columns" xml:space="preserve">
+    <value>Sous-ensemble de {0} séparé par des virgules ; uniquement {1}.</value>
+  </data>
+  <data name="Audit_Gallery_ColumnLabels" xml:space="preserve">
+    <value>En-têtes personnalisés par clé, par exemple {0} ; uniquement {1}. Les clés absentes ou inconnues utilisent les en-têtes traduits par défaut.</value>
+  </data>
+  <data name="Audit_Gallery_Title" xml:space="preserve">
+    <value>Texte du titre ; traduit par défaut.</value>
+  </data>
+  <data name="Audit_Gallery_EmptyText" xml:space="preserve">
+    <value>Texte en l’absence d’entrées ; traduit par défaut.</value>
+  </data>
+  <data name="Audit_Gallery_ShowCard" xml:space="preserve">
+    <value>Afficher dans une carte Bootstrap (par défaut : {0}).</value>
+  </data>
 </root>

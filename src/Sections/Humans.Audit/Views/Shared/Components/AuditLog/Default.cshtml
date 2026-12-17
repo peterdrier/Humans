@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<AuditResource> Localizer
 @model Humans.Audit.ViewComponents.AuditLogComponentViewModel
 
 @{
@@ -7,7 +8,7 @@
 @if (Model.ShowCard)
 {
     <div class="card mb-4">
-        <div class="card-header">@Model.Title</div>
+        <div class="card-header">@(Model.Title ?? Localizer["Audit_Title"].Value)</div>
         @if (hasEntries)
         {
             @await Html.PartialAsync("Components/AuditLog/_EntryList", Model)
@@ -15,7 +16,7 @@
         else
         {
             <div class="card-body text-muted">
-                @Model.EmptyText
+                @(Model.EmptyText ?? Localizer["Audit_Empty"].Value)
             </div>
         }
     </div>
@@ -28,6 +29,6 @@ else
     }
     else
     {
-        <p class="text-muted mb-0">@Model.EmptyText</p>
+        <p class="text-muted mb-0">@(Model.EmptyText ?? Localizer["Audit_Empty"].Value)</p>
     }
 }

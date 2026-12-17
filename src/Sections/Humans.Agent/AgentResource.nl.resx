@@ -143,4 +143,10 @@
   <data name="Agent_DisabledReply" xml:space="preserve"><value>(De assistent is momenteel uitgeschakeld.)</value></data>
   <data name="Agent_RateLimitedReply" xml:space="preserve"><value>(Daglimiet bereikt — probeer het morgen opnieuw.)</value></data>
   <data name="Agent_TurnErrorReply" xml:space="preserve"><value>(Er ging iets mis bij het beantwoorden. Probeer het opnieuw.)</value></data>
+  <data name="Agent_Gallery_Description" xml:space="preserve"><value>Zwevende knop “{0}” met een uitklapmenu; vervangt de eerdere afzonderlijke knoppen voor meldingen en de Assistent. Menuopties: “{1}” (wanneer &lt;code&gt;{2}&lt;/code&gt;) en “{3}”. Al via het interfacevak &lt;code&gt;{4}&lt;/code&gt; op elke pagina ingevoegd, ook hier; gebruik de zwevende knop in de pagina-interface in plaats van hier een tweede weer te geven.</value></data>
+  <data name="Agent_Gallery_Access" xml:space="preserve"><value>Alleen voor aangemelde personen. Het Assistentpaneel bevat onder het invoerveld een link “{0}” (&lt;code&gt;{1}&lt;/code&gt;); geen toestemmingsstap vereist.</value></data>
+  <data name="Agent_Gallery_RenderedElsewhere" xml:space="preserve"><value>Weergegeven in de pagina-interface: de zwevende knop staat rechtsonder op deze pagina.</value></data>
+  <data name="Enum_AgentRole_User" xml:space="preserve"><value>Gebruiker</value></data>
+  <data name="Enum_AgentRole_Assistant" xml:space="preserve"><value>Assistent</value></data>
+  <data name="Enum_AgentRole_Tool" xml:space="preserve"><value>Hulpmiddel</value></data>
 </root>

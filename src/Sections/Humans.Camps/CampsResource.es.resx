@@ -381,4 +381,25 @@
   <data name="Camps_Plans_People" xml:space="preserve"><value>Personas que acampan</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Barrios</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Inicia sesión para conocer a otras personas de acampada libre</value></data>
+  <data name="Camps_Gallery_PlansDescription" xml:space="preserve">
+    <value>Tus planes de acampada y membresías de campamentos del evento activo, agrupados por evento. En otro perfil, solo muestra la afiliación si es visible para quien lo consulta.</value>
+  </data>
+  <data name="Camps_Gallery_ProfileUser" xml:space="preserve">
+    <value>La persona del perfil.</value>
+  </data>
+  <data name="Camps_Gallery_ProfileAudience" xml:space="preserve">
+    <value>El público del perfil.</value>
+  </data>
+  <data name="Camps_Gallery_Access" xml:space="preserve">
+    <value>Solo para personas que hayan iniciado sesión. Quienes tengan entrada para el evento activo pueden editar su plan de acampada en su propio perfil.</value>
+  </data>
+  <data name="Camps_Gallery_SearchDescription" xml:space="preserve">
+    <value>Una fila de resultados de búsqueda de campamentos ({0}), identificada por el ID del campamento. Camps resuelve el nombre de la temporada del evento activo y usa el identificador de URL si no hay temporada para ese evento. No muestra nada si el ID no se encuentra.</value>
+  </data>
+  <data name="Camps_Gallery_MatchedCamp" xml:space="preserve">
+    <value>El campamento encontrado.</value>
+  </data>
+  <data name="Camps_Gallery_SampleBarrio" xml:space="preserve">
+    <value>Barrio de ejemplo</value>
+  </data>
 </root>

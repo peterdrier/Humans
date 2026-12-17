@@ -381,4 +381,25 @@
   <data name="Camps_Plans_People" xml:space="preserve"><value>Kampeerders</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Kampen</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Log in om andere vrije kampeerders te ontmoeten</value></data>
+  <data name="Camps_Gallery_PlansDescription" xml:space="preserve">
+    <value>Je kampeerplannen en camplidmaatschappen voor het actieve evenement, gegroepeerd per evenement. Op een ander profiel wordt de aansluiting alleen getoond als deze zichtbaar is voor de kijker.</value>
+  </data>
+  <data name="Camps_Gallery_ProfileUser" xml:space="preserve">
+    <value>De persoon van het profiel.</value>
+  </data>
+  <data name="Camps_Gallery_ProfileAudience" xml:space="preserve">
+    <value>De doelgroep van het profiel.</value>
+  </data>
+  <data name="Camps_Gallery_Access" xml:space="preserve">
+    <value>Alleen voor aangemelde personen. Wie een ticket voor het actieve evenement heeft, kan het eigen kampeerplan op het eigen profiel bewerken.</value>
+  </data>
+  <data name="Camps_Gallery_SearchDescription" xml:space="preserve">
+    <value>Eén zoekresultaat voor camps ({0}), op basis van het camp-ID. Camps bepaalt de seizoensnaam voor het actieve evenement en gebruikt de URL-naam als dat evenement geen seizoen heeft. Toont niets als het ID niet wordt gevonden.</value>
+  </data>
+  <data name="Camps_Gallery_MatchedCamp" xml:space="preserve">
+    <value>Het gevonden camp.</value>
+  </data>
+  <data name="Camps_Gallery_SampleBarrio" xml:space="preserve">
+    <value>Voorbeeldbarrio</value>
+  </data>
 </root>

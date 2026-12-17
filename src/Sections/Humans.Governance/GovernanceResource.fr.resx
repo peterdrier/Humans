@@ -506,9 +506,6 @@
   <data name="Governance_Votes_UpdatedAtLabel" xml:space="preserve">
     <value>Dernière modification {0}</value>
   </data>
-  <data name="Governance_Votes_NoRanking" xml:space="preserve">
-    <value>Aucune option classée</value>
-  </data>
   <data name="Governance_Votes_HistoryHeading" xml:space="preserve">
     <value>Historique des révisions</value>
   </data>
@@ -862,6 +859,7 @@
   <data name="Governance_Manage_FileRemoved" xml:space="preserve"><value>Dossier ou fichier Drive retiré. Son partage reste tel quel.</value></data>
   <data name="Governance_Manage_InvalidGroupName" xml:space="preserve"><value>Utilise uniquement des minuscules, des chiffres et des tirets pour le nom du groupe.</value></data>
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Un autre organe utilise déjà ce groupe.</value></data>
+  <data name="Governance_Manage_GroupInUse" xml:space="preserve"><value>Cette adresse e-mail est déjà utilisée ailleurs dans Humans. Google cesse de synchroniser ses membres tant qu'une seule chose ne l'utilise pas.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Ce dossier ou fichier Drive est déjà dans la liste.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Ce dossier ou fichier Drive n'est plus dans la liste.</value></data>
   <data name="Governance_Assembly_Title" xml:space="preserve"><value>Assemblée générale</value></data>
@@ -1013,6 +1011,15 @@
 &lt;p&gt;&lt;a href="{4}"&gt;Lire l'ordre du jour et voter&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Merci,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidatures : {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Subject" xml:space="preserve"><value>Vous n'avez pas encore voté : Assemblée générale du {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;Vous n'avez pas encore voté&lt;/h2&gt;
+&lt;p&gt;Bonjour {0},&lt;/p&gt;
+&lt;p&gt;L'Assemblée générale commence le &lt;strong&gt;{2}&lt;/strong&gt; et vous n'avez pas encore voté sur :&lt;/p&gt;
+{1}
+&lt;p&gt;Vous pouvez voter dès maintenant, avant l'assemblée. Le vote se termine lorsque le Conseil le clôture pendant l'assemblée.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Voter maintenant&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Merci,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>Le vote se termine pendant l'assemblée</value></data>
   <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve">
     <value>Résumé du profil</value>
@@ -1102,4 +1109,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>les personnes ayant le droit de vote</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renouveler le statut de {0}</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>les membres en fin de mandat</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>L’insigne du niveau Colaborador/Asociado à côté du nom dans le tableau de bord. Un siège au Conseil d’administration est prioritaire. Les Volunteers sans siège au Conseil n’ont pas d’insigne ; cet exemple peut donc être vide.</value>
+  </data>
 </root>

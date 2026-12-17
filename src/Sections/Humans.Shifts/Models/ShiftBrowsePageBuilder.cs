@@ -22,7 +22,7 @@ internal sealed record ShiftBrowsePageRequest(
     IReadOnlyList<Guid>? TagIds,
     string? Sort,
     IReadOnlyList<string>? Periods,
-    bool IsPrivileged);
+    ShiftBrowseQueryFlags Flags);
 
 internal sealed class ShiftBrowsePageBuilder(
     IShiftManagement shiftManagement,
@@ -83,9 +83,7 @@ internal sealed class ShiftBrowsePageBuilder(
             }
         }
 
-        var browseFlags = ShiftBrowseQueryFlags.IncludeSignups;
-        if (request.IsPrivileged)
-            browseFlags |= ShiftBrowseQueryFlags.IncludeAdminOnly | ShiftBrowseQueryFlags.IncludeHidden;
+        var browseFlags = request.Flags | ShiftBrowseQueryFlags.IncludeSignups;
 
         var urgentShifts = await shiftManagement.GetBrowseShiftsAsync(new ShiftBrowseQuery(
             es.Id,

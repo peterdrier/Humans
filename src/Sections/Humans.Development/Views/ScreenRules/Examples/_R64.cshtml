@@ -1,19 +1,21 @@
 @* screen-rules: exempt (shows a "don't" example on purpose) *@
 @model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 @{
     if (!Model.Do)
     {
-        Model.Why = "Expired: from whom, about what? Someone arriving from an email cannot tell where they are.";
+        Model.Why = Localizer["Development_ScreenExample_WhyR64"].Value;
     }
 }
 @if (Model.Do)
 {
-    <p class="small text-muted mb-1">Nobodies Collective, shift reminder</p>
-    <div class="h5 mb-2">This link has expired</div>
-    <p class="mb-3">Links in reminder emails work for 7 days. Sign in to see your shifts.</p>
-    <button type="button" class="btn btn-primary">Sign in</button>
+    <p class="small text-muted mb-1">@(Localizer["Development_ScreenExample_ReminderOrigin"].Value)</p>
+    <div class="h5 mb-2">@(Localizer["Development_ScreenExample_LinkExpired"].Value)</div>
+    <p class="mb-3">@(Localizer["Development_ScreenExample_ReminderExpiry"].Value)</p>
+    <button type="button" class="btn btn-primary">@(SharedLocalizer["Login_Login"].Value)</button>
 }
 else
 {
-    <div class="h5 mb-0">Link expired.</div>
+    <div class="h5 mb-0">@(Localizer["Development_ScreenExample_BadLinkExpired"].Value)</div>
 }

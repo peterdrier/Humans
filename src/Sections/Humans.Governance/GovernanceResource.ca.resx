@@ -506,9 +506,6 @@
   <data name="Governance_Votes_UpdatedAtLabel" xml:space="preserve">
     <value>Últim canvi {0}</value>
   </data>
-  <data name="Governance_Votes_NoRanking" xml:space="preserve">
-    <value>Cap opció ordenada</value>
-  </data>
   <data name="Governance_Votes_HistoryHeading" xml:space="preserve">
     <value>Historial de revisions</value>
   </data>
@@ -862,6 +859,7 @@
   <data name="Governance_Manage_FileRemoved" xml:space="preserve"><value>Carpeta o fitxer de Drive tret. La compartició es queda com està.</value></data>
   <data name="Governance_Manage_InvalidGroupName" xml:space="preserve"><value>Fes servir només minúscules, números i guions per al nom del grup.</value></data>
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Un altre òrgan ja fa servir aquest grup.</value></data>
+  <data name="Governance_Manage_GroupInUse" xml:space="preserve"><value>Aquesta adreça de correu ja es fa servir en un altre lloc de Humans. Google deixa de sincronitzar-ne els membres fins que només una cosa la faci servir.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Aquesta carpeta o fitxer de Drive ja és a la llista.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Aquesta carpeta o fitxer de Drive ja no és a la llista.</value></data>
   <data name="Governance_Assembly_Title" xml:space="preserve"><value>Assemblea General</value></data>
@@ -1013,6 +1011,15 @@
 &lt;p&gt;&lt;a href="{4}"&gt;Llegeix l'ordre del dia i vota&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Gràcies,&lt;br/&gt;El Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Email_GeneralAssemblyVotingOpened_Candidates" xml:space="preserve"><value>Candidatures: {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Subject" xml:space="preserve"><value>Encara no has votat: Assemblea General del {0}</value></data>
+  <data name="Governance_Email_GeneralAssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;Encara no has votat&lt;/h2&gt;
+&lt;p&gt;Hola {0},&lt;/p&gt;
+&lt;p&gt;L'Assemblea General comença el &lt;strong&gt;{2}&lt;/strong&gt; i encara no has votat en:&lt;/p&gt;
+{1}
+&lt;p&gt;Pots votar ja, abans de l'assemblea. La votació acaba quan la Junta la tanca durant l'assemblea.&lt;/p&gt;
+{3}
+&lt;p&gt;&lt;a href="{4}"&gt;Vota ara&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Gràcies,&lt;br/&gt;El Nobodies Collective&lt;/p&gt;</value></data>
   <data name="Governance_Votes_EndsDuringAssembly" xml:space="preserve"><value>La votació acaba durant l'assemblea</value></data>
   <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve">
     <value>Resum del perfil</value>
@@ -1102,4 +1109,7 @@
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>votants amb dret de vot</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renova la condició de {0}</value></data>
   <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>membres a prop de la renovació</value></data>
+  <data name="Governance_Gallery_TierBadge" xml:space="preserve">
+    <value>La insígnia del nivell Colaborador/Asociado al costat del nom de la persona al tauler. Un càrrec a la Junta Directiva té prioritat. Les persones Volunteer sense càrrec a la Junta no tenen insígnia, de manera que aquest exemple pot quedar buit.</value>
+  </data>
 </root>

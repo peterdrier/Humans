@@ -172,4 +172,18 @@
   <data name="Calendar_StartTime" xml:space="preserve"><value>Start time</value></data>
   <data name="Calendar_EndTime" xml:space="preserve"><value>End time</value></data>
   <data name="Calendar_EndRequired" xml:space="preserve"><value>End is required.</value></data>
+  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Admin view of a human's personal iCal feed — the exact items &lt;code&gt;{0}&lt;/code&gt; serializes (shift signups, favourited events, and meetings of the active workgroups they belong to). Never shows the secret feed URL.</value></data>
+  <data name="Calendar_Gallery_LocationDescription" xml:space="preserve"><value>A calendar item's location text, linked to its meeting URL; the URL's host stands in when there is no text. Used by the calendar agenda and event pages and the workgroup page.</value></data>
+  <data name="Calendar_Gallery_UrlParameter" xml:space="preserve"><value>absolute http(s) meeting link, validated by its owner</value></data>
+  <data name="Calendar_Gallery_Room" xml:space="preserve"><value>Room 1</value></data>
+  <data name="Calendar_Gallery_Shift" xml:space="preserve"><value>Sample build shift</value></data>
+  <data name="Calendar_Gallery_Workshop" xml:space="preserve"><value>Workshop</value></data>
+  <data name="Calendar_Feed_OneItem" xml:space="preserve"><value>{0} item</value></data>
+  <data name="Calendar_Feed_Items" xml:space="preserve"><value>{0} items</value></data>
+  <data name="Calendar_Feed_Provisioned" xml:space="preserve"><value>feed provisioned</value></data>
+  <data name="Calendar_Feed_NotProvisioned" xml:space="preserve"><value>feed not provisioned</value></data>
+  <data name="Calendar_Feed_LoadFailed" xml:space="preserve"><value>Failed to load calendar feed items.</value></data>
+  <data name="Calendar_Feed_Empty" xml:space="preserve"><value>No calendar items.</value></data>
+  <data name="Calendar_Feed_Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Calendar_Feed_Summary" xml:space="preserve"><value>Summary</value></data>
 </root>

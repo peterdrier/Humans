@@ -4,14 +4,13 @@ using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
-using Humans.Users.Services;
 using NodaTime;
 
 namespace Humans.Users.Models;
 
 /// <summary>Gathers each owning section's facts about one account for the merge page's profile card.</summary>
 internal sealed class MergeAccountCardBuilder(
-    IUserManagement userService,
+    IUserService userService,
     ITeamService teamService,
     ICampService campService,
     ISystemRoleService roleAssignments,
