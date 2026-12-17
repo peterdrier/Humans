@@ -1329,7 +1329,7 @@ internal sealed class AssemblyVoteService(
                     var unvoted = new List<string>();
                     foreach (var item in items)
                     {
-                        var itemRows = rows.Where(r => r.VoteId == item.Id).ToList();
+                        var itemRows = rows.Where(r => r.VoteId == item.Id && r.NotifiedAt is not null).ToList();
                         if (itemRows.Count > 0 && !await HasBallotOnAnyRowAsync(item.Id, itemRows, ct))
                             unvoted.Add(EmailTitle(item, language));
                     }
@@ -2458,6 +2458,8 @@ internal sealed class AssemblyVoteService(
                 var message = messages.GeneralAssemblyVotingOpened(
                     info.Id, address, info.BurnerName, startsAt, items, rosterRow.IsOfficial, AgendaUrl(assembly.Id), language);
                 await email.SendAsync(WithContentDeliveryId(message, assembly.Id, info.Id), ct);
+                // The assembly reminder reads this stamp: only members told voting is open are reminded.
+                await repository.StampNotifiedAsync(rows.Select(r => r.Id).ToList(), clock.GetCurrentInstant(), ct);
                 recipients++;
             }
             catch (Exception ex)

@@ -1,5 +1,6 @@
 using System.Net;
 using AwesomeAssertions;
+using Humans.Base.Authorization;
 using Humans.Camps.Contracts;
 using Humans.Camps.Data;
 using Humans.Camps.Domain;
@@ -163,6 +164,8 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
         var slugSuffix = index == 0 ? string.Empty : $"-{index}";
         await using var scope = rootServices.CreateAsyncScope();
         var sp = scope.ServiceProvider;
+        // Shifts audits its plan writes, and an audit needs a caller; seeding runs off-request like the demo job.
+        using var caller = sp.GetRequiredService<ISystemCallerScope>().Enter(nameof(GlobalSearchSectionRenderTests));
         var now = SystemClock.Instance.GetCurrentInstant();
 
         var teamsDb = sp.GetRequiredService<TeamsDbContext>();

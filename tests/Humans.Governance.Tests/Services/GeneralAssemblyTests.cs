@@ -819,6 +819,36 @@ public sealed class GeneralAssemblyTests : IDisposable
         SentMessages().Should().BeEmpty();
     }
 
+    [HumansFact]
+    public async Task RunSweepAsync_BoardOnlyOpening_RemindsOnlyBoard()
+    {
+        var (assemblyId, boardMember, _) = await AnnounceWithBoardMemberAsync();
+        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: true, _actorId);
+        _fx.Clock.Advance(Duration.FromDays(15) - Duration.FromHours(20));
+
+        await _fx.Service.RunSweepAsync();
+
+        AssemblyReminders().Should().Equal(boardMember);
+    }
+
+    [HumansFact]
+    public async Task RunSweepAsync_EveryoneMailed_RemindsMembers()
+    {
+        var (assemblyId, _, asociado) = await AnnounceWithBoardMemberAsync();
+        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: true, _actorId);
+        await _fx.Service.MailAgendaOpenedAsync(assemblyId, _actorId);
+        _fx.Clock.Advance(Duration.FromDays(15) - Duration.FromHours(20));
+
+        await _fx.Service.RunSweepAsync();
+
+        AssemblyReminders().Should().Contain(asociado);
+    }
+
+    private List<Guid?> AssemblyReminders() =>
+        [.. SentMessages()
+            .Where(m => string.Equals(m.TemplateName, "general_assembly_vote_reminder", StringComparison.Ordinal))
+            .Select(m => m.UserId)];
+
     private async Task<Guid> AddOpenItemAsync(Guid assemblyId, string title, int agendaOrder)
     {
         var vote = await _fx.AddVoteAsync(closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromDays(8));
