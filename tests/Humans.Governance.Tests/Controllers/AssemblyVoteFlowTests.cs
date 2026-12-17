@@ -136,8 +136,8 @@ public sealed class AssemblyVoteFlowTests
         _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns([laterFirst, soonSecond, soonFirst]);
         _votes.GetAssembliesAsync(Arg.Any<CancellationToken>()).Returns(
         [
-            new GeneralAssemblyListItem(later, ClosesAt + Duration.FromDays(30), "Online", null, "", null, 1, null, 0),
-            new GeneralAssemblyListItem(_assemblyId, ClosesAt, "Online", null, "", null, 2, null, 0)
+            new GeneralAssemblyListItem(later, ClosesAt + Duration.FromDays(30), "Online", null, "", null, 1, null, 0, 0),
+            new GeneralAssemblyListItem(_assemblyId, ClosesAt, "Online", null, "", null, 2, null, 0, 0)
         ]);
 
         var result = await Controller().Index();
