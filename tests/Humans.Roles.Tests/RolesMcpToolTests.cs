@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Humans.Google.Contracts;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
@@ -76,8 +78,8 @@ public sealed class RolesMcpToolTests
         var factory = Substitute.For<IStringLocalizerFactory>();
         factory.Create(Arg.Any<Type>()).Returns(localizer);
         _service = new RoleService(_repository, [tree], [owner], [catalog], [], _systemRoles, _users, _audit,
-            new FakeClock(Instant.FromUtc(2026, 12, 11, 12, 0)), localizer, factory,
-            new FakeCurrentUserContext().AsUser(_actor));
+            Substitute.For<IGoogleGroupSync>(), new FakeClock(Instant.FromUtc(2026, 12, 11, 12, 0)), localizer, factory,
+            new FakeCurrentUserContext().AsUser(_actor), NullLogger<RoleService>.Instance);
     }
 
     private RequestContext<CallToolRequestParams> Context() =>

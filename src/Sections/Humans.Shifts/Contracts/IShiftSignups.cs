@@ -41,6 +41,7 @@ internal interface IShiftSignupSeeding : IShiftSignups
         Guid? actorUserId = null,
         ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None);
 
+    [InternalContract]
     Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId);
 
     /// <summary>Bails as <paramref name="actorUserId"/>, who must own the signup or approve its department.</summary>

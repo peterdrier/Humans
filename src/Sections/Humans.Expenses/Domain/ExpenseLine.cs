@@ -17,6 +17,8 @@ internal sealed class ExpenseLine
     /// <summary>One doc per bookable line. Null until pushed, and always null on proof rows and lines the cap zeroed
     /// out. Reports pushed before per-line docs use <see cref="ExpenseReport.HoldedDocId"/> instead.</summary>
     public string? HoldedDocId { get; set; }
+    /// <summary>Why there is no receipt; set only on <see cref="ExpenseLineType.NoReceipt"/> lines.</summary>
+    public string? NoReceiptReason { get; set; }
 
     /// <summary>Out of <see cref="ExpenseReport.Total"/> and never pushed. Cleared by an undo or when the submitter
     /// replaces the file. Never set on proof rows.</summary>

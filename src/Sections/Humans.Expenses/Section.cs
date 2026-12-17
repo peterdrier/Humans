@@ -9,6 +9,8 @@ using Humans.Expenses.Contracts;
 using Humans.Expenses.Data;
 using Humans.Expenses.Jobs;
 using Humans.Expenses.Services;
+using Humans.Expenses.Services.Demo;
+using Humans.Base.Demo;
 using Humans.Expenses.Services.Dtos;
 using Humans.Gdpr.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -19,8 +21,6 @@ using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Expenses.Controllers;
 using Humans.Users.Contracts;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Expenses;
 
@@ -41,7 +41,8 @@ public sealed class Section :
         services.AddScoped<INotificationMeterContributor>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IExpenseReportManagement>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IExpenseReportService>(sp => sp.GetRequiredService<ExpenseReportService>());
-        services.AddScoped<IExpenseReview, ExpenseReviewService>();
+        services.AddScoped<ExpenseReviewService>();
+        services.AddScoped<IExpenseReview>(sp => sp.GetRequiredService<ExpenseReviewService>());
         services.AddScoped<IExpenseReportBackgroundProcessor, ExpenseReportBackgroundProcessor>();
         // Takes nothing from Finance, so Finance can depend on it while ExpenseReportService depends on Finance.
         services.AddScoped<IExpenseHoldedBookingService, ExpenseHoldedBookingService>();
@@ -66,6 +67,7 @@ public sealed class Section :
         });
 
         services.AddScoped<HoldedExpenseOutboxJob>();
+        services.AddDemoStory<ExpensesDemoStory>(configuration);
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>

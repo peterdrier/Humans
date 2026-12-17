@@ -27,7 +27,18 @@ public sealed class GovernanceBodyLinksServiceTests
             TestDbOptions.InMemory<GovernanceDbContext>());
         var repository = new GovernanceBodyRepository(factory);
         _sut = new GovernanceBodyLinksService(repository, _resources, _audit,
-            new GovernanceBodySync(repository, _groupSync, _driveSync), new FakeClock(Now));
+            new GovernanceBodySync(repository, _groupSync, _driveSync), _groupSync, new FakeClock(Now));
+    }
+
+    [HumansFact]
+    public async Task SetGroupAsync_AddressClaimedElsewhere_SavesWithWarning()
+    {
+        _groupSync.IsClaimedAsync("saferspace@nobodies.team", Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _sut.SetGroupAsync(GovernanceBody.Board, "saferspace", Guid.NewGuid());
+
+        result.Success.Should().BeTrue();
+        result.InUseElsewhere.Should().BeTrue();
     }
 
     [HumansFact]

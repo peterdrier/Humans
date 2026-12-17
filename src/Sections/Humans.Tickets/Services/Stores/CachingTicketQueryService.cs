@@ -206,13 +206,6 @@ internal sealed class CachingTicketQueryService
     private Task<TResult> WithInnerAsync<TResult>(Func<ITicketManagement, Task<TResult>> action) =>
         WithInnerAsync<ITicketManagement, TResult>(action);
 
-    private Task WithInnerAsync<TInner>(Func<TInner, Task> action) where TInner : notnull =>
-        WithInnerAsync<TInner, bool>(async inner =>
-        {
-            await action(inner);
-            return true;
-        });
-
     private async Task<TResult> WithInnerAsync<TInner, TResult>(Func<TInner, Task<TResult>> action)
         where TInner : notnull
     {

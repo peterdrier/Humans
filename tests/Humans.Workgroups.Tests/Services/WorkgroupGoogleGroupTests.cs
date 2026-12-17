@@ -52,6 +52,20 @@ public sealed class WorkgroupGoogleGroupTests : WorkgroupsTestHarness
             Arg.Any<GoogleSyncSource>());
     }
 
+    [HumansFact]
+    public async Task SetGoogleGroup_AddressClaimedElsewhere_SavesWithWarning()
+    {
+        var group = await SeedWorkgroupAsync();
+        GoogleGroupSync.IsClaimedAsync("saferspace@nobodies.team", Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await NewService().As(Caller, SeedUser()).SetGoogleGroupAsync(group.Id, "saferspace");
+
+        result.Refusal.Should().BeNull();
+        result.Value.Should().BeTrue();
+        await using var db = OpenContext();
+        (await db.Workgroups.SingleAsync()).GoogleGroupPrefix.Should().Be("saferspace");
+    }
+
     [HumansTheory]
     [InlineData("wg@gmail.com")]
     [InlineData("not valid")]

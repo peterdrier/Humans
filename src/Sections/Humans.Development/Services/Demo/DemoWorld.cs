@@ -32,7 +32,7 @@ internal sealed class DemoWorld(
 
         switch (entry?.State)
         {
-            case DemoLedgerState.LeftBehind or DemoLedgerState.Retired:
+            case DemoLedgerState.LeftBehind or DemoLedgerState.Retired or DemoLedgerState.Retiring:
                 return entry.EntityId;
             case DemoLedgerState.Made when await exists(entry.EntityId, ct):
                 return entry.EntityId;
@@ -55,7 +55,7 @@ internal sealed class DemoWorld(
 
     public Task<IReadOnlyDictionary<string, Guid>> MadeAsync(string keyPrefix, CancellationToken ct) =>
         Task.FromResult<IReadOnlyDictionary<string, Guid>>(_entries.Values
-            .Where(e => e.Generation == Generation && e.State == DemoLedgerState.Made
+            .Where(e => e.Generation == Generation && e.State is DemoLedgerState.Made or DemoLedgerState.Retiring
                 && e.Key.StartsWith(keyPrefix, StringComparison.Ordinal))
             .ToDictionary(e => e.Key, e => e.EntityId, StringComparer.Ordinal));
 

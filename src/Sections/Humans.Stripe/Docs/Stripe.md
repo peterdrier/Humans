@@ -231,7 +231,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 | Public interface | Methods | Notes |
 |---|---:|---|
 | `IStripeService` | 11 + 3 flags | The live connector. |
-| `IStripeMirrorService` | 2 | Mirror reads: each account's EUR balance as last swept (`GetEurBalancesAsync`), and its EUR ledger by UTC creation month (the Accounts page's buckets: charges, fees, refunds, risk reserve, payouts, other; `Net` is their sum) with its EUR payouts and reserve held today (`GetAccountActivityAsync`). Never calls Stripe. |
+| `IStripeMirrorService` | 2 | Mirror reads: each account's EUR balance as last swept (`GetEurBalancesAsync`), and its EUR ledger by UTC creation month (the Accounts page's buckets: charges, fees, refunds, risk reserve, payouts, other; `Net` is their sum) with its EUR payouts (id, amount, status, arrival date) and reserve held today (`GetAccountActivityAsync`). Never calls Stripe. |
 | `I<Section>Write` | — | The connector's one write is a call to Stripe, not to a table. |
 
 - Services never import `Microsoft.EntityFrameworkCore`; `Data/Repository.cs` (`IStripeMirrorRepository`) is the only reader and writer of the mirror tables, and only `StripeMirrorService` calls it.

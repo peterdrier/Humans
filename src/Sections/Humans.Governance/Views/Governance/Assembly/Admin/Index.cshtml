@@ -12,7 +12,9 @@
             .Column("Announced", a => a.AnnouncedAt is { } at ? at.ToDateTime(orgZone) : "Not yet", o => o.NoSort())
             .Column("Voting opened", a => a.VotingOpenedAt is { } at ? at.ToDateTime(orgZone) : "Not yet", o => o.NoSort())
             .Column("Agenda items", a => a.ItemCount)
-            .Column("Voters", a => a.Voters);
+            // Rounded down, so a turnout just short of a 50% or two-thirds quorum never reads as reaching it.
+            .Column("Voters", a => a.Electorate == 0 ? $"{a.Voters}" : $"{a.Voters} of {a.Electorate} ({100 * a.Voters / a.Electorate}%)",
+                o => o.NoSort().Css("text-nowrap"));
         if (withResults)
         {
             table.Link("", a => a.VotingOpenedAt is null ? null : "Results",

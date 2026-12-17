@@ -2069,7 +2069,7 @@ internal sealed class AssemblyVoteService(
     {
         var votes = await repository.GetAllAsync(ct);
         var culture = CultureInfo.CurrentUICulture.Name;
-        var voters = await VotersByAssemblyAsync(votes, ct);
+        var turnout = await TurnoutByAssemblyAsync(votes, ct);
 
         return (await repository.GetAssembliesAsync(ct))
             .Select(a => new GeneralAssemblyListItem(
@@ -2077,32 +2077,37 @@ internal sealed class AssemblyVoteService(
                 a.Intro.Resolve(culture, CultureCatalog.DefaultCultureCode),
                 a.AnnouncedAt, votes.Count(v => v.GeneralAssemblyId == a.Id),
                 votes.Where(v => v.GeneralAssemblyId == a.Id).Min(v => v.OpenedAt),
-                voters.GetValueOrDefault(a.Id)))
+                turnout.GetValueOrDefault(a.Id).Voters,
+                turnout.GetValueOrDefault(a.Id).Electorate))
             .ToList();
     }
 
     /// <summary>
-    /// People with a ballot on at least one item of each assembly. An erased member's roster row
+    /// Official voters and official electorate of each assembly: people with an official ballot
+    /// on at least one opened item, out of people on any opened item's official roster. Indicative
+    /// rows are left out because they never count toward a result. An erased member's roster row
     /// has no user id left, so it counts on its own.
     /// </summary>
-    private async Task<Dictionary<Guid, int>> VotersByAssemblyAsync(
+    private async Task<Dictionary<Guid, (int Voters, int Electorate)>> TurnoutByAssemblyAsync(
         IReadOnlyList<AssemblyVote> votes, CancellationToken ct)
     {
         var voters = new Dictionary<Guid, HashSet<Guid>>();
+        var electorate = new Dictionary<Guid, HashSet<Guid>>();
         foreach (var vote in votes.Where(v => v.GeneralAssemblyId is not null && v.OpenedAt is not null))
         {
+            var assemblyId = vote.GeneralAssemblyId!.Value;
             var ballotRosters = (await repository.GetBallotsAsync(vote.Id, ct)).Select(b => b.RosterId).ToHashSet();
-            if (ballotRosters.Count == 0) continue;
-
-            var people = voters.TryGetValue(vote.GeneralAssemblyId!.Value, out var set)
-                ? set : voters[vote.GeneralAssemblyId.Value] = [];
-            foreach (var row in await repository.GetRosterAsync(vote.Id, ct))
+            var people = voters.TryGetValue(assemblyId, out var cast) ? cast : voters[assemblyId] = [];
+            var entitled = electorate.TryGetValue(assemblyId, out var all) ? all : electorate[assemblyId] = [];
+            foreach (var row in (await repository.GetRosterAsync(vote.Id, ct)).Where(r => r.IsOfficial))
             {
-                if (ballotRosters.Contains(row.Id)) people.Add(row.UserId ?? row.Id);
+                var person = row.UserId ?? row.Id;
+                entitled.Add(person);
+                if (ballotRosters.Contains(row.Id)) people.Add(person);
             }
         }
 
-        return voters.ToDictionary(p => p.Key, p => p.Value.Count);
+        return electorate.ToDictionary(e => e.Key, e => (voters[e.Key].Count, e.Value.Count));
     }
 
     public async Task<GeneralAssemblyAgenda?> GetAgendaAsync(

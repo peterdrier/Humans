@@ -15,6 +15,7 @@ internal sealed class GovernanceBodyLinksService(
     ITeamResourceService teamResources,
     IAuditLogService audit,
     GovernanceBodySync bodySync,
+    IGoogleGroupSync groupSync,
     IClock clock) : IApplicationService
 {
     public const string InvalidGroupName = "Governance_Manage_InvalidGroupName";
@@ -54,11 +55,13 @@ internal sealed class GovernanceBodyLinksService(
         var links = all.SingleOrDefault(l => l.Body == body) ?? new GovernanceBodyLinks { Body = body };
         if (string.Equals(links.GoogleGroupPrefix, prefix, StringComparison.Ordinal))
             return new(true);
+        var inUseElsewhere = prefix is not null
+            && await groupSync.IsClaimedAsync($"{prefix}@{DomainConstants.GoogleGroupDomain}", ct);
 
         links.GoogleGroupPrefix = prefix;
         await SaveAsync(links, links.GoogleGroupEmail is { } email ? $"{body} group set to {email}" : $"{body} group cleared",
             actorUserId, ct);
-        return new(true);
+        return new(true, InUseElsewhere: inUseElsewhere);
     }
 
     /// <summary>Links the Drive folder or file behind <paramref name="url"/> once Google confirms it can reach it.</summary>
@@ -115,5 +118,9 @@ internal sealed class GovernanceBodyLinksService(
         new("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1));
 }
 
-/// <summary><see cref="ErrorKey"/> is a resource key; <see cref="GoogleMessage"/> is Google's own English reason.</summary>
-internal sealed record GovernanceBodyLinkResult(bool Success, string? ErrorKey = null, string? GoogleMessage = null);
+/// <summary>
+/// <see cref="ErrorKey"/> is a resource key; <see cref="GoogleMessage"/> is Google's own English reason.
+/// <see cref="InUseElsewhere"/>: a saved group another section already uses, so Google stops syncing it until one lets go.
+/// </summary>
+internal sealed record GovernanceBodyLinkResult(
+    bool Success, string? ErrorKey = null, string? GoogleMessage = null, bool InUseElsewhere = false);

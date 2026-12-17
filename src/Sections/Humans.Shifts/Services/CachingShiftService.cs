@@ -19,7 +19,7 @@ internal sealed class CachingShiftService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingShiftService> logger)
     : TrackedCache<Guid, ShiftAdminRota>("Shifts.Rota", warmOnStartup: true, logger),
-    IShiftRotaRows, IShiftManagement, IShiftSignupService, IShiftRowView, IShiftView, IUserMerge, IUserDataContributor
+    IShiftRotaRows, IShiftManagement, IShiftSeeding, IShiftSignupService, IShiftRowView, IShiftView, IUserMerge, IUserDataContributor
 {
     /// <summary>DI key for the undecorated inner services.</summary>
     public const string InnerServiceKey = "shift-inner";
@@ -117,7 +117,7 @@ internal sealed class CachingShiftService(
     {
         Guid? created = null;
         return await WriteAsync(
-            async () => (created = await MgmtAsync(m => m.CreateRotaAsync(input, tagIds))).Value,
+            async () => (created = await MgmtAsync(m => ((IShiftSeeding)m).CreateRotaAsync(input, tagIds))).Value,
             () => created is { } id ? [id] : AllRotas());
     }
 
@@ -152,6 +152,9 @@ internal sealed class CachingShiftService(
     public Task<ShiftGenerationResult> GenerateEventShiftsAsync(GenerateEventShiftsInput input) =>
         WriteAsync(() => MgmtAsync(m => m.GenerateEventShiftsAsync(input)), () => [input.RotaId]);
 
+    Task<ShiftMutationResult> IShiftSeeding.CreateShiftAsync(CreateShiftInput input) =>
+        WriteAsync(() => MgmtAsync(m => ((IShiftSeeding)m).CreateShiftAsync(input)), () => [input.RotaId]);
+
     public Task<ShiftMutationResult> CreateShiftAsync(CreateShiftInput input) =>
         WriteAsync(() => MgmtAsync(m => m.CreateShiftAsync(input)), () => [input.RotaId]);
 
@@ -181,13 +184,16 @@ internal sealed class CachingShiftService(
             () => SignupsAsync(s => s.SignUpRangeAsync(userId, rotaId, startDayOffset, endDayOffset, actorUserId, flags)),
             () => [rotaId]);
 
-    public Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId) =>
+    public Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId) =>
+        WriteAsync(() => SignupsAsync(s => s.VoluntellAsync(userId, shiftId)), () => RotaOfShift(shiftId));
+
+    Task<SignupResult> IShiftSignupSeeding.VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId) =>
         WriteAsync(() => SignupsAsync(s => s.VoluntellAsync(userId, shiftId, enrollerUserId)), () => RotaOfShift(shiftId));
 
     public Task<SignupResult> VoluntellRangeAsync(
-        Guid userId, Guid rotaId, int startDayOffset, int endDayOffset, Guid enrollerUserId) =>
+        Guid userId, Guid rotaId, int startDayOffset, int endDayOffset) =>
         WriteAsync(
-            () => SignupsAsync(s => s.VoluntellRangeAsync(userId, rotaId, startDayOffset, endDayOffset, enrollerUserId)),
+            () => SignupsAsync(s => s.VoluntellRangeAsync(userId, rotaId, startDayOffset, endDayOffset)),
             () => [rotaId]);
 
     public Task<ToggleDaySignupOutcome> ToggleDayAsync(
@@ -202,7 +208,7 @@ internal sealed class CachingShiftService(
     public Task<SignupResult> RefuseAsync(Guid signupId, string? reason) =>
         WriteAsync(() => SignupsAsync(s => s.RefuseAsync(signupId, reason)), () => RotaOfSignup(signupId));
 
-    public Task<SignupResult> RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason) =>
+    Task<SignupResult> IShiftSignupSeeding.RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason) =>
         WriteAsync(() => SignupsAsync(s => s.RefuseAsync(signupId, reviewerUserId, reason)), () => RotaOfSignup(signupId));
 
     public Task<SignupResult> BailAsync(Guid signupId, string? reason) =>
@@ -249,7 +255,7 @@ internal sealed class CachingShiftService(
         MgmtAsync(m => m.SaveKnobsAsync(eventSettingsId, isShiftBrowsingOpen, subPeriods));
 
     public Task SetShiftBrowsingOpenAsync(Guid eventSettingsId, bool isOpen) =>
-        MgmtAsync(m => m.SetShiftBrowsingOpenAsync(eventSettingsId, isOpen));
+        MgmtAsync(m => ((IShiftSeeding)m).SetShiftBrowsingOpenAsync(eventSettingsId, isOpen));
 
     public Task UpdateShiftProfileAsync(ShiftVolunteerProfileInfo profile) =>
         MgmtAsync(m => m.UpdateShiftProfileAsync(profile));
