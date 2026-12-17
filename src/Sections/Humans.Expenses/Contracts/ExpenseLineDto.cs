@@ -14,6 +14,8 @@ public sealed record ExpenseLineDto
     /// <summary>One doc per bookable line. Null until pushed, on proof rows, and on lines the cap zeroed out. Reports
     /// pushed before per-line docs carry their doc id on the report instead.</summary>
     public string? HoldedDocId { get; init; }
+    /// <summary>Why there is no receipt; set only on <see cref="ExpenseLineType.NoReceipt"/> lines.</summary>
+    public string? NoReceiptReason { get; init; }
     /// <summary>Kept for the record, but out of <c>Total</c> and <c>Payable</c> and never pushed to Holded.</summary>
     public bool Declined { get; init; }
     public string? DeclinedReason { get; init; }

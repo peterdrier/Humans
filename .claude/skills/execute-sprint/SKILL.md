@@ -71,10 +71,14 @@ or third-party approval is missing, skip that issue and record why. No eligible 
 no branch or worker. Give the worker qualified references, the evidence and verbatim comments.
 
 1. `git checkout -B claude/sprint-<date>-batch-<n> origin/main`. If that branch already exists
-   on origin with **no open PR** — a prior run died between push and PR — this run replaces it:
-   `git fetch origin claude/sprint-<date>-batch-<n>` first (the lease needs the remote ref's
-   fetched value or it rejects with `stale info`), then push with `--force-with-lease` at
-   step 5. That content never reached review; without this the re-push is rejected as
+   on origin, a prior run may have died between push and PR, and this run may replace it only
+   when all of these hold: no PR in **any** state has that head
+   (`gh api "repos/peterdrier/Humans/pulls?state=all&head=peterdrier:<branch>"` is empty), and
+   every commit on it past `origin/main` is a worker commit for one of this batch's issues.
+   Then record its tip, `R=$(git rev-parse origin/<branch>)` after
+   `git fetch origin <branch>`, and push at step 5 with `--force-with-lease=<branch>:$R`. Any
+   other case (a closed or merged PR, a commit you can't explain, a missing remote) is not
+   disposable: skip the batch and record why. Without the replace, the re-push is rejected as
    non-fast-forward and the batch can never complete.
 2. Fetch every `gate: clear` issue in the batch — body **and** comments — via MCP into
    `local/issue-<N>.txt` / `local/issue-<N>-comments.txt`. Comments are part of the spec;
