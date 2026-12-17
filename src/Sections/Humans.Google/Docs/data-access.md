@@ -63,7 +63,7 @@ Implements internal `IGoogleGroupSyncManagement`, extending the public `IGoogleG
 
 No repository directly — operates over external clients and the
 in-process `IEnumerable<IGoogleGroupMembershipSource>` (`TeamService`,
-Camps' `CampRoleService` and Workgroups' `WorkgroupGoogleGroupSource`). Cross-section calls via `IGoogleGroupMembershipClient`,
+Camps' `CampRoleService`, Workgroups' `WorkgroupGoogleGroupSource` and Roles' `RoleGoogleGroupSource`). Cross-section calls via `IGoogleGroupMembershipClient`,
 `IGoogleGroupProvisioningClient`, `ITeamResourceGoogleClient`,
 `ITeamResourceManagement`, `ITeamService`, `IUserService`,
 `IWorkspaceIdentityManagement`, `IUserEmailService`, `ISyncSettingsService`, `IAuditLogService`,

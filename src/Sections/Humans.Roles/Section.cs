@@ -5,6 +5,7 @@ using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models.Tables;
 using Humans.Gdpr.Contracts;
+using Humans.Google.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Authorization;
 using Humans.Roles.Mcp;
@@ -77,6 +78,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         // Erasure and the merge change cached rows, so the fan-outs bind to the decorator.
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingRoleService>());
+
+        services.AddScoped<IGoogleGroupMembershipSource, RoleGoogleGroupSource>();
 
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddHostedService(sp => sp.GetRequiredService<CachingRoleService>());

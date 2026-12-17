@@ -26,8 +26,6 @@ internal interface ITicketRepository : IRepository
     /// <summary>As buyer or as matched attendee, so tickets transferred in are included.</summary>
     Task<IReadOnlyList<TicketAttendee>> GetAttendeesVisibleToUserAsync(Guid userId, CancellationToken ct = default);
 
-    Task UpsertOrdersAsync(IReadOnlyList<TicketOrder> orders, CancellationToken ct = default);
-
     Task UpsertAttendeesAsync(IReadOnlyList<TicketAttendee> attendees, CancellationToken ct = default);
 
     /// <summary>Unmatched, unerased, <c>Valid</c> or <c>CheckedIn</c>, with a non-empty email.</summary>

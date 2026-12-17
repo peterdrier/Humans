@@ -90,63 +90,6 @@ public sealed class TicketRepositoryTests : IDisposable
         state.SyncStatus.Should().Be(TicketSyncStatus.Idle);
     }
 
-    [HumansFact(Timeout = 10000)]
-    public async Task UpsertOrdersAsync_MixedRows_InsertsOrUpdates()
-    {
-        var existing = new TicketOrder
-        {
-            Id = Guid.NewGuid(),
-            VendorOrderId = "ord_existing",
-            BuyerName = "Old Name",
-            BuyerEmail = "old@example.com",
-            TotalAmount = 10m,
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Paid,
-            VendorEventId = "ev_1",
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        };
-        _dbContext.TicketOrders.Add(existing);
-        await _dbContext.SaveChangesAsync();
-
-        var updatedExisting = new TicketOrder
-        {
-            Id = existing.Id,
-            VendorOrderId = "ord_existing",
-            BuyerName = "New Name",
-            BuyerEmail = "new@example.com",
-            TotalAmount = 99m,
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Paid,
-            VendorEventId = "ev_1",
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        };
-        var brandNew = new TicketOrder
-        {
-            Id = Guid.NewGuid(),
-            VendorOrderId = "ord_new",
-            BuyerName = "Brand New",
-            BuyerEmail = "new@example.com",
-            TotalAmount = 50m,
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Pending,
-            VendorEventId = "ev_1",
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        };
-
-        await _repo.UpsertOrdersAsync(new List<TicketOrder> { updatedExisting, brandNew });
-
-        var rows = await _dbContext.TicketOrders.AsNoTracking()
-            .OrderBy(o => o.VendorOrderId).ToListAsync();
-        rows.Should().HaveCount(2);
-        rows[0].VendorOrderId.Should().Be("ord_existing");
-        rows[0].BuyerName.Should().Be("New Name");
-        rows[0].TotalAmount.Should().Be(99m);
-        rows[1].VendorOrderId.Should().Be("ord_new");
-    }
-
     [HumansFact]
     public async Task GetUnmatchedActiveAttendeesAsync_MixedRows_ReturnsActiveUnmatched()
     {
@@ -447,49 +390,6 @@ public sealed class TicketRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task UpsertOrdersAsync_ErasedRow_DoesNotRestorePii()
-    {
-        var userId = Guid.NewGuid();
-        var orderId = Guid.NewGuid();
-        _dbContext.TicketOrders.Add(new TicketOrder
-        {
-            Id = orderId,
-            VendorOrderId = "ord_erase",
-            BuyerName = "Real Name",
-            BuyerEmail = "real@example.com",
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Paid,
-            VendorEventId = "ev_1",
-            MatchedUserId = userId,
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        await _dbContext.SaveChangesAsync();
-
-        await _repo.EraseUserPiiAsync(userId);
-
-        var vendorPayload = new TicketOrder
-        {
-            Id = Guid.NewGuid(),
-            VendorOrderId = "ord_erase",
-            BuyerName = "Real Name",
-            BuyerEmail = "real@example.com",
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Refunded,
-            VendorEventId = "ev_1",
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        };
-        await _repo.UpsertOrdersAsync([vendorPayload]);
-
-        var reloaded = await _dbContext.TicketOrders.AsNoTracking()
-            .SingleAsync(o => o.VendorOrderId == "ord_erase");
-        reloaded.BuyerName.Should().Be(TicketPiiTombstone.Name);
-        reloaded.BuyerEmail.Should().Be(TicketPiiTombstone.EmailFor(userId));
-        reloaded.PaymentStatus.Should().Be(TicketPaymentStatus.Refunded, "non-PII fields must keep syncing");
-    }
-
-    [HumansFact]
     public async Task UpsertAttendeesAsync_ErasedRow_DoesNotRestorePii()
     {
         var userId = Guid.NewGuid();
@@ -540,89 +440,6 @@ public sealed class TicketRepositoryTests : IDisposable
         reloaded.AttendeeName.Should().Be(TicketPiiTombstone.Name);
         reloaded.AttendeeEmail.Should().Be(TicketPiiTombstone.EmailFor(userId));
         reloaded.Status.Should().Be(TicketAttendeeStatus.CheckedIn, "non-PII fields must keep syncing");
-    }
-
-    [HumansFact]
-    public async Task UpsertOrdersAsync_NonErasedRow_TakesVendorName()
-    {
-        var orderId = Guid.NewGuid();
-        _dbContext.TicketOrders.Add(new TicketOrder
-        {
-            Id = orderId,
-            VendorOrderId = "ord_not_erased",
-            BuyerName = "Old Name",
-            BuyerEmail = "old@example.com",
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Paid,
-            VendorEventId = "ev_1",
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        await _dbContext.SaveChangesAsync();
-
-        var vendorPayload = new TicketOrder
-        {
-            Id = Guid.NewGuid(),
-            VendorOrderId = "ord_not_erased",
-            BuyerName = "New Vendor Name",
-            BuyerEmail = "newvendor@example.com",
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Paid,
-            VendorEventId = "ev_1",
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        };
-        await _repo.UpsertOrdersAsync([vendorPayload]);
-
-        var reloaded = await _dbContext.TicketOrders.AsNoTracking()
-            .SingleAsync(o => o.VendorOrderId == "ord_not_erased");
-        reloaded.BuyerName.Should().Be("New Vendor Name");
-        reloaded.BuyerEmail.Should().Be("newvendor@example.com");
-        reloaded.PiiErasedAt.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task UpsertOrdersAsync_LegacyTombstonedRow_KeepsTombstone()
-    {
-        // Regression: a row erased before PiiErasedAt existed lands with the column NULL on
-        // migration. The guard must still recognise the tombstone via name/email and self-heal
-        // the column, not read it as never-erased.
-        var userId = Guid.NewGuid();
-        _dbContext.TicketOrders.Add(new TicketOrder
-        {
-            Id = Guid.NewGuid(),
-            VendorOrderId = "ord_legacy_erased",
-            BuyerName = TicketPiiTombstone.Name,
-            BuyerEmail = TicketPiiTombstone.EmailFor(userId),
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Paid,
-            VendorEventId = "ev_1",
-            PiiErasedAt = null,
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        });
-        await _dbContext.SaveChangesAsync();
-
-        var vendorPayload = new TicketOrder
-        {
-            Id = Guid.NewGuid(),
-            VendorOrderId = "ord_legacy_erased",
-            BuyerName = "Real Vendor Name",
-            BuyerEmail = "real@example.com",
-            Currency = "EUR",
-            PaymentStatus = TicketPaymentStatus.Refunded,
-            VendorEventId = "ev_1",
-            PurchasedAt = _clock.GetCurrentInstant(),
-            SyncedAt = _clock.GetCurrentInstant(),
-        };
-        await _repo.UpsertOrdersAsync([vendorPayload]);
-
-        var reloaded = await _dbContext.TicketOrders.AsNoTracking()
-            .SingleAsync(o => o.VendorOrderId == "ord_legacy_erased");
-        reloaded.BuyerName.Should().Be(TicketPiiTombstone.Name);
-        reloaded.BuyerEmail.Should().Be(TicketPiiTombstone.EmailFor(userId));
-        reloaded.PiiErasedAt.Should().Be(_clock.GetCurrentInstant(), "the guard must self-heal the missing marker");
-        reloaded.PaymentStatus.Should().Be(TicketPaymentStatus.Refunded, "non-PII fields must keep syncing");
     }
 
     [HumansFact]

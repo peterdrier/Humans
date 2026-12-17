@@ -21,8 +21,8 @@ department read access. No scheduled slots displays a dash. The department break
 - `shifts` lists the active event calendar and coverage. Supply a team slug or id for its rotas, then a rota or shift id for staffing and event-local times. Needed counts sum each shift's shortfall against its minimum. Extra volunteers on one shift never offset another shift's shortfall.
 - `managed=true` lists the teams whose shifts the caller manages, including those with no schedule. The department planning view includes empty and hidden rotas, practical instructions and admin-only shifts. Browse reads omit instructions. Coverage never includes volunteer identities.
 - `shift_manage` adds or edits one rota or shift at a time. New rotas start hidden. Use `hidden=false` to publish. Rota fields include name, description, practical info (`info`), priority, period, signup policy and existing tags by name. Omitted values remain unchanged. Empty text clears optional text and an empty tag list clears tags.
-- Individual shifts use `rota`, a local ISO date, minimum and maximum staffing, optional description and admin-only flag. Event shifts also use a local start (HH:mm) and decimal hours. Edits require the shift id. The tool refuses a maximum below confirmed attendance.
-- `preview` and `generate` run the same generation checks for one daily slot from `date` through `end` inclusive. An existing Event start in the range blocks generation. Build, Strike and All use all-day staffing and skip populated dates. Preview reports the count without inserting rows or writing an audit entry.
+- Individual shifts use `rota`, a local ISO date, minimum and maximum staffing, optional description and admin-only flag. Event shifts also use a local start (HH:mm) and decimal hours. Edits require the shift id.
+- `preview` and `generate` run the same generation checks for one daily slot from `date` through `end` inclusive. Build, Strike and All use all-day staffing and skip populated dates. Preview reports the count without inserting rows or writing an audit entry.
 - Writes use the existing management service and refresh the same caches. The service records the caller and target under `ShiftPlanChanged`, once per saved mutation from either web forms or MCP. No signup actions, assignments, moves or deletions are exposed by MCP.
 - Tests cover visibility, target ownership, omitted fields and date conversion in `ShiftsMcpToolTests`, preview persistence in `ShiftManagementWriteGuardTests` and the OAuth gateway in `BackdoorPlanningMcpTests`.
 
@@ -33,6 +33,13 @@ The scoped `ShiftsCaller` owns the planning and browse decisions shared by web p
 Browse access requires the caller's name first, then an active calendar. Closed browsing admits callers holding either Shifts permission on any team, or callers with any signup in the active event. Only those permission holders receive hidden/admin-only query flags. The result carries the resolved user, calendar and user view to the web renderer. No caller-shaped result is cached.
 
 Mine's per-signup bail locks and single/range bail mutations use `ShiftsCaller.IsEarlyEntryBailLockedAsync`: a closed early-entry window locks a signup unless the caller approves that signup's team. Mine resolves approval once per early-entry team. Non-owners still require team approval to bail; owners outside the closed early-entry window perform no approval lookup. The locks are computed per request, never cached in `ShiftUserView`.
+
+Plan writes authorize in `ShiftManagementService`: rota and shift creation, edits and generation (including previews)
+require `Shifts.Manage` on the stored rota's team, or the new rota's team. Moving a rota requires Admin or
+ShiftsAdmin. Voluntelling a single shift or a range requires `Shifts.Approve` on its team in `ShiftSignupService`.
+The services resolve assignment, refusal and move actors from the authenticated caller; no caller means deny.
+Demo creation and supplied-actor assignments/refusals use the internal seeding contracts, preserving the planned
+rota ids, validation, audits and cache refreshes without impersonating a person.
 
 ## Plan audits
 

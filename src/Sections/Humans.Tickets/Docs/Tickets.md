@@ -63,7 +63,7 @@ allocation, settlement and cancellation processing retain their domain ordering.
 
 ## Concepts
 
-- **Ticket Orders** and **Ticket Attendees** are historical records imported from Ticket Tailor. All-event and explicit vendor-event reports include them.
+- **Ticket Orders** and **Ticket Attendees** are historical records imported from Ticket Tailor. All-event and explicit vendor-event reports include them. Vendor-order upserts are retired; contact import still updates existing attendees.
 - A **Ticket Order** represents a purchase. It carries the gross total, currency, vendor discount and donation amounts, locally computed VAT and any Stripe fee data captured at import.
 - A **Ticket Attendee** represents an individual ticket holder (one per issued ticket, multiple per order). Tickets above `TicketConstants.VipThresholdEuros` (315 EUR) are treated as VIP — the portion above the threshold is a VAT-free donation, the portion at-or-below is taxable at `TicketConstants.VatRate` (10%) inclusive.
 - **Auto-matching** links orders to humans by buyer email and attendees to humans by attendee email. The lookup runs only against **verified** `UserEmails` rows under `NormalizingEmailComparer` so gmail/googlemail aliases collapse. A normalized verified email is supposed to be owned by exactly one user — if a normalized email maps to multiple verified users (data-integrity error, should not happen), the email is left unmatched and a `LogError` is emitted. Unverified emails never participate in matching.

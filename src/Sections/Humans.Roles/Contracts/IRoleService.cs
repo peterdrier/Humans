@@ -25,6 +25,7 @@ public interface IRoleService : IApplicationService
 /// <param name="IsCoordinator">The owner's coordinator role.</param>
 /// <param name="PermissionKeys">Keys its holders hold on the owner. Empty on the coordinator role.</param>
 /// <param name="Holders">Filled slots, by slot.</param>
+/// <param name="GoogleGroupEmail">The role's own email group, holding exactly its holders; null when it has none.</param>
 public sealed record RoleInfo(
     Guid Id,
     Owner Owner,
@@ -40,7 +41,8 @@ public sealed record RoleInfo(
     bool IsPublic,
     bool IsCoordinator,
     IReadOnlyList<string> PermissionKeys,
-    IReadOnlyList<RoleHolder> Holders);
+    IReadOnlyList<RoleHolder> Holders,
+    string? GoogleGroupEmail = null);
 
 /// <summary>A person in one slot.</summary>
 /// <param name="UserId">The holder.</param>

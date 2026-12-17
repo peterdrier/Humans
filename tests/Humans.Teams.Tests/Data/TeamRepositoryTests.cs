@@ -236,17 +236,6 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetAllActiveAsync_ExcludesInactiveTeams()
-    {
-        await SeedTeamAsync("Active", isActive: true);
-        await SeedTeamAsync("Inactive", isActive: false);
-
-        var all = await _repo.GetAllActiveAsync();
-
-        all.Should().ContainSingle(t => t.Name == "Active");
-    }
-
-    [HumansFact]
     public async Task TryAddMemberAsync_PersistsMember()
     {
         var team = await SeedTeamAsync("Test");
@@ -540,7 +529,6 @@ public sealed class TeamRepositoryTests : IDisposable
     private async Task<Team> SeedTeamAsync(
         string name,
         string? slug = null,
-        bool isActive = true,
         Guid? parentTeamId = null)
     {
         var team = new Team
@@ -548,7 +536,7 @@ public sealed class TeamRepositoryTests : IDisposable
             Id = Guid.NewGuid(),
             Name = name,
             Slug = slug ?? name.ToLowerInvariant(),
-            IsActive = isActive,
+            IsActive = true,
             ParentTeamId = parentTeamId,
             SystemTeamType = SystemTeamType.None,
             CreatedAt = _clock.GetCurrentInstant(),

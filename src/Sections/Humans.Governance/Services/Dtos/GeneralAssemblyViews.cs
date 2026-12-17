@@ -7,7 +7,8 @@ namespace Humans.Governance.Services.Dtos;
 /// One General Assembly in the admin list, the vote form's assembly select and the calendar feed.
 /// <paramref name="Intro"/> is resolved to the current culture; <paramref name="MeetingUrl"/> as on
 /// <see cref="GeneralAssemblyAgenda"/>. <paramref name="VotingOpenedAt"/> is when its first agenda item opened;
-/// <paramref name="Voters"/> counts people with a ballot on any of its items.
+/// <paramref name="Voters"/> counts people with an official ballot on any of its items, out of
+/// <paramref name="Electorate"/>, the people on any opened item's official roster.
 /// </summary>
 internal sealed record GeneralAssemblyListItem(
     Guid Id,
@@ -18,7 +19,8 @@ internal sealed record GeneralAssemblyListItem(
     Instant? AnnouncedAt,
     int ItemCount,
     Instant? VotingOpenedAt,
-    int Voters);
+    int Voters,
+    int Electorate);
 
 /// <summary>
 /// An assembly and its agenda, resolved to the viewer's culture. Items include drafts, read-only:

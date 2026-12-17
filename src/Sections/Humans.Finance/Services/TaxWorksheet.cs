@@ -147,8 +147,9 @@ internal static class TaxWorksheet
         {
             var prefix = line.AccountNum / 100000;
             var amount = prefix == 472 ? line.Debit - line.Credit : line.Credit - line.Debit;
+            var posting = new TaxPosting(day, line.EntryNumber, line.AccountNum, null, amount);
             void Add(Part part, string boxes, string label, decimal? basis = null) =>
-                rows.Add(new(part, boxes, label, new(day, line.EntryNumber, line.AccountNum, basis, amount)));
+                rows.Add(new(part, boxes, label, posting with { Basis = basis }));
 
             if (boundary)
             {
@@ -157,23 +158,7 @@ internal static class TaxWorksheet
             }
             if (line.AccountNum / 10000 == 4751)
             {
-                var payment = amount < 0 && posted.Any(l => Bank(l) && l.Credit > l.Debit)
-                    && posted.All(l => Bank(l) || l.AccountNum / 10000 == 4751);
-                var wages = posted.Any(l => l.AccountNum / 100000 == 640);
-                var professional = posted.Any(l => l.AccountNum / 100000 == 623);
-                var rent = posted.Any(l => l.AccountNum / 100000 == 621);
-                if (payment)
-                    Add(Part.Excluded, "—", "Withholding payment via bank");
-                else if (rent && !wages && !professional)
-                    Add(Part.Excluded, "115?", "Rent withholding · review separately");
-                else if (amount < 0)
-                    Add(Part.PendingWithholding, "28?", "Correction · verify payment period");
-                else if (wages != professional && !rent && posted.Any(l => Bank(l) && l.Credit > l.Debit)
-                    && !posted.Any(l => l.AccountNum / 100000 is 400 or 410 or 465))
-                    Add(Part.Withholding, wages ? "02 / 03" : "08 / 09", wages ? "Payroll candidate" : "Professional fee candidate",
-                        taxes.Count(t => t.AccountNum / 10000 == 4751) == 1 ? NetDebit(posted, wages ? 640 : 623) : null);
-                else
-                    Add(Part.PendingWithholding, "28?", "Other or accrued · check payment date and form");
+                rows.Add(ClassifyWithholding(posting, posted, taxes));
                 continue;
             }
             if (settlement)
@@ -194,38 +179,65 @@ internal static class TaxWorksheet
                 else Add(Part.Input, "28/29, 30/31, 36/37 or 38/39", "Paired VAT · check origin, asset and deduction", estimate);
                 continue;
             }
-            if (prefix == 477)
-            {
-                if (amount < 0)
-                    Add(Part.Output, "14 / 15", "Output adjustment · verify credit note");
-                else if (day.Year == SplitYear && posted.Any(l => l.AccountNum is 72100001 or 75900001 && l.Debit > l.Credit)
-                    && posted.All(l => l.AccountNum is 72100001 or 75900001 or 74700000 || l.AccountNum / 100000 == 477))
-                    Add(Part.Output, "04 / 06", "Ticket or bus VAT split · expected 10%, verify base");
-                else
-                {
-                    var sale = posted.Where(l => l.AccountNum / 100000 is >= 700 and <= 705 or 721 or 759).ToList();
-                    var basis = sale.Sum(l => l.Credit - l.Debit);
-                    var rate = taxes.Count == 1 && sale.Count == 1 && basis > 0m ? Rate(basis, amount) : null;
-                    if (rate is { } percent)
-                    {
-                        var boxes = percent switch { 4 => "01 / 03", 10 => "04 / 06", _ => "07 / 09" };
-                        Add(Part.Output, boxes, $"Sale · inferred {percent}%", basis);
-                    }
-                    else Add(Part.Output, "27", "Other output · check base and rate");
-                }
-            }
-            else if (amount < 0)
-                Add(Part.Input, "40 / 41", "Input adjustment · verify correction");
-            else
-            {
-                if (costs.Count == 1 && taxes.Count(t => t.AccountNum / 100000 == 472) == 1 && Rate(cost, amount) != null)
-                {
-                    if (costs[0].AccountNum < 60000000) Add(Part.Input, "30 / 31", "Asset · confirm capital goods treatment", cost);
-                    else Add(Part.Input, "28 / 29", "Current purchase · confirm domestic origin", cost);
-                }
-                else Add(Part.Input, "45", "Other input · verify imports and deductibility");
-            }
+            rows.Add(prefix == 477
+                ? ClassifyOutput(posting, posted, taxes.Count)
+                : ClassifyInput(posting, costs, taxes.Count(t => t.AccountNum / 100000 == 472), cost));
         }
+    }
+
+    private static Line ClassifyWithholding(TaxPosting posting,
+        IReadOnlyList<HoldedLedgerLineInfo> posted, IReadOnlyList<HoldedLedgerLineInfo> taxes)
+    {
+        var amount = posting.Tax;
+        var payment = amount < 0 && posted.Any(l => Bank(l) && l.Credit > l.Debit)
+            && posted.All(l => Bank(l) || l.AccountNum / 10000 == 4751);
+        var wages = posted.Any(l => l.AccountNum / 100000 == 640);
+        var professional = posted.Any(l => l.AccountNum / 100000 == 623);
+        var rent = posted.Any(l => l.AccountNum / 100000 == 621);
+        if (payment)
+            return new(Part.Excluded, "—", "Withholding payment via bank", posting);
+        if (rent && !wages && !professional)
+            return new(Part.Excluded, "115?", "Rent withholding · review separately", posting);
+        if (amount < 0)
+            return new(Part.PendingWithholding, "28?", "Correction · verify payment period", posting);
+        if (wages != professional && !rent && posted.Any(l => Bank(l) && l.Credit > l.Debit)
+            && !posted.Any(l => l.AccountNum / 100000 is 400 or 410 or 465))
+            return new(Part.Withholding, wages ? "02 / 03" : "08 / 09", wages ? "Payroll candidate" : "Professional fee candidate",
+                posting with { Basis = taxes.Count(t => t.AccountNum / 10000 == 4751) == 1 ? NetDebit(posted, wages ? 640 : 623) : null });
+        return new(Part.PendingWithholding, "28?", "Other or accrued · check payment date and form", posting);
+    }
+
+    private static Line ClassifyOutput(TaxPosting posting, IReadOnlyList<HoldedLedgerLineInfo> posted, int taxCount)
+    {
+        var amount = posting.Tax;
+        if (amount < 0)
+            return new(Part.Output, "14 / 15", "Output adjustment · verify credit note", posting);
+        if (posting.Day.Year == SplitYear && posted.Any(l => l.AccountNum is 72100001 or 75900001 && l.Debit > l.Credit)
+            && posted.All(l => l.AccountNum is 72100001 or 75900001 or 74700000 || l.AccountNum / 100000 == 477))
+            return new(Part.Output, "04 / 06", "Ticket or bus VAT split · expected 10%, verify base", posting);
+
+        var sale = posted.Where(l => l.AccountNum / 100000 is >= 700 and <= 705 or 721 or 759).ToList();
+        var basis = sale.Sum(l => l.Credit - l.Debit);
+        var rate = taxCount == 1 && sale.Count == 1 && basis > 0m ? Rate(basis, amount) : null;
+        if (rate is { } percent)
+        {
+            var boxes = percent switch { 4 => "01 / 03", 10 => "04 / 06", _ => "07 / 09" };
+            return new(Part.Output, boxes, $"Sale · inferred {percent}%", posting with { Basis = basis });
+        }
+        return new(Part.Output, "27", "Other output · check base and rate", posting);
+    }
+
+    private static Line ClassifyInput(TaxPosting posting, IReadOnlyList<HoldedLedgerLineInfo> costs, int taxCount, decimal cost)
+    {
+        if (posting.Tax < 0)
+            return new(Part.Input, "40 / 41", "Input adjustment · verify correction", posting);
+        if (costs.Count == 1 && taxCount == 1 && Rate(cost, posting.Tax) != null)
+        {
+            if (costs[0].AccountNum < 60000000)
+                return new(Part.Input, "30 / 31", "Asset · confirm capital goods treatment", posting with { Basis = cost });
+            return new(Part.Input, "28 / 29", "Current purchase · confirm domestic origin", posting with { Basis = cost });
+        }
+        return new(Part.Input, "45", "Other input · verify imports and deductibility", posting);
     }
 
     private static (bool Settlement, string? Review) CheckVat(List<HoldedLedgerLineInfo> posted, bool possibleBoundary, bool paired)

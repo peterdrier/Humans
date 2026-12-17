@@ -206,15 +206,6 @@ public sealed class ShiftsMcpToolTests
     }
 
     [HumansFact]
-    public async Task Manage_DuplicateEventSlot_RejectsWholeRange()
-    {
-        Allow();
-        await Assert.ThrowsAsync<McpException>(() => Write().ManageAsync(Context(), ShiftManageAction.Generate, "gate", _rota.Id,
-            date: "2027-07-05", end: "2027-07-10", start: "08:00", hours: 4, min: 1, max: 3));
-        await _shifts.DidNotReceiveWithAnyArgs().GenerateEventShiftsAsync(default!);
-    }
-
-    [HumansFact]
     public async Task Manage_Preview_UsesPreviewGeneration()
     {
         Allow();

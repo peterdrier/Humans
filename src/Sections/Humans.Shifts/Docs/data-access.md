@@ -25,8 +25,8 @@ live on `ShiftRepository`'s `.Signups.cs` partial, surfaced on
 
 ### CachingShiftService (Singleton)
 
-No repository. Decorates `IShiftManagement` (with `IShiftService`, `IShiftSeeding`,
-`IShiftVolunteerProfiles`), `IShiftSignupService` (with `IShiftSignups`,
+No repository. Decorates `IShiftManagement` (with `IShiftService`,
+`IShiftVolunteerProfiles`), the separate internal `IShiftSeeding`, `IShiftSignupService` (with `IShiftSignups`,
 `IShiftSignupSeeding`), `IUserMerge` and `IUserDataContributor`; the inner
 `ShiftManagementService`, `ShiftSignupService` and the merge inners are registered only
 under the key `shift-inner`, so every Shifts write passes through it. It is the

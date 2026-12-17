@@ -325,14 +325,13 @@ internal sealed class ShiftAdminController(
     [Authorize(Policy = ShiftsPolicies.ManageVolunteers)]
     public async Task<IActionResult> MoveRota(string slug, Guid rotaId, MoveRotaModel model)
     {
-        var (teamError, userId, team) = await ResolveDepartmentManagementAsync(slug);
+        var (teamError, _, team) = await ResolveDepartmentManagementAsync(slug);
         if (teamError is not null) return teamError;
 
         var result = await shiftMgmt.MoveRotaToTeamAsync(new MoveRotaInput(
             rotaId,
             team.Id,
-            model.TargetTeamId,
-            userId));
+            model.TargetTeamId));
         if (result.Succeeded)
         {
             SetSuccess(result.Message);
@@ -717,13 +716,13 @@ internal sealed class ShiftAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Voluntell(string slug, Guid shiftId, Guid userId)
     {
-        var (teamError, currentUserId, team) = await ResolveDepartmentApprovalAsync(slug);
+        var (teamError, _, team) = await ResolveDepartmentApprovalAsync(slug);
         if (teamError is not null) return teamError;
 
         var shift = await GetShiftForTeamAsync(shiftId, team.Id);
         if (shift is null) return NotFound();
 
-        var result = await signupService.VoluntellAsync(userId, shiftId, currentUserId);
+        var result = await signupService.VoluntellAsync(userId, shiftId);
         if (result.Success)
         {
             SetSuccess("Volunteer assigned to shift.");
@@ -753,7 +752,7 @@ internal sealed class ShiftAdminController(
         }
 
         var result = await signupService.VoluntellRangeAsync(
-            userId, rotaId, startDayOffset, endDayOffset, currentUserId);
+            userId, rotaId, startDayOffset, endDayOffset);
         if (result.Success)
         {
             SetSuccess(result.Warning is not null

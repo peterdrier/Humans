@@ -38,29 +38,7 @@ internal sealed class AnthropicClient : IAnthropicClient
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         using var timer = _logger.TimeOperation();
-        var sdkRequest = new MessageCreateParams
-        {
-            Model = request.Model ?? throw new ArgumentException("LLMsService sets the model before the call.", nameof(request)),
-            MaxTokens = request.MaxOutputTokens,
-            System = new List<TextBlockParam>
-            {
-                new(request.SystemCacheablePrefix)
-                {
-                    CacheControl = new CacheControlEphemeral(),
-                },
-            },
-            Messages = MapMessages(request.Messages),
-            Tools = request.Tools
-                .Select(t => (ToolUnion)new Tool
-                {
-                    Name = t.Name,
-                    Description = t.Description,
-                    InputSchema = InputSchema.FromRawUnchecked(ParseObject(t.JsonSchema)),
-                })
-                .ToList(),
-            ToolChoice = request.DisallowToolUse ? new ToolChoice(new ToolChoiceNone()) : null,
-            OutputConfig = BuildOutputConfig(request),
-        };
+        var sdkRequest = BuildRequest(request);
 
         long inputTokens = 0;
         long outputTokens = 0;
@@ -120,52 +98,14 @@ internal sealed class AnthropicClient : IAnthropicClient
 
                 if (evt.TryPickContentBlockDelta(out var deltaEvent))
                 {
-                    if (deltaEvent.Delta.TryPickText(out var textDelta))
-                    {
-                        if (responseBlocks.TryGetValue(deltaEvent.Index, out var textBlock))
-                            textBlock.Content.Append(textDelta.Text);
-                        yield return new LLMStreamEvent(textDelta.Text, null, null);
-                    }
-                    else if (deltaEvent.Delta.TryPickThinking(out var thinkingDelta))
-                    {
-                        if (responseBlocks.TryGetValue(deltaEvent.Index, out var thinkingBlock))
-                            thinkingBlock.Content.Append(thinkingDelta.Thinking);
-                    }
-                    else if (deltaEvent.Delta.TryPickSignature(out var signatureDelta))
-                    {
-                        if (responseBlocks.TryGetValue(deltaEvent.Index, out var signedBlock))
-                            signedBlock.Signature += signatureDelta.Signature;
-                    }
-                    else if (deltaEvent.Delta.TryPickInputJson(out var inputJsonDelta))
-                    {
-                        if (pendingToolBlocks.TryGetValue(deltaEvent.Index, out var pending))
-                        {
-                            pending.Json.Append(inputJsonDelta.PartialJson);
-                        }
-                    }
+                    var delta = AppendDelta(deltaEvent, pendingToolBlocks, responseBlocks);
+                    if (delta is not null) yield return delta;
                     continue;
                 }
 
                 if (evt.TryPickContentBlockStart(out var blockStartEvent))
                 {
-                    var started = blockStartEvent.ContentBlock;
-                    if (started.TryPickText(out var startedText))
-                        responseBlocks[blockStartEvent.Index] = new ResponseBlock(ResponseBlockKind.Text, startedText.Text);
-                    else if (started.TryPickThinking(out var startedThinking))
-                        responseBlocks[blockStartEvent.Index] = new ResponseBlock(ResponseBlockKind.Thinking, startedThinking.Thinking)
-                        {
-                            Signature = startedThinking.Signature,
-                        };
-                    else if (started.TryPickRedactedThinking(out var redacted))
-                        responseBlocks[blockStartEvent.Index] = new ResponseBlock(ResponseBlockKind.RedactedThinking, redacted.Data);
-
-                    if (started.TryPickToolUse(out var toolUseBlock))
-                    {
-                        pendingToolBlocks[blockStartEvent.Index] = (
-                            toolUseBlock.ID,
-                            toolUseBlock.Name,
-                            new System.Text.StringBuilder());
-                    }
+                    StartBlock(blockStartEvent, pendingToolBlocks, responseBlocks);
                     continue;
                 }
 
@@ -224,6 +164,86 @@ internal sealed class AnthropicClient : IAnthropicClient
                 null,
                 Snapshot("error"),
                 Failure: failure ?? new LLMFailure(OutOfCredit: false, "stream_incomplete"));
+        }
+    }
+
+    private static MessageCreateParams BuildRequest(LLMRequest request) => new()
+    {
+        Model = request.Model ?? throw new ArgumentException("LLMsService sets the model before the call.", nameof(request)),
+        MaxTokens = request.MaxOutputTokens,
+        System = new List<TextBlockParam>
+        {
+            new(request.SystemCacheablePrefix)
+            {
+                CacheControl = new CacheControlEphemeral(),
+            },
+        },
+        Messages = MapMessages(request.Messages),
+        Tools = request.Tools
+            .Select(t => (ToolUnion)new Tool
+            {
+                Name = t.Name,
+                Description = t.Description,
+                InputSchema = InputSchema.FromRawUnchecked(ParseObject(t.JsonSchema)),
+            })
+            .ToList(),
+        ToolChoice = request.DisallowToolUse ? new ToolChoice(new ToolChoiceNone()) : null,
+        OutputConfig = BuildOutputConfig(request),
+    };
+
+    private static LLMStreamEvent? AppendDelta(
+        RawContentBlockDeltaEvent deltaEvent,
+        Dictionary<long, (string Id, string Name, System.Text.StringBuilder Json)> pendingToolBlocks,
+        SortedDictionary<long, ResponseBlock> responseBlocks)
+    {
+        if (deltaEvent.Delta.TryPickText(out var textDelta))
+        {
+            if (responseBlocks.TryGetValue(deltaEvent.Index, out var textBlock))
+                textBlock.Content.Append(textDelta.Text);
+            return new LLMStreamEvent(textDelta.Text, null, null);
+        }
+        else if (deltaEvent.Delta.TryPickThinking(out var thinkingDelta))
+        {
+            if (responseBlocks.TryGetValue(deltaEvent.Index, out var thinkingBlock))
+                thinkingBlock.Content.Append(thinkingDelta.Thinking);
+        }
+        else if (deltaEvent.Delta.TryPickSignature(out var signatureDelta))
+        {
+            if (responseBlocks.TryGetValue(deltaEvent.Index, out var signedBlock))
+                signedBlock.Signature += signatureDelta.Signature;
+        }
+        else if (deltaEvent.Delta.TryPickInputJson(out var inputJsonDelta))
+        {
+            if (pendingToolBlocks.TryGetValue(deltaEvent.Index, out var pending))
+            {
+                pending.Json.Append(inputJsonDelta.PartialJson);
+            }
+        }
+        return null;
+    }
+
+    private static void StartBlock(
+        RawContentBlockStartEvent blockStartEvent,
+        Dictionary<long, (string Id, string Name, System.Text.StringBuilder Json)> pendingToolBlocks,
+        SortedDictionary<long, ResponseBlock> responseBlocks)
+    {
+        var started = blockStartEvent.ContentBlock;
+        if (started.TryPickText(out var startedText))
+            responseBlocks[blockStartEvent.Index] = new ResponseBlock(ResponseBlockKind.Text, startedText.Text);
+        else if (started.TryPickThinking(out var startedThinking))
+            responseBlocks[blockStartEvent.Index] = new ResponseBlock(ResponseBlockKind.Thinking, startedThinking.Thinking)
+            {
+                Signature = startedThinking.Signature,
+            };
+        else if (started.TryPickRedactedThinking(out var redacted))
+            responseBlocks[blockStartEvent.Index] = new ResponseBlock(ResponseBlockKind.RedactedThinking, redacted.Data);
+
+        if (started.TryPickToolUse(out var toolUseBlock))
+        {
+            pendingToolBlocks[blockStartEvent.Index] = (
+                toolUseBlock.ID,
+                toolUseBlock.Name,
+                new System.Text.StringBuilder());
         }
     }
 
