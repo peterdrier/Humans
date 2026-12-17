@@ -208,10 +208,8 @@ public class ExpenseReportViewTests
         html.Should().Contain(HtmlEncoder.Default.Encode(name), Exactly.Twice()).And.NotContain("<script>");
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Detail_SubmitterIdentityRespectsTheExistingVisibilityGate(bool canSeeNames)
+    [HumansFact]
+    public async Task Detail_Submitted_ShowsSubmitterNames()
     {
         var report = Report(ExpenseReportStatus.Submitted);
         const string name = "Submitter <b>&";
@@ -222,14 +220,10 @@ public class ExpenseReportViewTests
         {
             Report = report,
             BookingLabel = "Ops",
-            CanSeeNames = canSeeNames,
             SubmitterLegalName = "Frozen legal name",
         }, users);
 
-        html.Contains(HtmlEncoder.Default.Encode(name), StringComparison.Ordinal).Should().Be(canSeeNames);
-        html.Contains("Frozen legal name", StringComparison.Ordinal).Should().Be(canSeeNames);
-        if (!canSeeNames)
-            await users.DidNotReceive().GetUserInfoAsync(report.SubmitterUserId, Arg.Any<CancellationToken>());
+        html.Should().Contain(HtmlEncoder.Default.Encode(name)).And.Contain("Frozen legal name");
     }
 
     [HumansTheory]

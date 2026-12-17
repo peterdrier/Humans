@@ -10,8 +10,6 @@ using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
 using Humans.Expenses.Data;
 using Humans.Expenses.Services;
-using Humans.Expenses.Services.Dtos;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
 using NodaTime;
@@ -109,7 +107,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         _callerRoles.IsUserAdminAsync(FinanceAdminId, Arg.Any<CancellationToken>()).Returns(true);
         var expenseCaller = new ExpenseCaller(Caller, callerUsers, _callerRoles,
             budgetService, Substitute.For<IPermissionService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>());
-        _sut = new ExpenseReportService(_repo, expenseCaller, _fileStorage, budgetService, _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, Substitute.For<IFinanceWrite>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, Substitute.For<ILogger<ExpenseReportService>>(), Options.Create(new TravelReimbursementConfig()));
+        _sut = new ExpenseReportService(_repo, expenseCaller, _fileStorage, budgetService, _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, Substitute.For<IFinanceWrite>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, Substitute.For<ILogger<ExpenseReportService>>());
         _review = new ExpenseReviewService(_repo, _sut, expenseCaller, budgetService, Substitute.For<IPermissionService>(), _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), Substitute.For<IEmailService>(), TestExpensesEmails.Create(), _auditLog, Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, NullLogger<ExpenseReviewService>.Instance);
         _backgroundProcessor = new ExpenseReportBackgroundProcessor(
             _repo, _fileStorage, _userService, _holdedService, _holdedWrite, _finance, _financeWrite, _auditLog, _clock,
@@ -1004,8 +1002,8 @@ public class ExpenseReportServiceHoldedOutboxTests
     [HumansFact]
     public async Task UpdateIncomingDocTag_NoClientCall_MarkedProcessed()
     {
-        // v2 has no tag/doc-update endpoint at all — the event type is kept only so any rows
-        // queued from before this change still drain instead of poisoning the outbox.
+        // Holded v2 has no tag/doc-update endpoint; queued rows of this type must still drain
+        // instead of poisoning the outbox.
         var report = MakeReport(holdedDocId: "holded-existing-doc");
         var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.UpdateIncomingDocTag);
 

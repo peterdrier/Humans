@@ -11,7 +11,6 @@ using Humans.Expenses.Jobs;
 using Humans.Expenses.Services;
 using Humans.Expenses.Services.Demo;
 using Humans.Base.Demo;
-using Humans.Expenses.Services.Dtos;
 using Humans.Gdpr.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -49,7 +48,6 @@ public sealed class Section :
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<ExpenseReportService>());
 
-        services.Configure<TravelReimbursementConfig>(configuration.GetSection("TravelReimbursement"));
 
         services.AddScoped<ExpensesEmails>();
         services.AddScoped<IEmailPreviewContributor, ExpensesEmailPreviews>();

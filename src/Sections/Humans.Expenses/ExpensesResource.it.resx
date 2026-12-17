@@ -63,7 +63,6 @@
   <data name="Enum_ExpenseReportStatus_Draft" xml:space="preserve"><value>Bozza</value></data>
   <data name="Enum_ExpenseReportStatus_Submitted" xml:space="preserve"><value>Presentata</value></data>
   <data name="Enum_ExpenseReportStatus_Withdrawn" xml:space="preserve"><value>Ritirata</value></data>
-  <data name="Expenses_ColDepartment" xml:space="preserve"><value>Dipartimento</value></data>
   <data name="Expenses_ColPayable" xml:space="preserve"><value>Da pagare</value></data>
   <data name="Expenses_ColReport" xml:space="preserve"><value>Nota</value></data>
   <data name="Expenses_ColRequested" xml:space="preserve"><value>Richiesto</value></data>
@@ -151,9 +150,7 @@
   <data name="Expenses_EditReport" xml:space="preserve"><value>Modifica rapporto spese</value></data>
   <data name="Expenses_Edit" xml:space="preserve"><value>Modifica</value></data>
   <data name="Expenses_ReportHeader" xml:space="preserve"><value>Intestazione del rapporto</value></data>
-  <data name="Expenses_BudgetCategory" xml:space="preserve"><value>Categoria di budget</value></data>
   <data name="Expenses_CategoryChangeWarning" xml:space="preserve"><value>Modificare la categoria dopo l'invio richiede il ritiro e un nuovo invio del rapporto.</value></data>
-  <data name="Expenses_Optional" xml:space="preserve"><value>(facoltativo)</value></data>
   <data name="Expenses_SaveHeader" xml:space="preserve"><value>Salva intestazione</value></data>
   <data name="Expenses_ExpenseLines" xml:space="preserve"><value>Voci di spesa</value></data>
   <data name="Expenses_NoLinesYet" xml:space="preserve"><value>Non ci sono ancora voci. Aggiungi qui sotto la prima ricevuta o fattura.</value></data>
@@ -200,14 +197,12 @@
   <data name="Expenses_ProofPlaceholder" xml:space="preserve"><value>ad es. materiali dal ferramenta</value></data>
   <data name="Expenses_Done" xml:space="preserve"><value>Fatto</value></data>
   <data name="Expenses_NewExpenseReport" xml:space="preserve"><value>Nuovo rapporto spese</value></data>
-  <data name="Expenses_SelectCategory" xml:space="preserve"><value>— Seleziona una categoria —</value></data>
   <data name="Expenses_HoldedAccount" xml:space="preserve"><value>Conto</value></data>
   <data name="Expenses_SelectAccount" xml:space="preserve"><value>— Seleziona un conto —</value></data>
   <data name="Expenses_AccountGroupBudgetCategories" xml:space="preserve"><value>Categorie di bilancio</value></data>
   <data name="Expenses_AccountGroupOther" xml:space="preserve"><value>Altri conti</value></data>
   <data name="Expenses_Validation_AccountNotFound" xml:space="preserve"><value>Quel conto non esiste.</value></data>
   <data name="Expenses_Validation_AccountInactive" xml:space="preserve"><value>Quel conto non è più aperto alle spese.</value></data>
-  <data name="Expenses_OptionalMaxChars" xml:space="preserve"><value>(facoltativo, max 500 caratteri)</value></data>
   <data name="Expenses_SubjectPlaceholder" xml:space="preserve"><value>Descrivi la spesa…</value></data>
   <data name="Expenses_CreateDraft" xml:space="preserve"><value>Crea bozza</value></data>
   <data name="Expenses_HowItWorks" xml:space="preserve"><value>Come funziona</value></data>

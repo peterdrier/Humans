@@ -8,9 +8,7 @@ using Humans.Finance.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Holded.Contracts;
 using Humans.Preapprovals.Contracts;
-using Humans.Expenses.Services.Dtos;
 using Humans.Base.Helpers;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Data;
@@ -39,8 +37,7 @@ internal sealed class ExpenseReportService(
     IPreapprovalService preapprovals,
     IPreapprovalWrite preapprovalWrites,
     IClock clock,
-    ILogger<ExpenseReportService> logger,
-    IOptions<TravelReimbursementConfig> travelConfig) : IExpenseReportManagement,
+    ILogger<ExpenseReportService> logger) : IExpenseReportManagement,
         IUserDataContributor, IUserMerge, INotificationMeterContributor
 {
     private static readonly ExpenseReportStatus[] DraftEditStatuses = [ExpenseReportStatus.Draft];
@@ -53,8 +50,6 @@ internal sealed class ExpenseReportService(
 
     private async Task<ExpenseReportStatus[]> EditStatusesAsync(Guid actorUserId, CancellationToken ct) =>
         await IsFinanceAdminAsync(roles, actorUserId, ct) ? FinanceCorrectionStatuses : DraftEditStatuses;
-
-    private readonly TravelReimbursementConfig _travel = travelConfig.Value;
 
     private async Task<Guid> RequireAsync(Guid reportId, ExpenseReportOperation op, CancellationToken ct) =>
         await expenseCaller.RequireAsync(await repo.GetByIdAsync(reportId, ct), op, ct);
@@ -245,26 +240,6 @@ internal sealed class ExpenseReportService(
             "Error adding no-receipt line to report {ReportId}", reportId);
     }
 
-    public async Task<ExpenseMutationResult> AddMileageLineAsync(
-        Guid reportId,
-        string origin, string destination, decimal km,
-        CancellationToken ct = default)
-    {
-        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
-        return await RunMutationAsync(logger, ct, () => AddMileageLineCoreAsync(reportId, actorUserId, origin, destination, km, ct),
-            "Error adding mileage line to report {ReportId}", reportId);
-    }
-
-    public async Task<ExpenseMutationResult> AddPerDiemLineAsync(
-        Guid reportId,
-        PerDiemKind kind, int days, string? note,
-        CancellationToken ct = default)
-    {
-        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
-        return await RunMutationAsync(logger, ct, () => AddPerDiemLineCoreAsync(reportId, actorUserId, kind, days, note, ct),
-            "Error adding per-diem line to report {ReportId}", reportId);
-    }
-
     public async Task<ExpenseMutationResult> UpdateLineAsync(
         Guid reportId,
         Guid lineId, string description, decimal amount, string? noReceiptReason = null,
@@ -315,10 +290,6 @@ internal sealed class ExpenseReportService(
             "Error submitting expense report {ReportId}", reportId);
     }
 
-    /// <summary>
-    /// A member-facing refusal, or null when the claim should be attempted. Mirrors
-    /// <see cref="IPreapprovalWrite.ClaimAsync"/>: the report already holding the grant resubmits past the deadline.
-    /// </summary>
     public async Task<ExpenseMutationResult> WithdrawAsync(Guid reportId, CancellationToken ct = default)
     {
         var submitterUserId = await expenseCaller.RequireUserIdAsync(ct);
@@ -694,7 +665,7 @@ internal sealed class ExpenseReportService(
         var report = await repo.GetByIdAsync(reportId, ct);
         if (report is null)
             return IbanFailure("Expenses_Iban_ReportNotFound", isValidationError: false);
-        if (actorUserId != report.SubmitterUserId && !await expenseCaller.CanAsync(report, ExpenseReportOperation.Edit, ct))
+        if (!await expenseCaller.CanAsync(report, ExpenseReportOperation.SetIban, ct))
             throw new AccessDeniedException("Only the submitter, or whoever may edit the report, sets its IBAN.");
         return await SaveSubmitterIbanCoreAsync(report, actorUserId, iban, ct);
     }
@@ -1111,13 +1082,13 @@ internal sealed class ExpenseReportService(
 
         try
         {
-            // This path takes free-text amounts; travel lines are computed.
+            // Travel lines can no longer be added; old ones still render and total.
             if (lineType is not (ExpenseLineType.Receipt or ExpenseLineType.Invoice))
                 return Reject(new("Expenses_Validation_OnlyReceiptAndInvoiceLines", []));
             if (decimal.Round(amount, 2) != amount)
                 return Reject(new("Expenses_Validation_AmountPrecision", []));
             // Validate the file before creating anything, so a bad upload leaves no half-made line.
-            if (file is not null && ExpenseReportService.ValidateAttachmentUpload(file.FileName, file.ContentType, file.Content).Refusal is { } uploadRefusal)
+            if (file is not null && ValidateAttachmentUpload(file.FileName, file.ContentType, file.Content).Refusal is { } uploadRefusal)
                 return Reject(uploadRefusal);
 
             var (added, report) = await AddLineWithoutAuditAsync(
@@ -1192,17 +1163,6 @@ internal sealed class ExpenseReportService(
         }
     }
 
-    private async Task<ExpenseMutationResult> AddComputedLineAsync(
-        Guid reportId, Guid actorUserId, string description, decimal amount, ExpenseLineType lineType,
-        CancellationToken ct)
-    {
-        var (added, report) = await AddLineWithoutAuditAsync(
-            reportId, [ExpenseReportStatus.Draft], description, amount, lineType, null, ct);
-        if (added.Error is not null) return new(false, added.Error);
-        await AuditOnBehalfEditAsync(report!, actorUserId, string.Create(CultureInfo.InvariantCulture, $"Added line \"{description}\" €{amount}"), ct);
-        return ExpenseMutationResult.Success;
-    }
-
     internal async Task<ExpenseMutationResult> AddNoReceiptLineCoreAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         string description, decimal amount, string reason,
@@ -1220,39 +1180,6 @@ internal sealed class ExpenseReportService(
         return ExpenseMutationResult.Success;
     }
 
-    internal async Task<ExpenseMutationResult> AddMileageLineCoreAsync(
-        Guid reportId, Guid actorUserId,
-        string origin, string destination, decimal km,
-        CancellationToken ct = default)
-    {
-        var rate = _travel.MileageRatePerKm;
-        var amount = Math.Round(km * rate, 2, MidpointRounding.AwayFromZero);
-        var description =
-            $"{origin.Trim()} to {destination.Trim()}, " +
-            $"{km.ToString("0.#", CultureInfo.InvariantCulture)} km @ " +
-            $"€{rate.ToString("0.00", CultureInfo.InvariantCulture)} = " +
-            $"€{amount.ToString("0.00", CultureInfo.InvariantCulture)}";
-        return await AddComputedLineAsync(reportId, actorUserId, description, amount, ExpenseLineType.Mileage, ct);
-    }
-
-    internal async Task<ExpenseMutationResult> AddPerDiemLineCoreAsync(
-        Guid reportId, Guid actorUserId,
-        PerDiemKind kind, int days, string? note,
-        CancellationToken ct = default)
-    {
-        var rate = kind == PerDiemKind.Overnight ? _travel.PerDiemOvernightRate : _travel.PerDiemDayTripRate;
-        var amount = Math.Round(days * rate, 2, MidpointRounding.AwayFromZero);
-        var kindLabel = kind == PerDiemKind.Overnight ? "overnight" : "day-trip";
-        var dayWord = days == 1 ? "day" : "days";
-        var description =
-            $"Per diem: {days} {dayWord} {kindLabel} @ " +
-            $"€{rate.ToString("0.00", CultureInfo.InvariantCulture)} = " +
-            $"€{amount.ToString("0.00", CultureInfo.InvariantCulture)}";
-        if (!string.IsNullOrWhiteSpace(note))
-            description += $" — {note.Trim()}";
-        return await AddComputedLineAsync(reportId, actorUserId, description, amount, ExpenseLineType.PerDiem, ct);
-    }
-
     internal async Task<ExpenseMutationResult> UpdateLineCoreAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         Guid lineId, string description, decimal amount, string? noReceiptReason = null,
@@ -1265,7 +1192,7 @@ internal sealed class ExpenseReportService(
         var existing = report.Lines.FirstOrDefault(l => l.Id == lineId);
         if (existing is null) return ExpenseMutationResult.Failure("Expenses_Validation_LineNotOnReport");
         // Travel lines carry computed amounts and waive the receipt on that basis; a free-text edit would allow an
-        // arbitrary unreceipted claim. Remove and re-add to recompute.
+        // arbitrary unreceipted claim.
         if (existing.LineType is ExpenseLineType.Mileage or ExpenseLineType.PerDiem)
             return ExpenseMutationResult.Failure("Expenses_Validation_TravelLinesComputedCannotEdit");
         var isNoReceipt = existing.LineType == ExpenseLineType.NoReceipt;
@@ -1369,7 +1296,7 @@ internal sealed class ExpenseReportService(
         {
             // A draft resolves through the active year. A submitted report already belongs to a year;
             // re-resolving it would silently move last year's accounting into this year's books.
-            var pinnedYearId = ExpenseReportService.IsPendingApproval(report.Status) ? report.BudgetYearId : null;
+            var pinnedYearId = IsPendingApproval(report.Status) ? report.BudgetYearId : null;
             var (resolved, bookingRefusal) = await ResolveBookingAsync(holdedAccountNumber, pinnedYearId, ct);
             if (bookingRefusal is not null) return bookingRefusal;
             booking = resolved!;
@@ -1420,7 +1347,7 @@ internal sealed class ExpenseReportService(
         }
 
         await AuditOnBehalfEditAsync(report, actorUserId,
-            $"Updated header (account {booking.HoldedAccountNumber}, subject {ExpenseReportService.DescribeNote(note)})"
+            $"Updated header (account {booking.HoldedAccountNumber}, subject {DescribeNote(note)})"
             + (preapprovalGrantId != report.PreapprovalGrantId
                 ? $" and pre-approval ({report.PreapprovalGrantId?.ToString() ?? "none"} → {preapprovalGrantId?.ToString() ?? "none"})"
                 : ""), ct);
@@ -1504,7 +1431,7 @@ internal sealed class ExpenseReportService(
             (report.SubmitterUserId == actorUserId
                 ? "Submitted expense report."
                 : $"Submitted expense report on behalf of {await DescribeMemberAsync(report.SubmitterUserId, ct)}.")
-            + ExpenseReportService.DescribeGrant(report.PreapprovalGrantId),
+            + DescribeGrant(report.PreapprovalGrantId),
             actorUserId,
             targetId: report.SubmitterUserId,
             targetType: AuditSubjectTypes.User);
@@ -1523,7 +1450,7 @@ internal sealed class ExpenseReportService(
 
         // Approval queues the Holded push, so only a report still pending approval can be
         // withdrawn; the repository refuses anything else too.
-        if (!ExpenseReportService.IsPendingApproval(report.Status))
+        if (!IsPendingApproval(report.Status))
             return ExpenseMutationResult.Failure("Expenses_Flash_WithdrawFailed");
 
         var now = clock.GetCurrentInstant();
@@ -1572,6 +1499,10 @@ internal sealed class ExpenseReportService(
         return ExpenseMutationResult.Success;
     }
 
+    /// <summary>
+    /// A member-facing refusal, or null when the claim should be attempted. Mirrors
+    /// <see cref="IPreapprovalWrite.ClaimAsync"/>: the report already holding the grant resubmits past the deadline.
+    /// </summary>
     private async Task<ExpenseMutationResult?> GetGrantClaimRefusalAsync(Guid grantId, CancellationToken ct)
     {
         var grant = await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId, ct);

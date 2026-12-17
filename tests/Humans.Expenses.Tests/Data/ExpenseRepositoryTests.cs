@@ -304,6 +304,38 @@ public class ExpenseRepositoryTests
 
     [HumansTheory]
     [Xunit.InlineData(ExpenseReportStatus.Draft)]
+    [Xunit.InlineData(ExpenseReportStatus.CoordinatorEndorsed)]
+    [Xunit.InlineData(ExpenseReportStatus.Approved)]
+    [Xunit.InlineData(ExpenseReportStatus.Withdrawn)]
+    public async Task CoordinatorEndorseAsync_RefusesAnythingButSubmitted(ExpenseReportStatus status)
+    {
+        var r = MakeReport(status: status);
+        await SeedAsync(r);
+
+        (await _sut.CoordinatorEndorseAsync(r.Id, Guid.NewGuid(), null, Instant.FromUtc(2026, 5, 3, 12, 0)))
+            .Should().BeFalse();
+        (await _sut.GetByIdAsync(r.Id))!.Status.Should().Be(status);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(ExpenseReportStatus.Draft)]
+    [Xunit.InlineData(ExpenseReportStatus.Approved)]
+    [Xunit.InlineData(ExpenseReportStatus.Withdrawn)]
+    public async Task ApproveAsync_RefusesAnythingButSubmittedOrEndorsed(ExpenseReportStatus status)
+    {
+        var r = MakeReport(status: status);
+        await SeedAsync(r);
+        var outboxId = Guid.NewGuid();
+
+        (await _sut.ApproveAsync(r.Id, Guid.NewGuid(), null, null, Instant.FromUtc(2026, 5, 3, 12, 0), outboxId))
+            .Should().BeFalse();
+        (await _sut.GetByIdAsync(r.Id))!.Status.Should().Be(status);
+        await using var ctx = await _factory.CreateDbContextAsync();
+        (await ctx.HoldedExpenseOutboxEvents.AnyAsync(e => e.Id == outboxId)).Should().BeFalse();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(ExpenseReportStatus.Draft)]
     [Xunit.InlineData(ExpenseReportStatus.Approved)]
     [Xunit.InlineData(ExpenseReportStatus.Withdrawn)]
     public async Task FinanceRejectAsync_RefusesAnythingButSubmittedOrEndorsed(ExpenseReportStatus status)
