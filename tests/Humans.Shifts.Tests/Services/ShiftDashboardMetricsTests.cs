@@ -7,7 +7,6 @@ using Humans.Teams.Domain;
 using AwesomeAssertions;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Tickets.Contracts;
 using Humans.Shifts.Services;
 using Humans.Shifts.Tests.Infrastructure;
 using Humans.Shifts.Data;
@@ -53,11 +52,9 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         // Thin fakes read the same in-memory DbContext, so the seed helpers drive the
         // cross-section scenarios end-to-end.
         var fakeUserService = new FakeUserService(Db);
-        var fakeTicketService = new FakeTicketQueryService(_ticketOrders);
         var fakeTeamService = new FakeTeamService(TeamsDb);
         var serviceProvider = new ServiceLocatorBuilder()
             .With<ITeamService>(fakeTeamService)
-            .With<ITicketService>(fakeTicketService)
             .With<IUserService>(fakeUserService)
             .With<ISystemRoleService>()
             .Build();
@@ -84,9 +81,6 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
 
         result.TotalSlots.Should().Be(0);
         result.FilledSlots.Should().Be(0);
-        result.TicketHolderCount.Should().Be(0);
-        result.TicketHoldersEngaged.Should().Be(0);
-        result.NonTicketSignups.Should().Be(0);
         result.StalePendingCount.Should().Be(0);
         result.Departments.Should().BeEmpty();
     }
@@ -154,42 +148,6 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         var result = await _service.GetDashboardOverviewAsync(es.Id);
 
         result.TotalSlots.Should().Be(5);
-    }
-
-    [HumansFact]
-    public async Task GetDashboardOverview_Counters_CountTicketHolders()
-    {
-        var es = await SeedEventAsync();
-        var team = await SeedTeamAsync("Gate");
-        var rota = await SeedRotaAsync(team, es, RotaPeriod.Event);
-        var shift = await SeedShiftAsync(rota, dayOffset: 2, min: 1, max: 5);
-
-        var engagedTicketHolder = await SeedUserAsync("A");
-        var disengagedTicketHolder = await SeedUserAsync("B");
-        var refundedUser = await SeedUserAsync("C");
-        var nonTicketSignupUser = await SeedUserAsync("D");
-        var cancelledOnlyTicketHolder = await SeedUserAsync("E");
-        var secondNonTicketSignupUser = await SeedUserAsync("F");
-
-        await SeedTicketOrderAsync(engagedTicketHolder.Id, TicketPaymentStatus.Paid);
-        await SeedTicketOrderAsync(engagedTicketHolder.Id, TicketPaymentStatus.Paid); // duplicate — counts once
-        await SeedTicketOrderAsync(disengagedTicketHolder.Id, TicketPaymentStatus.Paid);
-        await SeedTicketOrderAsync(refundedUser.Id, TicketPaymentStatus.Refunded);
-        await SeedTicketOrderAsync(cancelledOnlyTicketHolder.Id, TicketPaymentStatus.Paid);
-        await SeedTicketOrderAsync(nonTicketSignupUser.Id, TicketPaymentStatus.Paid, isCurrentEvent: false);
-        var historicalOnlyBuyer = await SeedUserAsync("Historical buyer");
-        await SeedTicketOrderAsync(historicalOnlyBuyer.Id, TicketPaymentStatus.Paid, isCurrentEvent: false);
-
-        await SeedOneSignupAsync(shift, engagedTicketHolder.Id, SignupStatus.Confirmed);
-        await SeedOneSignupAsync(shift, nonTicketSignupUser.Id, SignupStatus.Pending);
-        await SeedOneSignupAsync(shift, cancelledOnlyTicketHolder.Id, SignupStatus.Cancelled);
-        await SeedOneSignupAsync(shift, secondNonTicketSignupUser.Id, SignupStatus.Confirmed);
-
-        var result = await _service.GetDashboardOverviewAsync(es.Id);
-
-        result.TicketHolderCount.Should().Be(3); // engaged, disengaged, cancelled-only
-        result.TicketHoldersEngaged.Should().Be(1); // only A
-        result.NonTicketSignups.Should().Be(2); // D and F
     }
 
     [HumansFact(Timeout = 10000)]
@@ -585,7 +543,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         var today = TestNow.InUtc().Date;
         result[^1].Date.Should().Be(today);
         result[0].Date.Should().Be(today.PlusDays(-6));
-        result.Should().OnlyContain(p => p.NewSignups == 0 && p.NewTicketSales == 0 && p.DistinctLogins == 0);
+        result.Should().OnlyContain(p => p.NewSignups == 0 && p.DistinctLogins == 0);
     }
 
     [HumansFact]
@@ -612,22 +570,6 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
 
         result[^1].NewSignups.Should().Be(1);
         result.Take(6).Should().OnlyContain(p => p.NewSignups == 0);
-    }
-
-    [HumansFact]
-    public async Task GetDashboardTrends_TicketSales_NeedPaidOrderInWindow()
-    {
-        var es = await SeedEventAsync();
-        var buyer = Guid.NewGuid();
-        await SeedTicketOrderAsync(buyer, TicketPaymentStatus.Paid, purchasedAt: TestNow);
-        await SeedTicketOrderAsync(buyer, TicketPaymentStatus.Paid, isCurrentEvent: false, purchasedAt: TestNow);
-        await SeedTicketOrderAsync(buyer, TicketPaymentStatus.Refunded, purchasedAt: TestNow);
-        await SeedTicketOrderAsync(buyer, TicketPaymentStatus.Paid, purchasedAt: TestNow.Minus(Duration.FromDays(7)));
-
-        var result = await _service.GetDashboardTrendsAsync(es.Id, TrendWindow.Last7Days);
-
-        result[^1].NewTicketSales.Should().Be(1);
-        result.Sum(point => point.NewTicketSales).Should().Be(1);
     }
 
     [HumansFact]
@@ -1026,26 +968,6 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         await SaveAllAsync();
     }
 
-    // Tickets seeds go straight onto the read DTO the dashboard consumes: the TicketOrder
-    // entity is internal to Humans.Tickets.
-    private readonly List<TicketOrderInfo> _ticketOrders = [];
-
-    private Task SeedTicketOrderAsync(
-        Guid userId, TicketPaymentStatus status, bool isCurrentEvent = true, Instant? purchasedAt = null)
-    {
-        _ticketOrders.Add(new TicketOrderInfo(
-            Id: Guid.NewGuid(),
-            BuyerEmail: $"{userId:N}@buyer.test",
-            TotalAmount: 0m,
-            PaymentStatus: status,
-            VendorEventId: isCurrentEvent ? "v1" : "historical",
-            PurchasedAt: purchasedAt ?? TestNow.Minus(Duration.FromDays(10)),
-            MatchedUserId: userId,
-            IsCurrentEvent: isCurrentEvent,
-            Attendees: []));
-        return Task.CompletedTask;
-    }
-
     private async Task SeedCoordinatorAsync(Team team, User user)
     {
         TeamsDb.TeamMembers.Add(new TeamMember
@@ -1057,24 +979,6 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             JoinedAt = TestNow.Minus(Duration.FromDays(30)),
         });
         await SaveAllAsync();
-    }
-
-    private sealed class FakeTicketQueryService(IReadOnlyList<TicketOrderInfo> orders) : ITicketService
-    {
-        public Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) =>
-            Task.FromResult(orders);
-
-        public Task<TicketAttendeeInfo?> FindCurrentEventAttendeeByBarcodeAsync(string? barcode, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-
-        public Task<UserTicketHoldings> GetUserTicketHoldingsAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-
-        public Task<IReadOnlyList<EventParticipationInfo>> GetParticipationsAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-
-        public Task<IReadOnlyList<EventParticipationInfo>> GetAllParticipationsAsync(CancellationToken ct = default) =>
-            throw new NotSupportedException();
     }
 
     private sealed class FakeUserService(UsersDbContext db) : IUserService

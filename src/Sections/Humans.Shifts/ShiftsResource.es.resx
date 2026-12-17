@@ -420,33 +420,11 @@
   <data name="Shifts_ShiftDash_Overview_ShiftsFilled" xml:space="preserve">
     <value>Plazas cubiertas</value>
   </data>
-  <data name="Shifts_ShiftDash_Overview_TicketHolders" xml:space="preserve">
-    <value>Con entrada</value>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_TicketHoldersSubline" xml:space="preserve">
-    <value>humans que han pagado</value>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_TicketHoldersEngaged" xml:space="preserve">
-    <value>Ticket holding humans</value>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_EngagedSubline" xml:space="preserve">
-    <value>{0} humans no se han apuntado</value>
-    <comment>{0} = count</comment>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_NonTicketSignups" xml:space="preserve">
-    <value>Apuntados sin entrada</value>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_NonTicketSubline" xml:space="preserve">
-    <value>apuntados sin entrada (aún)</value>
-  </data>
   <data name="Shifts_ShiftDash_Overview_StalePending" xml:space="preserve">
     <value>Pendientes antiguos</value>
   </data>
   <data name="Shifts_ShiftDash_Overview_StaleSubline" xml:space="preserve">
     <value>pendientes &gt; 3 días</value>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_TicketData_Hidden" xml:space="preserve">
-    <value>datos de entradas aún no compartidos</value>
   </data>
   <data name="Shifts_ShiftDash_PeriodFilter_Label" xml:space="preserve">
     <value>Mostrando:</value>
@@ -631,9 +609,6 @@
   </data>
   <data name="Shifts_ShiftDash_Trends_NewSignups" xml:space="preserve">
     <value>Nuevas inscripciones</value>
-  </data>
-  <data name="Shifts_ShiftDash_Trends_NewTicketSales" xml:space="preserve">
-    <value>Nuevas entradas vendidas</value>
   </data>
   <data name="Shifts_ShiftDash_Trends_DAU" xml:space="preserve">
     <value>Inicios de sesión únicos (DAU)</value>
