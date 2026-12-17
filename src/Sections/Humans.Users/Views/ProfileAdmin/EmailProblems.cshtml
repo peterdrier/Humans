@@ -54,8 +54,8 @@ else
 <p class="text-muted">
     Pre-decoupling users whose <code>User.Email</code> AspNetIdentity column was populated but
     no matching verified <code>UserEmail</code> row exists. The fix is the
-    <code>users.legacy-identity-emails</code> data migration on
-    <a href="/Debug/DataMigrations">Debug › Data migrations</a> (idempotent — skips users whose row already exists).
+    <code>users.legacy-identity-emails</code> backfill on
+    <a href="/Debug/Backfills">Debug › Backfills</a> (idempotent — skips users whose row already exists).
 </p>
 @if (Model.LegacyEmailRows.Count == 0)
 {

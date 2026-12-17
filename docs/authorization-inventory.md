@@ -454,7 +454,7 @@ The only authorization files left in `src/Humans.Web/` are `Authorization/Author
 
 ### Roles
 
-Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is a `<Section>Roles` constant in its owning section's Contracts, declared through `ISectionRoles` and composed into Auth's `RoleCatalog`; six carry a former name (`HumanAdmin`, `CampAdmin`, `TicketAdmin`, `VolunteerCoordinator`, `EETeamAdmin`, `ConsentCoordinator`) that the `auth.role-renames` data migration retires.
+Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is a `<Section>Roles` constant in its owning section's Contracts, declared through `ISectionRoles` and composed into Auth's `RoleCatalog`; six carry a former name (`HumanAdmin`, `CampAdmin`, `TicketAdmin`, `VolunteerCoordinator`, `EETeamAdmin`, `ConsentCoordinator`) that the `auth.role-renames` backfill retires.
 
 | Role | Stored value |
 |---|---|

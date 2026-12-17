@@ -17,7 +17,7 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [
         ("/Debug/Logs", "Application Logs"),
         ("/Debug/HttpErrors", "HTTP Errors"),
-        ("/Debug/DataMigrations", "Data migrations"),
+        ("/Debug/Backfills", "Backfills"),
         ("/Debug/Configuration", "Configuration Status"),
         ("/Debug/Database", "Cache hit rate"),
         ("/Debug/DbStats", "Database Query Statistics"),

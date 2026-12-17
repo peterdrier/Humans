@@ -18,7 +18,7 @@ Repository: `IBudgetRepository`.
 | BudgetGroups | R/W |
 | BudgetCategories | R/W |
 | BudgetLineItems | R/W |
-| BudgetChanges | R (retired; data migration and GDPR export) |
+| BudgetChanges | R (retired; backfill and GDPR export) |
 | TicketingProjections | R/W |
 
 Cross-section calls via `ITeamService`, `IUserService`, `ISettingsService`, `IAuditLogService`, `ITemporaryAuditImport`, plus `IClock`. Summary math lives in `BudgetService`.

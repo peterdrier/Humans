@@ -32,7 +32,7 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionHelp,
     ISectionAdminNav,
-    ISectionDataMigrations,
+    ISectionBackfills,
     ISectionRoles,
     IUserPart
 {
@@ -120,7 +120,7 @@ public sealed class Section :
     internal const string RoleRenamesKey = "auth.role-renames";
     internal const string EndRetiredRolesKey = "auth.end-retired-roles";
 
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [
         new(RoleRenamesKey, "Auth",
             "Rewrite system roles stored under a former role name (HumanAdmin, CampAdmin, TicketAdmin, VolunteerCoordinator, EETeamAdmin, ConsentCoordinator) to the current name",
@@ -132,7 +132,7 @@ public sealed class Section :
             RetiredStatusAsync, RetiredApplyAsync),
     ];
 
-    private static async Task<DataMigrationStatus> StatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> StatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["User", "Stored role", "Current role", "Valid to"],
             [.. (await sp.GetRequiredService<SystemRoleService>().GetRowsUnderFormerNamesAsync(ct))
                 .Select(r => (IReadOnlyList<string>)
@@ -143,7 +143,7 @@ public sealed class Section :
     private static Task<int> ApplyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
         sp.GetRequiredService<SystemRoleService>().RewriteFormerNamesAsync(ct);
 
-    private static async Task<DataMigrationStatus> RetiredStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> RetiredStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["User", "Stored role", "Valid from"],
             [.. (await sp.GetRequiredService<SystemRoleService>().GetActiveRowsUnderRetiredNamesAsync(ct))
                 .Select(r => (IReadOnlyList<string>)[r.UserId.ToString(), r.RoleName, r.ValidFrom.ToIso8601()])]);

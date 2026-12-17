@@ -102,7 +102,7 @@ public class GovernanceBodyHandoversTests(HumansTestDatabase database) : Integra
         var migration = scope.ServiceProvider.GetServices<ISectionHandovers>()
             .SelectMany(s => s.Handovers())
             .Single(c => string.Equals(c.Key, key, StringComparison.Ordinal))
-            .AsDataMigration();
+            .AsBackfill();
 
         var pending = (await migration.Status(scope.ServiceProvider, ct)).Pending;
         var changed = await migration.Apply(scope.ServiceProvider, admin, ct);

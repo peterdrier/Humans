@@ -99,7 +99,7 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 
 **Owning services:** `RoleService`, behind `CachingRoleService`
 **Owned tables:** `role_definitions`, `role_assignments`
-**Status:** (A) Migrated — new section, 2026-11-21. Built beside Teams' old roles, which move here through `teams.move-roles` on `/Debug/DataMigrations`.
+**Status:** (A) Migrated — new section, 2026-11-21. Built beside Teams' old roles, which move here through `teams.move-roles` on `/Debug/Backfills`.
 
 ### Public contract
 

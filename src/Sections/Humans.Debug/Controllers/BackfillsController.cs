@@ -8,18 +8,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Debug.Controllers;
 
-/// <summary>The anonymous counts-only twin is <c>/api/data-migrations</c> (<see cref="Section"/>).</summary>
+/// <summary>The anonymous counts-only twin is <c>/api/backfills</c> (<see cref="Section"/>).</summary>
 [Authorize(Policy = PolicyNames.BoardOrAdmin)]
-[Route("Debug/DataMigrations")]
-internal sealed class DataMigrationsController(
+[Route("Debug/Backfills")]
+internal sealed class BackfillsController(
     IUserService userService,
-    DataMigrationService dataMigrations) : HumansControllerBase(userService)
+    BackfillService backfills) : HumansControllerBase(userService)
 {
     [HttpGet("")]
     public async Task<IActionResult> Index() =>
-        View((await dataMigrations.GetReportsAsync())
-            .OrderBy(report => report.Migration.Section, StringComparer.Ordinal)
-            .ThenBy(report => report.Migration.Key, StringComparer.Ordinal)
+        View((await backfills.GetReportsAsync())
+            .OrderBy(report => report.Backfill.Section, StringComparer.Ordinal)
+            .ThenBy(report => report.Backfill.Key, StringComparer.Ordinal)
             .ToList());
 
     [HttpPost("Apply")]
@@ -30,7 +30,7 @@ internal sealed class DataMigrationsController(
         if (GetCurrentUserId() is not { } actorId)
             return Unauthorized();
 
-        var rows = await dataMigrations.ApplyAsync(key, actorId);
+        var rows = await backfills.ApplyAsync(key, actorId);
         if (rows is null)
             return NotFound();
 

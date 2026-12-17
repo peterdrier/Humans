@@ -29,7 +29,7 @@ public sealed class Section :
     ISectionPermissions,
     ISectionPolicies,
     ISectionSettings,
-    ISectionDataMigrations
+    ISectionBackfills
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -85,7 +85,7 @@ public sealed class Section :
 
     internal const string EventIdsKey = "store.event-ids";
 
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [
         new(EventIdsKey, "Store",
             "Give every store product and order the event of its year",
@@ -93,7 +93,7 @@ public sealed class Section :
             EventIdsStatusAsync, ApplyEventIdsAsync),
     ];
 
-    private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Year", "Products", "Orders", "Event"],
             [.. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
                 .Select(p => (IReadOnlyList<string>)[

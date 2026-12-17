@@ -21,14 +21,14 @@ these. **Exempt:** code, views, assets, DI, resx, tests, docs — those roll bac
    from a general instruction, and never reads an earlier approval as covering a new case.
 4. **Its own PR**, not buried in a feature branch.
 
-## Standing approval: a data migration reporting done
+## Standing approval: a backfill reporting done
 
 Peter: *"the flag that a migration is done is also the permission necessary for the database remove of
-the infringing obsolete column/table."* For a legacy column or table replaced through a registered data
-migration (`ISectionDataMigrations`, reported by `GET /api/data-migrations`) the gate collapses to:
+the infringing obsolete column/table."* For a legacy column or table replaced through a registered
+backfill (`ISectionBackfills`, reported by `GET /api/backfills`) the gate collapses to:
 
-1. `done: true` for the migration's key on **production**, quoted with the date read.
-2. The retirement PR (deleting the migration, the read fallback and the `[Obsolete]` fields) is merged
+1. `done: true` for the backfill's key on **production**, quoted with the date read.
+2. The retirement PR (deleting the backfill, the read fallback and the `[Obsolete]` fields) is merged
    and deployed.
 3. The drop is still its own generated PR; its baseline entry's `Approval:` cites the production reading
    and this section, its `Evidence:` cites the retirement PR.

@@ -49,7 +49,7 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionChrome,
     ISectionConfiguration,
-    ISectionDataMigrations,
+    ISectionBackfills,
     ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
@@ -265,7 +265,7 @@ public sealed class Section :
 
     IEnumerable<Handover> ISectionHandovers.Handovers() => [TombstoneStateHandover.Handover];
 
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [
         new(LegacyIdentityEmailsKey, SectionName,
             "Create a verified UserEmail row from the legacy User.Email Identity column",
@@ -281,7 +281,7 @@ public sealed class Section :
             ProfilePicturesStatusAsync, ApplyProfilePicturesAsync),
     ];
 
-    private static async Task<DataMigrationStatus> ProfilePicturesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> ProfilePicturesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["User", "Current file", "File on disk"],
             [.. (await sp.GetRequiredService<UserService>().GetProfileKeyedPicturesAsync(ct))
                 .Select(p => (IReadOnlyList<string>)
@@ -296,7 +296,7 @@ public sealed class Section :
             actorUserId, userId => cache.RefreshAsync(userId, CancellationToken.None), ct);
     }
 
-    private static async Task<DataMigrationStatus> LeftoverMergeRequestsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> LeftoverMergeRequestsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Address", "Asked by", "Already on", "Asked"],
             [.. (await sp.GetRequiredService<IAccountMergeService>().GetPendingRequestsAsync(ct))
                 .Select(r => (IReadOnlyList<string>)
@@ -318,7 +318,7 @@ public sealed class Section :
         return dismissed;
     }
 
-    private static async Task<DataMigrationStatus> LegacyEmailsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> LegacyEmailsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["User", "Legacy User.Email"],
             [.. (await sp.GetRequiredService<IEmailProblemsService>().ScanAsync(ct)).Problems
                 .Where(p => p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails && p.UserId is not null)

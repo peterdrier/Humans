@@ -51,7 +51,7 @@ public sealed class Section :
     ISectionMemberDashboard,
     ISectionPolicies,
     ISectionSettings,
-    ISectionDataMigrations,
+    ISectionBackfills,
     IUserPart
 {
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -246,7 +246,7 @@ public sealed class Section :
 
     internal const string EventIdsKey = "tickets.event-ids";
 
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [
         new(EventIdsKey, "Tickets",
             "Give every participation record the event of its year",
@@ -254,7 +254,7 @@ public sealed class Section :
             EventIdsStatusAsync, ApplyEventIdsAsync),
     ];
 
-    private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Year", "Event"],
             [.. (await sp.GetRequiredService<EventParticipationService>().GetEventIdPlanAsync(ct))
                 .Select(p => (IReadOnlyList<string>)[p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
