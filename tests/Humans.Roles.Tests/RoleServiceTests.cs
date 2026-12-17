@@ -675,17 +675,17 @@ public sealed class RoleServiceTests
     }
 
     [HumansFact]
-    public async Task GroupSource_TwoRolesOneAddress_ClaimsNothing()
+    public async Task GroupSource_TwoRolesOneAddress_ClaimsBothHolders()
     {
         var first = new RoleInfo(Guid.NewGuid(), Owner(Cantina), "Leads", "leads", null, null, 1, [], 0, RolePeriod.YearRound,
             null, true, false, [], [new RoleHolder(Guid.NewGuid(), 0)], "leads@nobodies.team");
-        var second = first with { Id = Guid.NewGuid(), Owner = Owner(Power) };
+        var second = first with { Id = Guid.NewGuid(), Owner = Owner(Power), Holders = [new RoleHolder(Guid.NewGuid(), 0)] };
         var roles = Substitute.For<IRoleService>();
         roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([first, second]);
 
         var claims = await new RoleGoogleGroupSource(roles, NullLogger<RoleGoogleGroupSource>.Instance).GetExpectedAsync();
 
-        claims.Should().BeEmpty();
+        claims["leads@nobodies.team"].Should().BeEquivalentTo([first.Holders[0].UserId, second.Holders[0].UserId]);
     }
 
     private static RoleImport Import(Guid id, string name, int slots = 1, IReadOnlyList<SlotPriority>? priorities = null,

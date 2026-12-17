@@ -17,12 +17,12 @@ internal sealed class RoleGoogleGroupSource(IRoleService roles, ILogger<RoleGoog
                 && (requestedKey is null || string.Equals(r.GoogleGroupEmail, requestedKey, StringComparison.OrdinalIgnoreCase)))
             .GroupBy(r => r.GoogleGroupEmail!, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        // Saving refuses a second role on one address; if one slips through, neither role's holders land in the other's group.
+        // Saving refuses a second role on one address. If a pair slips through, both still claim it, so a claim from
+        // another section still shows as a collision and Google pauses the group instead of handing it over.
         foreach (var shared in byAddress.Where(g => g.Count() > 1))
-            logger.LogError("Roles {RoleIds} share email group {GroupEmail}; it is not synced until only one keeps it",
+            logger.LogError("Roles {RoleIds} share email group {GroupEmail}; its members are the holders of both",
                 string.Join(", ", shared.Select(r => r.Id)), shared.Key);
-        return byAddress.Where(g => g.Count() == 1)
-            .ToDictionary(g => g.Key, g => g.Single().Holders.Select(h => h.UserId).Distinct().ToArray(),
+        return byAddress.ToDictionary(g => g.Key, g => g.SelectMany(r => r.Holders).Select(h => h.UserId).Distinct().ToArray(),
                 StringComparer.OrdinalIgnoreCase);
     }
 }
