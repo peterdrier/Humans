@@ -42,6 +42,7 @@ internal static class ExpenseReportMapper
             AttachmentId = l.AttachmentId,
             ParentLineId = l.ParentLineId,
             HoldedDocId = l.HoldedDocId,
+            NoReceiptReason = l.NoReceiptReason,
             Declined = l.Declined,
             DeclinedReason = l.DeclinedReason,
             DeclinedByUserId = l.DeclinedByUserId,

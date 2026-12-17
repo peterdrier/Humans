@@ -142,7 +142,7 @@ public sealed class ExpensesControllerPreapprovalTests
             .Returns(ExpenseMutationResult.Success);
         _reports.AddLineAsync(report.Id, "Item", 10m, ExpenseLineType.Receipt, null, null, Arg.Any<CancellationToken>())
             .Returns(new ExpenseAddLineResult(true, null, lineId));
-        _reports.UpdateLineAsync(report.Id, lineId, "Updated", 20m, Arg.Any<CancellationToken>())
+        _reports.UpdateLineAsync(report.Id, lineId, "Updated", 20m, Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
         _reports.RemoveLineAsync(report.Id, lineId, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);

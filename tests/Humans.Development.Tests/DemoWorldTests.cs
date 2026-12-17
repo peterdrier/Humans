@@ -5,6 +5,7 @@ using Humans.Development.Domain;
 using Humans.Development.Services.Demo;
 using NodaTime;
 using NodaTime.Testing;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Humans.Development.Tests;
 
@@ -62,6 +63,89 @@ public class DemoWorldTests
         repository.Entries.Single().State.Should().Be(DemoLedgerState.Made);
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(true, true)]
+    [Xunit.InlineData(false, true)]
+    [Xunit.InlineData(true, false)]
+    [Xunit.InlineData(false, false)]
+    public async Task Run_InterruptedReset_ResumesRetirement(bool reset, bool markedRetired)
+    {
+        var repository = new MemoryLedger();
+        var entities = new Dictionary<Guid, (bool Active, bool Staffed)>();
+        var interrupt = true;
+
+        async Task TellAsync(IDemoWorld world, string key)
+        {
+            var id = await world.EnsureAsync(key,
+                (id, _) => Task.FromResult(entities.TryGetValue(id, out var entity) && entity.Active),
+                (id, _) =>
+                {
+                    entities[id] = (true, false);
+                    return Task.FromResult(id);
+                }, default);
+            // Teams staffs the id after EnsureAsync; deactivation leaves the entity but ends its memberships.
+            entities[id] = (entities[id].Active, true);
+        }
+
+        async Task RetireAsync(IDemoWorld world, string key)
+        {
+            foreach (var (madeKey, id) in await world.MadeAsync(key, default))
+            {
+                entities[id] = (false, false);
+                await world.MarkRetiredAsync(madeKey, default);
+            }
+        }
+
+        var parent = new Story("parent")
+        {
+            Tell = world => TellAsync(world, "parent:row"),
+            Retire = world => RetireAsync(world, "parent:row")
+        };
+        var child = new Story("child", "parent")
+        {
+            Tell = world => TellAsync(world, "child:row"),
+            Retire = async world =>
+            {
+                if (!interrupt)
+                {
+                    await RetireAsync(world, "child:row");
+                    return;
+                }
+                interrupt = false;
+                foreach (var (key, id) in await world.MadeAsync("child:row", default))
+                {
+                    entities[id] = (false, false);
+                    if (markedRetired) await world.MarkRetiredAsync(key, default);
+                }
+                throw new IOException("Retirement interrupted.");
+            }
+        };
+        var runner = new DemoWorldRunner([child, parent], [], repository, Clock,
+            NullLogger<DemoWorldRunner>.Instance);
+        var actor = Guid.NewGuid();
+        await runner.RunAsync(false, actor, default);
+        var oldIds = entities.Keys.ToArray();
+
+        var interrupted = await runner.RunAsync(true, actor, default);
+        interrupted.Should().Contain(line => line.Contains("Retirement interrupted", StringComparison.Ordinal));
+
+        var resumed = await runner.RunAsync(reset, actor, default);
+
+        resumed.Should().Contain("Generation 2 is up to date (2 stories).");
+        repository.Entries.Where(entry => entry.Generation == 1)
+            .Should().OnlyContain(entry => entry.State == DemoLedgerState.Retired);
+        repository.Entries.Where(entry => entry.Generation == 2)
+            .Should().HaveCount(2).And.OnlyContain(entry => entry.State == DemoLedgerState.Made);
+        repository.Entries.Where(entry => entry.Generation == 1).Select(entry => entry.EntityId)
+            .Should().BeEquivalentTo(oldIds);
+        oldIds.Select(id => entities[id]).Should().OnlyContain(entity => !entity.Active && !entity.Staffed);
+        var rebuiltIds = entities.Where(pair => pair.Value.Active).Select(pair => pair.Key).ToArray();
+        rebuiltIds.Should().HaveCount(2).And.NotIntersectWith(oldIds);
+
+        await runner.RunAsync(false, actor, default);
+        entities.Where(pair => pair.Value.Active).Select(pair => pair.Key).Should().BeEquivalentTo(rebuiltIds);
+    }
+
     private static DemoWorld World(MemoryLedger repository) =>
         new(1, Guid.NewGuid(), [.. repository.Entries], repository, Clock, []);
 
@@ -69,8 +153,10 @@ public class DemoWorldTests
     {
         public DemoStoryKey Key { get; } = new(key);
         public IReadOnlyList<DemoStoryKey> After { get; } = [.. after.Select(a => new DemoStoryKey(a))];
-        public Task TellAsync(IDemoWorld world, CancellationToken ct) => Task.CompletedTask;
-        public Task RetireAsync(IDemoWorld world, CancellationToken ct) => Task.CompletedTask;
+        public Func<IDemoWorld, Task>? Tell { get; init; }
+        public Func<IDemoWorld, Task>? Retire { get; init; }
+        public Task TellAsync(IDemoWorld world, CancellationToken ct) => Tell?.Invoke(world) ?? Task.CompletedTask;
+        public Task RetireAsync(IDemoWorld world, CancellationToken ct) => Retire?.Invoke(world) ?? Task.CompletedTask;
     }
 
     private sealed class MemoryLedger : IDemoLedgerRepository

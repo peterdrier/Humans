@@ -35,7 +35,7 @@ internal interface IExpenseReportManagement : IExpenseReportService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Receipt or Invoice only; travel amounts are computed. <paramref name="file"/> is validated before the line is
+    /// Receipt or Invoice only; travel amounts are computed and no-receipt lines have their own command. <paramref name="file"/> is validated before the line is
     /// created, so a bad upload leaves nothing half-made. A non-null <paramref name="parentLineId"/> adds a proof row
     /// backing that Invoice line.
     /// </summary>
@@ -47,9 +47,10 @@ internal interface IExpenseReportManagement : IExpenseReportService
         ExpenseFileUpload? file = null,
         CancellationToken ct = default);
 
+    /// <summary><paramref name="noReceiptReason"/> is required for, and only kept on, a NoReceipt line.</summary>
     Task<ExpenseMutationResult> UpdateLineAsync(
         Guid reportId,
-        Guid lineId, string description, decimal amount,
+        Guid lineId, string description, decimal amount, string? noReceiptReason = null,
         CancellationToken ct = default);
 
     Task<ExpenseMutationResult> RemoveLineAsync(
@@ -81,6 +82,13 @@ internal interface IExpenseReportManagement : IExpenseReportService
     /// entries naming both, with the raw IBAN.</summary>
     Task<ExpenseIbanSaveResult> SaveSubmitterIbanAsync(
         Guid reportId, string? iban, CancellationToken ct = default);
+
+    /// <summary>A line with no receipt, booked without an attachment. Only an Admin or Finance Admin adds one;
+    /// <paramref name="reason"/> says why there is no receipt.</summary>
+    Task<ExpenseMutationResult> AddNoReceiptLineAsync(
+        Guid reportId,
+        string description, decimal amount, string reason,
+        CancellationToken ct = default);
 
     /// <summary>
     /// What a report books to from the account picked: a budget-category account also carries its

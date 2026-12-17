@@ -330,4 +330,11 @@
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Laatste fout:</value></data>
   <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Onkostendeclaratie corrigeren of intrekken</value></data>
   <data name="Expenses_Work_Submitter" xml:space="preserve"><value>Je onkostendeclaratie</value></data>
+  <data name="Expenses_NoReceipt" xml:space="preserve"><value>Geen bon</value></data>
+  <data name="Expenses_NoReceiptChoiceDescription" xml:space="preserve"><value>Alleen voor admins, voor een uitgave zonder enige bon. Je schrijft de omschrijving en de reden, en deze regel dient als bewijsstuk voor de boekhouder.</value></data>
+  <data name="Expenses_AddNoReceipt" xml:space="preserve"><value>Regel zonder bon toevoegen</value></data>
+  <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Waarom er geen bon is</value></data>
+  <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Dit gaat met de boeking naar de boekhouder. Geef aan wat er wanneer is betaald en waarom er geen bon is.</value></data>
+  <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Geen bon: {0}</value></data>
+  <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Geef aan waarom er geen bon is.</value></data>
 </root>

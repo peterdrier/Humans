@@ -429,6 +429,29 @@ public class ExpenseReportServiceHoldedOutboxTests
     }
 
     [HumansFact]
+    public async Task CreateIncomingDoc_NoReceiptLine_NotesCarryReason()
+    {
+        var report = MakeReport();
+        report = report with
+        {
+            Lines = [report.Lines[0] with { LineType = ExpenseLineType.NoReceipt, NoReceiptReason = "Market stall, cash only" }],
+        };
+        var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
+        _repo.GetUnprocessedOutboxAsync(Arg.Any<Instant>(), 100, Arg.Any<CancellationToken>()).Returns([outboxEvent]);
+        _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
+        _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
+            .Returns("holded-doc-1");
+
+        await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
+
+        await _holdedWrite.Received(1).CreatePurchaseDocumentAsync(
+            Arg.Is<HoldedPurchaseDocumentInput>(i => string.Equals(
+                i.Notes, $"Expense report {report.Id}. No receipt: Market stall, cash only", StringComparison.Ordinal)),
+            Arg.Any<CancellationToken>());
+        await _repo.Received(1).MarkOutboxProcessedAsync(outboxEvent.Id, Now, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task CreateIncomingDoc_ProofRows_AreExcluded()
     {
         // Proof rows back an invoice line for review only — Holded gets the invoice line and the

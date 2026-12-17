@@ -120,7 +120,9 @@ internal static class ScreenProviders
             PurchasedAt = then,
             SyncedAt = then
         };
-        await archive.UpsertOrdersAsync([previous]);
+        var archiveDb = sp.GetRequiredService<TicketsDbContext>();
+        archiveDb.TicketOrders.Add(previous);
+        await archiveDb.SaveChangesAsync();
         await archive.UpsertAttendeesAsync([new TicketAttendee
         {
             Id = Guid.NewGuid(), TicketOrderId = previous.Id, VendorTicketId = "old-ticket", VendorEventId = previous.VendorEventId,

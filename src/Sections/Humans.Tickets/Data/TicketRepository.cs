@@ -46,56 +46,6 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
             .Include(o => o.Attendees)
             .ToListAsync(ct), ct);
 
-    public async Task UpsertOrdersAsync(
-        IReadOnlyList<TicketOrder> orders,
-        CancellationToken ct = default)
-    {
-        if (orders.Count == 0) return;
-
-        await using var ctx = await CreateDbContextAsync(ct);
-        var vendorIds = orders.Select(o => o.VendorOrderId).ToList();
-        var existing = await ctx.TicketOrders
-            .Where(o => vendorIds.Contains(o.VendorOrderId))
-            .ToDictionaryAsync(o => o.VendorOrderId, StringComparer.Ordinal, ct);
-
-        foreach (var order in orders)
-        {
-            if (existing.TryGetValue(order.VendorOrderId, out var tracked))
-            {
-                // Protect erased buyer names and emails when updating the archive.
-                if (tracked.PiiErasedAt is null
-                    && !TicketPiiTombstone.IsTombstoned(tracked.BuyerName, tracked.BuyerEmail))
-                {
-                    tracked.BuyerName = order.BuyerName;
-                    tracked.BuyerEmail = order.BuyerEmail;
-                }
-                else
-                {
-                    // Self-heal rows erased before PiiErasedAt existed: the tombstone records the same erasure.
-                    tracked.PiiErasedAt ??= clock.GetCurrentInstant();
-                }
-                tracked.TotalAmount = order.TotalAmount;
-                tracked.Currency = order.Currency;
-                tracked.DiscountCode = order.DiscountCode;
-                tracked.PaymentStatus = order.PaymentStatus;
-                tracked.VendorEventId = order.VendorEventId;
-                tracked.VendorDashboardUrl = order.VendorDashboardUrl;
-                tracked.PurchasedAt = order.PurchasedAt;
-                tracked.SyncedAt = order.SyncedAt;
-                tracked.MatchedUserId = order.MatchedUserId;
-                tracked.StripePaymentIntentId = order.StripePaymentIntentId;
-                tracked.DiscountAmount = order.DiscountAmount;
-                tracked.DonationAmount = order.DonationAmount;
-            }
-            else
-            {
-                ctx.TicketOrders.Add(order);
-            }
-        }
-
-        await ctx.SaveChangesAsync(ct);
-    }
-
     public async Task UpsertAttendeesAsync(
         IReadOnlyList<TicketAttendee> attendees,
         CancellationToken ct = default)

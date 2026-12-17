@@ -4,6 +4,7 @@
     var r = Model.Report;
     var line = Model.Line;
     var isTravel = line.LineType is ExpenseLineType.Mileage or ExpenseLineType.PerDiem;
+    var isNoReceipt = line.LineType == ExpenseLineType.NoReceipt;
     var isProof = line.ParentLineId is not null;
 }
 
@@ -31,6 +32,7 @@
                     @(line.LineType == ExpenseLineType.Invoice ? Localizer["Expenses_Invoice"]
                         : isProof ? Localizer["Expenses_ReceiptBehindInvoice"]
                         : line.LineType == ExpenseLineType.Receipt ? Localizer["Expenses_Receipt"]
+                        : isNoReceipt ? Localizer["Expenses_NoReceipt"]
                         : line.LineType == ExpenseLineType.Mileage ? Localizer["Expenses_Mileage"]
                         : Localizer["Expenses_PerDiem"])
                 </strong>
@@ -57,6 +59,13 @@
                             <input type="hidden" name="__Invariant" value="Amount" />
                             <input id="lineAmount-@line.Id" type="number" name="Amount" value="@line.Amount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" step="0.01" min="0.01" required style="max-width:200px;" />
                         </div>
+                        @if (isNoReceipt)
+                        {
+                            <div class="mb-3">
+                                <label for="lineReason-@line.Id" class="form-label">@Localizer["Expenses_NoReceiptReason"] <span class="text-danger">*</span></label>
+                                <textarea id="lineReason-@line.Id" name="Reason" class="form-control" rows="4" maxlength="1000" required>@line.NoReceiptReason</textarea>
+                            </div>
+                        }
                         <button type="submit" class="btn btn-primary">@Localizer["Expenses_Save"]</button>
                     </form>
                 }
@@ -64,11 +73,15 @@
                 {
                     <p class="mb-1">@line.Description</p>
                     <p class="mb-0"><strong>@line.Amount.ToEuro()</strong></p>
+                    @if (line.NoReceiptReason is not null)
+                    {
+                        <p class="mt-2 mb-0">@Localizer["Expenses_NoReceiptReasonShown", line.NoReceiptReason]</p>
+                    }
                 }
             </div>
         </div>
 
-        @if (!isTravel)
+        @if (!isTravel && !isNoReceipt)
         {
             <div class="card mb-3">
                 <div class="card-header"><strong>@Localizer[line.LineType == ExpenseLineType.Invoice ? "Expenses_InvoiceFile" : "Expenses_ReceiptFile"]</strong></div>

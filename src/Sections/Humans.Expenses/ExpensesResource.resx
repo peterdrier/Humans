@@ -343,4 +343,11 @@
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Last error:</value></data>
   <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Correct or withdraw expense report</value></data>
   <data name="Expenses_Work_Submitter" xml:space="preserve"><value>Your expense report</value></data>
+  <data name="Expenses_NoReceipt" xml:space="preserve"><value>No receipt</value></data>
+  <data name="Expenses_NoReceiptChoiceDescription" xml:space="preserve"><value>Admin only, for a cost with no receipt at all. You write the description and the reason, and this line stands in as the paperwork for the accountant.</value></data>
+  <data name="Expenses_AddNoReceipt" xml:space="preserve"><value>Add a line with no receipt</value></data>
+  <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Why there is no receipt</value></data>
+  <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>This goes to the accountant with the booking. Say what was paid for, when, and why there is no receipt.</value></data>
+  <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>No receipt: {0}</value></data>
+  <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Say why there is no receipt.</value></data>
 </root>

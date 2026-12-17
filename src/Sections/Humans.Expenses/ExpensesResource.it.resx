@@ -330,4 +330,11 @@
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Ultimo errore:</value></data>
   <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Correggi o ritira la nota spese</value></data>
   <data name="Expenses_Work_Submitter" xml:space="preserve"><value>La tua nota spese</value></data>
+  <data name="Expenses_NoReceipt" xml:space="preserve"><value>Senza ricevuta</value></data>
+  <data name="Expenses_NoReceiptChoiceDescription" xml:space="preserve"><value>Solo per gli amministratori, per una spesa senza alcuna ricevuta. Scrivi la descrizione e il motivo, e questa riga fa da documento per il commercialista.</value></data>
+  <data name="Expenses_AddNoReceipt" xml:space="preserve"><value>Aggiungi una riga senza ricevuta</value></data>
+  <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Perché non c’è la ricevuta</value></data>
+  <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Questo arriva al commercialista insieme alla registrazione. Indica cosa è stato pagato, quando e perché non c’è la ricevuta.</value></data>
+  <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Senza ricevuta: {0}</value></data>
+  <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indica perché non c’è la ricevuta.</value></data>
 </root>

@@ -74,14 +74,7 @@ internal static class StatementLedger
             if (kind == EntryKind.Opening)
             {
                 if (closing.Count != 0) CheckBoundary(closing, entry, closingEntry: false, issues);
-                foreach (var account in assetSuppliers.Keys.ToList())
-                {
-                    var carried = entry.Where(l => l.AccountNum == account).Sum(l => l.Credit - l.Debit);
-                    if (carried <= 0m) assetSuppliers.Remove(account);
-                    else if (carried != closing.GetValueOrDefault(account))
-                        assetSuppliers[account] = (assetSuppliers[account].Purchase, false);
-                }
-                closing.Clear();
+                ResetBook(entry, closing, assetSuppliers);
                 if (day <= from)
                 {
                     opening.Clear();
@@ -117,18 +110,7 @@ internal static class StatementLedger
                     && AdjustsResult(account, operating, entry))
                     adjustments.Add(new(account, chart.GetValueOrDefault(account)?.Name, -amount, number));
             }
-            if (cash.Count > 0)
-            {
-                var banks = entry.Where(l => StatementCash.IsCash(l.AccountNum)).Select(l => l.AccountNum).Distinct().ToList();
-                var bank = banks.Count == 1 ? banks[0] : 0;
-                foreach (var (activity, amount) in cash)
-                {
-                    // A split payment is traceable to the whole entry, not to an arbitrary bank leg.
-                    flows.Add((activity, new StatementSource(bank, chart.GetValueOrDefault(bank)?.Name, amount, number)));
-                    if (activity == CashActivity.Unclassified)
-                        issues.Add(new("Cash movement needs classification. It is included only in the cash change.", Entry: number, Difference: amount));
-                }
-            }
+            AppendCashFlows(cash, entry, chart, flows, issues);
         }
 
         if (lastYear < to.Year)
@@ -137,6 +119,52 @@ internal static class StatementLedger
             issues.Add(new("No opening entry identified before activity. Positions show accumulated postings only. Verify initial balances in Holded."));
         if (closing.Count == 0)
             issues.Add(new("No postings through this date. Closing balances are unknown."));
+        CheckBalances(closing, movement, issues);
+
+        List<StatementSource> Sources(Dictionary<int, decimal> amounts) =>
+            amounts.Select(a => new StatementSource(a.Key, chart.GetValueOrDefault(a.Key)?.Name, a.Value)).ToList();
+
+        var rows = StatementRows.Build(mode, report, Sources(opening), Sources(closing), Sources(movement), flows, adjustments, hasHistory, issues);
+        var products = report == StatementReport.Income && from.Year == 2026 && to.Year == 2026
+            ? Products(movement, chart, issues) : [];
+        return new(from, to, rows, issues, products);
+    }
+
+    private static void ResetBook(
+        IReadOnlyList<HoldedLedgerLineInfo> entry, Dictionary<int, decimal> closing,
+        Dictionary<int, (int Purchase, bool OnlyAssets)> assetSuppliers)
+    {
+        foreach (var account in assetSuppliers.Keys.ToList())
+        {
+            var carried = entry.Where(l => l.AccountNum == account).Sum(l => l.Credit - l.Debit);
+            if (carried <= 0m) assetSuppliers.Remove(account);
+            else if (carried != closing.GetValueOrDefault(account))
+                assetSuppliers[account] = (assetSuppliers[account].Purchase, false);
+        }
+        closing.Clear();
+    }
+
+    private static void AppendCashFlows(
+        IReadOnlyList<(CashActivity Activity, decimal Amount)> cash, IReadOnlyList<HoldedLedgerLineInfo> entry,
+        IReadOnlyDictionary<int, HoldedChartAccountInfo> chart,
+        List<(CashActivity Activity, StatementSource Source)> flows, List<StatementIssue> issues)
+    {
+        if (cash.Count == 0) return;
+        var number = entry[0].EntryNumber;
+        var banks = entry.Where(l => StatementCash.IsCash(l.AccountNum)).Select(l => l.AccountNum).Distinct().ToList();
+        var bank = banks.Count == 1 ? banks[0] : 0;
+        foreach (var (activity, amount) in cash)
+        {
+            // A split payment is traceable to the whole entry, not to an arbitrary bank leg.
+            flows.Add((activity, new StatementSource(bank, chart.GetValueOrDefault(bank)?.Name, amount, number)));
+            if (activity == CashActivity.Unclassified)
+                issues.Add(new("Cash movement needs classification. It is included only in the cash change.", Entry: number, Difference: amount));
+        }
+    }
+
+    private static void CheckBalances(
+        Dictionary<int, decimal> closing, Dictionary<int, decimal> movement, List<StatementIssue> issues)
+    {
         foreach (var (account, amount) in closing)
         {
             if (Position(account, amount) == BalanceLine.Unknown)
@@ -151,14 +179,6 @@ internal static class StatementLedger
             if (IsResult(account) && Result(account) == IncomeLine.Other)
                 issues.Add(new("Unmapped result account. Included in the surplus pending classification.", account, Difference: amount));
         }
-
-        List<StatementSource> Sources(Dictionary<int, decimal> amounts) =>
-            amounts.Select(a => new StatementSource(a.Key, chart.GetValueOrDefault(a.Key)?.Name, a.Value)).ToList();
-
-        var rows = StatementRows.Build(mode, report, Sources(opening), Sources(closing), Sources(movement), flows, adjustments, hasHistory, issues);
-        var products = report == StatementReport.Income && from.Year == 2026 && to.Year == 2026
-            ? Products(movement, chart, issues) : [];
-        return new(from, to, rows, issues, products);
     }
 
     // Historical posting conventions, not today's Store catalog. Two different container revenues

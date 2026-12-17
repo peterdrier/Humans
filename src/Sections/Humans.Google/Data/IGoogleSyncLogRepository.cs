@@ -10,11 +10,6 @@ internal interface IGoogleSyncLogRepository : IRepository
 {
     Task AddAsync(GoogleSyncLogEntry entry, CancellationToken ct = default);
 
-    /// <summary>The history migration keeps each audit row's id here, so a re-run adds nothing.</summary>
-    Task AddRangeAsync(IReadOnlyCollection<GoogleSyncLogEntry> entries, CancellationToken ct = default);
-
-    Task<IReadOnlySet<Guid>> GetExistingIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
-
     Task<IReadOnlyList<GoogleSyncLogEntry>> GetByResourceAsync(Guid resourceId, CancellationToken ct = default);
 
     /// <summary>

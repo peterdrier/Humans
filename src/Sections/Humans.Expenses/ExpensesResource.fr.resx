@@ -330,4 +330,11 @@
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Dernière erreur :</value></data>
   <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Corriger ou retirer la note de frais</value></data>
   <data name="Expenses_Work_Submitter" xml:space="preserve"><value>Votre note de frais</value></data>
+  <data name="Expenses_NoReceipt" xml:space="preserve"><value>Sans reçu</value></data>
+  <data name="Expenses_NoReceiptChoiceDescription" xml:space="preserve"><value>Réservé aux admins, pour une dépense sans aucun reçu. Vous écrivez la description et le motif, et cette ligne sert de justificatif pour le comptable.</value></data>
+  <data name="Expenses_AddNoReceipt" xml:space="preserve"><value>Ajouter une ligne sans reçu</value></data>
+  <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Pourquoi il n'y a pas de reçu</value></data>
+  <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Ceci part chez le comptable avec l'écriture. Indiquez ce qui a été payé, quand et pourquoi il n'y a pas de reçu.</value></data>
+  <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Sans reçu : {0}</value></data>
+  <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indiquez pourquoi il n'y a pas de reçu.</value></data>
 </root>

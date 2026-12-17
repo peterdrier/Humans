@@ -314,12 +314,54 @@ internal sealed class ExpensesController(
             return RedirectToAction(nameof(Detail), new { id });
         }
 
+        var canAddNoReceipt = await AllowsAsync(report, ExpenseReportOperation.AddNoReceiptLine);
+        if (type == ExpenseLineType.NoReceipt && !canAddNoReceipt) return Forbid();
+
         var model = new ExpenseLineNewViewModel
         {
             ReportId = id,
             IsInvoice = type == ExpenseLineType.Invoice,
+            CanAddNoReceipt = canAddNoReceipt,
         };
-        return type is null ? View("NewLineChoice", model) : View(model);
+        return type switch
+        {
+            null => View("NewLineChoice", model),
+            ExpenseLineType.NoReceipt => View("NewNoReceiptLine", model),
+            _ => View(model)
+        };
+    }
+
+    [HttpPost("{id:guid}/Lines/AddNoReceipt")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddNoReceiptLine(Guid id, NoReceiptLineInputModel input)
+    {
+        var (errorResult, _, _) = await RequireReportAsync(id, ExpenseReportOperation.AddNoReceiptLine);
+        if (errorResult is not null) return errorResult;
+
+        IActionResult BackToForm() => View("NewNoReceiptLine", new ExpenseLineNewViewModel
+        {
+            ReportId = id,
+            IsInvoice = false,
+            CanAddNoReceipt = true,
+            NoReceipt = input,
+        });
+
+        if (!ModelState.IsValid)
+        {
+            SetError(localizer["Expenses_Flash_InvalidLineData"]);
+            return BackToForm();
+        }
+
+        var result = await service.AddNoReceiptLineAsync(id, input.Description, input.Amount, input.Reason);
+        if (!result.Succeeded)
+        {
+            SetError(GetErrorMessage(result.Error) is null
+                ? localizer["Expenses_Flash_AddLineFailed"]
+                : $"{localizer["Expenses_Flash_AddLineFailed"]} {GetErrorMessage(result.Error)}");
+            return BackToForm();
+        }
+        SetSuccess(localizer["Expenses_Flash_LineAdded"]);
+        return RedirectToAction(nameof(Edit), new { id });
     }
 
     [HttpPost("{id:guid}/Lines/Add")]
@@ -426,7 +468,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await service.UpdateLineAsync(
-            id, input.LineId, input.Description, input.Amount);
+            id, input.LineId, input.Description, input.Amount, input.Reason);
         SetMutationResultWithDetails(result, localizer["Expenses_Flash_LineUpdated"], localizer["Expenses_Flash_UpdateLineFailed"]);
 
         return RedirectToAction(nameof(LineEdit), new { id, lineId = input.LineId });
