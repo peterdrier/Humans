@@ -36,12 +36,12 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        # Proxmox provisions system libraries outside the unprivileged job.
+        # Unprivileged runners have the system libraries provisioned on the host.
         run: |
-          if [[ "$RUNNER_NAME" == humans-prox-104 ]]; then
-            npx playwright install chromium
-          else
+          if [[ $EUID == 0 ]] || sudo -n true 2>/dev/null; then
             npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
           fi
 
       - name: Run Playwright tests
