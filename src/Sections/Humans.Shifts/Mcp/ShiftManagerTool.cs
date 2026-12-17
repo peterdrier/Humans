@@ -145,8 +145,6 @@ internal sealed class ShiftManagerTool(
             var last = end == null ? day : Offset(end, burn);
             if (last < day) throw new McpException("End precedes date.");
             var preview = action == ShiftManageAction.Preview;
-            if (!allDay && plan.Shifts.Any(s => s.Shift.DayOffset >= day && s.Shift.DayOffset <= last && s.Shift.StartTime == time))
-                throw new McpException("A shift already starts at that time in this range.");
             var result = allDay
                 ? await shifts.CreateBuildStrikeShiftsAsync(new(plan.Rota.Id, department.Id,
                     Enumerable.Range(day, last - day + 1).Select(d => new DayStaffingInput(d, minimum, maximum)).ToArray(), preview))
@@ -158,8 +156,6 @@ internal sealed class ShiftManagerTool(
 
         if (end != null || !hasShiftFields && description == null)
             throw new McpException("Supply individual shift fields without end.");
-        if (previous != null && maximum < previous.ConfirmedCount)
-            throw new McpException("Maximum is below confirmed attendance.");
         var change = slot == null
             ? await shifts.CreateShiftAsync(new(plan.Rota.Id, department.Id, description, day, time, duration,
                 minimum, maximum, adminOnly ?? false, allDay))

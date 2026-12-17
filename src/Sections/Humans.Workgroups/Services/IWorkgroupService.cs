@@ -168,8 +168,10 @@ internal interface IWorkgroupService : IApplicationService
     /// <summary>
     /// Links the group's optional email group by local part, or clears it with null or blank. Refused and Withdrawn
     /// groups are rejected, as is a group another workgroup already uses. Clearing leaves the Google group as it is.
+    /// The value is true when something outside Workgroups already uses the address: it saves anyway, and Google stops
+    /// syncing that group until only one thing uses it.
     /// </summary>
-    Task<WorkgroupMutationResult> SetGoogleGroupAsync(
+    Task<WorkgroupMutationResult<bool>> SetGoogleGroupAsync(
         Guid workgroupId, string? prefix, CancellationToken ct = default);
 
     /// <summary>Active group-6 accounts from the Holded mirror; empty when the mirror is unavailable.</summary>

@@ -45,6 +45,9 @@ internal sealed class TeamService(
     private IGoogleSyncWrite GoogleSyncService
         => serviceProvider.GetRequiredService<IGoogleSyncWrite>();
 
+    private IGoogleGroupSync GoogleGroupSync
+        => serviceProvider.GetRequiredService<IGoogleGroupSync>();
+
     public async Task<TeamInfo?> GetTeamBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {
         var teamsById = await LoadTeamsByIdAsync(cancellationToken);
@@ -96,6 +99,7 @@ internal sealed class TeamService(
         bool isHidden = false,
         CancellationToken cancellationToken = default)
     {
+        var inUseWarning = await GroupInUseWarningAsync(current: null, googleGroupPrefix, cancellationToken);
         var result = await CreateTeamCoreAsync(
             name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden, cancellationToken);
         if (!result.Succeeded) return result;
@@ -129,10 +133,11 @@ internal sealed class TeamService(
                     team.ParentTeamId, googleGroupPrefix: null, cancellationToken: cancellationToken);
                 result.RequireSuccess();
                 groupWarning = $"Team created but Google Group setup failed: {groupWarning}. The group prefix has been cleared.";
+                inUseWarning = null;
             }
         }
 
-        return result with { GroupWarning = groupWarning };
+        return result with { GroupWarning = JoinWarnings(inUseWarning, groupWarning) };
     }
 
     public async Task<TeamUpdateResult> UpdateTeamWithGoogleGroupAsync(
@@ -153,6 +158,8 @@ internal sealed class TeamService(
         Guid? confirmedInactiveGroupResourceId = null,
         CancellationToken cancellationToken = default)
     {
+        var before = await repo.GetByIdAsync(teamId, cancellationToken);
+        var inUseWarning = await GroupInUseWarningAsync(before?.GoogleGroupPrefix, googleGroupPrefix, cancellationToken);
         var result = await UpdateTeamAsync(
             teamId, name, description, requiresApproval, isActive, parentTeamId,
             googleGroupPrefix, customSlug, hasBudget, isHidden, isSensitive,
@@ -182,8 +189,25 @@ internal sealed class TeamService(
             groupWarning = $"Team updated but Google Group setup failed: {ex.Message}";
         }
 
-        return result with { GroupWarning = groupWarning, InactiveGroupResourceId = inactiveGroupResourceId };
+        return inactiveGroupResourceId is null
+            ? result with { GroupWarning = JoinWarnings(inUseWarning, groupWarning) }
+            : result with { GroupWarning = groupWarning, InactiveGroupResourceId = inactiveGroupResourceId };
     }
+
+    /// <summary>A new address something else already uses saves anyway; Google stops syncing it until only one thing does.</summary>
+    private async Task<string?> GroupInUseWarningAsync(string? current, string? requested, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(requested) || string.Equals(current, requested.Trim(), StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var email = $"{requested.Trim()}@{DomainConstants.GoogleGroupDomain}";
+        return await GoogleGroupSync.IsClaimedAsync(email, ct)
+            ? $"{email} is already in use elsewhere in Humans. Google stops syncing its members until only one thing uses it."
+            : null;
+    }
+
+    private static string? JoinWarnings(string? first, string? second) =>
+        first is null ? second : second is null ? first : $"{first} {second}";
 
     private static string? GroupLinkWarning(GroupLinkResult result) =>
         result.Success

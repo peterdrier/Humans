@@ -187,6 +187,7 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 - A non-Admin **cannot** revoke someone else's connection; it reads as missing.
 - A key owner **cannot** find, describe or run an MCP tool whose scope does not admit them, nor any tool that declares no scope: `find_tools` leaves it out, and `describe_tool`, `read` and `write` answer exactly as for a tool that does not exist.
 - No caller **can** call a tool other than the gateway directly by name (`Unknown tool`), run a write tool through `read`, or a read tool through `write`.
+- After admission and the read/write check, the gateway rejects missing required arguments with `InvalidParams` naming the missing argument, before invoking the inner tool. Both `read` and `write` use the tool's input schema, so an omitted argument produces a correctable protocol error instead of reaching the SDK marshaller's unhandled-exception path.
 - A key whose owner lacks `Tasks.Manage` on any one team in a bulk-load payload **cannot** load any of it — 403 naming those teams, and a reference that matches no team is named the same way, so the answer never tells an unknown team from an unmanaged one; the payload is not checked further and nothing is created.
 - A caller with an unknown or revoked key **cannot** reach any endpoint — 401, deliberately indistinguishable from the above. There is no "server not configured" status: keys are rows, not environment variables.
 - An admin **cannot** recover a key's plaintext after creation, their own included.

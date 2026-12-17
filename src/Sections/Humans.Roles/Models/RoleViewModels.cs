@@ -71,6 +71,7 @@ internal sealed class RoleForm
     [BindRequired]
     public bool IsCoordinator { get; set; }
     public List<string> PermissionKeys { get; set; } = [];
+    public string? GoogleGroup { get; set; }
 
     public static RoleForm From(RoleInfo role) => new()
     {
@@ -85,6 +86,7 @@ internal sealed class RoleForm
         IsPublic = role.IsPublic,
         IsCoordinator = role.IsCoordinator,
         PermissionKeys = [.. role.PermissionKeys],
+        GoogleGroup = role.GoogleGroupEmail?.Split('@')[0],
     };
 
     public RoleInput ToInput() => new(
@@ -98,7 +100,8 @@ internal sealed class RoleForm
         EstimatedHours,
         IsPublic,
         IsCoordinator,
-        PermissionKeys);
+        PermissionKeys,
+        GoogleGroup);
 }
 
 internal static class RolePriorityOrder

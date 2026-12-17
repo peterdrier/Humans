@@ -188,9 +188,6 @@ internal sealed class IssuesService(
             }
             throw;
         }
-        // The issue is committed; finish its notices after a browser disconnect.
-        ct = CancellationToken.None;
-
         logger.LogInformation(
             "Issue {IssueId} submitted by {UserId}: {Category}/{Section}",
             issueId, reporterUserId, category, section ?? "(unknown)");

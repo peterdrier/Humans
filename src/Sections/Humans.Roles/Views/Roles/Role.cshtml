@@ -98,6 +98,12 @@
     <div class="col-lg-4">
         <div class="card mb-4">
             <div class="card-header"><h2 class="h5 mb-0">@Localizer["Roles_Role_Contacts"]</h2></div>
+            @if (role.GoogleGroupEmail is { } groupEmail)
+            {
+                <div class="card-body border-bottom">
+                    <i class="fa-solid fa-envelope text-muted me-1" aria-hidden="true"></i><a href="mailto:@groupEmail">@groupEmail</a>
+                </div>
+            }
             @if (Model.Contacts.Count == 0)
             {
                 <div class="card-body"><empty-state>@Localizer["Roles_Role_NoContacts"]</empty-state></div>

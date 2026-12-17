@@ -510,6 +510,8 @@ should end is the Board's decision, taken on the register in front of them.
   an Active or Dormant group with a `GoogleGroupPrefix` claims `{prefix}@{GoogleGroupDomain}` for its current members
   (never a pending request); a Dormant roster is frozen, so the group keeps it. Other statuses claim nothing. Linking,
   and every change that requests a Drive sync, also call `IGoogleGroupSync.RequestSyncAsync` for a claimed group.
+  Linking an address something outside Workgroups already claims (`IGoogleGroupSync.IsClaimedAsync`) saves with a
+  warning, since Google stops syncing that group until only one thing uses it; another workgroup's stays a refusal.
   Clearing the prefix stops the claim and leaves the Google group's members as they are. A group another source
   also claims is a collision: Google skips and audits it.
 - **Settings**: `ISettingsService` — legacy root-folder read fallback until the admin saves section-owned settings.

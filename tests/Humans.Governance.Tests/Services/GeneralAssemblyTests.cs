@@ -706,6 +706,22 @@ public sealed class GeneralAssemblyTests : IDisposable
         listed.VotingOpenedAt.Should().Be(_fx.Clock.GetCurrentInstant());
     }
 
+    [HumansFact]
+    public async Task GetAssembliesAsync_IndicativeBallot_LeftOutOfTurnout()
+    {
+        var (assemblyId, items) = await OpenTwoItemsAsync();
+        var official = await _fx.AddRosterRowAsync(items[1], Guid.NewGuid(), isOfficial: true);
+        await _fx.AddBallotAsync(items[1], official.Id, AssemblyBallotChoice.Yes);
+        var indicative = await _fx.AddRosterRowAsync(items[0], Guid.NewGuid(), isOfficial: false);
+        await _fx.AddBallotAsync(items[0], indicative.Id, AssemblyBallotChoice.Yes);
+
+        var listed = (await _fx.Service.GetAssembliesAsync()).Single(a => a.Id == assemblyId);
+
+        // The opened roster holds the stubbed Asociado, who has not voted.
+        listed.Voters.Should().Be(1);
+        listed.Electorate.Should().Be(2);
+    }
+
     private async Task<(Guid AssemblyId, Guid[] Items)> OpenTwoItemsAsync()
     {
         StubTwoTiers();
