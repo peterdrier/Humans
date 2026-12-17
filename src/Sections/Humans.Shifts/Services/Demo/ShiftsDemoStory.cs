@@ -1,7 +1,6 @@
 using Humans.Base.Demo;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
-using Humans.Shifts.Domain;
 using Humans.Shifts.Services.Dtos;
 using Humans.Teams.Contracts;
 using NodaTime;
@@ -18,8 +17,7 @@ internal sealed class ShiftsDemoStory(
     IShiftSeeding shiftCreation,
     IShiftRotaRows rotaRows,
     IShiftSignupService signups,
-    ISettingsService settings,
-    IClock clock) : IDemoStory
+    ISettingsService settings) : IDemoStory
 {
     private const string RotaKeyPrefix = "shifts:rota:";
 
@@ -135,19 +133,10 @@ internal sealed class ShiftsDemoStory(
         var rota = await FindAsync(rotaId, ct);
         if (rota is null)
         {
-            await shifts.CreateRotaAsync(new Rota
-            {
-                Id = rotaId,
-                TeamId = teamId,
-                EventSettingsId = activeEvent.Id,
-                Name = $"{period} (demo)",
-                Priority = ShiftPriority.Normal,
-                // Approval so self-signups stay Pending: a Public rota confirms them all, leaving nothing to refuse.
-                Policy = SignupPolicy.RequireApproval,
-                Period = period,
-                IsVisibleToVolunteers = true,
-                CreatedAt = clock.GetCurrentInstant(),
-            });
+            await shiftCreation.CreateRotaAsync(new CreateRotaInput(
+                teamId, activeEvent.Id, $"{period} (demo)", ShiftPriority.Normal,
+                // Approval leaves self-signups pending for the demo's refusal examples.
+                SignupPolicy.RequireApproval, period, IsVisibleToVolunteers: true, Id: rotaId));
             rota = await FindAsync(rotaId, ct)
                 ?? throw new InvalidOperationException($"Demo rota {key} vanished right after it was made.");
         }

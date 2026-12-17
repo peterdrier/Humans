@@ -59,7 +59,15 @@ internal sealed class ShiftSignupService(
         ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None) =>
         EnrollAsync(userId, shiftId, new Enrollment(actorUserId, flags));
 
-    public Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId) =>
+    public async Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId)
+    {
+        var shift = await repo.GetShiftAsync(shiftId, ShiftReadShape.Rota);
+        if (shift is null) return SignupResult.Fail(localizer["Shifts_Signup_ShiftNotFound"]);
+        var actorUserId = await shiftsCaller.RequireApproverAsync(shift.Rota.TeamId);
+        return await EnrollAsync(userId, shiftId, Enrollment.Voluntell(actorUserId));
+    }
+
+    Task<SignupResult> IShiftSignupSeeding.VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId) =>
         EnrollAsync(userId, shiftId, Enrollment.Voluntell(enrollerUserId));
 
     public Task<SignupResult> SignUpRangeAsync(
@@ -71,8 +79,13 @@ internal sealed class ShiftSignupService(
         ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None) =>
         EnrollRangeAsync(userId, rotaId, startDayOffset, endDayOffset, new Enrollment(actorUserId, flags));
 
-    public Task<SignupResult> VoluntellRangeAsync(Guid userId, Guid rotaId, int startDayOffset, int endDayOffset, Guid enrollerUserId) =>
-        EnrollRangeAsync(userId, rotaId, startDayOffset, endDayOffset, Enrollment.Voluntell(enrollerUserId));
+    public async Task<SignupResult> VoluntellRangeAsync(Guid userId, Guid rotaId, int startDayOffset, int endDayOffset)
+    {
+        var rota = await repo.GetRotaAsync(rotaId, RotaReadShape.None);
+        if (rota is null) return SignupResult.Fail(localizer["Shifts_Signup_RotaNotFound"]);
+        var actorUserId = await shiftsCaller.RequireApproverAsync(rota.TeamId);
+        return await EnrollRangeAsync(userId, rotaId, startDayOffset, endDayOffset, Enrollment.Voluntell(actorUserId));
+    }
 
     /// <summary>A volunteer's own signup, or a coordinator's voluntell: privileged, auto-confirmed, conflicts skipped.</summary>
     private sealed record Enrollment(Guid? ActorUserId, ShiftSignupRequestFlags Flags, bool Voluntold = false)
@@ -346,7 +359,7 @@ internal sealed class ShiftSignupService(
         return await RefuseGroupAsync([signup], reviewerUserId, reason);
     }
 
-    public async Task<SignupResult> RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason)
+    async Task<SignupResult> IShiftSignupSeeding.RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason)
     {
         var signup = await repo.GetByIdForMutationAsync(signupId);
         if (signup is null) return SignupResult.Fail(localizer["Shifts_SignupNotFound"]);
@@ -388,7 +401,6 @@ internal sealed class ShiftSignupService(
         if (calendar is null) return SignupResult.Fail(localizer["Shifts_EventCalendarNotConfigured"]);
 
         var warnings = new List<string>();
-        var now = clock.GetCurrentInstant();
         var existingSignups = await GetActiveUserSignupsAsync(group[0].UserId);
         var conflictingDays = await GetConflictingRangeDaysAsync(
             group.Select(s => s.Shift).ToList(), existingSignups, calendar);

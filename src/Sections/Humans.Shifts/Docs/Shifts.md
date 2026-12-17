@@ -34,6 +34,13 @@ Browse access requires the caller's name first, then an active calendar. Closed 
 
 Mine's per-signup bail locks and single/range bail mutations use `ShiftsCaller.IsEarlyEntryBailLockedAsync`: a closed early-entry window locks a signup unless the caller approves that signup's team. Mine resolves approval once per early-entry team. Non-owners still require team approval to bail; owners outside the closed early-entry window perform no approval lookup. The locks are computed per request, never cached in `ShiftUserView`.
 
+Plan writes authorize in `ShiftManagementService`: rota and shift creation, edits and generation (including previews)
+require `Shifts.Manage` on the stored rota's team, or the new rota's team. Moving a rota requires Admin or
+ShiftsAdmin. Voluntelling a single shift or a range requires `Shifts.Approve` on its team in `ShiftSignupService`.
+The services resolve assignment, refusal and move actors from the authenticated caller; no caller means deny.
+Demo creation and supplied-actor assignments/refusals use the internal seeding contracts, preserving the planned
+rota ids, validation, audits and cache refreshes without impersonating a person.
+
 ## Plan audits
 
 `ShiftManagementService` writes `ShiftPlanChanged` after rota or shift creation, edits and deletion commit. Deleting an empty plan still leaves an entry; cancellation entries for affected signups remain separate. Build/strike and Event generation write one rota entry with the inserted shift count. Previews, refused writes, failed persistence and generation that adds no shifts write no plan entry. Audit resolves the current person or named system caller; deletion uses its already-resolved actor. Event copying and team moves retain their dedicated actions.

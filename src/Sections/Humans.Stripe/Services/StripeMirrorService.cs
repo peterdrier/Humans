@@ -189,7 +189,7 @@ internal sealed class StripeMirrorService(
                 Eur(StripeLedger.HeldOn(StripeLedger.HeldOverTime(transactions[id].Where(StripeLedger.IsRiskReserve)), today)),
                 transactions[id].GroupBy(t => t.Created.InUtc().Date.ToYearMonth()).Select(Month).ToList(),
                 payouts[id].Select(p => new StripePayoutInfo(
-                    p.Id, Eur(p.Amount), p.Status, p.Automatic, p.ArrivalDate.InUtc().Date)).ToList()))
+                    p.Id, Eur(p.Amount), p.Status, p.ArrivalDate.InUtc().Date)).ToList()))
             .ToList();
     }
 
