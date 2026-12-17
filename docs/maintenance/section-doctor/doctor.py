@@ -274,9 +274,16 @@ RUN_FILE_BLOCKS = ("## Assessment summary", "## Findings", "## Debt verified", "
                    "## File coverage", "## Threads")  # "## Ranked findings" is accepted for Findings
 
 
+SHELL_ROOTS = {"Base": "src/Humans.Base", "Web": "src/Humans.Web"}   # only by explicit name; the selector never picks them
+
+
+def section_root(section):
+    return SHELL_ROOTS.get(section, f"src/Sections/Humans.{section}")
+
+
 def inventory(section):
     """[(path, generated?)] — the section, its Contracts leaf, its test project, its guide page."""
-    roots = [f"src/Sections/Humans.{section}", f"src/Sections/Humans.{section}.Contracts",
+    roots = [section_root(section), f"src/Sections/Humans.{section}.Contracts",
              f"tests/Humans.{section}.Tests", f"docs/guide/{section}.md"]
     paths = git("ls-files", "--", *roots).splitlines()
     return [(x, bool(GENERATED_RE.search(x))) for x in paths if x]
@@ -300,8 +307,8 @@ def section_nonblank_lines(section):
 
 
 def open_section_debt_rows(section):
-    """Count open rows in `src/Sections/Humans.<Section>/Docs/debt.yml` (0 if file absent or inbox empty)."""
-    sec_path = f"src/Sections/Humans.{section}/Docs/debt.yml"
+    """Count open rows in the section's `Docs/debt.yml` (0 if file absent or inbox empty)."""
+    sec_path = f"{section_root(section)}/Docs/debt.yml"
     return len(DEBT_ID_RE.findall(worktree_file(sec_path))) if os.path.isfile(sec_path) else 0
 
 
@@ -506,7 +513,7 @@ LINE_REF_RE = re.compile(r"^((?:[^\s:]+/[^\s:]+|[^\s:]+\.[A-Za-z0-9]{1,6})):(\d+
 IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
 PROSE_TOKEN_RE = re.compile(r"^[a-z][a-z -]*$")   # `keep`, `not a defect`: words, not names
 PATH_TOKEN_RE = re.compile(r"^(?:src|tests|docs|memory|\.claude|\.github)/|\.[a-z0-9]{1,6}$")
-SECTION_ROOT_RE = re.compile(r"^(src/Sections/Humans\.[A-Za-z0-9]+)/")
+SECTION_ROOT_RE = re.compile(r"^(src/(?:Sections/)?Humans\.[A-Za-z0-9]+)/")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
 GIT_REF_RE = re.compile(r"^(?:origin|upstream|refs|section-doctor)/|^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#\d+$")  # branches, issue refs
 
@@ -522,7 +529,7 @@ def grep_hits(needle, globs, word=True, exclude=()):
 
 def _section_root(doc, section):
     m = SECTION_ROOT_RE.match(doc)
-    return m.group(1) if m else f"src/Sections/Humans.{section}" if section else None
+    return m.group(1) if m else section_root(section) if section else None
 
 
 def _path_candidates(tok, doc, section):
@@ -752,7 +759,7 @@ def cmd_review_pack(a):
         f.write(f"# Review: {a.what}\n\nSection: {a.section}\nFinding: {a.finding or '(see prompt)'}\n\n"
                 f"Rules: `{top}/docs/maintenance/section-doctor/threads/review.md`.\n"
                 f"Read in this order: `diff.patch`, `blast.md`, `heads.md`; then the target shape at\n"
-                f"`{top}/src/Sections/Humans.{a.section}/Docs/health.md` (load-bearing weirdness) and\n"
+                f"`{top}/{section_root(a.section)}/Docs/health.md` (load-bearing weirdness) and\n"
                 f"`{top}/docs/architecture/code-review-rules.md` for the shape the change collapses into.\n")
     print(f"PACK: {pack}")
     print(f"REVIEWER: {agent} ({model})")
@@ -838,8 +845,8 @@ def cmd_runfile(a):
     the header and the prose blocks are written once and never touched again; `## File
     coverage` and `## Threads` are regenerated from git and the dispatch log each call, keeping
     the dispositions and findings counts the run wrote by hand."""
-    if not re.fullmatch(r"[A-Za-z0-9]+", a.section) or not os.path.isdir(f"src/Sections/Humans.{a.section}"):
-        sys.exit(f"runfile takes a section name (src/Sections/Humans.<Name>), not a path or a Contracts leaf: {a.section}")
+    if not re.fullmatch(r"[A-Za-z0-9]+", a.section) or not os.path.isdir(section_root(a.section)):
+        sys.exit(f"runfile takes a section name (src/Sections/Humans.<Name>, Base or Web), not a path or a Contracts leaf: {a.section}")
     ts = BRANCH_RE.match(branch())
     if not ts:
         sys.exit(f"not on a section-doctor/<TS> branch ({branch()})")

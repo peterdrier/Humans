@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__board__projects_write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -e '.tool_input | (.method == \"add_project_item\" or .method == \"update_project_item\") and .owner == \"nobodies-collective\" and (.project_number | tostring) == \"1\"' >/dev/null || { echo 'board-tidy: only add_project_item and update_project_item on nobodies-collective project 1 are allowed.' >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  }
+}

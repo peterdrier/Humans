@@ -63,7 +63,6 @@
   <data name="Enum_ExpenseReportStatus_Draft" xml:space="preserve"><value>Esborrany</value></data>
   <data name="Enum_ExpenseReportStatus_Submitted" xml:space="preserve"><value>Presentat</value></data>
   <data name="Enum_ExpenseReportStatus_Withdrawn" xml:space="preserve"><value>Retirat</value></data>
-  <data name="Expenses_ColDepartment" xml:space="preserve"><value>Departament</value></data>
   <data name="Expenses_ColPayable" xml:space="preserve"><value>A pagar</value></data>
   <data name="Expenses_ColReport" xml:space="preserve"><value>Informe</value></data>
   <data name="Expenses_ColRequested" xml:space="preserve"><value>Sol·licitat</value></data>
@@ -151,9 +150,7 @@
   <data name="Expenses_EditReport" xml:space="preserve"><value>Edita l'informe de despeses</value></data>
   <data name="Expenses_Edit" xml:space="preserve"><value>Edita</value></data>
   <data name="Expenses_ReportHeader" xml:space="preserve"><value>Capçalera de l'informe</value></data>
-  <data name="Expenses_BudgetCategory" xml:space="preserve"><value>Categoria pressupostària</value></data>
   <data name="Expenses_CategoryChangeWarning" xml:space="preserve"><value>Canviar la categoria després de presentar-lo requereix retirar i tornar a presentar l'informe.</value></data>
-  <data name="Expenses_Optional" xml:space="preserve"><value>(opcional)</value></data>
   <data name="Expenses_SaveHeader" xml:space="preserve"><value>Desa la capçalera</value></data>
   <data name="Expenses_ExpenseLines" xml:space="preserve"><value>Partides de despesa</value></data>
   <data name="Expenses_NoLinesYet" xml:space="preserve"><value>Encara no hi ha partides. Afegeix a sota el primer rebut o factura.</value></data>
@@ -200,14 +197,12 @@
   <data name="Expenses_ProofPlaceholder" xml:space="preserve"><value>p. ex., materials de la ferreteria</value></data>
   <data name="Expenses_Done" xml:space="preserve"><value>Fet</value></data>
   <data name="Expenses_NewExpenseReport" xml:space="preserve"><value>Nou informe de despeses</value></data>
-  <data name="Expenses_SelectCategory" xml:space="preserve"><value>— Seleccioneu una categoria —</value></data>
   <data name="Expenses_HoldedAccount" xml:space="preserve"><value>Compte</value></data>
   <data name="Expenses_SelectAccount" xml:space="preserve"><value>— Seleccioneu un compte —</value></data>
   <data name="Expenses_AccountGroupBudgetCategories" xml:space="preserve"><value>Categories del pressupost</value></data>
   <data name="Expenses_AccountGroupOther" xml:space="preserve"><value>Altres comptes</value></data>
   <data name="Expenses_Validation_AccountNotFound" xml:space="preserve"><value>Aquest compte no existeix.</value></data>
   <data name="Expenses_Validation_AccountInactive" xml:space="preserve"><value>Aquest compte ja no està obert a despeses.</value></data>
-  <data name="Expenses_OptionalMaxChars" xml:space="preserve"><value>(opcional, màx. 500 caràcters)</value></data>
   <data name="Expenses_SubjectPlaceholder" xml:space="preserve"><value>Descriviu la despesa…</value></data>
   <data name="Expenses_CreateDraft" xml:space="preserve"><value>Crea un esborrany</value></data>
   <data name="Expenses_HowItWorks" xml:space="preserve"><value>Com funciona</value></data>

@@ -31,7 +31,7 @@ and the guest data pages (people with no session or no profile) are Email's and 
 | **Presence** | Tickets owns participation and its export/retention paths | `ITicketService.GetParticipationsAsync` |
 | **Account life** | create (OAuth callback, magic link, import), suspend / unsuspend / reject / restore, request and cancel deletion, anonymize on expiry, purge (non-prod), merge two accounts | `IExternalLoginService`, `IAccountProvisioningService`, `IHumanLifecycleService`, `IAccountDeletionService`, `IAccountMergeService` + `IDuplicateAccountService`, `INonCompliantMemberSuspension` |
 | **Cache signal** | "this person changed" from a write the service did not see | section-internal: `IUserInfoSliceRefresher` + `UserInfoSaveChangesInterceptor` |
-| **Repair** | email-invariant violations; the data migrations (legacy Identity emails, pictures by user id) | `IEmailProblemsService` behind `/Profile/Admin/EmailProblems`; `ISectionDataMigrations` on `Section.cs` |
+| **Repair** | email-invariant violations; the backfills (legacy Identity emails, pictures by user id) | `IEmailProblemsService` behind `/Profile/Admin/EmailProblems`; `ISectionBackfills` on `Section.cs` |
 | **Admin views** | list / detail; suspend, unsuspend, reject, purge; account merges | `UsersAdminController`, `UsersAdminAccountMergesController` |
 | **Directory views** | whose birthday is this month; where everyone is | `UsersController` (`/Users/Birthdays`, `/Users/Map`) |
 
@@ -66,7 +66,7 @@ The shapes imply one register with one cache and one write funnel:
   `ProfileController` (own profile), `ProfileEmailsController` (own and admin email grids)
   and `ProfileViewController` (others' profiles, picture, popovers). People search is the
   `/api/profiles/search` endpoint; the search page is Search's.
-- **Repair is temporary**: the email-problems screen and the data migration each retire when
+- **Repair is temporary**: the email-problems screen and the backfill each retire when
   production reads zero.
 
 ## 4. Invariants
@@ -106,7 +106,7 @@ The shapes imply one register with one cache and one write funnel:
 
 - Drop of the shadow `users.GoogleEmail` and `user_emails` `IsGoogle` / `GoogleEmailStatus`
   columns waits on prod verification (peterdrier/Humans#2156).
-- Users' data migrations `users.legacy-identity-emails` and `users.profile-pictures-by-user-id`
+- Users' backfills `users.legacy-identity-emails` and `users.profile-pictures-by-user-id`
   retire when production reports them done; the second unblocks dropping `Profile.Id`
   (peterdrier/Humans#2872).
 - `AccountMergeRequest` still carries `User` navs; strip when the nav-strip pattern is

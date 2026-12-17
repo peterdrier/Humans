@@ -571,7 +571,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     [HumansFact]
     public async Task FormerNameRow_ReadsAsCurrentRole()
     {
-        // Between deploy and the data migration, rows still carry the old name; nobody may lose the role meanwhile.
+        // Between deploy and the backfill, rows still carry the old name; nobody may lose the role meanwhile.
         var userId = Guid.NewGuid();
         await SeedUserAsync(userId, "Camps Admin");
         SeedSystemRole(userId, TestRoles.FormerCampsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1));

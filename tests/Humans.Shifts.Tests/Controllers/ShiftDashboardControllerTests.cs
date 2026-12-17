@@ -35,7 +35,7 @@ public class ShiftDashboardControllerTests
             IReadOnlyList<SubgroupStaffingRow> subgroups) =>
             new(Guid.NewGuid(), name, null, total, filled, total - filled,
                 empty, empty, empty, subgroups);
-        var original = new DashboardOverview(0, 0, new PeriodBreakdown(0, 0, 0), 0, 0, 0, 0,
+        var original = new DashboardOverview(0, 0, new PeriodBreakdown(0, 0, 0), 0,
         [
             Department("Filled", 3, 3, []),
             Department("Zero", 0, 0, []),

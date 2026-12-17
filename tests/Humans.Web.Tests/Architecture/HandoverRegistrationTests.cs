@@ -39,10 +39,10 @@ public class HandoverRegistrationTests
     {
         var sections = SectionDiscoveryExtensions.ShippedSections().Select(s => s.Section).ToList();
         var handovers = sections.OfType<ISectionHandovers>().SelectMany(s => s.Handovers()).ToList();
-        var dataMigrationKeys = sections.OfType<ISectionDataMigrations>()
-            .SelectMany(s => s.Migrations()).Select(m => m.Key).ToList();
+        var backfillKeys = sections.OfType<ISectionBackfills>()
+            .SelectMany(s => s.Backfills()).Select(m => m.Key).ToList();
 
-        Violations(handovers, dataMigrationKeys, ShippedChains()).Should().BeEmpty();
+        Violations(handovers, backfillKeys, ShippedChains()).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -98,13 +98,13 @@ public class HandoverRegistrationTests
     };
 
     internal static IReadOnlyList<string> Violations(
-        IReadOnlyList<Handover> handovers, IReadOnlyCollection<string> dataMigrationKeys, IReadOnlyList<ChainStep> chains)
+        IReadOnlyList<Handover> handovers, IReadOnlyCollection<string> backfillKeys, IReadOnlyList<ChainStep> chains)
     {
         var found = new List<string>();
 
-        found.AddRange(handovers.Select(c => c.Key).Concat(dataMigrationKeys)
+        found.AddRange(handovers.Select(c => c.Key).Concat(backfillKeys)
             .GroupBy(k => k, StringComparer.Ordinal).Where(g => g.Count() > 1)
-            .Select(g => $"Key {g.Key} is used by more than one handover or data migration."));
+            .Select(g => $"Key {g.Key} is used by more than one handover or backfill."));
 
         foreach (var handover in handovers)
         {

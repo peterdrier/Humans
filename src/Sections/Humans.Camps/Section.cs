@@ -39,7 +39,7 @@ public sealed class Section :
     ISectionAdminNav,
     ISectionAdminTiles,
     ISectionChrome,
-    ISectionDataMigrations,
+    ISectionBackfills,
     ISectionHelp,
     ISectionNav,
     ISectionPermissions,
@@ -175,7 +175,7 @@ public sealed class Section :
 
     internal const string RegistrationInfoCopyKey = "camps.registration-info-from-city-planning";
 
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [
         new(RegistrationInfoCopyKey, "Camps",
             "Copy each event's Register page info from City Planning's settings onto the Camps event row",
@@ -198,7 +198,7 @@ public sealed class Section :
         return pending;
     }
 
-    private static async Task<DataMigrationStatus> RegistrationInfoCopyStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> RegistrationInfoCopyStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Event", "Registration info from City Planning"],
             [.. (await PendingRegistrationInfoCopiesAsync(sp, ct))
                 .Select(p => (IReadOnlyList<string>)[p.Event.EventName, p.Info])]);

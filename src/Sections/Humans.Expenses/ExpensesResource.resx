@@ -63,7 +63,6 @@
   <data name="Enum_ExpenseReportStatus_Draft" xml:space="preserve"><value>Draft</value></data>
   <data name="Enum_ExpenseReportStatus_Submitted" xml:space="preserve"><value>Submitted</value></data>
   <data name="Enum_ExpenseReportStatus_Withdrawn" xml:space="preserve"><value>Withdrawn</value></data>
-  <data name="Expenses_ColDepartment" xml:space="preserve"><value>Department</value></data>
   <data name="Expenses_ColPayable" xml:space="preserve"><value>Payable</value></data>
   <data name="Expenses_ColReport" xml:space="preserve"><value>Report</value></data>
   <data name="Expenses_ColRequested" xml:space="preserve"><value>Requested</value></data>
@@ -151,9 +150,7 @@
   <data name="Expenses_EditReport" xml:space="preserve"><value>Edit Expense Report</value></data>
   <data name="Expenses_Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Expenses_ReportHeader" xml:space="preserve"><value>Report header</value></data>
-  <data name="Expenses_BudgetCategory" xml:space="preserve"><value>Budget Category</value></data>
   <data name="Expenses_CategoryChangeWarning" xml:space="preserve"><value>Changing the category after submission requires a withdraw and re-file.</value></data>
-  <data name="Expenses_Optional" xml:space="preserve"><value>(optional)</value></data>
   <data name="Expenses_SaveHeader" xml:space="preserve"><value>Save Header</value></data>
   <data name="Expenses_ExpenseLines" xml:space="preserve"><value>Expense lines</value></data>
   <data name="Expenses_NoLinesYet" xml:space="preserve"><value>No lines yet. Add your first receipt or invoice below.</value></data>
@@ -200,14 +197,12 @@
   <data name="Expenses_ProofPlaceholder" xml:space="preserve"><value>e.g. Materials from the hardware store</value></data>
   <data name="Expenses_Done" xml:space="preserve"><value>Done</value></data>
   <data name="Expenses_NewExpenseReport" xml:space="preserve"><value>New Expense Report</value></data>
-  <data name="Expenses_SelectCategory" xml:space="preserve"><value>— Select a category —</value></data>
   <data name="Expenses_HoldedAccount" xml:space="preserve"><value>Account</value></data>
   <data name="Expenses_SelectAccount" xml:space="preserve"><value>— Select an account —</value></data>
   <data name="Expenses_AccountGroupBudgetCategories" xml:space="preserve"><value>Budget categories</value></data>
   <data name="Expenses_AccountGroupOther" xml:space="preserve"><value>Other accounts</value></data>
   <data name="Expenses_Validation_AccountNotFound" xml:space="preserve"><value>That account does not exist.</value></data>
   <data name="Expenses_Validation_AccountInactive" xml:space="preserve"><value>That account is no longer open for expenses.</value></data>
-  <data name="Expenses_OptionalMaxChars" xml:space="preserve"><value>(optional, max 500 chars)</value></data>
   <data name="Expenses_SubjectPlaceholder" xml:space="preserve"><value>Describe the expense…</value></data>
   <data name="Expenses_CreateDraft" xml:space="preserve"><value>Create Draft</value></data>
   <data name="Expenses_HowItWorks" xml:space="preserve"><value>How it works</value></data>

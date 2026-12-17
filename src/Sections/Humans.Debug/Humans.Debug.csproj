@@ -28,7 +28,7 @@
   <ItemGroup>
     <!--
       The users debug page and the dashboard card read Shifts, Tickets and Consent through their
-      contracts; DataMigrationService audits through IAuditLogService in Base. Consent keeps
+      contracts; BackfillService audits through IAuditLogService in Base. Consent keeps
       its public surface in a Contracts/ folder, so the main project is the reference.
     -->
     <ProjectReference Include="..\Humans.Shifts\Humans.Shifts.csproj" />

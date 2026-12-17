@@ -420,33 +420,11 @@
   <data name="Shifts_ShiftDash_Overview_ShiftsFilled" xml:space="preserve">
     <value>Plekken bezet</value>
   </data>
-  <data name="Shifts_ShiftDash_Overview_TicketHolders" xml:space="preserve">
-    <value>Tickethouders</value>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_TicketHoldersSubline" xml:space="preserve">
-    <value>humans die hebben betaald</value>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_TicketHoldersEngaged" xml:space="preserve">
-    <value>Humans met een ticket</value>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_EngagedSubline" xml:space="preserve">
-    <value>{0} humans hebben zich niet aangemeld</value>
-    <comment>{0} = count</comment>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_NonTicketSignups" xml:space="preserve">
-    <value>Aanmeldingen zonder ticket</value>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_NonTicketSubline" xml:space="preserve">
-    <value>(nog) zonder ticket aangemeld</value>
-  </data>
   <data name="Shifts_ShiftDash_Overview_StalePending" xml:space="preserve">
     <value>Lang in afwachting</value>
   </data>
   <data name="Shifts_ShiftDash_Overview_StaleSubline" xml:space="preserve">
     <value>in afwachting &gt; 3 dagen</value>
-  </data>
-  <data name="Shifts_ShiftDash_Overview_TicketData_Hidden" xml:space="preserve">
-    <value>ticketgegevens nog niet gedeeld</value>
   </data>
   <data name="Shifts_ShiftDash_PeriodFilter_Label" xml:space="preserve">
     <value>Weergave:</value>
@@ -631,9 +609,6 @@
   </data>
   <data name="Shifts_ShiftDash_Trends_NewSignups" xml:space="preserve">
     <value>Nieuwe aanmeldingen</value>
-  </data>
-  <data name="Shifts_ShiftDash_Trends_NewTicketSales" xml:space="preserve">
-    <value>Nieuwe ticketverkopen</value>
   </data>
   <data name="Shifts_ShiftDash_Trends_DAU" xml:space="preserve">
     <value>Unieke logins (DAU)</value>

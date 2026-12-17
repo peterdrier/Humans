@@ -355,7 +355,7 @@ internal sealed class SystemRoleService(
             ? auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description, userId)
             : auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description, caller.SystemName!);
 
-    /// <summary>Rows the <c>auth.role-renames</c> data migration still has to rewrite.</summary>
+    /// <summary>Rows the <c>auth.role-renames</c> backfill still has to rewrite.</summary>
     internal async Task<IReadOnlyList<(Guid UserId, string StoredName, string CurrentName, Instant? ValidTo)>>
         GetRowsUnderFormerNamesAsync(CancellationToken ct)
     {
@@ -377,7 +377,7 @@ internal sealed class SystemRoleService(
         return rows.Count;
     }
 
-    /// <summary>Active rows the <c>auth.end-retired-roles</c> data migration still has to end.</summary>
+    /// <summary>Active rows the <c>auth.end-retired-roles</c> backfill still has to end.</summary>
     internal async Task<IReadOnlyList<SystemRole>> GetActiveRowsUnderRetiredNamesAsync(CancellationToken ct)
     {
         var now = clock.GetCurrentInstant();

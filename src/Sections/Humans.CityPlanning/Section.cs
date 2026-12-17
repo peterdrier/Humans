@@ -40,7 +40,7 @@ public sealed class Section :
     ISectionNav,
     ISectionPolicies,
     ISectionSettings,
-    ISectionDataMigrations
+    ISectionBackfills
 {
     public override string DisplayName => "City Planning";
 
@@ -169,7 +169,7 @@ public sealed class Section :
 
     internal const string EventIdsKey = "city-planning.event-ids";
 
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [
         new(EventIdsKey, "City Planning",
             "Give every city planning settings row the event of its year",
@@ -177,7 +177,7 @@ public sealed class Section :
             EventIdsStatusAsync, ApplyEventIdsAsync),
     ];
 
-    private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Row", "Year", "Event"],
             [.. (await sp.GetRequiredService<CityPlanningService>().GetEventIdPlanAsync(ct))
                 .Select(p => (IReadOnlyList<string>)[

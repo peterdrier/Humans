@@ -44,7 +44,7 @@ const sidebarMatrix: SidebarExpectation[] = [
         label: 'Debug',
         items: [
           'Logs', 'HTTP errors', 'Database', 'DB stats', 'Cache stats', 'Client stats', 'Timings', 'Sections',
-          'Configuration', 'All users', 'Data migrations', 'Health',
+          'Configuration', 'All users', 'Backfills', 'Health',
         ],
       },
       { label: 'Early Entry', items: ['Early entry'] },

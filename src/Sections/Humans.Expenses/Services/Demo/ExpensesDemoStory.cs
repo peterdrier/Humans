@@ -1,15 +1,14 @@
 using Humans.Base.Demo;
 using Humans.Budget.Contracts;
 using Humans.Expenses.Contracts;
-using Humans.Expenses.Domain;
 using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
 
 namespace Humans.Expenses.Services.Demo;
 
 /// <summary>
-/// Six travel claims by cast members: a draft, one sent back by its coordinator, two waiting for review, one endorsed
-/// and one withdrawn. Travel lines need no receipt file, so every claim can be submitted. Books to an active expense
+/// Six claims by cast members: a draft, one sent back by its coordinator, two waiting for review, one endorsed and one
+/// withdrawn. Each has one receipt line with a small demo receipt file, so every claim can be submitted. Books to an active expense
 /// account from the Holded mirror, a budget category of the active year when there is one; with none, the report says
 /// so and nothing is made. Submitters without an IBAN get a test one. The admin who started the run reviews.
 /// </summary>
@@ -31,14 +30,16 @@ internal sealed class ExpensesDemoStory(
     // A published example IBAN with a valid checksum.
     private const string DemoIban = "ES9121000418450200051332";
 
+    private static readonly byte[] DemoReceipt = "%PDF-1.4\n% Humans demo receipt\n%%EOF\n"u8.ToArray();
+
     private static readonly IReadOnlyList<ClaimSpec> Claims =
     [
-        new("draft", 31, Target.Draft, "Site visit in March", new Mileage("Valencia", "Fraga", 280)),
-        new("returned", 32, Target.Returned, "Sound check weekend", new PerDiem(PerDiemKind.Overnight, 2)),
-        new("submitted-mileage", 33, Target.Submitted, "Build week van run", new Mileage("Barcelona", "Fraga", 320)),
-        new("submitted-perdiem", 34, Target.Submitted, "Gate training day", new PerDiem(PerDiemKind.DayTrip, 1)),
-        new("endorsed", 36, Target.Endorsed, "Strike crew transport", new Mileage("Zaragoza", "Fraga", 210)),
-        new("withdrawn", 38, Target.Withdrawn, "Supplier visit", new Mileage("Madrid", "Fraga", 880)),
+        new("draft", 31, Target.Draft, "Site visit in March", new("Train Valencia to Fraga", 42.80m)),
+        new("returned", 32, Target.Returned, "Sound check weekend", new("Hostel, two nights", 96.00m)),
+        new("submitted-van", 33, Target.Submitted, "Build week van run", new("Van fuel", 118.45m)),
+        new("submitted-meals", 34, Target.Submitted, "Gate training day", new("Lunch for the trainers", 64.20m)),
+        new("endorsed", 36, Target.Endorsed, "Strike crew transport", new("Minibus hire", 210.00m)),
+        new("withdrawn", 38, Target.Withdrawn, "Supplier visit", new("Train Madrid to Fraga", 88.30m)),
     ];
 
     public DemoStoryKey Key => StoryKey;
@@ -137,12 +138,12 @@ internal sealed class ExpensesDemoStory(
 
         if (report.Lines.Count == 0)
         {
-            Check(spec, spec.Line switch
-            {
-                Mileage m => await reports.AddMileageLineCoreAsync(reportId, adminId, m.From, m.To, m.Km, ct),
-                PerDiem p => await reports.AddPerDiemLineCoreAsync(reportId, adminId, p.Kind, p.Days, null, ct),
-                _ => throw new InvalidOperationException($"Unknown demo line on '{spec.Slug}'."),
-            });
+            using var receipt = new MemoryStream(DemoReceipt);
+            var added = await reports.AddLineCoreAsync(
+                reportId, adminId, [ExpenseReportStatus.Draft], spec.Line.Description, spec.Line.Amount,
+                file: new ExpenseFileUpload("receipt.pdf", "application/pdf", receipt), ct: ct);
+            if (!added.Succeeded)
+                throw new InvalidOperationException($"Demo claim '{spec.Slug}' was refused: {Describe(added.Error)}");
         }
 
         if (spec.Target == Target.Draft || report.LastRejectionReason is not null)
@@ -189,11 +190,7 @@ internal sealed class ExpensesDemoStory(
 
     private enum Target { Draft, Returned, Submitted, Endorsed, Withdrawn }
 
-    private abstract record DemoLine;
-
-    private sealed record Mileage(string From, string To, decimal Km) : DemoLine;
-
-    private sealed record PerDiem(PerDiemKind Kind, int Days) : DemoLine;
+    private sealed record DemoLine(string Description, decimal Amount);
 
     private sealed record ClaimSpec(string Slug, int Human, Target Target, string Subject, DemoLine Line);
 }

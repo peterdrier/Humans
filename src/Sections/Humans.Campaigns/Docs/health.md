@@ -99,7 +99,7 @@ none
   point; an architecture test pins it.
 - The section's own controller injects the concrete `CampaignService`, not the interface: the
   contract carries only the members other assemblies call; the rest stay internal.
-- `CampaignStatus` is stored as a string — renaming a member needs a data migration; a local
+- `CampaignStatus` is stored as a string — renaming a member needs a backfill; a local
   enum-stability test pins the names (the central one can't see an internal enum).
 - Tickets is reached through `ITicketDiscountCodes` (Tickets' contracts leaf), never the Base
   vendor port directly; the leaf edge keeps the Tickets↔Campaigns pair acyclic.

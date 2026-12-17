@@ -107,7 +107,7 @@ No repository, no cache, no direct DB access. Section-internal diagnostics over
 `IUserEmailService` and `IUserService`: `ScanAsync` builds the
 `EmailProblemsReport` for the admin email-health screen, including accounts
 whose only identity is an external login. `BackfillLegacyIdentityEmailsAsync`
-(the `users.legacy-identity-emails` data migration) creates the missing verified
+(the `users.legacy-identity-emails` backfill) creates the missing verified
 `UserEmail` rows, audits `LegacyIdentityEmailBackfilled` per row against the acting
 admin via `IAuditLogService`, and returns the `(UserId, Email)` pairs it wrote.
 Timestamps come from `IClock`.

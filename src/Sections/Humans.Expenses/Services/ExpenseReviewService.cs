@@ -36,20 +36,18 @@ internal sealed class ExpenseReviewService(
     ILogger<ExpenseReviewService> logger) : IExpenseReview
 {
     public async Task<ExpenseMutationResult> CoordinatorEndorseAsync(
-        Guid reportId, decimal? maxAmount,
-        CancellationToken ct = default, string? auditReviewerLabel = null)
+        Guid reportId, decimal? maxAmount, CancellationToken ct = default)
     {
         var coordinatorUserId = await RequireAsync(reportId, ExpenseReportOperation.Endorse, ct);
-        return await ExpenseReportService.RunMutationAsync(logger, ct, () => CoordinatorEndorseCoreAsync(reportId, coordinatorUserId, maxAmount, ct, auditReviewerLabel),
+        return await ExpenseReportService.RunMutationAsync(logger, ct, () => CoordinatorEndorseCoreAsync(reportId, coordinatorUserId, maxAmount, ct),
             "Error endorsing expense report {ReportId}", reportId);
     }
 
     public async Task<ExpenseMutationResult> CoordinatorRejectAsync(
-        Guid reportId, string reason,
-        CancellationToken ct = default, string? auditReviewerLabel = null)
+        Guid reportId, string reason, CancellationToken ct = default)
     {
         var coordinatorUserId = await RequireAsync(reportId, ExpenseReportOperation.CoordinatorReject, ct);
-        return await ExpenseReportService.RunMutationAsync(logger, ct, () => CoordinatorRejectCoreAsync(reportId, coordinatorUserId, reason, ct, auditReviewerLabel),
+        return await ExpenseReportService.RunMutationAsync(logger, ct, () => CoordinatorRejectCoreAsync(reportId, coordinatorUserId, reason, ct),
             "Error coordinator-rejecting expense report {ReportId}", reportId);
     }
 
@@ -194,16 +192,18 @@ internal sealed class ExpenseReviewService(
     private static readonly ExpenseReportStatus[] FinanceReviewStatuses =
         [ExpenseReportStatus.Submitted, ExpenseReportStatus.CoordinatorEndorsed];
 
-    /// <summary>A finance admin may also decline on an endorsed report, and is named as such in the audit text.</summary>
-    private async Task<(ExpenseReportStatus[] Statuses, string? AuditLabel)> GetDeclineWindowAsync(
-        Guid actorUserId, CancellationToken ct) =>
-        await ExpenseReportService.IsFinanceAdminAsync(roles, actorUserId, ct)
-            ? (FinanceReviewStatuses, "Finance admin")
-            : (FirstReviewStatuses, null);
+    /// <summary>A finance admin may also decline on an endorsed report.</summary>
+    private async Task<ExpenseReportStatus[]> GetDeclineStatusesAsync(Guid actorUserId, CancellationToken ct) =>
+        await ExpenseReportService.IsFinanceAdminAsync(roles, actorUserId, ct) ? FinanceReviewStatuses : FirstReviewStatuses;
+
+    /// <summary>How the audit text names a first-review actor: a finance admin as such, anyone else by the report's
+    /// route.</summary>
+    private async Task<string> ReviewerLabelAsync(Guid actorUserId, ExpenseReportDto report, CancellationToken ct) =>
+        await ExpenseReportService.IsFinanceAdminAsync(roles, actorUserId, ct) ? "Finance admin" : ReviewerLabel(report);
 
     internal async Task<ExpenseMutationResult> CoordinatorEndorseCoreAsync(
         Guid reportId, Guid coordinatorUserId, decimal? maxAmount,
-        CancellationToken ct = default, string? auditReviewerLabel = null)
+        CancellationToken ct = default)
     {
         var report = await repo.GetByIdAsync(reportId, ct);
         if (report is null) return ExpenseMutationResult.OperatorFailure("Could not endorse the report. It may no longer be in Submitted status.");
@@ -219,7 +219,7 @@ internal sealed class ExpenseReviewService(
         await auditLogService.LogAsync(
             ExpensesAuditActions.ExpenseEndorse,
             ExpensesAuditSubjectTypes.Report, reportId,
-            (auditReviewerLabel ?? ReviewerLabel(report))
+            await ReviewerLabelAsync(coordinatorUserId, report, ct)
                 + " endorsed expense report." + ExpenseReportService.MaxAmountDetail(maxAmount),
             coordinatorUserId);
 
@@ -228,7 +228,7 @@ internal sealed class ExpenseReviewService(
 
     internal async Task<ExpenseMutationResult> CoordinatorRejectCoreAsync(
         Guid reportId, Guid coordinatorUserId, string reason,
-        CancellationToken ct = default, string? auditReviewerLabel = null)
+        CancellationToken ct = default)
     {
         var report = await repo.GetByIdAsync(reportId, ct);
         if (report is null) return ExpenseMutationResult.OperatorFailure("Could not reject the report. It may no longer be in Submitted status.");
@@ -240,7 +240,7 @@ internal sealed class ExpenseReviewService(
         await auditLogService.LogAsync(
             ExpensesAuditActions.ExpenseCoordinatorReject,
             ExpensesAuditSubjectTypes.Report, reportId,
-            $"{(auditReviewerLabel ?? ReviewerLabel(report))} rejected expense report: {reason}",
+            $"{await ReviewerLabelAsync(coordinatorUserId, report, ct)} rejected expense report: {reason}",
             coordinatorUserId);
 
         return ExpenseMutationResult.Success;
@@ -249,7 +249,7 @@ internal sealed class ExpenseReviewService(
     private async Task<ExpenseMutationResult> DeclineLineCoreAsync(
         Guid reportId, Guid actorUserId, Guid lineId, string reason, CancellationToken ct)
     {
-        var (allowedStatuses, auditReviewerLabel) = await GetDeclineWindowAsync(actorUserId, ct);
+        var allowedStatuses = await GetDeclineStatusesAsync(actorUserId, ct);
         var trimmed = reason?.Trim();
         if (string.IsNullOrEmpty(trimmed))
             return ExpenseMutationResult.OperatorFailure("A reason is required to decline a line.");
@@ -270,7 +270,7 @@ internal sealed class ExpenseReviewService(
         await auditLogService.LogAsync(
             ExpensesAuditActions.ExpenseLineDeclined,
             ExpensesAuditSubjectTypes.Report, reportId,
-            $"{(auditReviewerLabel ?? ReviewerLabel(report!))} declined line "
+            $"{await ReviewerLabelAsync(actorUserId, report!, ct)} declined line "
                 + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR): {trimmed}",
             actorUserId);
 
@@ -280,7 +280,7 @@ internal sealed class ExpenseReviewService(
     private async Task<ExpenseMutationResult> UndoDeclineLineCoreAsync(
         Guid reportId, Guid actorUserId, Guid lineId, CancellationToken ct)
     {
-        var (allowedStatuses, auditReviewerLabel) = await GetDeclineWindowAsync(actorUserId, ct);
+        var allowedStatuses = await GetDeclineStatusesAsync(actorUserId, ct);
         var (report, line, refusal) = await GetDeclinableLineAsync(
             reportId, lineId, allowedStatuses, ct);
         if (refusal is not null) return refusal;
@@ -294,7 +294,7 @@ internal sealed class ExpenseReviewService(
         await auditLogService.LogAsync(
             ExpensesAuditActions.ExpenseLineDeclineUndone,
             ExpensesAuditSubjectTypes.Report, reportId,
-            $"{(auditReviewerLabel ?? ReviewerLabel(report!))} undid the decline of line "
+            $"{await ReviewerLabelAsync(actorUserId, report!, ct)} undid the decline of line "
                 + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR); "
                 + $"it had been declined: {line.DeclinedReason}",
             actorUserId);

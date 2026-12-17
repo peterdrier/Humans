@@ -58,10 +58,10 @@ public class TombstoneStateHandoverTests(HumansTestDatabase database) : Integrat
         return id;
     }
 
-    private DataMigration Migration(IServiceProvider services) => services.GetServices<ISectionHandovers>()
+    private Backfill Migration(IServiceProvider services) => services.GetServices<ISectionHandovers>()
         .SelectMany(s => s.Handovers())
         .Single(h => string.Equals(h.Key, Key, StringComparison.Ordinal))
-        .AsDataMigration();
+        .AsBackfill();
 
     private async Task<IReadOnlyList<Guid>> PendingIdsAsync()
     {

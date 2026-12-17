@@ -38,9 +38,9 @@
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/block-data-migration-hook.sh\"",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/block-data-sql-hook.sh\"",
             "timeout": 10,
-            "statusMessage": "Checking for data migration commit..."
+            "statusMessage": "Checking commits for data SQL in migrations..."
           }
         ]
       },
@@ -49,9 +49,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/block-data-migration-hook.sh\"",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/block-data-sql-hook.sh\"",
             "timeout": 10,
-            "statusMessage": "Checking for data migration..."
+            "statusMessage": "Checking for data SQL in migrations..."
           }
         ]
       },

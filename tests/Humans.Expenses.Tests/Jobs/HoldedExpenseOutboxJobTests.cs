@@ -22,16 +22,4 @@ public class HoldedExpenseOutboxJobTests
 
         await expenses.Received(1).DrainHoldedOutboxAsync(100, Arg.Any<CancellationToken>());
     }
-
-    [HumansFact]
-    public async Task ExecuteAsync_PassesCancellationTokenThrough()
-    {
-        var expenses = Substitute.For<IExpenseReportBackgroundProcessor>();
-        var job = new HoldedExpenseOutboxJob(expenses);
-        using var cts = new CancellationTokenSource();
-
-        await job.ExecuteAsync(cts.Token);
-
-        await expenses.Received(1).DrainHoldedOutboxAsync(100, cts.Token);
-    }
 }

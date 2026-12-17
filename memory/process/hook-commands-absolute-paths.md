@@ -25,5 +25,5 @@ bash "$HOOK_DIR/razor-lint.sh" --staged --hook
 **How to apply:**
 
 - Fires whenever a hook is added to or edited in `.claude/settings.json`.
-- Locating the script is absolute; the script's *cwd* is not changed — `razor-lint-hook.sh` and `block-data-migration-hook.sh` inspect `git diff` in the worktree where the commit is happening, which is correct.
+- Locating the script is absolute; the script's *cwd* is not changed — `razor-lint-hook.sh` and `block-data-sql-hook.sh` inspect `git diff` in the worktree where the commit is happening, which is correct.
 - Test a new hook by piping sample tool JSON to it from an unrelated directory (`cd $(mktemp -d)`), not from the repo root — the repo root is the one cwd that hides this bug.

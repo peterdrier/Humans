@@ -6,14 +6,12 @@ using Humans.Email.Contracts;
 using Humans.Expenses.Data;
 using Humans.Expenses.Services;
 using Humans.Expenses.Services.Demo;
-using Humans.Expenses.Services.Dtos;
 using Humans.Expenses.Tests.Infrastructure;
 using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using NSubstitute;
 
@@ -51,7 +49,7 @@ public class ExpensesDemoStoryTests
             Substitute.For<IPermissionService>(), preapprovals);
         var reports = new ExpenseReportService(repo, caller, Substitute.For<IFileStorage>(), budget, users, roles, audit,
             Substitute.For<IAuditViewerService>(), holded, finance, Substitute.For<IFinanceWrite>(), preapprovals,
-            preapprovalWrites, clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+            preapprovalWrites, clock, NullLogger<ExpenseReportService>.Instance);
         var review = new ExpenseReviewService(repo, reports, caller, budget, Substitute.For<IPermissionService>(), users,
             roles, Substitute.For<IEmailService>(), TestExpensesEmails.Create(), audit, preapprovals, preapprovalWrites,
             clock, NullLogger<ExpenseReviewService>.Instance);

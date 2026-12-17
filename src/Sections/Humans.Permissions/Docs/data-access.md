@@ -12,7 +12,7 @@ No repository. Implements `IPermissionService` and `IPermissionLookup`. Builds t
 every `ISectionPermissions` registration, reads each owner tree through the matching `IOwnerKind`,
 reads active holdings from each `IPermissionSource` (Auth's system-wide holdings included), and checks
 admin roles through Auth's `ISystemRoleService` (`GetActiveForUserAsync`). No direct DB access, no `IMemoryCache`.
-Its in-section callers are `PermissionHandler` (Scoped `IAuthorizationHandler`, which first resolves the signed-in id to the surviving account through `IUserService`) and `PermissionOverviewService`.
+Its in-section callers are `PermissionHandler` (Scoped `IAuthorizationHandler`, which checks the signed-in id as it is) and `PermissionOverviewService`.
 
 ### PermissionOverviewService (Scoped)
 
