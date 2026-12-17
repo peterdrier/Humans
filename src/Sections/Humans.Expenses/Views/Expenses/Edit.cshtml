@@ -99,6 +99,10 @@
                         <tr>
                             <td>
                                 @line.Description
+                                @if (line.NoReceiptReason is not null)
+                                {
+                                    <div class="small text-muted">@Localizer["Expenses_NoReceiptReasonShown", line.NoReceiptReason]</div>
+                                }
                                 @if (line.Declined)
                                 {
                                     <div>
@@ -125,6 +129,9 @@
                                         break;
                                     case ExpenseLineType.PerDiem:
                                         <span class="badge bg-info text-dark">@Localizer["Expenses_PerDiem"]</span>
+                                        break;
+                                    case ExpenseLineType.NoReceipt:
+                                        <span class="badge bg-secondary">@Localizer["Expenses_NoReceipt"]</span>
                                         break;
                                     case ExpenseLineType.Invoice:
                                         <span class="badge bg-primary">@Localizer["Expenses_Invoice"]</span>

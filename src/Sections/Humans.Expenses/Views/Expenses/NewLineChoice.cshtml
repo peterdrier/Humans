@@ -39,6 +39,22 @@
             </div>
         </a>
 
+        @if (Model.CanAddNoReceipt)
+        {
+            <a asp-action="NewLine" asp-route-id="@Model.ReportId" asp-route-type="@ExpenseLineType.NoReceipt"
+               class="card mb-3 text-decoration-none text-body">
+                <div class="card-body d-flex gap-3">
+                    <div class="fs-2 text-secondary"><i class="fa-solid fa-file-circle-question"></i></div>
+                    <div>
+                        <h2 class="h6 mb-1">@Localizer["Expenses_NoReceipt"]</h2>
+                        <p class="mb-0 text-muted small">
+                            @Localizer["Expenses_NoReceiptChoiceDescription"]
+                        </p>
+                    </div>
+                </div>
+            </a>
+        }
+
         <a asp-action="Edit" asp-route-id="@Model.ReportId" class="btn btn-outline-secondary">@Localizer["Expenses_Cancel"]</a>
     </div>
 </div>

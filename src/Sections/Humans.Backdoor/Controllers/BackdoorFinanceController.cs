@@ -515,6 +515,7 @@ internal sealed class BackdoorFinanceController(
         parentLineId = l.ParentLineId,
         sortOrder = l.SortOrder,
         holdedDocId = l.HoldedDocId,
+        noReceiptReason = l.NoReceiptReason,
         attachment = l.Attachment is { } a ? new
         {
             id = a.Id,

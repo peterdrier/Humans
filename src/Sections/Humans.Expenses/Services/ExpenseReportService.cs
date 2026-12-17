@@ -235,6 +235,16 @@ internal sealed class ExpenseReportService(
             description, amount, lineType, parentLineId, file, ct);
     }
 
+    public async Task<ExpenseMutationResult> AddNoReceiptLineAsync(
+        Guid reportId,
+        string description, decimal amount, string reason,
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.AddNoReceiptLine, ct);
+        return await RunMutationAsync(logger, ct, async () => await AddNoReceiptLineCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), description, amount, reason, ct),
+            "Error adding no-receipt line to report {ReportId}", reportId);
+    }
+
     public async Task<ExpenseMutationResult> AddMileageLineAsync(
         Guid reportId,
         string origin, string destination, decimal km,
@@ -257,11 +267,11 @@ internal sealed class ExpenseReportService(
 
     public async Task<ExpenseMutationResult> UpdateLineAsync(
         Guid reportId,
-        Guid lineId, string description, decimal amount,
+        Guid lineId, string description, decimal amount, string? noReceiptReason = null,
         CancellationToken ct = default)
     {
         var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
-        return await RunMutationAsync(logger, ct, async () => await UpdateLineCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), lineId, description, amount, ct),
+        return await RunMutationAsync(logger, ct, async () => await UpdateLineCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), lineId, description, amount, noReceiptReason, ct),
             "Error updating line {LineId} on report {ReportId}", lineId, reportId);
     }
 
@@ -1005,6 +1015,7 @@ internal sealed class ExpenseReportService(
                     l.LineType,
                     l.ParentLineId,
                     l.SortOrder,
+                    l.NoReceiptReason,
                     l.Declined,
                     l.DeclinedReason,
                     DeclinedAt = l.DeclinedAt?.ToIso8601(),
@@ -1043,7 +1054,7 @@ internal sealed class ExpenseReportService(
     private async Task<(ExpenseAddLineResult Result, ExpenseReportDto? Report)> AddLineWithoutAuditAsync(
         Guid reportId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
         string description, decimal amount, ExpenseLineType lineType,
-        Guid? parentLineId, CancellationToken ct)
+        Guid? parentLineId, CancellationToken ct, string? noReceiptReason = null)
     {
         var (editableReport, refusal) = await GetEditableReportAsync(reportId, allowedStatuses, ct);
         if (refusal is not null) return (new(false, refusal.Error, null), null);
@@ -1067,7 +1078,8 @@ internal sealed class ExpenseReportService(
             Description = description,
             Amount = amount,
             LineType = lineType,
-            ParentLineId = parentLineId
+            ParentLineId = parentLineId,
+            NoReceiptReason = noReceiptReason
         };
         try
         {
@@ -1191,6 +1203,23 @@ internal sealed class ExpenseReportService(
         return ExpenseMutationResult.Success;
     }
 
+    internal async Task<ExpenseMutationResult> AddNoReceiptLineCoreAsync(
+        Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
+        string description, decimal amount, string reason,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            return ExpenseMutationResult.Failure("Expenses_Validation_NoReceiptReasonRequired");
+        if (decimal.Round(amount, 2) != amount)
+            return ExpenseMutationResult.Failure("Expenses_Validation_AmountPrecision");
+        var (added, report) = await AddLineWithoutAuditAsync(
+            reportId, allowedStatuses, description, amount, ExpenseLineType.NoReceipt, null, ct, reason.Trim());
+        if (added.Error is not null) return new(false, added.Error);
+        await AuditOnBehalfEditAsync(report!, actorUserId,
+            string.Create(CultureInfo.InvariantCulture, $"Added no-receipt line \"{description}\" €{amount} (reason: {reason.Trim()})"), ct);
+        return ExpenseMutationResult.Success;
+    }
+
     internal async Task<ExpenseMutationResult> AddMileageLineCoreAsync(
         Guid reportId, Guid actorUserId,
         string origin, string destination, decimal km,
@@ -1226,7 +1255,7 @@ internal sealed class ExpenseReportService(
 
     internal async Task<ExpenseMutationResult> UpdateLineCoreAsync(
         Guid reportId, Guid actorUserId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
-        Guid lineId, string description, decimal amount,
+        Guid lineId, string description, decimal amount, string? noReceiptReason = null,
         CancellationToken ct = default)
     {
         var (editableReport, refusal) = await GetEditableReportAsync(reportId, allowedStatuses, ct);
@@ -1239,6 +1268,9 @@ internal sealed class ExpenseReportService(
         // arbitrary unreceipted claim. Remove and re-add to recompute.
         if (existing.LineType is ExpenseLineType.Mileage or ExpenseLineType.PerDiem)
             return ExpenseMutationResult.Failure("Expenses_Validation_TravelLinesComputedCannotEdit");
+        var isNoReceipt = existing.LineType == ExpenseLineType.NoReceipt;
+        if (isNoReceipt && string.IsNullOrWhiteSpace(noReceiptReason))
+            return ExpenseMutationResult.Failure("Expenses_Validation_NoReceiptReasonRequired");
 
         if (decimal.Round(amount, 2) != amount)
             return ExpenseMutationResult.Failure("Expenses_Validation_AmountPrecision");
@@ -1248,13 +1280,17 @@ internal sealed class ExpenseReportService(
             Id = lineId,
             ExpenseReportId = reportId,
             Description = description,
-            Amount = amount
+            Amount = amount,
+            NoReceiptReason = isNoReceipt ? noReceiptReason!.Trim() : null
         };
         var ok = await repo.UpdateLineAsync(reportId, line, ct);
         if (!ok) throw new InvalidOperationException("Failed to update line.");
 
-        await AuditOnBehalfEditAsync(report, actorUserId,
-            string.Create(CultureInfo.InvariantCulture, $"Updated line \"{existing.Description}\" €{existing.Amount} to \"{description}\" €{amount}"), ct);
+        var change = string.Create(CultureInfo.InvariantCulture,
+            $"Updated line \"{existing.Description}\" €{existing.Amount} to \"{description}\" €{amount}");
+        if (isNoReceipt && !string.Equals(line.NoReceiptReason, existing.NoReceiptReason, StringComparison.Ordinal))
+            change += $" (reason: {line.NoReceiptReason})";
+        await AuditOnBehalfEditAsync(report, actorUserId, change, ct);
 
         return ExpenseMutationResult.Success;
     }

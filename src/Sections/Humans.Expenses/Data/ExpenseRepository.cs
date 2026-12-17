@@ -140,6 +140,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
             report.Total = report.Total - tracked.Amount + line.Amount;
         tracked.Description = line.Description;
         tracked.Amount = line.Amount;
+        tracked.NoReceiptReason = line.NoReceiptReason;
         await ctx.SaveChangesAsync(ct);
         return true;
     }

@@ -146,6 +146,9 @@ internal sealed class ExpenseLineNewViewModel
     public required Guid ReportId { get; init; }
     /// <summary>The payee is a business invoicing the association (VAT-recoverable).</summary>
     public required bool IsInvoice { get; init; }
+    public bool CanAddNoReceipt { get; init; }
+    /// <summary>What was typed into the no-receipt form, kept when it is shown again after an error.</summary>
+    public NoReceiptLineInputModel? NoReceipt { get; init; }
 }
 
 internal sealed class ExpenseLineEditViewModel
@@ -179,6 +182,19 @@ internal sealed class AddLineInputModel
     public Guid? ParentLineId { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
+internal sealed class NoReceiptLineInputModel
+{
+    [Required(ErrorMessage = "Validation_Required"), StringLength(500, ErrorMessage = "Validation_MaxLength")]
+    public string Description { get; set; } = "";
+
+    [Required(ErrorMessage = "Validation_Required"), Range(0.01, 1_000_000, ErrorMessage = "Validation_Range")]
+    public decimal Amount { get; set; }
+
+    [Required(ErrorMessage = "Validation_Required"), StringLength(1000, ErrorMessage = "Validation_MaxLength")]
+    public string Reason { get; set; } = "";
+}
+
 internal sealed class EditLineInputModel
 {
     [Required(ErrorMessage = "Validation_Required")]
@@ -189,6 +205,10 @@ internal sealed class EditLineInputModel
 
     [Required(ErrorMessage = "Validation_Required"), Range(0.01, 1_000_000, ErrorMessage = "Validation_Range")]
     public decimal Amount { get; set; }
+
+    /// <summary>Only sent, and required, for a NoReceipt line.</summary>
+    [StringLength(1000, ErrorMessage = "Validation_MaxLength")]
+    public string? Reason { get; set; }
 }
 
 internal sealed class ReasonInputModel
