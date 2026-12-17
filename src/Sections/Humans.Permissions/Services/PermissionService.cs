@@ -2,7 +2,6 @@ using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Permissions.Contracts;
-using Humans.Users.Contracts;
 
 namespace Humans.Permissions.Services;
 
@@ -16,15 +15,14 @@ namespace Humans.Permissions.Services;
 internal sealed class PermissionService(
     PermissionHolders holders,
     ISystemRoleService roleAssignments,
-    ICurrentUserContext caller,
-    IUserService users) : IPermissionService, IPermissionLookup
+    ICurrentUserContext caller) : IPermissionService, IPermissionLookup
 {
     public async Task<bool> HasAsync(string key, Owner owner, CancellationToken ct = default)
     {
         if (caller.SystemName is not null)
             return holders.Find(key).OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal);
 
-        return await PersonAsync(ct) is { } userId && await HoldsAsync(userId, key, owner, ct);
+        return caller.UserId is { } userId && await HoldsAsync(userId, key, owner, ct);
     }
 
     public async Task<bool> HasAsync(string key, CancellationToken ct = default)
@@ -33,7 +31,7 @@ internal sealed class PermissionService(
         if (caller.SystemName is not null)
             return true;
 
-        return await PersonAsync(ct) is { } userId && await HoldsEverywhereAsync(userId, permission, ct);
+        return caller.UserId is { } userId && await HoldsEverywhereAsync(userId, permission, ct);
     }
 
     public async Task<IReadOnlyList<Owner>> GetOwnersAsync(string key, CancellationToken ct = default)
@@ -41,15 +39,8 @@ internal sealed class PermissionService(
         if (caller.SystemName is not null)
             return await GetEveryOwnerAsync(holders.Find(key), ct);
 
-        return await PersonAsync(ct) is { } userId ? await GetOwnersOfAsync(userId, key, ct) : [];
+        return caller.UserId is { } userId ? await GetOwnersOfAsync(userId, key, ct) : [];
     }
-
-    /// <summary>
-    /// The caller's surviving account: a cookie can still carry a merged-away id, and holdings and system roles live
-    /// on the survivor. A missing account holds nothing.
-    /// </summary>
-    private async Task<Guid?> PersonAsync(CancellationToken ct) =>
-        caller.UserId is { } cookieId ? (await users.GetUserInfoAsync(cookieId, ct))?.Id : null;
 
     public async Task RequireAsync(string key, Owner owner, CancellationToken ct = default)
     {

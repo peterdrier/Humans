@@ -3,7 +3,6 @@ using AwesomeAssertions;
 using Humans.Base.Authorization;
 using Humans.Permissions.Authorization;
 using Humans.Permissions.Contracts;
-using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using NSubstitute;
 using Xunit;
@@ -17,25 +16,20 @@ public sealed class PermissionHandlerTests
 
     private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly IPermissionService _callerPermissions = Substitute.For<IPermissionService>();
-    private readonly IUserService _users = Substitute.For<IUserService>();
 
     [HumansTheory]
     [InlineData(true, true)]
     [InlineData(false, false)]
-    public async Task Handle_MergedCookieId_ChecksSurvivor(bool survivorExists, bool expected)
+    public async Task Handle_OwnerResource_ChecksSignedInId(bool held, bool expected)
     {
-        var cookieId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
         var owner = new Owner("Team", Guid.NewGuid());
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(survivorExists
-            ? UserFixtures.MakeUserInfo(survivorId)
-            : null);
-        _permissions.HoldsAsync(survivorId, TeamsManage.Key, owner, Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HoldsAsync(userId, TeamsManage.Key, owner, Arg.Any<CancellationToken>()).Returns(held);
         var requirement = new PermissionRequirement(TeamsManage);
-        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
         var context = new AuthorizationHandlerContext([requirement], principal, owner);
 
-        await new PermissionHandler(_permissions, _callerPermissions, _users).HandleAsync(context);
+        await new PermissionHandler(_permissions, _callerPermissions).HandleAsync(context);
 
         context.HasSucceeded.Should().Be(expected);
     }
@@ -52,7 +46,7 @@ public sealed class PermissionHandlerTests
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test"));
         var context = new AuthorizationHandlerContext([requirement], principal, resource: new object());
 
-        await new PermissionHandler(_permissions, _callerPermissions, _users).HandleAsync(context);
+        await new PermissionHandler(_permissions, _callerPermissions).HandleAsync(context);
 
         context.HasSucceeded.Should().Be(expected);
     }
