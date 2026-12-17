@@ -599,6 +599,22 @@ public sealed class RoleServiceTests
     }
 
     [HumansFact]
+    public async Task UpdateAsync_AddressOnAnotherRole_Refused()
+    {
+        Arrange("system:Admin");
+        var other = Role(Power, "Leads");
+        other.GoogleGroupPrefix = "leads";
+        var role = Role(Cantina, "Coordinators");
+        _repository.Seed(other);
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Coordinators") with { GoogleGroup = "leads" });
+
+        result.Refusal.Should().Be("Another role already uses this email address.");
+        role.GoogleGroupPrefix.Should().BeNull();
+    }
+
+    [HumansFact]
     public async Task UpdateAsync_CoordinatorSetsGroupAddress_Refused()
     {
         Arrange("coordinator:Production");
@@ -652,7 +668,7 @@ public sealed class RoleServiceTests
         var roles = Substitute.For<IRoleService>();
         roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([leads, plain]);
 
-        var claims = await new RoleGoogleGroupSource(roles).GetExpectedAsync();
+        var claims = await new RoleGoogleGroupSource(roles, NullLogger<RoleGoogleGroupSource>.Instance).GetExpectedAsync();
 
         claims.Should().ContainSingle();
         claims["cantina-leads@nobodies.team"].Should().Equal(holder);
@@ -667,7 +683,7 @@ public sealed class RoleServiceTests
         var roles = Substitute.For<IRoleService>();
         roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([first, second]);
 
-        var claims = await new RoleGoogleGroupSource(roles).GetExpectedAsync();
+        var claims = await new RoleGoogleGroupSource(roles, NullLogger<RoleGoogleGroupSource>.Instance).GetExpectedAsync();
 
         claims.Should().BeEmpty();
     }

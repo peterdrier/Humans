@@ -163,7 +163,7 @@ internal sealed class RoleService(
         var roles = await repository.GetAllAsync(ct);
         if (InputRefusal(input, owner.Kind, node, roles.Where(r => OwnedBy(r, owner)).ToList(), excluding: null) is { } refusal)
             return Refuse(refusal);
-        var group = await GroupChangeAsync(input.GoogleGroup, current: null, actorUserId, ct);
+        var group = await GroupChangeAsync(input.GoogleGroup, current: null, roles, actorUserId, ct);
         if (group.Refusal is { } groupRefusal)
             return Refuse(groupRefusal);
 
@@ -209,7 +209,7 @@ internal sealed class RoleService(
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
         if (InputRefusal(input, owner.Kind, node, roles.Where(r => OwnedBy(r, owner)).ToList(), excluding: role.Id) is { } refusal)
             return Refuse(refusal);
-        var group = await GroupChangeAsync(input.GoogleGroup, role.GoogleGroupPrefix, actorUserId, ct);
+        var group = await GroupChangeAsync(input.GoogleGroup, role.GoogleGroupPrefix, roles.Where(r => r.Id != roleId), actorUserId, ct);
         if (group.Refusal is { } groupRefusal)
             return Refuse(groupRefusal);
 
@@ -579,7 +579,7 @@ internal sealed class RoleService(
     private sealed record GroupChange(string? Prefix = null, string? Refusal = null, string? Warning = null);
 
     /// <summary>The address as a local part on our domain; a change needs Admin or RolesAdmin, since the group's members become the role's holders.</summary>
-    private async Task<GroupChange> GroupChangeAsync(string? value, string? current, Guid actorUserId, CancellationToken ct)
+    private async Task<GroupChange> GroupChangeAsync(string? value, string? current, IEnumerable<Role> otherRoles, Guid actorUserId, CancellationToken ct)
     {
         var prefix = value?.Trim().ToLowerInvariant() is { Length: > 0 } typed ? typed : null;
         if (prefix is not null && prefix.EndsWith($"@{DomainConstants.GoogleGroupDomain}", StringComparison.Ordinal))
@@ -592,6 +592,9 @@ internal sealed class RoleService(
             return new(Refusal: localizer["Roles_Refusal_NotAllowed"]);
         if (prefix is null)
             return new();
+        // Roles cannot share one group: whose holders would it hold? Other sections' claims only warn.
+        if (otherRoles.Any(r => string.Equals(r.GoogleGroupPrefix, prefix, StringComparison.Ordinal)))
+            return new(Refusal: "Another role already uses this email address.");
 
         var email = $"{prefix}@{DomainConstants.GoogleGroupDomain}";
         return await groupSync.IsClaimedAsync(email, ct)

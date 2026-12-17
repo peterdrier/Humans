@@ -7,17 +7,21 @@ namespace Humans.Roles.Services;
 /// A role's email group holds exactly its holders, through the same fan-out teams and workgroups use. A deleted role,
 /// or one whose address is cleared, stops claiming, so Google leaves that group as it was.
 /// </summary>
-internal sealed class RoleGoogleGroupSource(IRoleService roles) : IGoogleGroupMembershipSource
+internal sealed class RoleGoogleGroupSource(IRoleService roles, ILogger<RoleGoogleGroupSource> logger) : IGoogleGroupMembershipSource
 {
     public async Task<Dictionary<string, Guid[]>> GetExpectedAsync(string? groupKey = null, CancellationToken ct = default)
     {
         var requestedKey = string.IsNullOrWhiteSpace(groupKey) ? null : groupKey.Trim();
-        return (await roles.GetRolesAsync(ct))
+        var byAddress = (await roles.GetRolesAsync(ct))
             .Where(r => r.GoogleGroupEmail is not null
                 && (requestedKey is null || string.Equals(r.GoogleGroupEmail, requestedKey, StringComparison.OrdinalIgnoreCase)))
-            // Two roles on one address claim nothing, so neither role's holders land in the other's group.
             .GroupBy(r => r.GoogleGroupEmail!, StringComparer.OrdinalIgnoreCase)
-            .Where(g => g.Count() == 1)
+            .ToList();
+        // Saving refuses a second role on one address; if one slips through, neither role's holders land in the other's group.
+        foreach (var shared in byAddress.Where(g => g.Count() > 1))
+            logger.LogError("Roles {RoleIds} share email group {GroupEmail}; it is not synced until only one keeps it",
+                string.Join(", ", shared.Select(r => r.Id)), shared.Key);
+        return byAddress.Where(g => g.Count() == 1)
             .ToDictionary(g => g.Key, g => g.Single().Holders.Select(h => h.UserId).Distinct().ToArray(),
                 StringComparer.OrdinalIgnoreCase);
     }
