@@ -228,7 +228,7 @@ internal sealed class CachingWorkgroupService(
         Guid workgroupId, WorkgroupBudgetSave save, CancellationToken ct = default) =>
         MutateAsync(inner => inner.SetBudgetAsync(workgroupId, save, ct));
 
-    public Task<WorkgroupMutationResult> SetGoogleGroupAsync(
+    public Task<WorkgroupMutationResult<bool>> SetGoogleGroupAsync(
         Guid workgroupId, string? prefix, CancellationToken ct = default) =>
         MutateAsync(inner => inner.SetGoogleGroupAsync(workgroupId, prefix, ct));
 

@@ -248,7 +248,7 @@ public sealed class GovernanceIndexServiceTests
     private GovernanceBodyLinksService BodyLinks() =>
         new(_bodies, Substitute.For<ITeamResourceService>(), Substitute.For<IAuditLogService>(),
             new GovernanceBodySync(_bodies, Substitute.For<IGoogleGroupSync>(), Substitute.For<IGoogleSyncWrite>()),
-            SystemClock.Instance);
+            Substitute.For<IGoogleGroupSync>(), SystemClock.Instance);
 
     private GovernanceController CreateController(Guid userId, IAuthorizationService authorization) =>
         new(_users, CreateService(),

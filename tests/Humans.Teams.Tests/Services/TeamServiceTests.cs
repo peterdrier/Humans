@@ -113,6 +113,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly ITeamResourceManagement _teamResourceService;
     private readonly IGoogleSyncWrite _googleSyncService = Substitute.For<IGoogleSyncWrite>();
+    private readonly IGoogleGroupSync _groupSync = Substitute.For<IGoogleGroupSync>();
     private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
     private readonly IRoleWrite _roleWrite = Substitute.For<IRoleWrite>();
     private readonly IRoleService _roles = TestRoles.With();
@@ -164,6 +165,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             .With(_roleWrite)
             .With(_roles)
             .With(_googleSyncService)
+            .With(_groupSync)
             .With<IGoogleSyncOutboxService>(googleOutboxService)
             .With<ITeamResourceService>(_teamResourceService)
             .With(userService)
@@ -1152,6 +1154,21 @@ public sealed class TeamServiceTests : TeamsTestHarness
         ClearAllTrackers();
         var reloaded = await TeamsDb.Teams.SingleAsync(t => t.Id == result.Team!.Id);
         reloaded.GoogleGroupPrefix.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task CreateTeamWithGoogleGroup_AddressInUse_Warns()
+    {
+        _googleSyncService.EnsureTeamGroupAsync(Arg.Any<Guid>(), cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(GroupLinkResult.Ok());
+        _groupSync.IsClaimedAsync("gate-crew@nobodies.team", Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _service.CreateTeamWithGoogleGroupAsync(
+            "Gate Crew", null, requiresApproval: false, googleGroupPrefix: "gate-crew");
+
+        result.Succeeded.Should().BeTrue();
+        result.Team!.GoogleGroupPrefix.Should().Be("gate-crew");
+        result.GroupWarning.Should().Contain("gate-crew@nobodies.team is already in use");
     }
 
     [HumansFact]

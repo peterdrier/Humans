@@ -117,6 +117,7 @@ internal sealed class RolesController(
         }
 
         SetSuccess(localizer["Roles_Added", result.Role!.Name].Value);
+        if (result.Warning is { } warning) SetError(warning);
         return Redirect(RoleUrl(owner, result.Role));
     }
 
@@ -144,6 +145,7 @@ internal sealed class RolesController(
         }
 
         SetSuccess(localizer["Roles_Saved", result.Role!.Name].Value);
+        if (result.Warning is { } warning) SetError(warning);
         return Redirect(RoleUrl(owner, result.Role));
     }
 

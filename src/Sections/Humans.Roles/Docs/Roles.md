@@ -16,6 +16,7 @@ Standing responsibilities on an owner (a team today, camps next): Cantina coordi
 - The **coordinator role** is the one role per owner whose holders hold every permission that applies to the owner. Its key list stays empty.
 - A **system role** (Auth's roles, such as Admin, ShiftsAdmin) is tied to a section. A role is tied to an owner. Roles declares one system role, **RolesAdmin**.
 - Roles are not per year: they carry over from event to event.
+- A role's **email address** (optional) is a Google group on our domain that holds exactly the role's holders, so mail to it reaches them and nobody else on the owner (the Safer Space coordinators' address, for one).
 
 ## Pages
 
@@ -23,7 +24,7 @@ Standing responsibilities on an owner (a team today, camps next): Cantina coordi
 |---|---|---|
 | `GET /Roles` | Roles board: every role the viewer can see, filled or not, with its holders; roles with open slots first, most needed first. Filters: owner, most needed, period. In the main nav. | Signed-in members |
 | `GET /Roles/{kind}/{key}` | An owner's roles, plus the add form | Whoever manages that owner's roles |
-| `GET /Roles/{kind}/{key}/{slug}` | One role: description, slots and holders, who to talk to, and what permissions the role grants (read-only for every viewer); for managers, assign, unassign, edit and delete | Anyone who can see the role |
+| `GET /Roles/{kind}/{key}/{slug}` | One role: description, slots and holders, its email address and who to talk to, and what permissions the role grants (read-only for every viewer); for managers, assign, unassign, edit and delete | Anyone who can see the role |
 | `GET /Roles/Admin` | Every active owner: its coordinators, role count, open slots, hidden flag. Each links to the manage page where the viewer manages it, else the owner's own page. The admin sidebar's Roles group. English only (admin page). | Admin, RolesAdmin, Board (`RolesPolicies.Read`) |
 
 - An owner's roles card (`RolesCard.Component` with `RolesCardArgs(Owner)`, in Roles' contracts) is invoked by type from the owner's page; Teams shows it on non-system team pages. It renders nothing when the viewer sees no roles and can't manage them.
@@ -42,7 +43,7 @@ Standing responsibilities on an owner (a team today, camps next): Cantina coordi
 
 | Table | Columns |
 |---|---|
-| `role_definitions` (`Role`) | id, owner kind, owner id, name, slug, custom slug, description, slot count, priorities, sort order, period, estimated hours, public, coordinator, permission keys, created, updated |
+| `role_definitions` (`Role`) | id, owner kind, owner id, name, slug, custom slug, description, slot count, priorities, sort order, period, estimated hours, public, coordinator, permission keys, Google group prefix, created, updated |
 | `role_assignments` (`RoleAssignment`) | id, role id, user id, slot, assigned at |
 
 The holder is a user, not a team member. Unassigning deletes the row; the audit log is the history.
@@ -69,7 +70,9 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 - One slot per person per role; an assign takes the lowest open slot. Assignment refuses missing or tombstoned people after authorizing the actor and resolves archived IDs to the survivor before checking duplicates, asking the owner, storing the holder and linking the audit entry.
 - Owner lists and team cards select the most urgent open-slot priority directly by the shared priority rank; a fully filled role has no open-priority badge.
 - Before an assign, Roles asks the owner's section (`IRoleOwner.EnsureMemberAsync`), which may refuse or add the member. Teams refuses system and inactive teams.
-- Every create, edit, delete, assign and unassign is audited by Roles. An edit that changes the permission list says so in the audit text.
+- Every create, edit, delete, assign and unassign is audited by Roles. An edit that changes the permission list or the email address says so in the audit text.
+- **Email address**: set in the add/edit form by Admin and RolesAdmin only (the field shows only to them, English only, as admin content), since saving it makes the group's members the role's holders. It takes the full address on our domain or its local part (lowercase letters, numbers, hyphens, at most 64). Roles claims the group for the role's holders through `IGoogleGroupMembershipSource` (`RoleGoogleGroupSource`); Google creates the group and adds and removes members. Assign, unassign and leaving request a sync of the group; the hourly sync catches the rest. Two roles on one address claim nothing. Clearing the address or deleting the role stops the claim, and Google leaves the group as it was.
+- An address something else in Humans already uses (a team, workgroup, governance body, another role, a shift or camp list) saves with a warning: two claims on one group stop its sync until one lets go.
 - GDPR: export lists the person's roles with owner names; erasure unassigns them everywhere; a merge moves their slots to the survivor and drops one where the survivor already holds that role.
 - **Import** (`IRoleWrite.ImportAsync`, for Teams' `teams.move-roles`; goes with it): a role whose id is already here is left alone. A role of the same name on the owner (ignoring case) gets only the holders it lacks, in its free slots, and is refused when they don't fit. Otherwise the role is created with the old id, slots, holders and assigned times, an empty key list, priorities padded to the slot count with None, and the form's validation. Refuses inactive and system owners. The role and its holders save in one write; each is audited, as the acting admin or, with no actor, as the `RoleImport` job.
 - **Seeding** (`IRoleSeeding`, dev and demo seeders only): gives an owner a coordinator role if it has none and seats the listed people, adding slots as needed. No audit, no membership check.
@@ -91,6 +94,7 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 ## Cross-Section Dependencies
 
 - **Auth**: `ISystemRoleService.GetActiveForUserAsync` for Admin and RolesAdmin.
+- **Google**: Roles is a group membership source; `IGoogleGroupSync.IsClaimedAsync` for the in-use warning and `RequestSyncAsync` after holder changes.
 - **Permissions**: owner kinds (`IOwnerKind`) for the tree, section declarations (`ISectionPermissions`) for key checks. Roles registers itself as an `IPermissionSource`.
 - **Owner sections**: found through DI (`IRoleOwner`, `IOwnerKind`, `IEntityNameContributor` for owner names). Roles references none of them.
 - Roles has its own `RolePeriod` and `SlotPriority` and references no Teams project (`Teams.Contracts` stays transitive through Auth; Roles never reads it). Their badge rows register in `Section.cs`; their labels stay in `SharedResource` (`Enum_RolePeriod_*`, `Enum_SlotPriority_*`), looked up by type name.

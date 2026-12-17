@@ -55,7 +55,11 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
 /// <summary>An owner with its link key and place in the tree.</summary>
 internal sealed record OwnerView(Owner Owner, string Key, string Name, string Url, bool IsHidden, bool IsActive, Guid? ParentId);
 
-/// <summary>What a role form sends.</summary>
+/// <summary>
+/// What a role form sends. <paramref name="GoogleGroup"/> is the role's email group, as the full address or its local
+/// part, blank for none: only Admin and RolesAdmin change it, and an address something else already uses saves with a
+/// warning.
+/// </summary>
 internal sealed record RoleInput(
     string Name,
     string? CustomSlug,
@@ -67,9 +71,11 @@ internal sealed record RoleInput(
     int? EstimatedHours,
     bool IsPublic,
     bool IsCoordinator,
-    IReadOnlyList<string> PermissionKeys);
+    IReadOnlyList<string> PermissionKeys,
+    string? GoogleGroup = null);
 
-internal sealed record RoleResult(RoleInfo? Role = null, string? Refusal = null)
+/// <summary><paramref name="Warning"/> is set on a saved change the caller should still hear about.</summary>
+internal sealed record RoleResult(RoleInfo? Role = null, string? Refusal = null, string? Warning = null)
 {
     public bool Succeeded => Refusal is null;
 }
