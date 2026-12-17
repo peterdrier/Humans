@@ -4,7 +4,7 @@
   src/Humans.Web/Middleware/ClientStatsMiddleware.cs
   src/Humans.Web/Services/ClientStatsTracker.cs
   src/Humans.Web/Program.cs
-  src/Humans.Base/Interfaces/ISectionDataMigrations.cs
+  src/Humans.Base/Interfaces/ISectionBackfills.cs
   src/Humans.Base/Interfaces/ISectionHandovers.cs
   src/Humans.Base/Hosting/DatabaseMigrationHostedService.cs
 -->
@@ -22,7 +22,7 @@ Debug owns operational diagnostics. The Board reads them and admins can act. It 
 - Known contacts include imported accounts with a nonblank notification address. All populations omit fake accounts, tombstones and pending deletions. A person counts once in the union of ticket holders (including arrivals) and people with a pending or confirmed shift. A buyer paid a positive amount on a paid order and can be buying for others. Only a member's own NotAttending declaration counts as saying they aren't coming. That person can still contribute.
 - The remaining group has no linked ticket, arrival, purchase, active shift or recorded absence for this event. Its explicit marketing opt-ins are a count only. No addresses, member IDs or recipient lists go to the browser. Missing or wrapped events hide event measures. Failed reads must not turn into a bigger potential audience.
 - Activity compares four complete UTC weeks ending yesterday. Counts use the current surviving records and can change after a merge, deletion or refund. New accounts include imports. The Google and email details use their own Admin checks. Client diagnostics now holds sign-in methods and contrast preferences.
-- It is the permanent home of **data migrations**: every section's operator-run copy from a legacy shape into its own (see [Data migrations](#data-migrations)).
+- It is the permanent home of **backfills**: every section's operator-run copy from a legacy shape into its own (see [Backfills](#backfills)).
 
 ## Data Model
 
@@ -30,7 +30,7 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 
 ## Routing
 
-`DebugController`, `UsersDebugController` and `DataMigrationsController` serve `/Debug/*`.
+`DebugController`, `UsersDebugController` and `BackfillsController` serve `/Debug/*`.
 
 | Route | Method | Auth | Purpose |
 |-------|--------|------|---------|
@@ -46,9 +46,9 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 | `/Debug/CacheStats/Reset` | POST | Admin | Reset lookup counters while retaining cached entries |
 | `/Debug/ClientStats` | GET | Board, Admin | Browser/device/status-code telemetry |
 | `/Debug/Users` | GET | Board, Admin | All-users debug grid (`UsersDebugController`): flat paginated/sortable table of every user incl. tombstones, from `IUserService.GetAllRawUserInfosAsync` plus tickets, consent review clearance and recorded marketing opt-in. Marketing sorts by the value shown. A dash means no preference. Page size 10–200, offsets past the end give an empty page |
-| `/Debug/DataMigrations` | GET | Board, Admin | Every registered data migration, one tab per key: section, title, what it retires, pending count and every pending row |
-| `/Debug/DataMigrations/Apply` | POST | Admin | Run one migration (`key`) for the acting admin; `data-confirm`, antiforgery, audited `DataMigrationApplied`; redirects back to that migration's tab |
-| `/api/data-migrations` | GET | Anonymous | Data-migration progress JSON — keys, pending counts, done flags; never row data |
+| `/Debug/Backfills` | GET | Board, Admin | Every registered backfill, one tab per key: section, title, what it retires, pending count and every pending row |
+| `/Debug/Backfills/Apply` | POST | Admin | Run one backfill (`key`) for the acting admin; `data-confirm`, antiforgery, audited `DataMigrationApplied`; redirects back to that backfill's tab |
+| `/api/backfills` | GET | Anonymous | Backfill progress JSON — keys, pending counts, done flags; never row data |
 | `/Debug/Timings` | GET | Board, Admin | Operation timing table: per-operation call count, last/avg/min/max ms, total ms, last-called timestamp; ordered by total cost descending |
 | `/Debug/Sections` | GET | Board, Admin | The DI-published section catalog: every discovered section with its tables, contracts, resx set, seams, dependencies, and which of guide page / agent doc key / issue queue it has |
 
@@ -58,7 +58,7 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 |-------|--------------|
 | Board | Reads every page; no POST |
 | Admin | Full access to every page, including every POST |
-| Anyone | `/Debug/DbVersion` (migration names and counts) and `/api/data-migrations` (data-migration keys and counts) |
+| Anyone | `/Debug/DbVersion` (migration names and counts) and `/api/backfills` (backfill keys and counts) |
 | All other roles | Nothing else - an authenticated user who is neither Board nor Admin gets `302 -> /Account/AccessDenied` on every admin-gated page (cookie authentication's `AccessDeniedPath`, app-wide) |
 
 ## Invariants
@@ -69,19 +69,19 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 - Sensitive configuration values never render in full on `/Debug/Configuration`: at most the first four characters, and values of four characters or fewer are fully masked. Pinned by `DebugControllerTests`.
 - Debug owns no domain data; its in-memory telemetry is process-local and resets on restart/redeploy.
 - New developer/diagnostics pages are added here (`/Debug/*`), never under `/Admin/*`.
-- Debug pages do not mutate domain state themselves. The other POSTs reset in-memory statistics or toggle an in-memory table-demo approval. The one domain write reachable from here is `/Debug/DataMigrations/Apply`, and it runs the *owning* section's delegate — Debug never touches another section's data itself.
+- Debug pages do not mutate domain state themselves. The other POSTs reset in-memory statistics or toggle an in-memory table-demo approval. The one domain write reachable from here is `/Debug/Backfills/Apply`, and it runs the *owning* section's delegate — Debug never touches another section's data itself.
 - Buffer reads (`/Debug/Logs`, `/Debug/HttpErrors`) clamp `count` to 1..1000.
 
 ## Negative Access Rules
 
 - A user who is neither Board nor Admin cannot reach gated Debug pages: `302 -> /Account/AccessDenied`, pinned by `DebugPageRenderTests` (`Humans.Integration.Tests`, run after each merge to main and nightly, not on a PR).
-- Data-migration Apply is Admin-only (Board reads the screen), antiforgery-protected, and audited.
-- `/api/data-migrations` never returns row data — no user id, email or legacy value. Pinned by `DataMigrationsTests`.
+- Backfill Apply is Admin-only (Board reads the screen), antiforgery-protected, and audited.
+- `/api/backfills` never returns row data — no user id, email or legacy value. Pinned by `BackfillsTests`.
 - Operator pages use English copy. `DebugArchitectureTests` checks that Debug binds no localizers.
 
 ## Triggers
 
-Telemetry collection is described below. The one write trigger is `/Debug/DataMigrations/Apply`; a retired handover also runs at start-up through `DatabaseMigrationHostedService` (see [Data migrations](#data-migrations)).
+Telemetry collection is described below. The one write trigger is `/Debug/Backfills/Apply`; a retired handover also runs at start-up through `DatabaseMigrationHostedService` (see [Backfills](#backfills)).
 
 ## Telemetry
 
@@ -95,40 +95,40 @@ The HTTP-error buffer retains the latest 1000 entries, newest first. URLs are ca
 
 Aborted requests record as 499, except authenticated `/Profile/Picture` aborts caused by routine navigation. Status-code-page re-executions are skipped to avoid duplicates; exception-handler re-executions retain the original failing path. Before the tracker middleware runs, the rate limiter records 429s and the private upload gate records its 404s under `/uploads/[private]` without a filename or query. Requests rejected by Kestrel before the pipeline do not reach this buffer, so its counts can differ from the status-code meter. These entries do not become Serilog warnings: bot floods must not evict real warnings from the log buffer.
 
-## Data migrations
+## Backfills
 
 The single screen and status endpoint for every section's legacy → new copy, as `memory/process/no-data-backfills.md` requires (review every row → confirm → audit), so no section ever ships its own Temp backfill screen.
 
-- **Seam:** a section implements `ISectionDataMigrations` (`Humans.Base.Interfaces`) and returns `DataMigration` records: a stable section-first `Key` (`<section>.<what-it-moves>`), `Section`, `Title`, `Retires` (what the retirement PR deletes), a `Status` delegate returning `DataMigrationStatus` (column headings plus **every** pending row — no sampling, no paging) and an `Apply` delegate taking the actor and returning rows written. The delegates resolve the owning section's own services from the request scope, so the copy stays inside the owner; Debug only calls the interface. Discovered like every other contribution seam.
+- **Seam:** a section implements `ISectionBackfills` (`Humans.Base.Interfaces`) and returns `Backfill` records: a stable section-first `Key` (`<section>.<what-it-moves>`), `Section`, `Title`, `Retires` (what the retirement PR deletes), a `Status` delegate returning `BackfillStatus` (column headings plus **every** pending row — no sampling, no paging) and an `Apply` delegate taking the actor and returning rows written. The delegates resolve the owning section's own services from the request scope, so the copy stays inside the owner; Debug only calls the interface. Discovered like every other contribution seam.
 - **Handovers:** a copy plain SQL can express is registered instead as a `Handover` (`ISectionHandovers`, `Humans.Base.Interfaces`): a pending query (its columns are the screen's columns), the statements (one transaction, each returning `action`, `subject_type`, `subject_id`, `description` per changed row), the audit `Actions` they return, the migrations it runs `After`, the drop it runs `Before`, and an optional `Reload` for the section's cache. While `Retired` is false it shows on this screen like any migration; Apply runs the statements and writes one audit entry per changed row with the admin as actor, then `DataMigrationApplied`. Once `Retired` it leaves the screen and start-up runs it on any deployment that has not, before its `Before` drop (`DatabaseMigrationHostedService`); a failure stops start-up on a fixed page, with the reason in the server log. Rules and reasons: [database-changes.md](../../../../docs/architecture/database-changes.md).
-- **Host:** `DataMigrationService` (scoped, registered in `Section.Register`) collects the migrations, reads their status, and applies one by key — then writes `DebugAuditActions.DataMigrationApplied` (entity type `DataMigration`, description naming key, section and rows written, the acting admin as actor). An unknown key writes and audits nothing (404 on the screen).
+- **Host:** `BackfillService` (scoped, registered in `Section.Register`) collects the backfills, reads their status, and applies one by key — then writes `DebugAuditActions.BackfillApplied` (stored action name `DataMigrationApplied`, entity type `DataMigration`, description naming key, section and rows written, the acting admin as actor). An unknown key writes and audits nothing (404 on the screen).
 - **Ordering:** the screen controller and status endpoint each order reports by ordinal section, then key. Status collection does not impose presentation ordering.
-- Migration Apply resolves the signed-in account before invoking an owner delegate and records the surviving account as actor after a merge. Missing accounts receive 401.
-- **Screen:** `/Debug/DataMigrations` (`DataMigrationsController`, `BoardOrAdmin` to read, `AdminOnly` to apply, linked from the Debug admin group) shows each migration with its pending rows and an **Apply (N)** button (`data-confirm`, `[ValidateAntiForgeryToken]`). Every migration is idempotent: a second apply finds nothing pending, and a done migration shows a Done badge instead of the button.
-- **Endpoint:** `GET /api/data-migrations` (`Section`'s `ISectionEndpoints`, `AllowAnonymous`) returns `{ "version": "...", "migrations": [ { "key": "...", "pending": 0, "done": true } ] }` — the `version` is `/api/version`'s. A development session polls production's endpoint to learn when a migration is done; that reading is the approval for its retirement and drop PRs (`memory/architecture/destructive-drops-need-approval.md`).
+- Backfill Apply resolves the signed-in account before invoking an owner delegate and records the surviving account as actor after a merge. Missing accounts receive 401.
+- **Screen:** `/Debug/Backfills` (`BackfillsController`, `BoardOrAdmin` to read, `AdminOnly` to apply, linked from the Debug admin group) shows each backfill with its pending rows and an **Apply (N)** button (`data-confirm`, `[ValidateAntiForgeryToken]`). Every backfill is idempotent: a second apply finds nothing pending, and a done migration shows a Done badge instead of the button.
+- **Endpoint:** `GET /api/backfills` (`Section`'s `ISectionEndpoints`, `AllowAnonymous`) returns `{ "version": "...", "backfills": [ { "key": "...", "pending": 0, "done": true } ] }` — the `version` is `/api/version`'s. A development session polls production's endpoint to learn when a backfill is done; that reading is the approval for its retirement and drop PRs (`memory/architecture/destructive-drops-need-approval.md`).
 - **Why the counts are safe to publish:** they are membership-shaped aggregates (how many profiles still hold a legacy value) with no row data — no id, name, address or value — and say nothing about any one member. Row data stays behind `BoardOrAdmin` on the screen.
-- **Lifecycle:** a move PR adds the copy (a handover when plain SQL can express it, else a code migration); QA and production operators apply it from the screen; once production reports `done`, a retirement PR deletes the fallback and obsolete fields and marks a handover `Retired` (its registration stays, for other deployments); then a drop PR removes the legacy columns, and the handover names that migration as its `Before`. A code migration is not retired, and nothing it reads is dropped, until start-up can run code migrations and a checkpoint has passed ([database-changes.md](../../../../docs/architecture/database-changes.md)). Live registrations come from each section’s `ISectionDataMigrations` and `ISectionHandovers` contributions.
+- **Lifecycle:** a move PR adds the copy (a handover when plain SQL can express it, else a code migration); QA and production operators apply it from the screen; once production reports `done`, a retirement PR deletes the fallback and obsolete fields and marks a handover `Retired` (its registration stays, for other deployments); then a drop PR removes the legacy columns, and the handover names that migration as its `Before`. A code migration is not retired, and nothing it reads is dropped, until start-up can run code migrations and a checkpoint has passed ([database-changes.md](../../../../docs/architecture/database-changes.md)). Live registrations come from each section’s `ISectionBackfills` and `ISectionHandovers` contributions.
 
 ## Cross-Section Dependencies
 
 Debug consumes in-memory telemetry trackers (`IClientStatsTracker`, `IHttpStatusTracker`, query/cache statistics), the configuration registry, `IAdminDatabaseDiagnosticsService` for migration status, `/Debug/Database` server/table/index info, and `ISectionCatalog` (`Humans.Base.Interfaces`, published by Shell at startup) to render `/Debug/Sections`. That page names no section: everything on it arrives through the catalog.
 
-`/Debug/DataMigrations` and `/api/data-migrations` compose every section's `ISectionDataMigrations` and `ISectionHandovers` contributions and audit through `IAuditLogService`; they name no section.
+`/Debug/Backfills` and `/api/backfills` compose every section's `ISectionBackfills` and `ISectionHandovers` contributions and audit through `IAuditLogService`; they name no section.
 
 The all-users grid reads `IUserService.GetAllRawUserInfosAsync` and the `UserInfo` projection, plus Consent's `IConsentService.GetConsentReviewsAsync` for its consent column and Tickets' `ITicketService.GetAllParticipationsAsync` for its has-a-ticket column (any event), and Email's `ICommunicationPreferenceService.GetPreferencesForCategoryAsync(Marketing)` for its Marketing column.
 
 Community reads `IUserService`, `ITeamService`, `IGovernanceService`, `ISettingsService`, `ITicketService`, `IShiftView`, `ICampService` and `ICommunicationPreferenceService` through their contracts. Workgroups supplies its own activity ratio, Shifts and Email supply daily counts, and Google supplies its latest successful sync action through section chrome.
 
-- **Audit actions:** declared on `DebugAuditActions` (`src/Sections/Humans.Debug/DebugAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `DataMigrationApplied`.
+- **Audit actions:** declared on `DebugAuditActions` (`src/Sections/Humans.Debug/DebugAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `BackfillApplied` (stored as `DataMigrationApplied`, the name rows already carry).
 
 ## Architecture
 
-**Owning services:** `DataMigrationService` (scoped; hosts the data migrations, owns no data). The diagnostics controllers project singleton snapshots into view models. One static calculator (`UserSetMembershipCalculator`) backs the dashboard card. `LogsTool` (`Mcp/`) is the MCP `logs` tool over the same `InMemoryLogSink` as `/Debug/Logs`.
+**Owning services:** `BackfillService` (scoped; hosts the backfills, owns no data). The diagnostics controllers project singleton snapshots into view models. One static calculator (`UserSetMembershipCalculator`) backs the dashboard card. `LogsTool` (`Mcp/`) is the MCP `logs` tool over the same `InMemoryLogSink` as `/Debug/Logs`.
 **Owned tables:** None.
 
 - All controllers are `internal sealed` in `Humans.Debug.Controllers`, routed by Shell's `SectionControllerFeatureProvider`. `DebugController` consumes telemetry trackers, configuration metadata, query/cache counters, and admin database diagnostics, all of them Base singletons registered by their owners.
-- `Section.Register` adds `DataMigrationService`, the `DebugAuditActions` audit-action contributor and the MCP `LogsTool`; `ISection` is also what puts the assembly in the discovered-sections log. `Contracts/` holds only a README - nothing outside the section names a Debug type (the data-migration seam lives in Base).
-- `Section`'s `ISectionEndpoints` maps `/api/data-migrations` beside the Shell's `/api/version`.
+- `Section.Register` adds `BackfillService`, the `DebugAuditActions` audit-action contributor and the MCP `LogsTool`; `ISection` is also what puts the assembly in the discovered-sections log. `Contracts/` holds only a README - nothing outside the section names a Debug type (the backfill seam lives in Base).
+- `Section`'s `ISectionEndpoints` maps `/api/backfills` beside the Shell's `/api/version`.
 - `Section`'s seams contribute: `ISectionAdminNav` supplies the Debug sidebar group, merged into the Shell nav by `AdminNavComposition`; `ISectionChrome` contributes the `UserSetMembershipCard` view component to the admin dashboard's chrome slot.
 - The section references `Humans.Base` despite owning no tables: it names `QueryStatistics` (`Humans.Base.Data`) and the host-local `InMemoryLogSink` (`Humans.Base.Logging`; Shell configures it from `Program.cs`, and Backdoor's `BackdoorLogsController` reads the same DI instance at `/api/backdoor/logs`). Cache-entry counts come from `ICacheStatsProvider.GetActiveEntryCounts()`; Debug never names `TrackingMemoryCache`.
 - **Decorator decision - no caching decorator.** Owns no data; the trackers are already in-memory singletons.

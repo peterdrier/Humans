@@ -27,7 +27,7 @@ public sealed class Section :
     SectionBase,
     IIssueQueueOwner,
     ISectionAdminNav,
-    ISectionDataMigrations,
+    ISectionBackfills,
     ISectionJobs,
     ISectionNav,
     ISectionPermissions
@@ -78,7 +78,7 @@ public sealed class Section :
         ])
     ];
 
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [
         new("budget.audit-log-to-audit", "Budget",
             "Copy the budget change log into the audit log's temporary side",
@@ -86,7 +86,7 @@ public sealed class Section :
             AuditCopyStatusAsync, ApplyAuditCopyAsync),
     ];
 
-    private static async Task<DataMigrationStatus> AuditCopyStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> AuditCopyStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["When", "Entity", "Description"],
             [.. (await sp.GetRequiredService<BudgetService>().GetPendingAuditCopiesAsync(ct))
                 .Select(r => (IReadOnlyList<string>)[r.OccurredAt.ToIso8601(), r.SubjectType, r.Description])]);

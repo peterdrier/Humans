@@ -8,7 +8,7 @@
   src/Sections/Humans.Consent/Section.cs
   src/Sections/Humans.Cron/Section.cs
   src/Sections/Humans.Debug/Section.cs
-  src/Sections/Humans.Debug/Services/DataMigrationService.cs
+  src/Sections/Humans.Debug/Services/BackfillService.cs
   src/Sections/Humans.Debug/ViewComponents/UserSetMembershipCardViewComponent.cs
   src/Sections/Humans.Development/Views/Shared/_DevLoginPanel.cshtml
   src/Sections/Humans.Gdpr/Controllers/UserController.cs
@@ -55,6 +55,6 @@ Discovery registers each stateless `ISectionContribution` implementation against
 | `ISectionAnnotations` | `SectionCatalogBuilder` adds section metadata to the published catalog. Unmatched annotations appear in startup logs and on `/Debug/Sections`. |
 | `ISectionSettings` | Settings filters tabs by policy. Authenticated users with no visible tabs still get the empty Settings page. |
 | `ISectionAccessMatrix`, `ISectionHelp` | `AccessMatrixViewComponent` and the Assistant use the matrix and help entries in their explicit order. |
-| `ISectionDataMigrations`, `ISectionHandovers` | Debug composes operator-run copies and their handovers at `/Debug/DataMigrations`. The database migration runner applies retired handovers. |
+| `ISectionBackfills`, `ISectionHandovers` | Debug composes operator-run copies and their handovers at `/Debug/Backfills`. The database migration runner applies retired handovers. |
 
 Member links and dropdown children, and admin links within a group, sort stably by weight. A typed component contribution must match the arguments declared on its slot. `ViewComponentSlotContractTests` checks the binding.

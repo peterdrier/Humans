@@ -21,7 +21,7 @@ internal sealed class Order
 
     /// <summary>
     /// The Settings event the order belongs to. Null on rows written before orders carried one; those belong to the
-    /// earliest event of their <see cref="Year"/> until the <c>store.event-ids</c> data migration stamps them.
+    /// earliest event of their <see cref="Year"/> until the <c>store.event-ids</c> backfill stamps them.
     /// </summary>
     public Guid? EventSettingsId { get; set; }
 

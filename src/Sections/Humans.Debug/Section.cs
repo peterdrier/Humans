@@ -36,8 +36,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IAuditActionContributor, DebugAuditActions>();
-        // Scoped: the migrations' delegates resolve the request's services.
-        services.AddScoped<DataMigrationService>();
+        // Scoped: the backfills' delegates resolve the request's services.
+        services.AddScoped<BackfillService>();
         services.AddMcpServer().WithTools<LogsTool>();
     }
 
@@ -54,7 +54,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             AdminLink<DebugController>("Sections", nameof(DebugController.Sections), "fa-solid fa-layer-group", PolicyNames.BoardOrAdmin, weight: 60),
             AdminLink<DebugController>("Configuration", nameof(DebugController.Configuration), "fa-solid fa-gear", PolicyNames.BoardOrAdmin, weight: 70),
             AdminLink<UsersDebugController>("All users", nameof(UsersDebugController.Index), "fa-solid fa-bug-slash", PolicyNames.BoardOrAdmin, weight: 82),
-            AdminLink<DataMigrationsController>("Data migrations", nameof(DataMigrationsController.Index), "fa-solid fa-right-left", PolicyNames.BoardOrAdmin, weight: 85),
+            AdminLink<BackfillsController>("Backfills", nameof(BackfillsController.Index), "fa-solid fa-right-left", PolicyNames.BoardOrAdmin, weight: 85),
             new("Health",        null,    null,            null, "/health/ready", "fa-solid fa-heart-pulse",       PolicyNames.BoardOrAdmin, Weight: 100),
         ])
     ];
@@ -63,18 +63,18 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         [new(ChromeSlots.AdminDashboard, typeof(UserSetMembershipCardViewComponent), Weight: 5)];
 
     void ISectionEndpoints.MapEndpoints(IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/api/data-migrations", WriteStatusAsync).AllowAnonymous();
+        endpoints.MapGet("/api/backfills", WriteStatusAsync).AllowAnonymous();
 
     internal static async Task WriteStatusAsync(HttpContext http)
     {
-        var reports = await http.RequestServices.GetRequiredService<DataMigrationService>()
+        var reports = await http.RequestServices.GetRequiredService<BackfillService>()
             .GetReportsAsync();
 
-        var response = new DataMigrationsStatusResponse(
+        var response = new BackfillsStatusResponse(
             AppVersion(),
-            [.. reports.OrderBy(r => r.Migration.Section, StringComparer.Ordinal)
-                .ThenBy(r => r.Migration.Key, StringComparer.Ordinal)
-                .Select(r => new DataMigrationProgress(r.Migration.Key, r.Status.Pending, r.Status.Done))]);
+            [.. reports.OrderBy(r => r.Backfill.Section, StringComparer.Ordinal)
+                .ThenBy(r => r.Backfill.Key, StringComparer.Ordinal)
+                .Select(r => new BackfillProgress(r.Backfill.Key, r.Status.Pending, r.Status.Done))]);
 
         await http.Response.WriteAsJsonAsync(response);
     }
@@ -90,7 +90,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
 }
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-internal sealed record DataMigrationsStatusResponse(string Version, IReadOnlyList<DataMigrationProgress> Migrations);
+internal sealed record BackfillsStatusResponse(string Version, IReadOnlyList<BackfillProgress> Backfills);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-internal sealed record DataMigrationProgress(string Key, int Pending, bool Done);
+internal sealed record BackfillProgress(string Key, int Pending, bool Done);

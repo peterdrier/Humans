@@ -163,19 +163,19 @@ public sealed class HandoverTests(HumansTestDatabase database)
     }
 
     [HumansFact]
-    public async Task AsDataMigration_Status_ListsEveryPendingRow()
+    public async Task AsBackfill_Status_ListsEveryPendingRow()
     {
         var connectionString = await CreateDatabaseWithEmptyNoteAsync("copy_page_status");
         await using var services = BuildServices(connectionString);
 
-        var status = await FillNotes.AsDataMigration().Status(services, TestContext.Current.CancellationToken);
+        var status = await FillNotes.AsBackfill().Status(services, TestContext.Current.CancellationToken);
 
         status.Columns.Should().Equal("Id", "New note");
         status.PendingRows.Should().ContainSingle().Which[1].Should().Be("filled");
     }
 
     [HumansFact]
-    public async Task AsDataMigration_Apply_MovesRowsAsTheAdmin()
+    public async Task AsBackfill_Apply_MovesRowsAsTheAdmin()
     {
         var connectionString = await CreateDatabaseWithEmptyNoteAsync("copy_page_apply");
         await using var services = BuildServices(connectionString);
@@ -190,7 +190,7 @@ public sealed class HandoverTests(HumansTestDatabase database)
             },
         };
 
-        var rows = await handover.AsDataMigration().Apply(services, admin, TestContext.Current.CancellationToken);
+        var rows = await handover.AsBackfill().Apply(services, admin, TestContext.Current.CancellationToken);
 
         rows.Should().Be(1);
         (await ScalarAsync(connectionString, """SELECT "Note" FROM early_new""")).Should().Be("filled");

@@ -19,8 +19,8 @@ internal static class HandoverRunner
     public static async Task<bool> HasPendingAsync(DbContext db, Handover handover, CancellationToken ct) =>
         (await ReadPendingAsync(db, handover, ct)).Pending > 0;
 
-    /// <summary>Every pending row, for the data migrations page.</summary>
-    public static Task<DataMigrationStatus> ReadPendingAsync(
+    /// <summary>Every pending row, for the Backfills page.</summary>
+    public static Task<BackfillStatus> ReadPendingAsync(
         IServiceProvider services, Handover handover, CancellationToken ct) =>
         ReadPendingAsync(DatabaseOf(services), handover, ct);
 
@@ -49,7 +49,7 @@ internal static class HandoverRunner
         (DbContext)services.GetRequiredService(
             services.GetServices<SectionDbContextRegistration>().First().ContextType);
 
-    private static async Task<DataMigrationStatus> ReadPendingAsync(
+    private static async Task<BackfillStatus> ReadPendingAsync(
         DbContext db, Handover handover, CancellationToken ct)
     {
         await db.Database.OpenConnectionAsync(ct);
@@ -71,7 +71,7 @@ internal static class HandoverRunner
                             : Convert.ToString(reader.GetValue(column), CultureInfo.InvariantCulture) ?? "")]);
                     }
 
-                    return new DataMigrationStatus(columns, rows);
+                    return new BackfillStatus(columns, rows);
                 }
             }
         }

@@ -1,13 +1,13 @@
-@model IReadOnlyList<DataMigrationReport>
+@model IReadOnlyList<BackfillReport>
 @{
-    ViewData["Title"] = "Data migrations";
+    ViewData["Title"] = "Backfills";
 }
 
-<page-header title="Data migrations" variant="compact">
+<page-header title="Backfills" variant="compact">
     <page-header-subtitle>
         Every section's registered copy from a legacy shape into its own. Review the pending rows,
         then apply. Applying is idempotent: a second run finds nothing pending. Progress is
-        published, counts only, at <a href="/api/data-migrations"><code>/api/data-migrations</code></a>.
+        published, counts only, at <a href="/api/backfills"><code>/api/backfills</code></a>.
     </page-header-subtitle>
     <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary btn-sm">
         <i class="fa-solid fa-arrow-left me-1"></i>Admin
@@ -16,23 +16,23 @@
 
 @if (Model.Count == 0)
 {
-    <empty-state>No section registers a data migration.</empty-state>
+    <empty-state>No section registers a backfill.</empty-state>
 }
 else
 {
     @* Keys contain dots, which a CSS selector would read as classes, so element ids use the position and the
        key travels in data-key for the #key fragment Apply redirects back to. *@
-    <ul class="nav nav-tabs" id="migrationTabs" role="tablist">
+    <ul class="nav nav-tabs" id="backfillTabs" role="tablist">
         @for (var i = 0; i < Model.Count; i++)
         {
-            var migration = Model[i].Migration;
+            var backfill = Model[i].Backfill;
             var status = Model[i].Status;
             var isActive = i == 0;
             <li class="nav-item" role="presentation">
-                <button class="nav-link @(isActive ? "active" : "")" id="migrationTabs-tab-@i" data-key="@migration.Key"
-                        data-bs-toggle="tab" data-bs-target="#migrationTabs-panel-@i" type="button" role="tab"
-                        aria-controls="migrationTabs-panel-@i" aria-selected="@(isActive ? "true" : "false")">
-                    @migration.Key
+                <button class="nav-link @(isActive ? "active" : "")" id="backfillTabs-tab-@i" data-key="@backfill.Key"
+                        data-bs-toggle="tab" data-bs-target="#backfillTabs-panel-@i" type="button" role="tab"
+                        aria-controls="backfillTabs-panel-@i" aria-selected="@(isActive ? "true" : "false")">
+                    @backfill.Key
                     @if (status.Done)
                     {
                         <i class="fa-solid fa-circle-check text-success ms-1" title="Done"></i>
@@ -46,18 +46,18 @@ else
         }
     </ul>
 
-    <div class="tab-content pt-3" id="migrationTabsContent">
+    <div class="tab-content pt-3" id="backfillTabsContent">
         @for (var i = 0; i < Model.Count; i++)
         {
-            var migration = Model[i].Migration;
+            var backfill = Model[i].Backfill;
             var status = Model[i].Status;
             var isActive = i == 0;
-            <div class="tab-pane fade @(isActive ? "show active" : "")" id="migrationTabs-panel-@i" role="tabpanel"
-                 aria-labelledby="migrationTabs-tab-@i">
+            <div class="tab-pane fade @(isActive ? "show active" : "")" id="backfillTabs-panel-@i" role="tabpanel"
+                 aria-labelledby="backfillTabs-tab-@i">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                     <div>
-                        <strong>@migration.Title</strong>
-                        <div class="small text-muted">@migration.Section · retires: @migration.Retires</div>
+                        <strong>@backfill.Title</strong>
+                        <div class="small text-muted">@backfill.Section · retires: @backfill.Retires</div>
                     </div>
                     @if (status.Done)
                     {
@@ -67,9 +67,9 @@ else
                     {
                         <form method="post" asp-action="Apply" class="d-inline" authorize-policy="AdminOnly">
                             @Html.AntiForgeryToken()
-                            <input type="hidden" name="key" value="@migration.Key" />
+                            <input type="hidden" name="key" value="@backfill.Key" />
                             <button type="submit" class="btn btn-warning btn-sm"
-                                    data-confirm="Apply @migration.Key to @status.Pending row(s)?">
+                                    data-confirm="Apply @backfill.Key to @status.Pending row(s)?">
                                 Apply (@status.Pending)
                             </button>
                         </form>
@@ -93,7 +93,7 @@ else
     @* Bootstrap does not read the fragment, so without this an Apply would land back on the first tab. *@
     <script>
         (function () {
-            var strip = document.getElementById('migrationTabs');
+            var strip = document.getElementById('backfillTabs');
 
             function activateFromHash() {
                 var key = decodeURIComponent(window.location.hash.slice(1));

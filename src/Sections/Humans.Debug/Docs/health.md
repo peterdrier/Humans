@@ -12,7 +12,7 @@ the database server looks like, and which sections the app was composed from. Ne
 is read from memory and vanishes on the next deploy. Admin can zero the query and cache tallies.
 An agent signed in through the MCP server can read the same warning and error buffer, grouped.
 
-It is also where a legacy-to-new data copy is run: every section's registered data migration
+It is also where a legacy-to-new data copy is run: every section's registered backfill
 shows its pending rows here, an admin applies it, and an anonymous endpoint lets another
 deployment's tooling see when each copy is done.
 
@@ -29,7 +29,7 @@ ticket, shift and marketing opt-in. A row-by-row view of the user cache rounds i
 | "What is configured, without showing me secrets?" | operator, reading | `DebugController.Configuration` |
 | "What does the database server look like?" | operator, reading; deployment tooling, anonymous | `DebugController.Database`; `DebugController.DbVersion` (JSON, migration names and counts) |
 | "What was the app composed from?" | operator, reading | `DebugController.Sections`, the DI-published catalog rendered as-is |
-| "Which legacy copies are still pending, and run one" | operator reading, admin acting; other deployments, anonymous | `DataMigrationsController.Index` / `Apply` over `DataMigrationService`; `/api/data-migrations` (`Section.WriteStatusAsync`) |
+| "Which legacy copies are still pending, and run one" | operator reading, admin acting; other deployments, anonymous | `BackfillsController.Index` / `Apply` over `BackfillService`; `/api/backfills` (`Section.WriteStatusAsync`) |
 | "What does the user cache hold, row by row?" | operator, reading | `UsersDebugController.Index` |
 | "How does the member base overlap?" | the admin dashboard, through a chrome slot | `UserSetMembershipCardViewComponent` over `UserSetMembershipCalculator` |
 
@@ -38,33 +38,33 @@ Vocabulary: none crosses the boundary. Every type here is `internal` except `Sec
 ## 3. Structure
 
 - **Controllers by audience**, all `internal sealed`, routed by Shell's feature provider:
-  `DebugController`, `DataMigrationsController` and `UsersDebugController`.
+  `DebugController`, `BackfillsController` and `UsersDebugController`.
 - **View models per page**, built in the controller from Base singletons' snapshots. No service
   layer for the read-outs: there is no rule to enforce, only projection.
-- **One service, `DataMigrationService`**, because applying a migration is a sequence (find by
+- **One service, `BackfillService`**, because applying a backfill is a sequence (find by
   key, run the owner's delegate, audit) that a test must pin. Scoped, since each delegate
   resolves the request's own services.
 - **One MCP tool, `LogsTool`**, the grouped read of the log buffer.
 - **One static calculator** (`UserSetMembershipCalculator`) and its view component: the
   dashboard card's mask maths is the one piece of read-side logic worth a unit test.
 - **Contribution seams on `Section`**: admin nav, the dashboard chrome card, the
-  `/api/data-migrations` endpoint, the access-matrix rows, the audit action set.
+  `/api/backfills` endpoint, the access-matrix rows, the audit action set.
 - **Docs**: the invariant doc, the authorization table, and one feature spec per telemetry
   screen with non-obvious capture rules (client stats, HTTP errors).
 
 ## 4. Invariants
 
-- **Board and Admin read. Only Admin acts.** Debug controllers and `LogsTool` require Board or Admin. Stats resets and migration actions require Admin.
+- **Board and Admin read. Only Admin acts.** Debug controllers and `LogsTool` require Board or Admin. Stats resets and backfill Apply require Admin.
 - **Anonymous status endpoints.** `DebugController.DbVersion` and `Section.WriteStatusAsync` return migration status without row data.
 - **Sensitive configuration values never render in full**: at most the first four characters,
   and values of four characters or fewer are fully masked (`DebugController.Configuration`).
 - **Buffer reads are clamped**: `count` to 1..1000 on `DebugController.Logs` and
   `DebugController.HttpErrors`; the MCP tool's `limit` to 1..50 with message text cut at 300
   characters (`LogsTool.List`).
-- **Applying a data migration runs only the owner's delegate and audits it**; an unknown key
-  writes and audits nothing (`DataMigrationService.ApplyAsync`). A retired handover is gone from
-  the screen and the endpoint (`DataMigrationService.All`).
-- **The only domain write reachable from here is a data migration's Apply.** Every other POST
+- **Applying a backfill runs only the owner's delegate and audits it**; an unknown key
+  writes and audits nothing (`BackfillService.ApplyAsync`). A retired handover is gone from
+  the screen and the endpoint (`BackfillService.All`).
+- **The only domain write reachable from here is a backfill's Apply.** Every other POST
   changes in-memory state only (`DebugController.ResetDbStats`, `DebugController.ResetCacheStats`).
 - **Localizers.** `DebugArchitectureTests` checks that operator pages bind no resource set.
 - **The all-users grid clamps page size to 10..200**, and a page past the end is empty, never a
@@ -91,9 +91,9 @@ None.
 
 ## Load-bearing weirdness
 
-- **`DbVersion` and `/api/data-migrations` are anonymous** because deployment tooling and other
+- **`DbVersion` and `/api/backfills` are anonymous** because deployment tooling and other
   deployments poll them; they publish counts, never rows.
-- **`DataMigrationService` is scoped, not singleton**: each migration's delegates resolve the
+- **`BackfillService` is scoped, not singleton**: each backfill's delegates resolve the
   owning section's services from the request scope, so the copy stays inside its owner.
 - **The status-code tally and the error buffer disagree slightly by design**: Kestrel-rejected
   requests never reach the middleware, so `/Debug/HttpErrors` can run below the

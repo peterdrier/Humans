@@ -13,7 +13,7 @@ internal sealed class EventParticipation
     /// <summary>The event's year. Rows written before events had ids carry only this.</summary>
     public int Year { get; set; }
 
-    /// <summary>Null on rows from before events had ids; the <c>tickets.event-ids</c> data migration stamps them.</summary>
+    /// <summary>Null on rows from before events had ids; the <c>tickets.event-ids</c> backfill stamps them.</summary>
     public Guid? EventSettingsId { get; set; }
 
     /// <summary>

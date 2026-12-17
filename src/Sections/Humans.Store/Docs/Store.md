@@ -255,7 +255,7 @@ Stored as **string** via `HasConversion<string>()`. The column carried a `Paid` 
 - The payment-method repair table sorts amounts by invariant numeric values while retaining localized euro text in every supported culture.
 
 - `StoreEvents` resolves which event a read or write is about. An order or product with an event id reads that event's catalog; an unstamped one falls back to the earliest non-deleted event of its year (by gate opening), and a legacy `Year = 0` order to the active event. The owning event of a year also reads that year's unstamped rows. Accounting reads (`IStoreAccountingRead`, team transfers) stay on the fiscal year: books are kept per year, whatever event an order belongs to.
-- **Data migration `store.event-ids`** (`/Debug/DataMigrations`) stamps unstamped products and orders with the earliest event of their year; rows of a year with no event, and `Year = 0` orders, are left alone.
+- **Backfill `store.event-ids`** (`/Debug/Backfills`) stamps unstamped products and orders with the earliest event of their year; rows of a year with no event, and `Year = 0` orders, are left alone.
 
 - An order has **exactly one counterparty** — `CampSeasonId` xor `TeamId` is non-null. The invariant is service-enforced (in `Service.CreateOrderAsync` / `CreateTeamOrderAsync`), not DB-enforced.
 - **Team orders are non-billable.** `UpdateCounterpartyAsync` and `CreateStripeCheckoutSessionAsync` return localized refusals for any order whose `TeamId is not null`; `IssueInvoiceAsync` returns an operator refusal and completed-checkout ingestion rejects it with `InvalidOperationException`. The auth handler also permanently denies the `EditCounterparty` and `Pay` operations on team orders regardless of role.
