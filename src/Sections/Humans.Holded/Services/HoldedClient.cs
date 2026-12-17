@@ -287,8 +287,8 @@ internal sealed class HoldedClient : IHoldedClient
     public async Task UpdateContactIdentityAsync(
         string contactId, int expectedSupplierAccountNum, string? name, string? iban, CancellationToken ct = default)
     {
-        // v2's PUT replaces the whole contact, so the body is the contact as Holded holds it now, every field kept
-        // verbatim, with only name and IBAN changed.
+        // v2's PUT replaces the whole contact, so the body is the contact as Holded holds it now, with only name and
+        // IBAN changed and the fields the PUT reads differently reshaped below.
         JsonObject contact;
         using (var get = new HttpRequestMessage(HttpMethod.Get, $"/api/v2/contacts/{contactId}"))
         using (var resp = await _transport.SendWithRetryAsync(get, ct))
@@ -305,15 +305,7 @@ internal sealed class HoldedClient : IHoldedClient
         }
 
         // The account is what a PUT gone wrong destroys, so it must be present and the one the caller expects.
-        int? held;
-        try
-        {
-            held = ReadInt(Prop(Prop(contact, "supplier_record"), "num"));
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or FormatException or OverflowException)
-        {
-            throw new HoldedPermanentException($"Holded contact {contactId} has an unreadable supplier_record; nothing was written.", ex);
-        }
+        var held = ReadRecordNum(contact, contactId, "supplier_record");
         if (held != expectedSupplierAccountNum)
             throw new HoldedPermanentException(
                 $"Holded contact {contactId} carries creditor account {held?.ToString(CultureInfo.InvariantCulture) ?? "(none)"}, "
@@ -322,9 +314,29 @@ internal sealed class HoldedClient : IHoldedClient
         if (name is not null) contact["name"] = name;
         if (iban is not null) contact["iban"] = iban;
 
+        // GET and PUT disagree on these shapes: the GET's {num, name} records are rejected by the PUT, which takes the
+        // bare account number, and the PUT reads extra addresses only from its comma-separated email.
+        contact["supplier_record"] = held;
+        contact["client_record"] = ReadRecordNum(contact, contactId, "client_record");
+        var emails = Arr(contact["extra_emails"]).Prepend(contact["email"])
+            .Select(e => e?.GetValue<string>()).Where(e => !string.IsNullOrWhiteSpace(e)).ToList();
+        if (emails.Count > 1) contact["email"] = string.Join(',', emails);
+
         using var put = new HttpRequestMessage(HttpMethod.Put, $"/api/v2/contacts/{contactId}");
         put.Content = new StringContent(contact.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
         using var _ = await _transport.SendWithRetryAsync(put, ct);
+    }
+
+    private static int? ReadRecordNum(JsonObject contact, string contactId, string record)
+    {
+        try
+        {
+            return ReadInt(Prop(Prop(contact, record), "num"));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException or OverflowException)
+        {
+            throw new HoldedPermanentException($"Holded contact {contactId} has an unreadable {record}; nothing was written.", ex);
+        }
     }
 
     public async Task DeleteContactAsync(string contactId, CancellationToken ct = default)

@@ -441,6 +441,8 @@ public class HoldedClientContactTests
         var expected = System.Text.Json.Nodes.JsonNode.Parse(FullContact)!.AsObject();
         expected["name"] = "Ana García";
         expected["iban"] = "ES9121000418450200051332";
+        expected["supplier_record"] = 40000004;
+        expected["client_record"] = null;
         System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(putBody()!), expected)
             .Should().BeTrue(putBody());
     }
@@ -454,8 +456,37 @@ public class HoldedClientContactTests
 
         methods.Should().Equal(HttpMethod.Get, HttpMethod.Put);
         var sent = System.Text.Json.Nodes.JsonNode.Parse(putBody()!)!;
-        sent["supplier_record"]!["num"]!.GetValue<int>().Should().Be(40000004);
+        sent["supplier_record"]!.GetValue<int>().Should().Be(40000004);
         sent["name"]!.GetValue<string>().Should().Be("Ana Old");
+    }
+
+    // Holded's GET answers records as {num, name}, but its PUT refuses anything but the bare number (prod, 2026-12-14).
+    [HumansFact]
+    public async Task UpdateContactIdentity_ClientRecord_SentAsNumber()
+    {
+        var (client, _, putBody) = MakeUpdate("""
+            {"id":"c1","name":"Ana","supplier_record":{"num":40000004,"name":"Ana"},
+             "client_record":{"num":43000012,"name":"Ana"}}
+            """);
+
+        await client.UpdateContactIdentityAsync("c1", 40000004, "Ana García", null);
+
+        System.Text.Json.Nodes.JsonNode.Parse(putBody()!)!["client_record"]!.GetValue<int>().Should().Be(43000012);
+    }
+
+    // The PUT reads extra addresses only from its comma-separated email, so they would otherwise be dropped.
+    [HumansFact]
+    public async Task UpdateContactIdentity_ExtraEmails_KeptInEmail()
+    {
+        var (client, _, putBody) = MakeUpdate("""
+            {"id":"c1","name":"Ana","email":"ana@example.org","extra_emails":["ana@work.example"],
+             "supplier_record":{"num":40000004,"name":"Ana"}}
+            """);
+
+        await client.UpdateContactIdentityAsync("c1", 40000004, "Ana García", null);
+
+        System.Text.Json.Nodes.JsonNode.Parse(putBody()!)!["email"]!.GetValue<string>()
+            .Should().Be("ana@example.org,ana@work.example");
     }
 
     [HumansTheory]
