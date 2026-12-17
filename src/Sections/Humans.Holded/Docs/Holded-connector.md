@@ -114,7 +114,10 @@ section** it belongs to (ledger mirror, sync, `/Holded` admin screen) has its ow
   The one PUT is `UpdateContactIdentityAsync`'s read-merge-write: `GET /api/v2/contacts/{id}`, refuse
   (nothing written) when the body is not a JSON object or its `supplier_record.num` is not the caller's
   expected account, set `name` / `iban`, and `PUT` the object back with every other field verbatim,
-  unknown ones included.
+  unknown ones included, except where the GET and PUT shapes differ: `supplier_record` and
+  `client_record` come back as `{num, name}` but the PUT takes only the number (it answers 400
+  otherwise), and `extra_emails` exists only in the GET, so they ride in the PUT's comma-separated
+  `email`.
 - There is **no tag/doc-update endpoint in v2**; recategorizing a pushed doc is done inside
   Holded (reclassify the line) and the ledger mirror picks the correction up.
 - The deletes are `DELETE /api/v2/purchases/{id}` and `DELETE /api/v2/contacts/{id}`. A 404
