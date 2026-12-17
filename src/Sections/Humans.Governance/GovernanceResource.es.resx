@@ -506,9 +506,6 @@
   <data name="Governance_Votes_UpdatedAtLabel" xml:space="preserve">
     <value>Último cambio {0}</value>
   </data>
-  <data name="Governance_Votes_NoRanking" xml:space="preserve">
-    <value>Ninguna opción ordenada</value>
-  </data>
   <data name="Governance_Votes_HistoryHeading" xml:space="preserve">
     <value>Historial de revisiones</value>
   </data>
