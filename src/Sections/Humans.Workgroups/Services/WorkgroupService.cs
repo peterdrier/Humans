@@ -165,7 +165,7 @@ internal sealed class WorkgroupService(
         return new();
     }
 
-    public async Task<WorkgroupMutationResult> SetGoogleGroupAsync(
+    public async Task<WorkgroupMutationResult<bool>> SetGoogleGroupAsync(
         Guid workgroupId, string? prefix, CancellationToken ct = default)
     {
         var actorUserId = await RequireBoardAsync(ct);
@@ -186,6 +186,8 @@ internal sealed class WorkgroupService(
         if (newPrefix is not null && (await GetRegisterAsync(ct)).Any(w => w.Id != workgroup.Id
                 && string.Equals(w.GoogleGroupEmail, $"{newPrefix}@{DomainConstants.GoogleGroupDomain}", StringComparison.OrdinalIgnoreCase)))
             return new(Refusal: new("Another workgroup already uses this email group.") { IsOperatorMessage = true });
+        var inUseElsewhere = newPrefix is not null
+            && await googleGroupSync.IsClaimedAsync($"{newPrefix}@{DomainConstants.GoogleGroupDomain}", ct);
 
         workgroup.GoogleGroupPrefix = newPrefix;
         workgroup.UpdatedAt = clock.GetCurrentInstant();
@@ -195,7 +197,7 @@ internal sealed class WorkgroupService(
         await AuditAsync(WorkgroupsAuditActions.WorkgroupGoogleGroupSet, workgroup,
             workgroup.GoogleGroupEmail is { } groupEmail ? $"Email group set to {groupEmail}" : "Email group cleared", actorUserId);
         await RequestGoogleSyncAsync(workgroup, ct);
-        return new();
+        return new(inUseElsewhere);
     }
 
     /// <summary>Same rule as a team's group prefix. Admins paste the full address as often as its local part; only our own domain is accepted.</summary>

@@ -380,6 +380,7 @@
   <data name="Governance_Manage_FileRemoved" xml:space="preserve"><value>Drive folder or file removed. Its sharing stays as it is.</value></data>
   <data name="Governance_Manage_InvalidGroupName" xml:space="preserve"><value>Use only lowercase letters, numbers and hyphens for the group name.</value></data>
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Another body already uses this group.</value></data>
+  <data name="Governance_Manage_GroupInUse" xml:space="preserve"><value>This email address is already in use elsewhere in Humans. Google stops syncing its members until only one thing uses it.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>This Drive folder or file is already on the list.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>That Drive folder or file is no longer on the list.</value></data>
   <data name="Governance_Assembly_Title" xml:space="preserve"><value>General Assembly</value></data>

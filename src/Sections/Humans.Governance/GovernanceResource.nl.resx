@@ -862,6 +862,7 @@
   <data name="Governance_Manage_FileRemoved" xml:space="preserve"><value>Drive-map of -bestand verwijderd. Het delen blijft zoals het is.</value></data>
   <data name="Governance_Manage_InvalidGroupName" xml:space="preserve"><value>Gebruik alleen kleine letters, cijfers en koppeltekens voor de groepsnaam.</value></data>
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Een ander orgaan gebruikt deze groep al.</value></data>
+  <data name="Governance_Manage_GroupInUse" xml:space="preserve"><value>Dit e-mailadres wordt al ergens anders in Humans gebruikt. Google synchroniseert de leden pas weer als maar één ding het gebruikt.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Deze Drive-map of dit bestand staat al op de lijst.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Die Drive-map of dat bestand staat niet meer op de lijst.</value></data>
   <data name="Governance_Assembly_Title" xml:space="preserve"><value>Algemene vergadering</value></data>

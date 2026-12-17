@@ -78,6 +78,22 @@
                 <input type="hidden" name="IsCoordinator" value="@(isCoordinator ? "true" : "false")" />
             }
         </div>
+        @* Admin-only field: English, per the operator-content localization exemption. *@
+        @if (Model.CanSetCoordinator)
+        {
+            <div class="col-md-6">
+                <label class="form-label" for="group-@id">Email address</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="group-@id" name="GoogleGroup" value="@form.GoogleGroup" maxlength="64" placeholder="e.g. saferspace-coordinators" />
+                    <span class="input-group-text">@("@" + Humans.Base.Constants.DomainConstants.GoogleGroupDomain)</span>
+                </div>
+                <div class="form-text">Mail to this address goes to the people holding this role, and nobody else. Leave empty for none.</div>
+            </div>
+        }
+        else
+        {
+            <input type="hidden" name="GoogleGroup" value="@form.GoogleGroup" />
+        }
         @if (!isCoordinator && Model.Permissions.Count > 0)
         {
             <fieldset class="col-12">

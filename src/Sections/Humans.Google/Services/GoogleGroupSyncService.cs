@@ -48,6 +48,10 @@ internal sealed class GoogleGroupSyncService(
         return Task.CompletedTask;
     }
 
+    public async Task<bool> IsClaimedAsync(string groupKey, CancellationToken ct = default) =>
+        !string.IsNullOrWhiteSpace(groupKey)
+        && (await LoadClaimsAsync(groupKey.Trim(), ct, GoogleSyncSource.ScheduledSync)).Count > 0;
+
     public async Task<SyncPreviewResult> ReconcileAllAsync(
         SyncAction action,
         CancellationToken ct = default,

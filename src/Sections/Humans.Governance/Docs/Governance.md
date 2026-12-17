@@ -93,6 +93,9 @@ row per Google file (Drive folder, shared drive or file) its members get. Copied
 system team, whose id still keys the body's audit entries (`GovernanceBodyLinksService.AuditIds`), by the
 retired `governance.body-links-from-teams` handover: start-up runs it where it has not run, and it never
 overwrites a stored row.
+Setting a body's group to an address something else in Humans already claims (`IGoogleGroupSync.IsClaimedAsync`)
+saves with a warning, since Google stops syncing that group until only one thing uses it; another body's address
+stays a refusal.
 `GovernanceBodyGoogleSource` claims each body's group (`{prefix}@nobodies.team`) and files in Google for the
 body's roster (approved tier in term for Asociados and Colaboradores, active Board role for the Board) as raw
 user ids; Google hydrates and filters the accounts. A file at permission level None is still claimed, with no
