@@ -35,6 +35,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     public ShiftManagementServiceTests()
         : base(TestNow)
     {
+        Caller.AsUser(Guid.NewGuid());
         _teamService = Substitute.For<ITeamService>();
         var userService = Substitute.For<IUserService>();
         var systemRoleService = Substitute.For<ISystemRoleService>();
@@ -1153,11 +1154,10 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
                 IsPublicPage: true, IsHidden: false, IsPromotedToDirectory: false,
                 CreatedAt: TestNow, Members: []));
 
-        var result = await _service.MoveRotaToTeamAsync(new MoveRotaInput(
+        var result = await _service.As(Caller, actorUserId).MoveRotaToTeamAsync(new MoveRotaInput(
             rota.Id,
             rota.TeamId,
-            targetTeamId,
-            actorUserId));
+            targetTeamId));
 
         result.Succeeded.Should().BeTrue();
         result.Message.Should().Be("Rota 'Test Rota' moved to Target Department.");

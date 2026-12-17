@@ -128,12 +128,12 @@ internal sealed class ShiftDashboardController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Voluntell(Guid shiftId, Guid userId)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
+        if (GetCurrentUserId() is null)
         {
             return Unauthorized();
         }
 
-        var result = await signupService.VoluntellAsync(userId, shiftId, currentUserId);
+        var result = await signupService.VoluntellAsync(userId, shiftId);
         if (result.Success)
         {
             SetSuccess("Volunteer assigned to shift.");

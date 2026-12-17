@@ -1,5 +1,6 @@
 using Humans.Roles.Contracts;
 using Humans.Base.Attributes;
+using Humans.Base.Constants;
 using NodaTime;
 
 namespace Humans.Roles.Domain;
@@ -41,6 +42,12 @@ internal sealed class Role
 
     /// <summary>At most one per owner. Its holders hold every permission that applies to the owner.</summary>
     public bool IsCoordinator { get; set; }
+
+    /// <summary>Local part of the role's Google group on our domain; the group holds exactly the role's holders.</summary>
+    public string? GoogleGroupPrefix { get; set; }
+
+    public string? GoogleGroupEmail =>
+        GoogleGroupPrefix is { } prefix ? $"{prefix}@{DomainConstants.GoogleGroupDomain}" : null;
 
     /// <summary>Permission keys held by this role's holders. Empty on the coordinator role.</summary>
     public List<string> PermissionKeys { get; set; } = [];

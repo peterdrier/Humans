@@ -70,10 +70,8 @@ internal sealed class RideshareController(
 
     [HttpPost("Offer/{id:guid}/Cancel")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CancelOffer(Guid id)
-    {
-        return await RunThenMineAsync(() => rideshare.CancelOfferAsync(id), "Rideshare_OfferCancelled");
-    }
+    public Task<IActionResult> CancelOffer(Guid id) =>
+        RunThenMineAsync(() => rideshare.CancelOfferAsync(id), "Rideshare_OfferCancelled");
 
     // Named RideRequest rather than Request: ControllerBase.Request is the HTTP request.
     [HttpGet("Request")]
@@ -112,10 +110,8 @@ internal sealed class RideshareController(
 
     [HttpPost("Request/{id:guid}/Cancel")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CancelRequest(Guid id)
-    {
-        return await RunThenMineAsync(() => rideshare.CancelRequestAsync(id), "Rideshare_RequestCancelled");
-    }
+    public Task<IActionResult> CancelRequest(Guid id) =>
+        RunThenMineAsync(() => rideshare.CancelRequestAsync(id), "Rideshare_RequestCancelled");
 
     [HttpGet("Mine")]
     public async Task<IActionResult> Mine()
@@ -151,24 +147,18 @@ internal sealed class RideshareController(
 
     [HttpPost("Interest/{id:guid}/Accept")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Accept(Guid id)
-    {
-        return await RunThenMineAsync(() => rideshare.AcceptInterestAsync(id), "Rideshare_InterestAccepted");
-    }
+    public Task<IActionResult> Accept(Guid id) =>
+        RunThenMineAsync(() => rideshare.AcceptInterestAsync(id), "Rideshare_InterestAccepted");
 
     [HttpPost("Interest/{id:guid}/Decline")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Decline(Guid id)
-    {
-        return await RunThenMineAsync(() => rideshare.DeclineInterestAsync(id), "Rideshare_InterestDeclined");
-    }
+    public Task<IActionResult> Decline(Guid id) =>
+        RunThenMineAsync(() => rideshare.DeclineInterestAsync(id), "Rideshare_InterestDeclined");
 
     [HttpPost("Interest/{id:guid}/Withdraw")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Withdraw(Guid id)
-    {
-        return await RunThenMineAsync(() => rideshare.WithdrawInterestAsync(id), "Rideshare_InterestWithdrawn");
-    }
+    public Task<IActionResult> Withdraw(Guid id) =>
+        RunThenMineAsync(() => rideshare.WithdrawInterestAsync(id), "Rideshare_InterestWithdrawn");
 
     /// <summary>Redirect-style actions: access failures become 404 / 403, a rule becomes a localized error toast on Mine.</summary>
     private async Task<IActionResult> RunThenMineAsync(Func<Task<RideshareMutationResult>> action, string successKey)

@@ -137,6 +137,13 @@ internal sealed class ExpenseReportService(
         var actorUserId = await expenseCaller.RequireUserIdAsync(ct);
         if (submitterUserId != actorUserId && !await expenseCaller.IsFinanceAdminAsync(ct))
             throw new AccessDeniedException("Only Finance Admin or Admin files a report for someone else.");
+        return await CreateDraftCoreAsync(submitterUserId, actorUserId, holdedAccountNumber, note, preapprovalGrantId, ct);
+    }
+
+    internal async Task<ExpenseCreateDraftResult> CreateDraftCoreAsync(
+        Guid submitterUserId, Guid actorUserId, int holdedAccountNumber, string? note,
+        Guid? preapprovalGrantId, CancellationToken ct)
+    {
         Guid? reportId = null;
         Guid? attemptedId = null;
         var result = await RunMutationAsync(logger, ct, async () =>
@@ -679,6 +686,12 @@ internal sealed class ExpenseReportService(
             return IbanFailure("Expenses_Iban_ReportNotFound", isValidationError: false);
         if (actorUserId != report.SubmitterUserId && !await expenseCaller.CanAsync(report, ExpenseReportOperation.Edit, ct))
             throw new AccessDeniedException("Only the submitter, or whoever may edit the report, sets its IBAN.");
+        return await SaveSubmitterIbanCoreAsync(report, actorUserId, iban, ct);
+    }
+
+    internal async Task<ExpenseIbanSaveResult> SaveSubmitterIbanCoreAsync(
+        ExpenseReportDto report, Guid actorUserId, string? iban, CancellationToken ct)
+    {
         var submitterUserId = report.SubmitterUserId;
 
         var ibanValue = string.IsNullOrWhiteSpace(iban) ? null : iban.Trim();

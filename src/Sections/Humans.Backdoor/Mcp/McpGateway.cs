@@ -130,6 +130,17 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
                 read ? $"'{name}' changes data: run it with write." : $"'{name}' only reads: run it with read.",
                 McpErrorCode.InvalidParams);
 
+        if (tool.ProtocolTool.InputSchema.TryGetProperty("required", out var required))
+        {
+            foreach (var parameter in required.EnumerateArray())
+            {
+                var parameterName = parameter.GetString()!;
+                if (args?.ContainsKey(parameterName) != true)
+                    throw new McpProtocolException(
+                        $"Missing required argument '{parameterName}' for tool '{name}'.", McpErrorCode.InvalidParams);
+            }
+        }
+
         return McpMarkdown.Render(await DispatchAsync(context, tool, args, tool.InvokeAsync, ct));
     }
 

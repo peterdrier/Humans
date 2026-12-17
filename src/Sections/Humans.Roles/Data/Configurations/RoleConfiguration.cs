@@ -19,6 +19,7 @@ internal sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
         builder.Property(r => r.Slug).HasMaxLength(100).IsRequired();
         builder.Property(r => r.CustomSlug).HasMaxLength(100);
         builder.Property(r => r.Description).HasMaxLength(2000);
+        builder.Property(r => r.GoogleGroupPrefix).HasMaxLength(64);
         builder.Property(r => r.Period).HasConversion<string>().HasMaxLength(50);
 
         builder.Property(r => r.Priorities)

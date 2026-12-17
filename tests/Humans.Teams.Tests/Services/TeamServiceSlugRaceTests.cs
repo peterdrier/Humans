@@ -108,6 +108,7 @@ public class TeamServiceSlugRaceTests
                         Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(),
             new ServiceLocatorBuilder()
                 .With<IGoogleSyncOutboxService>()
+                .With<IGoogleGroupSync>()
                 .Build(),
             clock,
             NullLogger<TeamService>.Instance);

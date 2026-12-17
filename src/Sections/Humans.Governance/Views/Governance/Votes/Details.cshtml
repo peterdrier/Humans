@@ -10,7 +10,7 @@
 
     string RankingSummary(IReadOnlyList<string>? ranking)
     {
-        if (ranking is null || ranking.Count == 0) return Localizer["Governance_Votes_NoRanking"].Value;
+        if (ranking is null || ranking.Count == 0) return Localizer["Governance_Votes_RankSummaryLeftOut", string.Join(", ", vote.Options.Select(o => o.Label))].Value;
         return string.Join(", ", ranking.Select((key, i) => $"{i + 1}. {(optionLabels.TryGetValue(key, out var label) ? label : key)}"));
     }
 }

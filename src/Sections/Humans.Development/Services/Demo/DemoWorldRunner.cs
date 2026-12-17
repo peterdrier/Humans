@@ -1,5 +1,6 @@
 using Humans.Base.Demo;
 using Humans.Development.Data;
+using Humans.Development.Domain;
 using NodaTime;
 
 namespace Humans.Development.Services.Demo;
@@ -33,13 +34,23 @@ internal sealed class DemoWorldRunner(
         var entries = await repository.GetAllAsync(ct);
         var generation = entries.Count == 0 ? 1 : entries.Max(e => e.Generation);
 
-        if (reset)
+        var retirementStarted = entries.Any(e => e.Generation == generation
+            && e.State is DemoLedgerState.Retiring or DemoLedgerState.Retired or DemoLedgerState.LeftBehind);
+        if (reset || retirementStarted)
         {
-            // A cut-off run can leave rows still Pending, which retire can't see; topping up first finishes them.
-            if (!await TellAllAsync(ordered, new DemoWorld(generation, actorUserId, entries, repository, clock, report), report, ct))
+            // Finish pending creates before retirement starts; a retry must never restaff retired rows.
+            if (!retirementStarted
+                && !await TellAllAsync(ordered, new DemoWorld(generation, actorUserId, entries, repository, clock, report), report, ct))
                 return report;
 
-            var retiring = new DemoWorld(generation, actorUserId, await repository.GetAllAsync(ct), repository, clock, report);
+            var retiringEntries = await repository.GetAllAsync(ct);
+            foreach (var entry in retiringEntries.Where(e => e.Generation == generation && e.State == DemoLedgerState.Made))
+            {
+                entry.State = DemoLedgerState.Retiring;
+                entry.UpdatedAt = clock.GetCurrentInstant();
+                await repository.SaveAsync(entry, ct);
+            }
+            var retiring = new DemoWorld(generation, actorUserId, retiringEntries, repository, clock, report);
             foreach (var story in ordered.Reverse())
             {
                 if (!await RunStoryAsync(story, s => s.RetireAsync(retiring, ct), "retire", report))
