@@ -2,7 +2,6 @@ using Humans.Camps.Contracts;
 using Humans.Notifications.Contracts;
 using System.Resources;
 using System.Globalization;
-using Humans.Tickets.Contracts;
 using Humans.Shifts.Services.Dtos;
 using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
@@ -1103,7 +1102,7 @@ internal sealed class ShiftManagementService(
     {
         var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null)
-            return new DashboardOverview(0, 0, new PeriodBreakdown(0, 0, 0), 0, 0, 0, 0, []);
+            return new DashboardOverview(0, 0, new PeriodBreakdown(0, 0, 0), 0, []);
 
         var allShifts = await RotaRows.GetEventShiftsAsync(new ShiftEventQuery(
             eventSettingsId,
@@ -1123,21 +1122,6 @@ internal sealed class ShiftManagementService(
         var periodFillRates = new PeriodBreakdown(
             Pct(aggregate.Build), Pct(aggregate.Event), Pct(aggregate.Strike));
 
-        var ticketOrders = await TicketQueryService.GetTicketOrdersAsync(ct);
-        var ticketHolders = ticketOrders
-            .Where(o => o.IsCurrentEvent && o.PaymentStatus == TicketPaymentStatus.Paid && o.MatchedUserId.HasValue)
-            .Select(o => o.MatchedUserId!.Value)
-            .ToHashSet();
-
-        var engaged = shifts
-            .SelectMany(s => s.Signups)
-            .Where(su => su.Status != SignupStatus.Cancelled)
-            .Select(su => su.UserId)
-            .ToHashSet();
-
-        var ticketHoldersEngaged = engaged.Count(ticketHolders.Contains);
-        var nonTicketSignups = engaged.Count(u => !ticketHolders.Contains(u));
-
         var staleThreshold = clock.GetCurrentInstant().Minus(Duration.FromDays(3));
         var stalePendingCount = shifts
             .SelectMany(s => s.Signups)
@@ -1148,9 +1132,7 @@ internal sealed class ShiftManagementService(
         var departments = ShiftStaffingAggregation.BuildDepartmentRows(shifts, es, teamLookup);
 
         return new DashboardOverview(
-            aggregate.TotalSlots, aggregate.FilledSlots, periodFillRates,
-            ticketHolders.Count, ticketHoldersEngaged, nonTicketSignups, stalePendingCount,
-            departments);
+            aggregate.TotalSlots, aggregate.FilledSlots, periodFillRates, stalePendingCount, departments);
 
         static double Pct(PeriodStaffing staffing) =>
             staffing.TotalSlots > 0 ? 100.0 * staffing.FilledSlots / staffing.TotalSlots : 0d;
@@ -1242,12 +1224,6 @@ internal sealed class ShiftManagementService(
             .Where(at => at >= startInstant && at < endInstant)
             .ToList();
 
-        var ticketsInWindow = (await TicketQueryService.GetTicketOrdersAsync(ct))
-            .Where(o => o.IsCurrentEvent && o.PaymentStatus == TicketPaymentStatus.Paid
-                && o.PurchasedAt >= startInstant
-                && o.PurchasedAt < endInstant)
-            .Select(o => o.PurchasedAt)
-            .ToList();
         var loginsInWindow = (await UserService.GetAllUserInfosAsync(ct).ConfigureAwait(false))
             .Where(u => u.LastSignInAt >= startInstant && u.LastSignInAt < endInstant)
             .Select(u => u.LastSignInAt!.Value)
@@ -1256,7 +1232,6 @@ internal sealed class ShiftManagementService(
         LocalDate ToLocalDate(Instant i) => i.InZone(tz).Date;
 
         var signupsByDay = signupsInWindow.GroupBy(ToLocalDate).ToDictionary(g => g.Key, g => g.Count());
-        var ticketsByDay = ticketsInWindow.GroupBy(ToLocalDate).ToDictionary(g => g.Key, g => g.Count());
         var loginCountsByDay = loginsInWindow
             .GroupBy(ToLocalDate)
             .ToDictionary(g => g.Key, g => g.Count());
@@ -1267,7 +1242,6 @@ internal sealed class ShiftManagementService(
             points.Add(new DashboardTrendPoint(
                 d,
                 signupsByDay.TryGetValue(d, out var s) ? s : 0,
-                ticketsByDay.TryGetValue(d, out var t) ? t : 0,
                 loginCountsByDay.TryGetValue(d, out var l) ? l : 0));
         }
         return points;
@@ -1750,7 +1724,6 @@ internal sealed class ShiftManagementService(
         return new ShiftDeletionResult(errorKey, confirmedSignups);
     }
 
-    private ITicketService TicketQueryService => serviceProvider.GetRequiredService<ITicketService>();
 
     private IUserService UserService => serviceProvider.GetRequiredService<IUserService>();
 
