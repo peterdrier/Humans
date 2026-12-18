@@ -89,13 +89,17 @@ internal sealed class RoleService(
         var owners = (await GetOwnersAsync(ct)).ToDictionary(o => o.Owner);
         var seesAll = await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin, RoleNames.Board);
         var trees = new Dictionary<string, Dictionary<Guid, OwnerNode>>(StringComparer.Ordinal);
+        var coordinated = new Dictionary<string, HashSet<Guid>>(StringComparer.Ordinal);
         foreach (var kind in owners.Keys.Select(o => o.Kind).Distinct(StringComparer.Ordinal))
+        {
             trees[kind] = await GetTreeAsync(kind, ct);
+            coordinated[kind] = CoordinatorOf(roles, kind, userId);
+        }
 
         return roles
             .Where(r => owners.TryGetValue(OwnerOf(r), out var o) && o.IsActive
                         && ((r.IsPublic && !o.IsHidden) || seesAll
-                            || Coordinates(o.Owner, trees[o.Owner.Kind], CoordinatorOf(roles, o.Owner.Kind, userId))))
+                            || Coordinates(o.Owner, trees[o.Owner.Kind], coordinated[o.Owner.Kind])))
             .Select(ToInfo)
             .ToList();
     }
