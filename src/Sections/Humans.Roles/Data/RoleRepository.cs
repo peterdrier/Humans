@@ -107,6 +107,6 @@ internal sealed class RoleRepository(
         }
 
         await db.SaveChangesAsync(ct);
-        return rows.Count;
+        return rows.Count(r => r.UserId == toUserId);
     }
 }
