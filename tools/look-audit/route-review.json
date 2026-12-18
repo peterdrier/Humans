@@ -365,7 +365,7 @@
       "safe": true,
       "reason": "read-only pg_stat queries"
     },
-    "/Debug/DataMigrations": {
+    "/Debug/Backfills": {
       "safe": true,
       "reason": "read-only status; apply is POST"
     },

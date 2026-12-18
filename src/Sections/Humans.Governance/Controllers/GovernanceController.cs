@@ -155,7 +155,11 @@ internal sealed class GovernanceController(
 
         var result = await change(parsed, actorId);
         if (result.Success)
+        {
             SetSuccess(localizer[successKey].Value);
+            if (result.InUseElsewhere)
+                SetError(localizer["Governance_Manage_GroupInUse"].Value);
+        }
         else
             SetError(result.GoogleMessage ?? localizer[result.ErrorKey!].Value);
         return RedirectToAction(nameof(Body), new { body = parsed.ToString() });

@@ -34,11 +34,7 @@ internal sealed record CampPolygonHistoryEntryDto(
 
 internal sealed record CampPolygonSaveResult(string GeoJson, double AreaSqm, string? Refusal = null);
 
-internal sealed record PlacementScheduleUpdateResult(
-    bool Success,
-    string? ErrorKey = null);
-
-internal sealed record GeoJsonUploadResult(
+internal sealed record CityPlanningUpdateResult(
     bool Success,
     string? ErrorKey = null);
 

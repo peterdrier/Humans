@@ -341,7 +341,7 @@ participation, which is retained. The reconcile job sweeps every event each run,
 ## Reports and other sections
 
 Checkout's orders reach every `ITicketService.GetTicketOrdersAsync` reader (Budget actuals, Finance cash flow and
-overview, Shifts, MailerLite and survey cohorts, Users segmentation) and Tickets' own dashboard, sales aggregates,
+overview, MailerLite and survey cohorts, Users segmentation) and Tickets' own dashboard, sales aggregates,
 accountant recap and Who Hasn't Bought, alongside historical Ticket Tailor orders:
 
 - An order counts once it took money or is taking it: Paid, or Processing (read as Pending). Open, failed, expired and

@@ -8,7 +8,6 @@
     var labelPattern = LocalDatePattern.Iso;
     var labels = points.Select(p => labelPattern.Format(p.Date)).ToArray();
     var signups = points.Select(p => p.NewSignups).ToArray();
-    var tickets = points.Select(p => p.NewTicketSales).ToArray();
     var logins = points.Select(p => p.DistinctLogins).ToArray();
 
     string ButtonClass(TrendWindow w) =>
@@ -24,12 +23,8 @@
     };
 
     var newSignupsLabel = Localizer["Shifts_ShiftDash_Trends_NewSignups"].Value;
-    var newTicketsLabel = Localizer["Shifts_ShiftDash_Trends_NewTicketSales"].Value;
     var dauLabel = Localizer["Shifts_ShiftDash_Trends_DAU"].Value;
     var dauNote = Localizer["Shifts_ShiftDash_Trends_DAUNote"].Value;
-
-    // TEMP: ticket figures are not shareable yet; flip once they are. The series still computes them.
-    var showTicketData = false;
 }
 
 <div class="card mb-4">
@@ -52,14 +47,11 @@
 (function () {
     var allLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels));
     var allSignups = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(signups));
-    var allTickets = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(tickets));
     var allLogins = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(logins));
     var newSignupsLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(newSignupsLabel));
-    var newTicketsLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(newTicketsLabel));
     var dauLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dauLabel));
     var dauNote = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dauNote));
     var initialWindow = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(initialWindow.ToString()));
-    var showTicketData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(showTicketData));
 
     var chartInstance = null;
 
@@ -73,7 +65,6 @@
         return {
             labels: allLabels.slice(start),
             signups: allSignups.slice(start),
-            tickets: allTickets.slice(start),
             logins: allLogins.slice(start)
         };
     }
@@ -85,12 +76,7 @@
         if (chartInstance) {
             chartInstance.data.labels = sliced.labels;
             chartInstance.data.datasets[0].data = sliced.signups;
-            if (showTicketData) {
-                chartInstance.data.datasets[1].data = sliced.tickets;
-                chartInstance.data.datasets[2].data = sliced.logins;
-            } else {
-                chartInstance.data.datasets[1].data = sliced.logins;
-            }
+            chartInstance.data.datasets[1].data = sliced.logins;
             chartInstance.update();
             return;
         }
@@ -98,10 +84,6 @@
             { label: newSignupsLabel, data: sliced.signups, borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,0.1)', tension: 0.25 },
             { label: dauLabel, data: sliced.logins, borderColor: '#6c757d', backgroundColor: 'rgba(108,117,125,0.1)', tension: 0.25, borderDash: [4, 4] }
         ];
-        if (showTicketData) {
-            // Kept wired for when ticket data is shareable again.
-            datasets.splice(1, 0, { label: newTicketsLabel, data: sliced.tickets, borderColor: '#198754', backgroundColor: 'rgba(25,135,84,0.1)', tension: 0.25 });
-        }
         chartInstance = new Chart(ctx, {
             type: 'line',
             data: {

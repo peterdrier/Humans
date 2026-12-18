@@ -1,6 +1,5 @@
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Data;
-using Humans.Expenses.Domain;
 using Humans.Base.Interfaces;
 
 namespace Humans.Expenses.Services;
@@ -36,7 +35,7 @@ internal interface IExpenseReportManagement : IExpenseReportService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Receipt or Invoice only; travel amounts are computed. <paramref name="file"/> is validated before the line is
+    /// Receipt or Invoice only; travel amounts are computed and no-receipt lines have their own command. <paramref name="file"/> is validated before the line is
     /// created, so a bad upload leaves nothing half-made. A non-null <paramref name="parentLineId"/> adds a proof row
     /// backing that Invoice line.
     /// </summary>
@@ -48,9 +47,10 @@ internal interface IExpenseReportManagement : IExpenseReportService
         ExpenseFileUpload? file = null,
         CancellationToken ct = default);
 
+    /// <summary><paramref name="noReceiptReason"/> is required for, and only kept on, a NoReceipt line.</summary>
     Task<ExpenseMutationResult> UpdateLineAsync(
         Guid reportId,
-        Guid lineId, string description, decimal amount,
+        Guid lineId, string description, decimal amount, string? noReceiptReason = null,
         CancellationToken ct = default);
 
     Task<ExpenseMutationResult> RemoveLineAsync(
@@ -83,14 +83,11 @@ internal interface IExpenseReportManagement : IExpenseReportService
     Task<ExpenseIbanSaveResult> SaveSubmitterIbanAsync(
         Guid reportId, string? iban, CancellationToken ct = default);
 
-    Task<ExpenseMutationResult> AddMileageLineAsync(
+    /// <summary>A line with no receipt, booked without an attachment. Only an Admin or Finance Admin adds one;
+    /// <paramref name="reason"/> says why there is no receipt.</summary>
+    Task<ExpenseMutationResult> AddNoReceiptLineAsync(
         Guid reportId,
-        string origin, string destination, decimal km,
-        CancellationToken ct = default);
-
-    Task<ExpenseMutationResult> AddPerDiemLineAsync(
-        Guid reportId,
-        PerDiemKind kind, int days, string? note,
+        string description, decimal amount, string reason,
         CancellationToken ct = default);
 
     /// <summary>
@@ -108,16 +105,12 @@ internal interface IExpenseReview : IApplicationService
     Task<IReadOnlyList<ExpenseReportDto>> GetCoordinatorQueueAsync(CancellationToken ct = default);
 
     /// <summary>A null cap uses the grant ceiling on pre-approved reports and leaves other reports uncapped. Only the category's coordinator, the grant's manager, Admin or Finance Admin.</summary>
-    /// <remarks><paramref name="auditReviewerLabel"/> records review context in audit text only.</remarks>
     Task<ExpenseMutationResult> CoordinatorEndorseAsync(
-        Guid reportId, decimal? maxAmount,
-        CancellationToken ct = default, string? auditReviewerLabel = null);
+        Guid reportId, decimal? maxAmount, CancellationToken ct = default);
 
     /// <summary>The same reviewers as endorsing; the repository enforces Submitted status.</summary>
-    /// <remarks><paramref name="auditReviewerLabel"/> records review context in audit text only.</remarks>
     Task<ExpenseMutationResult> CoordinatorRejectAsync(
-        Guid reportId, string reason,
-        CancellationToken ct = default, string? auditReviewerLabel = null);
+        Guid reportId, string reason, CancellationToken ct = default);
 
     /// <summary>
     /// For Submitted reports, and CoordinatorEndorsed ones when the caller is Admin or Finance Admin; the

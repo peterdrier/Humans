@@ -34,7 +34,7 @@ internal interface IRideshareService : IApplicationService
     Task<RideshareMutationResult> DeclineInterestAsync(Guid interestId, CancellationToken ct = default);
     Task<RideshareMutationResult> WithdrawInterestAsync(Guid interestId, CancellationToken ct = default);
 
-    Task<RideshareMutationResult> SaveSettingsAsync(Guid? eventSettingsId, SettingsSave save, CancellationToken ct = default);
+    Task<RideshareMutationResult> SaveSettingsAsync(Guid? eventSettingsId, RideshareSettingsData save, CancellationToken ct = default);
 
     // On the interface so the caching decorator, which carries these, reaches the inner service.
     Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct);

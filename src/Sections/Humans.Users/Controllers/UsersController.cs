@@ -82,8 +82,9 @@ internal sealed class UsersController(
             })
             .ToList();
 
-        ViewData["GoogleMapsApiKey"] = configuration.GetRequiredSetting(
-            configRegistry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true);
+        ViewData["GoogleMapsApiKey"] = configuration.GetOptionalSetting(
+            configRegistry, "GoogleMaps:ApiKey", "Google Maps",
+            isSensitive: true, importance: ConfigurationImportance.Recommended);
 
         return View(markers);
     }

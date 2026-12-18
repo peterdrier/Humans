@@ -29,10 +29,10 @@ account a report books to and the budget category it maps to), `IPreapprovalServ
 (Preapprovals section — `GetGrantsAsync`, every grant, for the one a report
 files against and who manages it) and `IPreapprovalWrite` (`ClaimAsync` / `ReleaseAsync` / `ConsumeAsync` — the
 grant's lifecycle follows the report's), plus
-`IClock` and `IOptions<TravelReimbursementConfig>`. Implements `IUserDataContributor`. No
+`IClock`. Implements `IUserDataContributor`. No
 `IMemoryCache`.
 
-### ExpenseReviewService (Scoped — `IExpenseReview`)
+### ExpenseReviewService (Scoped — `IExpenseReview`, and itself for the demo story)
 
 Coordinator and finance decisions, the coordinator queue and the Holded push re-queue.
 Repository: `IExpenseRepository`. Also implements `INotificationMeterContributor`: submitter-owned reports needing correction are matched to Preapprovals' exact grant/report prompt identity and checked with `ExpenseCaller`.
@@ -49,6 +49,13 @@ Cross-section calls via `IBudgetService` and `ITeamService` (coordinator queue),
 `IPreapprovalService` / `IPreapprovalWrite` (`ConsumeAsync` at approval), plus `IClock`.
 No `IMemoryCache`.
 
+### ExpensesDemoStory (Scoped, non-production only)
+
+No repository. Writes through `ExpenseReportService` and `ExpenseReviewService` core methods as the admin who started
+the run; withdrawals as the submitter. Reads `IFinanceService.ListExpenseAccountsAsync` / `GetIbanAsync`,
+`IBudgetService.GetActiveYearAsync` and `IHoldedService.IsConfigured` (a host with a Holded key gets no demo claims).
+Never approves, so nothing is ever queued for Holded.
+
 ### ExpenseReportBackgroundProcessor (Scoped — `IExpenseReportBackgroundProcessor`)
 
 Repository: `IExpenseRepository` (reads approved reports, updates
@@ -59,11 +66,8 @@ calls via `IFileStorage`, `IUserService`, `IHoldedService`, `IHoldedWrite`, `IFi
 
 Expense lines can be travel reimbursements (mileage / per-diem; an
 `ExpenseLineType` column on `ExpenseLines` — same table, no new DbSet).
-`PerDiemKind` is a service-side argument, not a persisted column: the rate
-it selects is baked into the line's amount at creation. The service has an
-`IOptions<TravelReimbursementConfig>` dependency (rates from
-`appsettings.json`); rate math happens in the service, not the DB. Travel
-lines can no longer be created — see `health.md` §5.
+Travel lines can no longer be created; old ones keep their computed
+amount.
 
 ### ExpenseHoldedBookingService (Scoped — `IExpenseHoldedBookingService`)
 

@@ -12,10 +12,10 @@ namespace Humans.Shifts.Services;
 
 /// <summary>
 /// The section's own surface; the cross-section members are on <see cref="IShiftService"/>,
-/// <see cref="IShiftVolunteerProfiles"/> and <see cref="IShiftSeeding"/>, which this inherits.
+/// and <see cref="IShiftVolunteerProfiles"/>, which this inherits. Demo writes use <see cref="IShiftSeeding"/>.
 /// </summary>
 internal interface IShiftManagement
-    : IShiftService, IShiftVolunteerProfiles, IShiftSeeding
+    : IShiftService, IShiftVolunteerProfiles
 {
     /// <summary>Null when the teams have no rotas. Pending counts a signup range once.</summary>
     Task<ShiftsSummaryData?> GetShiftsSummaryAsync(
@@ -57,7 +57,10 @@ internal interface IShiftManagement
     /// </summary>
     Task SaveKnobsAsync(Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods);
 
-    /// <summary>Validates that the team is a department and the event is active.</summary>
+    /// <summary>The caller manages the rota's team. Validates the team and event.</summary>
+    Task<ShiftMutationResult> CreateShiftAsync(CreateShiftInput input);
+
+    /// <summary>The caller manages the team. Validates the team and event.</summary>
     Task CreateRotaAsync(Rota rota, IReadOnlyList<Guid>? tagIds = null);
 
     /// <summary>The caller holds <see cref="ShiftsPermissions.Approve"/> on the team.</summary>
@@ -131,7 +134,7 @@ internal interface IShiftManagement
     /// </summary>
     Task<IReadOnlyList<CoordinatorActivityRow>> GetCoordinatorActivityAsync(Guid eventSettingsId, ShiftPeriod? period = null, BuildSubPeriod? subPeriod = null, CancellationToken ct = default);
 
-    /// <summary>Only the signups series is scoped to <paramref name="period"/>; ticket sales and logins aren't.</summary>
+    /// <summary>Only the signups series is scoped to <paramref name="period"/>; logins aren't.</summary>
     Task<IReadOnlyList<DashboardTrendPoint>> GetDashboardTrendsAsync(
         Guid eventSettingsId, TrendWindow window, ShiftPeriod? period = null,
         BuildSubPeriod? subPeriod = null, CancellationToken ct = default);
@@ -229,8 +232,7 @@ internal sealed record DayStaffingInput(int DayOffset, int MinVolunteers, int Ma
 internal sealed record MoveRotaInput(
     Guid RotaId,
     Guid SourceTeamId,
-    Guid TargetTeamId,
-    Guid ActorUserId);
+    Guid TargetTeamId);
 
 internal sealed record ShiftGenerationResult(bool Succeeded, string Message)
 {

@@ -50,9 +50,7 @@ internal sealed class RolesController(
         var owners = await roles.GetOwnersAsync();
         var all = await roles.GetRolesAsync();
         // Board reads but doesn't manage, so its links go to the team's own page instead of the manage page.
-        var manageable = new HashSet<Owner>();
-        foreach (var o in owners.Where(o => o.IsActive))
-            if (await roles.CanManageAsync(o.Owner, userId)) manageable.Add(o.Owner);
+        var manageable = (await roles.GetManagedOwnersAsync(userId)).Select(o => o.Owner).ToHashSet();
         var rows = owners
             .Where(o => o.IsActive)
             .Select(o =>
@@ -117,6 +115,7 @@ internal sealed class RolesController(
         }
 
         SetSuccess(localizer["Roles_Added", result.Role!.Name].Value);
+        if (result.Warning is { } warning) SetError(warning);
         return Redirect(RoleUrl(owner, result.Role));
     }
 
@@ -144,6 +143,7 @@ internal sealed class RolesController(
         }
 
         SetSuccess(localizer["Roles_Saved", result.Role!.Name].Value);
+        if (result.Warning is { } warning) SetError(warning);
         return Redirect(RoleUrl(owner, result.Role));
     }
 

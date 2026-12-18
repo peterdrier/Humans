@@ -138,7 +138,7 @@ public sealed class RideshareControllerTests
         var model = (RideshareSettingsViewModel)context.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
         _rideshare.GetSnapshotAsync(EventId).Returns(new RideshareSnapshot(EventId, "Test Burn", null, [], [], []));
-        _rideshare.SaveSettingsAsync(EventId, Arg.Any<SettingsSave>()).Returns(new RideshareMutationResult());
+        _rideshare.SaveSettingsAsync(EventId, Arg.Any<RideshareSettingsData>()).Returns(new RideshareMutationResult());
 
         var result = await controller.Index(model);
 
@@ -147,13 +147,13 @@ public sealed class RideshareControllerTests
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
             controller.ModelState[omitted]!.Errors.Should().ContainSingle();
             await _rideshare.DidNotReceive().SaveSettingsAsync(
-                Arg.Any<Guid?>(), Arg.Any<SettingsSave>(), Arg.Any<CancellationToken>());
+                Arg.Any<Guid?>(), Arg.Any<RideshareSettingsData>(), Arg.Any<CancellationToken>());
             controller.TempData.Should().BeEmpty();
         }
         else
         {
             result.Should().BeOfType<RedirectToActionResult>();
-            await _rideshare.Received(1).SaveSettingsAsync(EventId, Arg.Is<SettingsSave>(
+            await _rideshare.Received(1).SaveSettingsAsync(EventId, Arg.Is<RideshareSettingsData>(
                 save => save.DestinationLatitude == 0 && save.DestinationLongitude == 0));
         }
     }
@@ -373,7 +373,7 @@ public sealed class RideshareControllerTests
     public async Task AdminSettings_RuleRefusal_RerendersForm()
     {
         const string key = "Rideshare_Error_WindowOrder";
-        _rideshare.SaveSettingsAsync(EventId, Arg.Any<SettingsSave>(), Arg.Any<CancellationToken>())
+        _rideshare.SaveSettingsAsync(EventId, Arg.Any<RideshareSettingsData>(), Arg.Any<CancellationToken>())
             .Returns(new RideshareMutationResult(Refusal: new(key)));
         _rideshare.GetSnapshotAsync(EventId, Arg.Any<CancellationToken>())
             .Returns(new RideshareSnapshot(EventId, "Test Burn", null, [], [], []));
@@ -454,7 +454,7 @@ public sealed class RideshareControllerTests
         };
         _rideshare.AcceptInterestAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).ThrowsAsync(fault);
         _rideshare.CreateOfferAsync(EventId, Arg.Any<TripSave>(), Arg.Any<CancellationToken>()).ThrowsAsync(fault);
-        _rideshare.SaveSettingsAsync(EventId, Arg.Any<SettingsSave>(), Arg.Any<CancellationToken>()).ThrowsAsync(fault);
+        _rideshare.SaveSettingsAsync(EventId, Arg.Any<RideshareSettingsData>(), Arg.Any<CancellationToken>()).ThrowsAsync(fault);
         var member = BuildController();
         var admin = new RideshareAdminController(_rideshare, _settings, _users, _localizer, Substitute.For<IClock>(),
             Substitute.For<ILogger<RideshareAdminController>>())

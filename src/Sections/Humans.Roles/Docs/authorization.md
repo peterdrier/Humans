@@ -1,5 +1,8 @@
 <!-- freshness:triggers
   src/Sections/Humans.Roles/Controllers/**
+  src/Sections/Humans.Roles/Services/**
+  src/Sections/Humans.Roles/Authorization/**
+  src/Sections/Humans.Roles/Mcp/**
   src/Sections/Humans.Roles/Section.cs
 -->
 

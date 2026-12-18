@@ -163,7 +163,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("Calendar Feed").And.Contain("Sample build shift");
+        html.Should().Contain("iCal Feed").And.Contain("Sample build shift");
     }
 
     [HumansFact(Timeout = 120000)]
@@ -176,7 +176,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("Calendar Feed", "the component renders its own card header");
+        html.Should().Contain("iCal Feed", "the component renders its own card header");
         html.Should().Contain("feed not provisioned",
             "the persona has never minted a feed token, and that line comes from the moved view");
     }

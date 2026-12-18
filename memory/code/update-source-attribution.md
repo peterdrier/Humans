@@ -13,7 +13,7 @@ Never one label for two channels.
 | `"MagicLink"` | Anonymous, valid unsubscribe token | the guest page with `utoken` |
 | `"OneClick"` | Anonymous, RFC 8058 List-Unsubscribe-Post | `/Email/Unsubscribe/OneClick` |
 | `"Default"` | None; historical lazy seeding, no current writer | |
-| `"DataMigration"` | A one-shot data migration | |
+| `"DataMigration"` | A one-shot backfill | |
 
 **Why:** the audit entry embeds the source ("opted out via {source}"). When someone disputes an
 unsubscribe we must be able to tell an authenticated session from a magic link (proves inbox access)

@@ -84,6 +84,15 @@ internal sealed class ShiftsCaller(
         return userId;
     }
 
+    public async Task<Guid> RequireShiftAdminAsync(CancellationToken ct = default)
+    {
+        var userId = await RequireUserIdAsync(ct);
+        if (!await roles.IsUserAdminAsync(userId, ct)
+            && !await roles.HasActiveRoleAsync(userId, ShiftsRoles.ShiftsAdmin, ct))
+            throw new AccessDeniedException("Only a Shifts Admin does this.");
+        return userId;
+    }
+
     public Task<bool> CanApproveAsync(Guid departmentTeamId, CancellationToken ct = default) =>
         permissions.HasAsync(ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, departmentTeamId), ct);
 

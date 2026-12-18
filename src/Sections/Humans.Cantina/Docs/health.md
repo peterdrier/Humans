@@ -60,7 +60,7 @@ Written fresh, it is:
   carry.
 - **One dietary store**: `cantina_dietary_profiles` behind `DietaryProfileRepository` and
   `DietaryProfileService` (reads, save, decline, merge, export and erasure, legacy fallback and
-  copy), one member-facing controller, one things-to-do contributor and one data migration.
+  copy), one member-facing controller, one things-to-do contributor and one backfill.
 - **One option list**, `DietaryOptions`, feeding the form's chips, the save's filter, the
   roster's buckets and both views' column order.
 

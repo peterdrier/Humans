@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Camps.Contracts;
 using Humans.Integration.Tests.Infrastructure;
@@ -100,6 +101,8 @@ internal sealed record ScreenFixture(
         var role = await services.GetRequiredService<ICampRoleSeeding>().GetDefinitionIdBySlugAsync(CampSeedRoles.CampLeadSlug)
             ?? throw new InvalidOperationException("No camp lead role.");
 
+        // Shifts audits its plan writes, and an audit needs a caller; seeding runs off-request like the demo job.
+        using var caller = services.GetRequiredService<ISystemCallerScope>().Enter(nameof(ScreenFixture));
         var shifts = services.GetRequiredService<IShiftSeeding>();
         await shifts.SetShiftBrowsingOpenAsync(eventId, isOpen: true);
         var rotaId = await shifts.CreateRotaAsync(new CreateRotaInput(

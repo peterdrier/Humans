@@ -46,9 +46,7 @@ internal sealed class RolesTool(IRoleManagementService roles, IUserService users
 
         return visible
             .Where(r => owners.TryGetValue(r.Owner, out var o)
-                && (owner is null || (string.Equals(o.Owner.Kind, kind, StringComparison.OrdinalIgnoreCase)
-                    && (string.Equals(o.Key, owner, StringComparison.OrdinalIgnoreCase)
-                        || (Guid.TryParse(owner, out var ownerId) && o.Owner.Id == ownerId))))
+                && (owner is null || o.Matches(kind, owner))
                 && (!openOnly || r.SlotCount > r.Holders.Count))
             .OrderBy(r => new RoleRow(r, string.Empty).NeedRank)
             .ThenBy(r => owners[r.Owner].Name, StringComparer.OrdinalIgnoreCase)
@@ -75,6 +73,7 @@ internal sealed record RoleMcpView : RoleMcpRow
 
     public string? Description { get; init; }
     public string? CustomSlug { get; init; }
+    public string? Email { get; init; }
     public string Url { get; init; } = string.Empty;
     public IReadOnlyList<RoleMcpHolder> Holders { get; init; } = [];
 
@@ -85,6 +84,7 @@ internal sealed record RoleMcpView : RoleMcpRow
         {
             Description = role.Description,
             CustomSlug = role.CustomSlug,
+            Email = role.GoogleGroupEmail,
             Url = $"/Roles/{Uri.EscapeDataString(owner.Owner.Kind)}/{Uri.EscapeDataString(owner.Key)}/{Uri.EscapeDataString(role.CustomSlug ?? role.Slug)}",
             Holders = role.Holders.Select(h => new RoleMcpHolder(h.UserId, people.GetValueOrDefault(h.UserId)?.BurnerName, h.Slot + 1)).ToList(),
         };

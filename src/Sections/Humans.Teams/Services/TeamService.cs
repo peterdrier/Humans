@@ -45,6 +45,9 @@ internal sealed class TeamService(
     private IGoogleSyncWrite GoogleSyncService
         => serviceProvider.GetRequiredService<IGoogleSyncWrite>();
 
+    private IGoogleGroupSync GoogleGroupSync
+        => serviceProvider.GetRequiredService<IGoogleGroupSync>();
+
     public async Task<TeamInfo?> GetTeamBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {
         var teamsById = await LoadTeamsByIdAsync(cancellationToken);
@@ -96,6 +99,7 @@ internal sealed class TeamService(
         bool isHidden = false,
         CancellationToken cancellationToken = default)
     {
+        var inUseWarning = await GroupInUseWarningAsync(current: null, googleGroupPrefix, cancellationToken);
         var result = await CreateTeamCoreAsync(
             name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden, cancellationToken);
         if (!result.Succeeded) return result;
@@ -129,10 +133,11 @@ internal sealed class TeamService(
                     team.ParentTeamId, googleGroupPrefix: null, cancellationToken: cancellationToken);
                 result.RequireSuccess();
                 groupWarning = $"Team created but Google Group setup failed: {groupWarning}. The group prefix has been cleared.";
+                inUseWarning = null;
             }
         }
 
-        return result with { GroupWarning = groupWarning };
+        return result with { GroupWarning = JoinWarnings(inUseWarning, groupWarning) };
     }
 
     public async Task<TeamUpdateResult> UpdateTeamWithGoogleGroupAsync(
@@ -153,6 +158,8 @@ internal sealed class TeamService(
         Guid? confirmedInactiveGroupResourceId = null,
         CancellationToken cancellationToken = default)
     {
+        var before = await repo.GetByIdAsync(teamId, cancellationToken);
+        var inUseWarning = await GroupInUseWarningAsync(before?.GoogleGroupPrefix, googleGroupPrefix, cancellationToken);
         var result = await UpdateTeamAsync(
             teamId, name, description, requiresApproval, isActive, parentTeamId,
             googleGroupPrefix, customSlug, hasBudget, isHidden, isSensitive,
@@ -182,8 +189,25 @@ internal sealed class TeamService(
             groupWarning = $"Team updated but Google Group setup failed: {ex.Message}";
         }
 
-        return result with { GroupWarning = groupWarning, InactiveGroupResourceId = inactiveGroupResourceId };
+        return inactiveGroupResourceId is null
+            ? result with { GroupWarning = JoinWarnings(inUseWarning, groupWarning) }
+            : result with { GroupWarning = groupWarning, InactiveGroupResourceId = inactiveGroupResourceId };
     }
+
+    /// <summary>A new address something else already uses saves anyway; Google stops syncing it until only one thing does.</summary>
+    private async Task<string?> GroupInUseWarningAsync(string? current, string? requested, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(requested) || string.Equals(current, requested.Trim(), StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var email = $"{requested.Trim()}@{DomainConstants.GoogleGroupDomain}";
+        return await GoogleGroupSync.IsClaimedAsync(email, ct)
+            ? $"{email} is already in use elsewhere in Humans. Google stops syncing its members until only one thing uses it."
+            : null;
+    }
+
+    private static string? JoinWarnings(string? first, string? second) =>
+        first is null ? second : second is null ? first : $"{first} {second}";
 
     private static string? GroupLinkWarning(GroupLinkResult result) =>
         result.Success
@@ -529,7 +553,7 @@ internal sealed class TeamService(
         return new();
     }
 
-    public async Task DeleteEarlyEntryGrantsForUserAsync(Guid userId, CancellationToken ct)
+    private async Task DeleteEarlyEntryGrantsForUserAsync(Guid userId, CancellationToken ct)
     {
         var grants = await repo.GetEarlyEntryGrantsForUserAsync(userId, ct);
         if (grants.Count == 0) return;
@@ -923,7 +947,7 @@ internal sealed class TeamService(
         return result.Team!;
     }
 
-    internal async Task<TeamUpdateResult> CreateTeamCoreAsync(
+    private async Task<TeamUpdateResult> CreateTeamCoreAsync(
         string name,
         string? description,
         bool requiresApproval,
@@ -1691,7 +1715,7 @@ internal sealed class TeamService(
         }
     }
 
-    internal async Task<bool> TryAddMemberWithOutboxAsync(
+    private async Task<bool> TryAddMemberWithOutboxAsync(
         TeamMember member,
         GoogleSyncOutboxEvent? outboxEvent,
         CancellationToken ct)
@@ -1709,7 +1733,7 @@ internal sealed class TeamService(
         return true;
     }
 
-    internal async Task<bool> ApproveRequestAsync(
+    private async Task<bool> ApproveRequestAsync(
         TeamJoinRequest request,
         TeamMember member,
         GoogleSyncOutboxEvent? outboxEvent,
@@ -1728,7 +1752,7 @@ internal sealed class TeamService(
         return true;
     }
 
-    internal async Task<IReadOnlyList<TeamRoleAssignment>> MarkMemberLeftWithOutboxAsync(
+    private async Task<IReadOnlyList<TeamRoleAssignment>> MarkMemberLeftWithOutboxAsync(
         TeamMember member,
         Guid? mergeIntoMemberId,
         CancellationToken ct)
@@ -1744,7 +1768,7 @@ internal sealed class TeamService(
         return removedAssignments;
     }
 
-    internal async Task<TeamRoleAssignmentMutationResult> AssignToRoleWithOutboxAsync(
+    private async Task<TeamRoleAssignmentMutationResult> AssignToRoleWithOutboxAsync(
         Guid roleDefinitionId,
         Guid targetUserId,
         Guid actorUserId,
@@ -1791,7 +1815,7 @@ internal sealed class TeamService(
             new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
             TransactionScopeAsyncFlowOption.Enabled);
 
-    internal GoogleSyncOutboxEvent BuildOutboxEvent(
+    private GoogleSyncOutboxEvent BuildOutboxEvent(
         Guid teamMemberId,
         Guid teamId,
         Guid userId,
@@ -2247,7 +2271,7 @@ internal sealed class TeamService(
     // Lazy: Users depends on Teams during service resolution.
 
     /// <summary>Exactly one of the id and the refusal is set.</summary>
-    internal async Task<(Guid? UserId, string? Refusal)> ResolveMembershipTargetAsync(Guid userId, CancellationToken ct)
+    private async Task<(Guid? UserId, string? Refusal)> ResolveMembershipTargetAsync(Guid userId, CancellationToken ct)
     {
         if (await UserService.GetUserInfoAsync(userId, ct) is { } person)
             return (person.Id, null);
@@ -2379,7 +2403,7 @@ internal sealed class TeamService(
         team.Members.Where(m => m.LeftAt is null)
             .Select(m => new TeamMemberReference(m.Id, m.UserId, m.Role, m.JoinedAt)).ToList());
 
-    internal static TeamRoleDefinitionSnapshot ToRoleDefinitionSnapshot(
+    private static TeamRoleDefinitionSnapshot ToRoleDefinitionSnapshot(
         TeamRoleDefinition definition,
         Team? fallbackTeam = null) =>
         new(
@@ -2440,10 +2464,10 @@ internal sealed class TeamService(
         return TeamCoordinatorAccess.IsCoordinatorOfActiveTeam(teamsById, teamId, userId);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, TeamInfo>> LoadTeamsByIdAsync(CancellationToken ct = default) =>
+    private async Task<IReadOnlyDictionary<Guid, TeamInfo>> LoadTeamsByIdAsync(CancellationToken ct = default) =>
         await ResolveTeamMembersAsync(await GetTeamSnapshotsAsync(ct), ct);
 
-    internal async Task<Team> GetRoleDefinitionTeamAsync(TeamRoleDefinition definition, CancellationToken ct)
+    private async Task<Team> GetRoleDefinitionTeamAsync(TeamRoleDefinition definition, CancellationToken ct)
     {
         var teamsById = await repo.GetByIdsWithParentsAsync([definition.TeamId], ct);
         return teamsById.TryGetValue(definition.TeamId, out var team)
@@ -2551,7 +2575,7 @@ internal sealed class TeamService(
     }
 
     /// <summary>Once a team has roles in Roles, its old roles take no new roles, holders or coordinator flag.</summary>
-    internal async Task<bool> HasMovedRolesAsync(Guid teamId, CancellationToken ct) =>
+    private async Task<bool> HasMovedRolesAsync(Guid teamId, CancellationToken ct) =>
         (await RoleReads.GetRolesAsync(ct)).Any(r => r.Owner == TeamOwner.Of(teamId));
 
     private static string MovedRolesRefusal(Team team) =>

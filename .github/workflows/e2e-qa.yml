@@ -15,14 +15,18 @@ concurrency:
 jobs:
   e2e:
     if: github.repository == 'peterdrier/Humans'
-    # devbox only: Playwright's --with-deps does not recognise nuc-runner's OS.
-    runs-on: [self-hosted, devbox]
+    # The isolated Proxmox runner registers only custom labels.
+    runs-on: devbox
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: tests/e2e
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -32,7 +36,13 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        # Unprivileged runners have the system libraries provisioned on the host.
+        run: |
+          if [[ $EUID == 0 ]] || sudo -n true 2>/dev/null; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
 
       - name: Run Playwright tests
         run: npx playwright test

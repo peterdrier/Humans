@@ -64,8 +64,9 @@ Section.cs                     DI and the admin nav link
   target is reached only by an admin role — `PermissionService.SelfOrAncestorIn`,
   `PermissionService.HasAsync`, `PermissionServiceTests.HasAsync_FollowsTheRules`,
   `PermissionServiceTests.GetOwnersAsync_ReturnsOwnerWithDescendants`.
-- The check runs as the surviving account; a missing or erased account is denied —
-  `PermissionHandler.HandleRequirementAsync`, `PermissionHandlerTests.Handle_MergedCookieId_ChecksSurvivor`.
+- The check runs as the signed-in id as it is, with no lookup: a merge moves every holding to the
+  survivor, so a merged-away id holds nothing — `PermissionHandler.HandleRequirementAsync`,
+  `PermissionHandlerTests.Handle_OwnerResource_ChecksSignedInId`.
 - The overview shows the grants the engine's holding rule allows and nothing else —
   `PermissionOverviewService.BuildScopedGrants`, `PermissionServiceTests.GetOverviewAsync_ProjectsActiveGrants`.
 - `/Permissions/Admin` opens only for RolesAdmin, Board and Admin —

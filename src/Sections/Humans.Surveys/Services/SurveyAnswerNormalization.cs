@@ -96,7 +96,7 @@ internal static class SurveyAnswerNormalization
     }
 
     internal static Dictionary<string, List<string>> NormalizeGridSelections(
-        IReadOnlyList<GridRowInput>? rows,
+        IReadOnlyList<SurveyGridRow>? rows,
         IReadOnlyList<OptionInput> columns,
         GridSelectionMode? mode,
         IReadOnlyDictionary<string, IReadOnlyList<string>>? selections)

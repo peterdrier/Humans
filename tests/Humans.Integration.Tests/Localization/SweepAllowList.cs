@@ -30,6 +30,12 @@ internal sealed partial class SweepAllowList
     };
 
     /// <summary>
+    /// The section "?" help dialog on every page: its title, guide, glossary and access table are English by decision
+    /// (localization-admin-exempt, peterdrier/Humans#1576), like the Guide handbook. Its tab names stay checked.
+    /// </summary>
+    private const string HelpDialogContent = "[id^='sectionHelp-'] .modal-title, [id^='sectionHelp-'] .tab-content";
+
+    /// <summary>
     /// Brands, licence names, markdown and recurrence-rule samples, and the tier names that are the same legal term in
     /// every language.
     /// </summary>
@@ -101,7 +107,8 @@ internal sealed partial class SweepAllowList
 
     public static bool IsEnglishOnly(string url) => EnglishOnlyUrls.Contains(url);
 
-    public static string? SkippedElementsFor(string url) => SkippedElements.GetValueOrDefault(url);
+    public static string SkippedElementsFor(string url) =>
+        SkippedElements.TryGetValue(url, out var page) ? $"{HelpDialogContent}, {page}" : HelpDialogContent;
 
     public bool Allows(string run)
     {

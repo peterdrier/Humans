@@ -86,7 +86,7 @@ internal sealed class VolunteerTrackingService(
         return true;
     }
 
-    public async Task<SetCampSetupResult> SetCampSetupAsync(
+    public async Task<VolunteerTrackingMutationResult> SetCampSetupAsync(
         Guid targetUserId, LocalDate barrioSetupStartDate, string? notes,
         Guid coordinatorUserId, CancellationToken ct = default)
     {
@@ -95,7 +95,7 @@ internal sealed class VolunteerTrackingService(
 
         if (setupOffset >= 0)
         {
-            return new SetCampSetupResult(false, "Shifts_VolTrack_Err_SetupAtOrAfterGateOpen");
+            return new VolunteerTrackingMutationResult(false, "Shifts_VolTrack_Err_SetupAtOrAfterGateOpen");
         }
 
         var signups = await shiftManagement.GetEligibleBuildSignupsAsync(es.Id, es.BuildStartOffset, ct).ConfigureAwait(false);
@@ -106,7 +106,7 @@ internal sealed class VolunteerTrackingService(
             .Min();
         if (firstSignup.HasValue && setupOffset < firstSignup.Value)
         {
-            return new SetCampSetupResult(false, "Shifts_VolTrack_Err_SetupBeforeFirstSignup");
+            return new VolunteerTrackingMutationResult(false, "Shifts_VolTrack_Err_SetupBeforeFirstSignup");
         }
 
         var trimmed = await trackingRepo.UpsertCampSetupAsync(
@@ -138,7 +138,7 @@ internal sealed class VolunteerTrackingService(
                     coordinatorUserId))).ConfigureAwait(false);
         }
 
-        return new SetCampSetupResult(true, null);
+        return new VolunteerTrackingMutationResult(true, null);
     }
 
     public async Task ClearCampSetupAsync(
@@ -162,7 +162,7 @@ internal sealed class VolunteerTrackingService(
             coordinatorUserId).ConfigureAwait(false);
     }
 
-    public async Task<SetDayOffResult> SetDayOffAsync(
+    public async Task<VolunteerTrackingMutationResult> SetDayOffAsync(
         Guid targetUserId, int dayOffset, string? reason,
         Guid coordinatorUserId, CancellationToken ct = default)
     {
@@ -170,14 +170,14 @@ internal sealed class VolunteerTrackingService(
 
         if (dayOffset < es.BuildStartOffset || dayOffset >= 0)
         {
-            return new SetDayOffResult(false, "Shifts_VolTrack_Err_DayOffOutsideBuild");
+            return new VolunteerTrackingMutationResult(false, "Shifts_VolTrack_Err_DayOffOutsideBuild");
         }
 
         var signups = await shiftManagement.GetEligibleBuildSignupsAsync(es.Id, es.BuildStartOffset, ct).ConfigureAwait(false);
         var hasSignupThatDay = signups.Any(s => s.UserId == targetUserId && s.DayOffset == dayOffset);
         if (hasSignupThatDay)
         {
-            return new SetDayOffResult(false, "Shifts_VolTrack_Err_DayOffWithSignups");
+            return new VolunteerTrackingMutationResult(false, "Shifts_VolTrack_Err_DayOffWithSignups");
         }
 
         var trimmed = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim().Truncate(200);
@@ -195,7 +195,7 @@ internal sealed class VolunteerTrackingService(
             targetUserId,
             $"DayOffset={dayOffset}; reason={(string.IsNullOrWhiteSpace(reason) ? "—" : reason)}",
             coordinatorUserId).ConfigureAwait(false);
-        return new SetDayOffResult(true, null);
+        return new VolunteerTrackingMutationResult(true, null);
     }
 
     public async Task<ClearDayOffResult> ClearDayOffAsync(

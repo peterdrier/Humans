@@ -1,9 +1,9 @@
 ---
-name: data-migration-hook-gotchas
-description: "Check `block-data-migration-hook.sh` in the main checkout for trigger DDL, merged migrations and raw data SQL outside repositories. Report false positives."
+name: data-sql-hook-gotchas
+description: "Check `block-data-sql-hook.sh` in the main checkout for trigger DDL, merged migrations and raw data SQL outside repositories. Report false positives."
 ---
 
-`.claude/block-data-migration-hook.sh`, referenced from `settings.json`, has these gotchas worth knowing before assuming a block is a real violation:
+`.claude/block-data-sql-hook.sh`, referenced from `settings.json`, has these gotchas worth knowing before assuming a block is a real violation:
 
 1. Check the configured hook path and `CLAUDE_PROJECT_DIR`. A worktree cwd alone doesn't identify the executing copy.
 2. Trigger DDL such as `CREATE TRIGGER ... BEFORE UPDATE ON` can match the data-write check. Inspect the complete migration and the generated pair. Explain the effect of every statement.

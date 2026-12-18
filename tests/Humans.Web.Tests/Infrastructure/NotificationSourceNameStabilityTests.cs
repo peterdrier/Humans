@@ -6,7 +6,7 @@ namespace Humans.Web.Tests.Infrastructure;
 
 /// <summary>
 /// A source's name is stored on every notification row, so renaming a declared name strands the rows that carry
-/// the old one. Every name below has been stored; a section that drops one needs a data migration first.
+/// the old one. Every name below has been stored; a section that drops one needs a backfill first.
 /// </summary>
 public sealed class NotificationSourceNameStabilityTests
 {

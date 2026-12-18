@@ -6,6 +6,7 @@ using Humans.Base.Extensions;
 using Humans.Base.Helpers;
 using Humans.Base.Interfaces;
 using Humans.Gdpr.Contracts;
+using Humans.Google.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using Humans.Roles.Data;
@@ -13,6 +14,7 @@ using Humans.Roles.Domain;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Localization;
 using NodaTime;
+using System.Text.RegularExpressions;
 
 namespace Humans.Roles.Services;
 
@@ -30,10 +32,12 @@ internal sealed class RoleService(
     ISystemRoleService systemRoles,
     IUserService users,
     IAuditLogService audit,
+    IGoogleGroupSync groupSync,
     IClock clock,
     IStringLocalizer<RolesResource> localizer,
     IStringLocalizerFactory localizers,
-    ICurrentUserContext caller) : IRoleManagementService
+    ICurrentUserContext caller,
+    ILogger<RoleService> logger) : IRoleManagementService
 {
     internal const string ExportSection = "Roles";
     internal const string AuditSubjectType = "Role";
@@ -85,13 +89,17 @@ internal sealed class RoleService(
         var owners = (await GetOwnersAsync(ct)).ToDictionary(o => o.Owner);
         var seesAll = await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin, RoleNames.Board);
         var trees = new Dictionary<string, Dictionary<Guid, OwnerNode>>(StringComparer.Ordinal);
+        var coordinated = new Dictionary<string, HashSet<Guid>>(StringComparer.Ordinal);
         foreach (var kind in owners.Keys.Select(o => o.Kind).Distinct(StringComparer.Ordinal))
+        {
             trees[kind] = await GetTreeAsync(kind, ct);
+            coordinated[kind] = CoordinatorOf(roles, kind, userId);
+        }
 
         return roles
             .Where(r => owners.TryGetValue(OwnerOf(r), out var o) && o.IsActive
                         && ((r.IsPublic && !o.IsHidden) || seesAll
-                            || Coordinates(o.Owner, trees[o.Owner.Kind], CoordinatorOf(roles, o.Owner.Kind, userId))))
+                            || Coordinates(o.Owner, trees[o.Owner.Kind], coordinated[o.Owner.Kind])))
             .Select(ToInfo)
             .ToList();
     }
@@ -153,12 +161,17 @@ internal sealed class RoleService(
         var tree = await GetTreeAsync(owner.Kind, ct);
         if (!tree.TryGetValue(owner.Id, out var node) || FindOwnerSection(owner.Kind) is null)
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
+        if (OwnerStateRefusal(node) is { } ownerRefusal)
+            return Refuse(ownerRefusal);
         if (!await CanTouchAsync(owner, input.IsCoordinator, actorUserId, ct))
             return Refuse(localizer["Roles_Refusal_NotAllowed"]);
 
         var roles = await repository.GetAllAsync(ct);
         if (InputRefusal(input, owner.Kind, node, roles.Where(r => OwnedBy(r, owner)).ToList(), excluding: null) is { } refusal)
             return Refuse(refusal);
+        var group = await GroupChangeAsync(input.GoogleGroup, current: null, roles, actorUserId, ct);
+        if (group.Refusal is { } groupRefusal)
+            return Refuse(groupRefusal);
 
         var now = clock.GetCurrentInstant();
         var role = new Role
@@ -169,13 +182,16 @@ internal sealed class RoleService(
             CreatedAt = now,
         };
         Apply(role, input, now);
+        role.GoogleGroupPrefix = group.Prefix;
         await repository.AddAsync(role, ct);
+        ct = CancellationToken.None; // stored: its audit and sync request must follow
 
         await audit.LogAsync(RolesAuditActions.RoleCreated, AuditSubjectType, role.Id,
-            $"Role '{role.Name}' created on {await OwnerNameAsync(owner, ct)}{PermissionText(role)}",
+            $"Role '{role.Name}' created on {await OwnerNameAsync(owner, ct)}{PermissionText(role)}{GroupText(role)}",
             actorUserId, targetId: owner.Id, targetType: owner.Kind);
+        await RequestGroupSyncAsync(role);
 
-        return new(ToInfo(role));
+        return new(ToInfo(role), Warning: group.Warning);
     }
 
     public async Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default)
@@ -197,22 +213,35 @@ internal sealed class RoleService(
         var tree = await GetTreeAsync(owner.Kind, ct);
         if (!tree.TryGetValue(owner.Id, out var node))
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
+        if (OwnerStateRefusal(node) is { } ownerRefusal)
+            return Refuse(ownerRefusal);
         if (InputRefusal(input, owner.Kind, node, roles.Where(r => OwnedBy(r, owner)).ToList(), excluding: role.Id) is { } refusal)
             return Refuse(refusal);
+        var group = await GroupChangeAsync(input.GoogleGroup, role.GoogleGroupPrefix, roles.Where(r => r.Id != roleId), actorUserId, ct);
+        if (group.Refusal is { } groupRefusal)
+            return Refuse(groupRefusal);
 
         var permissionsBefore = PermissionText(role);
+        var groupBefore = role.GoogleGroupPrefix;
         Apply(role, input, clock.GetCurrentInstant());
+        role.GoogleGroupPrefix = group.Prefix;
         await repository.UpdateAsync(role, ct);
+        ct = CancellationToken.None; // stored: its audit and sync request must follow
 
         var permissionsAfter = PermissionText(role);
         var change = string.Equals(permissionsBefore, permissionsAfter, StringComparison.Ordinal)
             ? string.Empty
             : $"; permissions changed from{(permissionsBefore.Length == 0 ? " none" : permissionsBefore)} to{(permissionsAfter.Length == 0 ? " none" : permissionsAfter)}";
+        var groupChanged = !string.Equals(groupBefore, role.GoogleGroupPrefix, StringComparison.Ordinal);
+        if (groupChanged)
+            change += role.GoogleGroupEmail is { } email ? $"; email group set to {email}" : "; email group cleared";
         await audit.LogAsync(RolesAuditActions.RoleUpdated, AuditSubjectType, role.Id,
             $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} updated{change}",
             actorUserId, targetId: owner.Id, targetType: owner.Kind);
+        if (groupChanged)
+            await RequestGroupSyncAsync(role);
 
-        return new(ToInfo(role));
+        return new(ToInfo(role), Warning: group.Warning);
     }
 
     public async Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default)
@@ -277,6 +306,7 @@ internal sealed class RoleService(
         await audit.LogAsync(RolesAuditActions.HolderAdded, AuditSubjectType, role.Id,
             $"Assigned to role '{role.Name}' on {await OwnerNameAsync(owner, ct)}",
             actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+        await RequestGroupSyncAsync(role);
 
         role.Assignments.Add(assignment);
         return new(ToInfo(role));
@@ -301,6 +331,7 @@ internal sealed class RoleService(
         await audit.LogAsync(RolesAuditActions.HolderRemoved, AuditSubjectType, role.Id,
             $"Unassigned from role '{role.Name}' on {await OwnerNameAsync(owner, ct)}",
             actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+        await RequestGroupSyncAsync(role);
 
         return new(ToInfo(role));
     }
@@ -320,6 +351,7 @@ internal sealed class RoleService(
             await audit.LogAsync(RolesAuditActions.HolderRemoved, AuditSubjectType, roleId,
                 $"Unassigned from role '{roles[roleId].Name}' on {ownerName} on leaving",
                 actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            await RequestGroupSyncAsync(roles[roleId]);
         }
     }
 
@@ -488,6 +520,12 @@ internal sealed class RoleService(
     private async Task<bool> HasSystemRoleAsync(Guid userId, CancellationToken ct, params string[] roleNames) =>
         (await systemRoles.GetActiveForUserAsync(userId, ct)).Any(r => roleNames.Contains(r.RoleName, StringComparer.Ordinal));
 
+    /// <summary>Roles are added and changed only on active, non-system owners; deleting and emptying stay open.</summary>
+    private string? OwnerStateRefusal(OwnerNode node) =>
+        node.IsSystem ? localizer["Roles_Refusal_SystemOwner"].Value
+        : !node.IsActive ? localizer["Roles_Refusal_InactiveOwner"].Value
+        : null;
+
     private string? InputRefusal(RoleInput input, string ownerKind, OwnerNode owner, IReadOnlyList<Role> siblings, Guid? excluding)
     {
         var others = siblings.Where(r => r.Id != excluding).ToList();
@@ -551,6 +589,54 @@ internal sealed class RoleService(
 
         return null;
     }
+
+    private sealed record GroupChange(string? Prefix = null, string? Refusal = null, string? Warning = null);
+
+    /// <summary>The address as a local part on our domain; a change needs Admin or RolesAdmin, since the group's members become the role's holders.</summary>
+    private async Task<GroupChange> GroupChangeAsync(string? value, string? current, IEnumerable<Role> otherRoles, Guid actorUserId, CancellationToken ct)
+    {
+        var prefix = value?.Trim().ToLowerInvariant() is { Length: > 0 } typed ? typed : null;
+        if (prefix is not null && prefix.EndsWith($"@{DomainConstants.GoogleGroupDomain}", StringComparison.Ordinal))
+            prefix = prefix[..prefix.IndexOf('@', StringComparison.Ordinal)];
+        if (prefix is not null && (prefix.Length > 64 || !GroupPrefixPattern.IsMatch(prefix)))
+            return new(Refusal: $"Use only lowercase letters, numbers and hyphens for the email address, on {DomainConstants.GoogleGroupDomain}.");
+        if (string.Equals(prefix, current, StringComparison.Ordinal))
+            return new(prefix);
+        if (!await HasSystemRoleAsync(actorUserId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin))
+            return new(Refusal: localizer["Roles_Refusal_NotAllowed"]);
+        if (prefix is null)
+            return new();
+        // Roles cannot share one group: whose holders would it hold? Other sections' claims only warn.
+        if (otherRoles.Any(r => string.Equals(r.GoogleGroupPrefix, prefix, StringComparison.Ordinal)))
+            return new(Refusal: "Another role already uses this email address.");
+
+        var email = $"{prefix}@{DomainConstants.GoogleGroupDomain}";
+        return await groupSync.IsClaimedAsync(email, ct)
+            ? new(prefix, Warning: $"{email} is already in use elsewhere in Humans. Saved, but Google stops syncing its members until only one thing uses it.")
+            : new(prefix);
+    }
+
+    /// <summary>Deferred and best effort: the change is stored, and the hourly sync catches a missed request.</summary>
+    private async Task RequestGroupSyncAsync(Role role)
+    {
+        if (role.GoogleGroupEmail is not { } email)
+            return;
+        try
+        {
+            await groupSync.RequestSyncAsync(email);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to request a Google group sync for role {RoleId}", role.Id);
+        }
+    }
+
+    private static string GroupText(Role role) =>
+        role.GoogleGroupEmail is { } email ? $" with email group {email}" : string.Empty;
+
+    /// <summary>Same rule as a team's, workgroup's or governance body's group name.</summary>
+    private static readonly Regex GroupPrefixPattern =
+        new("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1));
 
     private static void Apply(Role role, RoleInput input, Instant now)
     {
@@ -623,5 +709,6 @@ internal sealed class RoleService(
         role.IsPublic,
         role.IsCoordinator,
         [.. role.PermissionKeys],
-        role.Assignments.OrderBy(a => a.Slot).Select(a => new RoleHolder(a.UserId, a.Slot)).ToList());
+        role.Assignments.OrderBy(a => a.Slot).Select(a => new RoleHolder(a.UserId, a.Slot)).ToList(),
+        role.GoogleGroupEmail);
 }

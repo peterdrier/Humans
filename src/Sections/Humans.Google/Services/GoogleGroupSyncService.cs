@@ -48,6 +48,10 @@ internal sealed class GoogleGroupSyncService(
         return Task.CompletedTask;
     }
 
+    public async Task<bool> IsClaimedAsync(string groupKey, CancellationToken ct = default) =>
+        !string.IsNullOrWhiteSpace(groupKey)
+        && (await LoadClaimsAsync(groupKey.Trim(), ct, GoogleSyncSource.ScheduledSync)).Count > 0;
+
     public async Task<SyncPreviewResult> ReconcileAllAsync(
         SyncAction action,
         CancellationToken ct = default,
@@ -204,7 +208,7 @@ internal sealed class GoogleGroupSyncService(
         };
     }
 
-    private async Task<(GroupLookupIdResult Lookup, bool ProvisionAttempted)> LookupOrProvisionGroupAsync(
+    private async Task<(GroupIdResult Lookup, bool ProvisionAttempted)> LookupOrProvisionGroupAsync(
         GroupClaim claim,
         SyncAction action,
         CancellationToken ct)
@@ -217,9 +221,9 @@ internal sealed class GoogleGroupSyncService(
         return (await TryProvisionGroupAsync(claim.GroupKey, lookup, ct), true);
     }
 
-    private async Task<GroupLookupIdResult> TryProvisionGroupAsync(
+    private async Task<GroupIdResult> TryProvisionGroupAsync(
         string groupKey,
-        GroupLookupIdResult failedLookup,
+        GroupIdResult failedLookup,
         CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -675,7 +679,7 @@ internal sealed class GoogleGroupSyncService(
     }
 
     /// <summary>Group path only: Drive has its own predicate.</summary>
-    internal static bool IsTargetMemberRejection(string rawMessage)
+    private static bool IsTargetMemberRejection(string rawMessage)
         => rawMessage.Contains("invalid member", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("invalid input: memberKey", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("invalid email", StringComparison.OrdinalIgnoreCase)
@@ -821,7 +825,7 @@ internal sealed class GoogleGroupSyncService(
             .ToList();
     }
 
-    public async Task<IReadOnlyDictionary<string, GoogleResourceSnapshot>> LoadActiveGroupResourcesByEmailAsync(CancellationToken ct)
+    private async Task<IReadOnlyDictionary<string, GoogleResourceSnapshot>> LoadActiveGroupResourcesByEmailAsync(CancellationToken ct)
     {
         var counts = await teamResourceService.GetActiveResourceCountsByTeamAsync(ct);
         if (counts.Count == 0)

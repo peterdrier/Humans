@@ -11,7 +11,7 @@ internal sealed class CityPlanningSettings
 
     /// <summary>
     /// The event this row belongs to; unique. Null on rows from before events were tracked, until the
-    /// <c>city-planning.event-ids</c> data migration stamps them; until then they belong to the earliest event of
+    /// <c>city-planning.event-ids</c> backfill stamps them; until then they belong to the earliest event of
     /// their year.
     /// </summary>
     public Guid? EventSettingsId { get; set; }

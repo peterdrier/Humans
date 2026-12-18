@@ -506,9 +506,6 @@
   <data name="Governance_Votes_UpdatedAtLabel" xml:space="preserve">
     <value>Últim canvi {0}</value>
   </data>
-  <data name="Governance_Votes_NoRanking" xml:space="preserve">
-    <value>Cap opció ordenada</value>
-  </data>
   <data name="Governance_Votes_HistoryHeading" xml:space="preserve">
     <value>Historial de revisions</value>
   </data>
@@ -862,6 +859,7 @@
   <data name="Governance_Manage_FileRemoved" xml:space="preserve"><value>Carpeta o fitxer de Drive tret. La compartició es queda com està.</value></data>
   <data name="Governance_Manage_InvalidGroupName" xml:space="preserve"><value>Fes servir només minúscules, números i guions per al nom del grup.</value></data>
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Un altre òrgan ja fa servir aquest grup.</value></data>
+  <data name="Governance_Manage_GroupInUse" xml:space="preserve"><value>Aquesta adreça de correu ja es fa servir en un altre lloc de Humans. Google deixa de sincronitzar-ne els membres fins que només una cosa la faci servir.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Aquesta carpeta o fitxer de Drive ja és a la llista.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Aquesta carpeta o fitxer de Drive ja no és a la llista.</value></data>
   <data name="Governance_Assembly_Title" xml:space="preserve"><value>Assemblea General</value></data>

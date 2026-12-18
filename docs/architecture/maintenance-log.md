@@ -15,9 +15,9 @@ skips its bump, so Last Run means the last run that left something behind.
 | Freshness sweep | 2026-12-02 | 2026-12-09 | Weekly (Wed) | [`freshness-sweep/README.md`](../maintenance/freshness-sweep/README.md); report at `docs/freshness/last-report.md`. |
 | Drift radar | 2026-12-12 | 2026-12-19 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. Last: peterdrier/Humans#3137 (signed-in id guard answers four ways). |
 | Reality check | — | 2027-01-02 | Monthly (first Sat); quarterly items Jan/Apr/Jul/Oct | [`reality-check.md`](../maintenance/reality-check.md); first run pending. |
-| Issue drain | 2026-12-14 | 2026-12-15 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-14: a member opening another's private expense report gets 404, not a load-failure flash; Teams copy in sentence case closes the screen-review defects; help-dialog localization closed as decided. |
-| Debt review | 2026-12-15 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: peterdrier/Humans#3191 (28 kept, 3 repaired, 1 reverted). |
-| Questions for Peter | 2026-12-08 | 2026-12-09 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-08: peterdrier/Humans#2957 drops approved, peterdrier/Humans#2869 closed. |
+| Issue drain | 2026-12-18 | 2026-12-19 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-18: Google Maps key and GitHub settings no longer fail `/health/ready` (Recommended, not Critical). |
+| Debt review | 2026-12-18 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: peterdrier/Humans#3212 (13 kept, 0 repaired, 0 reverted). |
+| Questions for Peter | 2026-12-13 | 2026-12-14 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-13: help dialog stays English (peterdrier/Humans#1576); Pleo balance key, MailerLite return path, QA Postgres 18 left as to-dos. |
 | Debt sweep (Codex nightly) | 2026-12-12 | 2026-12-13 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
 | Prod triage (`/triage`) | 2026-07-13 | 2026-07-20 | Weekly | Own scheduled task (needs the prod API key). Logs + agent + in-app issues. Last findings → #926–#931. |
 

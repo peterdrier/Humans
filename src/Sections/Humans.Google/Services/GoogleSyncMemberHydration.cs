@@ -42,7 +42,7 @@ internal static class GoogleSyncMemberHydration
         return result;
     }
 
-    internal static bool CanReceiveAccess(UserInfo user) => AccessBlocker(user) is null;
+    private static bool CanReceiveAccess(UserInfo user) => AccessBlocker(user) is null;
 
     /// <summary>The first reason the member may not hold Google access, or null when they may. A Drive refusal
     /// is not one: it only stops Drive adds, and never touches Groups or access already held.</summary>

@@ -16,7 +16,7 @@ using Humans.Audit.Contracts;
 
 namespace Humans.Containers;
 
-public sealed class Section : SectionBase, ISectionAdminNav, ISectionDataMigrations
+public sealed class Section : SectionBase, ISectionAdminNav, ISectionBackfills
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -40,7 +40,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionDataMigrati
 
     internal const string EventIdsKey = "containers.event-ids";
 
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [
         new(EventIdsKey, "Containers",
             "Give every container placement the event of its year",
@@ -48,7 +48,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionDataMigrati
             EventIdsStatusAsync, ApplyEventIdsAsync),
     ];
 
-    private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Container", "Year", "Event"],
             [.. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
                 .Select(p => (IReadOnlyList<string>)[

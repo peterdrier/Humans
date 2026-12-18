@@ -236,7 +236,7 @@
   <data name="Enum_AuditAction_ExpenseHoldedRequeued" xml:space="preserve"><value>Declaratie opnieuw in wachtrij voor Holded geplaatst</value></data>
   <data name="Enum_AuditAction_ExpenseLineDeclined" xml:space="preserve"><value>Declaratieregel afgewezen</value></data>
   <data name="Enum_AuditAction_ExpenseLineDeclineUndone" xml:space="preserve"><value>Afwijzing van declaratieregel ongedaan gemaakt</value></data>
-  <data name="Enum_AuditAction_DataMigrationApplied" xml:space="preserve"><value>Gegevensmigratie toegepast</value></data>
+  <data name="Enum_AuditAction_DataMigrationApplied" xml:space="preserve"><value>Gegevensaanvulling toegepast</value></data>
   <data name="Enum_AuditAction_HoldedExpenseAccountCreated" xml:space="preserve"><value>Holded-kostenrekening aangemaakt</value></data>
   <data name="Enum_AuditAction_HoldedExpenseAccountLinked" xml:space="preserve"><value>Holded-kostenrekening gekoppeld</value></data>
   <data name="Enum_AuditAction_HoldedExpenseAccountActiveChanged" xml:space="preserve"><value>Actieve status van Holded-kostenrekening gewijzigd</value></data>

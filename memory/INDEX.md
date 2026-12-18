@@ -155,7 +155,7 @@ Atomic rules. Fetch the body when the description's trigger matches your task. T
 ## process/
 
 - [`about-page-license-attribution`](process/about-page-license-attribution.md) — After any NuGet package update, add new package versions + licenses to `Views/About/Index.cshtml`.
-- [`after-prod-merge-reset`](process/after-prod-merge-reset.md) — After a PR merges to `nobodies-collective/Humans`, reset origin's `main` to `upstream/main` and force-with-lease push.
+- [`after-prod-merge-reset`](process/after-prod-merge-reset.md) — After a promotion merges to `nobodies-collective/Humans`, rebuild origin's `main` as `upstream/main` plus fork work merged since, and force-with-lease against the checked tip.
 - [`agent-isolation-worktree-base`](process/agent-isolation-worktree-base.md) — `Agent(isolation:"worktree")` forks off `origin/main`, not the controller's feature branch, and reaps an idle worker's worktree before its first commit.
 - [`always-open-a-pr`](process/always-open-a-pr.md) — Open authorized QA PRs without asking. Follow the attribution template and request `@codex review` once at ready. Check promotion and nightly runner exceptions.
 - [`always-use-worktree`](process/always-use-worktree.md) — HARD RULE (local only). Any branch work or PR fix happens in a `.claude/worktrees/<name>` worktree off `origin/main`; the main checkout is read-only. Cloud runs use the repo root.
@@ -169,7 +169,7 @@ Atomic rules. Fetch the body when the description's trigger matches your task. T
 - [`context-discipline`](process/context-discipline.md) — During multi-file refactors: read narrow ranges, pipe build/test output to a file, batch edits into one Write, use reforge for symbol queries, commit checkpoints often.
 - [`cross-repo-pr-push-target`](process/cross-repo-pr-push-target.md) — When fixing a PR opened from a contributor's fork, `git push origin HEAD:<branch>` lands on peterdrier/Humans, not the PR — push to the fork's remote instead.
 - [`current-state-docs-no-history`](process/current-state-docs-no-history.md) — Living/generated docs (data-access maps, dependency graph, section invariants) document CURRENT state only — no move history, no PR archaeology, no generated-by boilerplate.
-- [`data-migration-hook-gotchas`](process/data-migration-hook-gotchas.md) — Check `block-data-migration-hook.sh` in the main checkout for trigger DDL, merged migrations and raw data SQL outside repositories. Report false positives.
+- [`data-sql-hook-gotchas`](process/data-sql-hook-gotchas.md) — Check `block-data-sql-hook.sh` in the main checkout for trigger DDL, merged migrations and raw data SQL outside repositories. Report false positives.
 - [`debt-ledger-additions`](process/debt-ledger-additions.md) — Tech debt spotted mid-task goes in a ledger (section's `Docs/debt.yml`, or central `debt-ledger.yml`) for `/debt-sweep`; code judged sound is not debt.
 - [`debt-ledger-must-shrink`](process/debt-ledger-must-shrink.md) — Debt runs work existing ledger rows before hunting new debt, and the ledger must shrink. Rows not fixable unattended become issues, at most three a night.
 - [`debt-sweep-standing-policy`](process/debt-sweep-standing-policy.md) — Unattended debt runs (nightly, /debt-sweep, /debt-review): rule-prescribed contract changes are pre-approved; what closes, what isn't debt, how to write Needs Peter.

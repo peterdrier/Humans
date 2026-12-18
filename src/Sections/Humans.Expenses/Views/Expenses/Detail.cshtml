@@ -30,7 +30,7 @@
 
 @if (Model.Report.LastRejectionReason is not null)
 {
-    <div class="alert alert-warning mb-4">
+    <div class="alert alert-warning mb-4" role="status">
         <strong>@Localizer["Expenses_Detail_ReturnedForRevision"]</strong> @Model.Report.LastRejectionReason
         @if (Model.CanEdit && r.Status == ExpenseReportStatus.Draft && Model.IsSubmitter)
         {
@@ -119,6 +119,10 @@
                                     {
                                         <span class="badge bg-info text-dark">@Localizer[line.LineType == ExpenseLineType.Mileage ? "Expenses_Mileage" : "Expenses_PerDiem"]</span>
                                     }
+                                    else if (line.LineType == ExpenseLineType.NoReceipt)
+                                    {
+                                        <span class="badge bg-secondary">@Localizer["Expenses_NoReceipt"]</span>
+                                    }
                                     else if (line.Attachment is not null)
                                     {
                                         if (line.Attachment.IsImage)
@@ -157,6 +161,10 @@
                                             <span class="badge bg-primary me-1">@Localizer["Expenses_Invoice"]</span>
                                         }
                                         @line.Description
+                                        @if (line.NoReceiptReason is not null)
+                                        {
+                                            <div class="small text-muted">@Localizer["Expenses_NoReceiptReasonShown", line.NoReceiptReason]</div>
+                                        }
                                         @if (line.Declined)
                                         {
                                             <div>
@@ -371,22 +379,16 @@
             </div>
         }
 
-        @if (Model.VisibleSubmitterUserId is not null || Model.VisibleLegalName is not null)
-        {
-            <div class="card mb-3">
-                <div class="card-header"><strong>@Localizer["Expenses_Submitter"]</strong></div>
-                <div class="card-body">
-                    @if (Model.VisibleSubmitterUserId is not null)
-                    {
-                        <p class="mb-1"><vc:human user-id="@Model.VisibleSubmitterUserId.Value" /></p>
-                    }
-                    @if (Model.VisibleLegalName is not null)
-                    {
-                        <p class="mb-1 text-muted small">@Localizer["Expenses_LegalName"]: @Model.VisibleLegalName</p>
-                    }
-                </div>
+        <div class="card mb-3">
+            <div class="card-header"><strong>@Localizer["Expenses_Submitter"]</strong></div>
+            <div class="card-body">
+                <p class="mb-1"><vc:human user-id="@Model.Report.SubmitterUserId" /></p>
+                @if (Model.SubmitterLegalName is not null)
+                {
+                    <p class="mb-1 text-muted small">@Localizer["Expenses_LegalName"]: @Model.SubmitterLegalName</p>
+                }
             </div>
-        }
+        </div>
 
         @if (Model.PayeeName is not null || Model.PayeeMaskedIban is not null || Model.HasIban || Model.CanEditIban)
         {

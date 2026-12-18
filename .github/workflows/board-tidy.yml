@@ -1,0 +1,138 @@
+name: Board tidy
+
+# Twice-weekly upkeep of the "Humans Project" board (github.com/orgs/nobodies-collective/projects/1)
+# by Claude, following .claude/board-tidy-prompt.md. It may move Status, add missing issues,
+# and comment on issues; it explains every change in a comment and in the job summary.
+# Off the PR path: it never runs on a push or a pull request.
+#
+# Trust boundary: issues and comments are public and untrusted, so Claude gets no shell and no
+# secret. --permission-mode default refuses every tool that --allowedTools does not list (the
+# action's default auto mode can let others through). Claude reads files only inside the
+# checkout, and reaches GitHub only through the hosted GitHub MCP server, limited by
+# X-MCP-Tools to the tools it needs. The MCP tokens sit in a config file outside the checkout.
+# A dry run allows no write tool and sets the server read-only.
+#
+# Secrets (fine-grained PATs of a bot account; each token is tied to one owner):
+#   CLAUDE_CODE_OAUTH_TOKEN — the same one claude-review.yml uses.
+#   BOARD_TIDY_TOKEN — owner nobodies-collective. Organization: Projects read/write.
+#     Repository nobodies-collective/Humans: Issues read/write, Pull requests read.
+#   BOARD_TIDY_FORK_TOKEN (optional) — owner peterdrier. Repository peterdrier/Humans: Issues
+#     read/write. Without it, questions on peterdrier/Humans issues go to the report instead.
+# projects_write can also delete items and views or create projects, and no token permission
+# narrows that: the PreToolUse hook in .claude/board-tidy-settings.json lets through only
+# add_project_item and update_project_item on this board.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1,4'  # Monday and Thursday 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report only, change nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: board-tidy
+  cancel-in-progress: false
+
+jobs:
+  tidy:
+    # The fork syncs this file too; only the org repo owns the board.
+    if: github.repository == 'nobodies-collective/Humans'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Fetch board data
+        env:
+          GH_TOKEN: ${{ secrets.BOARD_TIDY_TOKEN }}
+        run: .claude/board-tidy-fetch.sh .
+
+      - name: Configure MCP and prompt
+        id: setup
+        env:
+          ORG_TOKEN: ${{ secrets.BOARD_TIDY_TOKEN }}
+          FORK_TOKEN: ${{ secrets.BOARD_TIDY_FORK_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run == true }}
+        run: |
+          set -euo pipefail
+          url=https://api.githubcopilot.com/mcp/
+          if [ "$DRY_RUN" = true ]; then
+            readonly=true; tools=issue_read,pull_request_read
+          else
+            readonly=false; tools=issue_read,pull_request_read,add_issue_comment,projects_write
+          fi
+          # Outside the checkout: Claude's file tools cannot read it.
+          config="$RUNNER_TEMP/board-tidy-mcp.json"
+          jq -n --arg url "$url" --arg org "$ORG_TOKEN" --arg fork "$FORK_TOKEN" \
+                --arg tools "$tools" --arg ro "$readonly" '
+            def server(token; tools): {type: "http", url: $url, headers: {
+              Authorization: ("Bearer " + token), "X-MCP-Tools": tools, "X-MCP-Readonly": $ro}};
+            {mcpServers: ({board: server($org; $tools)}
+              + if $fork != "" and $ro == "false"
+                then {board_fork: server($fork; "add_issue_comment")} else {} end)}' > "$config"
+
+          allowed="Edit(board-tidy-report.md)"
+          for t in ${tools//,/ }; do allowed+=",mcp__board__$t"; done
+          if [ -n "$FORK_TOKEN" ] && [ "$readonly" = false ]; then
+            allowed+=",mcp__board_fork__add_issue_comment"; fork=available
+          else
+            fork="not available"
+          fi
+          {
+            echo "config=$config"
+            echo "allowed=$allowed"
+            echo "today=$(date -u +%F)"
+            echo "fork=$fork"
+            delim="PROMPT_$(openssl rand -hex 16)"
+            echo "body<<$delim"; cat .claude/board-tidy-prompt.md; echo "$delim"
+          } >> "$GITHUB_OUTPUT"
+
+      - id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Read-only (contents: read); Claude never gets a tool that uses it.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            DRY_RUN: ${{ inputs.dry_run == true }}
+            TODAY: ${{ steps.setup.outputs.today }}
+            FORK_COMMENTS: ${{ steps.setup.outputs.fork }}
+
+            ${{ steps.setup.outputs.body }}
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 150
+            --permission-mode default
+            --settings .claude/board-tidy-settings.json
+            --mcp-config ${{ steps.setup.outputs.config }}
+            --allowedTools "${{ steps.setup.outputs.allowed }}"
+
+      - name: Publish report
+        if: always()
+        run: |
+          if [ -f board-tidy-report.md ]; then
+            cat board-tidy-report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report produced. See the Claude step log." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Same report as claude-review.yml: turns, cost and permission denials.
+      - name: Run report
+        if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          FILE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          set -uo pipefail
+          [ -f "$FILE" ] || { echo "No execution file at $FILE"; exit 0; }
+          jq -r '.[] | select(.type=="result")
+                 | "turns=\(.num_turns) cost_usd=\(.total_cost_usd) is_error=\(.is_error)"' "$FILE"
+          jq -r '.[] | select(.type=="result") | .permission_denials[]?
+                 | "DENIED \(.tool_name): \(.tool_input | tostring | .[0:200])"' "$FILE"

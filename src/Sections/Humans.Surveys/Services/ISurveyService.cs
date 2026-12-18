@@ -341,7 +341,7 @@ internal sealed record QuestionInput(
     BranchCondition? ShowIf,
     IReadOnlyList<OptionInput> Options,
     GridSelectionMode? GridSelectionMode = null,
-    IReadOnlyList<GridRowInput>? GridRows = null,
+    IReadOnlyList<SurveyGridRow>? GridRows = null,
     IReadOnlyList<InformationImageInput>? InformationImages = null,
     RankedQuestionSettings? RankedSettings = null,
     IReadOnlyList<string>? RankedUnavailableOptionValues = null,
@@ -353,9 +353,6 @@ internal sealed record OptionInput(
     int Order,
     string Value,
     LocalizedText Label);
-
-/// <summary>One Grid row in the builder graph. <c>Value</c> is the stable machine key.</summary>
-internal sealed record GridRowInput(string Value, LocalizedText Label);
 
 /// <summary>
 /// One Information-item image. Existing persisted metadata is populated on reads; a new upload is
@@ -422,7 +419,7 @@ internal sealed record SurveyAnswerContext(
     Guid InvitationId,
     Guid UserId,
     SurveyDetail Definition,
-    IReadOnlyList<SurveyDraftAnswer> DraftAnswers,
+    IReadOnlyList<SurveyAnswerInput> DraftAnswers,
     Guid? DraftResponseId,
     bool IsEligible = true,
     bool IsAnswerable = true,
@@ -477,15 +474,7 @@ internal enum SurveyPublicAccess
 internal sealed record SurveyPublicStart(
     Guid? ParticipationId,
     Guid? DraftResponseId,
-    IReadOnlyList<SurveyDraftAnswer> DraftAnswers);
-
-internal sealed record SurveyDraftAnswer(
-    Guid QuestionId,
-    IReadOnlyList<string> SelectedOptionValues,
-    string? TextValue,
-    int? RatingValue,
-    IReadOnlyDictionary<string, IReadOnlyList<string>>? GridSelections = null,
-    RankedAnswer? RankedValue = null);
+    IReadOnlyList<SurveyAnswerInput> DraftAnswers);
 
 /// <summary>
 /// A finalised wizard submission. Identity columns (<c>UserId</c>/<c>InvitationId</c>) are written on

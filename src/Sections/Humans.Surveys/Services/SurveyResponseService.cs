@@ -746,9 +746,9 @@ internal sealed class SurveyResponseService(
             RankedValue = a.RankedValue,
         }).ToList();
 
-    private static IReadOnlyList<SurveyDraftAnswer> MapDraftAnswers(SurveyResponse draft)
+    private static IReadOnlyList<SurveyAnswerInput> MapDraftAnswers(SurveyResponse draft)
         => draft.Answers
-            .Select(answer => new SurveyDraftAnswer(
+            .Select(answer => new SurveyAnswerInput(
                 answer.QuestionId,
                 answer.SelectedOptionValues,
                 answer.TextValue,

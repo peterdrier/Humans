@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
+using Humans.Google.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using Humans.Roles.Data;
@@ -9,6 +10,7 @@ using Humans.Roles.Domain;
 using Humans.Roles.Services;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -51,6 +53,7 @@ public sealed class RoleServiceTests
     private readonly ISystemRoleService _systemRoles = Substitute.For<ISystemRoleService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+    private readonly IGoogleGroupSync _groupSync = Substitute.For<IGoogleGroupSync>();
     private readonly RoleService _service;
 
     public RoleServiceTests()
@@ -67,10 +70,12 @@ public sealed class RoleServiceTests
             _systemRoles,
             _users,
             _audit,
+            _groupSync,
             new FakeClock(Instant.FromUtc(2026, 11, 21, 12, 0)),
             new KeyLocalizer(),
             new KeyLocalizerFactory(),
-            _caller.AsUser(_actor));
+            _caller.AsUser(_actor),
+            NullLogger<RoleService>.Instance);
     }
 
     [HumansFact]
@@ -108,6 +113,31 @@ public sealed class RoleServiceTests
         var result = await _service.CanManageAsync(new Owner(Team, Id(owner)), _actor);
 
         result.Should().Be(expected);
+    }
+
+    [HumansTheory]
+    [InlineData(false, "Roles_Refusal_InactiveOwner")]
+    [InlineData(true, "Roles_Refusal_SystemOwner")]
+    public async Task CreateAsync_InactiveOrSystemOwner_Refused(bool system, string expected)
+    {
+        Arrange("system:Admin");
+
+        var result = await _service.CreateAsync(Owner(system ? SystemOwner : Old), Input("Planner"));
+
+        result.Refusal.Should().Be(expected);
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_InactiveOwner_Refused()
+    {
+        Arrange("system:Admin");
+        var role = Role(Old, "Planner");
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Lead"));
+
+        result.Refusal.Should().Be("Roles_Refusal_InactiveOwner");
+        role.Name.Should().Be("Planner");
     }
 
     [HumansFact]
@@ -558,6 +588,143 @@ public sealed class RoleServiceTests
         role.Priorities.Should().HaveCount(2);
         role.Assignments.Select(a => (a.UserId, a.Slot)).Should().BeEquivalentTo([(first, 0), (second, 1)]);
         _repository.Saves.Should().Be(1);
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_GroupAddress_StoresLocalPart()
+    {
+        Arrange("system:RolesAdmin");
+        var role = Role(Cantina, "Coordinators");
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Coordinators") with { GoogleGroup = " Cantina-Leads@nobodies.team " });
+
+        result.Succeeded.Should().BeTrue();
+        result.Warning.Should().BeNull();
+        role.GoogleGroupPrefix.Should().Be("cantina-leads");
+        result.Role!.GoogleGroupEmail.Should().Be("cantina-leads@nobodies.team");
+        await _groupSync.Received(1).RequestSyncAsync("cantina-leads@nobodies.team", Arg.Any<CancellationToken>(), Arg.Any<Humans.Base.Enums.GoogleSyncSource>());
+        await _audit.Received(1).LogAsync(RolesAuditActions.RoleUpdated, Arg.Any<string>(), role.Id,
+            Arg.Is<string>(d => d.Contains("email group set to cantina-leads@nobodies.team")), _actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_GroupAddressInUse_SavesWithWarning()
+    {
+        Arrange("system:Admin");
+        var role = Role(Cantina, "Coordinators");
+        _repository.Seed(role);
+        _groupSync.IsClaimedAsync("cantina@nobodies.team", Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Coordinators") with { GoogleGroup = "cantina" });
+
+        result.Succeeded.Should().BeTrue();
+        result.Warning.Should().Contain("cantina@nobodies.team");
+        role.GoogleGroupPrefix.Should().Be("cantina");
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_AddressOnAnotherRole_Refused()
+    {
+        Arrange("system:Admin");
+        var other = Role(Power, "Leads");
+        other.GoogleGroupPrefix = "leads";
+        var role = Role(Cantina, "Coordinators");
+        _repository.Seed(other);
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Coordinators") with { GoogleGroup = "leads" });
+
+        result.Refusal.Should().Be("Another role already uses this email address.");
+        role.GoogleGroupPrefix.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_HeldRoleTurnsCoordinator_Refused()
+    {
+        Arrange("system:RolesAdmin");
+        var role = Role(Cantina, "Planner");
+        role.Assignments.Add(new RoleAssignment { Id = Guid.NewGuid(), RoleId = role.Id, UserId = Guid.NewGuid(), Slot = 0 });
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Planner", coordinator: true));
+
+        result.Refusal.Should().Be("Roles_Refusal_CoordinatorHasHolders");
+        role.IsCoordinator.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_CoordinatorSetsGroupAddress_Refused()
+    {
+        Arrange("coordinator:Production");
+        var role = Role(Cantina, "Planner");
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Planner") with { GoogleGroup = "board" });
+
+        result.Refusal.Should().Be("Roles_Refusal_NotAllowed");
+        role.GoogleGroupPrefix.Should().BeNull();
+        await _groupSync.DidNotReceiveWithAnyArgs().IsClaimedAsync(default!, default);
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_CoordinatorKeepsGroupAddress_Allowed()
+    {
+        Arrange("coordinator:Production");
+        var role = Role(Cantina, "Planner");
+        role.GoogleGroupPrefix = "cantina-planners";
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Planner") with { SlotCount = 1, GoogleGroup = "cantina-planners" });
+
+        result.Succeeded.Should().BeTrue();
+        role.GoogleGroupPrefix.Should().Be("cantina-planners");
+    }
+
+    [HumansTheory]
+    [InlineData("cantina@example.org")]
+    [InlineData("Cantina leads")]
+    [InlineData("-cantina")]
+    public async Task UpdateAsync_InvalidGroupAddress_Refused(string address)
+    {
+        Arrange("system:RolesAdmin");
+        var role = Role(Cantina, "Coordinators");
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Coordinators") with { GoogleGroup = address });
+
+        result.Succeeded.Should().BeFalse();
+        role.GoogleGroupPrefix.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GroupSource_RoleAddress_ClaimsHoldersOnly()
+    {
+        var holder = Guid.NewGuid();
+        var leads = new RoleInfo(Guid.NewGuid(), Owner(Cantina), "Leads", "leads", null, null, 2, [], 0, RolePeriod.YearRound,
+            null, true, true, [], [new RoleHolder(holder, 0)], "cantina-leads@nobodies.team");
+        var plain = leads with { Id = Guid.NewGuid(), Name = "Crew", GoogleGroupEmail = null, Holders = [new RoleHolder(Guid.NewGuid(), 0)] };
+        var roles = Substitute.For<IRoleService>();
+        roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([leads, plain]);
+
+        var claims = await new RoleGoogleGroupSource(roles, NullLogger<RoleGoogleGroupSource>.Instance).GetExpectedAsync();
+
+        claims.Should().ContainSingle();
+        claims["cantina-leads@nobodies.team"].Should().Equal(holder);
+    }
+
+    [HumansFact]
+    public async Task GroupSource_TwoRolesOneAddress_ClaimsBothHolders()
+    {
+        var first = new RoleInfo(Guid.NewGuid(), Owner(Cantina), "Leads", "leads", null, null, 1, [], 0, RolePeriod.YearRound,
+            null, true, false, [], [new RoleHolder(Guid.NewGuid(), 0)], "leads@nobodies.team");
+        var second = first with { Id = Guid.NewGuid(), Owner = Owner(Power), Holders = [new RoleHolder(Guid.NewGuid(), 0)] };
+        var roles = Substitute.For<IRoleService>();
+        roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([first, second]);
+
+        var claims = await new RoleGoogleGroupSource(roles, NullLogger<RoleGoogleGroupSource>.Instance).GetExpectedAsync();
+
+        claims["leads@nobodies.team"].Should().BeEquivalentTo([first.Holders[0].UserId, second.Holders[0].UserId]);
     }
 
     private static RoleImport Import(Guid id, string name, int slots = 1, IReadOnlyList<SlotPriority>? priorities = null,

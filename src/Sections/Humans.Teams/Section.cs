@@ -39,7 +39,7 @@ public sealed class Section :
     ISectionRoles,
     ISectionAccessMatrix,
     ISectionChrome,
-    ISectionDataMigrations,
+    ISectionBackfills,
     ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
@@ -130,7 +130,7 @@ public sealed class Section :
 
     internal const string MoveRolesKey = "teams.move-roles";
 
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [
         new(MoveRolesKey, "Teams",
             "Move each active team's old roles and their holders to Roles, deleting each role's old rows once it lands",
@@ -139,7 +139,7 @@ public sealed class Section :
             (sp, actorUserId, ct) => sp.GetRequiredService<ITeamManagementService>().MoveRolesAsync(actorUserId, ct)),
     ];
 
-    private static async Task<DataMigrationStatus> MoveRolesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+    private static async Task<BackfillStatus> MoveRolesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Team", "Role", "Person", "Waiting on"],
             [.. (await sp.GetRequiredService<ITeamManagementService>().GetRoleMoveRowsAsync(ct))
                 .Select(r => (IReadOnlyList<string>)[r.Team, r.Role, r.Person, r.Note])]);

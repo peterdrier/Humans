@@ -37,14 +37,6 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         return await q.AnyAsync(ct);
     }
 
-    public async Task<IReadOnlyList<Team>> GetAllActiveAsync(CancellationToken ct = default) =>
-        await RunAsync(db => db.Teams
-            .AsNoTracking()
-            .Where(t => t.IsActive)
-            .Include(t => t.Members.Where(m => m.LeftAt == null))
-            .Include(t => t.ChildTeams)
-            .ToListAsync(ct), ct);
-
     public async Task<IReadOnlyList<Team>> GetAllWithMembersAsync(CancellationToken ct = default) =>
         await RunAsync(db => db.Teams
             .AsNoTracking()

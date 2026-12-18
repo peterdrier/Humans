@@ -31,22 +31,70 @@ public sealed class ExpensesControllerTests
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private static readonly FakeClock TestClock = new(Instant.FromUtc(2026, 5, 10, 12, 0));
 
+    [HumansFact]
+    public async Task AddNoReceiptLine_Refused_KeepsTypedValues()
+    {
+        var reportId = Guid.NewGuid();
+        var reports = Substitute.For<IExpenseReportManagement>();
+        reports.GetAsync(reportId).Returns(new ExpenseReportDto
+        {
+            Id = reportId,
+            SubmitterUserId = Guid.NewGuid(),
+            HoldedAccountNumber = 0,
+            BudgetCategoryId = Guid.NewGuid(),
+            BudgetYearId = Guid.NewGuid(),
+            Status = ExpenseReportStatus.Draft,
+            PayeeName = "Submitter",
+            PayeeIban = "",
+            Total = 0,
+            CreatedAt = default,
+            UpdatedAt = default,
+            Lines = []
+        });
+        reports.AddNoReceiptLineAsync(reportId, "Taxi", 12.5m, "Driver gave no ticket")
+            .Returns(ExpenseMutationResult.Failure("Expenses_Validation_AmountPrecision"));
+        var authorization = Substitute.For<IAuthorizationService>();
+        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
+                Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+            .Returns(AuthorizationResult.Success());
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test"))
+        };
+        var controller = new ExpensesController(_permissions, Substitute.For<IUserService>(), reports,
+            Substitute.For<IExpenseReview>(), Substitute.For<IBudgetService>(), Substitute.For<IFinanceService>(),
+            Substitute.For<IPreapprovalService>(), authorization, TestClock, FixedOrgTimeZone.Madrid,
+            NullLogger<ExpensesController>.Instance, Substitute.For<IStringLocalizer<ExpensesResource>>().AddFormatting())
+        {
+            ControllerContext = new ControllerContext { HttpContext = context },
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+        };
+        var input = new NoReceiptLineInputModel { Description = "Taxi", Amount = 12.5m, Reason = "Driver gave no ticket" };
+
+        var result = await controller.AddNoReceiptLine(reportId, input);
+
+        var view = result.Should().BeOfType<ViewResult>().Which;
+        view.ViewName.Should().Be("NewNoReceiptLine");
+        view.Model.Should().BeOfType<ExpenseLineNewViewModel>().Which.NoReceipt.Should().BeSameAs(input);
+    }
+
     [HumansTheory]
     [Xunit.InlineData("Detail", "View")]
     [Xunit.InlineData("EditGet", "Edit")]
     [Xunit.InlineData("EditPost", "Edit")]
     [Xunit.InlineData("NewLine", "Edit")]
     [Xunit.InlineData("AddLine", "Edit")]
-    [Xunit.InlineData("LineEdit", "Edit")]
-    [Xunit.InlineData("LineProofs", "Edit")]
+    [Xunit.InlineData("LineEdit", "ViewLines")]
+    [Xunit.InlineData("LineProofs", "ViewLines")]
     [Xunit.InlineData("UpdateLine", "Edit")]
     [Xunit.InlineData("RemoveLine", "Edit")]
     [Xunit.InlineData("AttachFile", "Edit")]
     [Xunit.InlineData("RemoveAttachment", "Edit")]
     [Xunit.InlineData("Submit", "Submit")]
     [Xunit.InlineData("Withdraw", "Withdraw")]
-    [Xunit.InlineData("IbanGet", "Edit")]
-    [Xunit.InlineData("IbanPost", "Edit")]
+    [Xunit.InlineData("IbanGet", "SetIban")]
+    [Xunit.InlineData("IbanPost", "SetIban")]
     [Xunit.InlineData("Endorse", "Endorse")]
     [Xunit.InlineData("CoordinatorReject", "CoordinatorReject")]
     [Xunit.InlineData("Approve", "Approve")]
@@ -263,9 +311,12 @@ public sealed class ExpensesControllerTests
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
         };
+        var authorization = Substitute.For<IAuthorizationService>();
+        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+            .Returns(AuthorizationResult.Success());
         var controller = new ExpensesController(_permissions, users, reports, review,
             Substitute.For<IBudgetService>(), Substitute.For<IFinanceService>(),
-            Substitute.For<IPreapprovalService>(), Substitute.For<IAuthorizationService>(), TestClock, FixedOrgTimeZone.Madrid,
+            Substitute.For<IPreapprovalService>(), authorization, TestClock, FixedOrgTimeZone.Madrid,
             NullLogger<ExpensesController>.Instance, localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = context },

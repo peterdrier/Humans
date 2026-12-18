@@ -69,9 +69,9 @@ commit shas, their PR-body lines, and this brief:
 > defect. Return a table
 > `sha | claim | verdict | reason (≤20 words) | repair (if REPAIR)` and nothing else.
 
-**Production readings — verify, never trust.** For every commit that retires a data
-migration (deletes a registration, its legacy fallback or its obsolete fields), fetch
-`https://humans.nobodies.team/api/data-migrations` yourself and quote the live reading in the
+**Production readings — verify, never trust.** For every commit that retires a
+backfill (deletes a registration, its legacy fallback or its obsolete fields), fetch
+`https://humans.nobodies.team/api/backfills` yourself and quote the live reading in the
 §5 report. A key that is missing or reads anything but `"pending":0,"done":true` makes that
 commit a REVERT. Codex's quoted reading is a claim, not evidence.
 
@@ -177,7 +177,7 @@ head needs fresh review. The label is informational.
   (`https://claude.ai/code/<session id>`, the `Claude-Session` value) and, when the run is a
   project thread, that thread's link. Every later round's comment carries the same line.
 - the commit verdict table (all commits, one row each)
-- the live production reading for each retired data migration, fetched this run
+- the live production reading for each retired backfill, fetched this run
 - the /fix triage table
 - issues filed, owner-qualified, and the rows they replaced; the `db:Destructive` issue each kept retirement went to
 - the ledger line: open rows before → after this review

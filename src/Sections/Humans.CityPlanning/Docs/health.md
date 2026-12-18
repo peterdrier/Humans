@@ -47,7 +47,7 @@ structural item below follows from this table.
 *Curate containers* and half of *place a container* are City Planning URLs over an entity
 Containers owns; that is deliberate (placement is a planning concern) and is the section's one
 standing width cost. Camps owns the Register page's blurb; City Planning keeps only the old copy
-that `GetLegacyRegistrationInfoAsync` serves to Camps' data migration until it retires.
+that `GetLegacyRegistrationInfoAsync` serves to Camps' backfill until it retires.
 
 ## 3. Structure
 

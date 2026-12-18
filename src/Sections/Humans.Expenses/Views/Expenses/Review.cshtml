@@ -27,7 +27,7 @@
 @if (Model.FailedHoldedPushReportIds.Count > 0)
 {
     var failedCount = Model.FailedHoldedPushReportIds.Count;
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
         <i class="fa-solid fa-triangle-exclamation me-2"></i>
         <strong>@failedCount</strong>
         approved @(failedCount == 1 ? "report" : "reports")
@@ -55,7 +55,7 @@
 
 @if (!Model.Reports.Any())
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-inbox me-2"></i>@Localizer["Expenses_NoReportsAwaiting"]
     </div>
 }

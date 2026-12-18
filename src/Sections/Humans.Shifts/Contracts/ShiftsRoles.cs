@@ -4,8 +4,7 @@ using Humans.Base.Authorization;
 namespace Humans.Shifts.Contracts;
 
 /// <summary>
-/// Shifts' grantable roles and the predicates over them. In Contracts because Teams' team page asks
-/// <see cref="CanManageDepartment"/> and Users' profile page asks <see cref="IsPrivilegedSignupApprover"/>.
+/// Shifts' grantable roles and the signup-approver predicate used by Users' profile page.
 /// </summary>
 public static class ShiftsRoles
 {
@@ -16,10 +15,5 @@ public static class ShiftsRoles
     public const string ShiftsAdmin = "ShiftsAdmin";
 
     public static bool IsPrivilegedSignupApprover(ClaimsPrincipal user) =>
-        RoleChecks.IsAdmin(user) || user.IsInRole(ShiftsAdmin);
-
-    public static bool CanManageDepartment(ClaimsPrincipal user) => IsPrivilegedSignupApprover(user);
-
-    public static bool IsVolunteerManager(ClaimsPrincipal user) =>
         RoleChecks.IsAdmin(user) || user.IsInRole(ShiftsAdmin);
 }

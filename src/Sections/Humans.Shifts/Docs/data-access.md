@@ -25,8 +25,8 @@ live on `ShiftRepository`'s `.Signups.cs` partial, surfaced on
 
 ### CachingShiftService (Singleton)
 
-No repository. Decorates `IShiftManagement` (with `IShiftService`, `IShiftSeeding`,
-`IShiftVolunteerProfiles`), `IShiftSignupService` (with `IShiftSignups`,
+No repository. Decorates `IShiftManagement` (with `IShiftService`,
+`IShiftVolunteerProfiles`), the separate internal `IShiftSeeding`, `IShiftSignupService` (with `IShiftSignups`,
 `IShiftSignupSeeding`), `IUserMerge` and `IUserDataContributor`; the inner
 `ShiftManagementService`, `ShiftSignupService` and the merge inners are registered only
 under the key `shift-inner`, so every Shifts write passes through it. It is the
@@ -57,8 +57,7 @@ Repository: `IShiftManagementRepository`.
 Cross-section calls via `IAuditLogService`,
 plus `IServiceProvider` for cycle-breaking, which
 lazy-resolves the read surfaces `ITeamService`, `IUserService`,
-`ICampService`, `ISystemRoleService`, and
-`ITicketService`. No cache; dashboard figures are computed from the cached rota rows on
+`ICampService` and `ISystemRoleService`. No cache; dashboard figures are computed from the cached rota rows on
 each request. `GetCoordinatorTeamIdsAsync` has no
 cache of its own: Teams' singleton decorator answers it from RAM. Implements
 `IUserMerge`. Also exposes the Cantina-gating predicates
@@ -219,7 +218,7 @@ trends and post-event figures from the cached rota rows (`IShiftRotaRows`). Thes
 |-------|-----|
 | EventSettings | R |
 
-Cross-section reads, lazy-resolved through `IServiceProvider`: `ITeamService`, `ITicketService`,
+Cross-section reads, lazy-resolved through `IServiceProvider`: `ITeamService`,
 `IUserService`; `IClock` for the windows.
 
 ### ShiftManagementService coordinator activity

@@ -23,7 +23,7 @@ internal interface ITeamResourceManagement : ITeamResourceService
 
     /// <summary>Also enforces the setting on Drive at once; the result carries any Drive failure.</summary>
     [ExternalWrite]
-    Task<TeamResourceMutationResult> SetRestrictInheritedAccessWithResultAsync(Guid resourceId, bool restrict, CancellationToken ct = default);
+    Task<GoogleMutationResult> SetRestrictInheritedAccessWithResultAsync(Guid resourceId, bool restrict, CancellationToken ct = default);
 
     Task<IReadOnlyDictionary<Guid, int>> GetActiveResourceCountsByTeamAsync(CancellationToken ct = default);
 
@@ -48,11 +48,4 @@ internal interface ITeamResourceManagement : ITeamResourceService
     Task<IReadOnlyDictionary<Guid, string>> GetResourceNamesByIdsAsync(
         IReadOnlyCollection<Guid> resourceIds,
         CancellationToken ct = default);
-}
-
-internal sealed record TeamResourceMutationResult(bool Succeeded, string? ErrorMessage)
-{
-    public static TeamResourceMutationResult Success() => new(true, null);
-
-    public static TeamResourceMutationResult Failed(string message) => new(false, message);
 }

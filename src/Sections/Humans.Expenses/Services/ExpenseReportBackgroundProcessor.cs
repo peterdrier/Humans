@@ -199,9 +199,8 @@ internal sealed class ExpenseReportBackgroundProcessor(
             OutboxJobName);
     }
 
-
     [ExternalWrite]
-    public async Task PublishAsync(
+    private async Task PublishAsync(
         Guid outboxEventId,
         ExpenseReportDto report,
         Instant now,
@@ -233,7 +232,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
             var publishCt = CancellationToken.None;
             var holdedContactId = await financeWrite.EnsureCreditorContactAsync(
                 report.SubmitterUserId, report.PayeeName, burnerName, report.PayeeIban,
-                seedContactId, seedAccountNum, ExpenseReportBackgroundProcessor.OutboxJobName, publishCt);
+                seedContactId, seedAccountNum, OutboxJobName, publishCt);
 
             // Mirror the contact id onto the report (the creditor timeline reads it) before the retryable steps.
             await repo.SetHoldedContactLinkAsync(report.Id, holdedContactId, null, now, publishCt);
@@ -286,7 +285,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
             await repo.SetHoldedContactLinkAsync(report.Id, holdedContactId, supplierAccountNum, now, publishCt);
             if (supplierAccountNum is not null)
                 await financeWrite.SetCreditorAccountNumAsync(
-                    report.SubmitterUserId, supplierAccountNum.Value, ExpenseReportBackgroundProcessor.OutboxJobName, publishCt);
+                    report.SubmitterUserId, supplierAccountNum.Value, OutboxJobName, publishCt);
 
             await repo.MarkOutboxProcessedAsync(outboxEventId, now, publishCt);
 
@@ -313,7 +312,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
                 ExpensesAuditActions.ExpenseHoldedPushed,
                 ExpensesAuditSubjectTypes.Report, report.Id,
                 pushedSummary,
-                ExpenseReportBackgroundProcessor.OutboxJobName);
+                OutboxJobName);
         }
         catch (OperationCanceledException ex)
         {
@@ -329,8 +328,10 @@ internal sealed class ExpenseReportBackgroundProcessor(
     /// <summary>What a per-line push writes as the document's description; Finance matches on it.</summary>
     internal static string DocDescription(string lineDescription) => $"ER: {lineDescription}";
 
-    /// <summary>What a push writes as the document's notes; Finance matches on it.</summary>
-    internal static string DocNotes(Guid reportId) => $"Expense report {reportId}";
+    /// <summary>What a push writes as the document's notes; Finance matches on it. A no-receipt line carries its
+    /// reason, the accountant's only paperwork for it.</summary>
+    internal static string DocNotes(Guid reportId, string? noReceiptReason) =>
+        noReceiptReason is null ? $"Expense report {reportId}" : $"Expense report {reportId}. No receipt: {noReceiptReason}";
 
     /// <summary>
     /// Each step is idempotent: create on the line's <c>HoldedDocId</c>, upload on <c>HoldedUploadedAt</c>, approve on
@@ -392,7 +393,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
                         // The report's Note stays in Humans: the accountant needs the breadcrumb to the report, which
                         // goes in Notes so the Holded-rendered ledger description stays readable.
                         Description = DocDescription(line.Description),
-                        Notes = DocNotes(report.Id),
+                        Notes = DocNotes(report.Id, line.NoReceiptReason),
                         Lines = docLines,
                     }, ct);
                 if (!await repo.SetLineHoldedDocIdAsync(line.Id, holdedDocId, now, ct))

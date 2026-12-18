@@ -12,6 +12,9 @@ namespace Humans.Shifts.Services;
 /// </summary>
 internal interface IShiftSignupService : IShiftSignupSeeding, IApplicationService
 {
+    /// <summary>The caller approves the shift's team; assignment is recorded as theirs.</summary>
+    Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId);
+
     /// <summary>No-show entries with review timestamps, without display ordering.</summary>
     Task<IReadOnlyList<NoShowHistoryEntry>> GetNoShowHistoryAsync(Guid userId, CancellationToken ct = default);
 
@@ -35,7 +38,7 @@ internal interface IShiftSignupService : IShiftSignupSeeding, IApplicationServic
     /// Confirmed signups across a range, skipping shifts the user already holds. All share a SignupBlockId for
     /// grouped bail.
     /// </summary>
-    Task<SignupResult> VoluntellRangeAsync(Guid userId, Guid rotaId, int startDayOffset, int endDayOffset, Guid enrollerUserId);
+    Task<SignupResult> VoluntellRangeAsync(Guid userId, Guid rotaId, int startDayOffset, int endDayOffset);
 
     /// <summary>The caller approves the signup's department. Fails before the shift has ended.</summary>
     Task<SignupResult> MarkNoShowAsync(Guid signupId);

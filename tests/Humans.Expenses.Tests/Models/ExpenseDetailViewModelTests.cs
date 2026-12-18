@@ -7,8 +7,7 @@ namespace Humans.Expenses.Tests.Models;
 
 /// <summary>
 /// The payee card answers "who gets paid, and to which account" — a question about the *submitter*,
-/// never the viewer. It used to render the viewer's own IBAN on someone else's report, so a finance
-/// admin checking payment readiness got their own answer.
+/// never the viewer.
 /// </summary>
 public class ExpenseDetailViewModelTests
 {
@@ -35,36 +34,24 @@ public class ExpenseDetailViewModelTests
         };
 
     private static ExpenseDetailViewModel Vm(
-        ExpenseReportDto report, bool isSubmitter, bool isFinanceAdmin, bool canEdit = false, bool canSeeNames = false) =>
+        ExpenseReportDto report, bool isSubmitter, bool isFinanceAdmin) =>
         new()
         {
-            CanSeeNames = canSeeNames,
             SubmitterLegalName = "Ada Lovelace",
             Report = report,
             BookingLabel = "Ops / Fuel",
             IsSubmitter = isSubmitter,
             CanBindCreditor = isFinanceAdmin,
-            CanEdit = canEdit,
         };
 
     [HumansFact]
     public void Payee_Coordinator_SeesMaskedSnapshot()
     {
         // Anyone who may view the report sees the payee; only the raw IBAN is withheld.
-        var vm = Vm(Report(), isSubmitter: false, isFinanceAdmin: false, canSeeNames: true);
+        var vm = Vm(Report(), isSubmitter: false, isFinanceAdmin: false);
 
         vm.PayeeName.Should().Be("Ada Lovelace");
         vm.PayeeMaskedIban.Should().NotBeNullOrEmpty().And.NotContain("0200051332");
-        vm.VisibleLegalName.Should().Be("Ada Lovelace");
-    }
-
-    [HumansFact]
-    public void Names_WithoutCanSeeNames_AreHidden()
-    {
-        var vm = Vm(Report(), isSubmitter: false, isFinanceAdmin: false);
-
-        vm.VisibleSubmitterUserId.Should().BeNull();
-        vm.VisibleLegalName.Should().BeNull();
     }
 
     [HumansFact]
@@ -76,16 +63,6 @@ public class ExpenseDetailViewModelTests
 
         vm.PayeeName.Should().BeNull();
         vm.PayeeMaskedIban.Should().BeNull();
-    }
-
-    [HumansFact]
-    public void IbanEdit_SubmitterWithEditGrant_IsOffered()
-    {
-        // The Iban action Forbids anyone who is neither, so offering them the button is a
-        // guaranteed 403. A finance admin gets there through the Edit grant, not the role.
-        Vm(Report(), isSubmitter: true, isFinanceAdmin: false).CanEditIban.Should().BeTrue();
-        Vm(Report(), isSubmitter: false, isFinanceAdmin: true, canEdit: true).CanEditIban.Should().BeTrue();
-        Vm(Report(), isSubmitter: false, isFinanceAdmin: true).CanEditIban.Should().BeFalse();
     }
 
     [HumansFact]

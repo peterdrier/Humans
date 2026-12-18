@@ -81,6 +81,8 @@
   <data name="Roles_Refusal_NegativeHours" xml:space="preserve"><value>Stunden können nicht negativ sein.</value></data>
   <data name="Roles_Refusal_NoName" xml:space="preserve"><value>Gib der Rolle einen Namen.</value></data>
   <data name="Roles_Refusal_NoOwner" xml:space="preserve"><value>Diesen Besitzer gibt es nicht.</value></data>
+  <data name="Roles_Refusal_InactiveOwner" xml:space="preserve"><value>Dieser Besitzer ist inaktiv, deshalb können seine Rollen nicht hinzugefügt oder geändert werden.</value></data>
+  <data name="Roles_Refusal_SystemOwner" xml:space="preserve"><value>Dieser Besitzer ist ein Systembesitzer und hat keine Rollen.</value></data>
   <data name="Roles_Refusal_NoRole" xml:space="preserve"><value>Diese Rolle gibt es nicht.</value></data>
   <data name="Roles_Refusal_NoSlots" xml:space="preserve"><value>Eine Rolle braucht mindestens einen Platz.</value></data>
   <data name="Roles_Refusal_NotAllowed" xml:space="preserve"><value>Du darfst hier keine Rollen verwalten.</value></data>

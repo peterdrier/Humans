@@ -30,6 +30,6 @@ internal interface IRoleRepository : IRepository
     Task<IReadOnlyList<Guid>> RemoveAssignmentsAsync(
         Guid userId, IReadOnlyCollection<Guid>? roleIds, CancellationToken ct = default);
 
-    /// <summary>Moves every assignment to the survivor, dropping one where the survivor already holds that role.</summary>
+    /// <summary>Moves every assignment to the survivor, dropping one where the survivor already holds that role; returns how many moved.</summary>
     Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default);
 }

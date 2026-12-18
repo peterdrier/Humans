@@ -8,7 +8,7 @@
 | `DebugController.ResetDbStats` / `ResetCacheStats` | Action | `Admin` | `PolicyNames.AdminOnly` (the mutating POSTs) |
 | `DebugController.DbVersion` | Action | `AllowAnonymous` | Override |
 | `UsersDebugController` (`Index`) | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin` (`/Debug/Users`) |
-| `DataMigrationsController` (`Index`) | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin` (`/Debug/DataMigrations`) |
-| `DataMigrationsController.Apply` | Action | `Admin` | `PolicyNames.AdminOnly` (`[ValidateAntiForgeryToken]`) |
-| `GET /api/data-migrations` (minimal API, `ISectionEndpoints`) | Endpoint | `AllowAnonymous` | Keys, pending counts and done flags only — never row data |
+| `BackfillsController` (`Index`) | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin` (`/Debug/Backfills`) |
+| `BackfillsController.Apply` | Action | `Admin` | `PolicyNames.AdminOnly` (`[ValidateAntiForgeryToken]`) |
+| `GET /api/backfills` (minimal API, `ISectionEndpoints`) | Endpoint | `AllowAnonymous` | Keys, pending counts and done flags only — never row data |
 | `LogsTool` (MCP `logs`) | Class | `Board, Admin` | `PolicyNames.BoardOrAdmin`; Backdoor's MCP gate hides and refuses it for anyone else |

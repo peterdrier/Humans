@@ -26,7 +26,7 @@ public class SurveyWizardFlowTests
             required, null, null, LocalizedText.Empty, LocalizedText.Empty, null,
             [Opt("morning"), Opt("afternoon")],
             mode,
-            [new GridRowInput("monday", L("Monday")), new GridRowInput("tuesday", L("Tuesday"))]);
+            [new SurveyGridRow("monday", L("Monday")), new SurveyGridRow("tuesday", L("Tuesday"))]);
 
     private static BranchCondition ShowIfIs(Guid q, string value) => new()
     {

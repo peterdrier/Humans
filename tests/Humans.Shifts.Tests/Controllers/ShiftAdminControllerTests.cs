@@ -148,7 +148,7 @@ public class ShiftAdminControllerTests
         var rota = MakeRota(ownDepartment ? TeamId : OtherTeamId);
         _shiftMgmt.GetRotaAsync(rota.Id).Returns(_ => ToInfo(rota));
         var beneficiary = Guid.NewGuid();
-        _signupService.VoluntellRangeAsync(beneficiary, rota.Id, 0, 0, UserId)
+        _signupService.VoluntellRangeAsync(beneficiary, rota.Id, 0, 0)
             .Returns(SignupResult.Ok(Guid.NewGuid()));
         var controller = BuildSut();
         if (field is not null && !missingOffset) controller.ModelState.AddModelError(field, "Not a number");
@@ -186,9 +186,9 @@ public class ShiftAdminControllerTests
         else
             result.Should().BeOfType<RedirectToActionResult>();
         if (!ownDepartment || field is not null)
-            await _signupService.DidNotReceiveWithAnyArgs().VoluntellRangeAsync(default, default, default, default, default);
+            await _signupService.DidNotReceiveWithAnyArgs().VoluntellRangeAsync(default, default, default, default);
         else
-            await _signupService.Received(1).VoluntellRangeAsync(beneficiary, rota.Id, 0, 0, UserId);
+            await _signupService.Received(1).VoluntellRangeAsync(beneficiary, rota.Id, 0, 0);
     }
 
     [HumansTheory]

@@ -7,7 +7,7 @@ namespace Humans.Web.Tests.Infrastructure;
 /// <summary>
 /// An action's name is stored on every audit row, so renaming a declared name strands the rows that carry the
 /// old one. Every name below has been stored; a section that drops one keeps a definition for it (as a retired
-/// action) or ships a data migration first.
+/// action) or ships a backfill first.
 /// </summary>
 public sealed class AuditActionNameStabilityTests
 {

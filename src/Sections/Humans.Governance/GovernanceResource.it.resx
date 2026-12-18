@@ -506,9 +506,6 @@
   <data name="Governance_Votes_UpdatedAtLabel" xml:space="preserve">
     <value>Ultima modifica {0}</value>
   </data>
-  <data name="Governance_Votes_NoRanking" xml:space="preserve">
-    <value>Nessuna opzione ordinata</value>
-  </data>
   <data name="Governance_Votes_HistoryHeading" xml:space="preserve">
     <value>Cronologia delle revisioni</value>
   </data>
@@ -862,6 +859,7 @@
   <data name="Governance_Manage_FileRemoved" xml:space="preserve"><value>Cartella o file di Drive rimosso. La condivisione resta com'è.</value></data>
   <data name="Governance_Manage_InvalidGroupName" xml:space="preserve"><value>Usa solo lettere minuscole, numeri e trattini per il nome del gruppo.</value></data>
   <data name="Governance_Manage_GroupNameTaken" xml:space="preserve"><value>Un altro organo usa già questo gruppo.</value></data>
+  <data name="Governance_Manage_GroupInUse" xml:space="preserve"><value>Questo indirizzo email è già usato altrove in Humans. Google smette di sincronizzarne i membri finché non lo usa una sola cosa.</value></data>
   <data name="Governance_Manage_FileAlreadyLinked" xml:space="preserve"><value>Questa cartella o file di Drive è già nell'elenco.</value></data>
   <data name="Governance_Manage_FileNotFound" xml:space="preserve"><value>Quella cartella o file di Drive non è più nell'elenco.</value></data>
   <data name="Governance_Assembly_Title" xml:space="preserve"><value>Assemblea generale</value></data>

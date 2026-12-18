@@ -502,7 +502,7 @@ internal sealed class Service(
     private const int CreditorAccountMin = 40000000;
     private const int CreditorAccountMax = 41999999;
 
-    internal static bool IsMemberCreditorAccount(int? accountNum) =>
+    private static bool IsMemberCreditorAccount(int? accountNum) =>
         accountNum is >= CreditorAccountMin and <= CreditorAccountMax;
 
     public async Task<CreditorContactBinding?> GetCreditorContactByUserAsync(
@@ -571,7 +571,7 @@ internal sealed class Service(
         $"Moved creditor account {moved.SupplierAccountNum?.ToString(CultureInfo.InvariantCulture) ?? "(unresolved)"} "
         + $"(Holded contact {moved.HoldedContactId}) from merged account {fromUserId}";
 
-    internal static CreditorContactBinding ToBinding(HoldedCreditorContact b) =>
+    private static CreditorContactBinding ToBinding(HoldedCreditorContact b) =>
         new(b.UserId, b.HoldedContactId, b.SupplierAccountNum, b.Source) { CreatedAt = b.CreatedAt };
 
     // An account, and the Holded contact behind it, binds to at most one member. All three write paths check with
@@ -1044,7 +1044,7 @@ internal sealed class Service(
         return true;
     }
 
-    internal async Task<HoldedCreditorContact?> DeleteCreditorBindingAsync(Guid userId, CancellationToken ct)
+    private async Task<HoldedCreditorContact?> DeleteCreditorBindingAsync(Guid userId, CancellationToken ct)
     {
         var removed = await repo.DeleteCreditorContactAsync(userId, ct);
         if (removed is not null)
@@ -1217,7 +1217,7 @@ internal sealed class Service(
 
     /// <summary>The account Holded's contact is on. Never the binding's stored number: it can be stale, and a stale
     /// number pays, names or exports the wrong account.</summary>
-    internal static int? ResolveCreditorAccount(
+    private static int? ResolveCreditorAccount(
         HoldedCreditorContact binding, IReadOnlyDictionary<string, HoldedContactDto> contacts)
     {
         var account = contacts.GetValueOrDefault(binding.HoldedContactId)?.SupplierAccountNum;
@@ -1227,7 +1227,7 @@ internal sealed class Service(
     /// <summary>Keyed by contact id, the identity a binding stores. The rows and the payout both resolve through this
     /// one map, so a row's name and IBAN cannot disagree with the file's. From the contact mirror; null when it has
     /// never synced.</summary>
-    internal async Task<Dictionary<string, HoldedContactDto>?> ContactsByIdAsync(CancellationToken ct) =>
+    private async Task<Dictionary<string, HoldedContactDto>?> ContactsByIdAsync(CancellationToken ct) =>
         await holded.GetContactsAsync(ct) is not { LastSyncAt: not null } mirror
             ? null
             : mirror.Contacts
@@ -3066,11 +3066,11 @@ internal sealed class Service(
 
     /// <summary><c>partial</c> counts as started: part of that line is settled by hand, so posting the whole transfer
     /// would pay those documents twice.</summary>
-    internal static bool NeedsAMatch(HoldedBankMovementDto m) => m.Amount < 0m && IsUntouched(m);
+    private static bool NeedsAMatch(HoldedBankMovementDto m) => m.Amount < 0m && IsUntouched(m);
 
     /// <summary>Holded reports <c>pending</c>, <c>partial</c> or <c>reconciled</c>; only the first has nothing tied
     /// to it.</summary>
-    internal static bool IsUntouched(HoldedBankMovementDto m) =>
+    private static bool IsUntouched(HoldedBankMovementDto m) =>
         string.Equals(m.Status, PendingStatus, StringComparison.Ordinal);
 
     internal static bool IsReconciled(HoldedBankMovementDto m) =>
@@ -3094,7 +3094,7 @@ internal sealed class Service(
     /// <summary>Any account when the line names none (Sabadell drops the remittance text). More than one is ambiguous.
     /// Only files inside the feed window count, or an old row would make every later same-amount transfer ambiguous
     /// forever; a line dated before its file is some older payment.</summary>
-    internal List<SepaPayoutTransferRow> UnbookedMatches(
+    private List<SepaPayoutTransferRow> UnbookedMatches(
         IReadOnlyList<SepaPayoutTransferRow> rows, int? account, decimal amount, LocalDate lineDate,
         int tolerance) =>
         rows.Where(r => r.BookedAt is null && !r.IsWithdrawn && (account is null || r.SupplierAccountNum == account)
@@ -3113,7 +3113,7 @@ internal sealed class Service(
 
     /// <summary>A textless line that is also a multi-transfer file's total inside its window: one transfer's debit
     /// cannot be told from a whole file's, so neither path takes it.</summary>
-    internal bool TextlessLineFitsAFile(
+    private bool TextlessLineFitsAFile(
         IReadOnlyList<SepaPayoutTransferRow> rows, HoldedBankMovementDto m, int tolerance) =>
         rows.Where(r => !r.IsWithdrawn).GroupBy(r => r.FileId).Any(f =>
             f.Count() >= 2 && f.Sum(r => r.Amount) == Math.Abs(m.Amount)
@@ -3128,7 +3128,7 @@ internal sealed class Service(
     /// lines, when no other line could pay any of them. Which line paid which is unknowable and accounting-neutral, so
     /// lines go by id against transfers by account. Empty when the set does not pair.
     /// </summary>
-    internal List<(HoldedBankMovementDto Line, SepaPayoutTransferRow Row)> TextlessSetPairs(
+    private List<(HoldedBankMovementDto Line, SepaPayoutTransferRow Row)> TextlessSetPairs(
         IReadOnlyList<SepaPayoutTransferRow> rows, IReadOnlyList<HoldedBankMovementDto> feed,
         HoldedBankMovementDto m, int tolerance)
     {
@@ -3155,7 +3155,7 @@ internal sealed class Service(
     }
 
     /// <summary>More than one is ambiguous and waits for a human.</summary>
-    internal List<Guid> BatchFiles(
+    private List<Guid> BatchFiles(
         IReadOnlyList<SepaPayoutTransferRow> rows, HoldedBankMovementDto m,
         IReadOnlyList<HoldedBankMovementDto> feed, int tolerance) =>
         rows.Where(r => !r.IsWithdrawn).GroupBy(r => r.FileId)
@@ -3165,7 +3165,7 @@ internal sealed class Service(
 
     /// <summary>Judged on this line and file alone; other files and lines are the caller's ambiguity check. The amount
     /// must be the file's total, exactly: nothing is split by guesswork.</summary>
-    internal string? BatchLineRefusal(
+    private string? BatchLineRefusal(
         IReadOnlyList<SepaPayoutTransferRow> file, HoldedBankMovementDto m,
         IReadOnlyList<SepaPayoutTransferRow> rows, IReadOnlyList<HoldedBankMovementDto> feed,
         int tolerance)
@@ -3218,11 +3218,11 @@ internal sealed class Service(
     }
 
     /// <summary>The file's generation day, less the generation tolerance.</summary>
-    internal LocalDate FirstPayableDate(SepaPayoutTransferRow row) =>
+    private LocalDate FirstPayableDate(SepaPayoutTransferRow row) =>
         FileDate(row).PlusDays(-GenerationSlackDays);
 
     /// <summary>In the organisation's zone: what a bank line's date is measured against.</summary>
-    internal LocalDate FileDate(SepaPayoutTransferRow row) => row.GeneratedAt.InZone(OrgZone).Date;
+    private LocalDate FileDate(SepaPayoutTransferRow row) => row.GeneratedAt.InZone(OrgZone).Date;
 
     /// <summary>Generated before the feed's window, so no line can book it: a human's job in Holded.</summary>
     public bool IsStale(SepaPayoutTransferRow row) =>
@@ -3232,7 +3232,7 @@ internal sealed class Service(
     /// After the save: an outbox row is a promise of money. Sent at generation, when the treasurer hands the file to
     /// the bank, not at booking. A failure here must not block the download of the saved file.
     /// </summary>
-    public async Task SendPayoutEmailsAsync(IReadOnlyList<SepaPayoutTransfer> transfers)
+    private async Task SendPayoutEmailsAsync(IReadOnlyList<SepaPayoutTransfer> transfers)
     {
         var ct = CancellationToken.None;
         var userIds = transfers.Select(t => t.UserId);
@@ -3276,7 +3276,7 @@ internal sealed class Service(
 
     /// <summary>The member was told a transfer was coming, so they are told it was cancelled. After the save, with no
     /// request token.</summary>
-    public async Task SendWithdrawnEmailAsync(SepaPayoutTransfer t, LocalDate announcedOn)
+    private async Task SendWithdrawnEmailAsync(SepaPayoutTransfer t, LocalDate announcedOn)
     {
         var ct = CancellationToken.None;
         try

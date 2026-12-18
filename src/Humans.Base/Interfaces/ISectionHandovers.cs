@@ -54,7 +54,7 @@ public sealed record Handover(
     public string? AfterHandover { get; init; }
 
     /// <summary>
-    /// False while the handover is on the data migrations page and only the button runs it. True once its retirement PR
+    /// False while the handover is on the Backfills page and only the button runs it. True once its retirement PR
     /// has merged: from then on start-up runs it.
     /// </summary>
     public bool Retired { get; init; }
@@ -66,10 +66,10 @@ public sealed record Handover(
     public Func<IServiceProvider, CancellationToken, Task>? Reload { get; init; }
 
     /// <summary>
-    /// The handover as an entry on the data migrations page: its pending rows, and an Apply that runs the statements for
+    /// The handover as an entry on the Backfills page: its pending rows, and an Apply that runs the statements for
     /// the acting admin, writes one audit entry per changed row and calls <see cref="Reload"/>.
     /// </summary>
-    public DataMigration AsDataMigration() => new(
+    public Backfill AsBackfill() => new(
         Key, Section, Title, Retires,
         (services, ct) => HandoverRunner.ReadPendingAsync(services, this, ct),
         (services, actorUserId, ct) => HandoverRunner.ApplyAsync(services, this, actorUserId, ct));

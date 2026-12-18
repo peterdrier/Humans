@@ -11,14 +11,14 @@ namespace Humans.Users.Tests.Contributions;
 /// Each status must list exactly what its apply will fix (or <c>done</c> never arrives), and each
 /// apply must carry the acting admin and be a no-op once nothing is pending.
 /// </summary>
-public class SectionDataMigrationsTests
+public class SectionBackfillsTests
 {
     private readonly IEmailProblemsService _emailProblems = Substitute.For<IEmailProblemsService>();
     private readonly IAccountMergeService _merges = Substitute.For<IAccountMergeService>();
     private readonly Guid _actorId = Guid.NewGuid();
     private readonly IServiceProvider _services;
 
-    public SectionDataMigrationsTests()
+    public SectionBackfillsTests()
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -27,13 +27,13 @@ public class SectionDataMigrationsTests
         _services = services.BuildServiceProvider();
     }
 
-    private static DataMigration Migration(string key) =>
-        ((ISectionDataMigrations)new Section()).Migrations().Single(m => string.Equals(m.Key, key, StringComparison.Ordinal));
+    private static Backfill Migration(string key) =>
+        ((ISectionBackfills)new Section()).Backfills().Single(m => string.Equals(m.Key, key, StringComparison.Ordinal));
 
     [HumansFact]
     public void Migrations_Registered_HaveUniqueUsersKeys()
     {
-        var migrations = ((ISectionDataMigrations)new Section()).Migrations().ToList();
+        var migrations = ((ISectionBackfills)new Section()).Backfills().ToList();
 
         migrations.Select(m => m.Key).Should().BeEquivalentTo(
         [

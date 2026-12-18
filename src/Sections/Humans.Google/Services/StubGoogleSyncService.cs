@@ -67,10 +67,10 @@ internal sealed class StubGoogleSyncService(
         return Task.FromResult(new GroupSettingsDriftResult());
     }
 
-    public Task<GroupSettingsRemediationResult> RemediateGroupSettingsAsync(string groupEmail, CancellationToken cancellationToken = default)
+    public Task<GoogleMutationResult> RemediateGroupSettingsAsync(string groupEmail, CancellationToken cancellationToken = default)
     {
         logger.LogInformation("[STUB] Would remediate settings for Google Group {GroupEmail}", groupEmail);
-        return Task.FromResult(GroupSettingsRemediationResult.Success());
+        return Task.FromResult(GoogleMutationResult.Success());
     }
 
     public Task<AllGroupsResult> GetAllDomainGroupsAsync(CancellationToken cancellationToken = default)

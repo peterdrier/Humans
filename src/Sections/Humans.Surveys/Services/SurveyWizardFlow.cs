@@ -129,7 +129,7 @@ internal static class SurveyWizardFlow
     public static SurveyStatus EffectiveStatus(SurveyStatus status, Instant? closesAt, Instant now)
         => status == SurveyStatus.Open && closesAt is { } until && now > until ? SurveyStatus.Closed : status;
 
-    public static Dictionary<string, SurveyWizardAnswer> ToWizardAnswers(IReadOnlyList<SurveyDraftAnswer> answers)
+    public static Dictionary<string, SurveyWizardAnswer> ToWizardAnswers(IReadOnlyList<SurveyAnswerInput> answers)
     {
         var result = new Dictionary<string, SurveyWizardAnswer>(StringComparer.Ordinal);
         foreach (var answer in answers)

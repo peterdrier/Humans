@@ -3,7 +3,7 @@
 
 @{
     ViewData["Title"] = Localizer["Roles_Board_Title"].Value;
-    @* Templates, not EnumBadge: the table's EnumBadge prints the raw enum name; status-badge localizes. *@
+    @* Templates, not EnumBadge: status-badge localizes the shared Enum_* keys itself. *@
     Func<BoardRow, IHtmlContent> holdersCell = @<div class="d-flex flex-wrap gap-2">@foreach (var holder in item.Row.Role.Holders.OrderBy(h => h.Slot)) { <vc:human user-id="@holder.UserId" /> }</div>;
     Func<BoardRow, IHtmlContent> periodCell = @<status-badge value="@item.Row.Role.Period" />;
     Func<BoardRow, IHtmlContent> priorityCell = @<text>@if (item.Row.TopOpenPriority is { } priority && priority != SlotPriority.None) { <status-badge value="@priority" /> }</text>;

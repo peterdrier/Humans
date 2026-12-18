@@ -106,7 +106,7 @@ What the grouping shows:
 ```
 Humans.Finance.Contracts/      the read and write interfaces, the DTOs they return, roles, policies, audit actions
 Humans.Finance/
-  Section.cs                   DI, admin nav, the three job schedules, policies, the IBAN data migration
+  Section.cs                   DI, admin nav, the three job schedules, policies, the IBAN backfill
   SepaOptions.cs               the organisation's SEPA identity and the treasury accounts
   Controllers/                 the Finance pages and their posts; the Admin-only IBAN reveal
   ViewComponents/              the IBAN card on the Admin member page

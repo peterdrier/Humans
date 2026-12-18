@@ -87,7 +87,7 @@ internal sealed record ScreenRecords(
         var product = (await sp.GetRequiredService<CatalogService>().GetAllProductsForEventAsync(current)).Single();
         var order = await lead.PostAsync($"/Store/Order/Create/{f.SeasonId}");
 
-        await admin.PostAsync("/dev/seed/budget");
+        await admin.PostAsync("/Development/Seed/budget");
         var budget = await sp.GetRequiredService<IBudgetService>().GetActiveYearAsync()
             ?? throw new InvalidOperationException("No demo budget.");
         var category = budget.Groups.SelectMany(group => group.Categories).OrderBy(c => c.Name, StringComparer.Ordinal).First();

@@ -242,7 +242,7 @@ public class VolunteerTrackingControllerTests
         _service.SetCampSetupAsync(
                 target, Arg.Any<LocalDate>(), Arg.Any<string?>(),
                 current.Id, Arg.Any<CancellationToken>())
-            .Returns(new SetCampSetupResult(Ok: true, ErrorMessageKey: null));
+            .Returns(new VolunteerTrackingMutationResult(Ok: true, ErrorMessageKey: null));
         var ctrl = BuildSut(current);
         var form = new SetCampSetupForm { UserId = target, Date = "2026-06-14", Notes = "early" };
 
@@ -308,7 +308,7 @@ public class VolunteerTrackingControllerTests
         _service.SetCampSetupAsync(
                 target, Arg.Any<LocalDate>(), Arg.Any<string?>(),
                 current.Id, Arg.Any<CancellationToken>())
-            .Returns(new SetCampSetupResult(Ok: false, ErrorMessageKey: "VolTrack_Err_DateOutsideWindow"));
+            .Returns(new VolunteerTrackingMutationResult(Ok: false, ErrorMessageKey: "VolTrack_Err_DateOutsideWindow"));
         var ctrl = BuildSut(current);
         var form = new SetCampSetupForm { UserId = target, Date = "2026-06-14" };
 
@@ -370,7 +370,7 @@ public class VolunteerTrackingControllerTests
         var target = Guid.NewGuid();
         _service.SetDayOffAsync(
                 target, -3, "doctor", current.Id, Arg.Any<CancellationToken>())
-            .Returns(new SetDayOffResult(Ok: true, ErrorMessageKey: null));
+            .Returns(new VolunteerTrackingMutationResult(Ok: true, ErrorMessageKey: null));
         var ctrl = BuildSut(current);
         var form = new SetDayOffForm { UserId = target, DayOffset = -3, Reason = "doctor" };
 
@@ -388,7 +388,7 @@ public class VolunteerTrackingControllerTests
         var target = Guid.NewGuid();
         _service.SetDayOffAsync(
                 target, -3, Arg.Any<string?>(), current.Id, Arg.Any<CancellationToken>())
-            .Returns(new SetDayOffResult(Ok: false, ErrorMessageKey: "Shifts_VolTrack_Err_DayOffWithSignups"));
+            .Returns(new VolunteerTrackingMutationResult(Ok: false, ErrorMessageKey: "Shifts_VolTrack_Err_DayOffWithSignups"));
         var ctrl = BuildSut(current);
         var form = new SetDayOffForm { UserId = target, DayOffset = -3, Reason = null };
 
@@ -463,9 +463,9 @@ public class VolunteerTrackingControllerTests
         var actor = new User { Id = Guid.NewGuid() };
         var ctrl = BuildSut(actor);
         _service.SetCampSetupAsync(Guid.Empty, new LocalDate(2026, 7, 7), null, actor.Id, Arg.Any<CancellationToken>())
-            .Returns(new SetCampSetupResult(true, null));
+            .Returns(new VolunteerTrackingMutationResult(true, null));
         _service.SetDayOffAsync(Guid.Empty, -2, null, actor.Id, Arg.Any<CancellationToken>())
-            .Returns(new SetDayOffResult(true, null));
+            .Returns(new VolunteerTrackingMutationResult(true, null));
 
         var result = campSetup
             ? await ctrl.SetCampSetup(new SetCampSetupForm { Date = "2026-07-07" }, null)

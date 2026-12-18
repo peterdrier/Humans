@@ -243,8 +243,7 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 | `CampController` | All management actions | `_authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.Manage)` via `HumansCampControllerBase` |
 | `ContainerController` | All non-public actions | `_authorizationService.AuthorizeAsync(User, target, ContainerOperationRequirement.{Manage, Place})` (resource-based) |
 | `EventsController` | Barrio-event submit/create/edit/update/withdraw | `_authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.SubmitEvent)` via `HumansCampControllerBase.ResolveCampEventManagementAsync` (resource-based); plus owner-or-`EventsRoles.IsEventsAdmin` gate on Edit/Update endpoints |
-| `ExpensesController` | Every report action (View, Edit + line CRUD, Submit, Withdraw, Endorse, CoordinatorReject, DeclineLine, Approve, FinanceReject, RequeueHoldedPush) | `authService.AuthorizeAsync(User, report, new ExpenseReportOperationRequirement(ExpenseReportOperation.X))` (resource-based) |
-| `ExpensesController` | `LineEdit` / `LineProofs` read-only view, `Iban` | Inline submitter check on top of the `Edit` grant (`report.SubmitterUserId == userId`) |
+| `ExpensesController` | Every report action (View, Edit + line CRUD, Submit, Withdraw, Endorse, CoordinatorReject, DeclineLine, Approve, FinanceReject, RequeueHoldedPush, SetIban, ViewLines) | `authService.AuthorizeAsync(User, report, new ExpenseReportOperationRequirement(ExpenseReportOperation.X))` (resource-based) |
 | `TeamController` | `EditTeam` (POST) `IsSensitive` flag | `authorizationService.AuthorizeAsync(User, PolicyNames.AdminOnly)` — non-Admin posts leave `IsSensitive` unchanged |
 | `StoreController` | Order CRUD/pay/payments | `authService.AuthorizeAsync(User, order, OrderOperationRequirement.*)` (resource-based); `RecordPayment` additionally checks `RecordFinancePayment` when the method is a bank transfer or refund |
 | `PreapprovalsAdminController` | `New`; per-program pages and grant POSTs | `FinancePolicies.Manage` on `New`; `AuthorizeAsync(User, program, ProgramOperationRequirement.{View, Manage, Administer})` for the rest (resource-based; Board passes `View` only) |
@@ -331,7 +330,7 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 | `ConsentAdminBoardOrAdmin` | ConsentAdmin, Board, Admin | Same |
 | `ShiftsPolicies.Read` | ShiftsAdmin, Board, Admin | Volunteer tracking, workload, post-event stats |
 | `ShiftsPolicies.Manage` | ShiftsAdmin, Admin | Voluntell from the dashboard, the volunteer-tracking export |
-| `ShiftsPolicies.ManageVolunteers` | ShiftsAdmin, Admin | Rota moves and the volunteer-tracking grid; also `ShiftsRoles.IsVolunteerManager` |
+| `ShiftsPolicies.ManageVolunteers` | ShiftsAdmin, Admin | Rota moves and the volunteer-tracking grid |
 | `ShiftsPolicies.DepartmentRead` | `ShiftsPolicies.Read` OR any team coordinator | Composite (`IsAnyTeamManagerOrCoordinatorHandler`); the dashboard and shift summaries |
 | `ShiftsPolicies.PrivilegedSignupApprover` | Admin | Also `ShiftsRoles.IsPrivilegedSignupApprover` |
 | `AppAccess` | `UserState == Active` | The single nav-visibility gate |
@@ -454,7 +453,7 @@ The only authorization files left in `src/Humans.Web/` are `Authorization/Author
 
 ### Roles
 
-Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is a `<Section>Roles` constant in its owning section's Contracts, declared through `ISectionRoles` and composed into Auth's `RoleCatalog`; six carry a former name (`HumanAdmin`, `CampAdmin`, `TicketAdmin`, `VolunteerCoordinator`, `EETeamAdmin`, `ConsentCoordinator`) that the `auth.role-renames` data migration retires.
+Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is a `<Section>Roles` constant in its owning section's Contracts, declared through `ISectionRoles` and composed into Auth's `RoleCatalog`; six carry a former name (`HumanAdmin`, `CampAdmin`, `TicketAdmin`, `VolunteerCoordinator`, `EETeamAdmin`, `ConsentCoordinator`) that the `auth.role-renames` backfill retires.
 
 | Role | Stored value |
 |---|---|
@@ -490,10 +489,8 @@ Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is 
 | `TeamsRoles.IsTeamsAdmin` | (no standalone policy — used by Store's privileged-reader check and `OrderAuthorizationHandler`) |
 | `TeamsRoles.IsTeamsAdminBoardOrAdmin` | `TeamsPolicies.Read` |
 | `CampsRoles.IsCampsAdmin` | `CampsPolicies.Manage` |
-| `UsersRoleChecks.IsUsersAdmin` | (no standalone policy; `UsersPolicies.Read` and `Manage` list the role) |
 | `FinanceRoles.IsFinanceAdmin` | `FinancePolicies.Manage` |
 | `StoreRoles.CanAdministerStore` | `StorePolicies.Manage` |
-| `IsVolunteerManager` | `ShiftsPolicies.ManageVolunteers` |
 | `SystemRoleRules.Assignable` (Auth) | `SystemRoleOperationRequirement.Manage` (resource-based, see §6) |
 
 ### ShiftsRoles Methods → Canonical Policy Mapping
@@ -501,4 +498,3 @@ Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is 
 | Method | Canonical Policy |
 |---|---|
 | `IsPrivilegedSignupApprover` | `ShiftsPolicies.PrivilegedSignupApprover` |
-| `CanManageDepartment` | `ShiftsPolicies.DepartmentRead` (role-list portion; composite extends with team-manager OR) |

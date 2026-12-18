@@ -22,6 +22,8 @@
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
     <!-- Auth: the system roles a person holds (Admin, RolesAdmin manage every owner's roles). -->
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
+    <!-- Google: a role's email group joins the group fan-out as one more membership source. -->
+    <ProjectReference Include="..\Humans.Google\Humans.Google.csproj" />
   </ItemGroup>
 
   <ItemGroup>

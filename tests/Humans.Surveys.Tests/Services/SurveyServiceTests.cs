@@ -140,13 +140,13 @@ public class SurveyServiceTests
         int order = 1,
         GridSelectionMode? mode = GridSelectionMode.Single,
         IReadOnlyList<OptionInput>? columns = null,
-        IReadOnlyList<GridRowInput>? rows = null) =>
+        IReadOnlyList<SurveyGridRow>? rows = null) =>
         new(
             id, page, order, SurveyQuestionType.Grid, L("Availability"), LocalizedText.Empty,
             false, null, null, LocalizedText.Empty, LocalizedText.Empty, null,
             columns ?? [Opt("morning", "Morning", 1), Opt("afternoon", "Afternoon", 2)],
             mode,
-            rows ?? [new GridRowInput("monday", L("Monday")), new GridRowInput("tuesday", L("Tuesday"))]);
+            rows ?? [new SurveyGridRow("monday", L("Monday")), new SurveyGridRow("tuesday", L("Tuesday"))]);
 
     private static QuestionInput RankedInput(
         Guid? id = null,
@@ -854,7 +854,7 @@ public class SurveyServiceTests
     public async Task CreateAsync_GridBlankRowValue_IsRejected()
     {
         var act = async () => await CreateService().CreateAsync(
-            Input(GridInput(rows: [new GridRowInput(" ", L("Blank"))])));
+            Input(GridInput(rows: [new SurveyGridRow(" ", L("Blank"))])));
 
         var result = await act();
         result.Succeeded.Should().BeFalse();
@@ -870,8 +870,8 @@ public class SurveyServiceTests
         var act = async () => await CreateService().CreateAsync(
             Input(GridInput(rows:
             [
-                new GridRowInput("monday", L("Monday")),
-                new GridRowInput("monday", L("Monday again")),
+                new SurveyGridRow("monday", L("Monday")),
+                new SurveyGridRow("monday", L("Monday again")),
             ])));
 
         var result = await act();
@@ -1166,7 +1166,7 @@ public class SurveyServiceTests
             qid,
             mode: GridSelectionMode.Multiple,
             columns: [Opt("morning", "Morning", 1)],
-            rows: [new GridRowInput("monday", L("Monday"))]));
+            rows: [new SurveyGridRow("monday", L("Monday"))]));
 
         await CreateService().UpdateAsync(id, input);
 
@@ -3654,7 +3654,7 @@ public class SurveyServiceTests
         result.Should().NotBeNull();
         result.DraftResponseId.Should().Be(draft.Id);
         result.DraftAnswers.Should().ContainSingle()
-            .Which.Should().BeEquivalentTo(new SurveyDraftAnswer(
+            .Which.Should().BeEquivalentTo(new SurveyAnswerInput(
                 questionId, ["yes"], "saved", null));
         await _repo.DidNotReceive().AddResponseAsync(
             Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());

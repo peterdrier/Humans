@@ -142,7 +142,7 @@ public sealed class ExpensesControllerPreapprovalTests
             .Returns(ExpenseMutationResult.Success);
         _reports.AddLineAsync(report.Id, "Item", 10m, ExpenseLineType.Receipt, null, null, Arg.Any<CancellationToken>())
             .Returns(new ExpenseAddLineResult(true, null, lineId));
-        _reports.UpdateLineAsync(report.Id, lineId, "Updated", 20m, Arg.Any<CancellationToken>())
+        _reports.UpdateLineAsync(report.Id, lineId, "Updated", 20m, Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
         _reports.RemoveLineAsync(report.Id, lineId, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
@@ -421,24 +421,19 @@ public sealed class ExpensesControllerPreapprovalTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("Endorse", false, true)]
-    [Xunit.InlineData("Reject", false, true)]
-    [Xunit.InlineData("Endorse", true, true)]
-    [Xunit.InlineData("Reject", true, true)]
-    [Xunit.InlineData("Endorse", false, false)]
-    [Xunit.InlineData("Reject", false, false)]
-    public async Task FirstReview_Unauthorized_ChangesNothing(
-        string action, bool financeAccess, bool permitted)
+    [Xunit.InlineData("Endorse", true)]
+    [Xunit.InlineData("Reject", true)]
+    [Xunit.InlineData("Endorse", false)]
+    [Xunit.InlineData("Reject", false)]
+    public async Task FirstReview_Unauthorized_ChangesNothing(string action, bool permitted)
     {
         var report = ReviewRow(null) with { SubmitterUserId = Guid.NewGuid() };
         _reports.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(permitted ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), FinancePolicies.Manage)
-            .Returns(financeAccess ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        _review.CoordinatorEndorseAsync(report.Id, null, Arg.Any<CancellationToken>(), Arg.Any<string?>())
+        _review.CoordinatorEndorseAsync(report.Id, null, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
-        _review.CoordinatorRejectAsync(report.Id, "Missing invoice", Arg.Any<CancellationToken>(), Arg.Any<string?>())
+        _review.CoordinatorRejectAsync(report.Id, "Missing invoice", Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
         var controller = Build();
 
@@ -454,11 +449,10 @@ public sealed class ExpensesControllerPreapprovalTests
             return;
         }
         result.Should().BeOfType<RedirectToActionResult>();
-        var label = financeAccess ? "Finance admin" : null;
         if (string.Equals(action, "Endorse", StringComparison.Ordinal))
-            await _review.Received(1).CoordinatorEndorseAsync(report.Id, null, CancellationToken.None, label);
+            await _review.Received(1).CoordinatorEndorseAsync(report.Id, null, CancellationToken.None);
         else
-            await _review.Received(1).CoordinatorRejectAsync(report.Id, "Missing invoice", CancellationToken.None, label);
+            await _review.Received(1).CoordinatorRejectAsync(report.Id, "Missing invoice", CancellationToken.None);
     }
 
     [HumansTheory]

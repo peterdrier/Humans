@@ -48,7 +48,7 @@ internal sealed class TicketQueryService(
     public async Task<IReadOnlyList<EventParticipationInfo>> GetAllParticipationsAsync(CancellationToken ct = default) =>
         await ToParticipationInfosAsync(await participations.GetAllAsync(ct), ct);
 
-    /// <summary>An unstamped row reads as its year's earliest event, the one the data migration will stamp.</summary>
+    /// <summary>An unstamped row reads as its year's earliest event, the one the backfill will stamp.</summary>
     private async Task<List<EventParticipationInfo>> ToParticipationInfosAsync(
         IReadOnlyList<EventParticipation> rows, CancellationToken ct)
     {

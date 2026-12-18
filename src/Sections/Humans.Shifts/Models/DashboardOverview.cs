@@ -7,9 +7,6 @@ internal sealed record DashboardOverview(
     int TotalSlots,
     int FilledSlots,
     PeriodBreakdown PeriodFillRates,
-    int TicketHolderCount,
-    int TicketHoldersEngaged,
-    int NonTicketSignups,
     int StalePendingCount,
     IReadOnlyList<DepartmentStaffingRow> Departments);
 
@@ -53,7 +50,6 @@ internal sealed record CoordinatorLogin(Guid UserId, Instant? LastSignInAt);
 internal sealed record DashboardTrendPoint(
     LocalDate Date,
     int NewSignups,
-    int NewTicketSales,
     int DistinctLogins);
 
 /// <summary>

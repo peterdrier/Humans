@@ -326,6 +326,29 @@ public sealed class McpEndpointTests : IAsyncDisposable
     }
 
     [HumansFact]
+    public async Task Read_MissingRequiredArgument_AnswersInvalidParams()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var refused = await RefusalAsync(() => ReadAsync(client, "lookup"));
+
+        refused.ErrorCode.Should().Be(McpErrorCode.InvalidParams);
+        refused.Message.Should().Contain("id");
+    }
+
+    [HumansFact]
+    public async Task Write_MissingRequiredArgument_AnswersInvalidParams()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var refused = await RefusalAsync(() => CallAsync(client, "write", ("tool", "echo"),
+            ("args", new Dictionary<string, object?>(StringComparer.Ordinal) { ["other"] = "hi" })));
+
+        refused.ErrorCode.Should().Be(McpErrorCode.InvalidParams);
+        refused.Message.Should().Contain("text");
+    }
+
+    [HumansFact]
     public async Task Write_Records_ReturnsMarkdownTable()
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
@@ -723,6 +746,9 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         [McpServerTool(Name = "echo"), Description("Any member.")]
         public static IReadOnlyList<EchoRow> Echo([Description("What to echo.")] string text) => [new(text, text.Length)];
+
+        [McpServerTool(Name = "lookup", ReadOnly = true), Description("Any member.")]
+        public static string Lookup(string id) => id;
     }
 
     private sealed record EchoRow(string Text, int Length);
