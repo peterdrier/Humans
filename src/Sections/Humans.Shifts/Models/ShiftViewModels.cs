@@ -420,18 +420,6 @@ internal sealed class ShiftInfoViewModel
         return result;
     }
 
-    internal static List<string> ExtractUnknownSkills(IReadOnlyList<string> skills)
-        => skills
-            .Where(s => !s.StartsWith("Other:", StringComparison.Ordinal) &&
-                !StoredSkillOptions.Contains(s, StringComparer.Ordinal))
-            .ToList();
-
-    internal static List<string> ExtractUnknownLanguages(IReadOnlyList<string> languages)
-        => languages
-            .Where(l => !l.StartsWith("Other:", StringComparison.Ordinal) &&
-                !StoredLanguageOptions.Contains(l, StringComparer.Ordinal))
-            .ToList();
-
     internal static List<string> ExtractUnknownQuirks(IReadOnlyList<string> quirks)
         => quirks
             .Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal) &&
@@ -439,30 +427,25 @@ internal sealed class ShiftInfoViewModel
             .ToList();
 
     internal static List<string> MergeSkills(List<string>? selectedSkills, string? skillOtherText, IReadOnlyList<string>? existingSkills)
-    {
-        var result = new List<string>(selectedSkills ?? []);
-        if (result.Contains("Other", StringComparer.Ordinal))
-        {
-            result.Remove("Other");
-            if (!string.IsNullOrWhiteSpace(skillOtherText))
-                result.Add($"Other: {skillOtherText.Trim()}");
-        }
-
-        result.AddRange(ExtractUnknownSkills(existingSkills ?? []));
-        return result.Distinct(StringComparer.Ordinal).ToList();
-    }
+        => MergeSelections(selectedSkills, skillOtherText, existingSkills, StoredSkillOptions);
 
     internal static List<string> MergeLanguages(List<string>? selectedLanguages, string? languageOtherText, IReadOnlyList<string>? existingLanguages)
+        => MergeSelections(selectedLanguages, languageOtherText, existingLanguages, StoredLanguageOptions);
+
+    private static List<string> MergeSelections(
+        List<string>? selected, string? otherText, IReadOnlyList<string>? existing, IReadOnlyList<string> storedOptions)
     {
-        var result = new List<string>(selectedLanguages ?? []);
+        var result = new List<string>(selected ?? []);
         if (result.Contains("Other", StringComparer.Ordinal))
         {
             result.Remove("Other");
-            if (!string.IsNullOrWhiteSpace(languageOtherText))
-                result.Add($"Other: {languageOtherText.Trim()}");
+            if (!string.IsNullOrWhiteSpace(otherText))
+                result.Add($"Other: {otherText.Trim()}");
         }
 
-        result.AddRange(ExtractUnknownLanguages(existingLanguages ?? []));
+        result.AddRange((existing ?? []).Where(value =>
+            !value.StartsWith("Other:", StringComparison.Ordinal) &&
+            !storedOptions.Contains(value, StringComparer.Ordinal)));
         return result.Distinct(StringComparer.Ordinal).ToList();
     }
 
