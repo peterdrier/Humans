@@ -1,3 +1,9 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Roles/Section.cs
+  src/Sections/Humans.Roles/Services/**
+  src/Sections/Humans.Roles/Data/**
+-->
+
 # Roles — Data Access
 
 ## Roles
@@ -21,6 +27,7 @@ from every `IOwnerKind`, owner listings from every `IRoleOwner`, permission choi
 `ISectionPermissions`, display names from `IEntityNameContributor`. Cross-section calls via
 `ISystemRoleService` (Admin / Roles Admin check), `IUserService` (holder lookup) and
 `IAuditLogService` (`RoleCreated`, `RoleUpdated`, `RoleDeleted`, `HolderAdded`, `HolderRemoved`),
+`IGoogleGroupSync` (`IsClaimedAsync` for the in-use warning, `RequestSyncAsync` after holder and address changes),
 plus `IClock`. No cache of its own.
 
 ### CachingRoleService (Singleton, decorator of `IRoleManagementService`)
@@ -31,3 +38,8 @@ service) over the keyed inner `RoleService`, resolved in a fresh scope per call.
 write, erasure and merge runs through the inner service and then `Clear()`s the whole cache, even
 when the write fails after committing. Registered as `IRoleManagementService`, `IRoleService`,
 `IRoleWrite`, `IRoleSeeding`, `IPermissionSource`, `IUserDataContributor`, `IUserMerge` and `ICacheStats`.
+
+### RoleGoogleGroupSource (Scoped, `IGoogleGroupMembershipSource`)
+
+No repository. Reads `IRoleService.GetRolesAsync` (the cache) and returns each role's email group
+with its holders as the expected members. Owns no tables.

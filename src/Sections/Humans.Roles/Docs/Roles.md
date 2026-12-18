@@ -1,5 +1,6 @@
 <!-- freshness:triggers
   src/Sections/Humans.Roles/**
+  src/Sections/Humans.Teams/Services/TeamService.cs
 -->
 <!-- freshness:flag-on-change
   Who manages an owner's roles (coordinator of the owner or an ancestor, Admin, RolesAdmin; coordinator roles admin-only), the assign path asking the owner section first, and RemoveAsync before a membership ends.
@@ -116,6 +117,7 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 | `RolePeriod`, `SlotPriority` | Roles' own enums |
 | `IRoleOwner` | Implemented by owner sections: `EnsureMemberAsync`, `ListAsync` (owner names, link keys, hidden flag, page URL) |
 | `RolesPolicies` | `Read`: the policy name for `/Roles/Admin` |
+| `RolesSystemRoles` | `RolesAdmin`: the system role name Roles declares |
 
 - `CachingRoleService` holds every role; every write clears it. It is the permission source and carries GDPR and merge, and never injects the permission service.
 - Tests: `tests/Humans.Roles.Tests/RoleServiceTests.cs`, `RolesControllerTests.cs`, `RolesBadgeRowsTests.cs`, `RolesMcpToolTests.cs`.
