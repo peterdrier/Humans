@@ -46,9 +46,7 @@ internal sealed class RolesTool(IRoleManagementService roles, IUserService users
 
         return visible
             .Where(r => owners.TryGetValue(r.Owner, out var o)
-                && (owner is null || (string.Equals(o.Owner.Kind, kind, StringComparison.OrdinalIgnoreCase)
-                    && (string.Equals(o.Key, owner, StringComparison.OrdinalIgnoreCase)
-                        || (Guid.TryParse(owner, out var ownerId) && o.Owner.Id == ownerId))))
+                && (owner is null || o.Matches(kind, owner))
                 && (!openOnly || r.SlotCount > r.Holders.Count))
             .OrderBy(r => new RoleRow(r, string.Empty).NeedRank)
             .ThenBy(r => owners[r.Owner].Name, StringComparer.OrdinalIgnoreCase)

@@ -115,6 +115,31 @@ public sealed class RoleServiceTests
         result.Should().Be(expected);
     }
 
+    [HumansTheory]
+    [InlineData(false, "Roles_Refusal_InactiveOwner")]
+    [InlineData(true, "Roles_Refusal_SystemOwner")]
+    public async Task CreateAsync_InactiveOrSystemOwner_Refused(bool system, string expected)
+    {
+        Arrange("system:Admin");
+
+        var result = await _service.CreateAsync(Owner(system ? SystemOwner : Old), Input("Planner"));
+
+        result.Refusal.Should().Be(expected);
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_InactiveOwner_Refused()
+    {
+        Arrange("system:Admin");
+        var role = Role(Old, "Planner");
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Lead"));
+
+        result.Refusal.Should().Be("Roles_Refusal_InactiveOwner");
+        role.Name.Should().Be("Planner");
+    }
+
     [HumansFact]
     public async Task CreateAsync_OnlyAdminsCreateTheCoordinatorRole()
     {
@@ -612,6 +637,20 @@ public sealed class RoleServiceTests
 
         result.Refusal.Should().Be("Another role already uses this email address.");
         role.GoogleGroupPrefix.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_HeldRoleTurnsCoordinator_Refused()
+    {
+        Arrange("system:RolesAdmin");
+        var role = Role(Cantina, "Planner");
+        role.Assignments.Add(new RoleAssignment { Id = Guid.NewGuid(), RoleId = role.Id, UserId = Guid.NewGuid(), Slot = 0 });
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Planner", coordinator: true));
+
+        result.Refusal.Should().Be("Roles_Refusal_CoordinatorHasHolders");
+        role.IsCoordinator.Should().BeFalse();
     }
 
     [HumansFact]

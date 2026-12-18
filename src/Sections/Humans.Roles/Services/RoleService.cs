@@ -89,13 +89,17 @@ internal sealed class RoleService(
         var owners = (await GetOwnersAsync(ct)).ToDictionary(o => o.Owner);
         var seesAll = await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin, RoleNames.Board);
         var trees = new Dictionary<string, Dictionary<Guid, OwnerNode>>(StringComparer.Ordinal);
+        var coordinated = new Dictionary<string, HashSet<Guid>>(StringComparer.Ordinal);
         foreach (var kind in owners.Keys.Select(o => o.Kind).Distinct(StringComparer.Ordinal))
+        {
             trees[kind] = await GetTreeAsync(kind, ct);
+            coordinated[kind] = CoordinatorOf(roles, kind, userId);
+        }
 
         return roles
             .Where(r => owners.TryGetValue(OwnerOf(r), out var o) && o.IsActive
                         && ((r.IsPublic && !o.IsHidden) || seesAll
-                            || Coordinates(o.Owner, trees[o.Owner.Kind], CoordinatorOf(roles, o.Owner.Kind, userId))))
+                            || Coordinates(o.Owner, trees[o.Owner.Kind], coordinated[o.Owner.Kind])))
             .Select(ToInfo)
             .ToList();
     }
@@ -157,6 +161,8 @@ internal sealed class RoleService(
         var tree = await GetTreeAsync(owner.Kind, ct);
         if (!tree.TryGetValue(owner.Id, out var node) || FindOwnerSection(owner.Kind) is null)
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
+        if (OwnerStateRefusal(node) is { } ownerRefusal)
+            return Refuse(ownerRefusal);
         if (!await CanTouchAsync(owner, input.IsCoordinator, actorUserId, ct))
             return Refuse(localizer["Roles_Refusal_NotAllowed"]);
 
@@ -207,6 +213,8 @@ internal sealed class RoleService(
         var tree = await GetTreeAsync(owner.Kind, ct);
         if (!tree.TryGetValue(owner.Id, out var node))
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
+        if (OwnerStateRefusal(node) is { } ownerRefusal)
+            return Refuse(ownerRefusal);
         if (InputRefusal(input, owner.Kind, node, roles.Where(r => OwnedBy(r, owner)).ToList(), excluding: role.Id) is { } refusal)
             return Refuse(refusal);
         var group = await GroupChangeAsync(input.GoogleGroup, role.GoogleGroupPrefix, roles.Where(r => r.Id != roleId), actorUserId, ct);
@@ -511,6 +519,12 @@ internal sealed class RoleService(
 
     private async Task<bool> HasSystemRoleAsync(Guid userId, CancellationToken ct, params string[] roleNames) =>
         (await systemRoles.GetActiveForUserAsync(userId, ct)).Any(r => roleNames.Contains(r.RoleName, StringComparer.Ordinal));
+
+    /// <summary>Roles are added and changed only on active, non-system owners; deleting and emptying stay open.</summary>
+    private string? OwnerStateRefusal(OwnerNode node) =>
+        node.IsSystem ? localizer["Roles_Refusal_SystemOwner"].Value
+        : !node.IsActive ? localizer["Roles_Refusal_InactiveOwner"].Value
+        : null;
 
     private string? InputRefusal(RoleInput input, string ownerKind, OwnerNode owner, IReadOnlyList<Role> siblings, Guid? excluding)
     {

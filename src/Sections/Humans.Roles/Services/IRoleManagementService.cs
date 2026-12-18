@@ -53,7 +53,14 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
 }
 
 /// <summary>An owner with its link key and place in the tree.</summary>
-internal sealed record OwnerView(Owner Owner, string Key, string Name, string Url, bool IsHidden, bool IsActive, Guid? ParentId);
+internal sealed record OwnerView(Owner Owner, string Key, string Name, string Url, bool IsHidden, bool IsActive, Guid? ParentId)
+{
+    /// <summary>The MCP tools name an owner by its kind plus its link key or id.</summary>
+    public bool Matches(string kind, string keyOrId) =>
+        string.Equals(Owner.Kind, kind, StringComparison.OrdinalIgnoreCase)
+        && (string.Equals(Key, keyOrId, StringComparison.OrdinalIgnoreCase)
+            || (Guid.TryParse(keyOrId, out var id) && Owner.Id == id));
+}
 
 /// <summary>
 /// What a role form sends. <paramref name="GoogleGroup"/> is the role's email group, as the full address or its local
