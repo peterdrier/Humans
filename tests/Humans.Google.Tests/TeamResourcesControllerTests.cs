@@ -83,7 +83,7 @@ public class TeamResourcesControllerTests
                     string.Equals(scenario, "foreign", StringComparison.Ordinal) ? Guid.NewGuid() : _team.Id,
                     "google-id", "Folder", GoogleResourceType.DriveFolder, null));
         _resources.SetRestrictInheritedAccessWithResultAsync(resourceId, false, CancellationToken.None)
-            .Returns(TeamResourceMutationResult.Success());
+            .Returns(GoogleMutationResult.Success());
         _sync.SyncSingleResourceAsync(resourceId, SyncAction.Execute, CancellationToken.None)
             .Returns(new ResourceSyncDiff { ResourceId = resourceId });
         var controller = BuildSut();
@@ -226,7 +226,7 @@ public class TeamResourcesControllerTests
             new GoogleResourceSnapshot(resourceId, _team.Id, "google-id", "Folder", GoogleResourceType.DriveFolder, null));
         Manages(_team.Id, allowed);
         _resources.SetRestrictInheritedAccessWithResultAsync(resourceId, false, CancellationToken.None)
-            .Returns(TeamResourceMutationResult.Success());
+            .Returns(GoogleMutationResult.Success());
         var controller = BuildSut();
         var http = controller.HttpContext;
         if (invalidBinding) controller.ModelState.AddModelError("restrict", "Not a boolean.");

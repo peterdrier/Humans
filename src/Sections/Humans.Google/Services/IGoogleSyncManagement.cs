@@ -18,7 +18,7 @@ internal interface IGoogleSyncManagement : IGoogleSyncService, IGoogleSyncWrite
 
     /// <summary>Returns without action when sync is disabled.</summary>
     [ExternalWrite]
-    Task<GroupSettingsRemediationResult> RemediateGroupSettingsAsync(string groupEmail, CancellationToken cancellationToken = default);
+    Task<GoogleMutationResult> RemediateGroupSettingsAsync(string groupEmail, CancellationToken cancellationToken = default);
 
     Task<AllGroupsResult> GetAllDomainGroupsAsync(CancellationToken cancellationToken = default);
 
@@ -58,9 +58,9 @@ internal sealed record GoogleSyncOutboxEventSnapshot(
     string? LastError,
     bool FailedPermanently);
 
-internal sealed record GroupSettingsRemediationResult(bool Succeeded, string? ErrorMessage)
+internal sealed record GoogleMutationResult(bool Succeeded, string? ErrorMessage)
 {
-    public static GroupSettingsRemediationResult Success() => new(true, null);
+    public static GoogleMutationResult Success() => new(true, null);
 
-    public static GroupSettingsRemediationResult Failure(string message) => new(false, message);
+    public static GoogleMutationResult Failure(string message) => new(false, message);
 }

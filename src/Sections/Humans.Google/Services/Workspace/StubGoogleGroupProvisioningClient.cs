@@ -8,7 +8,7 @@ internal sealed class StubGoogleGroupProvisioningClient(ILogger<StubGoogleGroupP
     private readonly Lock _gate = new();
     private long _nextGroupId = 1;
 
-    public Task<GroupCreateResult> CreateGroupAsync(
+    public Task<GroupIdResult> CreateGroupAsync(
         string groupEmail,
         string displayName,
         string description,
@@ -20,18 +20,18 @@ internal sealed class StubGoogleGroupProvisioningClient(ILogger<StubGoogleGroupP
         {
             if (_groupsByEmail.ContainsKey(groupEmail))
             {
-                return Task.FromResult(new GroupCreateResult(
+                return Task.FromResult(new GroupIdResult(
                     GroupNumericId: null,
                     Error: new GoogleClientError(409, "group already exists")));
             }
 
             var id = $"stubgroup-{_nextGroupId++}";
             _groupsByEmail[groupEmail] = new StubGroup(id);
-            return Task.FromResult(new GroupCreateResult(id, Error: null));
+            return Task.FromResult(new GroupIdResult(id, Error: null));
         }
     }
 
-    public Task<GroupLookupIdResult> LookupGroupIdAsync(
+    public Task<GroupIdResult> LookupGroupIdAsync(
         string groupEmail,
         CancellationToken ct = default)
     {
@@ -41,11 +41,11 @@ internal sealed class StubGoogleGroupProvisioningClient(ILogger<StubGoogleGroupP
         {
             if (_groupsByEmail.TryGetValue(groupEmail, out var group))
             {
-                return Task.FromResult(new GroupLookupIdResult(group.Id, Error: null));
+                return Task.FromResult(new GroupIdResult(group.Id, Error: null));
             }
         }
 
-        return Task.FromResult(new GroupLookupIdResult(
+        return Task.FromResult(new GroupIdResult(
             GroupNumericId: null,
             Error: new GoogleClientError(404, "group not found")));
     }

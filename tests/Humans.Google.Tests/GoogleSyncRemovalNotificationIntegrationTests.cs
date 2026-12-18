@@ -143,7 +143,7 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
         const string removedEmail = "alice@nobodies.team";
         StageGroupResource();
         _groupProvisioning.LookupGroupIdAsync(TestGroupEmail, Arg.Any<CancellationToken>())
-            .Returns(new GroupLookupIdResult(TestGoogleId, null));
+            .Returns(new GroupIdResult(TestGoogleId, null));
         _groupMembership.ListMembershipsAsync(TestGoogleId, Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipListResult(
                 [new GroupMembership(removedEmail, "groups/01abc/memberships/m1")],
@@ -188,7 +188,7 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
     private void StageGoogleApiSuccess(string memberEmail)
     {
         _groupProvisioning.LookupGroupIdAsync(TestGroupEmail, Arg.Any<CancellationToken>())
-            .Returns(new GroupLookupIdResult(TestGoogleId, null));
+            .Returns(new GroupIdResult(TestGoogleId, null));
         _groupMembership.ListMembershipsAsync(TestGoogleId, Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipListResult(
                 [new GroupMembership(memberEmail, "groups/01abc/memberships/m1")],

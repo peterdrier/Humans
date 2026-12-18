@@ -610,7 +610,7 @@ internal sealed class GoogleWorkspaceSyncService(
         };
     }
 
-    public async Task<GroupSettingsRemediationResult> RemediateGroupSettingsAsync(string groupEmail, CancellationToken cancellationToken = default)
+    public async Task<GoogleMutationResult> RemediateGroupSettingsAsync(string groupEmail, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         try
@@ -625,7 +625,7 @@ internal sealed class GoogleWorkspaceSyncService(
                 logger.LogError(
                     "Failed to remediate settings for Google Group {GroupEmail} — HTTP {Code}: {Message}",
                     groupEmail, error.StatusCode, error.RawMessage);
-                return GroupSettingsRemediationResult.Failure(
+                return GoogleMutationResult.Failure(
                     $"Google Groups settings update failed for {groupEmail}: HTTP {error.StatusCode} — {error.RawMessage}");
             }
 
@@ -634,12 +634,12 @@ internal sealed class GoogleWorkspaceSyncService(
                 $"Remediated settings for Google Group '{groupEmail}'",
                 nameof(GoogleWorkspaceSyncService));
 
-            return GroupSettingsRemediationResult.Success();
+            return GoogleMutationResult.Success();
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to remediate settings for {GroupEmail}", groupEmail);
-            return GroupSettingsRemediationResult.Failure($"Remediation failed for {groupEmail}: {ex.Message}");
+            return GoogleMutationResult.Failure($"Remediation failed for {groupEmail}: {ex.Message}");
         }
     }
 

@@ -191,7 +191,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
             Reports = [Drift("fixed@example.org"), Drift("next@example.org")]
         });
         _googleSyncService.RemediateGroupSettingsAsync("fixed@example.org", shutdown.Token)
-            .Returns(async _ => { await shutdown.CancelAsync(); return GroupSettingsRemediationResult.Success(); });
+            .Returns(async _ => { await shutdown.CancelAsync(); return GoogleMutationResult.Success(); });
 
         var error = await Xunit.Record.ExceptionAsync(() => _job.ExecuteAsync(shutdown.Token));
 
