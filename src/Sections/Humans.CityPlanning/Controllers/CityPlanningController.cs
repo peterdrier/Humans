@@ -224,7 +224,7 @@ internal sealed class CityPlanningController(
     private async Task<IActionResult> UploadGeoJsonAsync(
         IFormFile? file,
         string namePretty,
-        Func<IFormFile?, Guid, Task<GeoJsonUploadResult>> updateFromUploadAsync)
+        Func<IFormFile?, Guid, Task<CityPlanningUpdateResult>> updateFromUploadAsync)
     {
         var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
