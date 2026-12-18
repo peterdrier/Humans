@@ -341,7 +341,7 @@ internal sealed record QuestionInput(
     BranchCondition? ShowIf,
     IReadOnlyList<OptionInput> Options,
     GridSelectionMode? GridSelectionMode = null,
-    IReadOnlyList<GridRowInput>? GridRows = null,
+    IReadOnlyList<SurveyGridRow>? GridRows = null,
     IReadOnlyList<InformationImageInput>? InformationImages = null,
     RankedQuestionSettings? RankedSettings = null,
     IReadOnlyList<string>? RankedUnavailableOptionValues = null,
@@ -353,9 +353,6 @@ internal sealed record OptionInput(
     int Order,
     string Value,
     LocalizedText Label);
-
-/// <summary>One Grid row in the builder graph. <c>Value</c> is the stable machine key.</summary>
-internal sealed record GridRowInput(string Value, LocalizedText Label);
 
 /// <summary>
 /// One Information-item image. Existing persisted metadata is populated on reads; a new upload is

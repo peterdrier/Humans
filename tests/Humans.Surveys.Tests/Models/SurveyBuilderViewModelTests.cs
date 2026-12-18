@@ -119,8 +119,8 @@ public sealed class SurveyBuilderViewModelTests
             ],
             GridSelectionMode.Multiple,
             [
-                new GridRowInput("monday", L("Monday")),
-                new GridRowInput("tuesday", L("Tuesday")),
+                new SurveyGridRow("monday", L("Monday")),
+                new SurveyGridRow("tuesday", L("Tuesday")),
             ]);
 
         var vm = SurveyQuestionBuilderViewModel.FromInput(input);

@@ -481,9 +481,9 @@ internal sealed class SurveyGridRowBuilderViewModel
     public string Value { get; set; } = string.Empty;
     public Dictionary<string, string> Label { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public GridRowInput ToInput() => new(Value, new LocalizedText(Label));
+    public SurveyGridRow ToInput() => new(Value, new LocalizedText(Label));
 
-    public static SurveyGridRowBuilderViewModel FromInput(GridRowInput row) => new()
+    public static SurveyGridRowBuilderViewModel FromInput(SurveyGridRow row) => new()
     {
         Value = row.Value,
         Label = SurveyBuilderViewModel.ToDict(row.Label),
