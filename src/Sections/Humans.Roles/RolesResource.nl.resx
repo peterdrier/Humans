@@ -81,6 +81,8 @@
   <data name="Roles_Refusal_NegativeHours" xml:space="preserve"><value>Uren kunnen niet negatief zijn.</value></data>
   <data name="Roles_Refusal_NoName" xml:space="preserve"><value>Geef de rol een naam.</value></data>
   <data name="Roles_Refusal_NoOwner" xml:space="preserve"><value>Die eigenaar bestaat niet.</value></data>
+  <data name="Roles_Refusal_InactiveOwner" xml:space="preserve"><value>Die eigenaar is inactief, dus zijn rollen kunnen niet worden toegevoegd of gewijzigd.</value></data>
+  <data name="Roles_Refusal_SystemOwner" xml:space="preserve"><value>Die eigenaar is een systeemeigenaar en heeft geen rollen.</value></data>
   <data name="Roles_Refusal_NoRole" xml:space="preserve"><value>Die rol bestaat niet.</value></data>
   <data name="Roles_Refusal_NoSlots" xml:space="preserve"><value>Een rol heeft minstens één plek nodig.</value></data>
   <data name="Roles_Refusal_NotAllowed" xml:space="preserve"><value>Je kunt hier geen rollen beheren.</value></data>

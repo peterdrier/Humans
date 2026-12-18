@@ -75,6 +75,8 @@ Section.cs                 DI, the RolesAdmin system role, nav, policies, badge 
 - A permission key goes on a role only if a section declares it for the owner's kind, and a
   top-level-only key only on a top-level owner — `RoleService.InputRefusal`,
   `RoleServiceTests.CreateAsync_RefusesBadInput`.
+- Roles are added and edited only on active, non-system owners — `RoleService.OwnerStateRefusal`,
+  `RoleServiceTests.CreateAsync_InactiveOrSystemOwner_Refused`, `RoleServiceTests.UpdateAsync_InactiveOwner_Refused`.
 - A slot count never drops below an occupied slot — `RoleService.UpdateAsync`,
   `RolesMcpToolTests.Edit_OccupiedSlots_RefusesShrinking`.
 - An assign seats a live person (an archived id resolves to its survivor) in the lowest open slot,
