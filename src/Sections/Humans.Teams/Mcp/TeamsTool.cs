@@ -38,7 +38,7 @@ internal sealed class TeamsTool(ITeamManagementService teams, ITeamPageService p
             return new TeamView(page.Team.Id, page.Team.DisplayName, page.Team.Slug, page.Team.Description,
                 page.Team.PageContent, page.Team.IsActive, page.Team.RequiresApproval, page.Team.ParentTeam?.Slug,
                 page.CanCurrentUserManage, page.Team.CallsToAction.Select(Link).ToList(),
-                page.ChildTeams.Select(t => new TeamLink(t.Id, t.Name, t.Slug)).ToList(),
+                page.ChildTeams,
                 page.Members.Select(m => new TeamPerson(m.UserId, people.GetValueOrDefault(m.UserId)?.BurnerName, m.Role.ToString())).ToList(),
                 page.Resources.Select(r => new TeamResource(r.Name, r.Url)).ToList());
         }
@@ -70,10 +70,7 @@ internal sealed record TeamRow(Guid Id, string Name, string Slug, string? Descri
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record TeamView(Guid Id, string Name, string Slug, string? Description, string? Content, bool Active,
     bool RequiresApproval, string? Parent, bool Manage, IReadOnlyList<TeamCallToAction> Links,
-    IReadOnlyList<TeamLink> Children, IReadOnlyList<TeamPerson> Members, IReadOnlyList<TeamResource> Resources);
-
-[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-internal sealed record TeamLink(Guid Id, string Name, string Slug);
+    IReadOnlyList<TeamPageTeamLink> Children, IReadOnlyList<TeamPerson> Members, IReadOnlyList<TeamResource> Resources);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record TeamPerson(Guid Id, string? Name, string Role);
