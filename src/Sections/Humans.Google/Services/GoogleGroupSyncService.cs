@@ -679,7 +679,7 @@ internal sealed class GoogleGroupSyncService(
     }
 
     /// <summary>Group path only: Drive has its own predicate.</summary>
-    internal static bool IsTargetMemberRejection(string rawMessage)
+    private static bool IsTargetMemberRejection(string rawMessage)
         => rawMessage.Contains("invalid member", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("invalid input: memberKey", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains("invalid email", StringComparison.OrdinalIgnoreCase)
@@ -825,7 +825,7 @@ internal sealed class GoogleGroupSyncService(
             .ToList();
     }
 
-    public async Task<IReadOnlyDictionary<string, GoogleResourceSnapshot>> LoadActiveGroupResourcesByEmailAsync(CancellationToken ct)
+    private async Task<IReadOnlyDictionary<string, GoogleResourceSnapshot>> LoadActiveGroupResourcesByEmailAsync(CancellationToken ct)
     {
         var counts = await teamResourceService.GetActiveResourceCountsByTeamAsync(ct);
         if (counts.Count == 0)

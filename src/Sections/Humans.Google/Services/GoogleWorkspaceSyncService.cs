@@ -777,7 +777,7 @@ internal sealed class GoogleWorkspaceSyncService(
     }
 
     // Admin retry audits, shared with StubGoogleSyncService so both modes leave the same trail.
-    internal static Task AuditOutboxRequeueAsync(IAuditLogService auditLog, Guid id, Guid actorUserId) =>
+    private static Task AuditOutboxRequeueAsync(IAuditLogService auditLog, Guid id, Guid actorUserId) =>
         auditLog.LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled,
             "GoogleSyncOutboxEvent",

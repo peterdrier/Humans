@@ -396,7 +396,7 @@ internal sealed partial class TeamResourceService(
         return file.Success ? (file.Groups["id"].Value, false) : default;
     }
 
-    internal static string? NormalizeGroupEmail(string? groupEmail)
+    private static string? NormalizeGroupEmail(string? groupEmail)
     {
         if (string.IsNullOrWhiteSpace(groupEmail) || !groupEmail.Contains("@", StringComparison.Ordinal))
         {
