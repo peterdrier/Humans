@@ -132,4 +132,4 @@ Section.cs                 DI, the RolesAdmin system role, nav, policies, badge 
 
 | Run | Date | Headline | PR |
 |---|---|---|---|
-| 1 | 2026-12-18 | pending | pending |
+| 1 | 2026-12-18 | Docs triggers fixed, admin page asks once, merge audit counts only moved slots | pending |
