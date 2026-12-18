@@ -615,6 +615,20 @@ public sealed class RoleServiceTests
     }
 
     [HumansFact]
+    public async Task UpdateAsync_HeldRoleTurnsCoordinator_Refused()
+    {
+        Arrange("system:RolesAdmin");
+        var role = Role(Cantina, "Planner");
+        role.Assignments.Add(new RoleAssignment { Id = Guid.NewGuid(), RoleId = role.Id, UserId = Guid.NewGuid(), Slot = 0 });
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Planner", coordinator: true));
+
+        result.Refusal.Should().Be("Roles_Refusal_CoordinatorHasHolders");
+        role.IsCoordinator.Should().BeFalse();
+    }
+
+    [HumansFact]
     public async Task UpdateAsync_CoordinatorSetsGroupAddress_Refused()
     {
         Arrange("coordinator:Production");

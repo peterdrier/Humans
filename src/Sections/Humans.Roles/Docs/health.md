@@ -65,14 +65,16 @@ Section.cs                 DI, the RolesAdmin system role, nav, policies, badge 
   `RolesMcpToolTests.Edit_CoordinatorRole_RequiresRolesAdmin`.
 - At most one coordinator role per owner, it carries no permission keys, and a role changes
   coordinator status only while empty — `RoleService.InputRefusal`, `RoleService.UpdateAsync`,
-  `RoleServiceTests.CreateAsync_RefusesASecondCoordinatorRole`.
+  `RoleServiceTests.CreateAsync_RefusesASecondCoordinatorRole`,
+  `RoleServiceTests.UpdateAsync_HeldRoleTurnsCoordinator_Refused`.
 - Names are unique per owner ignoring case; slug and custom slug are unique per owner across both —
   `RoleService.InputRefusal`, `RoleServiceTests.CreateAsync_RefusesBadInput`.
 - Values that would not fit the stored columns are refused before anything is saved —
   `RoleService.InputRefusal`, `RoleServiceTests.SaveAsync_RefusesValuesThatExceedStoredLimits`,
   `RoleServiceTests.SaveAsync_OversizedSlotCount_RefusesBeforePadding`.
 - A permission key goes on a role only if a section declares it for the owner's kind, and a
-  top-level-only key only on a top-level owner — `RoleService.InputRefusal`.
+  top-level-only key only on a top-level owner — `RoleService.InputRefusal`,
+  `RoleServiceTests.CreateAsync_RefusesBadInput`.
 - A slot count never drops below an occupied slot — `RoleService.UpdateAsync`,
   `RolesMcpToolTests.Edit_OccupiedSlots_RefusesShrinking`.
 - An assign seats a live person (an archived id resolves to its survivor) in the lowest open slot,
@@ -95,7 +97,8 @@ Section.cs                 DI, the RolesAdmin system role, nav, policies, badge 
 - A role's email group holds exactly that role's holders —
   `RoleGoogleGroupSource.GetExpectedAsync`, `RoleServiceTests.GroupSource_RoleAddress_ClaimsHoldersOnly`.
 - Every write through the decorator clears the cache, even when the write throws after
-  committing — `CachingRoleService.MutateAsync`.
+  committing — `CachingRoleService.MutateAsync`,
+  `CachingRoleServiceTests.AssignAsync_InnerThrows_ClearsCache`.
 - `/Roles/Admin` opens only for Admin, RolesAdmin and Board — `RolesPolicies.Read`, `Section.cs`.
 
 ## 5. Seams
