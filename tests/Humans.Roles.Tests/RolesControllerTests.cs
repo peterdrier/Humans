@@ -68,6 +68,34 @@ public sealed class RolesControllerTests
         model.CriticalCount.Should().Be(1);
     }
 
+    [HumansFact]
+    public async Task Admin_UnmanagedOwner_LinksToOwnerPage()
+    {
+        var userId = Guid.NewGuid();
+        var managed = new OwnerView(new Owner("Team", Guid.NewGuid()), "a", "A", "/teams/a", false, true, null);
+        var readOnly = new OwnerView(new Owner("Team", Guid.NewGuid()), "b", "B", "/teams/b", false, true, null);
+        var roles = Substitute.For<IRoleManagementService>();
+        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([managed, readOnly]);
+        roles.GetManagedOwnersAsync(userId, Arg.Any<CancellationToken>()).Returns([managed]);
+        var url = Substitute.For<IUrlHelper>();
+        url.Action(Arg.Any<UrlActionContext>()).Returns("/Roles/Team/a");
+        var controller = new RolesController(roles, Substitute.For<IUserService>(), Substitute.For<IStringLocalizer<RolesResource>>(), NullLogger<RolesController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
+                },
+            },
+            Url = url,
+        };
+
+        var rows = (IReadOnlyList<AdminOwnerRow>)((ViewResult)await controller.Admin()).Model!;
+
+        rows.Select(r => r.Url).Should().Equal("/Roles/Team/a", "/teams/b");
+    }
+
     [HumansTheory]
     [InlineData(101)]
     [InlineData(int.MaxValue)]
