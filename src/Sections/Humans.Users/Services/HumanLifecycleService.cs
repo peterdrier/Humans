@@ -79,15 +79,7 @@ internal sealed class HumanLifecycleService(
             "Unsuspended",
             adminId);
 
-        // The state write committed; finish its inbox changes independently of the caller.
-        try
-        {
-            await notificationAutoResolve.ResolveBySourceAsync(userId, UsersNotificationSources.AccessSuspended, CancellationToken.None);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to resolve AccessSuspended notifications for user {UserId}", userId);
-        }
+        await ResolveSuspensionNoticeAsync(userId);
 
         return result;
     }
@@ -111,6 +103,13 @@ internal sealed class HumanLifecycleService(
             "Unsuspended after completing required consents",
             nameof(RestoreConsentSuspensionAsync));
 
+        await ResolveSuspensionNoticeAsync(userId);
+
+        return result;
+    }
+
+    private async Task ResolveSuspensionNoticeAsync(Guid userId)
+    {
         // The state write committed; finish its inbox changes independently of the caller.
         try
         {
@@ -120,7 +119,6 @@ internal sealed class HumanLifecycleService(
         {
             logger.LogError(ex, "Failed to resolve AccessSuspended notifications for user {UserId}", userId);
         }
-
-        return result;
     }
+
 }
