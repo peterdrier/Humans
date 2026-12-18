@@ -422,7 +422,7 @@ internal sealed record SurveyAnswerContext(
     Guid InvitationId,
     Guid UserId,
     SurveyDetail Definition,
-    IReadOnlyList<SurveyDraftAnswer> DraftAnswers,
+    IReadOnlyList<SurveyAnswerInput> DraftAnswers,
     Guid? DraftResponseId,
     bool IsEligible = true,
     bool IsAnswerable = true,
@@ -477,15 +477,7 @@ internal enum SurveyPublicAccess
 internal sealed record SurveyPublicStart(
     Guid? ParticipationId,
     Guid? DraftResponseId,
-    IReadOnlyList<SurveyDraftAnswer> DraftAnswers);
-
-internal sealed record SurveyDraftAnswer(
-    Guid QuestionId,
-    IReadOnlyList<string> SelectedOptionValues,
-    string? TextValue,
-    int? RatingValue,
-    IReadOnlyDictionary<string, IReadOnlyList<string>>? GridSelections = null,
-    RankedAnswer? RankedValue = null);
+    IReadOnlyList<SurveyAnswerInput> DraftAnswers);
 
 /// <summary>
 /// A finalised wizard submission. Identity columns (<c>UserId</c>/<c>InvitationId</c>) are written on

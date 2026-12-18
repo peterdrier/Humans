@@ -3654,7 +3654,7 @@ public class SurveyServiceTests
         result.Should().NotBeNull();
         result.DraftResponseId.Should().Be(draft.Id);
         result.DraftAnswers.Should().ContainSingle()
-            .Which.Should().BeEquivalentTo(new SurveyDraftAnswer(
+            .Which.Should().BeEquivalentTo(new SurveyAnswerInput(
                 questionId, ["yes"], "saved", null));
         await _repo.DidNotReceive().AddResponseAsync(
             Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());

@@ -532,7 +532,7 @@ public sealed class SurveyControllerTests
                 invitationId,
                 userId,
                 Detail(surveyId, "Thanks!", allowAnonymous: false, isAsociadoVote: true),
-                [new SurveyDraftAnswer(questionId, ["yes"], null, null)],
+                [new SurveyAnswerInput(questionId, ["yes"], null, null)],
                 DraftResponseId: Guid.NewGuid(), FixedAnonymity: ResponseAnonymity.CompletionTracked), Failure: null));
         var sut = CreateController(surveys, responses, out var session);
 
