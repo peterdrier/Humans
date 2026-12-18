@@ -57,7 +57,7 @@ internal static class BoardFeatureCollection
     }
 
     /// <summary>The valid stored route, else points in travel order (just the origin when alone).</summary>
-    private static JsonNode TripGeometry(TripView trip, SettingsView? settings, ILogger logger)
+    private static JsonNode TripGeometry(TripView trip, RideshareSettingsData? settings, ILogger logger)
     {
         if (!string.IsNullOrWhiteSpace(trip.RouteGeoJson))
         {

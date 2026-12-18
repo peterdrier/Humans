@@ -61,7 +61,7 @@ internal sealed class RideshareSettingsViewModel
     }
 
     /// <summary>Null when any window date fails to parse — the caller adds the model error.</summary>
-    public SettingsSave? ToSave()
+    public RideshareSettingsData? ToSave()
     {
         var inStart = RideshareDates.Parse(InboundWindowStart);
         var inEnd = RideshareDates.Parse(InboundWindowEnd);
@@ -69,7 +69,7 @@ internal sealed class RideshareSettingsViewModel
         var outEnd = RideshareDates.Parse(OutboundWindowEnd);
         if (inStart is null || inEnd is null || outStart is null || outEnd is null) return null;
 
-        return new SettingsSave(
+        return new RideshareSettingsData(
             DestinationLabel.Trim(), DestinationLatitude, DestinationLongitude,
             inStart.Value, inEnd.Value, outStart.Value, outEnd.Value);
     }

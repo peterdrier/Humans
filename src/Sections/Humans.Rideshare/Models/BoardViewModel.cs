@@ -8,7 +8,7 @@ internal sealed record BoardViewModel(
     string EventName,
     LocalDate Date,
     RideshareDirection Direction,
-    SettingsView? Settings,
+    RideshareSettingsData? Settings,
     Guid CurrentUserId,
     IReadOnlyList<TripView> Trips,
     IReadOnlyList<RequestView> Requests,
@@ -38,7 +38,7 @@ internal sealed record BoardViewModel(
     }
 
     /// <summary>Default board date: the direction's window start when the event is set up, else today.</summary>
-    public static LocalDate DefaultDate(SettingsView? settings, RideshareDirection direction, LocalDate today) =>
+    public static LocalDate DefaultDate(RideshareSettingsData? settings, RideshareDirection direction, LocalDate today) =>
         settings is null ? today
         : direction == RideshareDirection.Inbound ? settings.InboundWindowStart
         : settings.OutboundWindowStart;

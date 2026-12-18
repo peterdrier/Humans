@@ -72,7 +72,7 @@ internal sealed class OfferFormViewModel
     public bool IsEdit => Id.HasValue;
 
     /// <summary>Blank form for a new offer, pre-filled from the profile's coarse location and the year's window.</summary>
-    public static OfferFormViewModel ForNew(UserInfo user, RideshareDirection direction, SettingsView? settings, LocalDate today) => new()
+    public static OfferFormViewModel ForNew(UserInfo user, RideshareDirection direction, RideshareSettingsData? settings, LocalDate today) => new()
     {
         Direction = direction,
         MemberPlaceLabel = user.Profile?.City ?? string.Empty,
