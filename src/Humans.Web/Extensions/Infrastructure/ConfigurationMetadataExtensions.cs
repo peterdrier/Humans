@@ -19,9 +19,14 @@ internal static class ConfigurationMetadataExtensions
         {
             // Host-owned. GitHub:* binds GitHubSettings in Shell's telemetry infrastructure and
             // four sections read it through that binding, so no one section owns the keys.
-            configuration.GetRequiredSetting(configRegistry, "GitHub:Owner", "GitHub");
-            configuration.GetRequiredSetting(configRegistry, "GitHub:Repository", "GitHub");
-            configuration.GetRequiredSetting(configRegistry, "GitHub:AccessToken", "GitHub", isSensitive: true);
+            // Recommended, not required: Owner and Repository default to the Nobodies legal repo, and
+            // a public repo syncs without a token, so a missing key must not fail /health/ready.
+            configuration.GetOptionalSetting(configRegistry, "GitHub:Owner", "GitHub",
+                importance: ConfigurationImportance.Recommended);
+            configuration.GetOptionalSetting(configRegistry, "GitHub:Repository", "GitHub",
+                importance: ConfigurationImportance.Recommended);
+            configuration.GetOptionalSetting(configRegistry, "GitHub:AccessToken", "GitHub",
+                isSensitive: true, importance: ConfigurationImportance.Recommended);
 
             // Host-owned: Shell's own Account/Login view reads DevAuth:Enabled.
             configuration.GetOptionalSetting(configRegistry, "DevAuth:Enabled", "Development");
