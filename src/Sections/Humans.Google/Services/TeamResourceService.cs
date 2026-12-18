@@ -276,7 +276,7 @@ internal sealed partial class TeamResourceService(
         }
     }
 
-    public async Task<TeamResourceMutationResult> SetRestrictInheritedAccessWithResultAsync(
+    public async Task<GoogleMutationResult> SetRestrictInheritedAccessWithResultAsync(
         Guid resourceId,
         bool restrict,
         CancellationToken ct = default)
@@ -285,7 +285,7 @@ internal sealed partial class TeamResourceService(
         if (existing is null)
         {
             logger.LogWarning("SetRestrictInheritedAccessWithResultAsync: resource {ResourceId} not found", resourceId);
-            return TeamResourceMutationResult.Success();
+            return GoogleMutationResult.Success();
         }
 
         var actorUserId = await caller.RequireTeamResourcesManagerAsync(existing.TeamId, ct);
@@ -295,14 +295,14 @@ internal sealed partial class TeamResourceService(
             {
                 logger.LogWarning("Cannot set RestrictInheritedAccess on non-folder resource {ResourceId} (type: {Type})",
                     resourceId, existing.ResourceType);
-                return TeamResourceMutationResult.Success();
+                return GoogleMutationResult.Success();
             }
 
             var mutated = await repository.SetRestrictInheritedAccessAsync(resourceId, restrict, ct);
             if (mutated is null)
             {
                 // Row disappeared between the read and the write; nothing to enforce.
-                return TeamResourceMutationResult.Success();
+                return GoogleMutationResult.Success();
             }
 
             // Audit the committed preference, even if the subsequent Drive enforcement fails.
@@ -316,13 +316,13 @@ internal sealed partial class TeamResourceService(
             }
             logger.LogInformation("Set RestrictInheritedAccess={Restrict} for resource {ResourceId} ({GoogleId})",
                 restrict, resourceId, mutated.GoogleId);
-            return TeamResourceMutationResult.Success();
+            return GoogleMutationResult.Success();
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to apply RestrictInheritedAccess for resource {ResourceId}",
                 resourceId);
-            return TeamResourceMutationResult.Failed($"Failed to update inherited access setting: {ex.Message}");
+            return GoogleMutationResult.Failure($"Failed to update inherited access setting: {ex.Message}");
         }
     }
 
@@ -396,7 +396,7 @@ internal sealed partial class TeamResourceService(
         return file.Success ? (file.Groups["id"].Value, false) : default;
     }
 
-    internal static string? NormalizeGroupEmail(string? groupEmail)
+    private static string? NormalizeGroupEmail(string? groupEmail)
     {
         if (string.IsNullOrWhiteSpace(groupEmail) || !groupEmail.Contains("@", StringComparison.Ordinal))
         {

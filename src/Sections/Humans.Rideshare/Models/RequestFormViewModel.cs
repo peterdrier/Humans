@@ -46,7 +46,7 @@ internal sealed class RequestFormViewModel
 
     public bool IsEdit => Id.HasValue;
 
-    public static RequestFormViewModel ForNew(UserInfo user, RideshareDirection direction, SettingsView? settings, LocalDate today) => new()
+    public static RequestFormViewModel ForNew(UserInfo user, RideshareDirection direction, RideshareSettingsData? settings, LocalDate today) => new()
     {
         Direction = direction,
         PickupPlaceLabel = user.Profile?.City ?? string.Empty,

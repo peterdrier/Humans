@@ -65,7 +65,7 @@ internal sealed record InterestView(
     InterestStatus Status,
     Instant CreatedAt);
 
-internal sealed record SettingsView(
+internal sealed record RideshareSettingsData(
     string DestinationLabel,
     double DestinationLatitude,
     double DestinationLongitude,
@@ -81,7 +81,7 @@ internal sealed record SeasonStats(int OffersPosted, int RequestsPosted, int Sea
 internal sealed record RideshareSnapshot(
     Guid? EventSettingsId,
     string EventName,
-    SettingsView? Settings,
+    RideshareSettingsData? Settings,
     IReadOnlyList<TripView> Trips,
     IReadOnlyList<RequestView> Requests,
     IReadOnlyList<InterestView> Interests)
@@ -136,12 +136,3 @@ internal sealed record RequestSave(
     LuggageSize LuggageLoad,
     bool CanContributeToFuel,
     string? Notes);
-
-internal sealed record SettingsSave(
-    string DestinationLabel,
-    double DestinationLatitude,
-    double DestinationLongitude,
-    LocalDate InboundWindowStart,
-    LocalDate InboundWindowEnd,
-    LocalDate OutboundWindowStart,
-    LocalDate OutboundWindowEnd);

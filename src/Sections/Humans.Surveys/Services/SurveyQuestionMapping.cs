@@ -39,9 +39,7 @@ internal static class SurveyQuestionMapping
                         option.Label))
                     .ToList(),
                 question.GridSelectionMode,
-                question.GridRows?
-                    .Select(row => new GridRowInput(row.Value, row.Label))
-                    .ToList(),
+                question.GridRows?.ToList(),
                 question.InformationImages?
                     .Select(image => new InformationImageInput(
                         image.Id,
@@ -77,7 +75,7 @@ internal static class SurveyQuestionMapping
                 RatingMaxLabel = q.RatingMaxLabel,
                 GridSelectionMode = q.Type == SurveyQuestionType.Grid ? q.GridSelectionMode : null,
                 GridRows = q.Type == SurveyQuestionType.Grid
-                    ? (q.GridRows ?? []).Select(row => new SurveyGridRow(row.Value, row.Label)).ToList()
+                    ? (q.GridRows ?? []).ToList()
                     : null,
                 InformationImages = q.Type == SurveyQuestionType.Information
                     ? (q.InformationImages ?? []).Select(image => new SurveyInformationImage(

@@ -65,7 +65,7 @@ internal sealed class CachingRideshareService(
         MutateAsync(inner => inner.WithdrawInterestAsync(interestId, ct));
 
     public Task<RideshareMutationResult> SaveSettingsAsync(
-        Guid? eventSettingsId, SettingsSave save, CancellationToken ct = default) =>
+        Guid? eventSettingsId, RideshareSettingsData save, CancellationToken ct = default) =>
         MutateAsync(inner => inner.SaveSettingsAsync(eventSettingsId, save, ct));
 
     // Event metadata supplies the snapshot's name.

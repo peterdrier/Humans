@@ -108,9 +108,9 @@ public sealed class GoogleGroupSyncServiceTests
         if (stage == TrackingStage.FailedProvisioning)
         {
             _provisioningClient.LookupGroupIdAsync(groupKey, Arg.Any<CancellationToken>())
-                .Returns(new GroupLookupIdResult(null, new GoogleClientError(404, "not found")));
+                .Returns(new GroupIdResult(null, new GoogleClientError(404, "not found")));
             _provisioningClient.CreateGroupAsync(groupKey, Arg.Any<string>(), Arg.Any<string>(), CancellationToken.None)
-                .Returns(new GroupCreateResult(null, new GoogleClientError(503, "backend failed")));
+                .Returns(new GroupIdResult(null, new GoogleClientError(503, "backend failed")));
         }
         var failure = new OperationCanceledException("Tracking stopped");
         _teamResourceService.RecordResourceErrorAsync(resource.Id, Arg.Any<string>(), CancellationToken.None)
@@ -151,13 +151,13 @@ public sealed class GoogleGroupSyncServiceTests
         var callerToken = cancellation.Token;
         var service = CreateService(new StaticSource("new-group@nobodies.team", Guid.NewGuid()));
         _provisioningClient.LookupGroupIdAsync("new-group@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(new GroupLookupIdResult(null, new GoogleClientError(404, "not found")),
-                new GroupLookupIdResult("group-new", null));
+            .Returns(new GroupIdResult(null, new GoogleClientError(404, "not found")),
+                new GroupIdResult("group-new", null));
         _provisioningClient.CreateGroupAsync("new-group@nobodies.team", Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
                 cancellation.Cancel();
-                return new GroupCreateResult("group-new", null);
+                return new GroupIdResult("group-new", null);
             });
         _provisioningClient.UpdateGroupSettingsAsync("new-group@nobodies.team", Arg.Any<GroupSettingsExpected>(), Arg.Any<CancellationToken>())
             .Returns((GoogleClientError?)null);
@@ -186,12 +186,12 @@ public sealed class GoogleGroupSyncServiceTests
         var service = CreateService(new StaticSource(groupKey, Guid.NewGuid()));
         var resource = StageResource(groupKey);
         _provisioningClient.LookupGroupIdAsync(groupKey, Arg.Any<CancellationToken>())
-            .Returns(new GroupLookupIdResult(null, new GoogleClientError(404, "not found")));
+            .Returns(new GroupIdResult(null, new GoogleClientError(404, "not found")));
         _provisioningClient.CreateGroupAsync(groupKey, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
                 cancellation.Cancel();
-                return new GroupCreateResult(null, new GoogleClientError(503, "backend error"));
+                return new GroupIdResult(null, new GoogleClientError(503, "backend error"));
             });
 
         var diff = await service.ReconcileOneAsync(groupKey, SyncAction.Execute, cancellation.Token);
@@ -434,7 +434,7 @@ public sealed class GoogleGroupSyncServiceTests
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
         StubUsers((userId, "Alice", "alice@nobodies.team"));
         _provisioningClient.LookupGroupIdAsync("team@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(new GroupLookupIdResult("group-1", null));
+            .Returns(new GroupIdResult("group-1", null));
         _membershipClient.ListMembershipsAsync("group-1", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipListResult(null, new GoogleClientError(503, "backend error")));
 
@@ -459,7 +459,7 @@ public sealed class GoogleGroupSyncServiceTests
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
         StubUsers((userId, "Alice", "alice@nobodies.team"));
         _provisioningClient.LookupGroupIdAsync("team@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(new GroupLookupIdResult("group-1", null));
+            .Returns(new GroupIdResult("group-1", null));
         _membershipClient.ListMembershipsAsync("group-1", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipListResult(null, new GoogleClientError(503, "backend error")));
 
@@ -483,7 +483,7 @@ public sealed class GoogleGroupSyncServiceTests
     {
         var service = CreateService(new StaticSource("team@nobodies.team"));
         _provisioningClient.LookupGroupIdAsync("team@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(new GroupLookupIdResult(null, new GoogleClientError(404, "Resource Not Found: groupKey")));
+            .Returns(new GroupIdResult(null, new GoogleClientError(404, "Resource Not Found: groupKey")));
 
         var result = await service.ReconcileAllAsync(SyncAction.Execute);
 
@@ -509,7 +509,7 @@ public sealed class GoogleGroupSyncServiceTests
         var userId = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
         _provisioningClient.LookupGroupIdAsync("team@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(new GroupLookupIdResult(null, new GoogleClientError(503, "backend error")));
+            .Returns(new GroupIdResult(null, new GoogleClientError(503, "backend error")));
 
         var result = await service.ReconcileAllAsync(SyncAction.Execute);
 
@@ -958,14 +958,14 @@ public sealed class GoogleGroupSyncServiceTests
         // First lookup misses (404), then succeeds after create.
         _provisioningClient.LookupGroupIdAsync("new-group@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(
-                new GroupLookupIdResult(null, new GoogleClientError(404, "not found")),
-                new GroupLookupIdResult("group-new", null));
+                new GroupIdResult(null, new GoogleClientError(404, "not found")),
+                new GroupIdResult("group-new", null));
         _provisioningClient.CreateGroupAsync(
                 "new-group@nobodies.team",
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new GroupCreateResult("group-new", null));
+            .Returns(new GroupIdResult("group-new", null));
         _membershipClient.ListMembershipsAsync("group-new", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipListResult([], null));
         _membershipClient.CreateMembershipAsync("group-new", "alice@nobodies.team", Arg.Any<CancellationToken>())
@@ -1001,14 +1001,14 @@ public sealed class GoogleGroupSyncServiceTests
 
         _provisioningClient.LookupGroupIdAsync("new-group@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(
-                new GroupLookupIdResult(null, new GoogleClientError(403, "permission denied")),
-                new GroupLookupIdResult("group-new", null));
+                new GroupIdResult(null, new GoogleClientError(403, "permission denied")),
+                new GroupIdResult("group-new", null));
         _provisioningClient.CreateGroupAsync(
                 "new-group@nobodies.team",
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new GroupCreateResult("group-new", null));
+            .Returns(new GroupIdResult("group-new", null));
         _membershipClient.ListMembershipsAsync("group-new", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipListResult([], null));
         _membershipClient.CreateMembershipAsync("group-new", "alice@nobodies.team", Arg.Any<CancellationToken>())
@@ -1039,13 +1039,13 @@ public sealed class GoogleGroupSyncServiceTests
         StubUsers((userId, "Alice", "alice@nobodies.team"));
 
         _provisioningClient.LookupGroupIdAsync("new-group@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(new GroupLookupIdResult(null, new GoogleClientError(404, "not found")));
+            .Returns(new GroupIdResult(null, new GoogleClientError(404, "not found")));
         _provisioningClient.CreateGroupAsync(
                 "new-group@nobodies.team",
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new GroupCreateResult(null, new GoogleClientError(503, "backend error")));
+            .Returns(new GroupIdResult(null, new GoogleClientError(503, "backend error")));
 
         var diff = await service.ReconcileOneAsync("new-group@nobodies.team", SyncAction.Execute);
 
@@ -1358,7 +1358,7 @@ public sealed class GoogleGroupSyncServiceTests
     private void StubGroup(string groupKey, string groupId, params GroupMembership[] currentMembers)
     {
         _provisioningClient.LookupGroupIdAsync(groupKey, Arg.Any<CancellationToken>())
-            .Returns(new GroupLookupIdResult(groupId, null));
+            .Returns(new GroupIdResult(groupId, null));
         _membershipClient.ListMembershipsAsync(groupId, Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipListResult(currentMembers, null));
     }

@@ -1310,7 +1310,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var member = SeedUser("Member");
         Roles.IsUserAdminAsync(member, Arg.Any<CancellationToken>()).Returns(false);
 
-        var act = () => NewService().As(Caller, member).SaveSettingsAsync(EventId, new SettingsSave(
+        var act = () => NewService().As(Caller, member).SaveSettingsAsync(EventId, new RideshareSettingsData(
             "Elsewhere", 43.2, -2.4,
             new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
             new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
@@ -1326,7 +1326,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         Roles.IsUserAdminAsync(admin, Arg.Any<CancellationToken>()).Returns(false);
         Roles.HasActiveRoleAsync(admin, RideshareRoles.RideshareAdmin, Arg.Any<CancellationToken>()).Returns(true);
 
-        var result = await NewService().As(Caller, admin).SaveSettingsAsync(EventId, new SettingsSave(
+        var result = await NewService().As(Caller, admin).SaveSettingsAsync(EventId, new RideshareSettingsData(
             "Elsewhere", 43.2, -2.4,
             new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
             new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
@@ -1339,7 +1339,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     {
         var admin = SeedUser("Admin");
         var service = NewService();
-        var save = new SettingsSave(
+        var save = new RideshareSettingsData(
             "Elsewhere", 43.2, -2.4,
             new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
             new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20));
@@ -1373,7 +1373,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         legacy.EventSettingsId = null;
         await Db.SaveChangesAsync();
 
-        await NewService().As(Caller, SeedUser()).SaveSettingsAsync(EventId, new SettingsSave(
+        await NewService().As(Caller, SeedUser()).SaveSettingsAsync(EventId, new RideshareSettingsData(
             "Somewhere else", 43.2, -2.4,
             new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
             new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
@@ -1394,7 +1394,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         await SeedSettingsAsync();
         var summerTrip = await SeedTripAsync(SeedUser("Ada"));
         var service = NewService();
-        await service.As(Caller, SeedUser()).SaveSettingsAsync(autumn.Id, new SettingsSave(
+        await service.As(Caller, SeedUser()).SaveSettingsAsync(autumn.Id, new RideshareSettingsData(
             "Autumn site", 40.0, -3.0,
             new LocalDate(Year, 10, 1), new LocalDate(Year, 10, 3),
             new LocalDate(Year, 10, 5), new LocalDate(Year, 10, 7)));
@@ -1461,7 +1461,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     {
         var act = () => NewService().As(Caller, SeedUser()).SaveSettingsAsync(
             EventId,
-            new SettingsSave("Elsewhere", 43.2, -2.4,
+            new RideshareSettingsData("Elsewhere", 43.2, -2.4,
                 new LocalDate(Year, 7, 10), new LocalDate(Year, 7, 1),
                 new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
 
@@ -1474,7 +1474,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     {
         var act = () => NewService().As(Caller, SeedUser()).SaveSettingsAsync(
             EventId,
-            new SettingsSave("  ", 43.2, -2.4,
+            new RideshareSettingsData("  ", 43.2, -2.4,
                 new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
                 new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
 

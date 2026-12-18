@@ -165,14 +165,14 @@ internal sealed class CityPlanningService(
             userId,
             cancellationToken);
 
-    public Task<GeoJsonUploadResult> UpdateLimitZoneFromUploadAsync(
+    public Task<CityPlanningUpdateResult> UpdateLimitZoneFromUploadAsync(
         IFormFile? file, Guid userId, CancellationToken cancellationToken = default) =>
         UploadGeoJsonAsync(file, userId,
             (s, geoJson) => s.LimitZoneGeoJson = geoJson,
             CityPlanningAuditActions.CityPlanningLimitZoneUpdated,
             "Uploaded the site boundary", cancellationToken);
 
-    private async Task<GeoJsonUploadResult> UploadGeoJsonAsync(
+    private async Task<CityPlanningUpdateResult> UploadGeoJsonAsync(
         IFormFile? file, Guid userId,
         Action<CityPlanningSettings, string> mutate,
         AuditActionDefinition action, string description,
@@ -204,7 +204,7 @@ internal sealed class CityPlanningService(
             userId,
             cancellationToken);
 
-    public Task<GeoJsonUploadResult> UpdateOfficialZonesFromUploadAsync(
+    public Task<CityPlanningUpdateResult> UpdateOfficialZonesFromUploadAsync(
         IFormFile? file, Guid userId, CancellationToken cancellationToken = default) =>
         UploadGeoJsonAsync(file, userId,
             (s, geoJson) => s.OfficialZonesGeoJson = geoJson,
@@ -226,21 +226,21 @@ internal sealed class CityPlanningService(
     /// Null clears that marker. The days must run open ≤ close ≤ changeable-until, and a changeable-until day needs a
     /// closing day.
     /// </summary>
-    public async Task<PlacementScheduleUpdateResult> UpdatePlacementScheduleAsync(
+    public async Task<CityPlanningUpdateResult> UpdatePlacementScheduleAsync(
         int? opensOffset, int? closesOffset, int? changeableUntilOffset,
         Guid userId, CancellationToken cancellationToken = default)
     {
         if (new[] { opensOffset, closesOffset, changeableUntilOffset }
             .Any(o => o is { } days && (days < -MaxPlacementOffsetDays || days > MaxPlacementOffsetDays)))
-            return new PlacementScheduleUpdateResult(false, "OutOfRange");
+            return new CityPlanningUpdateResult(false, "OutOfRange");
         if (opensOffset is { } opens && closesOffset is { } closes && closes < opens)
-            return new PlacementScheduleUpdateResult(false, "ClosesBeforeOpens");
+            return new CityPlanningUpdateResult(false, "ClosesBeforeOpens");
         if (changeableUntilOffset is { } until)
         {
             if (closesOffset is not { } closesDay)
-                return new PlacementScheduleUpdateResult(false, "ChangeableWithoutClose");
+                return new CityPlanningUpdateResult(false, "ChangeableWithoutClose");
             if (until < closesDay)
-                return new PlacementScheduleUpdateResult(false, "ChangeableBeforeCloses");
+                return new CityPlanningUpdateResult(false, "ChangeableBeforeCloses");
         }
 
         await ChangeSettingsAsync(
@@ -255,7 +255,7 @@ internal sealed class CityPlanningService(
             $"closes {FormatOffset(closesOffset)}, changeable until {FormatOffset(changeableUntilOffset)}",
             userId,
             cancellationToken);
-        return new PlacementScheduleUpdateResult(true);
+        return new CityPlanningUpdateResult(true);
     }
 
     private static string FormatOffset(int? offset) =>

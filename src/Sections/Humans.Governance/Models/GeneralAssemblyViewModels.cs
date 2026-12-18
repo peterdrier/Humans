@@ -126,7 +126,7 @@ internal sealed record AssemblyItemResult(
     }
 
     /// <summary>The official count of a ranked-pairs item when it stands on its own; null while it depends on an earlier tie.</summary>
-    public static ElectionCount? ElectionCount(AssemblyVoteResultsView result) =>
+    private static ElectionCount? ElectionCount(AssemblyVoteResultsView result) =>
         result.Elections?.Official is { WaitingFor: null, Branches: [var only] } ? only.Count : null;
 
     /// <summary>

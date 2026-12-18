@@ -26,7 +26,7 @@ internal interface IVolunteerTrackingManagement : IVolunteerTrackingService
     /// <summary>
     /// Caller has authorized. Day-offs the new span covers are cleared in the same transaction and each audited.
     /// </summary>
-    Task<SetCampSetupResult> SetCampSetupAsync(
+    Task<VolunteerTrackingMutationResult> SetCampSetupAsync(
         Guid targetUserId, LocalDate barrioSetupStartDate,
         string? notes, Guid coordinatorUserId, CancellationToken ct = default);
 
@@ -38,7 +38,7 @@ internal interface IVolunteerTrackingManagement : IVolunteerTrackingService
     /// Caller has authorized. Replaces any entry for the day. Camp-setup overlap is not checked server-side: the UI
     /// never renders the action on CampSetup cells.
     /// </summary>
-    Task<SetDayOffResult> SetDayOffAsync(
+    Task<VolunteerTrackingMutationResult> SetDayOffAsync(
         Guid targetUserId, int dayOffset, string? reason,
         Guid coordinatorUserId, CancellationToken ct = default);
 
@@ -48,10 +48,8 @@ internal interface IVolunteerTrackingManagement : IVolunteerTrackingService
         Guid coordinatorUserId, CancellationToken ct = default);
 }
 
-internal sealed record SetCampSetupResult(
+internal sealed record VolunteerTrackingMutationResult(
     bool Ok,
     string? ErrorMessageKey);
-
-internal sealed record SetDayOffResult(bool Ok, string? ErrorMessageKey);
 
 internal sealed record ClearDayOffResult(bool Removed);

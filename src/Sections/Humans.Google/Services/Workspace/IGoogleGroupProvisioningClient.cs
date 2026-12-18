@@ -3,14 +3,14 @@ namespace Humans.Google.Services.Workspace;
 internal interface IGoogleGroupProvisioningClient
 {
     /// <summary>Returns the numeric id, the <c>{id}</c> in <c>groups/{id}</c>.</summary>
-    Task<GroupCreateResult> CreateGroupAsync(
+    Task<GroupIdResult> CreateGroupAsync(
         string groupEmail,
         string displayName,
         string description,
         CancellationToken ct = default);
 
     /// <summary>A missing group is an error (404 or 403).</summary>
-    Task<GroupLookupIdResult> LookupGroupIdAsync(
+    Task<GroupIdResult> LookupGroupIdAsync(
         string groupEmail,
         CancellationToken ct = default);
 
@@ -27,10 +27,7 @@ internal interface IGoogleGroupProvisioningClient
 }
 
 /// <summary>Exactly one of <see cref="GroupNumericId"/> or <see cref="Error"/> is non-null.</summary>
-internal sealed record GroupCreateResult(string? GroupNumericId, GoogleClientError? Error);
-
-/// <summary>Exactly one of <see cref="GroupNumericId"/> or <see cref="Error"/> is non-null.</summary>
-internal sealed record GroupLookupIdResult(string? GroupNumericId, GoogleClientError? Error);
+internal sealed record GroupIdResult(string? GroupNumericId, GoogleClientError? Error);
 
 /// <summary>Exactly one of <see cref="Settings"/> or <see cref="Error"/> is non-null.</summary>
 internal sealed record GroupSettingsGetResult(GroupSettingsSnapshot? Settings, GoogleClientError? Error);

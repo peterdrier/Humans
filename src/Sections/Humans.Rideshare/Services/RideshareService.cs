@@ -96,7 +96,7 @@ internal sealed class RideshareService(
         return new RideshareSnapshot(
             evt.Id,
             evt.EventName,
-            graph.Settings is null ? null : new SettingsView(
+            graph.Settings is null ? null : new RideshareSettingsData(
                 graph.Settings.DestinationLabel, graph.Settings.DestinationLatitude, graph.Settings.DestinationLongitude,
                 graph.Settings.InboundWindowStart, graph.Settings.InboundWindowEnd,
                 graph.Settings.OutboundWindowStart, graph.Settings.OutboundWindowEnd),
@@ -285,7 +285,7 @@ internal sealed class RideshareService(
     }
 
     public async Task<RideshareMutationResult> SaveSettingsAsync(
-        Guid? eventSettingsId, SettingsSave save, CancellationToken ct = default)
+        Guid? eventSettingsId, RideshareSettingsData save, CancellationToken ct = default)
     {
         var actorUserId = await RequireUserIdAsync(ct);
         if (!await roles.IsUserAdminAsync(actorUserId, ct)

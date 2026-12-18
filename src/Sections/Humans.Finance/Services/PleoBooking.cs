@@ -82,7 +82,7 @@ internal sealed partial class PleoBooking(
 
     /// <summary>The Pleo id a ledger line names, as <c>Pleo {Id}:</c> (journal entries) or <c>Pleo-{Id}</c> (a
     /// purchase's own lines and its payment, which Holded writes as <c>Purchase Pleo-{Id} …</c>); null for none.</summary>
-    internal static string? PleoIdOf(string? description) =>
+    private static string? PleoIdOf(string? description) =>
         description is not null && PleoIdPattern().Match(description) is { Success: true } m ? m.Groups["id"].Value : null;
 
     private static string Money(decimal amount) => amount.ToString("F2", CultureInfo.InvariantCulture);
@@ -118,7 +118,7 @@ internal sealed partial class PleoBooking(
 
     private static string Merchant(PleoEntryInfo e) => string.IsNullOrWhiteSpace(e.MerchantName) ? "—" : e.MerchantName.Trim();
 
-    internal static string LineName(PleoEntryInfo e) =>
+    private static string LineName(PleoEntryInfo e) =>
         e.AmountEur > 0m ? $"Devolución / refund: {Merchant(e)}"
         : string.Equals(e.Family, "PLEO_INVOICE", StringComparison.Ordinal) ? "Suscripción Pleo / Pleo subscription"
         : Merchant(e);
@@ -135,7 +135,7 @@ internal sealed partial class PleoBooking(
         return parts.Count == 0 ? null : string.Join('\n', parts);
     }
 
-    internal static string ReceiptFileName(string receiptId, string contentType) => "pleo-" + receiptId + contentType switch
+    private static string ReceiptFileName(string receiptId, string contentType) => "pleo-" + receiptId + contentType switch
     {
         "application/pdf" => ".pdf",
         "image/jpeg" => ".jpg",

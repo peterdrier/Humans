@@ -20,7 +20,7 @@ internal sealed class GoogleGroupProvisioningClient(
     private CloudIdentityService? _cloudIdentityService;
     private GroupssettingsService? _groupsSettingsService;
 
-    public async Task<GroupCreateResult> CreateGroupAsync(
+    public async Task<GroupIdResult> CreateGroupAsync(
         string groupEmail,
         string displayName,
         string description,
@@ -54,7 +54,7 @@ internal sealed class GoogleGroupProvisioningClient(
                 logger.LogWarning(
                     "Cloud Identity groups.create returned an error for {Email}: Code={Code} Message={Message}",
                     groupEmail, operation.Error.Code, operation.Error.Message);
-                return new GroupCreateResult(
+                return new GroupIdResult(
                     GroupNumericId: null,
                     Error: new GoogleClientError(operation.Error.Code ?? 0, operation.Error.Message));
             }
@@ -64,7 +64,7 @@ internal sealed class GoogleGroupProvisioningClient(
                 logger.LogWarning(
                     "Cloud Identity groups.create did not complete synchronously for {Email} (Done={Done})",
                     groupEmail, operation.Done);
-                return new GroupCreateResult(
+                return new GroupIdResult(
                     GroupNumericId: null,
                     Error: new GoogleClientError(0, "groups.create returned an in-progress operation without a response body"));
             }
@@ -86,7 +86,7 @@ internal sealed class GoogleGroupProvisioningClient(
             {
                 logger.LogWarning(
                     "Cloud Identity groups.create response for {Email} {Problem}", groupEmail, nameProblem);
-                return new GroupCreateResult(
+                return new GroupIdResult(
                     GroupNumericId: null,
                     Error: new GoogleClientError(0, $"groups.create response {nameProblem}"));
             }
@@ -94,25 +94,25 @@ internal sealed class GoogleGroupProvisioningClient(
             var resourceName = (string)nameObj!;
 
             var numericId = resourceName["groups/".Length..];
-            return new GroupCreateResult(numericId, Error: null);
+            return new GroupIdResult(numericId, Error: null);
         }
         catch (global::Google.GoogleApiException ex)
         {
             logger.LogWarning(
                 "Google API error creating group {Email}: Code={Code} Message={Message}",
                 groupEmail, ex.Error?.Code, ex.Error?.Message);
-            return new GroupCreateResult(
+            return new GroupIdResult(
                 GroupNumericId: null,
                 Error: new GoogleClientError(ex.Error?.Code ?? 0, ex.Error?.Message));
         }
         catch (Exception ex) when (GoogleClientError.IsTransportError(ex))
         {
             logger.LogWarning("Transport error creating group {Email}: {Reason}", groupEmail, ex.Message);
-            return new GroupCreateResult(GroupNumericId: null, Error: new GoogleClientError(0, ex.Message));
+            return new GroupIdResult(GroupNumericId: null, Error: new GoogleClientError(0, ex.Message));
         }
     }
 
-    public async Task<GroupLookupIdResult> LookupGroupIdAsync(
+    public async Task<GroupIdResult> LookupGroupIdAsync(
         string groupEmail,
         CancellationToken ct = default)
     {
@@ -130,24 +130,24 @@ internal sealed class GoogleGroupProvisioningClient(
                 resourceName["groups/".Length..].Any(c => c == '/' || char.IsWhiteSpace(c)))
             {
                 logger.LogWarning("Cloud Identity group lookup returned a malformed resource name for {Email}", groupEmail);
-                return new GroupLookupIdResult(null, new GoogleClientError(502, "Group lookup returned a malformed resource name."));
+                return new GroupIdResult(null, new GoogleClientError(502, "Group lookup returned a malformed resource name."));
             }
             var numericId = resourceName["groups/".Length..];
-            return new GroupLookupIdResult(numericId, Error: null);
+            return new GroupIdResult(numericId, Error: null);
         }
         catch (global::Google.GoogleApiException ex)
         {
             logger.LogDebug(ex,
                 "Google API error looking up group {Email}: Code={Code} Message={Message}",
                 groupEmail, ex.Error?.Code, ex.Error?.Message);
-            return new GroupLookupIdResult(
+            return new GroupIdResult(
                 GroupNumericId: null,
                 Error: new GoogleClientError(ex.Error?.Code ?? 0, ex.Error?.Message));
         }
         catch (Exception ex) when (GoogleClientError.IsTransportError(ex))
         {
             logger.LogWarning("Transport error looking up group {Email}: {Reason}", groupEmail, ex.Message);
-            return new GroupLookupIdResult(GroupNumericId: null, Error: new GoogleClientError(0, ex.Message));
+            return new GroupIdResult(GroupNumericId: null, Error: new GoogleClientError(0, ex.Message));
         }
     }
 

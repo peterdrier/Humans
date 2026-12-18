@@ -17,7 +17,7 @@ public sealed class BoardFeatureCollectionTests
 {
     private static readonly LocalDate July3 = new(2026, 7, 3);
     private static readonly Instant Now = Instant.FromUtc(2026, 3, 1, 12, 0);
-    private static readonly SettingsView Settings = new("Elsewhere", 43.2, -2.4,
+    private static readonly RideshareSettingsData Settings = new("Elsewhere", 43.2, -2.4,
         new LocalDate(2026, 7, 1), new LocalDate(2026, 7, 10), new LocalDate(2026, 7, 12), new LocalDate(2026, 7, 20));
     private const string StoredRoute = """{"type":"LineString","coordinates":[[2.35,48.85],[-2.4,43.2]]}""";
 
