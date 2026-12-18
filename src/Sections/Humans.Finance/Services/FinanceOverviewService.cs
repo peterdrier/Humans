@@ -278,7 +278,7 @@ internal sealed class FinanceOverviewService(
         ("470", "Hacienda and public bodies (470)"),
     ];
 
-    internal static FinanceAccountSourceVm PleoSource(PleoWalletBalance? wallet) => wallet is null
+    private static FinanceAccountSourceVm PleoSource(PleoWalletBalance? wallet) => wallet is null
         ? new FinanceAccountSourceVm(null, "/Finance/Pleo", "Pleo has not been swept yet.")
         : new FinanceAccountSourceVm(wallet.CurrentEur, "/Finance/Pleo", ReadAt: wallet.SyncedAt);
 
@@ -605,7 +605,7 @@ internal sealed class FinanceOverviewService(
             over);
     }
 
-    internal static FinanceRunwayVm BuildRunway(CashFlowViewModel plan, LocalDate today)
+    private static FinanceRunwayVm BuildRunway(CashFlowViewModel plan, LocalDate today)
     {
         var thisMonth = new LocalDate(today.Year, today.Month, 1);
         decimal Spend(LocalDate month) =>
@@ -617,7 +617,7 @@ internal sealed class FinanceOverviewService(
             plan.Periods.FirstOrDefault(p => p.FundsExhausted)?.Label);
     }
 
-    internal static FinanceIncomeVm BuildIncome(BudgetYearDetail year, BudgetSummaryResult summary, decimal ticketSales) =>
+    private static FinanceIncomeVm BuildIncome(BudgetYearDetail year, BudgetSummaryResult summary, decimal ticketSales) =>
         new(
             ticketSales,
             year.Groups.Where(g => g.IsTicketingGroup)
