@@ -50,9 +50,7 @@ internal sealed class RoleManagerTool(IRoleManagementService roles, IUserService
             case RoleManageAction.Add:
                 if (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(name) || id is not null)
                     throw new McpException("Add needs owner and name, without id.");
-                found = owners.FirstOrDefault(o => string.Equals(o.Owner.Kind, kind, StringComparison.OrdinalIgnoreCase)
-                    && (string.Equals(o.Key, owner, StringComparison.OrdinalIgnoreCase)
-                        || (Guid.TryParse(owner, out var ownerId) && o.Owner.Id == ownerId)))
+                found = owners.FirstOrDefault(o => o.Matches(kind, owner))
                     ?? throw new McpException("No such owner.");
                 break;
             case RoleManageAction.Edit:
