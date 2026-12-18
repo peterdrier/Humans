@@ -90,7 +90,7 @@ internal sealed class ProfileController(
 
         var viewModel = ProfileEditViewModelBuilder.Build(info, preview);
 
-        ViewData["GoogleMapsApiKey"] = configuration.GetRequiredSetting(configRegistry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true);
+        ViewData["GoogleMapsApiKey"] = configuration.GetOptionalSetting(configRegistry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true, importance: ConfigurationImportance.Recommended);
         return View(viewModel);
     }
 
@@ -109,7 +109,7 @@ internal sealed class ProfileController(
 
         if (!ModelState.IsValid)
         {
-            ViewData["GoogleMapsApiKey"] = configuration.GetRequiredSetting(configRegistry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true);
+            ViewData["GoogleMapsApiKey"] = configuration.GetOptionalSetting(configRegistry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true, importance: ConfigurationImportance.Recommended);
             return View(model);
         }
 
@@ -193,7 +193,7 @@ internal sealed class ProfileController(
         model.ShowPrivateFirst = string.IsNullOrEmpty(model.FirstName)
             && string.IsNullOrEmpty(model.LastName)
             && string.IsNullOrEmpty(model.EmergencyContactName);
-        ViewData["GoogleMapsApiKey"] = configuration.GetRequiredSetting(configRegistry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true);
+        ViewData["GoogleMapsApiKey"] = configuration.GetOptionalSetting(configRegistry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true, importance: ConfigurationImportance.Recommended);
         return View(model);
     }
 
