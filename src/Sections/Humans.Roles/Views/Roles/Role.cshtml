@@ -6,7 +6,7 @@
     ViewData["Title"] = role.Name;
     var slug = role.CustomSlug ?? role.Slug;
     var route = new { kind = owner.Owner.Kind, key = owner.Key, slug };
-    var open = role.SlotCount - role.Holders.Count;
+    var open = role.OpenCount;
 }
 
 @section Crumbs {

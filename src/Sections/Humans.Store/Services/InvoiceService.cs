@@ -552,26 +552,8 @@ internal sealed class InvoiceService(
         var gateway = (await repo.GetSettingsAsync(ct)).StripeGatewayTreasuryId;
         var bank = finance.BankTreasuryAccountId;
 
-        var legs = new List<Leg>();
-        foreach (var p in order.Payments.Where(p => p.MethodName is PaymentMethod.Stripe or PaymentMethod.BankTransfer
-                     or PaymentMethod.Refund or PaymentMethod.Manual))
-        {
-            if (p.Status == PaymentStatus.Failed || (p.Status == PaymentStatus.Pending && p.AmountEur > 0m)) continue;
-            if (p.Status == PaymentStatus.Pending)
-                return (InvoiceBookingState.WaitingForFeed, "A refund is still pending in Stripe.");
-            if (p.MethodName == PaymentMethod.Manual)
-                return (InvoiceBookingState.Stopped,
-                    string.Create(CultureInfo.InvariantCulture, $"Payment of EUR {p.AmountEur:0.00} is a manual one; it names no treasury to book it on."));
-
-            var isStripe = p.MethodName == PaymentMethod.Stripe
-                || (p.MethodName == PaymentMethod.Refund && p.ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true);
-            var treasury = isStripe ? gateway : bank;
-            if (string.IsNullOrWhiteSpace(treasury))
-                return (InvoiceBookingState.Stopped, isStripe
-                    ? "The Store's Stripe gateway treasury is not set on the Settings page, Store tab."
-                    : "The bank treasury (Sepa:TreasuryAccountId) is not configured.");
-            legs.Add(new Leg(p, treasury, isStripe));
-        }
+        var (legs, refusal, refusalNote) = PlanLegs(order, gateway, bank);
+        if (refusal is { } state) return (state, refusalNote);
 
         // Feed lines first, before anything is posted: a missing one means booking nothing at all.
         var resolved = await ResolveFeedLinesAsync(legs, ct);
@@ -644,6 +626,33 @@ internal sealed class InvoiceService(
         }
 
         return await EndCheckAsync(kind, invoice, legs, ct);
+    }
+
+    private static (List<Leg> Legs, InvoiceBookingState? Refusal, string? Note) PlanLegs(
+        Order order, string? gateway, string? bank)
+    {
+        var legs = new List<Leg>();
+        foreach (var p in order.Payments.Where(p => p.MethodName is PaymentMethod.Stripe or PaymentMethod.BankTransfer
+                     or PaymentMethod.Refund or PaymentMethod.Manual))
+        {
+            if (p.Status == PaymentStatus.Failed || (p.Status == PaymentStatus.Pending && p.AmountEur > 0m)) continue;
+            if (p.Status == PaymentStatus.Pending)
+                return (legs, InvoiceBookingState.WaitingForFeed, "A refund is still pending in Stripe.");
+            if (p.MethodName == PaymentMethod.Manual)
+                return (legs, InvoiceBookingState.Stopped,
+                    string.Create(CultureInfo.InvariantCulture, $"Payment of EUR {p.AmountEur:0.00} is a manual one; it names no treasury to book it on."));
+
+            var isStripe = p.MethodName == PaymentMethod.Stripe
+                || (p.MethodName == PaymentMethod.Refund && p.ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true);
+            var treasury = isStripe ? gateway : bank;
+            if (string.IsNullOrWhiteSpace(treasury))
+                return (legs, InvoiceBookingState.Stopped, isStripe
+                    ? "The Store's Stripe gateway treasury is not set on the Settings page, Store tab."
+                    : "The bank treasury (Sepa:TreasuryAccountId) is not configured.");
+            legs.Add(new Leg(p, treasury, isStripe));
+        }
+
+        return (legs, null, null);
     }
 
     private async Task<(InvoiceBookingState, string?)> EndCheckAsync(

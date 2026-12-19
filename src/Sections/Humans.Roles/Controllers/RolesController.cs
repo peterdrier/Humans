@@ -1,5 +1,4 @@
 using Humans.Base.Authorization;
-using Humans.Base.Constants;
 using Humans.Base.Controllers;
 using Humans.Roles.Contracts;
 using Humans.Roles.Models;
@@ -57,7 +56,7 @@ internal sealed class RolesController(
                     manageable.Contains(o.Owner) ? Url.Action(nameof(Owner), new { kind = o.Owner.Kind, key = o.Key })! : o.Url,
                     [.. here.Where(r => r.IsCoordinator).SelectMany(r => r.Holders).Select(h => h.UserId).Distinct()],
                     here.Count,
-                    here.Sum(r => r.SlotCount - r.Holders.Count),
+                    here.Sum(r => r.OpenCount),
                     o.IsHidden);
             })
             .OrderBy(r => r.Owner, StringComparer.OrdinalIgnoreCase)
@@ -192,13 +191,13 @@ internal sealed class RolesController(
             .OrderBy(r => r.SortOrder).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .Select(r => new RoleRow(r, RoleUrl(owner, r)))
             .ToList();
-        return new OwnerPageViewModel(owner, rows, await roles.GetPermissionChoicesAsync(owner.Owner), IsRolesAdmin(), addForm);
+        return new OwnerPageViewModel(owner, rows, await roles.GetPermissionChoicesAsync(owner.Owner), await roles.CanTouchAsync(owner.Owner, true), addForm);
     }
 
     private async Task<RolePageViewModel> RolePageAsync(OwnerView owner, RoleInfo role, Guid userId, RoleForm editForm)
     {
         var canManage = await roles.CanManageAsync(owner.Owner, userId);
-        var isRolesAdmin = IsRolesAdmin();
+        var isRolesAdmin = await roles.CanTouchAsync(owner.Owner, true);
         var choices = await roles.GetPermissionChoicesAsync(owner.Owner);
         var granted = (role.IsCoordinator
                 ? choices
@@ -229,8 +228,6 @@ internal sealed class RolesController(
     private static bool Matches(RoleInfo role, string slug) =>
         string.Equals(role.Slug, slug, StringComparison.OrdinalIgnoreCase)
         || string.Equals(role.CustomSlug, slug, StringComparison.OrdinalIgnoreCase);
-
-    private bool IsRolesAdmin() => User.IsInRole(RoleNames.Admin) || User.IsInRole(RolesSystemRoles.RolesAdmin);
 
     private string RoleUrl(OwnerView owner, RoleInfo role) =>
         Url.Action(nameof(Role), new { kind = owner.Owner.Kind, key = owner.Key, slug = role.CustomSlug ?? role.Slug })!;

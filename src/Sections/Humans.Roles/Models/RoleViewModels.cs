@@ -16,7 +16,7 @@ internal sealed record AdminOwnerRow(string Owner, string Url, IReadOnlyList<Gui
 /// <summary>A role on an owner's list or card.</summary>
 internal sealed record RoleRow(RoleInfo Role, string Url)
 {
-    public int OpenCount => Role.SlotCount - Role.Holders.Count;
+    public int OpenCount => Role.OpenCount;
 
     /// <summary>The most pressing priority among the open slots, or null when every slot is filled.</summary>
     public SlotPriority? TopOpenPriority => Enumerable.Range(0, Role.SlotCount)

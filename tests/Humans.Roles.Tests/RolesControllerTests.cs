@@ -254,4 +254,42 @@ public sealed class RolesControllerTests
         model.Permissions.Should().BeEmpty();
         model.GrantedPermissions.Select(p => p.Title).Should().Equal(expectedTitles);
     }
+    [HumansTheory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Pages_StaleClaims_UseLiveAuthorization(bool claimedAdmin, bool allowed)
+    {
+        var userId = Guid.NewGuid();
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(userId));
+        var owner = new OwnerView(new Owner("Team", Guid.NewGuid()), "cantina", "Cantina", "/", false, true, null);
+        var role = new RoleInfo(Guid.NewGuid(), owner.Owner, "Lead", "lead", null, null, 1, [SlotPriority.None], 0,
+            RolePeriod.Event, null, true, true, [], []);
+        var roles = Substitute.For<IRoleManagementService>();
+        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner]);
+        roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([role]);
+        roles.GetVisibleRolesAsync(userId, Arg.Any<CancellationToken>()).Returns([role]);
+        roles.CanManageAsync(owner.Owner, userId, Arg.Any<CancellationToken>()).Returns(true);
+        roles.CanTouchAsync(owner.Owner, true, Arg.Any<CancellationToken>()).Returns(allowed);
+        roles.GetPermissionChoicesAsync(owner.Owner, Arg.Any<CancellationToken>()).Returns([]);
+        roles.GetContactsAsync(owner.Owner, Arg.Any<CancellationToken>()).Returns([]);
+        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
+        if (claimedAdmin) claims.Add(new Claim(ClaimTypes.Role, "Admin"));
+        var controller = new RolesController(roles, users, Substitute.For<IStringLocalizer<RolesResource>>(), NullLogger<RolesController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test")) },
+            },
+            Url = Substitute.For<IUrlHelper>(),
+        };
+
+        var ownerPage = (OwnerPageViewModel)((ViewResult)await controller.Owner("Team", "cantina")).Model!;
+        var rolePage = (RolePageViewModel)((ViewResult)await controller.Role("Team", "cantina", "lead")).Model!;
+
+        ownerPage.CanSetCoordinator.Should().Be(allowed);
+        rolePage.CanSetCoordinator.Should().Be(allowed);
+        rolePage.CanChangeHolders.Should().Be(allowed);
+    }
+
 }

@@ -517,10 +517,13 @@ internal sealed class RoleService(
             ? userId
             : throw new AccessDeniedException("Only a signed-in member changes roles.");
 
-    private async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, Guid actorUserId, CancellationToken ct) =>
+    public async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, CancellationToken ct = default) =>
+        await CanTouchAsync(owner, coordinatorRole, await RequireCallerAsync(ct), ct);
+
+    private async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, Guid userId, CancellationToken ct) =>
         coordinatorRole
-            ? await HasSystemRoleAsync(actorUserId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin)
-            : await CanManageAsync(owner, actorUserId, ct);
+            ? await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin)
+            : await CanManageAsync(owner, userId, ct);
 
     private async Task<bool> HasSystemRoleAsync(Guid userId, CancellationToken ct, params string[] roleNames) =>
         (await systemRoles.GetActiveForUserAsync(userId, ct)).Any(r => roleNames.Contains(r.RoleName, StringComparer.Ordinal));

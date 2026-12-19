@@ -47,7 +47,7 @@ internal sealed class RolesTool(IRoleManagementService roles, IUserService users
         return visible
             .Where(r => owners.TryGetValue(r.Owner, out var o)
                 && (owner is null || o.Matches(kind, owner))
-                && (!openOnly || r.SlotCount > r.Holders.Count))
+                && (!openOnly || r.OpenCount > 0))
             .OrderBy(r => new RoleRow(r, string.Empty).NeedRank)
             .ThenBy(r => owners[r.Owner].Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
@@ -62,7 +62,7 @@ internal record RoleMcpRow(Guid Id, string Name, string Owner, int Slots, int Op
 {
     public static RoleMcpRow From(RoleInfo role, OwnerView owner, bool canManage) => new(
         role.Id, role.Name, $"{owner.Owner.Kind}/{owner.Key}", role.SlotCount,
-        role.SlotCount - role.Holders.Count, [.. role.Priorities.Select(p => p.ToString())],
+        role.OpenCount, [.. role.Priorities.Select(p => p.ToString())],
         role.Period.ToString(), canManage ? role.EstimatedHours : null, !role.IsPublic, role.IsCoordinator);
 }
 

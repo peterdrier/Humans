@@ -327,43 +327,9 @@ internal sealed class AgentService(
                 ToolResults: null,
                 AssistantContent: iterationContent is null ? null : ReplayableContent(iterationContent)));
 
-            var results = new List<LLMToolResult>();
-            foreach (var call in pendingToolCalls)
-            {
-                toolCallCount++;
-                if (toolCallCount > MaxToolCallsPerTurn)
-                {
-                    // Not `break`: every tool_use block needs a matching tool_result or
-                    // the follow-up synthesis call is rejected by the API.
-                    results.Add(new LLMToolResult(call.Id,
-                        "Lookup budget for this turn is used up. Answer now from the information already gathered.",
-                        IsError: true));
-                    continue;
-                }
-
-                var result = await _tools.DispatchAsync(call, request.UserId, cancellationToken);
-                results.Add(result);
-
-                if (string.Equals(call.Name, AgentToolNames.Handoff, StringComparison.Ordinal))
-                {
-                    var proposal = result.IsError ? null : ParseHandoffArgs(call.JsonArguments, conversation.Id);
-                    if (proposal is not null)
-                    {
-                        handoff = proposal;
-                        // The Handoff tool name in FetchedDocs marks the turn as a handoff
-                        // (AgentRepository handoffsOnly / AgentMessageSnapshot.IsHandoff),
-                        // so record it only when the proposal actually reaches the user —
-                        // failed dispatches must not inflate handoff counts.
-                        fetchedDocs.Add(NormalizeFetchedDocSlug(call.Name, call.JsonArguments, _logger));
-                    }
-                }
-                else if (!result.IsError)
-                {
-                    // Successful dispatches only: a truncated call would otherwise be recorded under its bare tool name
-                    // and inflate "Top fetched docs" with lookups that returned nothing.
-                    fetchedDocs.Add(NormalizeFetchedDocSlug(call.Name, call.JsonArguments, _logger));
-                }
-            }
+            List<LLMToolResult> results;
+            (results, toolCallCount, handoff) = await DispatchToolCallsAsync(
+                pendingToolCalls, request.UserId, conversation.Id, toolCallCount, fetchedDocs, cancellationToken);
 
             sdkMessages.Add(new LLMMessage("tool", Text: null, ToolCalls: null, ToolResults: results));
 
@@ -446,6 +412,51 @@ internal sealed class AgentService(
     private const string LLMCaller = "Agent";
 
     private static readonly System.Resources.ResourceManager ReplyResources = new(typeof(AgentResource));
+
+    private async Task<(List<LLMToolResult> Results, int Count, AgentHandoff? Handoff)> DispatchToolCallsAsync(
+        IReadOnlyList<LLMToolCall> pendingToolCalls, Guid userId, Guid conversationId,
+        int toolCallCount, List<string> fetchedDocs, CancellationToken cancellationToken)
+    {
+        var results = new List<LLMToolResult>();
+        AgentHandoff? handoff = null;
+        foreach (var call in pendingToolCalls)
+        {
+            toolCallCount++;
+            if (toolCallCount > MaxToolCallsPerTurn)
+            {
+                // Not `break`: every tool_use block needs a matching tool_result or
+                // the follow-up synthesis call is rejected by the API.
+                results.Add(new LLMToolResult(call.Id,
+                    "Lookup budget for this turn is used up. Answer now from the information already gathered.",
+                    IsError: true));
+                continue;
+            }
+
+            var result = await _tools.DispatchAsync(call, userId, cancellationToken);
+            results.Add(result);
+
+            if (string.Equals(call.Name, AgentToolNames.Handoff, StringComparison.Ordinal))
+            {
+                var proposal = result.IsError ? null : ParseHandoffArgs(call.JsonArguments, conversationId);
+                if (proposal is not null)
+                {
+                    handoff = proposal;
+                    // The Handoff tool name in FetchedDocs marks the turn as a handoff
+                    // (AgentRepository handoffsOnly / AgentMessageSnapshot.IsHandoff),
+                    // so record it only when the proposal actually reaches the user —
+                    // failed dispatches must not inflate handoff counts.
+                    fetchedDocs.Add(NormalizeFetchedDocSlug(call.Name, call.JsonArguments, _logger));
+                }
+            }
+            else if (!result.IsError)
+            {
+                // Successful dispatches only: a truncated call would otherwise be recorded under its bare tool name
+                // and inflate "Top fetched docs" with lookups that returned nothing.
+                fetchedDocs.Add(NormalizeFetchedDocSlug(call.Name, call.JsonArguments, _logger));
+            }
+        }
+        return (results, toolCallCount, handoff);
+    }
 
     // Conversation locale when supported, else the default culture.
     private static string LocalizedReply(string resourceKey, string? locale)

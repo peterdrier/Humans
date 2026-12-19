@@ -42,24 +42,7 @@ internal static class EventBulkImportValidator
 
             ValidateCategory(row, categories, rowErrors, localizer);
 
-            var date = LocalDatePattern.Iso.Parse(row.Date);
-            var time = DateFormattingExtensions.TimeOfDayPattern.Parse(row.StartTime);
-            if (string.IsNullOrWhiteSpace(row.Date)) rowErrors.Add(localizer["Events_Upload_DateRequired"].Value);
-            else if (!date.Success)
-                rowErrors.Add(localizer["Events_Upload_DateFormat"].Value);
-
-            if (string.IsNullOrWhiteSpace(row.StartTime)) rowErrors.Add(localizer["Events_Upload_StartTimeRequired"].Value);
-            else if (!time.Success)
-                rowErrors.Add(localizer["Events_Upload_StartTimeFormat"].Value);
-
-            if (row.DurationMinutes is < 15 or > 480)
-                rowErrors.Add(localizer["Events_Upload_DurationRange"].Value);
-            else if (row.DurationMinutes % 15 != 0)
-                rowErrors.Add(localizer["Events_Upload_DurationIncrement"].Value);
-
-            if (date.Success && time.Success && row.DurationMinutes is >= 15 and <= 480
-                && !CanDisplaySchedule(date.Value + time.Value, row.DurationMinutes, timeZone))
-                rowErrors.Add(localizer["Events_Upload_DateRange"].Value);
+            ValidateSchedule(row, timeZone, rowErrors, localizer);
 
             if (row.PriorityRank is { } rank && (rank < 1 || rank > 100))
                 rowErrors.Add(localizer["Events_Upload_PriorityRange"].Value);
@@ -87,6 +70,30 @@ internal static class EventBulkImportValidator
                 errors.Add(new BulkImportRowError(row.RowNumber, row.Title, rowErrors));
         }
         return errors;
+    }
+
+    private static void ValidateSchedule(
+        BulkCsvRow row, DateTimeZone timeZone, List<string> errors,
+        IStringLocalizer<EventsResource> localizer)
+    {
+        var date = LocalDatePattern.Iso.Parse(row.Date);
+        var time = DateFormattingExtensions.TimeOfDayPattern.Parse(row.StartTime);
+        if (string.IsNullOrWhiteSpace(row.Date)) errors.Add(localizer["Events_Upload_DateRequired"].Value);
+        else if (!date.Success)
+            errors.Add(localizer["Events_Upload_DateFormat"].Value);
+
+        if (string.IsNullOrWhiteSpace(row.StartTime)) errors.Add(localizer["Events_Upload_StartTimeRequired"].Value);
+        else if (!time.Success)
+            errors.Add(localizer["Events_Upload_StartTimeFormat"].Value);
+
+        if (row.DurationMinutes is < 15 or > 480)
+            errors.Add(localizer["Events_Upload_DurationRange"].Value);
+        else if (row.DurationMinutes % 15 != 0)
+            errors.Add(localizer["Events_Upload_DurationIncrement"].Value);
+
+        if (date.Success && time.Success && row.DurationMinutes is >= 15 and <= 480
+            && !CanDisplaySchedule(date.Value + time.Value, row.DurationMinutes, timeZone))
+            errors.Add(localizer["Events_Upload_DateRange"].Value);
     }
 
     private static void ValidateCategory(

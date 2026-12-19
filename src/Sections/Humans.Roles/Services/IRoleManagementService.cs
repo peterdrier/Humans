@@ -22,6 +22,9 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     /// </summary>
     Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default);
 
+    /// <summary>The same authorization used by writes, including coordinator-role restrictions.</summary>
+    Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, CancellationToken ct = default);
+
     /// <summary>Every owner of every registered kind, with its place in the tree.</summary>
     Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default);
 

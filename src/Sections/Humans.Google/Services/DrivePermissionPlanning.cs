@@ -51,31 +51,7 @@ internal static class DrivePermissionPlanning
         var members = new List<MemberSyncStatus>();
         foreach (var member in byEmail.Values)
         {
-            roleByEmail.TryGetValue(member.Email, out var currentRole);
-            inheritedLevelByEmail.TryGetValue(member.Email, out var inheritedLevel);
-            var expectedRole = (inheritedLevel > member.Level ? inheritedLevel : member.Level).ToApiRole();
-
-            MemberSyncState state;
-            if (!allEmails.Contains(member.Email))
-                state = MemberSyncState.Missing;
-            else if (!directEmails.Contains(member.Email))
-                // An inherited permission cannot be edited here, but a direct grant can out-rank it: a Workgroup root
-                // gives every Colaborador/Asociado inherited Viewer. Below the expected level it is still Missing.
-                state = DrivePermissionRoleMapper.Parse(currentRole) is { } inherited && inherited < member.Level
-                    ? MemberSyncState.Missing
-                    : MemberSyncState.Inherited;
-            else
-                state = inheritedLevel >= member.Level && DrivePermissionRoleMapper.Parse(currentRole) == inheritedLevel
-                    ? MemberSyncState.Inherited
-                    : string.Equals(currentRole, expectedRole, StringComparison.Ordinal)
-                        ? MemberSyncState.Correct
-                        : DrivePermissionRoleMapper.Parse(currentRole) > DrivePermissionRoleMapper.Parse(expectedRole)
-                            ? MemberSyncState.Downgrade
-                            : MemberSyncState.WrongRole;
-
-            members.Add(new MemberSyncStatus(
-                member.Email, member.DisplayName, state, [],
-                currentRole, expectedRole, member.UserId));
+            members.Add(DescribeMember(member, allEmails, directEmails, roleByEmail, inheritedLevelByEmail));
         }
 
         var extraEmails = directEmails.Where(email => !byEmail.ContainsKey(email)).ToList();
@@ -93,6 +69,38 @@ internal static class DrivePermissionPlanning
 
         return new DrivePlan(members, idByEmail,
             byEmail.ToDictionary(kv => kv.Key, kv => kv.Value.IdentityEmail, GmailAliasEmailComparer.Instance));
+    }
+
+    private static MemberSyncStatus DescribeMember(
+        DriveExpectedMember member, IReadOnlySet<string> allEmails, IReadOnlySet<string> directEmails,
+        IReadOnlyDictionary<string, string> roleByEmail,
+        IReadOnlyDictionary<string, DrivePermissionLevel> inheritedLevelByEmail)
+    {
+        roleByEmail.TryGetValue(member.Email, out var currentRole);
+        inheritedLevelByEmail.TryGetValue(member.Email, out var inheritedLevel);
+        var expectedRole = (inheritedLevel > member.Level ? inheritedLevel : member.Level).ToApiRole();
+
+        MemberSyncState state;
+        if (!allEmails.Contains(member.Email))
+            state = MemberSyncState.Missing;
+        else if (!directEmails.Contains(member.Email))
+            // An inherited permission cannot be edited here, but a direct grant can out-rank it: a Workgroup root
+            // gives every Colaborador/Asociado inherited Viewer. Below the expected level it is still Missing.
+            state = DrivePermissionRoleMapper.Parse(currentRole) is { } inherited && inherited < member.Level
+                ? MemberSyncState.Missing
+                : MemberSyncState.Inherited;
+        else
+            state = inheritedLevel >= member.Level && DrivePermissionRoleMapper.Parse(currentRole) == inheritedLevel
+                ? MemberSyncState.Inherited
+                : string.Equals(currentRole, expectedRole, StringComparison.Ordinal)
+                    ? MemberSyncState.Correct
+                    : DrivePermissionRoleMapper.Parse(currentRole) > DrivePermissionRoleMapper.Parse(expectedRole)
+                        ? MemberSyncState.Downgrade
+                        : MemberSyncState.WrongRole;
+
+        return new MemberSyncStatus(
+            member.Email, member.DisplayName, state, [],
+            currentRole, expectedRole, member.UserId);
     }
 
     internal sealed record DriveExpectedMember(

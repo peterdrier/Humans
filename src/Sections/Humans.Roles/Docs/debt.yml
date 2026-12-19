@@ -1,11 +1,3 @@
 version: 1
 next_id: 4
-inbox:
-  - added: 2026-12-18
-    id: ROLES-2
-    what: "RolesController.IsRolesAdmin re-derives from claims who may change a coordinator role's holders and set the coordinator flag, duplicating RoleService.CanTouchAsync; the page could ask the service instead. Found by section-doctor controller-intent read."
-    review: light
-  - added: 2026-12-18
-    id: ROLES-3
-    what: "Open-slot arithmetic (SlotCount minus holders) is repeated in RolesController.Admin, RoleRow, Role.cshtml and RolesTool; one home needs a member on RoleInfo, which is public surface and so Peter's call. Found by section-doctor controller-intent read."
-    review: panel
+inbox: []

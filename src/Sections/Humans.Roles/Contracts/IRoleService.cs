@@ -42,7 +42,10 @@ public sealed record RoleInfo(
     bool IsCoordinator,
     IReadOnlyList<string> PermissionKeys,
     IReadOnlyList<RoleHolder> Holders,
-    string? GoogleGroupEmail = null);
+    string? GoogleGroupEmail = null)
+{
+    public int OpenCount => SlotCount - Holders.Count;
+}
 
 /// <summary>A person in one slot.</summary>
 /// <param name="UserId">The holder.</param>
