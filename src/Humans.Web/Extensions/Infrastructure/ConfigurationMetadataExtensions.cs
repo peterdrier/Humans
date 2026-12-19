@@ -26,7 +26,7 @@ internal static class ConfigurationMetadataExtensions
             configuration.GetOptionalSetting(configRegistry, "GitHub:Repository", "GitHub",
                 importance: ConfigurationImportance.Recommended);
             configuration.GetOptionalSetting(configRegistry, "GitHub:AccessToken", "GitHub",
-                isSensitive: true, importance: ConfigurationImportance.Recommended);
+                isSensitive: true, importance: ConfigurationImportance.Recommended, setup: HostCredentials.GitHubToken);
 
             // Host-owned: Shell's own Account/Login view reads DevAuth:Enabled.
             configuration.GetOptionalSetting(configRegistry, "DevAuth:Enabled", "Development");

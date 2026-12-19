@@ -215,13 +215,13 @@ public sealed class Section :
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
         configuration.GetOptionalSetting(registry, "GoogleWorkspace:ServiceAccountKeyPath", "Google Workspace",
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: GoogleCredentials.ServiceAccount);
         configuration.GetOptionalSetting(registry, "GoogleWorkspace:ServiceAccountKeyJson", "Google Workspace",
-            isSensitive: true, importance: ConfigurationImportance.Recommended);
+            isSensitive: true, importance: ConfigurationImportance.Recommended, setup: GoogleCredentials.ServiceAccount);
         configuration.GetOptionalSetting(registry, "GoogleWorkspace:Domain", "Google Workspace",
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: GoogleCredentials.ServiceAccount);
         configuration.GetOptionalSetting(registry, "GoogleWorkspace:CustomerId", "Google Workspace",
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: GoogleCredentials.ServiceAccount);
 
         // Team Resource Management toggle. Grouped under Teams on the admin page because that
         // is the feature it gates, though this section is what reads it.

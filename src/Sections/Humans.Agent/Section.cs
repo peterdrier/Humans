@@ -107,7 +107,8 @@ public sealed class Section :
         configuration.GetOptionalSetting(registry, "CommunityFaq:Owner", "Community FAQ");
         configuration.GetOptionalSetting(registry, "CommunityFaq:Repository", "Community FAQ");
         configuration.GetOptionalSetting(registry, "CommunityFaq:Branch", "Community FAQ");
-        configuration.GetOptionalSetting(registry, "CommunityFaq:AccessToken", "Community FAQ", isSensitive: true);
+        configuration.GetOptionalSetting(registry, "CommunityFaq:AccessToken", "Community FAQ", isSensitive: true,
+            setup: AgentCredentials.CommunityFaqToken);
     }
 
     void ISectionHealthChecks.AddHealthChecks(IHealthChecksBuilder builder, IConfiguration configuration)

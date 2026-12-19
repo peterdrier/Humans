@@ -116,6 +116,8 @@ internal sealed class DebugController(
                     ConfigurationImportance.Recommended => "recommended",
                     _ => "optional",
                 },
+                EnvironmentVariable = e.EnvironmentVariable,
+                Setup = e.Setup,
             };
         }).ToList();
 

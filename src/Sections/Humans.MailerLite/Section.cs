@@ -88,9 +88,9 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
         configuration.GetOptionalSetting(registry, "MailerLite:ApiKey", "MailerLite", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: MailerLiteCredentials.ApiKey);
         registry.RegisterEnvironmentVariable("MAILERLITE_API_KEY", "MailerLite", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: MailerLiteCredentials.ApiKey);
     }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)

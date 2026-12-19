@@ -77,23 +77,25 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         configuration.GetOptionalSetting(registry, "Stripe:WebhookCleanupOwner", "Stripe (Store)");
         configuration.GetOptionalSetting(registry, "Stripe:WebhookCleanupRepository", "Stripe (Store)");
 
-        registry.RegisterEnvironmentVariable("STRIPE_TICKETS_KEY", "Stripe (Tickets)", isSensitive: true);
+        registry.RegisterEnvironmentVariable("STRIPE_TICKETS_KEY", "Stripe (Tickets)", isSensitive: true,
+            setup: StripeCredentials.TicketsKey);
         registry.RegisterEnvironmentVariable("STRIPE_STORE_KEY", "Stripe (Store)", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: StripeCredentials.StoreKey);
         registry.RegisterEnvironmentVariable("STRIPE_STORE_WEBHOOK_SECRET", "Stripe (Store)", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: StripeCredentials.StoreWebhookSecret);
         // PR previews only; never set in QA or production.
         registry.RegisterEnvironmentVariable("STRIPE_STORE_WEBHOOK_REGISTRAR_KEY", "Stripe (Store, PR-preview only)",
-            isSensitive: true);
+            isSensitive: true, setup: StripeCredentials.WebhookRegistrarKey);
 
         // The read-only mirror: the org key for every account without its own key variable.
         registry.RegisterEnvironmentVariable(StripeMirrorConfiguration.OrgKeyVariable, "Stripe (mirror)", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: StripeCredentials.OrgReadKey);
         foreach (var account in configuration.GetSection(StripeMirrorConfiguration.AccountsKey).GetChildren())
         {
             configuration.GetOptionalSetting(registry, $"{account.Path}:Id", "Stripe (mirror)");
             if (configuration.GetOptionalSetting(registry, $"{account.Path}:KeyVariable", "Stripe (mirror)") is { Length: > 0 } variable)
-                registry.RegisterEnvironmentVariable(variable, "Stripe (mirror)", isSensitive: true);
+                registry.RegisterEnvironmentVariable(variable, "Stripe (mirror)", isSensitive: true,
+                    setup: StripeCredentials.AccountReadKey);
         }
     }
 }

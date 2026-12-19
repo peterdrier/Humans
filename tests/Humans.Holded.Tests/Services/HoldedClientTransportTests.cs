@@ -77,7 +77,7 @@ public class HoldedClientTransportTests
         var act = () => client.ListExpenseAccountsAsync();
 
         (await act.Should().ThrowAsync<HoldedPermanentException>()).Which.Message
-            .Should().Be("Humans' Holded key lacks accounting:payments.write; add it in Holded > Settings > API");
+            .Should().Be("Humans' Holded key lacks accounting:payments.write; every scope a new key needs is listed at /Debug/Configuration");
     }
 
     [HumansFact]

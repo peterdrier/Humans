@@ -20,6 +20,8 @@ public sealed class ConfigurationRegistry
                 // The value may change on reload.
                 existing.IsSet = entry.IsSet;
                 existing.Value = entry.Value;
+                // Controllers re-register a key they read without restating its setup.
+                existing.Setup ??= entry.Setup;
                 return existing;
             });
     }
@@ -29,7 +31,8 @@ public sealed class ConfigurationRegistry
         string envVarName,
         string section,
         bool isSensitive = true,
-        ConfigurationImportance importance = ConfigurationImportance.Optional)
+        ConfigurationImportance importance = ConfigurationImportance.Optional,
+        CredentialSetup? setup = null)
     {
         var value = Environment.GetEnvironmentVariable(envVarName);
         var isSet = !string.IsNullOrEmpty(value);
@@ -37,11 +40,12 @@ public sealed class ConfigurationRegistry
         Register(new ConfigurationEntry
         {
             Section = section,
-            Key = $"{envVarName} (env)",
+            Key = envVarName + ConfigurationEntry.EnvironmentVariableSuffix,
             IsSensitive = isSensitive,
             Importance = importance,
             IsSet = isSet,
             Value = value,
+            Setup = setup,
         });
 
         return value;

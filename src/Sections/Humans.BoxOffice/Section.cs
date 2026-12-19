@@ -29,7 +29,8 @@ public sealed class Section : SectionBase, ISectionConfiguration, ISectionAdminN
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
-        registry.RegisterEnvironmentVariable(WebhookSecretVariable, "Box Office (Stripe)", isSensitive: true);
+        registry.RegisterEnvironmentVariable(WebhookSecretVariable, "Box Office (Stripe)", isSensitive: true,
+            setup: BoxOfficeCredentials.WebhookSecret);
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>

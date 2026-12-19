@@ -66,9 +66,9 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
     {
         configuration.GetOptionalSetting(registry, "Pleo:BaseUrl", "Pleo");
         registry.RegisterEnvironmentVariable("PLEO_API_KEY", "Pleo", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: PleoCredentials.ApiKey);
         registry.RegisterEnvironmentVariable("PLEO_COMPANY_ID", "Pleo", isSensitive: false,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: PleoCredentials.ApiKey);
     }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)

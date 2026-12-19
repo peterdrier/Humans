@@ -93,7 +93,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         configuration.GetOptionalSetting(registry, "Holded:BaseUrl", "Holded");
         configuration.GetOptionalSetting(registry, "Holded:MonthlyCallBudget", "Holded");
         registry.RegisterEnvironmentVariable("HOLDED_API_KEY_V2", "Holded", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: HoldedCredentials.ApiKey);
     }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)

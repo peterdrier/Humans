@@ -5,6 +5,8 @@ namespace Humans.Base.Configuration;
 /// </summary>
 public sealed class ConfigurationEntry
 {
+    internal const string EnvironmentVariableSuffix = " (env)";
+
     /// <summary>Display section (e.g., "Email", "Google Workspace").</summary>
     public required string Section { get; init; }
 
@@ -22,4 +24,12 @@ public sealed class ConfigurationEntry
 
     /// <summary>The resolved value. Stored for all settings; display layer handles masking.</summary>
     public string? Value { get; set; }
+
+    /// <summary>How to make this credential. Null for a setting that is not one.</summary>
+    public CredentialSetup? Setup { get; set; }
+
+    /// <summary>The environment variable that sets this key: <c>Section__Key</c>, or the bare name of an env-only setting.</summary>
+    public string EnvironmentVariable => Key.EndsWith(EnvironmentVariableSuffix, StringComparison.Ordinal)
+        ? Key[..^EnvironmentVariableSuffix.Length]
+        : Key.Replace(":", "__", StringComparison.Ordinal);
 }

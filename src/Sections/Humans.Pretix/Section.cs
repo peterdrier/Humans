@@ -31,8 +31,10 @@ public sealed class Section : SectionBase, ISectionConfiguration, ISectionAdminN
     {
         configuration.GetOptionalSetting(registry, "Pretix:BaseUrl", "Pretix");
         configuration.GetOptionalSetting(registry, "Pretix:Organizer", "Pretix");
-        registry.RegisterEnvironmentVariable("PRETIX_API_TOKEN", "Pretix", isSensitive: true);
-        registry.RegisterEnvironmentVariable("PRETIX_WEBHOOK_SECRET", "Pretix", isSensitive: true);
+        registry.RegisterEnvironmentVariable("PRETIX_API_TOKEN", "Pretix", isSensitive: true,
+            setup: PretixCredentials.ApiToken);
+        registry.RegisterEnvironmentVariable("PRETIX_WEBHOOK_SECRET", "Pretix", isSensitive: true,
+            setup: PretixCredentials.WebhookSecret);
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>

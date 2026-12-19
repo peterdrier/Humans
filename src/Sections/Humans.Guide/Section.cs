@@ -34,7 +34,8 @@ public sealed class Section :
         configuration.GetOptionalSetting(registry, "Guide:Branch", "Guide");
         configuration.GetOptionalSetting(registry, "Guide:FolderPath", "Guide");
         configuration.GetOptionalSetting(registry, "Guide:CacheTtlHours", "Guide");
-        configuration.GetOptionalSetting(registry, "Guide:AccessToken", "Guide", isSensitive: true);
+        configuration.GetOptionalSetting(registry, "Guide:AccessToken", "Guide", isSensitive: true,
+            setup: GuideCredentials.AccessToken);
     }
 
 }

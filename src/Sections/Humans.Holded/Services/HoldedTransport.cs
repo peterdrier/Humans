@@ -51,7 +51,7 @@ internal sealed class HoldedTransport(
             return new HoldedTransientException($"Holded {status} {response.ReasonPhrase}");
         if (response.StatusCode == HttpStatusCode.Forbidden && MissingKeyPermission(body) is { } permission)
             return new HoldedPermanentException(403, body,
-                $"Humans' Holded key lacks {permission}; add it in Holded > Settings > API");
+                $"Humans' Holded key lacks {permission}; every scope a new key needs is listed at /Debug/Configuration");
         // This message reaches logs, LastError, the audit trail and the finance UI, and a 4xx on a contact
         // create can echo the IBAN back: mask it here. ResponseBody keeps the raw body.
         return new HoldedPermanentException(status, body,

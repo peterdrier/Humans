@@ -5,7 +5,9 @@ export function collect({ phone }) {
   const shown = e => {
     const r = e.getBoundingClientRect();
     const st = getComputedStyle(e);
-    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !e.closest('[aria-hidden=true],[inert]');
+    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !e.closest('[aria-hidden=true],[inert]')
+      // Inside a closed <details> a box still measures, but nothing is drawn and innerText is empty.
+      && (e.checkVisibility?.() ?? true);
   };
   // visually-hidden content is 1px and clipped: there, but not seen.
   const seen = e => shown(e) && e.getBoundingClientRect().width > 1 && e.getBoundingClientRect().height > 1;

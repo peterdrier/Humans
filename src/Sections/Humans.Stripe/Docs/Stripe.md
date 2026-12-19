@@ -85,6 +85,9 @@ fee/payment-method fields on Tickets' `ticket_orders`, payment rows on Store's `
 | `STRIPE_ICE_READ_KEY` | ICE (run by an outside platform that refuses the org key) | balance, balance transactions + sources, payouts read | QA, production |
 | `Stripe:MirrorAccounts` | — | — | appsettings: `Name`, `Id`, optional `KeyVariable` (the env var holding that account's own key). The `Store` entry also gives `ListStoreRefundsAsync` its key and `StorePaymentDashboardUrl` its account id. |
 
+How to make each key, permission by permission, is in `StripeCredentials.cs` and shown at `/Debug/Configuration`;
+a call added to a client adds its permission there.
+
 The mirror sends the SDK's pinned `Stripe-Version` (`ApiVersion.Current` of the Stripe.net
 package) on every call, which an org key requires.
 

@@ -1,3 +1,5 @@
+using Humans.Base.Configuration;
+
 namespace Humans.Debug.Models;
 
 /// <summary>The value is already masked for display.</summary>
@@ -9,6 +11,10 @@ internal sealed class ConfigurationItemViewModel
     public string? DisplayValue { get; set; }
     public bool IsSensitive { get; set; }
     public string Importance { get; set; } = "optional";
+    public string EnvironmentVariable { get; set; } = string.Empty;
+
+    /// <summary>Rows sharing one instance are one credential.</summary>
+    public CredentialSetup? Setup { get; set; }
 }
 
 internal sealed class DbStatsViewModel

@@ -37,8 +37,8 @@ public sealed class Section : SectionBase, ISectionConfiguration
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
         configuration.GetOptionalSetting(registry, "Didit:ApiKey", "Didit", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: DiditCredentials.ApiKey);
         configuration.GetOptionalSetting(registry, "Didit:WorkflowId", "Didit",
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: DiditCredentials.ApiKey);
     }
 }

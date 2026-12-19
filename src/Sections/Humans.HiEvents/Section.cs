@@ -29,8 +29,10 @@ public sealed class Section : SectionBase, ISectionConfiguration, ISectionAdminN
     {
         configuration.GetOptionalSetting(registry, "HiEvents:ApiUrl", "Hi.Events");
         configuration.GetOptionalSetting(registry, "HiEvents:AppUrl", "Hi.Events");
-        registry.RegisterEnvironmentVariable("HIEVENTS_API_KEY", "Hi.Events", isSensitive: true);
-        registry.RegisterEnvironmentVariable("HIEVENTS_WEBHOOK_SECRET", "Hi.Events", isSensitive: true);
+        registry.RegisterEnvironmentVariable("HIEVENTS_API_KEY", "Hi.Events", isSensitive: true,
+            setup: HiEventsCredentials.ApiKey);
+        registry.RegisterEnvironmentVariable("HIEVENTS_WEBHOOK_SECRET", "Hi.Events", isSensitive: true,
+            setup: HiEventsCredentials.WebhookSecret);
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>

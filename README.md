@@ -92,7 +92,7 @@ humans/
 
 ## Configuration
 
-Defaults live in `src/Humans.Web/appsettings.json`; override them with user secrets or environment variables (`Section__Key`). Board and Admin can see every key the running app reads, and whether it is set, at `/Debug/Configuration`.
+Defaults live in `src/Humans.Web/appsettings.json`; override them with user secrets or environment variables (`Section__Key`). Board and Admin can see every key the running app reads, and whether it is set, at `/Debug/Configuration`. The same page says how to make each external key: where, with every scope it needs, and the exact variable name.
 
 ### Required
 

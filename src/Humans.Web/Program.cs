@@ -21,6 +21,7 @@ using Humans.Base.Configuration;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
 using Humans.Web.Extensions;
+using Humans.Web.Extensions.Infrastructure;
 using Microsoft.Extensions.Caching.Memory;
 using Humans.Base.Data;
 using Humans.Web.Services;
@@ -96,7 +97,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 builder.Configuration.GetRequiredSetting(
-    configRegistry, "ConnectionStrings:DefaultConnection", "Database", isSensitive: true);
+    configRegistry, "ConnectionStrings:DefaultConnection", "Database", isSensitive: true,
+    setup: HostCredentials.Database);
 
 // Singleton so conn string resolves at service-resolution time (lets integration tests override via WebApplicationFactory).
 builder.Services.AddSingleton(sp =>

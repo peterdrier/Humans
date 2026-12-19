@@ -189,7 +189,7 @@ no addresses means the contact's), `PaySalesDocumentAsync` (same before/after `p
 (`POST /payments`, `collection` or `payment`, on a contact and `bank_account_id`).
 
 A 403 whose body reads "Insufficient permissions: X required" throws `HoldedPermanentException` with the message
-"Humans' Holded key lacks X; add it in Holded > Settings > API"; `HoldedKeyPermissionExceptionHandler` shows that
+"Humans' Holded key lacks X; every scope a new key needs is listed at /Debug/Configuration"; `HoldedKeyPermissionExceptionHandler` shows that
 message on the page the request came from instead of the error page.
 
 `IHoldedClient` is internal, so no other section can call it: reads come from the mirrors, a caller that needs fresh data

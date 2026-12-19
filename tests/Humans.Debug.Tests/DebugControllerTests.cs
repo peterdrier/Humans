@@ -57,6 +57,29 @@ public class DebugControllerTests
     }
 
     [HumansFact]
+    public void Configuration_Key_ShowsEnvironmentVariable()
+    {
+        _configuration.Register(Entry("Stripe:MirrorAccounts:0:Id", isSensitive: false, value: "acct_1"));
+        _configuration.RegisterEnvironmentVariable("HUMANS_TEST_UNSET_KEY", "Email");
+
+        ConfigurationRows().Select(i => i.EnvironmentVariable).Should().BeEquivalentTo(
+            "Stripe__MirrorAccounts__0__Id", "HUMANS_TEST_UNSET_KEY");
+    }
+
+    /// <summary>Controllers read a key again without restating its instructions.</summary>
+    [HumansFact]
+    public void Configuration_KeyReadAgainWithoutSetup_KeepsSetup()
+    {
+        var setup = new CredentialSetup { Name = "Relay login", CreateAt = "Console", Steps = ["Make it"], Environments = "Production", Verify = "None" };
+        var declared = Entry("Email:Password", isSensitive: true, value: "abcdefgh");
+        declared.Setup = setup;
+        _configuration.Register(declared);
+        _configuration.Register(Entry("Email:Password", isSensitive: true, value: "abcdefgh"));
+
+        ConfigurationRows().Should().ContainSingle().Which.Setup.Should().BeSameAs(setup);
+    }
+
+    [HumansFact]
     public void HttpErrors_CountOutOfRange_IsClamped()
     {
         var sut = BuildSut();
@@ -123,6 +146,10 @@ public class DebugControllerTests
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         return controller;
     }
+
+    private IReadOnlyList<ConfigurationItemViewModel> ConfigurationRows() =>
+        BuildSut().Configuration().Should().BeOfType<ViewResult>()
+            .Which.Model.Should().BeAssignableTo<IReadOnlyList<ConfigurationItemViewModel>>().Subject;
 
     private static ConfigurationEntry Entry(string key, bool isSensitive, string? value) => new()
     {

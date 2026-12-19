@@ -37,7 +37,7 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 | `/Debug/Logs` | GET | Board, Admin | In-memory warning/error log buffer; optional `minLevel` query param filters to `Warning`, `Error`, or `Fatal` |
 | `logs` (MCP tool) | call | Board, Admin | The same buffer, one row per message template and exception type with a count and first and last time, newest first; process start and lifetime counts on top; `errorsOnly`, `search`, `limit` 1..50, `stack` adds the newest trace's top 8 lines; text cut at 300 characters. `at`, a row's last time, returns only that second's events, ungrouped, each with the message uncut and the whole exception text, trace and inner exceptions included |
 | `/Debug/HttpErrors` | GET | Board, Admin | Rolling buffer of the last 1000 error responses (status > 399); per-request detail with timestamp, code, method, URL, IP, user, and classified client label |
-| `/Debug/Configuration` | GET | Board, Admin | Auto-discovered configuration status; sensitive values masked |
+| `/Debug/Configuration` | GET | Board, Admin | Auto-discovered configuration status; sensitive values masked; setup instructions for each credential |
 | `/Debug/DbVersion` | GET | Anonymous | Migration status JSON for deployment tooling |
 | `/Debug/Database` | GET | Board, Admin | Server version, size, connections, settings, extensions; per-table live row counts (pg_stat, no count(*)), sizes and activity; per-index size and scans |
 | `/Debug/DbStats` | GET | Board, Admin | Query statistics |
@@ -67,6 +67,7 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 
 - Controllers require `PolicyNames.BoardOrAdmin` and POSTs also require `PolicyNames.AdminOnly`. The anonymous migration status endpoints return counts and identifiers only.
 - Sensitive configuration values never render in full on `/Debug/Configuration`: at most the first four characters, and values of four characters or fewer are fully masked. Pinned by `DebugControllerTests`.
+- `/Debug/Configuration` shows, under each section, how to make every credential it registers: where, every scope or permission, the steps, the exact environment variable (`Section__Key`, or the bare name of an env-only setting), which environments carry it and how to check it. Debug only renders: the text is the `CredentialSetup` the owning section registers with its setting, so no instructions live here. Facts not confirmed from the code or the vendor's public documentation are marked "Not verified". Every sensitive setting has one, pinned by `SectionConfigurationSeamTests`.
 - Debug owns no domain data; its in-memory telemetry is process-local and resets on restart/redeploy.
 - New developer/diagnostics pages are added here (`/Debug/*`), never under `/Admin/*`.
 - Debug pages do not mutate domain state themselves. The other POSTs reset in-memory statistics or toggle an in-memory table-demo approval. The one domain write reachable from here is `/Debug/Backfills/Apply`, and it runs the *owning* section's delegate — Debug never touches another section's data itself.

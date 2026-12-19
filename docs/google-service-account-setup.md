@@ -1,6 +1,8 @@
 # Google & External Service Setup
 
-This guide covers creating all credentials the application needs. Production and QA/dev should use **separate Google Cloud projects** so credential rotation and quota limits don't affect each other.
+This guide covers creating the Google and GitHub credentials the application needs. Production and QA/dev should use **separate Google Cloud projects** so credential rotation and quota limits don't affect each other.
+
+**Replacing a key on a running deployment? Use `/Debug/Configuration`** (Board or Admin). It lists, for every credential the app reads (these and Pleo, Holded, Stripe, MailerLite and the rest), where to make it, every scope or permission the code needs, the exact environment variable and how to check it. That text lives beside the code that makes the calls (`GoogleCredentials.cs`, `GoogleMapsCredentials.cs`, `HostCredentials.cs`) and wins where this guide disagrees.
 
 ## Overview
 
@@ -83,8 +85,11 @@ Go to **APIs & Services** > **Library** and enable:
 | API | Purpose |
 |-----|---------|
 | **Google Drive API** | Create folders, manage sharing permissions |
-| **Admin SDK API** | Manage Google Groups, group membership, and list user accounts |
+| **Admin SDK API** | Group membership, and listing and managing user accounts |
 | **Google Drive Activity API** | Monitor permission changes on shared resources |
+| **Cloud Identity API** | Create and look up Google Groups; the health check |
+| **Groups Settings API** | Read and correct each group's settings |
+| **Cloud Translation API** | Translate survey and assembly-vote text (needs billing on the project) |
 
 ### 3b. Create the Service Account
 
@@ -118,8 +123,8 @@ Both roles grant Admin SDK access without domain-wide delegation or impersonatio
 
 Since the service account doesn't use impersonation, it can only access resources explicitly shared with it:
 
-- **Drive folders (Shared Drives)**: Share with the service account email as **Contributor** (or Content Manager)
-- **Google Groups**: Add the service account email as a **Manager** of each group
+- **Shared Drives**: add the service account email as **Manager**. Lower roles cannot restrict inherited access on a folder, which the sync does.
+- **Google Groups**: nothing per group; the Groups Admin role covers them.
 
 ### 3e. Configure in the App
 
@@ -141,47 +146,20 @@ The app requests these scopes automatically — no manual configuration needed:
 
 | Scope | Used By | Purpose |
 |-------|---------|---------|
-| `https://www.googleapis.com/auth/drive` | GoogleWorkspaceSyncService | Create folders, manage permissions |
-| `https://www.googleapis.com/auth/drive.readonly` | TeamResourceService | Validate folder access when linking |
-| `https://www.googleapis.com/auth/admin.directory.group` | GoogleWorkspaceSyncService | Create groups, manage members |
-| `https://www.googleapis.com/auth/admin.directory.group.member` | GoogleWorkspaceSyncService | Add/remove group members |
-| `https://www.googleapis.com/auth/admin.directory.group.readonly` | TeamResourceService, Health Check | Validate group access |
-| `https://www.googleapis.com/auth/admin.directory.user.readonly` | GoogleWorkspaceUserService | List @nobodies.team user accounts |
-| `https://www.googleapis.com/auth/drive.activity.readonly` | DriveActivityMonitorService | Monitor permission changes |
+| `https://www.googleapis.com/auth/drive` | Drive permissions client | Read and change sharing, create folders, restrict inherited access |
+| `https://www.googleapis.com/auth/drive.readonly` | Team resource client | Validate a Drive link |
+| `https://www.googleapis.com/auth/drive.activity.readonly` | Drive activity client | Monitor permission changes |
+| `https://www.googleapis.com/auth/admin.directory.group.readonly` | Directory client | List the domain's groups |
+| `https://www.googleapis.com/auth/admin.directory.group.member` | Group membership client | List, add and remove group members |
+| `https://www.googleapis.com/auth/admin.directory.user` | Workspace user client | List, create, suspend and reactivate accounts; reset passwords |
+| `https://www.googleapis.com/auth/admin.directory.user.readonly` | Drive activity client | Resolve a person to an email |
+| `https://www.googleapis.com/auth/admin.directory.user.security` | Workspace user client | Backup verification codes |
+| `https://www.googleapis.com/auth/cloud-identity.groups` | Group provisioning client | Create and look up groups |
+| `https://www.googleapis.com/auth/cloud-identity.groups.readonly` | Team resource client, health check | Link an existing group; the health probe |
+| `https://www.googleapis.com/auth/apps.groups.settings` | Group provisioning client | Read and correct group settings |
+| `https://www.googleapis.com/auth/cloud-translation` | Translation client | Translate text |
 
-### API Operations Reference
-
-#### Resource Linking (TeamResourceService)
-| Operation | API Call | Required Access |
-|-----------|----------|-----------------|
-| Link Drive folder | `Files.Get` | Folder shared with service account |
-| Link Google Group | `Groups.Get` | Service account is group Manager |
-
-#### Permission Sync (GoogleWorkspaceSyncService)
-| Operation | API Call | Required Access |
-|-----------|----------|-----------------|
-| Create team folder | `Files.Create` | Parent folder shared with service account |
-| Grant folder access | `Permissions.Create` | Folder shared with service account |
-| Revoke folder access | `Permissions.List` + `Permissions.Delete` | Folder shared with service account |
-| Create Google Group | `Groups.Insert` | Admin SDK group scope |
-| Add user to group | `Members.Insert` | Service account is group Manager |
-| Remove user from group | `Members.Delete` | Service account is group Manager |
-| Sync group members | `Members.List` | Service account is group Manager |
-
-#### User Account Listing (GoogleWorkspaceUserService)
-| Operation | API Call | Required Access |
-|-----------|----------|-----------------|
-| List domain accounts | `Users.List` | User Management Admin role |
-
-#### Drive Activity Monitoring
-| Operation | API Call | Required Access |
-|-----------|----------|-----------------|
-| Check permission changes | `Activity.Query` | Drive Activity API enabled, folders shared with service account |
-
-#### Health Check
-| Operation | API Call | Required Access |
-|-----------|----------|-----------------|
-| Verify connectivity | `Groups.List` (max 1 result) | Admin SDK group readonly scope |
+Which call needs which API, role or sharing rule is kept beside the clients, in `src/Sections/Humans.Google/GoogleCredentials.cs`, and shown at `/Debug/Configuration`.
 
 ---
 
@@ -191,19 +169,20 @@ Used for the volunteer location map and address autocomplete on the profile edit
 
 ### 4a. Create the API Key
 
-1. Go to **APIs & Services** > **Library** and enable **Maps JavaScript API** and **Places API**
+1. Go to **APIs & Services** > **Library** and enable **Maps JavaScript API** and **Places API (New)** (the profile's city search uses the new autocomplete, not the older "Places API")
 2. Go to **Credentials** > **Create Credentials** > **API key**
 3. Click **Edit** on the new key to add restrictions:
 
 ### 4b. Restrict the Key
 
 **Application restriction** — HTTP referrers:
-- Production: `humans.nobodies.team/*`
-- QA/Dev: `humans.n.burn.camp/*`, `localhost:*`
+- Production: `https://humans.nobodies.team`
+- QA and PR previews: `https://*.n.burn.camp`
+- Local development: `http://localhost:*`
 
 **API restriction** — restrict to:
 - Maps JavaScript API
-- Places API
+- Places API (New)
 
 ### 4c. Configure in the App
 
@@ -221,14 +200,14 @@ GoogleMaps__ApiKey=AIza...
 
 ## Step 5: GitHub Access Token
 
-Used to sync legal document content from the `nobodies-collective/legal` GitHub repository.
+Used to sync legal documents, statutes and ticket rules from the `nobodies-collective/legal` repository, to show linked pull requests on Governance agendas, and as the fallback token for the Guide and the assistant's Community FAQ.
 
 ### 5a. Create a Fine-Grained Personal Access Token
 
 1. Go to [GitHub Settings > Developer settings > Personal access tokens > Fine-grained tokens](https://github.com/settings/tokens?type=beta)
 2. **Token name**: `humans-legal-sync` (or `humans-legal-sync-dev`)
-3. **Repository access**: Select **Only select repositories** > `nobodies-collective/legal`
-4. **Permissions**: Repository permissions > **Contents**: Read-only
+3. **Resource owner**: `nobodies-collective`. **Repository access**: **Only select repositories** > `legal`, plus `knowledge-base` (private; the Community FAQ) and any private repository Governance agendas link pull requests from
+4. **Permissions**: Repository permissions > **Contents**: Read-only and **Pull requests**: Read-only
 5. **Expiration**: Set a reminder to rotate before expiry
 
 ### 5b. Configure in the App
@@ -326,4 +305,4 @@ The `.env.example` at the repo root has the Docker Compose variables. Copy to `.
 
 ## Verifying the Setup
 
-After configuring credentials, check the **Admin > Configuration** page (`/Debug/Configuration`). It shows which keys are set and which are missing. The health check endpoint (`/health/ready`) also verifies Google Workspace connectivity.
+After configuring credentials, check the **Admin > Configuration** page (`/Debug/Configuration`). It shows which keys are set and which are missing. The `google-workspace` entry of `/health` (not `/health/ready`) verifies Google Workspace connectivity.

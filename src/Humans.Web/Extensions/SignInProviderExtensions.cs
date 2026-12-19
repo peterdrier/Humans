@@ -1,4 +1,5 @@
 using Humans.Base.Configuration;
+using Humans.Web.Extensions.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OAuth;
 
@@ -14,7 +15,8 @@ public static class SignInProviderExtensions
     public static AuthenticationBuilder AddSignInProviders(
         this AuthenticationBuilder authentication, IConfiguration configuration, ConfigurationRegistry registry)
     {
-        if (ReadCredentials(configuration, registry, "Google", ConfigurationImportance.Recommended) is { } google)
+        if (ReadCredentials(
+                configuration, registry, "Google", ConfigurationImportance.Recommended, HostCredentials.GoogleSignIn) is { } google)
         {
             authentication.AddGoogle(options =>
             {
@@ -36,12 +38,12 @@ public static class SignInProviderExtensions
     // with either value missing is not registered at all.
     private static (string ClientId, string ClientSecret)? ReadCredentials(
         IConfiguration configuration, ConfigurationRegistry registry, string provider,
-        ConfigurationImportance importance = ConfigurationImportance.Optional)
+        ConfigurationImportance importance, CredentialSetup setup)
     {
         var clientId = configuration.GetOptionalSetting(
-            registry, $"Authentication:{provider}:ClientId", "Authentication", isSensitive: true, importance);
+            registry, $"Authentication:{provider}:ClientId", "Authentication", isSensitive: true, importance, setup);
         var clientSecret = configuration.GetOptionalSetting(
-            registry, $"Authentication:{provider}:ClientSecret", "Authentication", isSensitive: true, importance);
+            registry, $"Authentication:{provider}:ClientSecret", "Authentication", isSensitive: true, importance, setup);
         return string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(clientSecret)
             ? null
             : (clientId, clientSecret);

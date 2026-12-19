@@ -1,3 +1,4 @@
+@using Humans.Base.Configuration
 @model IReadOnlyList<ConfigurationItemViewModel>
 @{
     ViewData["Title"] = "Configuration Status";
@@ -17,11 +18,39 @@
         && !string.Equals(i.Importance, "recommended", StringComparison.Ordinal) && !i.IsSet);
     var attentionCount = missingCritical + missingRecommended;
     var secretCount = Model.Count(i => i.IsSensitive);
+    var setupCount = Model.Count(i => i.Setup is not null);
+
+    // One id per credential, from the secret it sets.
+    string SetupId(CredentialSetup setup) =>
+        "setup-" + Model.Where(i => ReferenceEquals(i.Setup, setup)).OrderByDescending(i => i.IsSensitive).First()
+            .EnvironmentVariable.ToLowerInvariant().Replace("__", "-").Replace('_', '-');
+
+    // One line of Markdown without the paragraph Markdig wraps it in, for a list item or a table cell.
+    IHtmlContent Inline(string markdown) => new HtmlString(SanitizedMarkdownRenderer.Render(markdown, allowImages: false,
+        transformHtml: html =>
+        {
+            var line = html.Trim();
+            return line.StartsWith("<p>", StringComparison.Ordinal) && line.EndsWith("</p>", StringComparison.Ordinal)
+                && line.IndexOf("<p>", 3, StringComparison.Ordinal) < 0
+                ? line[3..^4]
+                : line;
+        }));
+
+    // A bare scope name is copied whole, so it is code and never breaks across lines.
+    Func<CredentialPermission, IHtmlContent> permissionName = @<text>@if (item.Name.Any(c => c is ' ' or '`'))
+        {@Inline(item.Name)}
+        else
+        {<code class="text-nowrap">@item.Name</code>}
+        @if (!item.IsVerified)
+        {
+            <span class="small text-muted text-nowrap ms-1">not verified</span>
+        }</text>;
+    Func<CredentialPermission, IHtmlContent> permissionPurpose = @<text>@Inline(item.Purpose)</text>;
 }
 
 <page-header title="Configuration Status" variant="compact">
     <page-header-subtitle>
-        @totalCount auto-discovered setting@(totalCount == 1 ? "" : "s") across @sections.Count section@(sections.Count == 1 ? "" : "s") — adding a config consumer via the registry helpers automatically surfaces it here.
+        @totalCount setting@(totalCount == 1 ? "" : "s") in @sections.Count section@(sections.Count == 1 ? "" : "s"), read from the running app. Each key made at a vendor has its setup instructions under its section.
     </page-header-subtitle>
     <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary btn-sm">
         <i class="fa-solid fa-arrow-left me-1"></i>Admin
@@ -78,6 +107,12 @@ else
                 <button type="button" class="config-pill @(missingCritical > 0 ? "config-pill-danger" : "config-pill-warning")"
                         data-config-filter="attention" aria-pressed="false">
                     Needs attention (@attentionCount)
+                </button>
+            }
+            @if (setupCount > 0)
+            {
+                <button type="button" class="config-pill" data-config-filter="setup" aria-pressed="false">
+                    With setup instructions (@setupCount)
                 </button>
             }
             @if (secretCount > 0)
@@ -181,6 +216,7 @@ else
                             <tr class="config-data-row @rowCss"
                                 data-section="@item.Section"
                                 data-state="@rowState"
+                                data-setup="@(item.Setup is null ? null : SetupId(item.Setup))"
                                 data-secret="@(item.IsSensitive ? "true" : "false")">
                                 <td>
                                     <span class="config-dot @dotCss" title="@dotTitle" aria-hidden="true"></span>
@@ -194,6 +230,10 @@ else
                                     @if (item.IsSensitive)
                                     {
                                         <i class="fa-solid fa-lock config-lock" title="Sensitive — value masked" role="img" aria-label="Sensitive — value masked"></i>
+                                    }
+                                    @if (item.Setup is not null)
+                                    {
+                                        <a href="#@SetupId(item.Setup)" class="small ms-2">How to make it<span class="visually-hidden">: @item.Setup.Name</span></a>
                                     }
                                 </td>
                                 <td>
@@ -227,6 +267,79 @@ else
                                     {
                                         <span class="config-unset" title="Not set">—</span>
                                     }
+                                </td>
+                            </tr>
+                        }
+
+                        @foreach (var setup in groupItems.Where(i => i.Setup is not null).Select(i => i.Setup!).Distinct())
+                        {
+                            var setupId = SetupId(setup);
+                            var setupItems = groupItems.Where(i => ReferenceEquals(i.Setup, setup)).ToList();
+                            var hasUnverified = setup.Unverified.Count > 0 || setup.Permissions.Any(p => !p.IsVerified);
+
+                            <tr class="config-setup-row" data-section="@group.Key" data-setup="@setupId">
+                                <td colspan="3">
+                                    <details id="@setupId">
+                                        <summary>
+                                            How to make a new <strong>@setup.Name</strong>
+                                            @if (hasUnverified)
+                                            {
+                                                <span class="small text-muted ms-2">not fully verified</span>
+                                            }
+                                        </summary>
+                                        <div class="row">
+                                            <div class="col-lg-9">
+                                                <h2 class="h6 mt-3">1. Where to make it</h2>
+                                                @Html.SanitizedMarkdown(setup.CreateAt)
+
+                                                <h2 class="h6 mt-3">2. What it must be allowed to do</h2>
+                                                @Html.SanitizedMarkdown(setup.PermissionsNote)
+                                                @if (setup.Permissions.Count > 0)
+                                                {
+                                                    var permissions = TableModel.For(setup.Permissions)
+                                                        .Template("Scope or permission", permissionName)
+                                                        .Template("What Humans does with it", permissionPurpose)
+                                                        .Build();
+                                                    <partial name="_Table" model="permissions" />
+                                                }
+
+                                                <h2 class="h6 mt-3">3. Steps</h2>
+                                                <ol>
+                                                    @foreach (var step in setup.Steps)
+                                                    {
+                                                        <li>@Inline(step)</li>
+                                                    }
+                                                </ol>
+
+                                                <h2 class="h6 mt-3">4. Where it goes</h2>
+                                                <p>Coolify → the Humans app of that environment → <strong>Environment Variables</strong>. Use exactly @(setupItems.Count == 1 ? "this name" : "these names"), then redeploy: Humans reads them at start-up.@if (setupItems.Any(i => i.Key.Contains(':')))
+                                                {<text> The <code>:</code> in a setting's name is written <code>__</code> in its variable.</text>}</p>
+                                                <ul>
+                                                    @foreach (var variable in setupItems)
+                                                    {
+                                                        <li><code>@variable.EnvironmentVariable</code> <span class="text-muted small">@(variable.IsSet ? "set in this environment" : "not set in this environment")</span></li>
+                                                    }
+                                                </ul>
+                                                @Html.SanitizedMarkdown(setup.Environments)
+
+                                                <h2 class="h6 mt-3">5. Check it worked</h2>
+                                                @Html.SanitizedMarkdown(setup.Verify)
+
+                                                @if (setup.Unverified.Count > 0)
+                                                {
+                                                    <div class="alert alert-warning mt-3 mb-2" role="status">
+                                                        <strong>Not verified.</strong> Neither the code nor the vendor's public documentation settles these. Check them in the vendor's console:
+                                                        <ul class="mb-0">
+                                                            @foreach (var gap in setup.Unverified)
+                                                            {
+                                                                <li>@Inline(gap)</li>
+                                                            }
+                                                        </ul>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </details>
                                 </td>
                             </tr>
                         }
@@ -462,6 +575,11 @@ else
             var filterButtons = Array.prototype.slice.call(document.querySelectorAll('[data-config-filter]'));
             var dataRows = Array.prototype.slice.call(table.querySelectorAll('tbody tr.config-data-row'));
             var sectionRows = Array.prototype.slice.call(table.querySelectorAll('tbody tr.config-section-row'));
+            var setupRows = Array.prototype.slice.call(table.querySelectorAll('tbody tr.config-setup-row'));
+            var setupText = Object.create(null);
+            setupRows.forEach(function (row) {
+                setupText[row.getAttribute('data-setup')] = row.textContent.toLowerCase();
+            });
             var activeFilter = 'all';
 
             function matchesFilter(row, filter) {
@@ -472,6 +590,7 @@ else
                     case 'opt-unset': return state === 'opt-unset';
                     case 'attention': return state === 'crit-missing' || state === 'rec-missing';
                     case 'secrets': return row.getAttribute('data-secret') === 'true';
+                    case 'setup': return !!row.getAttribute('data-setup');
                     default: return true;
                 }
             }
@@ -479,21 +598,30 @@ else
             function apply() {
                 var query = (searchInput ? searchInput.value : '').trim().toLowerCase();
                 var visibleSections = Object.create(null);
+                var visibleSetups = Object.create(null);
                 var visibleCount = 0;
 
                 dataRows.forEach(function (row) {
                     var section = (row.getAttribute('data-section') || '').toLowerCase();
-                    var textMatch = !query || row.textContent.toLowerCase().indexOf(query) !== -1 || section.indexOf(query) !== -1;
+                    var setup = row.getAttribute('data-setup');
+                    // A scope name finds its key: the instructions count as the row's text.
+                    var textMatch = !query || row.textContent.toLowerCase().indexOf(query) !== -1 || section.indexOf(query) !== -1
+                        || (setup && setupText[setup].indexOf(query) !== -1);
                     var show = textMatch && matchesFilter(row, activeFilter);
                     row.classList.toggle('d-none', !show);
                     if (show) {
                         visibleSections[row.getAttribute('data-section')] = true;
+                        if (setup) visibleSetups[setup] = true;
                         visibleCount++;
                     }
                 });
 
                 sectionRows.forEach(function (row) {
                     row.classList.toggle('d-none', !visibleSections[row.getAttribute('data-section')]);
+                });
+
+                setupRows.forEach(function (row) {
+                    row.classList.toggle('d-none', !visibleSetups[row.getAttribute('data-setup')]);
                 });
 
                 if (emptyRow) {
@@ -528,6 +656,21 @@ else
             if (searchInput) {
                 searchInput.addEventListener('input', apply);
             }
+
+            // "How to make it" and a pasted link both land on closed instructions: open them.
+            function openTarget(hash) {
+                var target = hash.length > 1 && document.getElementById(hash.slice(1));
+                if (target && target.tagName === 'DETAILS') {
+                    target.open = true;
+                    target.scrollIntoView({ block: 'start' });
+                }
+            }
+            // A click, not hashchange: the hash stays the same when a closed block's link is clicked again.
+            table.addEventListener('click', function (event) {
+                var link = event.target.closest('a[href^="#setup-"]');
+                if (link) openTarget(link.getAttribute('href'));
+            });
+            openTarget(location.hash);
         })();
     </script>
 }

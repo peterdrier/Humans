@@ -35,6 +35,40 @@ public class SectionConfigurationSeamTests
             fromSeams.GetAll().Select(e => e.Key).Concat(HostOwnedKeys));
     }
 
+    /// <summary>A secret nobody can remake with its full scope list is the outage the setup instructions end.</summary>
+    [HumansFact]
+    public void DeclareSettings_SensitiveSetting_HasSetup()
+    {
+        AllSettings().Where(e => e.IsSensitive && e.Setup is null).Select(e => e.Key).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public void DeclareSettings_Setup_SaysWhatToPick()
+    {
+        foreach (var setup in AllSettings().Select(e => e.Setup).OfType<CredentialSetup>().Distinct())
+        {
+            setup.Steps.Should().NotBeEmpty("{0} needs steps", setup.Name);
+            (setup.Permissions.Count > 0 || !string.IsNullOrWhiteSpace(setup.PermissionsNote)).Should().BeTrue(
+                "{0} lists its permissions or says why there are none", setup.Name);
+        }
+    }
+
+    /// <summary>The host's and every section's settings, with one mirrored Stripe account that has its own key.</summary>
+    private static IReadOnlyList<ConfigurationEntry> AllSettings()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["Stripe:MirrorAccounts:0:KeyVariable"] = "STRIPE_SAMPLE_READ_KEY",
+            })
+            .Build();
+        var registry = new ConfigurationRegistry();
+        var services = new ServiceCollection();
+        services.AddConfigurationMetadata(configuration, registry);
+        services.AddAuthentication().AddSignInProviders(configuration, registry);
+        return registry.GetAll();
+    }
+
     /// <summary>An empty contribution is a seam implemented and left unfilled.</summary>
     [HumansFact]
     public void Contributions_Each_DeclaresAKey()

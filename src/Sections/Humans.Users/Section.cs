@@ -263,7 +263,8 @@ public sealed class Section :
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
-        configuration.GetOptionalSetting(registry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true, importance: ConfigurationImportance.Recommended);
+        configuration.GetOptionalSetting(registry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true,
+            importance: ConfigurationImportance.Recommended, setup: GoogleMapsCredentials.ApiKey);
     }
 
     private const string SectionName = "Users";

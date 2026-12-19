@@ -151,9 +151,9 @@ public sealed class Section :
     {
         configuration.GetRequiredSetting(registry, "Email:SmtpHost", "Email");
         configuration.GetOptionalSetting(registry, "Email:Username", "Email", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: EmailCredentials.SmtpRelay);
         configuration.GetOptionalSetting(registry, "Email:Password", "Email", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: EmailCredentials.SmtpRelay);
         configuration.GetRequiredSetting(registry, "Email:FromAddress", "Email");
         configuration.GetRequiredSetting(registry, "Email:BaseUrl", "Email");
         configuration.GetOptionalSetting(registry, "Email:DpoAddress", "Email",
