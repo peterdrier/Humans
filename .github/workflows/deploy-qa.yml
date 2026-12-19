@@ -107,7 +107,7 @@ jobs:
       - name: Attest provenance
         id: attest
         if: needs.plan.outputs.image == 'true'
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ steps.build.outputs.image }}
           subject-digest: ${{ steps.build.outputs.digest }}
