@@ -105,7 +105,7 @@ public sealed class BudgetServiceTests
         users.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = viewerId }, [], [], null));
         IReadOnlyList<Owner> owners = editor ? [new Owner(TeamOwner.Kind, Guid.NewGuid())] : [];
-        _permissions.GetOwnersAsync(BudgetPermissions.Edit, Arg.Any<CancellationToken>()).Returns(owners);
+        _permissions.GetOwnersAsync(BudgetPermissions.Manage, Arg.Any<CancellationToken>()).Returns(owners);
         budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(
             new BudgetYearDetail(_yearId, "2026", "Budget", BudgetYearStatus.Active, false, []));
         var auth = Substitute.For<IAuthorizationService>();
@@ -239,7 +239,7 @@ public sealed class BudgetServiceTests
             saved.Name.Should().Be(refused ? "Departments" : "Changed group");
             var editor = Guid.NewGuid();
             _systemRoles.IsUserAdminAsync(editor, Arg.Any<CancellationToken>()).Returns(false);
-            _permissions.GetOwnersAsync(BudgetPermissions.Edit, Arg.Any<CancellationToken>())
+            _permissions.GetOwnersAsync(BudgetPermissions.Manage, Arg.Any<CancellationToken>())
                 .Returns([new Owner(TeamOwner.Kind, Guid.NewGuid())]);
             _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
             var snapshot = await _service.GetCategoryByIdAsync(category.Id);
@@ -1165,7 +1165,7 @@ public sealed class BudgetServiceTests
     {
         var (admin, budget, userId) = CreateAdminController();
         Guid[] expected = [Guid.NewGuid(), Guid.NewGuid()];
-        _permissions.GetOwnersAsync(BudgetPermissions.Edit, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersAsync(BudgetPermissions.Manage, Arg.Any<CancellationToken>())
             .Returns([.. expected.Select(id => new Owner(TeamOwner.Kind, id))]);
         budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(
             new BudgetYearDetail(_yearId, "2026", "Budget", BudgetYearStatus.Active, false, []));
@@ -1184,7 +1184,7 @@ public sealed class BudgetServiceTests
         var model = result.Should().BeOfType<ViewResult>().Which.Model
             .Should().BeOfType<DepartmentBudgetViewModel>().Which;
         model.EditableTeamIds.Should().BeEquivalentTo(expected);
-        await _permissions.Received(1).GetOwnersAsync(BudgetPermissions.Edit, Arg.Any<CancellationToken>());
+        await _permissions.Received(1).GetOwnersAsync(BudgetPermissions.Manage, Arg.Any<CancellationToken>());
         await _teamService.DidNotReceive().GetTeamsAsync(Arg.Any<CancellationToken>());
     }
 
@@ -2164,7 +2164,7 @@ public sealed class BudgetServiceTests
         budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(year);
         budget.GetYearByIdAsync(_yearId, Arg.Any<CancellationToken>()).Returns(year);
         budget.GetAllYearsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
-        _permissions.GetOwnersAsync(BudgetPermissions.Edit, Arg.Any<CancellationToken>()).Returns([]);
+        _permissions.GetOwnersAsync(BudgetPermissions.Manage, Arg.Any<CancellationToken>()).Returns([]);
         budget.ComputeBudgetSummaryWithAvailable(Arg.Any<IReadOnlyList<BudgetGroupDetail>>())
             .Returns(call => _service.ComputeBudgetSummaryWithAvailable(call.Arg<IReadOnlyList<BudgetGroupDetail>>()));
 

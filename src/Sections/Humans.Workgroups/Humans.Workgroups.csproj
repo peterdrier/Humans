@@ -37,7 +37,7 @@
     -->
     <ProjectReference Include="..\Humans.Calendar\Humans.Calendar.csproj" />
     <!-- SurveysPermissions lives in the Surveys project's Contracts folder (no .Contracts leaf):
-         work group members hold Surveys.Run on their group. -->
+         work group members hold Surveys.View on their group. -->
     <ProjectReference Include="..\Humans.Surveys\Humans.Surveys.csproj" />
   </ItemGroup>
 

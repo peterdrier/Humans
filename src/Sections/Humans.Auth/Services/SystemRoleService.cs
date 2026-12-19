@@ -11,6 +11,7 @@ using Humans.Auth.Domain;
 using Humans.Audit.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Notifications.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 
@@ -26,7 +27,8 @@ internal sealed class SystemRoleService(
     RoleCatalog catalog,
     IClock clock,
     ILogger<SystemRoleService> logger,
-    ICurrentUserContext caller) : ISystemRoleManagement, IUserDataContributor, IUserMerge
+    ICurrentUserContext caller,
+    IEnumerable<ISectionPermissions> sections) : ISystemRoleManagement, IUserDataContributor, IUserMerge
 {
     internal const string SystemRoles = "SystemRoles";
 
@@ -316,6 +318,11 @@ internal sealed class SystemRoleService(
             .Where(key => !held.Any(p => string.Equals(p.PermissionKey, key, StringComparison.Ordinal)))
             .Select(key => new SystemRolePermission { Id = Guid.NewGuid(), RoleName = roleName, PermissionKey = key })
             .ToList();
+        // A stored key no section declares would go live, unreviewed, the day a key of that name ships.
+        var declared = sections.SelectMany(s => s.Permissions).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+        if (added.Any(p => !declared.Contains(p.PermissionKey)))
+            return false;
+
         var removed = held.Where(p => !wanted.Contains(p.PermissionKey)).ToList();
         if (added.Count == 0 && removed.Count == 0)
             return true;

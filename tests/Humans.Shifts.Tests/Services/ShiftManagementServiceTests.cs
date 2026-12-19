@@ -467,10 +467,10 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedShift(otherRota, dayOffset: -1);
         var viewer = Guid.NewGuid();
         if (viewerKind is "coordinator")
-            _permissions.HoldsAsync(viewer, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
+            _permissions.HoldsAsync(viewer, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
                 .Returns(true);
         if (viewerKind is "admin")
-            _permissions.HoldsAsync(viewer, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            _permissions.HoldsAsync(viewer, ShiftsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
                 .Returns(true);
         await SaveAllAsync();
         CallerHoldsAll = false;

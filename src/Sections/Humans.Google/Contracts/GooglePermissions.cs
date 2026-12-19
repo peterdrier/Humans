@@ -9,5 +9,5 @@ public static class GooglePermissions
     /// Link and unlink the department's Drive folders and Google Groups, and change their settings. Checked only
     /// while coordinators may manage resources at all; Teams Admin holds it everywhere.
     /// </summary>
-    public const string ManageResources = "Google.ManageResources";
+    public const string Manage = "Google.Manage";
 }

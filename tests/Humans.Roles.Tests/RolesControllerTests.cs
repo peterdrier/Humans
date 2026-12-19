@@ -234,7 +234,7 @@ public sealed class RolesControllerTests
         roles.GetPermissionChoicesAsync(owner.Owner, Arg.Any<CancellationToken>()).Returns(
         [
             new Humans.Permissions.Contracts.Permission("Shifts.Manage", "Manage shifts", "Create rotas", ["Team"], false, [], typeof(RolesControllerTests)),
-            new Humans.Permissions.Contracts.Permission("Budget.Edit", "Edit budget", "Edit budget", ["Team"], true, [], typeof(RolesControllerTests)),
+            new Humans.Permissions.Contracts.Permission("Budget.Manage", "Edit budget", "Edit budget", ["Team"], true, [], typeof(RolesControllerTests)),
         ]);
         var controller = new RolesController(roles, users, Substitute.For<IStringLocalizer<RolesResource>>(), NullLogger<RolesController>.Instance)
         {

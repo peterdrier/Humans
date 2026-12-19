@@ -800,7 +800,7 @@ internal sealed class BudgetService(
 
     /// <summary>
     /// Finance Admin sees and edits everything. Otherwise restricted and ticketing groups are closed; holding
-    /// Budget.Edit anywhere opens the category pages, and editing needs it on the category's team in an open year.
+    /// Budget.Manage anywhere opens the category pages, and editing needs it on the category's team in an open year.
     /// </summary>
     private async Task<bool> CanAsync(BudgetCategorySnapshot category, bool editing, CancellationToken ct)
     {
@@ -811,10 +811,10 @@ internal sealed class BudgetService(
         if (category.BudgetGroup?.IsRestricted == true || category.BudgetGroup?.IsTicketingGroup == true)
             return false;
         if (!editing)
-            return (await permissions.GetOwnersAsync(BudgetPermissions.Edit, ct)).Count > 0;
+            return (await permissions.GetOwnersAsync(BudgetPermissions.Manage, ct)).Count > 0;
         if (category.BudgetGroup?.BudgetYear?.IsArchived == true || category.TeamId is not { } teamId)
             return false;
-        return await permissions.HasAsync(BudgetPermissions.Edit, new Owner(TeamOwner.Kind, teamId), ct);
+        return await permissions.HasAsync(BudgetPermissions.Manage, new Owner(TeamOwner.Kind, teamId), ct);
     }
 
     private async Task<Guid> RequireFinanceAdminAsync(CancellationToken ct = default)

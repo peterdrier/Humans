@@ -6,9 +6,9 @@ namespace Humans.Permissions.Services;
 /// <summary>
 /// Who holds which permission, keyed by owner, so a check is one lookup. A holding reaches its own owner and every
 /// active owner below it, under <see cref="PermissionService.HoldingGrants"/>; a system-wide holding (no owner) is
-/// kept apart, by key, under <see cref="PermissionService.GrantsEverywhere"/>. Admin roles are not folded in, since
-/// Auth answers those per person. Built from every owner kind and source, and built again when any of them reports a
-/// new <c>Version</c>.
+/// kept apart, by key, under <see cref="PermissionService.GrantsEverywhere"/>. Both count a holding of a higher verb
+/// (<see cref="PermissionLadder"/>). Admin roles are not folded in, since Auth answers those per person. Built from
+/// every owner kind and source, and built again when any of them reports a new <c>Version</c>.
 /// </summary>
 internal sealed class PermissionHolders(
     IEnumerable<ISectionPermissions> sections,
@@ -16,6 +16,7 @@ internal sealed class PermissionHolders(
     IEnumerable<IPermissionSource> sources)
 {
     private readonly Lazy<Dictionary<string, Permission>> _catalog = new(() => BuildCatalog(sections));
+    private PermissionLadder? _ladder;
     private readonly SemaphoreSlim _buildLock = new(1, 1);
     private Index? _index;
 
@@ -34,6 +35,10 @@ internal sealed class PermissionHolders(
         _catalog.Value.TryGetValue(key, out var permission)
             ? permission
             : throw new ArgumentException($"No section declares the permission '{key}'.", nameof(key));
+
+    /// <summary>The permissions whose holding answers for this one, under <see cref="PermissionLadder"/>.</summary>
+    public IReadOnlyList<Permission> Satisfying(Permission permission) =>
+        (_ladder ??= new PermissionLadder(_catalog.Value.Values)).Satisfying(permission);
 
     /// <summary>Every owner of every registered kind, inactive ones included.</summary>
     public async Task<IReadOnlyDictionary<Owner, OwnerEntry>> GetOwnersAsync(CancellationToken ct) =>
@@ -77,7 +82,7 @@ internal sealed class PermissionHolders(
         var everywhere = new Dictionary<string, HashSet<Guid>>(StringComparer.Ordinal);
         foreach (var permission in _catalog.Value.Values)
         {
-            var users = holdings.Where(h => PermissionService.GrantsEverywhere(h, permission)).Select(h => h.UserId).ToHashSet();
+            var users = holdings.Where(h => PermissionService.GrantsEverywhere(h, Satisfying(permission))).Select(h => h.UserId).ToHashSet();
             if (users.Count > 0)
                 everywhere[permission.Key] = users;
         }
@@ -106,7 +111,7 @@ internal sealed class PermissionHolders(
                     || !tree.TryGetValue(owner.Id, out var node))
                     continue;
 
-                foreach (var permission in permissions.Where(p => PermissionService.HoldingGrants(holding, node, p)))
+                foreach (var permission in permissions.Where(p => PermissionService.HoldingGrants(holding, owner.Kind, node, Satisfying(p))))
                 {
                     foreach (var reached in Subtree(node.Id, children).Where(id => tree[id].IsActive))
                     {

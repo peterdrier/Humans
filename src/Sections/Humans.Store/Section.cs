@@ -86,7 +86,7 @@ public sealed class Section :
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(StorePermissions.TeamOrders, "Store_Permission_TeamOrders_Title", "Store_Permission_TeamOrders_Blurb",
+        new(StorePermissions.Manage, "Store_Permission_TeamOrders_Title", "Store_Permission_TeamOrders_Blurb",
             [TeamOwner.Kind], TopLevelOnly: true, AdminRoles: [StoreRoles.StoreAdmin, TeamsRoles.TeamsAdmin],
             typeof(StoreResource)),
     ];

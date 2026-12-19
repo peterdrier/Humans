@@ -38,7 +38,7 @@ The section exposes no entity-returning reads — external consumers call
 `GetTeamAsync` / `GetTeamBySlugAsync` (`TeamInfo`), `GetUserTeamMembershipsAsync`
 (`UserTeamMembershipInfo`), and `GetTeamsWithParentsAsync` (`TeamInfo`); no
 entity type crosses the section boundary. Teams declares its
-`Teams.Manage` and `Teams.EarlyEntry` permissions in `Section.cs`; Permissions' handler checks them.
+`Teams.Manage` and `EarlyEntry.Manage` permissions in `Section.cs`; Permissions' handler checks them.
 
 Teams is an `IEarlyEntryProvider` (role-gated team early entry,
 cantina-style). `ITeamRepository` has an EE-grant surface

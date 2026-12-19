@@ -71,7 +71,7 @@ public class OrderAuthorizationHandlerTests
         var ownerId = accountExists && survivorOwns ? survivorId : cookieId;
         if (teamOrder)
         {
-            _permissions.HasAsync(StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, order.TeamId!.Value),
+            _permissions.HasAsync(StorePermissions.Manage, new Owner(TeamOwner.Kind, order.TeamId!.Value),
                 Arg.Any<CancellationToken>()).Returns(survivorOwns);
         }
         else

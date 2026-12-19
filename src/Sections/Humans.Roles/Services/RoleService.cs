@@ -212,6 +212,14 @@ internal sealed class RoleService(
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
         if (OwnerStateRefusal(node) is { } ownerRefusal)
             return Refuse(ownerRefusal);
+        // A stored key no section declares any more (renamed or retired) is dropped, never refused: a refusal would
+        // lock the role against every edit that sends its keys back unchanged.
+        var declared = sectionPermissions.SelectMany(s => s.Permissions).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+        input = input with
+        {
+            PermissionKeys = [.. input.PermissionKeys.Where(key =>
+                declared.Contains(key) || !role.PermissionKeys.Contains(key, StringComparer.Ordinal))],
+        };
         if (InputRefusal(input, owner.Kind, node, [.. roles.Where(r => OwnedBy(r, owner))], excluding: role.Id) is { } refusal)
             return Refuse(refusal);
         var group = await GroupChangeAsync(input.GoogleGroup, role.GoogleGroupPrefix, roles.Where(r => r.Id != roleId), actorUserId, ct);

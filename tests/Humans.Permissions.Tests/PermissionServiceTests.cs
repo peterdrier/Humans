@@ -22,10 +22,19 @@ public sealed class PermissionServiceTests
         "Teams.Manage", "Manage the team", "Manage members and settings", [Team], TopLevelOnly: false, AdminRoles: ["TeamsAdmin"], typeof(PermissionServiceTests));
 
     private static readonly Permission BudgetEdit = new(
-        "Budget.Edit", "Edit the budget", "Edit department budgets", [Team], TopLevelOnly: true, AdminRoles: ["FinanceAdmin"], typeof(PermissionServiceTests));
+        "Budget.Manage", "Edit the budget", "Edit department budgets", [Team], TopLevelOnly: true, AdminRoles: ["FinanceAdmin"], typeof(PermissionServiceTests));
+
+    private static readonly Permission ShiftsView = new(
+        "Shifts.View", "See shifts", "See the rotas", [Team], TopLevelOnly: false, AdminRoles: [], typeof(PermissionServiceTests));
+
+    private static readonly Permission BudgetView = new(
+        "Budget.View", "See the budget", "See department budgets", [Team], TopLevelOnly: false, AdminRoles: [], typeof(PermissionServiceTests));
+
+    private static readonly Permission EarlyEntryManage = new(
+        "EarlyEntry.Manage", "Manage early entry", "Grant early entry", [Team], TopLevelOnly: false, AdminRoles: ["TeamsAdmin"], typeof(PermissionServiceTests));
 
     private static readonly Permission Roster = new(
-        "EarlyEntry.Roster", "See the roster", "Everyone arriving early", [], TopLevelOnly: false, AdminRoles: [RoleNames.Board], typeof(PermissionServiceTests));
+        "EarlyEntry.View", "See the roster", "Everyone arriving early", [], TopLevelOnly: false, AdminRoles: [RoleNames.Board], typeof(PermissionServiceTests));
 
     // Production (department) > Cantina, Power (projects), Retired (closed project). Art is another department.
     private static readonly Guid Production = Guid.NewGuid();
@@ -71,36 +80,53 @@ public sealed class PermissionServiceTests
         { "coordinator:Cantina", "Shifts.Manage", "Power", false },
         { "Shifts.Manage:Cantina", "Shifts.Manage", "Cantina", true },
         { "Shifts.Manage:Cantina", "Teams.Manage", "Cantina", false },
-        { "coordinator:Production", "Budget.Edit", "Cantina", true },
-        { "coordinator:Cantina", "Budget.Edit", "Cantina", false },
+        { "coordinator:Production", "Budget.Manage", "Cantina", true },
+        { "coordinator:Cantina", "Budget.Manage", "Cantina", false },
         { "coordinator:Closed", "Shifts.Manage", "Closed", false },
         { "coordinator:SystemTeam", "Shifts.Manage", "SystemTeam", false },
         { "none", "Shifts.Manage", "Cantina", false },
         { "role:ShiftsAdmin", "Shifts.Manage", "Art", true },
         { "role:ShiftsAdmin", "Teams.Manage", "Art", false },
-        { "role:TeamsAdmin", "Budget.Edit", "Production", false },
-        { "role:Admin", "Budget.Edit", "Cantina", true },
+        { "role:TeamsAdmin", "Budget.Manage", "Production", false },
+        { "role:Admin", "Budget.Manage", "Cantina", true },
         { "role:Admin", "Shifts.Manage", "Closed", true },
         { "role:Admin", "Shifts.Manage", "Unknown", false },
         { "coordinator:Production", "Shifts.Manage", "Retired", false },
-        { "Budget.Edit:Cantina", "Budget.Edit", "Cantina", false },
+        { "Budget.Manage:Cantina", "Budget.Manage", "Cantina", false },
         { "everywhere:Shifts.Manage", "Shifts.Manage", "Art", true },
         { "everywhere:Shifts.Manage", "Shifts.Manage", "Closed", true },
         { "everywhere:Shifts.Manage", "Teams.Manage", "Art", false },
-        { "everywhere:Budget.Edit", "Budget.Edit", "Cantina", true },
+        { "everywhere:Budget.Manage", "Budget.Manage", "Cantina", true },
         { "everywhere:Shifts.Manage", "Shifts.Manage", "Unknown", false },
-        { "role:Board", "EarlyEntry.Roster", "Cantina", false },
+        { "role:Board", "EarlyEntry.View", "Cantina", false },
+        // The ladder: Manage includes View on the same noun, wherever Manage itself counts.
+        { "Shifts.Manage:Cantina", "Shifts.View", "Cantina", true },
+        { "Shifts.Manage:Production", "Shifts.View", "Cantina", true },
+        { "Shifts.Manage:Cantina", "Shifts.View", "Power", false },
+        { "Shifts.View:Cantina", "Shifts.View", "Cantina", true },
+        { "Shifts.View:Cantina", "Shifts.Manage", "Cantina", false },
+        { "Teams.Manage:Cantina", "Shifts.View", "Cantina", false },
+        { "everywhere:Shifts.Manage", "Shifts.View", "Art", true },
+        { "everywhere:Shifts.View", "Shifts.Manage", "Art", false },
+        { "role:ShiftsAdmin", "Shifts.View", "Art", true },
+        { "role:TeamsAdmin", "Shifts.View", "Art", false },
+        { "Budget.Manage:Production", "Budget.View", "Cantina", true },
+        { "Budget.Manage:Cantina", "Budget.View", "Cantina", false },
     };
 
     public static TheoryData<string, bool> SystemWideCases => new()
     {
         // holding, expected
-        { "everywhere:EarlyEntry.Roster", true },
+        { "everywhere:EarlyEntry.View", true },
         { "role:Board", true },
         { "role:Admin", true },
         { "role:ShiftsAdmin", false },
         { "everywhere:Shifts.Manage", false },
-        { "EarlyEntry.Roster:Cantina", false },
+        { "EarlyEntry.View:Cantina", false },
+        { "everywhere:EarlyEntry.Manage", true },
+        { "role:TeamsAdmin", true },
+        { "EarlyEntry.Manage:Cantina", false },
+        { "coordinator:Production", false },
         { "none", false },
     };
 
@@ -121,7 +147,7 @@ public sealed class PermissionServiceTests
     {
         var service = Build(holding);
 
-        var result = await service.HasAsync("EarlyEntry.Roster");
+        var result = await service.HasAsync("EarlyEntry.View");
 
         result.Should().Be(expected);
     }
@@ -266,7 +292,7 @@ public sealed class PermissionServiceTests
         {
             new(prodLead, new Owner(Team, Production), IsCoordinator: true, [], "Role: Coordinator"),
             new(cantinaCoord, new Owner(Team, Cantina), IsCoordinator: true, [], "Old team role"),
-            new(cantinaPlanner, new Owner(Team, Cantina), IsCoordinator: false, ["Shifts.Manage", "Budget.Edit"], "Role: Shift planner"),
+            new(cantinaPlanner, new Owner(Team, Cantina), IsCoordinator: false, ["Shifts.Manage", "Budget.Manage"], "Role: Shift planner"),
             new(plainMember, new Owner(Team, Cantina), IsCoordinator: false, [], "Role: Bartender"),
             new(Guid.NewGuid(), new Owner(Team, Closed), IsCoordinator: true, [], "Role: Coordinator"),
             new(Guid.NewGuid(), new Owner(Team, SystemTeam), IsCoordinator: true, [], "Role: Coordinator"),
@@ -288,17 +314,17 @@ public sealed class PermissionServiceTests
         shifts.GlobalHolderCount.Should().Be(2);
         shifts.ScopedHolderCount.Should().Be(3);
 
-        var budget = overview.Catalog.Single(c => string.Equals(c.Key, "Budget.Edit", StringComparison.Ordinal));
+        var budget = overview.Catalog.Single(c => string.Equals(c.Key, "Budget.Manage", StringComparison.Ordinal));
         budget.TopLevelOnly.Should().BeTrue();
         budget.GlobalHolderCount.Should().Be(1);
         budget.ScopedHolderCount.Should().Be(1);
 
         var prodGrant = overview.Grants.Single(g => g.UserId == prodLead);
         prodGrant.OwnerName.Should().Be("Production");
-        prodGrant.PermissionKeys.Should().BeEquivalentTo(["Budget.Edit", "Shifts.Manage", "Teams.Manage"]);
+        prodGrant.PermissionKeys.Should().BeEquivalentTo(["Budget.Manage", "Shifts.Manage", "Teams.Manage"]);
         prodGrant.InheritedOwners.Select(o => o.Id).Should().BeEquivalentTo([Cantina, Power]);
 
-        // Child-owner coordinator cannot hold TopLevelOnly Budget.Edit.
+        // Child-owner coordinator cannot hold TopLevelOnly Budget.Manage.
         var cantinaCoordGrant = overview.Grants.Single(g => g.UserId == cantinaCoord);
         cantinaCoordGrant.OwnerName.Should().Be("Production › Cantina");
         cantinaCoordGrant.Source.Should().Be("Old team role");
@@ -323,7 +349,7 @@ public sealed class PermissionServiceTests
         roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
         var holdings = new Holding[]
         {
-            new(roster, Owner: null, IsCoordinator: false, ["EarlyEntry.Roster", "Nope.Undeclared"], "System role: ShiftsAdmin"),
+            new(roster, Owner: null, IsCoordinator: false, ["EarlyEntry.View", "Nope.Undeclared"], "System role: ShiftsAdmin"),
             new(Guid.NewGuid(), Owner: null, IsCoordinator: true, [], "System role: TeamsAdmin"),
         };
         var service = new PermissionOverviewService(
@@ -335,12 +361,43 @@ public sealed class PermissionServiceTests
         var grant = overview.Grants.Should().ContainSingle().Subject;
         grant.UserId.Should().Be(roster);
         grant.IsGlobal.Should().BeTrue();
-        grant.PermissionKeys.Should().Equal("EarlyEntry.Roster");
+        grant.PermissionKeys.Should().Equal("EarlyEntry.View");
         grant.Source.Should().Be("System role: ShiftsAdmin");
-        var entry = overview.Catalog.Single(c => string.Equals(c.Key, "EarlyEntry.Roster", StringComparison.Ordinal));
+        var entry = overview.Catalog.Single(c => string.Equals(c.Key, "EarlyEntry.View", StringComparison.Ordinal));
         entry.OwnerKinds.Should().BeEmpty();
         entry.GlobalHolderCount.Should().Be(1);
         entry.ScopedHolderCount.Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task GetOverviewAsync_AppliesTheLadder()
+    {
+        var teamsAdminUser = Guid.NewGuid();
+        var ticked = Guid.NewGuid();
+        var planner = Guid.NewGuid();
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
+        roles.GetActiveUserIdsInRoleAsync("TeamsAdmin", Arg.Any<CancellationToken>()).Returns([teamsAdminUser]);
+        var holdings = new Holding[]
+        {
+            new(ticked, Owner: null, IsCoordinator: false, ["EarlyEntry.Manage"], "System role: EarlyEntryAdmin"),
+            new(planner, new Owner(Team, Cantina), IsCoordinator: false, ["Shifts.Manage", "EarlyEntry.Manage"], "Role: Shift planner"),
+        };
+        var service = new PermissionOverviewService(
+            [new Declares(ShiftsManage, ShiftsView, EarlyEntryManage, Roster)], [new Teams()], [new Source(holdings)],
+            roles, [new StaticNames()], PassThroughLocalizerFactory());
+
+        var overview = await service.GetOverviewAsync();
+
+        overview.Catalog.Single(c => string.Equals(c.Key, "EarlyEntry.View", StringComparison.Ordinal))
+            .AdminRoles.Should().Equal(RoleNames.Admin, RoleNames.Board, "TeamsAdmin");
+        overview.Grants.Single(g => g.UserId == teamsAdminUser).PermissionKeys
+            .Should().BeEquivalentTo(["EarlyEntry.Manage", "EarlyEntry.View"]);
+        overview.Grants.Single(g => g.UserId == ticked).PermissionKeys
+            .Should().BeEquivalentTo(["EarlyEntry.Manage", "EarlyEntry.View"]);
+        // On an owner, Manage brings View of the same noun, never a system-wide permission.
+        overview.Grants.Single(g => g.UserId == planner).PermissionKeys
+            .Should().BeEquivalentTo(["EarlyEntry.Manage", "Shifts.Manage", "Shifts.View"]);
     }
 
     private PermissionService Build(string holding, ICurrentUserContext? caller = null)
@@ -363,7 +420,10 @@ public sealed class PermissionServiceTests
             holdings.Add(new Holding(_userId, new Owner(Team, Id(parts[1])), IsCoordinator: false, [parts[0]], "Role: Custom"));
 
         return new PermissionService(
-            new PermissionHolders([new Declares(ShiftsManage, TeamsManage, BudgetEdit, Roster)], [new Teams()], [new Source(holdings)]),
+            new PermissionHolders(
+                [new Declares(ShiftsManage, ShiftsView, TeamsManage, BudgetEdit, BudgetView, EarlyEntryManage, Roster)],
+                [new Teams()],
+                [new Source(holdings)]),
             roles,
             caller ?? SignedIn());
     }

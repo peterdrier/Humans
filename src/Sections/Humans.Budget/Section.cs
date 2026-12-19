@@ -88,7 +88,7 @@ public sealed class Section :
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(BudgetPermissions.Edit, "Budget_Permission_Edit_Title", "Budget_Permission_Edit_Blurb",
+        new(BudgetPermissions.Manage, "Budget_Permission_Edit_Title", "Budget_Permission_Edit_Blurb",
             [TeamOwner.Kind], TopLevelOnly: true, AdminRoles: [FinanceRoles.FinanceAdmin], typeof(BudgetResource)),
     ];
 }

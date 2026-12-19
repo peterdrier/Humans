@@ -640,7 +640,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         Saved(result).ReviewedAt.Should().BeNull();
         if (range) Saved(result).SignupBlockId.Should().NotBeNull();
         else Saved(result).SignupBlockId.Should().BeNull();
-        await _permissions.Received(1).HoldsAsync(userId, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>());
+        await _permissions.Received(1).HoldsAsync(userId, ShiftsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -769,7 +769,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         }
         var userId = Guid.NewGuid();
         // Approving on another department grants no access to this hidden rota.
-        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, Guid.NewGuid()), Arg.Any<CancellationToken>())
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, Guid.NewGuid()), Arg.Any<CancellationToken>())
             .Returns(true);
         await SaveAllAsync();
 
@@ -803,7 +803,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         }
         var userId = Guid.NewGuid();
         if (departmentCoordinator)
-            _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
+            _permissions.HoldsAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
                 .Returns(true);
         var flags = departmentCoordinator ? ShiftSignupRequestFlags.None : ShiftSignupRequestFlags.Privileged;
         await SaveAllAsync();
@@ -815,7 +815,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         result.Success.Should().BeTrue();
         (await ShiftsDb.ShiftSignups.CountAsync()).Should().Be(1);
         await _permissions.Received(departmentCoordinator ? 1 : 0)
-            .HoldsAsync(userId, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>());
+            .HoldsAsync(userId, ShiftsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -975,7 +975,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         var signup = SeedSignup(Guid.NewGuid(), shift.Id, SignupStatus.Pending);
         var reviewerId = Guid.NewGuid();
         _systemRoleService.HasActiveRoleAsync(reviewerId, RoleNames.Admin).Returns(true);
-        _permissions.HoldsAsync(reviewerId, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HoldsAsync(reviewerId, ShiftsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>()).Returns(true);
         await SaveAllAsync();
 
         var result = await _service.As(Caller, reviewerId).ApproveAsync(signup.Id);
@@ -1122,7 +1122,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         var userId = Guid.NewGuid();
         var signup = SeedSignup(userId, shift.Id, SignupStatus.Confirmed);
         CallerHoldsAll = false;
-        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Manage, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
         await SaveAllAsync();
 
         var result = await _service.As(Caller, userId).BailAsync(signup.Id, null);
@@ -1142,7 +1142,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         foreach (var day in new[] { -3, -2 })
             SeedSignup(userId, SeedAllDayShift(rota, day).Id, SignupStatus.Confirmed).SignupBlockId = block;
         CallerHoldsAll = false;
-        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Manage, TeamOwner.Of(rota.TeamId), Arg.Any<CancellationToken>()).Returns(true);
         await SaveAllAsync();
 
         var result = await _service.As(Caller, userId).BailRangeAsync(block);
@@ -1300,16 +1300,14 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Voluntell_NoApproval_IsDenied(bool signedIn)
+    public async Task Voluntell_NoManageOnTeam_IsDenied(bool signedIn)
     {
         var (_, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         await SaveAllAsync();
         CallerHoldsAll = false;
         var actor = Guid.NewGuid();
         Caller.AsUser(actor);
-        _permissions.HoldsAsync(actor, ShiftsPermissions.Manage, TeamOwner.Of(rota.TeamId),
-            Arg.Any<CancellationToken>()).Returns(true);
-        _permissions.HoldsAsync(actor, ShiftsPermissions.Approve, TeamOwner.Of(Guid.NewGuid()),
+        _permissions.HoldsAsync(actor, ShiftsPermissions.Manage, TeamOwner.Of(Guid.NewGuid()),
             Arg.Any<CancellationToken>()).Returns(true);
         if (!signedIn) Caller.AsNobody();
 
@@ -1329,7 +1327,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await SaveAllAsync();
         CallerHoldsAll = false;
         Caller.AsUser(Guid.NewGuid());
-        _permissions.HoldsAsync(Caller.UserId!.Value, ShiftsPermissions.Approve, TeamOwner.Of(Guid.NewGuid()),
+        _permissions.HoldsAsync(Caller.UserId!.Value, ShiftsPermissions.Manage, TeamOwner.Of(Guid.NewGuid()),
             Arg.Any<CancellationToken>()).Returns(true);
 
         var write = () => _service.VoluntellRangeAsync(Guid.NewGuid(), rota.Id, -3, -1);
@@ -1349,7 +1347,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await SaveAllAsync();
         Caller.AsUser(actor);
         CallerHoldsAll = false;
-        _permissions.HoldsAsync(actor, ShiftsPermissions.Approve, TeamOwner.Of(rota.TeamId),
+        _permissions.HoldsAsync(actor, ShiftsPermissions.Manage, TeamOwner.Of(rota.TeamId),
             Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await _service.VoluntellAsync(target, shift.Id);

@@ -50,7 +50,7 @@ public class ServiceTeamOrdersTests
         _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
-        _permissions.GetOwnersAsync(StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersAsync(StorePermissions.Manage, Arg.Any<CancellationToken>())
             .Returns([]);
         _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
@@ -276,7 +276,7 @@ public class ServiceTeamOrdersTests
                 [subteamId] = MakeDepartment(subteamId, "Build Sub", userId, parentTeamId: deptId),
             });
         // A department holding reaches its sub-teams; the index still lists departments only.
-        _permissions.GetOwnersAsync(StorePermissions.TeamOrders, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersAsync(StorePermissions.Manage, Arg.Any<CancellationToken>())
             .Returns([new Owner(TeamOwner.Kind, deptId), new Owner(TeamOwner.Kind, subteamId)]);
         var orderId = Guid.NewGuid();
         var productId = Guid.NewGuid();

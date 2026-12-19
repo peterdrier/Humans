@@ -795,7 +795,7 @@ internal sealed class ShiftAdminController(
     private Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentApprovalAsync(string slug) =>
         ResolveDepartmentAccessAsync(
             slug,
-            (team, _) => CanApproveDepartmentAsync(team));
+            (team, _) => CanManageDepartmentAsync(team));
 
     private async Task<RotaInfo?> GetRotaForTeamAsync(Guid rotaId, Guid teamId)
     {
@@ -834,9 +834,6 @@ internal sealed class ShiftAdminController(
 
     private Task<bool> CanManageDepartmentAsync(TeamInfo team) =>
         permissions.HasAsync(ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, team.Id));
-
-    private Task<bool> CanApproveDepartmentAsync(TeamInfo team) =>
-        permissions.HasAsync(ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, team.Id));
 }
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]

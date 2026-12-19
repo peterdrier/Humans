@@ -279,7 +279,7 @@ internal sealed record SurveyDetail(
 
 /// <summary>
 /// One row of the survey list. <see cref="Status"/> is the effective status (a passed end date reads Closed).
-/// <see cref="CanRun"/> and <see cref="CanReadResults"/> are the viewer's own rights on the row; <see cref="MadeFor"/>
+/// <see cref="CanRun"/> and <see cref="CanView"/> are the viewer's own rights on the row; <see cref="MadeFor"/>
 /// is the work group's name, or null for a survey made for no group.
 /// </summary>
 internal sealed record SurveyAdminSummary(
@@ -294,7 +294,7 @@ internal sealed record SurveyAdminSummary(
     string? PublicSlug,
     string? MadeFor = null,
     bool CanRun = false,
-    bool CanReadResults = false,
+    bool CanView = false,
     bool ShareResults = false);
 
 /// <summary>A work group the builder's "Made for" picker offers.</summary>

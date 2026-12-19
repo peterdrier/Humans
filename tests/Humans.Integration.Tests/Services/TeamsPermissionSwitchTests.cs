@@ -8,7 +8,7 @@ namespace Humans.Integration.Tests.Services;
 
 /// <summary>
 /// Temporary, until departments move to Roles: Teams' old manage check (coordinates the team or its department)
-/// against the new Teams.Manage and Teams.EarlyEntry checks, for today's coordinators on every active team. Delete
+/// against the new Teams.Manage and EarlyEntry.Manage checks, for today's coordinators on every active team. Delete
 /// with Teams' temporary permission source.
 /// </summary>
 public class TeamsPermissionSwitchTests(HumansTestDatabase database) : IntegrationTestBase(database)
@@ -38,7 +38,7 @@ public class TeamsPermissionSwitchTests(HumansTestDatabase database) : Integrati
                 (await permissions.HoldsAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(team.Id)))
                     .Should().Be(coordinates, $"Teams.Manage on {team.Name}");
                 (await permissions.HoldsAsync(userId, TeamsPermissions.EarlyEntry, TeamOwner.Of(team.Id)))
-                    .Should().Be(coordinates, $"Teams.EarlyEntry on {team.Name}");
+                    .Should().Be(coordinates, $"EarlyEntry.Manage on {team.Name}");
             }
         }
 

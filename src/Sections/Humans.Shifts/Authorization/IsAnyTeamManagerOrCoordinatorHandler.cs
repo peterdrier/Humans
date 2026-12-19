@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Authorization;
 namespace Humans.Shifts.Authorization;
 
 /// <summary>
-/// A privileged dashboard role OR <see cref="ShiftsPermissions.Manage"/> or <see cref="ShiftsPermissions.Approve"/>
-/// on any team, in one handler because a policy's requirements AND.
+/// A privileged dashboard role OR <see cref="ShiftsPermissions.Manage"/> on any team, in one handler because a
+/// policy's requirements AND.
 /// </summary>
 internal sealed class IsAnyTeamManagerOrCoordinatorHandler(
     IShiftService shiftManagement)

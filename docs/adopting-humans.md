@@ -283,7 +283,7 @@ Most of your leads should not run a whole section. They should run their own tea
 Three terms, in plain words:
 
 - An **owner** is the thing a role belongs to. Today that means a team (camps are next).
-- A **permission** is a named ability that a section checks, such as `Shifts.Manage`, `Shifts.Approve`, `Budget.Edit` or `Expenses.Endorse`.
+- A **permission** is a named ability that a section checks, such as `Shifts.Manage`, `Budget.Manage` or `Surveys.View`. A key is a noun and one of three verbs (`View`, `Manage`, `Admin`), and `Manage` includes `View` on the same noun.
 - A **coordinator role** is the one role per owner that holds every permission for that owner.
 
 A role on a team can carry a list of permissions. Whoever sits in that role has those permissions on that team and on every team below it (its sub-teams). Never on a parent team, and never on a neighbouring one.

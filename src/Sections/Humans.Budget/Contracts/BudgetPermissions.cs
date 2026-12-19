@@ -9,5 +9,5 @@ public static class BudgetPermissions
     /// Edit the line items of the team's budget categories; holding it anywhere opens the department budget pages.
     /// Finance Admin holds it everywhere.
     /// </summary>
-    public const string Edit = "Budget.Edit";
+    public const string Manage = "Budget.Manage";
 }

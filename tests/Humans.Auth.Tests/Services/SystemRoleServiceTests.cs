@@ -15,6 +15,7 @@ using Humans.Auth.Services;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Notifications.Contracts;
+using Humans.Permissions.Contracts;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -61,7 +62,16 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             TestRoles.Catalog(),
             Clock,
             NullLogger<SystemRoleService>.Instance,
-            _caller);
+            _caller,
+            [DeclaredPermissions()]);
+    }
+
+    private static ISectionPermissions DeclaredPermissions()
+    {
+        var section = Substitute.For<ISectionPermissions>();
+        section.Permissions.Returns([new Permission(
+            "EarlyEntry.View", "See the roster", "", [], TopLevelOnly: false, AdminRoles: [], typeof(SystemRoleServiceTests))]);
+        return section;
     }
 
     [HumansTheory]
@@ -660,17 +670,17 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         var holderId = Guid.NewGuid();
         await AddAssignmentAsync(holderId, TeamsRoles.TeamsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
 
-        var result = await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.Roster"]);
+        var result = await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.View"]);
 
         result.Should().BeTrue();
-        AuthDb.SystemRolePermissions.AsNoTracking().Select(p => p.PermissionKey).Should().Equal("EarlyEntry.Roster");
+        AuthDb.SystemRolePermissions.AsNoTracking().Select(p => p.PermissionKey).Should().Equal("EarlyEntry.View");
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RolePermissionAdded, "SystemRole", Guid.Empty,
-            "'EarlyEntry.Roster' added to system role 'TeamsAdmin'", adminId);
+            "'EarlyEntry.View' added to system role 'TeamsAdmin'", adminId);
         var holding = (await _rowCache.GetHoldingsAsync()).Should().ContainSingle().Subject;
         holding.UserId.Should().Be(holderId);
         holding.Owner.Should().BeNull();
-        holding.Keys.Should().Equal("EarlyEntry.Roster");
+        holding.Keys.Should().Equal("EarlyEntry.View");
     }
 
     [HumansFact]
@@ -678,14 +688,14 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     {
         var adminId = await SignInAdminAsync();
         await AddAssignmentAsync(Guid.NewGuid(), TeamsRoles.TeamsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
-        await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.Roster"]);
+        await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.View"]);
 
         await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, []);
 
         AuthDb.SystemRolePermissions.AsNoTracking().Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RolePermissionRemoved, "SystemRole", Guid.Empty,
-            "'EarlyEntry.Roster' removed from system role 'TeamsAdmin'", adminId);
+            "'EarlyEntry.View' removed from system role 'TeamsAdmin'", adminId);
         (await _rowCache.GetHoldingsAsync()).Should().BeEmpty();
     }
 
@@ -697,11 +707,44 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     {
         await SignInAdminAsync();
 
-        var result = await _rowCache.SetRolePermissionsAsync(roleName, ["EarlyEntry.Roster"]);
+        var result = await _rowCache.SetRolePermissionsAsync(roleName, ["EarlyEntry.View"]);
 
         result.Should().BeFalse();
         AuthDb.SystemRolePermissions.AsNoTracking().Should().BeEmpty();
         AuditLog.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task SetRolePermissions_UndeclaredKeyAdded_Refused()
+    {
+        await SignInAdminAsync();
+
+        var result = await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.View", "EarlyEntry.Roster"]);
+
+        result.Should().BeFalse();
+        AuthDb.SystemRolePermissions.AsNoTracking().Should().BeEmpty();
+        AuditLog.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task SetRolePermissions_UndeclaredKeyHeld_KeptOrRemoved()
+    {
+        await SignInAdminAsync();
+        AuthDb.SystemRolePermissions.Add(new SystemRolePermission
+        {
+            Id = Guid.NewGuid(),
+            RoleName = TeamsRoles.TeamsAdmin,
+            PermissionKey = "EarlyEntry.Roster",
+        });
+        await AuthDb.SaveChangesAsync();
+
+        (await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.Roster", "EarlyEntry.View"]))
+            .Should().BeTrue();
+        AuthDb.SystemRolePermissions.AsNoTracking().Select(p => p.PermissionKey)
+            .Should().BeEquivalentTo("EarlyEntry.Roster", "EarlyEntry.View");
+
+        (await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.View"])).Should().BeTrue();
+        AuthDb.SystemRolePermissions.AsNoTracking().Select(p => p.PermissionKey).Should().Equal("EarlyEntry.View");
     }
 
     [HumansFact]
@@ -711,7 +754,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         await AddAssignmentAsync(teamsAdminId, TeamsRoles.TeamsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
         _caller.RequireUserId().Returns(teamsAdminId);
 
-        var act = () => _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.Roster"]);
+        var act = () => _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.View"]);
 
         await act.Should().ThrowAsync<AccessDeniedException>().WithMessage("Only an Admin*");
         AuthDb.SystemRolePermissions.AsNoTracking().Should().BeEmpty();
@@ -723,11 +766,11 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     {
         _caller.SystemName.Returns("demo-world");
 
-        await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.Roster"]);
+        await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.View"]);
 
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RolePermissionAdded, "SystemRole", Guid.Empty,
-            "'EarlyEntry.Roster' added to system role 'TeamsAdmin'", "demo-world");
+            "'EarlyEntry.View' added to system role 'TeamsAdmin'", "demo-world");
     }
 
     private async Task<Guid> SignInAdminAsync()

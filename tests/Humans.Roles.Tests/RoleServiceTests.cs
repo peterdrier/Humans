@@ -44,7 +44,7 @@ public sealed class RoleServiceTests
         "Shifts.Manage", "Manage shifts", "", [Team], TopLevelOnly: false, AdminRoles: [], typeof(RolesResource));
 
     private static readonly Permission BudgetEdit = new(
-        "Budget.Edit", "Edit the budget", "", [Team], TopLevelOnly: true, AdminRoles: [], typeof(RolesResource));
+        "Budget.Manage", "Edit the budget", "", [Team], TopLevelOnly: true, AdminRoles: [], typeof(RolesResource));
 
     private readonly Guid _actor = Guid.NewGuid();
     private readonly FakeCurrentUserContext _caller = new();
@@ -125,6 +125,33 @@ public sealed class RoleServiceTests
         var result = await _service.CreateAsync(Owner(system ? SystemOwner : Old), Input("Planner"));
 
         result.Refusal.Should().Be(expected);
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_StoredKeyNoLongerDeclared_IsDropped()
+    {
+        Arrange("coordinator:Production");
+        var role = Role(Cantina, "Shift planner");
+        role.PermissionKeys = ["Shifts.Approve", "Shifts.Manage"];
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Rota planner", keys: ["Shifts.Approve", "Shifts.Manage"]));
+
+        result.Succeeded.Should().BeTrue();
+        role.PermissionKeys.Should().Equal("Shifts.Manage");
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_NewUndeclaredKey_Refused()
+    {
+        Arrange("coordinator:Production");
+        var role = Role(Cantina, "Shift planner");
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Shift planner", keys: ["Shifts.Approve"]));
+
+        result.Succeeded.Should().BeFalse();
+        role.PermissionKeys.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -291,7 +318,7 @@ public sealed class RoleServiceTests
     public static TheoryData<string, string[]> RefusedInputs => new()
     {
         { "shift planner", [] },
-        { "Lead", ["Budget.Edit"] },
+        { "Lead", ["Budget.Manage"] },
         { "Lead", ["Nope.Manage"] },
     };
 

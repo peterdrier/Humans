@@ -64,3 +64,4 @@ HUM0071 | Humans.ScreenRules     | Info     | Screen rule R87: boolean attribute
 HUM0072 | Humans.Architecture   | Error    | TempData written with the SuccessMessage/ErrorMessage/InfoMessage key outside HumansControllerBase; use SetSuccess/SetError/SetInfo
 HUM0073 | Humans.Structure      | Error    | A namespace has a segment named System below its root, which shadows the BCL System namespace for its siblings
 HUM0074 | Humans.Architecture   | Error    | In a HumansControllerBase controller, the nullable GetCurrentUserId() is read outside an [AllowAnonymous] action; read CurrentUserId
+HUM0075 | Humans.Architecture   | Error    | A declared permission key is not <Noun>.<Verb> with the verb View, Manage or Admin

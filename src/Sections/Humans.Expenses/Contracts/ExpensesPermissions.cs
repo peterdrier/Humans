@@ -9,5 +9,5 @@ public static class ExpensesPermissions
     /// Endorse, reject and decline lines on submitted claims against the team's budget categories, and see them.
     /// Finance Admin holds it everywhere.
     /// </summary>
-    public const string Endorse = "Expenses.Endorse";
+    public const string Manage = "Expenses.Manage";
 }

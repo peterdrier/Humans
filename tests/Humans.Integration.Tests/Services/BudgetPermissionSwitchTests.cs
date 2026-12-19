@@ -38,11 +38,11 @@ public class BudgetPermissionSwitchTests(HumansTestDatabase database) : Integrat
 
             foreach (var team in activeTeams)
             {
-                (await permissions.HoldsAsync(userId, BudgetPermissions.Edit, new Owner(TeamOwner.Kind, team.Id)))
-                    .Should().Be(before.Contains(team.Id), $"Budget.Edit on {team.Name}");
+                (await permissions.HoldsAsync(userId, BudgetPermissions.Manage, new Owner(TeamOwner.Kind, team.Id)))
+                    .Should().Be(before.Contains(team.Id), $"Budget.Manage on {team.Name}");
             }
 
-            (await permissions.GetOwnersOfAsync(userId, BudgetPermissions.Edit)).Count
+            (await permissions.GetOwnersOfAsync(userId, BudgetPermissions.Manage)).Count
                 .Should().Be(activeTeams.Count(t => before.Contains(t.Id)));
         }
 

@@ -84,8 +84,8 @@ The shapes imply:
 - Deleting a rota or shift with a Confirmed signup is refused; its pending requests are audited
   as cancelled — `ShiftManagementService.cs#DeleteRotaCoreAsync`, `ShiftManagementService.cs#DeleteShiftAsync`.
 - Deleting a rota or shift, reviewing, removing and no-show marking need the department's
-  `Shifts.Manage` or `Shifts.Approve`; the knobs and event copy need Admin; a bail needs the
-  owner or an approver — `ShiftsCaller.cs#RequireManagerAsync`, `ShiftsCaller.cs#RequireApproverAsync`,
+  `Shifts.Manage`; the knobs and event copy need Admin; a bail needs the
+  owner or a `Shifts.Manage` holder — `ShiftsCaller.cs#RequireManagerAsync`, `ShiftsCaller.cs#RequireApproverAsync`,
   `ShiftsCaller.cs#RequireAdminAsync`, `ShiftSignupService.cs#BailGroupAsync`.
 - Every signup state change writes an audit entry; losing a confirmed volunteer below
   `MinVolunteers` raises a coverage-gap prompt — `ShiftSignupService.cs#AuditEnrollmentAsync`,

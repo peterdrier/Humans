@@ -486,15 +486,15 @@
   <data name="Surveys_Translate_Option" xml:space="preserve"><value>Optie</value></data>
   <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Nog niets te vertalen. Schrijf eerst de enquête.</value></data>
   <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Schrijf de enquête in {0} en controleer haar voordat je vertaalt. Als je een tekst in {0} wijzigt, worden de vertalingen ervan gewist, zodat ze nooit woorden beschrijven die er niet meer zijn. Een lege taal toont de tekst in {0}.</value></data>
-  <data name="Surveys_Permission_Run_Title" xml:space="preserve"><value>Enquêtes van de werkgroep beheren</value></data>
-  <data name="Surveys_Permission_Run_Blurb" xml:space="preserve"><value>Enquêtes voor deze werkgroep maken, bewerken en indienen.</value></data>
-  <data name="Surveys_Permission_Results_Title" xml:space="preserve"><value>Enquêteresultaten van de werkgroep zien</value></data>
-  <data name="Surveys_Permission_Results_Blurb" xml:space="preserve"><value>De resultaten van de enquêtes van deze werkgroep lezen en exporteren zodra ze gesloten zijn.</value></data>
-  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Alleen een lid van de werkgroep mag er een enquête voor maken.</value></data>
+  <data name="Surveys_Permission_Manage_Title" xml:space="preserve"><value>Enquêtes van de werkgroep beheren</value></data>
+  <data name="Surveys_Permission_Manage_Blurb" xml:space="preserve"><value>Enquêtes voor deze werkgroep maken, bewerken en indienen, en de resultaten exporteren zodra ze gesloten zijn.</value></data>
+  <data name="Surveys_Permission_View_Title" xml:space="preserve"><value>Enquêtes van de werkgroep zien</value></data>
+  <data name="Surveys_Permission_View_Blurb" xml:space="preserve"><value>De enquêtes van deze werkgroep zien en de resultaten lezen zodra ze gesloten zijn.</value></data>
+  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Alleen een coördinator van de werkgroep mag er een enquête voor maken.</value></data>
   <data name="Surveys_Validation_MadeForRemove" xml:space="preserve"><value>Alleen een enquêtebeheerder mag een enquête uit haar werkgroep halen.</value></data>
   <data name="Surveys_Admin_Builder_MadeFor" xml:space="preserve"><value>Gemaakt voor</value></data>
   <data name="Surveys_Admin_Builder_MadeForNone" xml:space="preserve"><value>Geen werkgroep</value></data>
-  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>De enquête is van de werkgroep: de leden kunnen haar bewerken en de coördinatoren zien de resultaten.</value></data>
+  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>De enquête is van de werkgroep: de coördinatoren kunnen haar bewerken, en de leden zien haar en de resultaten.</value></data>
   <data name="Surveys_Admin_Builder_ShareResults" xml:space="preserve"><value>Resultaten na afloop openbaar delen</value></data>
   <data name="Surveys_Admin_Builder_ShareResultsHelp" xml:space="preserve"><value>Na het sluiten van de enquête kan iedereen de totalen zien. Geschreven antwoorden en namen blijven verborgen.</value></data>
   <data name="Surveys_Admin_Index_ColumnMadeFor" xml:space="preserve"><value>Gemaakt voor</value></data>

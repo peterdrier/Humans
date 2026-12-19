@@ -110,6 +110,6 @@ internal sealed class ExpenseCaller(
         if (category?.TeamId is null)
             return false;
 
-        return await permissions.HasAsync(ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId.Value), ct);
+        return await permissions.HasAsync(ExpensesPermissions.Manage, new Owner(TeamOwner.Kind, category.TeamId.Value), ct);
     }
 }

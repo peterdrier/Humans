@@ -96,15 +96,15 @@ public class ShiftsControllerUserActiveSignupsTests
         var pending = Signup(otherRota, -1, SignupStatus.Pending);
         var eventDay = Signup(otherRota, 1, SignupStatus.Confirmed);
         _shiftView.GetUserAsync(_userId).Returns(new ShiftUserView(null, null, [], [approved, other, pending, eventDay]));
-        _permissions.HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(approvedTeam)).Returns(true);
+        _permissions.HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(approvedTeam)).Returns(true);
 
         var result = await BuildSut().Mine();
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MyShiftsViewModel>().Subject;
         var locked = model.Upcoming.Concat(model.Pending).Where(item => item.BailLocked).Select(item => item.Signup.Id);
         locked.Should().BeEquivalentTo(closed ? new[] { other.Id, pending.Id } : []);
-        await _permissions.Received(closed ? 1 : 0).HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(approvedTeam));
-        await _permissions.Received(closed ? 1 : 0).HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(otherTeam));
+        await _permissions.Received(closed ? 1 : 0).HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(approvedTeam));
+        await _permissions.Received(closed ? 1 : 0).HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(otherTeam));
     }
 
     [HumansFact]

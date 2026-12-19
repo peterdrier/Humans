@@ -37,7 +37,7 @@ public sealed class SystemRolePermissionsControllerTests
     [HumansFact]
     public async Task Save_RoleCarryingNoKeys_NotFound()
     {
-        var result = await BuildController().Save(RoleNames.Board, ["EarlyEntry.Roster"]);
+        var result = await BuildController().Save(RoleNames.Board, ["EarlyEntry.View"]);
 
         result.Should().BeOfType<NotFoundResult>();
     }

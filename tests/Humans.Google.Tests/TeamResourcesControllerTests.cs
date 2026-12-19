@@ -210,7 +210,7 @@ public class TeamResourcesControllerTests
         if (departmentManager) result.Should().BeOfType<ViewResult>();
         else result.Should().BeOfType<ForbidResult>();
         await _permissions.DidNotReceive().HasAsync(
-            GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, subTeam.Id), Arg.Any<CancellationToken>());
+            GooglePermissions.Manage, new Owner(TeamOwner.Kind, subTeam.Id), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -266,7 +266,7 @@ public class TeamResourcesControllerTests
     }
 
     private void Manages(Guid departmentId, bool manages) =>
-        _permissions.HasAsync(GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, departmentId),
+        _permissions.HasAsync(GooglePermissions.Manage, new Owner(TeamOwner.Kind, departmentId),
             Arg.Any<CancellationToken>()).Returns(manages);
 
     private static bool IsRead(string methodName) =>

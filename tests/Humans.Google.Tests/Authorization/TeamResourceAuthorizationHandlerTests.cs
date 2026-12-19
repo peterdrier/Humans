@@ -69,7 +69,7 @@ public sealed class TeamResourceAuthorizationHandlerTests
     }
 
     private void Holds(Guid departmentId, bool holds) =>
-        _permissions.HasAsync(GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, departmentId),
+        _permissions.HasAsync(GooglePermissions.Manage, new Owner(TeamOwner.Kind, departmentId),
             Arg.Any<CancellationToken>()).Returns(holds);
 
     private async Task<bool> EvaluateAsync(TeamInfo team, bool allowCoordinators = true)

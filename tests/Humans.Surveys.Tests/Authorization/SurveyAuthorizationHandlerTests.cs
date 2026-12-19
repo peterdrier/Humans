@@ -247,16 +247,62 @@ public sealed class SurveyAuthorizationHandlerTests
         result.Should().BeTrue();
     }
 
-    [HumansFact]
-    public async Task Edit_GroupMemberDraft_IsAllowed()
+    // What the permission engine answers on the group: a coordinator holds Manage and, by the ladder, View; a member
+    // holds View, which reads the results, with names, once the survey closes; anyone else nothing.
+    private static readonly string[] Coordinator = [SurveysPermissions.Manage, SurveysPermissions.View];
+    private static readonly string[] Member = [SurveysPermissions.View];
+    private static readonly string[] Outsider = [];
+
+    public static Xunit.TheoryData<string[], SurveyStatus, string, bool> GroupCases => new()
+    {
+        { Coordinator, SurveyStatus.Draft, nameof(SurveyOperation.Edit), true },
+        { Coordinator, SurveyStatus.Open, nameof(SurveyOperation.Edit), false },
+        { Coordinator, SurveyStatus.Draft, nameof(SurveyOperation.Submit), true },
+        { Coordinator, SurveyStatus.Draft, nameof(SurveyOperation.Preview), true },
+        { Coordinator, SurveyStatus.Closed, nameof(SurveyOperation.ViewResults), true },
+        { Coordinator, SurveyStatus.Open, nameof(SurveyOperation.ViewResults), false },
+        { Coordinator, SurveyStatus.Closed, nameof(SurveyOperation.ExportResults), true },
+        { Coordinator, SurveyStatus.Open, nameof(SurveyOperation.ExportResults), false },
+        { Member, SurveyStatus.Draft, nameof(SurveyOperation.Edit), false },
+        { Member, SurveyStatus.Draft, nameof(SurveyOperation.Submit), false },
+        { Member, SurveyStatus.Draft, nameof(SurveyOperation.Preview), true },
+        { Member, SurveyStatus.Open, nameof(SurveyOperation.Preview), true },
+        { Member, SurveyStatus.Closed, nameof(SurveyOperation.Preview), true },
+        { Member, SurveyStatus.Closed, nameof(SurveyOperation.ViewResults), true },
+        { Member, SurveyStatus.Open, nameof(SurveyOperation.ViewResults), false },
+        { Member, SurveyStatus.Open, nameof(SurveyOperation.ExportResults), false },
+        { Member, SurveyStatus.Closed, nameof(SurveyOperation.ExportResults), false },
+        { Outsider, SurveyStatus.Draft, nameof(SurveyOperation.Edit), false },
+        { Outsider, SurveyStatus.Draft, nameof(SurveyOperation.Submit), false },
+        { Outsider, SurveyStatus.Draft, nameof(SurveyOperation.Preview), false },
+        { Outsider, SurveyStatus.Closed, nameof(SurveyOperation.ViewResults), false },
+        { Outsider, SurveyStatus.Closed, nameof(SurveyOperation.ExportResults), false },
+    };
+
+    [HumansTheory]
+    [Xunit.MemberData(nameof(GroupCases))]
+    public async Task GroupSurvey_FollowsTheHoldingOnTheGroup(
+        string[] held, SurveyStatus status, string operation, bool expected)
     {
         var group = Guid.NewGuid();
-        HoldOnGroup(OtherUserId, SurveysPermissions.Run, group);
+        foreach (var key in held)
+            HoldOnGroup(OtherUserId, key, group);
+
+        var result = await EvaluateAsync(CreateUser(OtherUserId), Detail(status, AuthorId, group), Enum.Parse<SurveyOperation>(operation));
+
+        result.Should().Be(expected);
+    }
+
+    [HumansFact]
+    public async Task GroupSurvey_HoldingOnAnotherGroup_IsDenied()
+    {
+        HoldOnGroup(OtherUserId, SurveysPermissions.Manage, Guid.NewGuid());
+        HoldOnGroup(OtherUserId, SurveysPermissions.View, Guid.NewGuid());
 
         var result = await EvaluateAsync(
-            CreateUser(OtherUserId), Detail(SurveyStatus.Draft, AuthorId, group), SurveyOperation.Edit);
+            CreateUser(OtherUserId), Detail(SurveyStatus.Draft, AuthorId, Guid.NewGuid()), SurveyOperation.Preview);
 
-        result.Should().BeTrue();
+        result.Should().BeFalse();
     }
 
     [HumansFact]
@@ -265,30 +311,6 @@ public sealed class SurveyAuthorizationHandlerTests
         // The group owns the survey: its maker has no access of their own once it is made for a group.
         var result = await EvaluateAsync(
             CreateUser(AuthorId), Detail(SurveyStatus.Draft, AuthorId, Guid.NewGuid()), SurveyOperation.Edit);
-
-        result.Should().BeFalse();
-    }
-
-    [HumansFact]
-    public async Task ViewResults_GroupResultsHolderClosed_IsAllowed()
-    {
-        var group = Guid.NewGuid();
-        HoldOnGroup(OtherUserId, SurveysPermissions.Results, group);
-
-        var result = await EvaluateAsync(
-            CreateUser(OtherUserId), Detail(SurveyStatus.Closed, AuthorId, group), SurveyOperation.ViewResults);
-
-        result.Should().BeTrue();
-    }
-
-    [HumansFact]
-    public async Task ViewResults_GroupMemberWithoutResults_IsDenied()
-    {
-        var group = Guid.NewGuid();
-        HoldOnGroup(OtherUserId, SurveysPermissions.Run, group);
-
-        var result = await EvaluateAsync(
-            CreateUser(OtherUserId), Detail(SurveyStatus.Closed, AuthorId, group), SurveyOperation.ViewResults);
 
         result.Should().BeFalse();
     }

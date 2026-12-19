@@ -8,5 +8,5 @@ public static class StorePermissions
     /// <summary>
     /// Create and edit the department's team order. Store Admin and Teams Admin hold it everywhere.
     /// </summary>
-    public const string TeamOrders = "Store.TeamOrders";
+    public const string Manage = "Store.Manage";
 }

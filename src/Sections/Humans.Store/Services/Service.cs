@@ -536,7 +536,7 @@ internal sealed class Service(
 
         HashSet<Guid> orderingFor = allCounterparties
             ? []
-            : [.. (await permissions.GetOwnersAsync(StorePermissions.TeamOrders, ct)).Select(o => o.Id)];
+            : [.. (await permissions.GetOwnersAsync(StorePermissions.Manage, ct)).Select(o => o.Id)];
         var teams = (await teamService.GetTeamsAsync(ct)).Values
             .Where(t => t.ParentTeamId is null && (allCounterparties || orderingFor.Contains(t.Id)))
             .ToList();

@@ -264,18 +264,17 @@ internal sealed class SurveyService(
         var seesEverySurvey = await caller.SeesEverySurveyAsync(ct);
         var surveys = await repo.GetAllSummariesAsync(ct);
         var now = clock.GetCurrentInstant();
-        var runs = await caller.GetGroupsAsync(SurveysPermissions.Run, ct);
-        var reads = await caller.GetGroupsAsync(SurveysPermissions.Results, ct);
+        var runs = await caller.GetGroupsAsync(SurveysPermissions.Manage, ct);
+        var views = await caller.GetGroupsAsync(SurveysPermissions.View, ct);
 
         var rows = surveys
             .Select(s => (
                 Survey: s,
                 Status: SurveyWizardFlow.EffectiveStatus(s.Status, s.ClosesAt, now),
                 Runs: s.OwnerId is { } runGroup ? runs.Contains(runGroup) : s.CreatedByUserId == userId,
-                Reads: s.OwnerId is { } readGroup ? reads.Contains(readGroup) : s.CreatedByUserId == userId))
+                Views: s.OwnerId is { } viewGroup ? views.Contains(viewGroup) : s.CreatedByUserId == userId))
             .Where(row => seesEverySurvey
-                || row.Runs
-                || row.Reads
+                || row.Views
                 || (row.Survey.ShareResults == true && row.Status == SurveyStatus.Closed))
             .ToList();
         if (rows.Count == 0) return [];
@@ -297,14 +296,14 @@ internal sealed class SurveyService(
             row.Survey.PublicSlug,
             row.Survey.OwnerId is { } groupId ? groupNames.GetValueOrDefault(groupId) ?? groupId.ToString() : null,
             row.Runs,
-            row.Reads,
+            row.Views,
             row.Survey.ShareResults == true))];
     }
 
     public async Task<IReadOnlyList<SurveyMadeForChoice>> GetMadeForChoicesAsync(
         Guid? current, CancellationToken ct = default)
     {
-        var ids = (await caller.GetGroupsAsync(SurveysPermissions.Run, ct)).ToList();
+        var ids = (await caller.GetGroupsAsync(SurveysPermissions.Manage, ct)).ToList();
         if (current is { } currentId && !ids.Contains(currentId)) ids.Add(currentId);
         var groupNames = await caller.GetNamesAsync(ids, ct);
         return [.. ids
@@ -692,7 +691,7 @@ internal sealed class SurveyService(
     }
 
     private static readonly SurveyAuthoringError MadeForNotMember = new("Surveys_Validation_MadeForNotMember",
-        "Only a member of the work group may make a survey for it.");
+        "Only a coordinator of the work group may make a survey for it.");
 
     private static LocalizedText NormalizeLocalizedText(LocalizedText text)
         => new(text.Values.ToDictionary(

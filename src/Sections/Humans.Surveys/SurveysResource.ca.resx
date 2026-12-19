@@ -472,15 +472,15 @@
   <data name="Surveys_Translate_Option" xml:space="preserve"><value>Opció</value></data>
   <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Encara no hi ha res a traduir. Escriu primer l'enquesta.</value></data>
   <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Escriu l'enquesta en {0} i revisa-la abans de traduir-la. Si canvies un text en {0}, se n'esborren les traduccions, perquè mai descriguin paraules que ja no hi són. Un idioma en blanc mostra el text en {0}.</value></data>
-  <data name="Surveys_Permission_Run_Title" xml:space="preserve"><value>Gestionar les enquestes del grup de treball</value></data>
-  <data name="Surveys_Permission_Run_Blurb" xml:space="preserve"><value>Crear, editar i enviar enquestes fetes per a aquest grup de treball.</value></data>
-  <data name="Surveys_Permission_Results_Title" xml:space="preserve"><value>Veure els resultats de les enquestes del grup de treball</value></data>
-  <data name="Surveys_Permission_Results_Blurb" xml:space="preserve"><value>Llegir i exportar els resultats de les enquestes d’aquest grup de treball quan es tanquen.</value></data>
-  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Només un membre del grup de treball hi pot crear una enquesta.</value></data>
+  <data name="Surveys_Permission_Manage_Title" xml:space="preserve"><value>Gestionar les enquestes del grup de treball</value></data>
+  <data name="Surveys_Permission_Manage_Blurb" xml:space="preserve"><value>Crear, editar i enviar enquestes fetes per a aquest grup de treball, i exportar-ne els resultats quan es tanquen.</value></data>
+  <data name="Surveys_Permission_View_Title" xml:space="preserve"><value>Veure les enquestes del grup de treball</value></data>
+  <data name="Surveys_Permission_View_Blurb" xml:space="preserve"><value>Veure les enquestes d’aquest grup de treball i llegir-ne els resultats quan es tanquen.</value></data>
+  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Només qui coordina el grup de treball hi pot crear una enquesta.</value></data>
   <data name="Surveys_Validation_MadeForRemove" xml:space="preserve"><value>Només un administrador d’enquestes pot treure una enquesta del seu grup de treball.</value></data>
   <data name="Surveys_Admin_Builder_MadeFor" xml:space="preserve"><value>Feta per a</value></data>
   <data name="Surveys_Admin_Builder_MadeForNone" xml:space="preserve"><value>Cap grup de treball</value></data>
-  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>L’enquesta és del grup de treball: els seus membres la poden editar i els seus coordinadors en veuen els resultats.</value></data>
+  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>L’enquesta és del grup de treball: els seus coordinadors la poden editar, i els seus membres la veuen amb els resultats.</value></data>
   <data name="Surveys_Admin_Builder_ShareResults" xml:space="preserve"><value>Compartir els resultats públicament en acabar</value></data>
   <data name="Surveys_Admin_Builder_ShareResultsHelp" xml:space="preserve"><value>Quan l’enquesta es tanca, qualsevol pot veure’n els totals. Les respostes escrites i els noms continuen ocults.</value></data>
   <data name="Surveys_Admin_Index_ColumnMadeFor" xml:space="preserve"><value>Feta per a</value></data>

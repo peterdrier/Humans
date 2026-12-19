@@ -21,6 +21,7 @@ public sealed class RosterPolicyTests
     private readonly Guid _userId = Guid.NewGuid();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly List<Holding> _holdings = [];
+    private readonly Guid _teamId = Guid.NewGuid();
 
     [HumansTheory]
     [InlineData(RoleNames.Admin, true)]
@@ -38,9 +39,37 @@ public sealed class RosterPolicyTests
     public async Task Roster_KeyTickedOntoRole_Admits()
     {
         _roles.GetActiveForUserAsync(_userId, Arg.Any<CancellationToken>()).Returns([new SystemRoleSnapshot("ShiftsAdmin", null)]);
-        _holdings.Add(new Holding(_userId, Owner: null, IsCoordinator: false, ["EarlyEntry.Roster"], "System role: ShiftsAdmin"));
+        _holdings.Add(new Holding(_userId, Owner: null, IsCoordinator: false, ["EarlyEntry.View"], "System role: ShiftsAdmin"));
 
         (await AuthorizeAsync()).Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task Roster_TeamGrantsKeyTickedOntoRole_Admits()
+    {
+        _roles.GetActiveForUserAsync(_userId, Arg.Any<CancellationToken>()).Returns([new SystemRoleSnapshot("ShiftsAdmin", null)]);
+        _holdings.Add(new Holding(_userId, Owner: null, IsCoordinator: false, [TeamGrants.Key], "System role: ShiftsAdmin"));
+
+        (await AuthorizeAsync()).Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task Roster_TeamGrantsRoleInCode_Admits()
+    {
+        _roles.GetActiveForUserAsync(_userId, Arg.Any<CancellationToken>()).Returns([new SystemRoleSnapshot("TeamsAdmin", null)]);
+
+        (await AuthorizeAsync()).Should().BeTrue();
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Roster_TeamGrantsOnOneTeam_Denies(bool coordinator)
+    {
+        _roles.GetActiveForUserAsync(_userId, Arg.Any<CancellationToken>()).Returns([]);
+        _holdings.Add(new Holding(_userId, new Owner(TeamGrants.Kind, _teamId), coordinator, [TeamGrants.Key], "Role: Lead"));
+
+        (await AuthorizeAsync()).Should().BeFalse();
     }
 
     private async Task<bool> AuthorizeAsync()
@@ -53,6 +82,8 @@ public sealed class RosterPolicyTests
         services.AddAuthorization(options => ((ISectionPolicies)new Section()).AddPolicies(options));
         new Humans.Permissions.Section().Register(services, new ConfigurationBuilder().Build());
         services.AddSingleton<ISectionPermissions>(new Section());
+        services.AddSingleton<ISectionPermissions>(new TeamGrants());
+        services.AddSingleton<IOwnerKind>(new Teams(_teamId));
         services.AddSingleton<IPermissionSource>(new Source(_holdings));
         services.AddSingleton(_roles);
         services.AddSingleton(users);
@@ -67,6 +98,26 @@ public sealed class RosterPolicyTests
         var result = await scope.ServiceProvider.GetRequiredService<IAuthorizationService>()
             .AuthorizeAsync(principal, EarlyEntryPolicies.Roster);
         return result.Succeeded;
+    }
+
+    /// <summary>Teams' key for a team's early-entry grants, which Early Entry cannot reference: same noun, higher verb.</summary>
+    private sealed class TeamGrants : ISectionPermissions
+    {
+        public const string Key = "EarlyEntry.Manage";
+        public const string Kind = "Team";
+
+        public IReadOnlyList<Permission> Permissions { get; } =
+            [new(Key, "Manage early entry", "", [Kind], TopLevelOnly: false, AdminRoles: ["TeamsAdmin"], typeof(RosterPolicyTests))];
+    }
+
+    private sealed class Teams(Guid teamId) : IOwnerKind
+    {
+        public string Kind => TeamGrants.Kind;
+
+        public long Version => 0;
+
+        public Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<OwnerNode>>([new OwnerNode(teamId, ParentId: null, IsActive: true, IsSystem: false)]);
     }
 
     private sealed class Source(IReadOnlyList<Holding> holdings) : IPermissionSource

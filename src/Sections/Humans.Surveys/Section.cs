@@ -37,10 +37,10 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(SurveysPermissions.Run, "Surveys_Permission_Run_Title", "Surveys_Permission_Run_Blurb",
+        new(SurveysPermissions.Manage, "Surveys_Permission_Manage_Title", "Surveys_Permission_Manage_Blurb",
             [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
             typeof(SurveysResource)),
-        new(SurveysPermissions.Results, "Surveys_Permission_Results_Title", "Surveys_Permission_Results_Blurb",
+        new(SurveysPermissions.View, "Surveys_Permission_View_Title", "Surveys_Permission_View_Blurb",
             [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
             typeof(SurveysResource)),
     ];

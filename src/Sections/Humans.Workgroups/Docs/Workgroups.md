@@ -517,9 +517,10 @@ should end is the Board's decision, taken on the register in front of them.
 - **Settings**: `ISettingsService` — legacy root-folder read fallback until the admin saves section-owned settings.
 - **Surveys, through Permissions**: `CachingWorkgroupService` is the `Workgroup` owner kind (`IOwnerKind`), its
   permission source (`IPermissionSource`) and its name contributor (`IEntityNameContributor`). Owners are the
-  Board-registered groups only (Active, and Dormant once finished), flat. Every current member holds `Surveys.Run`
-  on their group; coordinators hold every key on it, so they also read survey results (`Surveys.Results`). The
-  group page's "New survey" link opens the builder with the group prefilled. One-way: Surveys never references
+  Board-registered groups only (Active, and Dormant once finished), flat. Every current member holds `Surveys.View`
+  on their group (see its surveys, read their closed results); coordinators hold every key on it, so they also make
+  and edit the surveys (`Surveys.Manage`). The group page's "New survey" link, shown to coordinators only, opens the
+  builder with the group prefilled. One-way: Surveys never references
   Workgroups, and spells the kind `"Workgroup"` itself (`SurveysPermissions.WorkgroupKind`).
 - **Notifications, Email, Audit**: crosscuts, per Triggers above. `WorkgroupService` owns recipient lookup, culture grouping, personal delivery and independent best-effort sends. Lifecycle, document decisions, membership and rhythm paths invoke it after their existing state/audit steps; group lifecycle transitions remain in `WorkgroupService`; Drive provisioning and sync requests belong to `WorkgroupService`; document/comment transitions belong to `WorkgroupService`, and rhythm timing belongs to `WorkgroupService`. Member notifications
   use existing localized labels, grouped by supported recipient language (English fallback); authored content is unchanged.

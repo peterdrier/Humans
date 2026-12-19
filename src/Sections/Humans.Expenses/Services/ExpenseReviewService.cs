@@ -138,7 +138,7 @@ internal sealed class ExpenseReviewService(
         var coordinatedTeamIds = new HashSet<Guid>();
         foreach (var teamId in categories.Select(c => c.TeamId!.Value).Distinct())
         {
-            if (await permissions.HasAsync(ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, teamId), ct))
+            if (await permissions.HasAsync(ExpensesPermissions.Manage, new Owner(TeamOwner.Kind, teamId), ct))
                 coordinatedTeamIds.Add(teamId);
         }
 

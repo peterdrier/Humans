@@ -43,7 +43,8 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
             new RoleCatalog(new RoleDefinition[] { new(RoleNames.Admin, "Admin", "", "") }),
             Clock,
             NullLogger<SystemRoleService>.Instance,
-            Substitute.For<Humans.Base.Authorization.ICurrentUserContext>());
+            Substitute.For<Humans.Base.Authorization.ICurrentUserContext>(),
+            []);
         var userService = NewDbBackedUserService();
         var serviceProvider = new ServiceLocatorBuilder()
             .With<ITeamManagement>()

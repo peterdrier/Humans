@@ -87,7 +87,7 @@ public sealed class Section :
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(ExpensesPermissions.Endorse, "Expenses_Permission_Endorse_Title", "Expenses_Permission_Endorse_Blurb",
+        new(ExpensesPermissions.Manage, "Expenses_Permission_Endorse_Title", "Expenses_Permission_Endorse_Blurb",
             [TeamOwner.Kind], TopLevelOnly: false, AdminRoles: [FinanceRoles.FinanceAdmin], typeof(ExpensesResource)),
     ];
 }

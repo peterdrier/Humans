@@ -23,16 +23,17 @@ internal sealed class PermissionOverviewService(
     {
         IReadOnlyList<Permission> allPermissions =
             [.. sections.SelectMany(s => s.Permissions).OrderBy(p => p.Key, StringComparer.Ordinal)];
+        var ladder = new PermissionLadder(allPermissions);
         var trees = await LoadTreesAsync(ct);
         var allHoldings = await LoadHoldingsAsync(ct);
         var names = await ResolveOwnerNamesAsync(trees, ct);
         var roleUsers = await LoadGlobalRoleHoldersAsync(allPermissions, ct);
 
-        var grants = BuildGlobalGrants(allPermissions, roleUsers);
-        grants.AddRange(BuildSystemWideGrants(allPermissions, allHoldings));
-        grants.AddRange(BuildScopedGrants(allPermissions, trees, allHoldings, names));
+        var grants = BuildGlobalGrants(allPermissions, ladder, roleUsers);
+        grants.AddRange(BuildSystemWideGrants(allPermissions, ladder, allHoldings));
+        grants.AddRange(BuildScopedGrants(allPermissions, ladder, trees, allHoldings, names));
 
-        var catalog = allPermissions.Select(p => BuildCatalogEntry(p, grants)).ToList();
+        var catalog = allPermissions.Select(p => BuildCatalogEntry(p, ladder, grants)).ToList();
         var owners = trees
             .SelectMany(kv => kv.Value.Values
                 .Where(n => n.IsActive && !n.IsSystem)
@@ -98,6 +99,7 @@ internal sealed class PermissionOverviewService(
 
     private static List<PermissionGrant> BuildGlobalGrants(
         IReadOnlyList<Permission> allPermissions,
+        PermissionLadder ladder,
         Dictionary<string, IReadOnlyList<Guid>> roleUsers)
     {
         var grants = new List<PermissionGrant>();
@@ -108,7 +110,7 @@ internal sealed class PermissionOverviewService(
             var keys = string.Equals(roleName, RoleNames.Admin, StringComparison.Ordinal)
                 ? allKeys
                 : [.. allPermissions
-                    .Where(p => p.AdminRoles.Contains(roleName, StringComparer.Ordinal))
+                    .Where(p => PermissionService.IsAdminRole(roleName, ladder.Satisfying(p)))
                     .Select(p => p.Key)];
             if (keys.Count == 0)
                 continue;
@@ -126,13 +128,13 @@ internal sealed class PermissionOverviewService(
     }
 
     private static List<PermissionGrant> BuildSystemWideGrants(
-        IReadOnlyList<Permission> allPermissions, IReadOnlyList<Holding> holdings)
+        IReadOnlyList<Permission> allPermissions, PermissionLadder ladder, IReadOnlyList<Holding> holdings)
     {
         var grants = new List<PermissionGrant>();
         foreach (var holding in holdings.Where(h => h.Owner is null))
         {
             var keys = allPermissions
-                .Where(p => PermissionService.GrantsEverywhere(holding, p))
+                .Where(p => PermissionService.GrantsEverywhere(holding, ladder.Satisfying(p)))
                 .Select(p => p.Key)
                 .ToList();
             if (keys.Count == 0)
@@ -148,6 +150,7 @@ internal sealed class PermissionOverviewService(
 
     private static List<PermissionGrant> BuildScopedGrants(
         IReadOnlyList<Permission> allPermissions,
+        PermissionLadder ladder,
         Dictionary<string, Dictionary<Guid, OwnerNode>> trees,
         IReadOnlyList<Holding> holdings,
         Dictionary<Guid, string> names)
@@ -164,7 +167,7 @@ internal sealed class PermissionOverviewService(
 
             var effectiveKeys = allPermissions
                 .Where(p => p.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal)
-                    && PermissionService.HoldingGrants(holding, node, p))
+                    && PermissionService.HoldingGrants(holding, owner.Kind, node, ladder.Satisfying(p)))
                 .Select(p => p.Key)
                 .ToList();
             if (effectiveKeys.Count == 0)
@@ -190,9 +193,11 @@ internal sealed class PermissionOverviewService(
         return grants;
     }
 
-    private PermissionCatalogEntry BuildCatalogEntry(Permission permission, IReadOnlyList<PermissionGrant> grants)
+    private PermissionCatalogEntry BuildCatalogEntry(
+        Permission permission, PermissionLadder ladder, IReadOnlyList<PermissionGrant> grants)
     {
-        var adminRoles = permission.AdminRoles
+        var adminRoles = ladder.Satisfying(permission)
+            .SelectMany(p => p.AdminRoles)
             .Prepend(RoleNames.Admin)
             .Distinct(StringComparer.Ordinal)
             .ToList();

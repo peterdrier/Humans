@@ -19,8 +19,7 @@ internal sealed class TeamShiftsBoxViewComponent(
         Guid teamId, string slug, IReadOnlyList<Guid> childTeamIds)
     {
         var team = new Owner(TeamOwner.Kind, teamId);
-        var canManage = await permissions.HasAsync(ShiftsPermissions.Manage, team)
-            || await permissions.HasAsync(ShiftsPermissions.Approve, team);
+        var canManage = await permissions.HasAsync(ShiftsPermissions.Manage, team);
 
         var activeEvent = settings.GetActiveEventSettings();
         var summary = activeEvent is null

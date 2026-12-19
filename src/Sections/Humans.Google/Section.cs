@@ -263,7 +263,7 @@ public sealed class Section :
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(GooglePermissions.ManageResources, "Google_Permission_ManageResources_Title",
+        new(GooglePermissions.Manage, "Google_Permission_ManageResources_Title",
             "Google_Permission_ManageResources_Blurb", [TeamOwner.Kind], TopLevelOnly: true,
             AdminRoles: [TeamsRoles.TeamsAdmin], typeof(GoogleResource)),
     ];

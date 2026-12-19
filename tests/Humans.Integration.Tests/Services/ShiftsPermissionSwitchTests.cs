@@ -44,8 +44,6 @@ public class ShiftsPermissionSwitchTests(HumansTestDatabase database) : Integrat
 
                 (await permissions.HoldsAsync(userId, ShiftsPermissions.Manage, owner))
                     .Should().Be(before, $"Shifts.Manage on {team.Name}");
-                (await permissions.HoldsAsync(userId, ShiftsPermissions.Approve, owner))
-                    .Should().Be(before, $"Shifts.Approve on {team.Name}");
             }
 
             (await permissions.GetOwnersOfAsync(userId, ShiftsPermissions.Manage)).Count

@@ -45,4 +45,4 @@
 | Permission | Requirement | Resource | Who holds it |
 |---|---|---|---|
 | `Teams.Manage` | `TeamPermissionRequirements.Manage` (Permissions' `PermissionRequirement`) | `Owner` (`TeamOwner.Of(team.Id)`) | Admin, TeamsAdmin everywhere; holders on the team or its department. Board: none |
-| `Teams.EarlyEntry` | `TeamPermissionRequirements.EarlyEntry` | `Owner` | Admin, TeamsAdmin, EarlyEntryAdmin everywhere; holders on the team or its department |
+| `EarlyEntry.Manage` | `TeamPermissionRequirements.EarlyEntry` | `Owner` | Admin, TeamsAdmin, EarlyEntryAdmin everywhere; holders on the team or its department |

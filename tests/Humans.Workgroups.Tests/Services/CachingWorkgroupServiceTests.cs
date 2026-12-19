@@ -111,7 +111,7 @@ public sealed class CachingWorkgroupServiceTests
     }
 
     [HumansFact]
-    public async Task GetHoldings_CurrentMembers_RunSurveys()
+    public async Task GetHoldings_CurrentMembers_ViewSurveys()
     {
         var coordinator = Guid.NewGuid();
         var member = Guid.NewGuid();
@@ -129,7 +129,7 @@ public sealed class CachingWorkgroupServiceTests
         holdings.Should().AllSatisfy(h =>
         {
             h.Owner.Should().Be(new Owner(SurveysPermissions.WorkgroupKind, group.Id));
-            h.Keys.Should().Equal(SurveysPermissions.Run);
+            h.Keys.Should().Equal(SurveysPermissions.View);
         });
     }
 

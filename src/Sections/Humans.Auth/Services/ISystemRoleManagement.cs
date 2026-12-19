@@ -15,7 +15,8 @@ internal interface ISystemRoleManagement : ISystemRoleService, ISystemRoleWrite
     /// <summary>
     /// Makes <paramref name="permissionKeys"/> exactly the keys the role carries, auditing each key added or removed.
     /// Only an Admin or a system caller may: anyone else gets <c>AccessDeniedException</c>. False, changing nothing,
-    /// for an unknown role or one that cannot carry keys (<c>SystemRoleRules.CarriesPermissionKeys</c>).
+    /// for an unknown role, one that cannot carry keys (<c>SystemRoleRules.CarriesPermissionKeys</c>), or a key to
+    /// add that no section declares. A key the role already carries is kept or removed whether declared or not.
     /// </summary>
     Task<bool> SetRolePermissionsAsync(
         string roleName, IReadOnlyCollection<string> permissionKeys, CancellationToken ct = default);

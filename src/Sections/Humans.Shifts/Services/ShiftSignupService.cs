@@ -281,7 +281,7 @@ internal sealed class ShiftSignupService(
         || (canApprove ?? await VolunteerApprovesAsync(userId, rota.TeamId));
 
     private Task<bool> VolunteerApprovesAsync(Guid userId, Guid teamId) =>
-        permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, teamId));
+        permissions.HoldsAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, teamId));
 
     private ShiftSignup StageSignup(Guid userId, Guid shiftId, Enrollment enrollment, Instant now, bool autoConfirm, Guid? blockId)
     {

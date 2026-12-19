@@ -434,7 +434,7 @@
         {
             <h2 class="h5">@Localizer["Workgroups_Surveys"]</h2>
             <div class="d-flex gap-2 mb-4">
-                @if (Model.CanDoMemberWork)
+                @if (Model.CanDoMemberWork && w.IsCoordinator(Model.CurrentUserId))
                 {
                     <a href="/Survey/Admin/Create?madeFor=@w.Id" class="btn btn-sm btn-outline-primary text-nowrap">@Localizer["Workgroups_NewSurvey"]</a>
                 }

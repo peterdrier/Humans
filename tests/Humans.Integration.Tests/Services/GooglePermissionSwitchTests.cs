@@ -38,9 +38,9 @@ public class GooglePermissionSwitchTests(HumansTestDatabase database) : Integrat
                 var departmentId = team.ParentTeamId ?? team.Id;
                 var coordinates = await teams.IsUserCoordinatorOfTeamAsync(departmentId, userId);
                 checkedHolding |= coordinates;
-                (await permissions.HoldsAsync(userId, GooglePermissions.ManageResources,
+                (await permissions.HoldsAsync(userId, GooglePermissions.Manage,
                         new Owner(TeamOwner.Kind, departmentId)))
-                    .Should().Be(coordinates, $"Google.ManageResources for {team.Name}");
+                    .Should().Be(coordinates, $"Google.Manage for {team.Name}");
             }
         }
 

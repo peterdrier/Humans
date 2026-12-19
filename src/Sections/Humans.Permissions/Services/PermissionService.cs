@@ -10,7 +10,8 @@ namespace Humans.Permissions.Services;
 /// kind; a holding reaches the owner and everything below it; a top-level-only permission counts only holdings on a
 /// top-level owner; holdings on inactive or system owners, and on inactive targets, count for nothing; Admin, the
 /// permission's admin roles and a system-wide holding of its key (a system role carrying it) hold it on every owner,
-/// and are the only ways to hold a system-wide permission.
+/// and are the only ways to hold a system-wide permission. Everywhere a key counts, the higher verb on its noun counts
+/// for it too (<see cref="PermissionLadder"/>).
 /// </summary>
 internal sealed class PermissionService(
     PermissionHolders holders,
@@ -87,21 +88,31 @@ internal sealed class PermissionService(
     private async Task<bool> HoldsAdminRoleAsync(Guid userId, Permission permission, CancellationToken ct)
     {
         var held = await roleAssignments.GetActiveForUserAsync(userId, ct);
+        var satisfying = holders.Satisfying(permission);
         return held.Any(r =>
-            string.Equals(r.RoleName, RoleNames.Admin, StringComparison.Ordinal)
-            || permission.AdminRoles.Contains(r.RoleName, StringComparer.Ordinal));
+            string.Equals(r.RoleName, RoleNames.Admin, StringComparison.Ordinal) || IsAdminRole(r.RoleName, satisfying));
     }
 
-    /// <summary>The one rule for what a holding grants on its own owner; the admin overview applies it too.</summary>
-    internal static bool HoldingGrants(Holding holding, OwnerNode node, Permission permission) =>
+    /// <summary>
+    /// The one rule for what a holding grants on its own owner; the admin overview applies it too.
+    /// <paramref name="satisfying"/> is the permission asked about and the higher verbs on its noun: holding any of
+    /// them here, under that one's own kinds and top-level rule, grants it.
+    /// </summary>
+    internal static bool HoldingGrants(Holding holding, string kind, OwnerNode node, IReadOnlyList<Permission> satisfying) =>
         node.IsActive
         && !node.IsSystem
-        && (!permission.TopLevelOnly || node.ParentId is null)
-        && (holding.IsCoordinator || holding.Keys.Contains(permission.Key, StringComparer.Ordinal));
+        && satisfying.Any(permission =>
+            permission.OwnerKinds.Contains(kind, StringComparer.Ordinal)
+            && (!permission.TopLevelOnly || node.ParentId is null)
+            && (holding.IsCoordinator || holding.Keys.Contains(permission.Key, StringComparer.Ordinal)));
 
-    /// <summary>A system-wide holding grants its keys everywhere; the admin overview applies it too.</summary>
-    internal static bool GrantsEverywhere(Holding holding, Permission permission) =>
-        holding.Owner is null && holding.Keys.Contains(permission.Key, StringComparer.Ordinal);
+    /// <summary>A system-wide holding grants its keys, and the verbs below them, everywhere; the admin overview applies it too.</summary>
+    internal static bool GrantsEverywhere(Holding holding, IReadOnlyList<Permission> satisfying) =>
+        holding.Owner is null && satisfying.Any(permission => holding.Keys.Contains(permission.Key, StringComparer.Ordinal));
+
+    /// <summary>The system role holds the permission in code, directly or through a higher verb.</summary>
+    internal static bool IsAdminRole(string roleName, IReadOnlyList<Permission> satisfying) =>
+        satisfying.Any(permission => permission.AdminRoles.Contains(roleName, StringComparer.Ordinal));
 
     internal static bool SelfOrAncestorIn(OwnerNode node, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> granting)
     {

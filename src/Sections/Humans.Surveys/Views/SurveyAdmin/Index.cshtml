@@ -6,7 +6,7 @@
     bool CanEdit(SurveyAdminSummary s) =>
         Model.ManagesEverySurvey || (s.Status == SurveyStatus.Draft && s.CanRun);
     bool CanReadResults(SurveyAdminSummary s) =>
-        Model.SeesEverySurvey || (s.Status == SurveyStatus.Closed && (s.CanReadResults || s.ShareResults));
+        Model.SeesEverySurvey || (s.Status == SurveyStatus.Closed && (s.CanView || s.ShareResults));
     int Rate(SurveyAdminSummary s) =>
         s.InvitedCount > 0 ? (int)Math.Round(100.0 * s.ResponseCount / s.InvitedCount) : 0;
 
@@ -46,7 +46,7 @@
     </text>;
     Func<SurveyAdminSummary, IHtmlContent> actionsCell = @<text>
         @* A closed survey that shares its results is listed to everyone, so rehearsal needs its own gate. *@
-        @if (Model.SeesEverySurvey || item.CanRun)
+        @if (Model.SeesEverySurvey || item.CanView)
         {
             <partial name="_SurveyPreviewMenu" model="@item.Id" />
         }

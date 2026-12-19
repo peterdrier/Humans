@@ -144,9 +144,9 @@ public sealed class BudgetAccessTests
                 _roles.HasActiveRoleAsync(userId, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>()).Returns(true);
                 break;
             case "editor":
-                _permissions.HasAsync(BudgetPermissions.Edit, new Owner(TeamOwner.Kind, EditorTeamId), Arg.Any<CancellationToken>())
+                _permissions.HasAsync(BudgetPermissions.Manage, new Owner(TeamOwner.Kind, EditorTeamId), Arg.Any<CancellationToken>())
                     .Returns(true);
-                _permissions.GetOwnersAsync(BudgetPermissions.Edit, Arg.Any<CancellationToken>())
+                _permissions.GetOwnersAsync(BudgetPermissions.Manage, Arg.Any<CancellationToken>())
                     .Returns([new Owner(TeamOwner.Kind, EditorTeamId)]);
                 break;
         }

@@ -66,5 +66,5 @@ internal sealed class GoogleCaller(
         || await roles.IsUserTeamsAdminAsync(userId, ct)
         || (resourceOptions.AllowCoordinatorsToManageResources
             && await permissions.HasAsync(
-                GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, departmentId), ct));
+                GooglePermissions.Manage, new Owner(TeamOwner.Kind, departmentId), ct));
 }

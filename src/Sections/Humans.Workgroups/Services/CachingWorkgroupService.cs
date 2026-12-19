@@ -50,8 +50,8 @@ internal sealed class CachingWorkgroupService(
             .Select(w => new OwnerNode(w.Id, ParentId: null, IsActive: true, IsSystem: false))];
 
     /// <summary>
-    /// Every current member runs the group's surveys; coordinators hold every key on the group, so they also read
-    /// the results.
+    /// Every current member sees the group's surveys and their closed results; coordinators hold every key on the
+    /// group, so they also make and edit them.
     /// </summary>
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
         [.. (await GetRegisterAsync(ct))
@@ -59,7 +59,7 @@ internal sealed class CachingWorkgroupService(
                 m.UserId,
                 new Owner(WorkgroupOwner.Kind, w.Id),
                 IsCoordinator: m.Role == WorkgroupMemberRole.Coordinator,
-                [SurveysPermissions.Run],
+                [SurveysPermissions.View],
                 m.Role == WorkgroupMemberRole.Coordinator ? "Work group coordinator" : "Work group member")))];
 
     public async Task<IReadOnlyDictionary<Guid, EntityName>> ResolveNamesAsync(

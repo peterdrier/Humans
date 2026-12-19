@@ -486,15 +486,15 @@
   <data name="Surveys_Translate_Option" xml:space="preserve"><value>Opción</value></data>
   <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Aún no hay nada que traducir. Escribe primero la encuesta.</value></data>
   <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Escribe la encuesta en {0} y revísala antes de traducirla. Si cambias un texto en {0}, se borran sus traducciones, para que nunca describan palabras que ya no están. Un idioma en blanco muestra el texto en {0}.</value></data>
-  <data name="Surveys_Permission_Run_Title" xml:space="preserve"><value>Gestionar las encuestas del grupo de trabajo</value></data>
-  <data name="Surveys_Permission_Run_Blurb" xml:space="preserve"><value>Crear, editar y enviar encuestas hechas para este grupo de trabajo.</value></data>
-  <data name="Surveys_Permission_Results_Title" xml:space="preserve"><value>Ver los resultados de las encuestas del grupo de trabajo</value></data>
-  <data name="Surveys_Permission_Results_Blurb" xml:space="preserve"><value>Leer y exportar los resultados de las encuestas de este grupo de trabajo cuando se cierran.</value></data>
-  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Solo un miembro del grupo de trabajo puede crear una encuesta para él.</value></data>
+  <data name="Surveys_Permission_Manage_Title" xml:space="preserve"><value>Gestionar las encuestas del grupo de trabajo</value></data>
+  <data name="Surveys_Permission_Manage_Blurb" xml:space="preserve"><value>Crear, editar y enviar encuestas hechas para este grupo de trabajo, y exportar sus resultados cuando se cierran.</value></data>
+  <data name="Surveys_Permission_View_Title" xml:space="preserve"><value>Ver las encuestas del grupo de trabajo</value></data>
+  <data name="Surveys_Permission_View_Blurb" xml:space="preserve"><value>Ver las encuestas de este grupo de trabajo y leer sus resultados cuando se cierran.</value></data>
+  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Solo quien coordina el grupo de trabajo puede crear una encuesta para él.</value></data>
   <data name="Surveys_Validation_MadeForRemove" xml:space="preserve"><value>Solo un administrador de encuestas puede sacar una encuesta de su grupo de trabajo.</value></data>
   <data name="Surveys_Admin_Builder_MadeFor" xml:space="preserve"><value>Hecha para</value></data>
   <data name="Surveys_Admin_Builder_MadeForNone" xml:space="preserve"><value>Ningún grupo de trabajo</value></data>
-  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>El grupo de trabajo es dueño de la encuesta: sus miembros pueden editarla y sus coordinadores ven los resultados.</value></data>
+  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>El grupo de trabajo es dueño de la encuesta: sus coordinadores pueden editarla, y sus miembros la ven junto con sus resultados.</value></data>
   <data name="Surveys_Admin_Builder_ShareResults" xml:space="preserve"><value>Compartir los resultados públicamente al terminar</value></data>
   <data name="Surveys_Admin_Builder_ShareResultsHelp" xml:space="preserve"><value>Cuando la encuesta se cierra, cualquiera puede ver los totales. Las respuestas escritas y los nombres siguen ocultos.</value></data>
   <data name="Surveys_Admin_Index_ColumnMadeFor" xml:space="preserve"><value>Hecha para</value></data>

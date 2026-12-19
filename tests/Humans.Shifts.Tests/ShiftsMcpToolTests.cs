@@ -83,9 +83,9 @@ public sealed class ShiftsMcpToolTests
     }
 
     [HumansFact]
-    public async Task Read_Approver_SeesPlanWithoutIdentities()
+    public async Task Read_TeamManager_SeesPlanWithoutIdentities()
     {
-        _permissions.HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(_team.Id)).Returns(true);
+        _permissions.HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(_team.Id)).Returns(true);
         var json = JsonSerializer.Serialize(await Read().ReadAsync(Context(), "gate", _rota.Id));
         json.Should().Contain("Secret instructions").And.Contain(_slot.Id.ToString()).And.NotContain(_signup.UserId.ToString());
     }
@@ -142,9 +142,9 @@ public sealed class ShiftsMcpToolTests
     }
 
     [HumansFact]
-    public async Task Manage_ApproverOnly_RefusesBeforeReadingPlan()
+    public async Task Manage_ManagerElsewhere_RefusesBeforeReadingPlan()
     {
-        _permissions.HasAsync(ShiftsPermissions.Approve, TeamOwner.Of(_team.Id)).Returns(true);
+        _permissions.HasAsync(ShiftsPermissions.Manage, TeamOwner.Of(Guid.NewGuid())).Returns(true);
         await Assert.ThrowsAsync<McpException>(() => Write().ManageAsync(Context(), ShiftManageAction.EditRota, "gate", _rota.Id, name: "New"));
         await _shifts.DidNotReceiveWithAnyArgs().GetRotasByDepartmentAsync(default, default);
     }

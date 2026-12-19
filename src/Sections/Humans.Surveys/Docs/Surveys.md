@@ -169,10 +169,10 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 
 | Actor | Capabilities |
 |-------|--------------|
-| Author (any Human with an approved profile, `PolicyNames.AppAccess`) | Create a survey for no group or for a work group they belong to. Create/edit a Draft survey they run (may be Identified — not forced anonymous), preview it — the respondent renderings and an invitation email to themselves — submit it for Surveys Admin approval, view their own results/export only after that survey closes. Cannot see or act on anyone else's survey; cannot see their own results before closing. |
+| Author (any Human with an approved profile, `PolicyNames.AppAccess`) | Create a survey for no group or for a work group they coordinate. Create/edit a Draft survey they run (may be Identified — not forced anonymous), preview it — the respondent renderings and an invitation email to themselves — submit it for Surveys Admin approval, view their own results/export only after that survey closes. Cannot see or act on anyone else's survey; cannot see their own results before closing. |
 | Surveys Admin, Admin (`SurveysPolicies.Manage`) | Everything an author can do on every survey, plus: open/close directly, send invitations, approve-and-send or reject-with-note any `PendingApproval` submission (from the approval queue, the builder header, or the Send page), view results + Identified drill-down, export CSV/JSON, for every survey regardless of author. |
-| Work group member (holds `Surveys.Run` on the group) | Runs the group's surveys as the author does: edit the Draft, preview, submit. The maker has no access of their own once a survey is made for a group. |
-| Work group coordinator (and anyone holding `Surveys.Results` on the group) | Also reads and exports the group's survey results after it closes. A Dormant (finished) group keeps its coordinators' access. |
+| Work group coordinator (holds `Surveys.Manage` on the group) | Runs the group's surveys as the author does: make one for the group, edit the Draft, preview, submit, and export the results after it closes. The maker has no access of their own once a survey is made for a group. A Dormant (finished) group keeps its coordinators' access. |
+| Work group member (holds `Surveys.View` on the group; `Surveys.Manage` includes it) | Sees the group's surveys in the list, previews them, and reads their results, with names, after they close. Cannot make, edit or submit one, and cannot export. |
 | Board (`SurveysPolicies.Read`) | Reads every survey: the index, previews, the approval queue, the Send page's recipients and the results with Identified drill-down. Changes nothing and downloads nothing on surveys it did not author. |
 | Invited member | Answer their invited survey via the tokenised link; choose anonymity tier when `AllowAnonymous`; resume an unfinished Identified draft. Reachable even for non-members (the controller is `[AllowAnonymous]`, which the membership gate passes through). |
 | Public visitor | Logged out: always Anonymous. Logged in: choose Identified, CompletionTracked, or Anonymous. All public-link responses use `InputMethod=Slug`. |
@@ -187,7 +187,7 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 - **Admin results read in survey order.** Questions are numbered Q1..n by page, then position, and show their help text. A question whose `ShowIf` is a single `Is` clause on an earlier Single/Multi choice question is a follow-up: it renders inside that question's card with the options that trigger it, and its free-text answers group by the respondent's chosen parent options. Grouped comments never carry names, in any scope. Choice counts use a compact table, never page-wide bars. Respondent and unattributed-ballot answers follow survey order, with answered follow-ups nested under their parent answer.
 - **Wording check.** One `ILLMsService` call (caller `Surveys`, default model, structured JSON) reads the draft in its
   default language with audience facts computed in code (`SurveyAudience.DescribeAsync`): recipient and team counts,
-  who reads named answers as a count (for a work group's survey, its coordinators rather than the author), how many recipients the author or those readers coordinate (a coordinator
+  who reads named answers as a count (for a work group's survey, its members rather than the author), how many recipients the author or those readers coordinate (a coordinator
   coordinates their team and, for a department, its sub-teams), and recipient languages. The generated audience facts contain counts and categories without names or user IDs.
   The model also receives the author’s text, including the introduction, invitation and questions. That text can include names.
   The check returns, per question, what a respondent will hear, findings from a fixed list of twelve, an optional
@@ -315,7 +315,7 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 - Individual response submissions **cannot** be audit-logged (would re-link an anonymous answer to a time/actor).
 - Logged-out public-slug requests **cannot** carry identity or a non-Anonymous tier. Logged-in public requests cannot attach identity without the respondent's explicit tier choice; CompletionTracked/Anonymous response rows cannot carry identity. `/Survey/Admin` and `/Survey/Answer` **cannot** be claimed as a public slug.
 - The `LoggedInSince` audience **cannot** include GDPR-anonymized, deletion-pending, or merged users, or users in `Rejected`/`Suspended`/`AdminSuspended` state — status-walled accounts that can't reach the survey are never invited, even if they logged in after the cutoff (nobodies-collective/Humans#1099).
-- A Human without Surveys Admin, Board or Admin who does not run a survey (its maker for a no-group survey; `Surveys.Run` on its group otherwise) **cannot** view, edit, submit or discover it in the index, and without `Surveys.Results` on its group (or being the maker of a no-group survey) **cannot** view results/export — except the totals of a closed survey with `ShareResults` on — enforced by `SurveyAuthorizationHandler` on direct GET/POST by id, not by view filtering. An author **cannot** see their own results/export before their survey closes, and **cannot** see anyone else's survey at all.
+- A Human without Surveys Admin, Board or Admin who is not the maker of a no-group survey and holds neither key on its group **cannot** view, preview or discover it in the index; without `Surveys.Manage` on its group (or being the maker of a no-group survey) **cannot** edit, submit or export it; and without `Surveys.View` on its group (or being the maker) **cannot** view its results — except the totals of a closed survey with `ShareResults` on — enforced by `SurveyAuthorizationHandler` on direct GET/POST by id, not by view filtering. An author **cannot** see their own results/export before their survey closes, and **cannot** see anyone else's survey at all.
 - The wording check page and its result **cannot** be reached by anyone who could not submit, open or approve that
   survey at that moment (so not Board, and not an author whose survey is no longer a Draft); a rewrite **cannot** be
   accepted without `SurveyOperation.Edit`.
@@ -347,17 +347,23 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 ## Made for a work group
 
 - **The group owns the survey, not the maker.** `OwnerKind`/`OwnerId` name the work group; `SurveysCaller` asks
-  `IPermissionService.HasAsync` for `Surveys.Run` (run: edit, preview, submit) or `Surveys.Results` (read and export
-  results once closed) on `Owner("Workgroup", id)`. A survey made for no group belongs to its maker
+  `IPermissionService.HasAsync` for `Surveys.Manage` (run: edit, submit, and export results once closed) or
+  `Surveys.View` (see: preview, and read results once closed) on `Owner("Workgroup", id)`. `Manage` includes `View`. A survey made for no group belongs to its maker
   (`CreatedByUserId`). `SurveysCaller.CanAsync` is the one rule for every survey operation: the handler is an adapter over
   it, and the services read the caller themselves (no actor parameter) and enforce it, so the page, the Backdoor API and
   the service agree. Approve, reject, open, close, send invitations and ranked availability need Surveys Admin or Admin;
-  export needs Surveys Admin, Admin, or the right to read the closed survey's results (Board cannot export, through
+  export needs Surveys Admin, Admin, or running the closed survey (Board and a group's members cannot export, through
   the Backdoor API either). A refused caller gets `AccessDeniedException` (403).
-- Workgroups declares the owners and holdings (members hold `Surveys.Run`; coordinators hold every key). Only
+- Workgroups declares the owners and holdings (members hold `Surveys.View`; coordinators hold every key). Only
   Board-registered groups (Active, Dormant) are owners. Admin and Surveys Admin hold both keys on every group.
+  Until 2026-12 it was the other way round: every member ran the group's surveys and only coordinators read the
+  results (Peter, 2026-12-19: "the coordinator of a work group should be able to make the survey, and then the
+  members of the workgroup can view the survey"). Members read the results, names included, of every closed group
+  survey, those closed before the change too (Peter, 2026-12-19, on nobodies-collective/Humans#1367).
+- The wording check tells the model who reads named answers: for a group's survey, every member of the group once it
+  closes (`SurveyAudienceFacts.WorkGroupReadsAfterClose`).
 - Create refuses a group the maker can't run (`Surveys_Validation_MadeForNotMember`). Moving a survey to another group
-  needs `Surveys.Run` there; taking it out of its group is Surveys Admin only (`Surveys_Validation_MadeForRemove`).
+  needs `Surveys.Manage` there; taking it out of its group is Surveys Admin only (`Surveys_Validation_MadeForRemove`).
 - Sending stays behind Surveys Admin approval; making a survey stays open to everyone.
 - `ShareResults` is set only while Draft. Shared results (`GetSharedResultsAsync`) are the Combined counts with every
   ShortText/LongText question and every choice comment dropped, and no names.
@@ -369,8 +375,8 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 ## Cross-Section Dependencies
 
 - **Permissions:** `IPermissionService` (`HasAsync`, `GetOwnersAsync`) and `IEntityNameContributor` — who runs a
-  survey or reads its results, the builder's "Made for" choices and group names. Surveys declares `Surveys.Run` and
-  `Surveys.Results` on the `Workgroup` owner kind (`ISectionPermissions`).
+  survey or reads its results, the builder's "Made for" choices and group names. Surveys declares `Surveys.Manage` and
+  `Surveys.View` on the `Workgroup` owner kind (`ISectionPermissions`).
 
 - **Audit actions:** declared on `SurveysAuditActions` (`src/Sections/Humans.Surveys/SurveysAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `SurveyCreated`, `SurveyUpdated`, `SurveyOpened`, `SurveyClosed`, `SurveyInvitesSent`, `SurveyReminderSent`, `SurveySubmittedForApproval`, `SurveyApproved`, `SurveyRejected`, `SurveyResponsesExported`.
 - **Users/Identity:** `IUserService` — resolve active-member ids and `LoggedInSince`-audience ids (`UserInfo.LastSignInAt`), and creator/respondent/recipient display names + preferred languages.

@@ -50,7 +50,7 @@ public sealed class PermissionsControllerTests
         var model = (PermissionsAdminViewModel)((ViewResult)await controller.Admin(permission: null, ownerId: null, userId: ProdCoordinator)).Model!;
 
         model.Grants.Should().ContainSingle(g => g.UserId == ProdCoordinator);
-        model.SelectedUserPermissions.Should().Equal("Budget.Edit", "Shifts.Manage");
+        model.SelectedUserPermissions.Should().Equal("Budget.Manage", "Shifts.Manage");
     }
 
     [HumansFact]
@@ -58,7 +58,7 @@ public sealed class PermissionsControllerTests
     {
         var controller = BuildController();
 
-        var model = (PermissionsAdminViewModel)((ViewResult)await controller.Admin(permission: "Budget.Edit", ownerId: null, userId: null)).Model!;
+        var model = (PermissionsAdminViewModel)((ViewResult)await controller.Admin(permission: "Budget.Manage", ownerId: null, userId: null)).Model!;
 
         model.Grants.Select(g => g.UserId).Should().Equal(AdminUser, ProdCoordinator);
     }
@@ -68,16 +68,16 @@ public sealed class PermissionsControllerTests
         var overview = new PermissionOverview(
             Catalog:
             [
-                new("Budget.Edit", "Edit budget", "", ["Team"], true, ["Admin"], 1, 1),
+                new("Budget.Manage", "Edit budget", "", ["Team"], true, ["Admin"], 1, 1),
                 new("Shifts.Manage", "Manage shifts", "", ["Team"], false, ["Admin"], 1, 2),
             ],
             Grants:
             [
                 new(AdminUser, IsGlobal: true, Owner: null, OwnerName: null, [], IsCoordinator: false,
-                    ["Budget.Edit", "Shifts.Manage"], "System role: Admin"),
+                    ["Budget.Manage", "Shifts.Manage"], "System role: Admin"),
                 new(ProdCoordinator, IsGlobal: false, new Owner("Team", Production), "Production",
                     [new OwnerSummary(Cantina, "Production › Cantina")], IsCoordinator: true,
-                    ["Budget.Edit", "Shifts.Manage"], "Role: Coordinator"),
+                    ["Budget.Manage", "Shifts.Manage"], "Role: Coordinator"),
                 new(ArtPlanner, IsGlobal: false, new Owner("Team", Art), "Art",
                     [], IsCoordinator: false, ["Shifts.Manage"], "Role: Shift planner"),
             ],

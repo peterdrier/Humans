@@ -12,7 +12,7 @@ internal sealed record SurveyAudienceFacts(
     string Anonymity,
     int NamedAnswerReaders,
     bool AuthorReadsAfterClose,
-    bool WorkGroupCoordinatorsReadAfterClose,
+    bool WorkGroupReadsAfterClose,
     int? RecipientsCoordinatedByAuthor,
     int ReadersWhoCoordinateRecipients,
     int? RecipientsCoordinatedByReaders,

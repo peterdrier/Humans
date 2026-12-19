@@ -13,7 +13,7 @@ internal static class EarlyEntryPolicies
     /// <summary>
     /// System-wide. Admin, Board and Early Entry Admin hold it in code; Admin may tick it onto other system roles.
     /// </summary>
-    public static readonly Permission RosterPermission = new("EarlyEntry.Roster",
+    public static readonly Permission RosterPermission = new("EarlyEntry.View",
         "EarlyEntry_Permission_Roster_Title", "EarlyEntry_Permission_Roster_Blurb", OwnerKinds: [], TopLevelOnly: false,
         AdminRoles: [RoleNames.Board, EarlyEntryRoles.EarlyEntryAdmin], typeof(EarlyEntryResource));
 }

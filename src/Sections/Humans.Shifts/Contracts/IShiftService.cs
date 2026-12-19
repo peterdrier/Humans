@@ -12,7 +12,7 @@ namespace Humans.Shifts.Contracts;
 public interface IShiftService : IApplicationService
 {
     /// <summary>
-    /// The caller holds <see cref="ShiftsPermissions.Manage"/> or <see cref="ShiftsPermissions.Approve"/> on at least one team:
+    /// The caller holds <see cref="ShiftsPermissions.Manage"/> on at least one team:
     /// the gate for the shift pages that aren't about one team.
     /// </summary>
     Task<bool> CanManageOrApproveAnyShiftsAsync(CancellationToken ct = default);

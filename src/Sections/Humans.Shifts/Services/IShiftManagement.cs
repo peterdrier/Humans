@@ -63,7 +63,7 @@ internal interface IShiftManagement
     /// <summary>The caller manages the team. Validates the team and event.</summary>
     Task CreateRotaAsync(Rota rota, IReadOnlyList<Guid>? tagIds = null);
 
-    /// <summary>The caller holds <see cref="ShiftsPermissions.Approve"/> on the team.</summary>
+    /// <summary>The caller holds <see cref="ShiftsPermissions.Manage"/> on the team.</summary>
     Task<bool> CanApproveSignupsAsync(Guid departmentTeamId, CancellationToken ct = default);
 
     /// <summary>Tags change only when <see cref="UpdateRotaInput.TagIds"/> is non-null. False when the rota doesn't exist.</summary>

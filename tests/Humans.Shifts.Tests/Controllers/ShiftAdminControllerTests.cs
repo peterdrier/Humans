@@ -108,16 +108,12 @@ public class ShiftAdminControllerTests
     }
 
     [HumansTheory]
-    [InlineData(false, false, true, false, false)]
-    [InlineData(true, true, false, true, true)]
-    [InlineData(false, false, false, null, null)]
-    [InlineData(false, true, false, false, true)]
-    [InlineData(true, false, false, true, false)]
-    public async Task Index_ControlsFollowThePermissionsOnTheTeam(
-        bool manage, bool approve, bool canRead, bool? canManage, bool? canApprove)
+    [InlineData(false, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, null)]
+    public async Task Index_ControlsFollowThePermissionsOnTheTeam(bool manage, bool canRead, bool? canManage)
     {
         _permissions.HasAsync(ShiftsPermissions.Manage, Team(TeamId), Arg.Any<CancellationToken>()).Returns(manage);
-        _permissions.HasAsync(ShiftsPermissions.Approve, Team(TeamId), Arg.Any<CancellationToken>()).Returns(approve);
         _roles.GetActiveForUserAsync(UserId).Returns(canRead ? [new SystemRoleSnapshot(RoleNames.Board, null)] : []);
         var controller = BuildSut();
 
@@ -129,7 +125,7 @@ public class ShiftAdminControllerTests
         {
             var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ShiftAdminViewModel>().Subject;
             model.CanManageShifts.Should().Be(canManage.Value);
-            model.CanApproveSignups.Should().Be(canApprove!.Value);
+            model.CanApproveSignups.Should().Be(canManage.Value);
         }
     }
 

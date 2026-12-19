@@ -361,12 +361,12 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task CanApproveSignups_IsShiftsApproveOnTheTeam(bool holds)
+    public async Task CanApproveSignups_IsShiftsManageOnTheTeam(bool holds)
     {
         using var cancellation = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         var teamId = Guid.NewGuid();
-        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, teamId), cancellation.Token)
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, teamId), cancellation.Token)
             .Returns(holds);
 
         Caller.AsUser(userId);
