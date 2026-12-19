@@ -114,15 +114,6 @@ public class BackfillsTests
     }
 
     [HumansFact]
-    public async Task Apply_NoActor_IsRefused()
-    {
-        (await Controller(actorId: null).Apply(Key)).Should().BeOfType<UnauthorizedResult>();
-
-        _backfills.ApplyCalls.Should().Be(0);
-        _audit.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task Apply_UnknownKey_IsNotFound()
     {
         (await Controller(_actorId).Apply("nope.missing")).Should().BeOfType<NotFoundResult>();

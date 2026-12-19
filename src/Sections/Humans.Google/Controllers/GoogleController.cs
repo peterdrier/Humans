@@ -71,7 +71,7 @@ internal sealed class GoogleController(
         await syncSettingsService.UpdateModeAsync(serviceType, mode);
 
         logger.LogInformation("Admin {AdminId} changed {ServiceType} sync mode to {Mode}",
-            GetCurrentUserId(), serviceType, mode);
+            CurrentUserId, serviceType, mode);
 
         SetSuccess($"Sync mode for {SyncServiceNameFormatter.Format(serviceType)} updated to {mode}.");
         return Redirect("/Settings#google-sync");

@@ -159,8 +159,7 @@ internal sealed class CampController(
         var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-        var season = await ResolveContactSeasonAsync(camp, userId);
+        var season = await ResolveContactSeasonAsync(camp, CurrentUserId);
         if (season is null) return NotFound();
         var model = new CampContactViewModel
         {
@@ -267,11 +266,6 @@ internal sealed class CampController(
             return View(model);
         }
 
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Unauthorized();
-        }
-
         var registrationEvent = (await _campService.GetSettingsAsync()).OpenEvents.MaxBy(e => e.GateOpeningDate);
         if (registrationEvent is null)
         {
@@ -304,7 +298,7 @@ internal sealed class CampController(
             if (camp.ErrorKey is { } key)
             {
                 logger.LogWarning("Camp registration refused for user {UserId}, event {EventSettingsId}: {ErrorKey}",
-                    userId, registrationEvent.EventSettingsId, key);
+                    CurrentUserId, registrationEvent.EventSettingsId, key);
                 ModelState.AddModelError(string.Empty, campsLocalizer[key, model.Name].Value);
                 await PopulateRegisterSeasonAsync();
                 return View(model);
@@ -315,7 +309,7 @@ internal sealed class CampController(
         catch (DbUpdateException ex)
         {
             logger.LogError(ex, "Camp registration failed with DB error for user {UserId} in event {EventSettingsId}",
-                userId, registrationEvent.EventSettingsId);
+                CurrentUserId, registrationEvent.EventSettingsId);
             ModelState.AddModelError(string.Empty, campsLocalizer["Camps_Flash_RegistrationFailed"].Value);
             await PopulateRegisterSeasonAsync();
             return View(model);
@@ -702,8 +696,6 @@ internal sealed class CampController(
         var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         var result = await _campService.RequestCampMembershipAsync(camp.Id);
         if (result.NoticeLevel == CampMemberRequestNoticeLevel.Success)
         {
@@ -729,12 +721,10 @@ internal sealed class CampController(
         var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         var result = await _campService.WithdrawCampMembershipRequestAsync(campMemberId);
         if (result.ErrorMessage is { } key)
         {
-            logger.LogWarning("Withdraw camp membership request failed for member {MemberId} and user {UserId}: {Reason}", campMemberId, userId, key);
+            logger.LogWarning("Withdraw camp membership request failed for member {MemberId} and user {UserId}: {Reason}", campMemberId, CurrentUserId, key);
             SetError(campsLocalizer[key].Value);
         }
         else
@@ -752,8 +742,6 @@ internal sealed class CampController(
     {
         var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
-
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
         var result = await _campService.LeaveCampAsync(campMemberId);
         if (result.Succeeded)

@@ -16,7 +16,9 @@ line into 37 service sites and added malformed-URL tolerance to clients. Each co
   null check covers it: never check `IsTombstone` on what it returns. `GetUserInfosAsync` keeps erased rows so name
   displays read "Deleted User"; a caller that acts on those people checks `IsTombstone`.
 - The signed-in user is the user: a merged or deleted account is walled by the membership filter before any
-  ordinary action runs, so take `GetCurrentUserId()` and don't look the user up or re-check its state.
+  ordinary action runs, so take `CurrentUserId` and don't look the user up or re-check its state.
+  Behind `[Authorize]` the id is never missing, so it needs no guard; the nullable `GetCurrentUserId()`
+  is for `[AllowAnonymous]` actions only (HUM0074).
   The same check repeated across callers belongs in one owner read, not in each caller.
 - A malformed setting only an admin can enter needs no tolerance code. Let the call that uses it fail and log;
   never at boot or DI resolution ([`no-startup-guards`](../architecture/no-startup-guards.md)).

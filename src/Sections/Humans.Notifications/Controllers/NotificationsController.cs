@@ -18,14 +18,12 @@ internal sealed class NotificationsController(
     [HttpGet("")]
     public async Task<IActionResult> Index(string? search, string? tab = "unread")
     {
-        if (GetCurrentUserId() is null) return Unauthorized();
         return View(await BuildModelAsync(tab, search));
     }
 
     [HttpGet("Popup")]
     public async Task<IActionResult> GetPopup()
     {
-        if (GetCurrentUserId() is null) return Unauthorized();
         return PartialView("_NotificationPopup", await BuildModelAsync("unread", null));
     }
 
@@ -53,7 +51,6 @@ internal sealed class NotificationsController(
 
     private async Task<IActionResult> MarkSelectionAsync(List<Guid> ids)
     {
-        if (GetCurrentUserId() is null) return Unauthorized();
         if (!ModelState.IsValid || ids.Count == 0 || ids.Contains(Guid.Empty)) return BadRequest(ModelState);
         if (!await inboxService.MarkReadAsync(ids, HttpContext.RequestAborted)) return NotFound();
 
@@ -64,7 +61,6 @@ internal sealed class NotificationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ClickThrough(Guid id)
     {
-        if (GetCurrentUserId() is null) return Unauthorized();
         var url = await inboxService.ClickThroughAsync(id, HttpContext.RequestAborted);
         return url is not null && Url.IsLocalUrl(url) ? LocalRedirect(url) : NotFound();
     }

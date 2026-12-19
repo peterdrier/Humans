@@ -124,10 +124,9 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetResaleOpen(Guid id, [BindRequired] bool open)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed resale control for sale {SaleId} by {ActorUserId}", id, userId);
+            logger.LogWarning("Rejected malformed resale control for sale {SaleId} by {ActorUserId}", id, CurrentUserId);
             return BadRequest(ModelState);
         }
 
@@ -157,10 +156,9 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DecideCompanion(Guid id, Guid requestId, [BindRequired] bool approve, string? note)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed companion decision for request {RequestId} by {ActorUserId}", requestId, userId);
+            logger.LogWarning("Rejected malformed companion decision for request {RequestId} by {ActorUserId}", requestId, CurrentUserId);
             return BadRequest(ModelState);
         }
 
@@ -235,13 +233,13 @@ internal sealed class TicketsSupportAdminController(
     {
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed ticket void for {TicketId} by {UserId}", ticketId, GetCurrentUserId());
+            logger.LogWarning("Rejected malformed ticket void for {TicketId} by {UserId}", ticketId, CurrentUserId);
             return BadRequest(ModelState);
         }
         var refundMinor = 0L;
         if (!noRefund && (!SalesEditForm.TryMinor(refund, out refundMinor) || refundMinor <= 0))
         {
-            logger.LogWarning("Rejected void refund amount for ticket {TicketId} by {UserId}", ticketId, GetCurrentUserId());
+            logger.LogWarning("Rejected void refund amount for ticket {TicketId} by {UserId}", ticketId, CurrentUserId);
             SetError("Enter the amount to refund, or choose 'No refund' to void without one. Nothing was voided.");
             return RedirectToAction(nameof(Ticket), new { orderId, ticketId });
         }

@@ -27,20 +27,17 @@ internal sealed class CityPlanningController(
 
     private async Task<(IActionResult? Error, Guid UserId)> RequireMapAdminAsync()
     {
-        if (GetCurrentUserId() is not { } userId) return (NotFound(), default);
         if (!await IsMapAdminAsync()) return (Forbid(), default);
-        return (null, userId);
+        return (null, CurrentUserId);
     }
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
         var isMapAdmin = await IsMapAdminAsync();
-        var leadCamps = await cityPlanningService.GetLeadCampsAsync(userId, settings.EventSettingsId);
+        var leadCamps = await cityPlanningService.GetLeadCampsAsync(CurrentUserId, settings.EventSettingsId);
 
         return View(new CityPlanningIndexViewModel
         {
@@ -55,14 +52,12 @@ internal sealed class CityPlanningController(
     [HttpGet("BarrioMap")]
     public async Task<IActionResult> BarrioMap()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
         var isMapAdmin = await IsMapAdminAsync();
-        var leadCamps = await cityPlanningService.GetLeadCampsAsync(userId, settings.EventSettingsId);
+        var leadCamps = await cityPlanningService.GetLeadCampsAsync(CurrentUserId, settings.EventSettingsId);
         var userSeasonId = leadCamps.Count > 0
-            ? CityPlanningService.LeadSeasonOf(leadCamps[0], userId, settings.EventSettingsId)?.Id
+            ? CityPlanningService.LeadSeasonOf(leadCamps[0], CurrentUserId, settings.EventSettingsId)?.Id
             : null;
         var seasonsWithout = await cityPlanningService.GetCampSeasonsWithoutCampPolygonAsync(settings.EventSettingsId);
 
@@ -278,14 +273,12 @@ internal sealed class CityPlanningController(
     [HttpGet("ContainerMap/{eventId:guid}")]
     public async Task<IActionResult> ContainerMap(Guid eventId)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         // Map pages require a current event, including when viewing a different event.
         if (await cityPlanningService.GetSettingsAsync() is null) return NotFound(); // no active event
         if (await cityPlanningService.GetSettingsAsync(eventId) is not { } settings) return NotFound();
 
         var isMapAdmin = await IsMapAdminAsync();
-        var userCamp = (await cityPlanningService.GetLeadCampsAsync(userId, eventId)).FirstOrDefault();
+        var userCamp = (await cityPlanningService.GetLeadCampsAsync(CurrentUserId, eventId)).FirstOrDefault();
 
         // A lead may open the map for their camp under the same Place rule the placement writes enforce.
         if (!isMapAdmin &&

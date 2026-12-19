@@ -73,22 +73,17 @@ public abstract class HumansTeamControllerBase(
         Func<TeamInfo, bool> teamFilter,
         Func<TeamInfo, Guid, Task<bool>> canAccessAsync)
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return (NotFound(), default, null!);
-        }
-
         var team = TeamSlugResolver.Find(await teamService.GetTeamsAsync(), slug);
         if (team is null || !teamFilter(team))
         {
-            return (NotFound(), userId, null!);
+            return (NotFound(), CurrentUserId, null!);
         }
 
-        if (!await canAccessAsync(team, userId))
+        if (!await canAccessAsync(team, CurrentUserId))
         {
-            return (Forbid(), userId, team);
+            return (Forbid(), CurrentUserId, team);
         }
 
-        return (null, userId, team);
+        return (null, CurrentUserId, team);
     }
 }

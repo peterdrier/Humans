@@ -72,7 +72,6 @@ internal sealed class EventsModerationController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(ModerationActionFormModel model)
     {
-        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var guideEvent = await guide.GetEventForModerationAsync(model.EventId);
@@ -89,7 +88,7 @@ internal sealed class EventsModerationController(
         }
 
         logger.LogInformation("Moderator {UserId} withdrew event '{Title}' ({EventId})",
-            moderatorId, guideEvent.Title, model.EventId);
+            CurrentUserId, guideEvent.Title, model.EventId);
 
         SetSuccess($"Event \"{guideEvent.Title}\" withdrawn.");
         return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
@@ -148,8 +147,6 @@ internal sealed class EventsModerationController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Update(Guid eventId, AdminEventFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
-
         var guideEvent = await guide.GetEventForModerationAsync(eventId);
         if (guideEvent == null) return NotFound();
 
@@ -209,7 +206,7 @@ internal sealed class EventsModerationController(
 
         logger.LogInformation(
             "Moderator {UserId} edited event '{Title}' ({EventId}) in place; {Status} status preserved",
-            moderatorId, model.Title, eventId, guideEvent.Status);
+            CurrentUserId, model.Title, eventId, guideEvent.Status);
 
         SetSuccess($"Event \"{model.Title}\" updated.");
         return RedirectToAction(nameof(Index), new { tab = guideEvent.Status });
@@ -276,7 +273,6 @@ Guid? eventSettingsId = null)
 
     private async Task<IActionResult> ProcessActionAsync(Guid eventId, EventModerationActionType actionType, string? reason)
     {
-        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var guideEvent = await guide.GetEventForModerationAsync(eventId);
@@ -322,7 +318,7 @@ Guid? eventSettingsId = null)
         };
 
         logger.LogInformation("Moderator {UserId} {Action} event '{Title}' ({EventId})",
-            moderatorId, actionLabel, guideEvent.Title, eventId);
+            CurrentUserId, actionLabel, guideEvent.Title, eventId);
 
         SetSuccess($"Event \"{guideEvent.Title}\" {actionLabel}.");
         return RedirectToAction(nameof(Index));

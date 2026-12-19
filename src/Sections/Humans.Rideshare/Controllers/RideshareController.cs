@@ -25,13 +25,11 @@ internal sealed class RideshareController(
     [HttpGet("")]
     public async Task<IActionResult> Index(string? date, RideshareDirection? direction)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         var dir = direction ?? RideshareDirection.Inbound;
         var day = RideshareDates.Parse(date) ?? BoardViewModel.DefaultDate(snapshot.Settings, dir, RideshareDates.Today(clock));
 
-        return View(BoardViewModel.Build(snapshot, day, dir, userId));
+        return View(BoardViewModel.Build(snapshot, day, dir, CurrentUserId));
     }
 
     [HttpGet("Offer")]
@@ -116,10 +114,8 @@ internal sealed class RideshareController(
     [HttpGet("Mine")]
     public async Task<IActionResult> Mine()
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
-        return View(MineViewModel.Build(snapshot, userId));
+        return View(MineViewModel.Build(snapshot, CurrentUserId));
     }
 
     /// <summary>"I'm interested" (rider → trip) or "I can take you" (driver's trip → request pin).</summary>
@@ -130,7 +126,7 @@ internal sealed class RideshareController(
         // A cleared seats box posts "seats=", which binds to null and takes the party-size default below.
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed rideshare interest form for user {UserId}", GetCurrentUserId());
+            logger.LogWarning("Rejected malformed rideshare interest form for user {UserId}", CurrentUserId);
             return BadRequest(ModelState);
         }
 

@@ -23,7 +23,7 @@ public class MemberDataControllerTests
     private readonly IGdprService _gdpr = Substitute.For<IGdprService>();
     private readonly IAccountDeletionService _deletion = Substitute.For<IAccountDeletionService>();
 
-    private MemberDataController Create(bool signedIn = true)
+    private MemberDataController Create()
     {
         var localizer = Substitute.For<IStringLocalizer<GdprResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
@@ -33,7 +33,7 @@ public class MemberDataControllerTests
         return new MemberDataController(
             _users, _gdpr, _deletion, new FakeClock(Instant.FromUtc(2026, 10, 3, 0, 0)),
             NullLogger<MemberDataController>.Instance, localizer, shared)
-            .Wire(signedIn ? _userId : null);
+            .Wire(_userId);
     }
 
     [HumansFact]
@@ -48,15 +48,6 @@ public class MemberDataControllerTests
         file.ContentType.Should().Be("application/json");
         file.FileDownloadName.Should().Be("nobodies-data-export-2026-10-03.json");
         await _gdpr.Received(1).ExportForUserAsync(_userId, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task DownloadData_NoSignedInMember_IsNotFound()
-    {
-        var result = await Create(signedIn: false).DownloadData();
-
-        result.Should().BeOfType<NotFoundResult>();
-        await _gdpr.DidNotReceiveWithAnyArgs().ExportForUserAsync(default);
     }
 
     [HumansFact]
@@ -129,15 +120,6 @@ public class MemberDataControllerTests
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ControllerName.Should().Be("MyData");
         ctrl.TempData[TempDataKeys.ErrorMessage].Should().Be("Gdpr_Deletion_RequestFailed");
-    }
-
-    [HumansFact]
-    public async Task RequestDeletion_NoSignedInMember_IsNotFound()
-    {
-        var result = await Create(signedIn: false).RequestDeletion();
-
-        result.Should().BeOfType<NotFoundResult>();
-        await _deletion.DidNotReceiveWithAnyArgs().RequestDeletionAsync(default);
     }
 
     [HumansFact]

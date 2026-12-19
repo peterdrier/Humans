@@ -33,8 +33,6 @@ internal sealed class SettingsAdminController(
             return ShowForm(model);
         }
 
-        if (GetCurrentUserId() is null) return Challenge();
-
         var result = await settingsService.SaveEventSettingsAsync(parsed.Settings!);
         if (!result.Succeeded)
         {
@@ -52,8 +50,6 @@ internal sealed class SettingsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> TimeZone(string? timeZoneId)
     {
-        if (GetCurrentUserId() is null) return Challenge();
-
         var result = await settingsService.SaveTimeZoneAsync(timeZoneId ?? string.Empty);
         if (!result.Succeeded)
             return BackToTab(result.ErrorMessage!);
@@ -66,8 +62,6 @@ internal sealed class SettingsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Retention(int days)
     {
-        if (GetCurrentUserId() is null) return Challenge();
-
         var result = await settingsService.SaveRetentionDaysAsync(days);
         if (result.Succeeded)
             SetSuccess("Retention period saved.");
@@ -80,8 +74,6 @@ internal sealed class SettingsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activate(Guid id)
     {
-        if (GetCurrentUserId() is null) return Challenge();
-
         var result = await settingsService.ActivateEventSettingsAsync(id);
         if (!result.Succeeded)
             return BackToTab(result.ErrorMessage!);

@@ -30,11 +30,9 @@ internal sealed class BackdoorController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } meId) return NotFound();
+        if (!await SeesEveryKeyAsync() && !await keys.MayConnectAsync(CurrentUserId)) return Forbid();
 
-        if (!await SeesEveryKeyAsync() && !await keys.MayConnectAsync(meId)) return Forbid();
-
-        return View(await BuildViewModelAsync(meId, TempData[NewKeyTempDataKey] as string));
+        return View(await BuildViewModelAsync(CurrentUserId, TempData[NewKeyTempDataKey] as string));
     }
 
     /// <summary>
@@ -51,9 +49,7 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Guid? ownerUserId, string? label)
     {
-        if (GetCurrentUserId() is not { } actorId) return NotFound();
-
-        var owner = ownerUserId ?? actorId;
+        var owner = ownerUserId ?? CurrentUserId;
         var result = await keys.CreateAsync(owner, label ?? string.Empty);
         return RedirectAfter(result);
     }
@@ -62,8 +58,6 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Rotate(Guid id)
     {
-        if (GetCurrentUserId() is null) return NotFound();
-
         var result = await keys.RotateAsync(id);
         return RedirectAfter(result);
     }
@@ -72,8 +66,6 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Revoke(Guid id)
     {
-        if (GetCurrentUserId() is null) return NotFound();
-
         if (await keys.RevokeAsync(id) is { } error)
             SetError(localizer[$"Backdoor_Error_{error}"]);
         else
@@ -87,8 +79,6 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevokeConnection(Guid id)
     {
-        if (GetCurrentUserId() is null) return NotFound();
-
         if (await connections.RevokeAsync(id))
             SetSuccess(localizer["Backdoor_Connections_Revoked"]);
         else

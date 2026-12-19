@@ -99,7 +99,7 @@ internal sealed class UsersAdminAccountMergesController(
         var result = await mergeService.AdminMergeAsync(survivorUserId, archivedUserId, notes);
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Merge refused for {Survivor} <- {Archived} by {AdminId}: {Reason}", survivorUserId, archivedUserId, GetCurrentUserId(), refusal);
+            logger.LogWarning("Merge refused for {Survivor} <- {Archived} by {AdminId}: {Reason}", survivorUserId, archivedUserId, CurrentUserId, refusal);
             SetError($"Merge failed: {refusal}");
         }
         else

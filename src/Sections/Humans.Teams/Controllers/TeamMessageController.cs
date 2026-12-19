@@ -25,8 +25,6 @@ internal sealed class TeamMessageController(
     [HttpGet("{teamId:guid}/SendMessage/{id:guid}")]
     public async Task<IActionResult> SendMessage(Guid teamId, Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
         var context = await teamOptions.GetContextAsync(id);
         if (RefusalResponse(context) is { } response)
             return response;
@@ -43,8 +41,6 @@ internal sealed class TeamMessageController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SendMessage(Guid teamId, Guid id, TeamSendMessageViewModel model)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
         var context = await teamOptions.GetContextAsync(id);
         if (RefusalResponse(context) is { } response)
             return response;
@@ -56,7 +52,7 @@ internal sealed class TeamMessageController(
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid team-message form from user {UserId} to user {RecipientId} as team {TeamId}",
-                currentUserId, context.Recipient!.Id, team.TeamId);
+                CurrentUserId, context.Recipient!.Id, team.TeamId);
             return View(model);
         }
 

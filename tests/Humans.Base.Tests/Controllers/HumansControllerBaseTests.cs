@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Constants;
 using Humans.Base.Controllers;
@@ -24,8 +25,37 @@ public sealed class HumansControllerBaseTests
         controller.TempData[TempDataKeys.ErrorMessage].Should().Be("Failed.");
     }
 
+    [HumansFact]
+    public void CurrentUserId_SignedIn_ReturnsClaimId()
+    {
+        var id = Guid.NewGuid();
+
+        Controller(new Claim(ClaimTypes.NameIdentifier, id.ToString())).Id.Should().Be(id);
+    }
+
+    [HumansFact]
+    public void CurrentUserId_NoIdClaim_Throws()
+    {
+        var controller = Controller();
+
+        var read = () => controller.Id;
+
+        read.Should().Throw<InvalidOperationException>();
+    }
+
+    private static TestController Controller(params Claim[] claims) =>
+        new(Substitute.For<IUserService>())
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) },
+            },
+        };
+
     private sealed class TestController(IUserService users) : HumansControllerBase(users)
     {
+        public Guid Id => CurrentUserId;
+
         public void Error(string message) => SetError(message);
     }
 }

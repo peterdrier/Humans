@@ -41,9 +41,7 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
-
-            var model = await _pageBuilder.BuildIndexAsync(userId);
+            var model = await _pageBuilder.BuildIndexAsync(CurrentUserId);
             return View(model);
         }
         catch (Exception ex)
@@ -66,8 +64,6 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
-
             var accounts = await BuildAccountOptionsAsync();
             if (accounts.Count == 0)
             {
@@ -78,10 +74,10 @@ internal sealed class ExpensesController(
             var model = new ExpenseNewViewModel
             {
                 Accounts = accounts,
-                SubmitterUserId = userId,
+                SubmitterUserId = CurrentUserId,
                 PreapprovalGrantId = grant,
             };
-            await PopulateGrantOptionsAsync(model, userId);
+            await PopulateGrantOptionsAsync(model, CurrentUserId);
             // The grant's label is the project name, which is what the Subject asks for.
             model.Note = model.Grants.FirstOrDefault(g => g.Id == grant)?.Label;
             return View(model);
@@ -98,13 +94,11 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(ExpenseNewViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         // Blank means "me": the picker renders only for finance admins, and clearing its search clears the hidden id.
         var submitterUserId = model.SubmitterUserId is { } picked && picked != Guid.Empty
             ? picked
-            : userId;
-        if (submitterUserId != userId && !await IsFinanceAdminAsync()) return Forbid();
+            : CurrentUserId;
+        if (submitterUserId != CurrentUserId && !await IsFinanceAdminAsync()) return Forbid();
 
         // A pre-approval brings its own account, so the account field is not required with one.
         if (model.PreapprovalGrantId is not null) ModelState.Remove(nameof(model.HoldedAccountNumber));
@@ -112,7 +106,7 @@ internal sealed class ExpensesController(
         if (!ModelState.IsValid)
         {
             model.Accounts = await BuildAccountOptionsAsync();
-            await PopulateGrantOptionsAsync(model, userId);
+            await PopulateGrantOptionsAsync(model, CurrentUserId);
             return View(model);
         }
 
@@ -148,7 +142,7 @@ internal sealed class ExpensesController(
         }
 
         model.Accounts = await BuildAccountOptionsAsync();
-        await PopulateGrantOptionsAsync(model, userId);
+        await PopulateGrantOptionsAsync(model, CurrentUserId);
         return View(model);
     }
 
@@ -623,8 +617,6 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is null) return NotFound();
-
             var owningReport = await service.GetReportOwningAttachmentAsync(attachmentId);
             if (owningReport is null) return NotFound();
 
@@ -726,8 +718,6 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is null) return NotFound();
-
             var reports = await service.GetVisibleReviewQueueAsync();
             var canReadTotals = (await authService.AuthorizeAsync(User, FinancePolicies.Read)).Succeeded;
             return View(await _pageBuilder.BuildReviewAsync(reports, await IsFinanceAdminAsync(), canReadTotals));
@@ -831,8 +821,6 @@ internal sealed class ExpensesController(
     private async Task<(IActionResult? ErrorResult, Guid UserId, ExpenseReportDto Report)>
         RequireReportAsync(Guid id, ExpenseReportOperation? operation = null)
     {
-        if (GetCurrentUserId() is not { } userId) return (NotFound(), Guid.Empty, null!);
-
         ExpenseReportDto? report;
         try
         {
@@ -841,14 +829,14 @@ internal sealed class ExpensesController(
         catch (AccessDeniedException)
         {
             // 404 like a miss, so another member's private report is not shown to exist.
-            logger.LogWarning("Expense report {ReportId} refused to user {UserId}: may not view", id, userId);
+            logger.LogWarning("Expense report {ReportId} refused to user {UserId}: may not view", id, CurrentUserId);
             report = null;
         }
         if (report is null) return (NotFound(), Guid.Empty, null!);
         if (operation is { } required && !await AllowsAsync(report, required))
             return (Forbid(), Guid.Empty, null!);
 
-        return (null, userId, report);
+        return (null, CurrentUserId, report);
     }
 
     private async Task<bool> AllowsAsync(ExpenseReportDto report, ExpenseReportOperation operation) =>

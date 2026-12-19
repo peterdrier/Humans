@@ -26,9 +26,7 @@ internal sealed class UserEmailConfirmationController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Confirm(string? token)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
-        return await PageAsync(token, userId, await confirmation.ReadAsync(token), choiceMissing: false);
+        return await PageAsync(token, CurrentUserId, await confirmation.ReadAsync(token), choiceMissing: false);
     }
 
     [HttpPost("Confirm")]
@@ -36,12 +34,10 @@ internal sealed class UserEmailConfirmationController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> ConfirmAddress(string? token)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         // Once pressed, finish even if the browser goes away.
         var result = await confirmation.ConfirmAsync(token);
         if (result.State != EmailConfirmationState.Confirm)
-            return await PageAsync(token, userId, result, choiceMissing: false);
+            return await PageAsync(token, CurrentUserId, result, choiceMissing: false);
 
         SetSuccess(localizer["Users_Profile_EmailVerified", result.Email]);
         return RedirectToAction(nameof(ProfileEmailsController.Emails), "ProfileEmails");
@@ -52,19 +48,17 @@ internal sealed class UserEmailConfirmationController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Merge(string? token, Guid? keepUserId)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         var outcome = await confirmation.MergeAsync(token, keepUserId);
         if (outcome.KeptUserId is not { } keptUserId)
             return await PageAsync(
-                token, userId,
+                token, CurrentUserId,
                 outcome.ChoiceMissing
                     ? await confirmation.ReadAsync(token)
                     : new EmailConfirmation(outcome.State),
                 outcome.ChoiceMissing);
 
         // The other account was kept: this session's account no longer exists.
-        if (keptUserId != userId)
+        if (keptUserId != CurrentUserId)
             await signIn.SignInAsync(keptUserId);
 
         SetSuccess(localizer["Users_MergeAccounts_Done"].Value);

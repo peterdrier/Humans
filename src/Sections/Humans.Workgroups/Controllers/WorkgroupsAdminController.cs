@@ -82,10 +82,9 @@ internal sealed class WorkgroupsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegisterExisting(RegisterExistingViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected invalid Workgroup registration form for user {UserId}", userId);
+            logger.LogWarning("Rejected invalid Workgroup registration form for user {UserId}", CurrentUserId);
             return await RegisterExistingViewAsync(model);
         }
 
@@ -118,8 +117,6 @@ internal sealed class WorkgroupsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Budget(Guid id, WorkgroupBudgetFormViewModel model)
     {
-        if (GetCurrentUserId() is null) return Challenge();
-
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Workgroups admin Budget: rule InvalidForm");
@@ -180,7 +177,6 @@ internal sealed class WorkgroupsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Settings(WorkgroupsSettingsViewModel model)
     {
-        if (GetCurrentUserId() is null) return Challenge();
         if (!ModelState.IsValid) return View(model);
 
         var result = await workgroups.SetRootDriveFolderIdAsync(model.RootDriveFolderId);
@@ -201,12 +197,10 @@ internal sealed class WorkgroupsAdminController(
     private async Task<IActionResult> ActAsync<T>(
         Func<Task<T>> action, string success, Guid? id = null, string? slug = null, string? draft = null) where T : WorkgroupMutationResult
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed workgroup admin {Action} input for user {UserId}",
-                ControllerContext.ActionDescriptor.ActionName, userId);
+                ControllerContext.ActionDescriptor.ActionName, CurrentUserId);
             return BadRequest(ModelState);
         }
 

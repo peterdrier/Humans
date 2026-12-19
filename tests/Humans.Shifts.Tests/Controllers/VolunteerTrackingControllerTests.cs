@@ -320,20 +320,6 @@ public class VolunteerTrackingControllerTests
     }
 
     [HumansFact]
-    public async Task SetCampSetup_NoCurrentUser_ReturnsForbid()
-    {
-        // GetCurrentUserAsync returns null when the cookie maps to a deleted/
-        // inaccessible identity row even though [Authorize] passed claims.
-        _userManager.GetUserAsync(Arg.Any<ClaimsPrincipal>()).Returns((User?)null);
-        var ctrl = BuildSut(currentUser: null);
-        var form = new SetCampSetupForm { UserId = Guid.NewGuid(), Date = "2026-06-14" };
-
-        var result = await ctrl.SetCampSetup(form, null);
-
-        Assert.IsType<ForbidResult>(result);
-    }
-
-    [HumansFact]
     public async Task ClearCampSetup_ValidForm_CallsService()
     {
         var current = new User { Id = Guid.NewGuid() };
@@ -479,11 +465,9 @@ public class VolunteerTrackingControllerTests
     }
 
     [HumansTheory]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    public async Task AvailabilityDay_MalformedBinding_DoesNotMutate(bool adding, bool hasActor)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AvailabilityDay_MalformedBinding_DoesNotMutate(bool adding)
     {
         var target = adding ? Guid.Empty : Guid.NewGuid();
         var dayOffset = adding ? -2 : 0;
@@ -491,15 +475,14 @@ public class VolunteerTrackingControllerTests
         _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(MakeBurn(esId));
         _service.SetDayAvailabilityAsync(Arg.Is(target), Arg.Is(esId), dayOffset, adding, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(true);
-        var ctrl = BuildSut(hasActor ? new User { Id = Guid.NewGuid() } : null);
+        var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
         ctrl.ModelState.AddModelError(adding ? "userId" : "dayOffset", "Malformed value");
 
         var result = adding
             ? await ctrl.SetAvailabilityDay(target, dayOffset, null)
             : await ctrl.ClearAvailabilityDay(target, dayOffset, null);
 
-        if (hasActor) result.Should().BeOfType<BadRequestResult>();
-        else result.Should().BeOfType<ForbidResult>();
+        result.Should().BeOfType<BadRequestResult>();
         await _service.DidNotReceive().SetDayAvailabilityAsync(
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }

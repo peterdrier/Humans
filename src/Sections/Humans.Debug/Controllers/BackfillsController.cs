@@ -27,10 +27,7 @@ internal sealed class BackfillsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Apply(string key)
     {
-        if (GetCurrentUserId() is not { } actorId)
-            return Unauthorized();
-
-        var rows = await backfills.ApplyAsync(key, actorId);
+        var rows = await backfills.ApplyAsync(key, CurrentUserId);
         if (rows is null)
             return NotFound();
 

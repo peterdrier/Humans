@@ -26,12 +26,9 @@ internal sealed class GuestDataController(
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> DownloadData()
     {
-        if (GetCurrentUserId() is not { } userId)
-            return Challenge();
-
         try
         {
-            var export = await gdprService.ExportForUserAsync(userId);
+            var export = await gdprService.ExportForUserAsync(CurrentUserId);
 
             var bytes = GdprExportSerializer.Serialize(export);
             var fileName = $"nobodies-data-export-{clock.GetCurrentInstant().InUtc().Date.ToInvariantDate()}.json";
@@ -40,7 +37,7 @@ internal sealed class GuestDataController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to export data for user {UserId}", userId);
+            logger.LogError(ex, "Failed to export data for user {UserId}", CurrentUserId);
             SetError(sharedLocalizer["Error_TryAgainLater"].Value);
             return RedirectToAction("Index", "Guest");
         }
@@ -50,12 +47,9 @@ internal sealed class GuestDataController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestDeletion()
     {
-        if (GetCurrentUserId() is not { } userId)
-            return Challenge();
-
         try
         {
-            var flash = DeletionRequestFlash.From(await accountDeletionService.RequestDeletionAsync(userId));
+            var flash = DeletionRequestFlash.From(await accountDeletionService.RequestDeletionAsync(CurrentUserId));
             if (flash.Success)
                 SetSuccess(flash.Format(localizer));
             else
@@ -63,7 +57,7 @@ internal sealed class GuestDataController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to process deletion request for user {UserId}", userId);
+            logger.LogError(ex, "Failed to process deletion request for user {UserId}", CurrentUserId);
             SetError(localizer["Gdpr_Deletion_RequestFailed"].Value);
         }
 
@@ -74,10 +68,7 @@ internal sealed class GuestDataController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelDeletion()
     {
-        if (GetCurrentUserId() is not { } userId)
-            return Challenge();
-
-        var result = await accountDeletionService.CancelDeletionAsync(userId);
+        var result = await accountDeletionService.CancelDeletionAsync(CurrentUserId);
         if (!result.Success)
         {
             SetError(string.Equals(result.ErrorKey, "NoDeletionPending", StringComparison.Ordinal)

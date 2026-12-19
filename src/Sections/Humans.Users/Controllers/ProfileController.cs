@@ -226,13 +226,10 @@ internal sealed class ProfileController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Medical()
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         return View(new MedicalViewModel
         {
-            MedicalConditions = await medicalConditions.GetOwnAsync(userId),
-            UserId = userId,
+            MedicalConditions = await medicalConditions.GetOwnAsync(CurrentUserId),
+            UserId = CurrentUserId,
         });
     }
 
@@ -241,17 +238,14 @@ internal sealed class ProfileController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Medical([Bind(nameof(MedicalViewModel.MedicalConditions))] MedicalViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         try
         {
             // From the principal, so the reveal list on a re-rendered form is always the member's own.
-            model.UserId = userId;
+            model.UserId = CurrentUserId;
             if (!ModelState.IsValid)
                 return View(model);
 
-            await _userService.SaveMedicalConditionsAsync(userId,
+            await _userService.SaveMedicalConditionsAsync(CurrentUserId,
                 string.IsNullOrWhiteSpace(model.MedicalConditions) ? null : model.MedicalConditions.Trim());
             SetSuccess(localizer["Users_Medical_Saved"].Value);
             return RedirectToAction(nameof(Index));
@@ -270,16 +264,13 @@ internal sealed class ProfileController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> SetHighContrast(string? value, string? returnUrl)
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         bool? highContrast = value switch
         {
             "on" => true,
             "off" => false,
             _ => null,
         };
-        await _userService.SetHighContrastAsync(userId, highContrast);
+        await _userService.SetHighContrastAsync(CurrentUserId, highContrast);
 
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Me));
     }

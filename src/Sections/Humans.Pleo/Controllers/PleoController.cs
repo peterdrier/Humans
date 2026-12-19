@@ -113,8 +113,7 @@ internal sealed class PleoController(
         Func<Guid, Task<string?>> action, string success,
          object? onError = null)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-        if (await action(userId) is { } error)
+        if (await action(CurrentUserId) is { } error)
         {
             SetError(error);
             return RedirectToAction(nameof(Categories), onError);

@@ -164,15 +164,13 @@ internal sealed class VolunteerTrackingController(
         }
         var parsed = parseResult.Value;
 
-        if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
-
         if (form.UserId == Guid.Empty)
         {
-            logger.LogWarning("Rejected camp setup form without a member ID from coordinator {CoordinatorId}", coordinatorId);
+            logger.LogWarning("Rejected camp setup form without a member ID from coordinator {CoordinatorId}", CurrentUserId);
             return BadRequest();
         }
 
-        var result = await service.SetCampSetupAsync(form.UserId, parsed, form.Notes, coordinatorId);
+        var result = await service.SetCampSetupAsync(form.UserId, parsed, form.Notes, CurrentUserId);
         if (!result.Ok)
         {
             SetError(localizer[result.ErrorMessageKey ?? "Shifts_VolTrack_Err_Unknown"]);
@@ -194,9 +192,7 @@ internal sealed class VolunteerTrackingController(
             return RedirectBack(returnUrl);
         }
 
-        if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
-
-        await service.ClearCampSetupAsync(userId, coordinatorId);
+        await service.ClearCampSetupAsync(userId, CurrentUserId);
 
         SetSuccess(localizer["Shifts_VolTrack_Msg_CampSetupCleared"]);
         return RedirectBack(returnUrl);
@@ -213,11 +209,9 @@ internal sealed class VolunteerTrackingController(
             return RedirectBack(returnUrl);
         }
 
-        if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
-
         if (form.UserId == Guid.Empty)
         {
-            logger.LogWarning("Rejected day off form without a member ID from coordinator {CoordinatorId}", coordinatorId);
+            logger.LogWarning("Rejected day off form without a member ID from coordinator {CoordinatorId}", CurrentUserId);
             return BadRequest();
         }
 
@@ -225,7 +219,7 @@ internal sealed class VolunteerTrackingController(
             form.UserId,
             form.DayOffset,
             form.Reason,
-            coordinatorId);
+            CurrentUserId);
         if (!result.Ok)
         {
             SetError(localizer[result.ErrorMessageKey ?? "Shifts_VolTrack_Err_Unknown"]);
@@ -247,12 +241,10 @@ internal sealed class VolunteerTrackingController(
             return RedirectBack(returnUrl);
         }
 
-        if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
-
         var result = await service.ClearDayOffAsync(
             form.UserId,
             form.DayOffset,
-            coordinatorId);
+            CurrentUserId);
         if (result.Removed)
         {
             SetSuccess(localizer["Shifts_VolTrack_Msg_DayOffCleared"]);
@@ -285,8 +277,6 @@ internal sealed class VolunteerTrackingController(
         var es = await burnSettings.GetActiveAsync();
         if (es is null) { SetError(localizer["Shifts_VolTrack_Err_BadRequest"]); return RedirectBack(returnUrl); }
 
-        if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
-
         if (!ModelState.IsValid || userId is not { } targetUserId || dayOffset is not { } offset
             || targetUserId == Guid.Empty)
         {
@@ -300,7 +290,7 @@ internal sealed class VolunteerTrackingController(
             es.Id,
             offset,
             available,
-            coordinatorId);
+            CurrentUserId);
         if (changed)
         {
             SetSuccess(localizer[available ? "Shifts_VolTrack_Msg_AvailabilitySet" : "Shifts_VolTrack_Msg_AvailabilityCleared"]);

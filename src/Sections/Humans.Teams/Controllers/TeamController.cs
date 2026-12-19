@@ -194,11 +194,6 @@ internal sealed class TeamController(
     [HttpGet("My")]
     public async Task<IActionResult> MyTeams()
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Unauthorized();
-        }
-
         var teamsById = await teamService.GetTeamsAsync();
         var canSeeHiddenTeams = TeamsRoles.IsTeamsAdminBoardOrAdmin(User);
         var membershipVMs = (await teamPageService.GetMyTeamMembershipsAsync())
@@ -216,7 +211,7 @@ internal sealed class TeamController(
         var viewModel = new MyTeamsViewModel
         {
             Memberships = membershipVMs,
-            PendingRequests = (await teamService.GetPendingRequestsForUserAsync(userId))
+            PendingRequests = (await teamService.GetPendingRequestsForUserAsync(CurrentUserId))
                 .Where(request => canSeeHiddenTeams
                     || (teamsById.TryGetValue(request.TeamId, out var team) && !team.IsHidden))
                 .ToList()
@@ -228,11 +223,6 @@ internal sealed class TeamController(
     [HttpGet("{slug}/Join")]
     public async Task<IActionResult> Join(string slug)
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Unauthorized();
-        }
-
         var team = await teamService.GetTeamBySlugAsync(slug);
         if (team is null || !team.IsActive)
         {
@@ -250,14 +240,14 @@ internal sealed class TeamController(
             return NotFound();
         }
 
-        var isMember = team.Members.Any(m => m.UserId == userId);
+        var isMember = team.Members.Any(m => m.UserId == CurrentUserId);
         if (isMember)
         {
             SetError(localizer["Teams_Team_AlreadyMember"].Value);
             return RedirectToAction(nameof(Details), new { slug });
         }
 
-        var pendingRequest = await teamService.GetUserPendingRequestAsync(team.Id, userId);
+        var pendingRequest = await teamService.GetUserPendingRequestAsync(team.Id, CurrentUserId);
         if (pendingRequest is not null)
         {
             SetError(localizer["Teams_Team_AlreadyPendingRequest"].Value);
@@ -279,11 +269,6 @@ internal sealed class TeamController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Join(string slug, JoinTeamViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Unauthorized();
-        }
-
         var team = await teamService.GetTeamBySlugAsync(slug);
         if (team is null || !team.IsActive)
         {
@@ -317,7 +302,7 @@ internal sealed class TeamController(
         var result = await teamService.JoinTeamAsync(team.Id, model.Message);
         if (result.ErrorKey is not null)
         {
-            logger.LogWarning("Failed to join team {TeamId} for user {UserId}: {Reason}", team.Id, userId, result.ErrorKey);
+            logger.LogWarning("Failed to join team {TeamId} for user {UserId}: {Reason}", team.Id, CurrentUserId, result.ErrorKey);
             SetError(localizer[result.ErrorKey].Value);
             return RedirectToAction(nameof(Details), new { slug });
         }
@@ -332,11 +317,6 @@ internal sealed class TeamController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Leave(string slug)
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Unauthorized();
-        }
-
         var team = await teamService.GetTeamBySlugAsync(slug);
         if (team is null)
         {
@@ -346,7 +326,7 @@ internal sealed class TeamController(
         var result = await teamService.LeaveTeamAsync(team.Id);
         if (!result.Succeeded)
         {
-            logger.LogWarning("Failed to leave team {TeamId} for user {UserId}: {Reason}", team.Id, userId, result.ErrorKey);
+            logger.LogWarning("Failed to leave team {TeamId} for user {UserId}: {Reason}", team.Id, CurrentUserId, result.ErrorKey);
             SetError(result.ErrorKey is null ? localizer["Teams_ActionFailed"].Value : localizer[result.ErrorKey].Value);
             return RedirectToAction(nameof(Details), new { slug });
         }
@@ -358,15 +338,10 @@ internal sealed class TeamController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> WithdrawRequest(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Unauthorized();
-        }
-
         var result = await teamService.WithdrawJoinRequestAsync(id);
         if (!result.Succeeded)
         {
-            logger.LogWarning("Failed to withdraw join request {RequestId} for user {UserId}: {Reason}", id, userId, result.ErrorKey);
+            logger.LogWarning("Failed to withdraw join request {RequestId} for user {UserId}: {Reason}", id, CurrentUserId, result.ErrorKey);
             SetError(result.ErrorKey is null ? localizer["Teams_ActionFailed"].Value : localizer[result.ErrorKey].Value);
             return RedirectToAction(nameof(MyTeams));
         }
@@ -470,8 +445,7 @@ internal sealed class TeamController(
             }
             else
             {
-                var currentUserId = GetCurrentUserId();
-                logger.LogInformation("Admin {AdminId} created team {TeamId} ({TeamName})", currentUserId, result.Team!.Id, result.Team.Name);
+                logger.LogInformation("Admin {AdminId} created team {TeamId} ({TeamName})", CurrentUserId, result.Team!.Id, result.Team.Name);
 
                 SetSuccess(sharedLocalizer["Admin_TeamCreated", result.Team.Name]);
                 if (result.GroupWarning is not null)
@@ -577,8 +551,7 @@ internal sealed class TeamController(
             await PopulateEligibleParentsAsync(model, id);
             return View(model);
         }
-        var currentUserId = GetCurrentUserId();
-        logger.LogInformation("Admin {AdminId} updated team {TeamId}", currentUserId, id);
+        logger.LogInformation("Admin {AdminId} updated team {TeamId}", CurrentUserId, id);
 
         SetSuccess(sharedLocalizer["Admin_TeamUpdated"].Value);
         if (result.GroupWarning is not null)
@@ -591,20 +564,15 @@ internal sealed class TeamController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteTeam(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-        {
-            return Unauthorized();
-        }
-
         var result = await teamService.DeleteTeamAsync(id);
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Refused team deactivation {TeamId} by admin {AdminId}: {Reason}", id, currentUserId, refusal);
+            logger.LogWarning("Refused team deactivation {TeamId} by admin {AdminId}: {Reason}", id, CurrentUserId, refusal);
             SetError(refusal);
         }
         else
         {
-            logger.LogInformation("Admin {AdminId} deactivated team {TeamId}", currentUserId, id);
+            logger.LogInformation("Admin {AdminId} deactivated team {TeamId}", CurrentUserId, id);
             SetSuccess(sharedLocalizer["Admin_TeamDeactivated"].Value);
         }
 
@@ -616,15 +584,10 @@ internal sealed class TeamController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EraseMembers(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-        {
-            return Unauthorized();
-        }
-
         var result = await teamService.EraseMembersAsync(id);
         if (result.Refusal is { } refusal)
         {
-            logger.LogWarning("Refused erasing members of team {TeamId} by admin {AdminId}: {Reason}", id, currentUserId, refusal);
+            logger.LogWarning("Refused erasing members of team {TeamId} by admin {AdminId}: {Reason}", id, CurrentUserId, refusal);
             SetError(refusal);
         }
         else

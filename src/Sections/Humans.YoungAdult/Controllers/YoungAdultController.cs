@@ -19,9 +19,8 @@ internal sealed class YoungAdultController(YoungAdultService youngAdult, IUserSe
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Start()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         var returnUrl = new Uri(Url.Action(nameof(Result), null, null, Request.Scheme, Request.Host.Value)!);
-        var didit = await youngAdult.StartAsync(userId, returnUrl, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+        var didit = await youngAdult.StartAsync(CurrentUserId, returnUrl, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
         return didit is null ? LocalRedirect(BuyPage) : Redirect(didit.ToString());
     }
 
@@ -29,10 +28,9 @@ internal sealed class YoungAdultController(YoungAdultService youngAdult, IUserSe
     [HttpGet("Result")]
     public async Task<IActionResult> Result(string? verificationSessionId)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         var outcome = string.IsNullOrWhiteSpace(verificationSessionId)
             ? YoungAdultOutcome.CheckFailed
-            : await youngAdult.CompleteAsync(userId, verificationSessionId);
+            : await youngAdult.CompleteAsync(CurrentUserId, verificationSessionId);
         return View(outcome);
     }
 }

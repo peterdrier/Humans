@@ -31,7 +31,7 @@ internal sealed class DiditFakeController(IDiditService didit, IUserService user
     }
 
     private DiditSessionRequest? Own(string sessionId) =>
-        didit is FakeDiditService fake && fake.Find(sessionId) is { } request && request.UserId == GetCurrentUserId()
+        didit is FakeDiditService fake && fake.Find(sessionId) is { } request && request.UserId == CurrentUserId
             ? request
             : null;
 }

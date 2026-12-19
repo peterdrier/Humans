@@ -37,9 +37,7 @@ internal sealed class UsersAdminErasedAddressesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Remove(string? email)
     {
-        if (GetCurrentUserId() is not { } adminId) return NotFound();
-
-        if (!string.IsNullOrWhiteSpace(email) && await erasedAddresses.RemoveAsync(email.Trim(), adminId))
+        if (!string.IsNullOrWhiteSpace(email) && await erasedAddresses.RemoveAsync(email.Trim(), CurrentUserId))
             SetSuccess("Removed from the list. That address can sign up or be imported again.");
         else
             SetError("That address is not on the list.");

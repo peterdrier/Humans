@@ -22,11 +22,9 @@ internal sealed class RolesController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var owners = await roles.GetOwnersAsync();
         var byOwner = owners.ToDictionary(o => o.Owner);
-        var rows = (await roles.GetVisibleRolesAsync(userId))
+        var rows = (await roles.GetVisibleRolesAsync(CurrentUserId))
             .Where(r => byOwner.ContainsKey(r.Owner))
             .Select(r =>
             {
@@ -45,12 +43,10 @@ internal sealed class RolesController(
     [Authorize(Policy = RolesPolicies.Read)]
     public async Task<IActionResult> Admin()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var owners = await roles.GetOwnersAsync();
         var all = await roles.GetRolesAsync();
         // Board reads but doesn't manage, so its links go to the team's own page instead of the manage page.
-        var manageable = (await roles.GetManagedOwnersAsync(userId)).Select(o => o.Owner).ToHashSet();
+        var manageable = (await roles.GetManagedOwnersAsync(CurrentUserId)).Select(o => o.Owner).ToHashSet();
         var rows = owners
             .Where(o => o.IsActive)
             .Select(o =>
@@ -73,9 +69,8 @@ internal sealed class RolesController(
     [HttpGet("{kind}/{key}")]
     public async Task<IActionResult> Owner(string kind, string key)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
-        if (!await roles.CanManageAsync(owner.Owner, userId)) return Forbid();
+        if (!await roles.CanManageAsync(owner.Owner, CurrentUserId)) return Forbid();
 
         return View(nameof(Owner), await OwnerPageAsync(owner, new RoleForm()));
     }
@@ -83,26 +78,24 @@ internal sealed class RolesController(
     [HttpGet("{kind}/{key}/{slug}")]
     public async Task<IActionResult> Role(string kind, string key, string slug)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
 
-        var role = (await roles.GetVisibleRolesAsync(userId)).FirstOrDefault(r => r.Owner == owner.Owner && Matches(r, slug));
+        var role = (await roles.GetVisibleRolesAsync(CurrentUserId)).FirstOrDefault(r => r.Owner == owner.Owner && Matches(r, slug));
         if (role is null) return NotFound();
 
-        return View(nameof(Role), await RolePageAsync(owner, role, userId, RoleForm.From(role)));
+        return View(nameof(Role), await RolePageAsync(owner, role, CurrentUserId, RoleForm.From(role)));
     }
 
     [HttpPost("{kind}/{key}/Add")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Add(string kind, string key, RoleForm form)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
 
         if (!ModelState.IsValid)
         {
-            if (!await roles.CanManageAsync(owner.Owner, userId)) return Forbid();
-            logger.LogWarning("Rejected malformed role creation for owner {OwnerKind}/{OwnerId} by {UserId}", owner.Owner.Kind, owner.Owner.Id, userId);
+            if (!await roles.CanManageAsync(owner.Owner, CurrentUserId)) return Forbid();
+            logger.LogWarning("Rejected malformed role creation for owner {OwnerKind}/{OwnerId} by {UserId}", owner.Owner.Kind, owner.Owner.Id, CurrentUserId);
             return BadRequest(ModelState);
         }
 
@@ -110,7 +103,7 @@ internal sealed class RolesController(
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
-            if (!await roles.CanManageAsync(owner.Owner, userId)) return RedirectToAction(nameof(Index));
+            if (!await roles.CanManageAsync(owner.Owner, CurrentUserId)) return RedirectToAction(nameof(Index));
             return View(nameof(Owner), await OwnerPageAsync(owner, form));
         }
 
@@ -123,14 +116,13 @@ internal sealed class RolesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(string kind, string key, string slug, RoleForm form)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
         if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
 
         if (!ModelState.IsValid)
         {
-            if (!await roles.CanManageAsync(owner.Owner, userId)) return Forbid();
-            logger.LogWarning("Rejected malformed role edit for {RoleId} by {UserId}", role.Id, userId);
+            if (!await roles.CanManageAsync(owner.Owner, CurrentUserId)) return Forbid();
+            logger.LogWarning("Rejected malformed role edit for {RoleId} by {UserId}", role.Id, CurrentUserId);
             return BadRequest(ModelState);
         }
 
@@ -138,8 +130,8 @@ internal sealed class RolesController(
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
-            if (!await roles.CanManageAsync(owner.Owner, userId)) return Redirect(RoleUrl(owner, role));
-            return View(nameof(Role), await RolePageAsync(owner, role, userId, form));
+            if (!await roles.CanManageAsync(owner.Owner, CurrentUserId)) return Redirect(RoleUrl(owner, role));
+            return View(nameof(Role), await RolePageAsync(owner, role, CurrentUserId, form));
         }
 
         SetSuccess(localizer["Roles_Saved", result.Role!.Name].Value);

@@ -207,15 +207,10 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BailRange(Guid signupBlockId)
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Challenge();
-        }
-
         var result = await signupService.BailRangeAsync(signupBlockId);
         if (result.ErrorKey is { } errorKey)
         {
-            logger.LogWarning("Rejected shift range bail {SignupBlockId} for user {UserId}: {Reason}", signupBlockId, userId, errorKey);
+            logger.LogWarning("Rejected shift range bail {SignupBlockId} for user {UserId}: {Reason}", signupBlockId, CurrentUserId, errorKey);
             SetError(localizer[errorKey].Value);
         }
         else
@@ -245,21 +240,16 @@ internal sealed class ShiftsController(
     [HttpGet("Mine")]
     public async Task<IActionResult> Mine()
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Challenge();
-        }
-
         var es = await burnSettings.GetActiveAsync();
 
-        var userView = await shiftView.GetUserAsync(userId);
+        var userView = await shiftView.GetUserAsync(CurrentUserId);
         var signups = userView.Signups;
 
         var now = clock.GetCurrentInstant();
         var model = new MyShiftsViewModel
         {
             EventSettings = es,
-            UserId = userId,
+            UserId = CurrentUserId,
         };
 
         var teamIds = signups.Select(signup => signup.Rota.TeamId).Distinct().ToList();
@@ -293,23 +283,18 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveAvailability(List<int>? dayOffsets)
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Challenge();
-        }
-
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed volunteer availability form for {UserId}", userId);
+            logger.LogWarning("Rejected malformed volunteer availability form for {UserId}", CurrentUserId);
             return BadRequest(ModelState);
         }
 
         var es = await burnSettings.GetActiveAsync();
         if (es is null) return BadRequest(localizer["Shifts_VolTrack_NoActiveEvent"].Value);
 
-        if (!await volunteerTrackingService.SetAvailabilityAsync(userId, es.Id, dayOffsets ?? []))
+        if (!await volunteerTrackingService.SetAvailabilityAsync(CurrentUserId, es.Id, dayOffsets ?? []))
         {
-            logger.LogWarning("Rejected volunteer availability outside event {EventId} for {UserId}", es.Id, userId);
+            logger.LogWarning("Rejected volunteer availability outside event {EventId} for {UserId}", es.Id, CurrentUserId);
             return BadRequest(localizer["Shifts_AvailabilityInvalidDays"].Value);
         }
         SetSuccess(localizer["Shifts_AvailabilityUpdated"].Value);
@@ -320,18 +305,13 @@ internal sealed class ShiftsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveTagPreferences([FromForm(Name = "tagIds")] List<Guid>? tagIds)
     {
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return Challenge();
-        }
-
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed volunteer tag preferences form for {UserId}", userId);
+            logger.LogWarning("Rejected malformed volunteer tag preferences form for {UserId}", CurrentUserId);
             return BadRequest(ModelState);
         }
 
-        if (!await shiftMgmt.SetVolunteerTagPreferencesAsync(userId, tagIds ?? []))
+        if (!await shiftMgmt.SetVolunteerTagPreferencesAsync(CurrentUserId, tagIds ?? []))
             return BadRequest(localizer["Shifts_TagPreferencesInvalid"].Value);
         SetSuccess(localizer["Shifts_TagPreferencesSaved"].Value);
         return RedirectToAction(nameof(Index));

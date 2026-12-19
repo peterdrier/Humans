@@ -66,12 +66,7 @@ internal sealed class ProfileViewController(
         if (profileInfo.Id != id)
             return RedirectToAction(nameof(ViewProfile), new { id = profileInfo.Id });
 
-        if (GetCurrentUserId() is not { } viewerId)
-        {
-            return NotFound();
-        }
-
-        var isOwnProfile = viewerId == id;
+        var isOwnProfile = CurrentUserId == id;
         var viewerRunsShifts = !isOwnProfile
             && await shiftMgmt.CanManageOrApproveAnyShiftsAsync();
 

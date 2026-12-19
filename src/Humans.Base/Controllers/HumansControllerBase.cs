@@ -12,7 +12,12 @@ public abstract class HumansControllerBase(IUserService userService) : Controlle
 {
     protected IUserService UserService => userService;
 
-    /// <summary>Reads the claim without a lookup. Missing or malformed identifiers return null.</summary>
+    /// <summary>The signed-in user's id. An <c>[AllowAnonymous]</c> action reads <see cref="GetCurrentUserId"/> (HUM0074).</summary>
+    /// <exception cref="InvalidOperationException">No signed-in id: the action is not behind <c>[Authorize]</c>.</exception>
+    protected Guid CurrentUserId => GetCurrentUserId()
+        ?? throw new InvalidOperationException("No signed-in user id. An [AllowAnonymous] action reads GetCurrentUserId().");
+
+    /// <summary>For an <c>[AllowAnonymous]</c> action: the signed-in user's id, or null for a visitor. Reads the claim without a lookup.</summary>
     protected Guid? GetCurrentUserId() => User.GetUserId();
 
     protected bool IsAuthenticated()

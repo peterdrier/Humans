@@ -63,15 +63,6 @@ public sealed class MemberOutboxControllerTests
     }
 
     [HumansFact]
-    public async Task MyOutbox_IsNotFound_WhenNobodyIsSignedIn()
-    {
-        var result = await BuildController(null).MyOutbox();
-
-        result.Should().BeOfType<NotFoundResult>();
-        await _outbox.DidNotReceive().GetMessagesForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task AdminOutbox_ShowsTheNamedMembersMessagesInAdminMode()
     {
         var target = Guid.NewGuid();

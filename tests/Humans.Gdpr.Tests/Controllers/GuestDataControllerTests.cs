@@ -27,7 +27,7 @@ public sealed class GuestDataControllerTests
     private readonly IStringLocalizer<GdprResource> _localizer = Substitute.For<IStringLocalizer<GdprResource>>().AddFormatting();
     private readonly Guid _userId = Guid.NewGuid();
 
-    private GuestDataController Sut(bool signedIn = true)
+    private GuestDataController Sut()
     {
         _localizer[Arg.Any<string>()].Returns(call =>
         {
@@ -45,7 +45,7 @@ public sealed class GuestDataControllerTests
         return new GuestDataController(
                 _users, _gdpr, _deletion, new FakeClock(Instant.FromUtc(2026, 10, 3, 0, 0)),
                 NullLogger<GuestDataController>.Instance, shared, _localizer)
-            .Wire(signedIn ? _userId : null);
+            .Wire(_userId);
     }
 
     [HumansFact]
@@ -125,17 +125,5 @@ public sealed class GuestDataControllerTests
 
         redirect.ControllerName.Should().Be("Guest");
         ctrl.TempData[TempDataKeys.SuccessMessage].Should().Be("Gdpr_Deletion_Cancelled");
-    }
-
-    [HumansFact]
-    public async Task Actions_NoSignedInUser_AreChallenged()
-    {
-        var ctrl = Sut(signedIn: false);
-
-        (await ctrl.DownloadData()).Should().BeOfType<ChallengeResult>();
-        (await ctrl.RequestDeletion()).Should().BeOfType<ChallengeResult>();
-        (await ctrl.CancelDeletion()).Should().BeOfType<ChallengeResult>();
-        _gdpr.ReceivedCalls().Should().BeEmpty();
-        _deletion.ReceivedCalls().Should().BeEmpty();
     }
 }

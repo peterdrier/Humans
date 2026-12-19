@@ -26,16 +26,13 @@ internal sealed class TicketsGateAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetPassword(string? password)
     {
-        if (GetCurrentUserId() is not { } actorId)
-            return Challenge();
-
         if (string.IsNullOrWhiteSpace(password))
         {
             SetError("Enter a password.");
             return RedirectToAction(nameof(Index));
         }
 
-        var result = await gateAccount.SetPasswordAsync(password, actorId);
+        var result = await gateAccount.SetPasswordAsync(password, CurrentUserId);
         if (!result.Succeeded)
         {
             SetError(string.Join(' ', result.Errors.Select(e => e.Description)));

@@ -50,18 +50,13 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return NotFound();
-        }
-
         if (!serviceProvider.GetRequiredService<DemoRunStatus>().TryStart())
         {
             SetError("A demo run is already going.");
         }
         else
         {
-            var actorId = userId;
+            var actorId = CurrentUserId;
             cron.Run<DemoWorldJob>(DemoWorldJob.JobId, (job, ct) => job.ExecuteAsync(reset, actorId, ct));
             SetSuccess(reset ? "Demo reset started." : "Demo build started.");
         }
@@ -95,13 +90,8 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return NotFound();
-        }
-
         var seeder = serviceProvider.GetRequiredService<DevelopmentCampRoleSeeder>();
-        SetSuccess(await seeder.SeedAsync(userId));
+        SetSuccess(await seeder.SeedAsync(CurrentUserId));
 
         return RedirectToAction("Index", "Admin");
     }
@@ -117,13 +107,8 @@ internal sealed class DevSeedController(
             return NotFound();
         }
 
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return NotFound();
-        }
-
         var scrubber = serviceProvider.GetRequiredService<ContactScrubber>();
-        SetSuccess(await scrubber.ScrubAsync(userId));
+        SetSuccess(await scrubber.ScrubAsync(CurrentUserId));
 
         return RedirectToAction(nameof(Index));
     }

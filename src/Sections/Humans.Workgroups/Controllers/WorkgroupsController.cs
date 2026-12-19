@@ -32,16 +32,13 @@ internal sealed class WorkgroupsController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         var register = await workgroups.GetRegisterAsync();
-        return View(RegisterViewModel.Build(register, userId, clock.GetCurrentInstant()));
+        return View(RegisterViewModel.Build(register, CurrentUserId, clock.GetCurrentInstant()));
     }
 
     [HttpGet("Apply")]
     public async Task<IActionResult> Apply()
     {
-        if (GetCurrentUserId() is null) return Challenge();
         return View(new WorkgroupFormViewModel());
     }
 
@@ -49,10 +46,9 @@ internal sealed class WorkgroupsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Apply(WorkgroupFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected invalid Workgroup application form for user {UserId}", userId);
+            logger.LogWarning("Rejected invalid Workgroup application form for user {UserId}", CurrentUserId);
             return View(model);
         }
 
@@ -69,8 +65,6 @@ internal sealed class WorkgroupsController(
     [HttpGet("{slug}")]
     public async Task<IActionResult> Details(string slug)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         if (await ResolveAsync(slug) is not { } workgroup) return NotFound();
 
         var people = await PeopleAsync(workgroup);
@@ -83,10 +77,10 @@ internal sealed class WorkgroupsController(
         {
             Workgroup = workgroup,
             Now = clock.GetCurrentInstant(),
-            CurrentUserId = userId,
+            CurrentUserId = CurrentUserId,
             People = people,
-            IsMember = workgroup.IsMember(userId),
-            IsPendingMember = workgroup.IsPendingMember(userId),
+            IsMember = workgroup.IsMember(CurrentUserId),
+            IsPendingMember = workgroup.IsPendingMember(CurrentUserId),
             CanAdminister = canAdminister,
             CanDoMemberWork = await MayDoMemberWorkAsync(workgroup),
             CanManageMembers = (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.ManageMembership)).Succeeded,
@@ -280,11 +274,10 @@ internal sealed class WorkgroupsController(
     [HttpGet("{slug}/Documents/{id:guid}")]
     public async Task<IActionResult> Document(string slug, Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (await ResolveAsync(slug) is not { } workgroup) return NotFound();
         if (workgroup.Documents.FirstOrDefault(d => d.Id == id) is not { } document) return NotFound();
 
-        var isMember = workgroup.IsMember(userId);
+        var isMember = workgroup.IsMember(CurrentUserId);
         var canAdminister = await MayAdministerAsync(workgroup);
         // A draft isn't the register's business yet; a sensitive group's documents never are.
         if ((document.Status == WorkgroupDocumentStatus.Draft || workgroup.IsSensitive) && !isMember && !canAdminister)
@@ -295,7 +288,7 @@ internal sealed class WorkgroupsController(
             Workgroup = workgroup,
             Document = document,
             Now = clock.GetCurrentInstant(),
-            CurrentUserId = userId,
+            CurrentUserId = CurrentUserId,
             IsMember = isMember,
             CanAdminister = canAdminister,
             CanDoMemberWork = await MayDoMemberWorkAsync(workgroup)
@@ -409,11 +402,10 @@ internal sealed class WorkgroupsController(
     private async Task<(IActionResult? Error, Guid UserId, WorkgroupInfo Workgroup)> ResolveMemberWorkAsync(
         string slug, bool memberOnly = true)
     {
-        if (GetCurrentUserId() is not { } userId) return (Challenge(), default, null!);
         var workgroup = await ResolveAsync(slug);
         if (workgroup is null) return (NotFound(), default, null!);
         if (memberOnly && !await MayDoMemberWorkAsync(workgroup)) return (Forbid(), default, null!);
-        return (null, userId, workgroup);
+        return (null, CurrentUserId, workgroup);
     }
 
     private async Task<bool> MayAdministerAsync(WorkgroupInfo workgroup) =>
@@ -483,7 +475,6 @@ internal sealed class WorkgroupsController(
     private async Task<IActionResult> ManageMembersAsync(
         string slug, Func<Guid, Task<WorkgroupMutationResult>> action, string successKey)
     {
-        if (GetCurrentUserId() is null) return Challenge();
         if (await ResolveAsync(slug) is not { } workgroup) return NotFound();
         if (!(await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.ManageMembership)).Succeeded)
             return Forbid();

@@ -28,12 +28,9 @@ internal sealed class MemberDataController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> RequestDeletion()
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         try
         {
-            var flash = DeletionRequestFlash.From(await accountDeletionService.RequestDeletionAsync(userId));
+            var flash = DeletionRequestFlash.From(await accountDeletionService.RequestDeletionAsync(CurrentUserId));
             if (flash.Success)
                 SetSuccess(flash.Format(localizer));
             else
@@ -41,7 +38,7 @@ internal sealed class MemberDataController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to process deletion request for user {UserId}", userId);
+            logger.LogError(ex, "Failed to process deletion request for user {UserId}", CurrentUserId);
             SetError(localizer["Gdpr_Deletion_RequestFailed"].Value);
         }
 
@@ -53,12 +50,9 @@ internal sealed class MemberDataController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> DownloadData()
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         try
         {
-            var export = await gdprService.ExportForUserAsync(userId);
+            var export = await gdprService.ExportForUserAsync(CurrentUserId);
 
             var bytes = GdprExportSerializer.Serialize(export);
             var fileName = $"nobodies-data-export-{clock.GetCurrentInstant().InUtc().Date.ToInvariantDate()}.json";
@@ -67,7 +61,7 @@ internal sealed class MemberDataController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to export data for user {UserId}", userId);
+            logger.LogError(ex, "Failed to export data for user {UserId}", CurrentUserId);
             SetError(sharedLocalizer["Error_TryAgainLater"].Value);
             return RedirectToAction("Index", "MyData");
         }

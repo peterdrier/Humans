@@ -22,10 +22,7 @@ internal sealed class ConsentController(
 {
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
-        return View(await consentService.GetConsentDashboardAsync(userId));
+        return View(await consentService.GetConsentDashboardAsync(CurrentUserId));
     }
 
     [HttpGet]
@@ -50,12 +47,9 @@ internal sealed class ConsentController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(ConsentSubmitModel model)
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         if (!model.ExplicitConsent)
         {
-            return await RedisplayUncheckedConsentAsync(model.DocumentVersionId, userId, model.ReturnUrl);
+            return await RedisplayUncheckedConsentAsync(model.DocumentVersionId, CurrentUserId, model.ReturnUrl);
         }
 
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
@@ -65,13 +59,13 @@ internal sealed class ConsentController(
         try
         {
             result = await consentService.SubmitConsentAsync(
-                userId, model.DocumentVersionId, model.ExplicitConsent,
+                CurrentUserId, model.DocumentVersionId, model.ExplicitConsent,
                 ipAddress, userAgent);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to submit consent for user {UserId}, document version {DocumentVersionId}",
-                userId, model.DocumentVersionId);
+                CurrentUserId, model.DocumentVersionId);
             SetError(localizer["Consent_SubmitError"].Value);
             return RedirectAfterSubmit(model.ReturnUrl);
         }
@@ -89,11 +83,11 @@ internal sealed class ConsentController(
         // consent is already recorded: a failed report is logged, never shown as a failed signature.
         try
         {
-            await onboardingService.ConsentSignedAsync(userId);
+            await onboardingService.ConsentSignedAsync(CurrentUserId);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Consent recorded but the onboarding report failed for user {UserId}", userId);
+            logger.LogError(ex, "Consent recorded but the onboarding report failed for user {UserId}", CurrentUserId);
         }
 
         SetConsentSubmitSuccessFlash(result);

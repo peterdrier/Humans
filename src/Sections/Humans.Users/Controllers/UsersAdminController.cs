@@ -215,7 +215,7 @@ internal sealed class UsersAdminController(
 
         logger.LogWarning(
             "Admin {AdminId} purged human {HumanId} ({DisplayName}) in {Environment}",
-            GetCurrentUserId(), id, displayName, environment.EnvironmentName);
+            CurrentUserId, id, displayName, environment.EnvironmentName);
 
         SetSuccess($"Purged {displayName}. They will get a fresh account on next login.");
         return RedirectToAction(nameof(AdminList));

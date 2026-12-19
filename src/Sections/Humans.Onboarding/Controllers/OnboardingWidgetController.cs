@@ -1,4 +1,3 @@
-using Humans.Base.Extensions;
 using Humans.Base.Attributes;
 using Humans.Base.Controllers;
 using Humans.Users.Contracts;
@@ -29,13 +28,9 @@ internal sealed class OnboardingWidgetController(
 {
     private readonly IUserService _userService = userService;
 
-    // [Authorize] guarantees NameIdentifier is present.
-    private Guid CurrentUserId() =>
-        User.GetUserId()!.Value;
-
     public async Task<IActionResult> Index()
     {
-        var step = await state.GetCurrentStepAsync(CurrentUserId());
+        var step = await state.GetCurrentStepAsync(CurrentUserId);
         return step switch
         {
             OnboardingWidgetStep.Names => RedirectToAction(nameof(Names)),
@@ -49,7 +44,7 @@ internal sealed class OnboardingWidgetController(
     public async Task<IActionResult> Names()
     {
         // Prefill from the user's own saved profile, never from OAuth claims, which are unverified.
-        var info = await _userService.GetUserInfoAsync(CurrentUserId());
+        var info = await _userService.GetUserInfoAsync(CurrentUserId);
         var saved = info?.Profile is null ? null : info;
         return View(new NamesViewModel
         {
@@ -66,7 +61,7 @@ internal sealed class OnboardingWidgetController(
         if (!ModelState.IsValid)
             return View(vm);
 
-        var userId = CurrentUserId();
+        var userId = CurrentUserId;
         var info = await _userService.GetUserInfoAsync(userId);
         userId = info?.Id ?? userId;
 
@@ -115,7 +110,7 @@ internal sealed class OnboardingWidgetController(
         if (es is null)
             return View(OnboardingShiftsStepBuilder.BuildEmpty(priority ?? string.Empty));
 
-        var userId = (await GetCurrentUserInfoAsync())?.Id ?? CurrentUserId();
+        var userId = (await GetCurrentUserInfoAsync())?.Id ?? CurrentUserId;
         // The full event-wide set: the builder's stats line needs it, and it filters for display.
         var urgentShifts = await shiftMgmt.GetBrowseShiftsAsync(new ShiftBrowseQuery(
             es.Id,
@@ -128,7 +123,7 @@ internal sealed class OnboardingWidgetController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SignUp(Guid shiftId)
     {
-        var userId = CurrentUserId();
+        var userId = CurrentUserId;
         var result = await signupService.SignUpAsync(shiftId);
         return SignupResponse(result, "Onboarding_ShiftsSignUpFailed");
     }
@@ -137,7 +132,7 @@ internal sealed class OnboardingWidgetController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SignUpRange(Guid rotaId, [BindRequired] int startDayOffset, [BindRequired] int endDayOffset)
     {
-        var userId = CurrentUserId();
+        var userId = CurrentUserId;
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed range signup for {UserId} on {RotaId}", userId, rotaId);
@@ -171,7 +166,7 @@ internal sealed class OnboardingWidgetController(
     [HttpGet]
     public async Task<IActionResult> Consents()
     {
-        var userId = CurrentUserId();
+        var userId = CurrentUserId;
 
         var info = await _userService.GetUserInfoAsync(userId);
         // HasRequiredNameFields, not State == Stub: catches Active profiles with blank names.

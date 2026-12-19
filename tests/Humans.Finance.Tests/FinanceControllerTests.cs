@@ -169,16 +169,6 @@ public class FinanceControllerTests
     }
 
     [HumansFact]
-    public void RunCreditorLinkCheck_NoUser_StartsNothing()
-    {
-        var controller = MakeControllerWithHttpContext(Ana);
-        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
-
-        controller.RunCreditorLinkCheck().Should().BeOfType<ChallengeResult>();
-        _cron.DidNotReceiveWithAnyArgs().Run<Jobs.CreditorLinkCheckJob>(default!, default!);
-    }
-
-    [HumansFact]
     public async Task HoldedUnmatched_OrdersDocumentsNewestFirst()
     {
         _finance.GetUnmatchedAsync(Arg.Any<CancellationToken>()).Returns([

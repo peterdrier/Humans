@@ -27,10 +27,7 @@ internal sealed class GovernanceController(
 {
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
-        var data = await governanceIndexService.GetIndexDataAsync(userId);
+        var data = await governanceIndexService.GetIndexDataAsync(CurrentUserId);
         var boardInfos = await UserService.GetUserInfosAsync(data.BoardMemberIds);
         var positions = await boardSeats.GetPositionsAsync();
         var viewerIsBoardOrAdmin = RoleChecks.IsAdminOrBoard(User);
@@ -39,7 +36,7 @@ internal sealed class GovernanceController(
         var withNewResults = pastAssemblies.Where(p => p.ResultsAreNew).ToList();
         IReadOnlyList<AssemblyVoteListItem> myVotes = upcomingAssemblies.Count + withNewResults.Count == 0
             ? []
-            : await voteService.GetVotesForMemberAsync(userId);
+            : await voteService.GetVotesForMemberAsync(CurrentUserId);
         var newResults = new List<AssemblyResultsViewModel>();
         foreach (var past in withNewResults)
         {
@@ -60,7 +57,7 @@ internal sealed class GovernanceController(
             CanApply = data.CanApply,
             IsApprovedColaborador = data.IsApprovedColaborador,
             CurrentTier = data.CurrentTier,
-            IsBoardMember = data.BoardMemberIds.Contains(userId),
+            IsBoardMember = data.BoardMemberIds.Contains(CurrentUserId),
             MemberSince = data.MemberSince,
             ColaboradorCount = data.ColaboradorCount,
             AsociadoCount = data.AsociadoCount,
@@ -81,13 +78,10 @@ internal sealed class GovernanceController(
     [HttpGet("Assembly/{assemblyId:guid}")]
     public async Task<IActionResult> Assembly(Guid assemblyId)
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         var agenda = await voteService.GetAgendaAsync(assemblyId, RoleChecks.IsAdminOrBoard(User));
         return agenda is null
             ? NotFound()
-            : View(new AssemblyVotingViewModel(agenda, AssemblyVoteSteps.For(agenda, await voteService.GetVotesForMemberAsync(userId))));
+            : View(new AssemblyVotingViewModel(agenda, AssemblyVoteSteps.For(agenda, await voteService.GetVotesForMemberAsync(CurrentUserId))));
     }
 
     /// <summary>
@@ -106,13 +100,13 @@ internal sealed class GovernanceController(
     [HttpGet("{body:regex(^(Asociados|Colaboradores|Board)$)}")]
     public async Task<IActionResult> Body(string body)
     {
-        if (GetCurrentUserId() is not { } userId || !Enum.TryParse<GovernanceBody>(body, ignoreCase: true, out var parsed))
+        if (!Enum.TryParse<GovernanceBody>(body, ignoreCase: true, out var parsed))
             return NotFound();
 
         var data = await governanceIndexService.GetBodyPageAsync(parsed);
         // A body's group and files are for its own members; Board and Admin see every body's, and manage them.
         var mayManageLinks = await MayManageLinksAsync();
-        var seesLinks = mayManageLinks || data.MemberIds.Contains(userId);
+        var seesLinks = mayManageLinks || data.MemberIds.Contains(CurrentUserId);
         var infos = await UserService.GetUserInfosAsync(data.MemberIds);
         var positions = parsed == GovernanceBody.Board
             ? await boardSeats.GetPositionsAsync()
@@ -148,12 +142,12 @@ internal sealed class GovernanceController(
     private async Task<IActionResult> ManageLinksAsync(
         string body, Func<GovernanceBody, Guid, Task<GovernanceBodyLinkResult>> change, string successKey)
     {
-        if (GetCurrentUserId() is not { } actorId || !await MayManageLinksAsync())
+        if (!await MayManageLinksAsync())
             return Forbid();
         if (!Enum.TryParse<GovernanceBody>(body, ignoreCase: true, out var parsed))
             return NotFound();
 
-        var result = await change(parsed, actorId);
+        var result = await change(parsed, CurrentUserId);
         if (result.Success)
         {
             SetSuccess(localizer[successKey].Value);
@@ -181,9 +175,9 @@ internal sealed class GovernanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddBoardMember(Guid userId)
     {
-        if (GetCurrentUserId() is not { } actorId || !await MayManageBoardAsync())
+        if (!await MayManageBoardAsync())
             return Forbid();
-        var result = await boardSeats.AddAsync(userId, actorId);
+        var result = await boardSeats.AddAsync(userId, CurrentUserId);
         if (string.Equals(result.ErrorKey, GovernanceBoardSeats.InactiveAccount, StringComparison.Ordinal))
             return NotFound();
 
@@ -199,10 +193,10 @@ internal sealed class GovernanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EndBoardMember(Guid userId)
     {
-        if (GetCurrentUserId() is not { } actorId || !await MayManageBoardAsync())
+        if (!await MayManageBoardAsync())
             return Forbid();
 
-        var result = await boardSeats.EndAsync(userId, actorId);
+        var result = await boardSeats.EndAsync(userId, CurrentUserId);
         var name = (await UserService.GetUserInfoAsync(userId))?.BurnerName ?? string.Empty;
         if (result.Success)
             SetSuccess(localizer["Governance_BoardMemberEnded", name].Value);
@@ -216,12 +210,12 @@ internal sealed class GovernanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetBoardPosition(Guid userId, BoardPosition? position)
     {
-        if (GetCurrentUserId() is not { } actorId || !await MayManageBoardAsync())
+        if (!await MayManageBoardAsync())
             return Forbid();
 
         var result = position is { } office
-            ? await boardSeats.SetPositionAsync(office, userId, actorId)
-            : await boardSeats.ClearPositionAsync(userId, actorId);
+            ? await boardSeats.SetPositionAsync(office, userId, CurrentUserId)
+            : await boardSeats.ClearPositionAsync(userId, CurrentUserId);
         if (result.Success)
             SetSuccess(localizer["Governance_BoardPositionSaved"].Value);
         else

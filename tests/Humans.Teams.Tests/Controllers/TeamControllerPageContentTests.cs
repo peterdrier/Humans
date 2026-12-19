@@ -634,7 +634,12 @@ public class TeamControllerPageContentTests
                 Arg.Any<bool>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(new TeamUpdateResult(
                 Team: new Team { Id = teamId, Name = "Alpha", Slug = "alpha" }));
-        var http = new DefaultHttpContext { RequestServices = services };
+        var http = new DefaultHttpContext
+        {
+            RequestServices = services,
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test")),
+        };
         var controller = new TeamController(
             teams, Substitute.For<ITeamPageService>(), Substitute.For<IUserService>(),
             Substitute.For<ITeamResourceService>(), services.GetRequiredService<IStringLocalizer<TeamsResource>>(),

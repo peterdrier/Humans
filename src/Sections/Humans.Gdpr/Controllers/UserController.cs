@@ -35,7 +35,7 @@ internal sealed class UserController(
         var viewModel = new AccountStatusViewModel
         {
             State = walled,
-            UserId = GetCurrentUserId() ?? Guid.Empty,
+            UserId = CurrentUserId,
             ContactEmail = "humans@nobodies.team",
         };
         return View(viewModel);
@@ -58,10 +58,7 @@ internal sealed class UserController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelDeletion()
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
-        var result = await accountDeletionService.CancelDeletionAsync(userId);
+        var result = await accountDeletionService.CancelDeletionAsync(CurrentUserId);
         if (result.Success)
         {
             SetSuccess(localizer["Gdpr_Deletion_Cancelled"].Value);

@@ -45,15 +45,12 @@ internal sealed class GateController(
         string barcode, bool? idConfirmed, bool childWithAdult, bool overrideEarly,
         string? supervisorPin, string? laneId)
     {
-        if (GetCurrentUserId() is not { } scannerId)
-            return Unauthorized();
-
         if (!ModelState.IsValid || idConfirmed is not { } confirmed)
         {
             var problem = ModelState.IsValid
                 ? "no idConfirmed value"
                 : "malformed " + string.Join(", ", ModelState.Where(e => e.Value?.Errors.Count > 0).Select(e => e.Key));
-            logger.LogWarning("Rejected gate decision from scanner {ScannerId}: {Problem}", scannerId, problem);
+            logger.LogWarning("Rejected gate decision from scanner {ScannerId}: {Problem}", CurrentUserId, problem);
             return BadRequest();
         }
 

@@ -38,7 +38,6 @@ internal sealed class FinanceController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is null) return Challenge();
         return View(await overview.GetAsync());
     }
 
@@ -78,10 +77,9 @@ internal sealed class FinanceController(
 
     private IActionResult StartPleoRun(PleoRunKind kind, string batch)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         int? limit = batch switch { "1" => 1, "10" => 10, "50" => 50, "all" => null, _ => 0 };
         if (!ModelState.IsValid || limit == 0) return BadRequest();
-        if (pleoRunner.TryStart(kind, limit, actorUserId))
+        if (pleoRunner.TryStart(kind, limit, CurrentUserId))
             SetSuccess("Started.");
         else
             SetError("A Pleo run is already going; nothing more was started.");
@@ -169,7 +167,7 @@ internal sealed class FinanceController(
     {
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed Holded provisioning form for actor {ActorUserId}", GetCurrentUserId());
+            logger.LogWarning("Rejected malformed Holded provisioning form for actor {ActorUserId}", CurrentUserId);
             return BadRequest(ModelState);
         }
         var n = await holdedConnector.ProvisionAsync(blockStart, addAll);
@@ -184,7 +182,6 @@ internal sealed class FinanceController(
     [HttpGet("Creditors")]
     public async Task<IActionResult> Creditors(string? sort, string? dir)
     {
-        if (GetCurrentUserId() is null) return Challenge();
         var (rows, unresolved, unavailable) = await finance.ListCreditorAccountsAsync();
         var recon = await finance.GetExpenseReconAsync(null);
 
@@ -262,10 +259,9 @@ internal sealed class FinanceController(
     public async Task<IActionResult> ReviewSepa(
         int[] selected, Dictionary<int, string> amounts, string maxPerTransfer)
     {
-        if (GetCurrentUserId() is not { } viewerUserId) return Challenge();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", viewerUserId);
+            logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", CurrentUserId);
             return BadRequest(ModelState);
         }
         if (ParseSepaForm(selected, amounts, maxPerTransfer) is not (var picked, var cap))
@@ -297,7 +293,7 @@ internal sealed class FinanceController(
     {
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", GetCurrentUserId());
+            logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", CurrentUserId);
             return BadRequest(ModelState);
         }
         if (ParseSepaForm(selected, amounts, maxPerTransfer) is not (var picked, var cap))
@@ -382,10 +378,9 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         [BindRequired] Guid transferId, [BindRequired] string bankMovementId,
         int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking(sepaRunner.TryBookTransfer(transferId, bankMovementId, days, actorUserId));
+        StartSepaBooking(sepaRunner.TryBookTransfer(transferId, bankMovementId, days, CurrentUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
@@ -444,10 +439,9 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         [BindRequired] Guid fileId, [BindRequired] string bankMovementId,
         int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking(sepaRunner.TryBookFile(fileId, bankMovementId, days, actorUserId));
+        StartSepaBooking(sepaRunner.TryBookFile(fileId, bankMovementId, days, CurrentUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
@@ -458,10 +452,9 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     public async Task<IActionResult> BookSepaFileMatches(
         [BindRequired] Guid fileId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking(sepaRunner.TryBookFileMatches(fileId, days, actorUserId));
+        StartSepaBooking(sepaRunner.TryBookFileMatches(fileId, days, CurrentUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
@@ -474,7 +467,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     private BadRequestObjectResult MalformedMutation()
     {
         logger.LogWarning("Rejected malformed Finance {Action} form for actor {ActorUserId}",
-            ControllerContext.ActionDescriptor.ActionName, GetCurrentUserId());
+            ControllerContext.ActionDescriptor.ActionName, CurrentUserId);
         return BadRequest(ModelState);
     }
 
@@ -500,7 +493,6 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     [HttpGet("Creditors/{accountNum:int}")]
     public async Task<IActionResult> CreditorStatement(int accountNum)
     {
-        if (GetCurrentUserId() is null) return Challenge();
         var ledger = await finance.GetCreditorLedgerAsync(accountNum);
         if (ledger is null) return NotFound();
 
@@ -580,7 +572,6 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     [ValidateAntiForgeryToken]
     public IActionResult RunCreditorLinkCheck()
     {
-        if (GetCurrentUserId() is null) return Challenge();
         cron.Run<CreditorLinkCheckJob>(CreditorLinkCheckJob.JobId, (job, ct) => job.ExecuteAsync(ct));
         SetSuccess("Link check started. Reload in a minute to see what it flagged; updates and drift are in the audit log.");
         return RedirectToAction(nameof(Creditors));

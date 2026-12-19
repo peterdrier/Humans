@@ -279,7 +279,7 @@ internal sealed class StoreController(
             ModelState.AddModelError(nameof(amountEur), localizer["Store_PaymentPositive"].Value);
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed Store payment form for order {OrderId} by {UserId}", id, GetCurrentUserId());
+            logger.LogWarning("Rejected malformed Store payment form for order {OrderId} by {UserId}", id, CurrentUserId);
             return BadRequest(ModelState);
         }
 

@@ -253,25 +253,6 @@ public sealed class SettingsAdminControllerTests
     }
 
     [HumansFact]
-    public async Task IndexPost_NoActor_Challenges()
-    {
-        // Every save is audited by actor, so a principal carrying no usable id is
-        // challenged rather than saved anonymously.
-        var http = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) };
-        var sut = new SettingsAdminController(_settings, _users)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-        };
-
-        var result = await sut.Index(
-            MakeForm(Guid.NewGuid(), isActive: false));
-
-        result.Should().BeOfType<ChallengeResult>();
-        await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!, default);
-    }
-
-    [HumansFact]
     public async Task Activate_Post_RedirectsToTheEventItMadeActive()
     {
         var id = Guid.NewGuid();

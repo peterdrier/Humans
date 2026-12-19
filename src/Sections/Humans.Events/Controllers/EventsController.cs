@@ -34,19 +34,17 @@ internal sealed class EventsController(
     [HttpGet("MySubmissions")]
     public async Task<IActionResult> MySubmissions()
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         var guideSettings = await guide.GetGuideSettingsAsync();
         var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var isSubmissionOpen = IsSubmissionOpen(guideSettings);
 
         var tz = eventSettings?.TimeZone;
 
-        var personalSummary = await guide.GetUserSubmissionsSummaryAsync(userId);
+        var personalSummary = await guide.GetUserSubmissionsSummaryAsync(CurrentUserId);
 
         // Camps the user leads or runs workshops for.
         var managedCamps = (await LoadCampsByIdAsync(CampService, guideSettings?.EventSettingsId)).Values
-            .Where(camp => camp.IsEventManager(userId))
+            .Where(camp => camp.IsEventManager(CurrentUserId))
             .ToList();
 
         var barrioBlocks = new List<BarrioSubmissionsBlock>();
@@ -130,8 +128,6 @@ internal sealed class EventsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(IndividualEventFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         var guideSettings = await guide.GetGuideSettingsAsync();
         if (!IsSubmissionOpen(guideSettings))
         {
@@ -162,7 +158,7 @@ internal sealed class EventsController(
             Id = Guid.NewGuid(),
             CampId = null,
             GuideSharedVenueId = model.VenueId,
-            SubmitterUserId = userId,
+            SubmitterUserId = CurrentUserId,
             CategoryId = model.CategoryId,
             Title = model.Title,
             Description = model.Description,
@@ -190,7 +186,7 @@ internal sealed class EventsController(
             return View("IndividualEventForm", model);
         }
 
-        logger.LogInformation("User {UserId} submitted individual event '{Title}'", userId, model.Title);
+        logger.LogInformation("User {UserId} submitted individual event '{Title}'", CurrentUserId, model.Title);
 
         SetSuccess(FormatEventFeedback("Events_SubmittedForReview", model.Title));
         return RedirectToAction(nameof(MySubmissions));
@@ -199,9 +195,7 @@ internal sealed class EventsController(
     [HttpGet("Submit/{eventId:guid}/Edit")]
     public async Task<IActionResult> Edit(Guid eventId)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
-        var editable = await RequireEditableIndividualEventAsync(eventId, userId);
+        var editable = await RequireEditableIndividualEventAsync(eventId, CurrentUserId);
         if (editable.Error is not null) return editable.Error;
         var guideEvent = editable.Event!;
 
@@ -230,9 +224,7 @@ internal sealed class EventsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Update(Guid eventId, IndividualEventFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
-        var editable = await RequireEditableIndividualEventAsync(eventId, userId);
+        var editable = await RequireEditableIndividualEventAsync(eventId, CurrentUserId);
         if (editable.Error is not null) return editable.Error;
 
         var guideSettings = await guide.GetGuideSettingsAsync();
@@ -274,7 +266,7 @@ internal sealed class EventsController(
             return View("IndividualEventForm", model);
         }
 
-        logger.LogInformation("User {UserId} updated event '{Title}' ({EventId})", userId, model.Title, eventId);
+        logger.LogInformation("User {UserId} updated event '{Title}' ({EventId})", CurrentUserId, model.Title, eventId);
 
         SetSuccess(FormatEventFeedback("Events_ResubmittedForReview", model.Title));
         return RedirectToAction(nameof(MySubmissions));
@@ -284,9 +276,7 @@ internal sealed class EventsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid eventId)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
-        var guideEvent = await guide.GetUserEventAsync(eventId, userId);
+        var guideEvent = await guide.GetUserEventAsync(eventId, CurrentUserId);
         if (guideEvent == null) return NotFound();
 
         if (!guideEvent.CanWithdraw)
@@ -297,7 +287,7 @@ internal sealed class EventsController(
 
         await guide.WithdrawEventAsync(guideEvent.Id);
 
-        logger.LogInformation("User {UserId} withdrew event '{Title}' ({EventId})", userId, guideEvent.Title, eventId);
+        logger.LogInformation("User {UserId} withdrew event '{Title}' ({EventId})", CurrentUserId, guideEvent.Title, eventId);
         SetSuccess(FormatEventFeedback("Events_Withdrawn", guideEvent.Title));
         return RedirectToAction(nameof(MySubmissions));
     }
@@ -305,9 +295,7 @@ internal sealed class EventsController(
     [HttpGet("Schedule")]
     public async Task<IActionResult> Schedule()
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
-        var model = await _guidePageBuilder.BuildScheduleAsync(userId);
+        var model = await _guidePageBuilder.BuildScheduleAsync(CurrentUserId);
 
         return View(model);
     }
@@ -316,9 +304,7 @@ internal sealed class EventsController(
     public async Task<IActionResult> Browse(
         [FromQuery(Name = "days")] int[]? days, Guid? categoryId, Guid? venueId, string? q, bool favouritesOnly = false)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
-        var model = await _guidePageBuilder.BuildBrowseAsync(userId, days, categoryId, venueId, q, favouritesOnly);
+        var model = await _guidePageBuilder.BuildBrowseAsync(CurrentUserId, days, categoryId, venueId, q, favouritesOnly);
 
         return View(model);
     }

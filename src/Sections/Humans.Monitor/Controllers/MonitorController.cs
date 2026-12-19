@@ -19,11 +19,9 @@ internal sealed class MonitorController(
     public async Task<IActionResult> CheckDriveActivity(
         [FromServices] IDriveActivityMonitorService monitorService)
     {
-        var currentUserId = GetCurrentUserId();
-
         var count = await monitorService.CheckForAnomalousActivityAsync();
         logger.LogInformation("Admin {UserId} triggered manual Drive activity check: {Count} anomalies",
-            currentUserId, count);
+            CurrentUserId, count);
 
         SetSuccess(count > 0
             ? $"Drive activity check completed: {count} anomalous change(s) detected."

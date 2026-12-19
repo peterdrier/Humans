@@ -56,24 +56,19 @@ public class GateControllerOverridePinTests
         Assert.IsType<GateScanCardViewModel>(Assert.IsType<PartialViewResult>(result).Model);
 
     [HumansTheory]
-    [InlineData(null, null, true)]
-    [InlineData(null, "idConfirmed", true)]
-    [InlineData(true, "childWithAdult", true)]
-    [InlineData(true, "overrideEarly", true)]
-    [InlineData(null, null, false)]
-    [InlineData(null, "idConfirmed", false)]
-    public async Task Decision_MissingOrMalformedValues_RecordsNothing(
-        bool? idConfirmed, string? invalidField, bool authenticated)
+    [InlineData(null, null)]
+    [InlineData(null, "idConfirmed")]
+    [InlineData(true, "childWithAdult")]
+    [InlineData(true, "overrideEarly")]
+    public async Task Decision_MissingOrMalformedValues_RecordsNothing(bool? idConfirmed, string? invalidField)
     {
         var controller = BuildController();
-        if (!authenticated) controller.HttpContext.User = new ClaimsPrincipal();
         if (invalidField is not null) controller.ModelState.AddModelError(invalidField, "Invalid boolean.");
 
         var result = await controller.Decision(Barcode, idConfirmed, childWithAdult: false,
             overrideEarly: false, supervisorPin: null, laneId: null);
 
-        if (authenticated) Assert.IsType<BadRequestResult>(result);
-        else Assert.IsType<UnauthorizedResult>(result);
+        Assert.IsType<BadRequestResult>(result);
         await _gate.DidNotReceive().RecordDecisionAsync(
             Arg.Any<GateDecisionInput>(), Arg.Any<CancellationToken>());
     }

@@ -30,8 +30,7 @@ internal sealed class BackdoorOAuthController(
         var (request, client) = await ReadRequestAsync();
         if (request is null || client is null) return BadRequest();
 
-        var userId = GetCurrentUserId();
-        if (userId is null || !await keys.MayConnectAsync(userId.Value)) return Forbid();
+        if (!await keys.MayConnectAsync(CurrentUserId)) return Forbid();
 
         if (!AsksForThisServer(request)) return Refuse(Errors.InvalidTarget);
 
@@ -51,16 +50,13 @@ internal sealed class BackdoorOAuthController(
         var (request, client) = await ReadRequestAsync();
         if (request is null || client is null) return BadRequest();
 
-        var userId = GetCurrentUserId();
-        if (userId is null) return Forbid();
-
         // A replayed or crafted second value must never turn a Deny into an Allow.
         var decision = Request.Form[DecisionField];
         if (decision.Count != 1 || !string.Equals(decision[0], "allow", StringComparison.Ordinal))
             return Refuse(Errors.AccessDenied);
         if (!AsksForThisServer(request)) return Refuse(Errors.InvalidTarget);
 
-        var identity = await connections.ApproveAsync(userId.Value, client, Section.McpResource(Request));
+        var identity = await connections.ApproveAsync(CurrentUserId, client, Section.McpResource(Request));
         if (identity is null) return Refuse(Errors.AccessDenied);
 
         return SignIn(new ClaimsPrincipal(identity), OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);

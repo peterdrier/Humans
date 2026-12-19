@@ -12,12 +12,13 @@ public sealed class NotificationsControllerTests
 {
     private readonly INotificationInboxService _inbox = Substitute.For<INotificationInboxService>();
 
-    private NotificationsController Controller(bool authenticated = true)
+    private NotificationsController Controller()
     {
-        var context = new DefaultHttpContext();
-        if (authenticated)
-            context.User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test"));
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test")),
+        };
         return new NotificationsController(_inbox, NotificationTestFixtures.StubUsers())
         {
             ControllerContext = new() { HttpContext = context }
@@ -37,13 +38,6 @@ public sealed class NotificationsControllerTests
     public async Task MarkAllRead_MissingSelection_RejectsBeforeWriting()
     {
         (await Controller().MarkAllRead([])).Should().BeOfType<BadRequestObjectResult>();
-        _inbox.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task MarkRead_Anonymous_RejectsBeforeWriting()
-    {
-        (await Controller(false).MarkRead(Guid.NewGuid())).Should().BeOfType<UnauthorizedResult>();
         _inbox.ReceivedCalls().Should().BeEmpty();
     }
 }

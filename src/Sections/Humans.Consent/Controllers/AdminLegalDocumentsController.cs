@@ -66,7 +66,7 @@ internal sealed class AdminLegalDocumentsController(
         var document = result.Document;
 
         logger.LogInformation("Admin {AdminId} created legal document {DocumentId} ({Name})",
-            GetCurrentUserId(), document.Id, document.Name);
+            CurrentUserId, document.Id, document.Name);
 
         if (result.InitialSyncStatus == AdminLegalDocumentInitialSyncStatus.Synced)
         {
@@ -148,7 +148,7 @@ internal sealed class AdminLegalDocumentsController(
             return NotFound();
         }
 
-        logger.LogInformation("Admin {AdminId} updated legal document {DocumentId}", GetCurrentUserId(), id);
+        logger.LogInformation("Admin {AdminId} updated legal document {DocumentId}", CurrentUserId, id);
 
         SetSuccess($"Legal document '{document.Name}' updated successfully.");
         return RedirectToAction(nameof(LegalDocuments));
@@ -164,7 +164,7 @@ internal sealed class AdminLegalDocumentsController(
             return NotFound();
         }
 
-        logger.LogInformation("Admin {AdminId} archived legal document {DocumentId}", GetCurrentUserId(), id);
+        logger.LogInformation("Admin {AdminId} archived legal document {DocumentId}", CurrentUserId, id);
 
         SetSuccess($"Legal document '{document.Name}' archived.");
         return RedirectToAction(nameof(LegalDocuments));
@@ -177,7 +177,7 @@ internal sealed class AdminLegalDocumentsController(
         try
         {
             var result = await adminLegalDocumentService.SyncLegalDocumentAsync(id);
-            logger.LogInformation("Admin {AdminId} triggered sync for legal document {DocumentId}", GetCurrentUserId(), id);
+            logger.LogInformation("Admin {AdminId} triggered sync for legal document {DocumentId}", CurrentUserId, id);
 
             SetSuccess(result ?? "Document is already up to date.");
         }

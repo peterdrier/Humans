@@ -34,8 +34,6 @@ internal sealed class PreapprovalsAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is null) return Challenge();
-
         var programs = new List<ProgramInfo>();
         foreach (var program in await preapprovals.GetProgramsAsync())
         {
@@ -168,13 +166,12 @@ internal sealed class PreapprovalsAdminController(
         Guid programId, Func<Task<PreapprovalMutationResult>> act, string success,
          Guid? grantId = null)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
         var (program, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Manage);
         if (forbidden is not null) return forbidden;
         if (grantId is { } id && program!.Grants.All(g => g.Id != id)) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed grant action on {ProgramId} by {UserId}", programId, userId);
+            logger.LogWarning("Rejected malformed grant action on {ProgramId} by {UserId}", programId, CurrentUserId);
             return BadRequest(ModelState);
         }
 

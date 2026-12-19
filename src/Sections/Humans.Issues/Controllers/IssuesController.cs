@@ -41,8 +41,6 @@ internal sealed class IssuesController(
         string? search,
         Guid? selected)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         // Page shape only: the service applies the same reach to the rows from the caller's roles.
         var isAdmin = RoleChecks.IsAdmin(User);
         var viewMode = view ?? IssueViewMode.All;
@@ -57,7 +55,7 @@ internal sealed class IssuesController(
 
         // Non-admin: reporter filter forced to self (Mine button). Admin dropdown is independent.
         Guid? reporterFilter = viewMode == IssueViewMode.Mine
-            ? userId
+            ? CurrentUserId
             : (isAdmin ? reporter : null);
 
         var filter = new IssueListFilter(
@@ -131,11 +129,6 @@ internal sealed class IssuesController(
     {
         var isAjax = Request.Headers.XRequestedWith == "XMLHttpRequest";
 
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return isAjax ? Unauthorized() : NotFound();
-        }
-
         if (!ModelState.IsValid)
         {
             if (isAjax) return BadRequest(ModelState);
@@ -160,7 +153,7 @@ internal sealed class IssuesController(
 
             if (submission.ErrorKey is { } errorKey)
             {
-                logger.LogWarning("Rejected screenshot upload for user {UserId}: {ErrorKey}", userId, errorKey);
+                logger.LogWarning("Rejected screenshot upload for user {UserId}: {ErrorKey}", CurrentUserId, errorKey);
                 var message = localizer[errorKey].Value;
                 if (isAjax) return BadRequest(new { error = message });
                 ModelState.AddModelError(string.Empty, message);
@@ -174,7 +167,7 @@ internal sealed class IssuesController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to submit issue for user {UserId}", userId);
+            logger.LogError(ex, "Failed to submit issue for user {UserId}", CurrentUserId);
             if (isAjax) return StatusCode(500, new { error = localizer["Issue_Error"].Value });
             SetError(localizer["Issue_Error"].Value);
             return View("New", model);
@@ -184,8 +177,6 @@ internal sealed class IssuesController(
     [HttpGet("{id}")]
     public async Task<IActionResult> Detail(Guid id, bool partial = false)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var isPartial = partial || Request.Headers.XRequestedWith == "XMLHttpRequest";
         var issue = await issues.GetIssueByIdAsync(id);
 
@@ -198,7 +189,7 @@ internal sealed class IssuesController(
         }
 
         var canHandle = (await authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle)).Succeeded;
-        var isReporter = userId == issue.ReporterUserId;
+        var isReporter = CurrentUserId == issue.ReporterUserId;
 
         var thread = await issues.GetThreadAsync(id);
         var vm = MapDetailViewModel(issue, thread, isHandler: canHandle, isReporter: isReporter);
@@ -220,8 +211,6 @@ internal sealed class IssuesController(
     [HttpGet("{id}/Screenshot")]
     public async Task<IActionResult> Screenshot(Guid id)
     {
-        if (GetCurrentUserId() is null) return NotFound();
-
         var screenshot = await issues.GetScreenshotAsync(id);
         if (screenshot is null) return NotFound();
 
@@ -241,8 +230,6 @@ internal sealed class IssuesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PostComment(Guid id, PostIssueCommentModel model)
     {
-        if (GetCurrentUserId() is null) return NotFound();
-
         // Null for gone and for out of reach alike: only a handler or the reporter sees an issue.
         var issue = await issues.GetIssueByIdAsync(id);
         if (issue is null) return NotFound();
@@ -278,8 +265,6 @@ internal sealed class IssuesController(
     /// <summary>The service refuses anything out of reach on its own; this answers 403 where it would answer 404.</summary>
     private async Task<IActionResult?> RequireTriageAsync(Guid id)
     {
-        if (GetCurrentUserId() is null) return NotFound();
-
         var issue = await issues.GetIssueByIdAsync(id);
         if (issue is null) return NotFound();
         var auth = await authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle);

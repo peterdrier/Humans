@@ -54,17 +54,12 @@ public abstract class HumansCampControllerBase(
             return (NotFound(), default, null!);
         }
 
-        if (GetCurrentUserId() is not { } userId)
-        {
-            return (Unauthorized(), default, camp);
-        }
-
         var result = await authorizationService.AuthorizeAsync(User, camp, operation);
         if (result.Succeeded)
         {
-            return (null, userId, camp);
+            return (null, CurrentUserId, camp);
         }
 
-        return (Forbid(), userId, camp);
+        return (Forbid(), CurrentUserId, camp);
     }
 }
