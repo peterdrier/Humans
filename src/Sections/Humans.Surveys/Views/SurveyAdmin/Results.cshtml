@@ -26,7 +26,7 @@
 
 @if (Model.IsEmbargoed)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         @Localizer["Surveys_Admin_Results_EmbargoNotice"]
     </div>
 }
@@ -153,7 +153,7 @@ else
                         {
                             var showingCurrentCycle = currentCycleLabels.Count > 0;
                             var cycleLabels = showingCurrentCycle ? currentCycleLabels : originalCycleLabels;
-                            <div class="alert alert-info">
+                            <div class="alert alert-info" role="status">
                                 <strong>@(showingCurrentCycle ? Localizer["Surveys_Admin_Results_CycleDetectedAvailable"].Value : Localizer["Surveys_Admin_Results_CycleDetectedAll"].Value)</strong>
                                 @string.Join(" → ", cycleLabels).
                                 @if (showingCurrentCycle)
@@ -173,7 +173,7 @@ else
                             ranked.CurrentOfficialResult.WinnerValue,
                             StringComparison.Ordinal))
                         {
-                            <div class="alert alert-warning py-2">
+                            <div class="alert alert-warning py-2" role="status">
                                 @Localizer["Surveys_Admin_Results_WinnerChanged"]
                             </div>
                         }
@@ -184,6 +184,7 @@ else
                             .Column(Localizer["Surveys_Admin_Results_ColumnWinner"].Value, m => m.WinnerLabel ?? Localizer["Surveys_Admin_Results_NoUniqueWinner"].Value, c => c.NoSort())
                             .Column(Localizer["Surveys_Admin_Results_ColumnNotes"].Value, m => m.TieBreakUsed ? Localizer["Surveys_Admin_Results_TieBreakApplied"].Value : "", c => c.NoSort())
                             .RowCss(m => m == ranked.CurrentOfficialResult ? "table-primary" : "")
+                            .Empty(Localizer["Surveys_Admin_Results_NoRankedBallots"])
                             .Css("align-middle")
                             .Build();
                         <div class="mb-3">
@@ -197,6 +198,7 @@ else
                                 var pairwiseTable = TableModel.For(ranked.Pairwise)
                                     .Template(Localizer["Surveys_Admin_Results_ColumnPair"].Value, pairCell, c => c.NoSort())
                                     .Column(Localizer["Surveys_Admin_Results_ColumnVotes"].Value, c => $"{c.PreferFirst} – {c.PreferSecond}", o => o.NoSort())
+                                    .Empty(Localizer["Surveys_Admin_Results_NoRankedBallots"])
                                     .Build();
                             }
                             <div class="mt-2">
@@ -208,7 +210,7 @@ else
                         Func<RankedCandidateResult, IHtmlContent> rejectionStatusCell = @<text>
                             @if (!item.IsAvailable)
                             {
-                                <span class="badge text-bg-warning">@Localizer["Surveys_Admin_Results_NoLongerAvailable"]</span>
+                                <status-badge value="@SurveyOptionState.NoLongerAvailable" text="@Localizer["Surveys_Admin_Results_NoLongerAvailable"]" />
                             }
                         </text>;
                         Func<RankedCandidateResult, IHtmlContent> rejectedCell = @<text>@item.RejectionCount (@Math.Round(item.RejectionPercent)%)</text>;
@@ -216,6 +218,7 @@ else
                             .Column(Localizer["Surveys_Admin_Results_ColumnOption"].Value, c => c.Label)
                             .Template(Localizer["Surveys_Admin_Results_ColumnRejected"].Value, rejectedCell, sortBy: c => c.RejectionCount)
                             .Template(Localizer["Surveys_Admin_Results_ColumnStatus"].Value, rejectionStatusCell)
+                            .Empty(Localizer["Surveys_Admin_Results_NoRankedBallots"])
                             .Build();
                         <div class="mb-3">
                             <partial name="_Table" model="rejectionsTable" />

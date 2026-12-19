@@ -71,7 +71,7 @@
     </div>
 </form>
 
-<div id="camp-search-empty" class="alert alert-info" style="display: none;">
+<div id="camp-search-empty" class="alert alert-info" role="status" hidden>
     @Localizer["Camps_Index_NoSearchResults", SharedLocalizer["Camp_Plural"]]
 </div>
 
@@ -97,7 +97,7 @@
 }
 else
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         @Localizer["Camps_Index_NoFilterResults", SharedLocalizer["Camp_Plural"]]
     </div>
 }
@@ -126,7 +126,7 @@ else
                     if (match) anyVisible = true;
                 });
                 if (emptyMsg) {
-                    emptyMsg.style.display = (q.length > 0 && !anyVisible) ? '' : 'none';
+                    emptyMsg.hidden = !(q.length > 0 && !anyVisible);
                 }
             }
 

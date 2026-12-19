@@ -3,6 +3,7 @@ using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models;
+using Humans.Base.Models.Tables;
 using Humans.Camps.Authorization;
 using Humans.Camps.ViewComponents;
 using Humans.EarlyEntry.Contracts;
@@ -68,6 +69,24 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [CampSeasonStatus.Pending] = "bg-warning text-dark",
+            [CampSeasonStatus.Active] = "bg-success",
+            [CampSeasonStatus.Full] = "bg-warning text-dark",
+            [CampSeasonStatus.Rejected] = "bg-danger",
+            [CampSeasonStatus.Withdrawn] = "bg-secondary",
+            [CampMemberStatus.Pending] = "bg-warning text-dark",
+            [CampMemberStatus.Active] = "bg-success",
+            [CampMemberStatus.Removed] = "bg-secondary",
+            [CampCardState.AcceptingMembers] = "bg-success",
+            [CampEeState.OverCap] = "bg-warning text-dark",
+            [CampComplianceState.Complete] = "bg-success",
+            [CampRegistrationState.Open] = "bg-success",
+            [CampRegistrationState.Closed] = "bg-secondary",
+            [CampRoleSlotState.OverCapacity] = "bg-warning text-dark",
+        });
+
         services.AddMcpServer().WithTools<CampsTool>();
         services.AddSingleton<IAuditActionContributor, CampsAuditActions>();
         services.AddSingleton<INotificationSourceContributor, CampsNotificationSources>();

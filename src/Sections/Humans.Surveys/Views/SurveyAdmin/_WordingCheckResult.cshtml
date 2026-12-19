@@ -42,7 +42,7 @@ else if (!anyFinding)
             {
                 <div class="border-start border-3 ps-3 mt-3">
                     <div class="small text-muted mb-1">@Localizer["Surveys_Check_Rewrite"]</div>
-                    <p class="mb-2" style="white-space: pre-line">@rewrite</p>
+                    <p class="mb-2 pre-line">@rewrite</p>
                     @if (Model.CanAccept)
                     {
                         <form asp-controller="SurveyAdmin" asp-action="AcceptRewrite" asp-route-id="@Model.Id" method="post">

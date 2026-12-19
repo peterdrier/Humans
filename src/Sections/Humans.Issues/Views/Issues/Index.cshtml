@@ -27,7 +27,7 @@
                asp-action="Index" asp-route-view="@IssueViewMode.Closed">@Localizer["Issue_Closed"]</a>
         </div>
 
-        <select name="category" class="form-select form-select-sm js-auto-submit" style="width: auto;" aria-label="@Localizer["Issue_Type"]">
+        <select name="category" class="form-select form-select-sm js-auto-submit w-auto" aria-label="@Localizer["Issue_Type"]">
             <option value="">@Localizer["Issue_AllCategories"]</option>
             @foreach (var c in Model.CategoryValues)
             {
@@ -44,7 +44,7 @@
 
         @if (Model.SectionOptions.Count > 0)
         {
-            <select name="section" class="form-select form-select-sm js-auto-submit" style="width: auto;" aria-label="@Localizer["Issue_Area"]">
+            <select name="section" class="form-select form-select-sm js-auto-submit w-auto" aria-label="@Localizer["Issue_Area"]">
                 <option value="">@Localizer["Issue_AllAreas"]</option>
                 @foreach (var s in Model.SectionOptions)
                 {
@@ -62,7 +62,7 @@
 
         @if (Model.IsAdmin && Model.Reporters.Count > 0)
         {
-            <select name="reporter" class="form-select form-select-sm js-auto-submit" style="width: auto;">
+            <select name="reporter" class="form-select form-select-sm js-auto-submit w-auto">
                 <option value="">@Localizer["Issue_AllReporters"]</option>
                 @foreach (var r in Model.Reporters)
                 {
@@ -79,7 +79,7 @@
         }
 
         <input type="search" name="search" value="@Model.SearchText"
-               class="form-control form-control-sm" style="width: 220px;"
+               class="form-control form-control-sm w-auto mw-240" size="26"
                placeholder="@Localizer["Issue_SearchPlaceholder"]" />
 
         <button type="submit" class="btn btn-sm btn-outline-secondary">
@@ -97,61 +97,53 @@
     <div class="row" style="min-height: 500px;">
         <!-- Left column: list -->
         <div class="col-md-5 col-lg-4 border-end overflow-auto" style="max-height: 80vh;">
-            @if (Model.Issues.Count == 0)
-            {
-                <empty-state class="p-3">@Localizer["Issue_NoneFound"]</empty-state>
-            }
-            <table class="table table-hover table-sm align-middle issues-table mb-0">
+            @{
+                Func<IssueListSnapshot, IHtmlContent> statusCell = @<text>
+                    <status-badge value="@item.Status" localizer="@Localizer" />
+                </text>;
+                Func<IssueListSnapshot, IHtmlContent> titleCell = @<text>
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="position-relative z-1" title="@Localizer.EnumDisplay(item.Category)">@IssuePresentation.CategoryEmoji(item.Category)</span>
+                        <a asp-action="Index" asp-route-selected="@item.Id"
+                           class="stretched-link text-reset text-decoration-none fw-semibold text-truncate mw-240">
+                            @item.Title
+                        </a>
+                    </div>
+                    <div class="text-muted small">
+                        <span class="badge bg-light text-muted border">@AreaLabelMap.LabelFor(item.Section, Localizer, Routing)</span>
+                        @if (item.GitHubIssueNumber.HasValue)
+                        {
+                            <span class="ms-1">GH #@item.GitHubIssueNumber</span>
+                        }
+                    </div>
+                    <div class="text-muted small">
+                        <span class="position-relative z-1"><vc:human user-id="@item.ReporterUserId" /></span>
+                        @if (item.AssigneeUserId.HasValue)
+                        {
+                            <span> · @Localizer["Issue_AssignedTo"] <span class="position-relative z-1"><vc:human user-id="@item.AssigneeUserId.Value" /></span></span>
+                        }
+                    </div>
+                </text>;
+                Func<IssueListSnapshot, IHtmlContent> updatedCell = @<text>
+                    <div>@item.UpdatedAt.ToWeekdayDayMonth()</div>
+                    @if (item.CommentCount > 0)
+                    {
+                        <div><i class="fa-solid fa-comment fa-xs"></i> @item.CommentCount</div>
+                    }
+                </text>;
                 @* Three headers for three cells: the reporter and comment count live inside the title and updated cells. *@
-                <thead class="visually-hidden">
-                    <tr>
-                        <th>@Localizer["Issue_ColStatus"]</th>
-                        <th>@Localizer["Issue_ColTitle"]</th>
-                        <th>@Localizer["Issue_ColUpdated"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @foreach (var issue in Model.Issues)
-                {
-                    var isSelected = issue.Id == Model.SelectedIssueId;
-                    <tr class="issues-list-item @(isSelected ? "table-active" : "")"
-                        data-issue-id="@issue.Id" style="cursor: pointer;">
-                        <td>
-                            <status-badge value="@issue.Status" localizer="@Localizer" />
-                        </td>
-                        <td>
-                            <div class="d-flex align-items-center gap-1">
-                                <span title="@Localizer.EnumDisplay(issue.Category)">@IssuePresentation.CategoryEmoji(issue.Category)</span>
-                                <span class="fw-semibold text-truncate mw-240">
-                                    @issue.Title
-                                </span>
-                            </div>
-                            <div class="text-muted small">
-                                <span class="badge bg-light text-muted border">@AreaLabelMap.LabelFor(issue.Section, Localizer, Routing)</span>
-                                @if (issue.GitHubIssueNumber.HasValue)
-                                {
-                                    <span class="ms-1">GH #@issue.GitHubIssueNumber</span>
-                                }
-                            </div>
-                            <div class="text-muted small">
-                                <vc:human user-id="@issue.ReporterUserId" />
-                                @if (issue.AssigneeUserId.HasValue)
-                                {
-                                    <span> · @Localizer["Issue_AssignedTo"] <vc:human user-id="@issue.AssigneeUserId.Value" /></span>
-                                }
-                            </div>
-                        </td>
-                        <td class="text-muted small text-end">
-                            <div>@issue.UpdatedAt.ToWeekdayDayMonth()</div>
-                            @if (issue.CommentCount > 0)
-                            {
-                                <div><i class="fa-solid fa-comment fa-xs"></i> @issue.CommentCount</div>
-                            }
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+                var issuesTable = TableModel.For(Model.Issues)
+                    .Template(Localizer["Issue_ColStatus"].Value, statusCell)
+                    .Template(Localizer["Issue_ColTitle"].Value, titleCell)
+                    .Template(Localizer["Issue_ColUpdated"].Value, updatedCell, c => c.Css("text-muted small text-end"))
+                    .NoHeader()
+                    .Css("align-middle issues-table")
+                    .RowCss(i => i.Id == Model.SelectedIssueId ? "issues-list-item position-relative table-active" : "issues-list-item position-relative")
+                    .RowData("issue-id", i => i.Id.ToString())
+                    .Empty(Localizer["Issue_NoneFound"])
+                    .Build();
+            }
+            <partial name="_Table" model="issuesTable" />
         </div>
 
         <!-- Right column: detail -->
@@ -165,7 +157,7 @@
 
 @* The detail panel's _EmailComposer arrives via innerHTML, so its own <script> tags never run. This hidden editor
    loads the EasyMDE assets once, and the modal below is the one window.HumansEmailComposer.preview targets. *@
-<div style="display:none" aria-hidden="true">
+<div hidden aria-hidden="true">
     <markdown-editor name="__issuesDetailAssetPreload" rows="1" />
 </div>
 @await Html.PartialAsync("_EmailPreviewModal", "emailPreviewModal")
@@ -200,7 +192,12 @@
         }
 
         document.querySelectorAll('[data-issue-id]').forEach(el => {
-            el.addEventListener('click', () => loadIssueDetail(el.dataset.issueId));
+            el.addEventListener('click', e => {
+                // Reporter and assignee links navigate; a modified click opens the title link as usual.
+                if (e.target.closest('a:not(.stretched-link)') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                e.preventDefault();
+                loadIssueDetail(el.dataset.issueId);
+            });
         });
 
         @if (Model.SelectedIssueId.HasValue)

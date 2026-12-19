@@ -10,7 +10,7 @@
     <input type="hidden" name="@(prefix).ExistingFileName" value="@image.ExistingFileName" />
 
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-start gap-2 mb-2">
-        <div class="flex-grow-1" style="min-width:0">
+        <div class="flex-grow-1 overflow-hidden">
             @if (!string.IsNullOrWhiteSpace(image.ExistingStoragePath))
             {
                 <a href="/@image.ExistingStoragePath.TrimStart('/')" target="_blank" rel="noopener">

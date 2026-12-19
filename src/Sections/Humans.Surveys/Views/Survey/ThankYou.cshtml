@@ -4,26 +4,20 @@
     ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Title) ? Localizer["Surveys_ThankYou_Heading"].Value : Model.Title;
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-8">
         @if (Model.IsPreview)
         {
             <partial name="_PreviewNotice"
                      model="@(new SurveyPreviewNoticeModel(
                          Model.PreviewSurveyId!.Value,
-                         Localizer["Surveys_PreviewThankYouNotice"].Value,
-                         "mt-4 mb-0"))" />
+                         Localizer["Surveys_PreviewThankYouNotice"].Value))" />
         }
-        <div class="card mt-4">
-            <div class="card-body text-center py-5">
-                <i class="fa-solid fa-circle-check fa-2x text-success mb-3"></i>
-                <h1 class="h4 mb-3">@Localizer["Surveys_ThankYou_Heading"]</h1>
-                <div class="text-muted">
-                    @(string.IsNullOrWhiteSpace(Model.ThankYou)
-                        ? Localizer["Surveys_ThankYouFallback"]
-                        : Model.ThankYou)
-                </div>
-            </div>
+        <page-header title="@Localizer["Surveys_ThankYou_Heading"].Value" />
+        <div class="text-muted">
+            @(string.IsNullOrWhiteSpace(Model.ThankYou)
+                ? Localizer["Surveys_ThankYouFallback"]
+                : Model.ThankYou)
         </div>
     </div>
 </div>

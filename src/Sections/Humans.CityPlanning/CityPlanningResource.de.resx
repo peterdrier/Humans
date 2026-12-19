@@ -216,7 +216,7 @@
     <value>Import bestätigen</value>
   </data>
   <data name="CityPlanning_Admin_ImportSelectFileError" xml:space="preserve">
-    <value>Bitte wähle eine GeoJSON-Datei.</value>
+    <value>Wähle eine GeoJSON-Datei.</value>
   </data>
   <data name="CityPlanning_Admin_ImportInvalidJsonError" xml:space="preserve">
     <value>Ungültige Datei – kein gültiges JSON.</value>
@@ -225,13 +225,13 @@
     <value>Die Datei muss eine GeoJSON FeatureCollection sein.</value>
   </data>
   <data name="CityPlanning_Admin_ImportFetchStateError" xml:space="preserve">
-    <value>Barrio-Liste konnte nicht geladen werden. Bitte versuche es erneut.</value>
+    <value>Barrio-Liste konnte nicht geladen werden. Versuche es erneut.</value>
   </data>
   <data name="CityPlanning_Admin_ImportNoCampsMatched" xml:space="preserve">
     <value>Keine Barrios zugeordnet.</value>
   </data>
   <data name="CityPlanning_Admin_ImportTokenMissingError" xml:space="preserve">
-    <value>Sicherheits-Token fehlt. Bitte lade die Seite neu.</value>
+    <value>Sicherheits-Token fehlt. Lade die Seite neu.</value>
   </data>
   <data name="CityPlanning_Admin_ImportFileTooLargeError" xml:space="preserve">
     <value>Datei ist zu groß (max. 10 MB).</value>
@@ -345,7 +345,7 @@
     <value>Stadtplanung</value>
   </data>
   <data name="CityPlanning_PolygonSaveFailed" xml:space="preserve">
-    <value>Polygon konnte nicht gespeichert werden. Bitte versuche es erneut.</value>
+    <value>Polygon konnte nicht gespeichert werden. Versuche es erneut.</value>
   </data>
   <data name="CityPlanning_DiscardChangesConfirm" xml:space="preserve">
     <value>Nicht gespeicherte Änderungen verwerfen?</value>

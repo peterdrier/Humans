@@ -10,6 +10,7 @@ using Humans.Permissions.Contracts;
 using Humans.Surveys.Authorization;
 using Humans.Surveys.Contracts;
 using Humans.Surveys.Data;
+using Humans.Surveys.Models;
 using Humans.Surveys.Jobs;
 using Humans.Surveys.Services;
 using Humans.Surveys.Services.WordingCheck;
@@ -55,6 +56,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             [SurveyStatus.Open] = "bg-success",
             [SurveyStatus.Closed] = "bg-secondary",
             [SurveyStatus.PendingApproval] = "bg-info text-dark",
+            [SurveyOptionState.NoLongerAvailable] = "bg-warning text-dark",
         });
         services.AddSectionDbContext<SurveysDbContext>(sentinelTable: "surveys");
 

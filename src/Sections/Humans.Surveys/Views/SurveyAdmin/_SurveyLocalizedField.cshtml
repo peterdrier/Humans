@@ -16,7 +16,7 @@
         @if (Model.Markdown)
         {
             <div class="survey-culture-field mb-2" data-culture="@culture"
-                 style="@(culture == active ? "" : "display:none")">
+                 hidden="@(culture != active)">
                 <label for="@fieldId" class="d-block small text-muted mb-1"><span class="visually-hidden">@Model.Label, </span>@culture.ToDisplayLanguageName()</label>
                 <markdown-editor name="@name" id="@fieldId" value="@value" rows="4"
                                  maxlength="@(Model.MaxLength ?? 0)" />
@@ -25,8 +25,8 @@
         else
         {
             <div class="survey-culture-field input-group input-group-sm mb-1" data-culture="@culture"
-                 style="@(culture == active ? "" : "display:none")">
-                <label for="@fieldId" class="input-group-text" style="min-width:3.5rem;"><span class="visually-hidden">@Model.Label, </span>@culture.ToDisplayLanguageName()</label>
+                 hidden="@(culture != active)">
+                <label for="@fieldId" class="input-group-text"><span class="visually-hidden">@Model.Label, </span>@culture.ToDisplayLanguageName()</label>
                 @if (Model.Multiline)
                 {
                     <textarea name="@name" id="@fieldId" class="form-control" rows="2" maxlength="@Model.MaxLength">@value</textarea>

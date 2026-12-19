@@ -213,10 +213,10 @@
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
-    <value>Ticket konnte nicht erstellt werden. Bitte prüfe die Pflichtfelder und versuche es erneut.</value>
+    <value>Ticket konnte nicht erstellt werden. Prüfe die Pflichtfelder und versuche es erneut.</value>
   </data>
   <data name="Issue_Widget_ToastNetworkError" xml:space="preserve">
-    <value>Etwas ist schiefgelaufen. Bitte versuche es erneut.</value>
+    <value>Etwas ist schiefgelaufen. Versuche es erneut.</value>
   </data>
   <data name="Issue_Tips_Title" xml:space="preserve">
     <value>Tipps für ein gutes Ticket</value>
@@ -240,7 +240,7 @@
     <value>Ticket gesendet. Danke!</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
-    <value>Etwas ist schiefgelaufen. Bitte versuche es erneut.</value>
+    <value>Etwas ist schiefgelaufen. Versuche es erneut.</value>
   </data>
   <data name="Issue_Comment_Posted" xml:space="preserve">
     <value>Kommentar veröffentlicht.</value>

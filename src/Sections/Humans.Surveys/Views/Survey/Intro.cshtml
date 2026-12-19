@@ -4,12 +4,11 @@
     ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Title) ? Localizer["Surveys_TitleFallback"].Value : Model.Title;
 }
 
-<div class="row justify-content-center">
+<div class="row justify-content-center mt-4">
     <div class="col-md-9 col-lg-7">
-        <div class="card mt-4">
+        <page-header title="@(string.IsNullOrWhiteSpace(Model.Title) ? Localizer["Surveys_TitleFallback"].Value : Model.Title)" />
+        <div class="card">
             <div class="card-body p-4">
-                <h1 class="h3 mb-3">@(string.IsNullOrWhiteSpace(Model.Title) ? Localizer["Surveys_TitleFallback"].Value : Model.Title)</h1>
-
                 @if (Model.IsPreview)
                 {
                     <partial name="_PreviewNotice"

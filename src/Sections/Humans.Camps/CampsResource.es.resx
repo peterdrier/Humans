@@ -241,7 +241,7 @@
   <data name="Camps_Flash_RegistrationFailed" xml:space="preserve"><value>No hemos podido registrar tu campamento ahora. Inténtalo de nuevo o contacta con un administrador si el problema persiste.</value></data>
   <data name="Camps_Flash_NoSeason" xml:space="preserve"><value>No se encontró temporada para este campamento.</value></data>
   <data name="Camps_Flash_UpdateFailed" xml:space="preserve"><value>No se pudo actualizar el campamento.</value></data>
-  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Campamento actualizado correctamente.</value></data>
+  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Campamento actualizado.</value></data>
   <data name="Camps_Flash_OptedIn" xml:space="preserve"><value>Inscrito en la temporada {0}.</value></data>
   <data name="Camps_Flash_SeasonWithdrawn" xml:space="preserve"><value>Temporada retirada.</value></data>
   <data name="Camps_Flash_SeasonFull" xml:space="preserve"><value>Temporada marcada como completa.</value></data>

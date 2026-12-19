@@ -45,7 +45,7 @@
   <data name="Surveys_AsociadoVote_Body" xml:space="preserve"><value>Il s'agit d'un vote contraignant de l'association. Humans vérifie que vous êtes actuellement un Asociado actif et approuvé avant de vous autoriser à participer, puis à nouveau lors de l'envoi de votre bulletin. Votre participation est enregistrée afin d'empêcher un second vote, mais le bulletin envoyé n'est pas lié à votre identité. Les résultats restent scellés jusqu'à la clôture du vote. N'envoyez que votre propre bulletin mûrement réfléchi ; un bulletin envoyé ne peut pas être remplacé.</value></data>
   <data name="Surveys_AsociadoVote_PageReminder" xml:space="preserve"><value>Votre bulletin fait partie d'une décision contraignante de l'association. Votre droit de vote sera vérifié à nouveau lors de l'envoi, et le bulletin envoyé ne sera pas lié à votre identité.</value></data>
   <data name="Surveys_AsociadoIneligible_Heading" xml:space="preserve"><value>Vous n'avez pas le droit de voter</value></data>
-  <data name="Surveys_AsociadoIneligible_Body" xml:space="preserve"><value>Ce vote contraignant est réservé aux personnes qui sont actuellement des Asociados actifs et approuvés. Si vous pensez que votre statut de membre est incorrect, veuillez contacter le Conseil avant la clôture de la période de vote.</value></data>
+  <data name="Surveys_AsociadoIneligible_Body" xml:space="preserve"><value>Ce vote contraignant est réservé aux personnes qui sont actuellement des Asociados actifs et approuvés. Si vous pensez que votre statut de membre est incorrect, contactez le Conseil avant la clôture de la période de vote.</value></data>
   <data name="Surveys_TitleFallback" xml:space="preserve"><value>Enquête</value></data>
   <data name="Surveys_Language" xml:space="preserve"><value>Langue</value></data>
   <data name="Surveys_AnonymityLegend" xml:space="preserve"><value>Comment souhaitez-vous répondre ?</value></data>
@@ -59,8 +59,8 @@
   <data name="Surveys_Start" xml:space="preserve"><value>Commencer</value></data>
   <data name="Surveys_PageOf" xml:space="preserve"><value>Page {0} sur {1}</value></data>
   <data name="Surveys_QuestionRequired" xml:space="preserve"><value>Cette question est obligatoire.</value></data>
-  <data name="Surveys_ValidationAlert" xml:space="preserve"><value>Veuillez vérifier les réponses signalées avant de continuer.</value></data>
-  <data name="Surveys_AnswerInvalid" xml:space="preserve"><value>Veuillez vérifier cette réponse et réessayer.</value></data>
+  <data name="Surveys_ValidationAlert" xml:space="preserve"><value>Vérifiez les réponses signalées avant de continuer.</value></data>
+  <data name="Surveys_AnswerInvalid" xml:space="preserve"><value>Vérifiez cette réponse et réessayez.</value></data>
   <data name="Surveys_Back" xml:space="preserve"><value>Retour</value></data>
   <data name="Surveys_Next" xml:space="preserve"><value>Suivant</value></data>
   <data name="Surveys_Submit" xml:space="preserve"><value>Envoyer</value></data>
@@ -331,10 +331,10 @@
   <data name="Surveys_Saved" xml:space="preserve"><value>Sondage enregistré.</value></data>
   <data name="Surveys_PreviewEmailQueued" xml:space="preserve"><value>L’e-mail d’aperçu du sondage a été mise en file d’attente pour {0}.</value></data>
   <data name="Surveys_PreviewNotFound" xml:space="preserve"><value>Sondage introuvable.</value></data>
-  <data name="Surveys_PreviewFailed" xml:space="preserve"><value>Impossible de charger l’aperçu de l’e-mail. Veuillez réessayer.</value></data>
+  <data name="Surveys_PreviewFailed" xml:space="preserve"><value>Impossible de charger l’aperçu de l’e-mail. Réessayez.</value></data>
   <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Seule la personne qui gère le sondage peut le soumettre pour approbation.</value></data>
   <data name="Surveys_SubmitNotDraft" xml:space="preserve"><value>Seul un brouillon de sondage peut être soumis pour approbation.</value></data>
-  <data name="Surveys_SubmitFailed" xml:space="preserve"><value>Impossible de soumettre le sondage pour approbation. Veuillez réessayer.</value></data>
+  <data name="Surveys_SubmitFailed" xml:space="preserve"><value>Impossible de soumettre le sondage pour approbation. Réessayez.</value></data>
   <data name="Surveys_PreviewNoEmail" xml:space="preserve"><value>Aucune adresse e-mail de notification n’est associée à votre compte.</value></data>
   <data name="Surveys_PreviewQueueFailed" xml:space="preserve"><value>L’e-mail d’aperçu du sondage n’a pas pu être mise en file d’attente.</value></data>
   <data name="Surveys_PreviewOnly" xml:space="preserve"><value>Aperçu uniquement</value></data>
@@ -465,7 +465,7 @@
   <data name="Surveys_Translate_Fill" xml:space="preserve"><value>Compléter par traduction automatique</value></data>
   <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} traduction(s) ajoutée(s). Relisez-les avant l'envoi de l'enquête.</value></data>
   <data name="Surveys_Translate_NothingToFill" xml:space="preserve"><value>Toutes les langues sont déjà remplies.</value></data>
-  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>La traduction automatique a échoué. Veuillez réessayer.</value></data>
+  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>La traduction automatique a échoué. Réessayez.</value></data>
   <data name="Surveys_Translate_Saved" xml:space="preserve"><value>Traductions enregistrées.</value></data>
   <data name="Surveys_Translate_Save" xml:space="preserve"><value>Enregistrer {0}</value></data>
   <data name="Surveys_Translate_Question" xml:space="preserve"><value>Question {0}</value></data>

@@ -6,15 +6,15 @@
         <div class="d-flex align-items-center gap-2">
             @if (Model.State == BarrioPlacementState.Open)
             {
-                <span class="badge bg-success">@Localizer["CityPlanning_StatusOpen"]</span>
+                <status-badge value="@BarrioPlacementState.Open" text="@Localizer["CityPlanning_StatusOpen"]" />
             }
             else if (Model.State == BarrioPlacementState.Changeable)
             {
-                <span class="badge bg-info text-dark">@Localizer["CityPlanning_StatusChangeable"]</span>
+                <status-badge value="@BarrioPlacementState.Changeable" text="@Localizer["CityPlanning_StatusChangeable"]" />
             }
             else
             {
-                <span class="badge bg-secondary">@Localizer["CityPlanning_StatusClosed"]</span>
+                <status-badge value="@BarrioPlacementState.Closed" text="@Localizer["CityPlanning_StatusClosed"]" />
             }
             @if (Model.State != BarrioPlacementState.Closed)
             {

@@ -42,6 +42,6 @@
     <value>Saisissez au moins 2 caractères pour rechercher.</value>
   </data>
   <data name="Search_Unavailable" xml:space="preserve">
-    <value>La recherche est indisponible. Veuillez réessayer.</value>
+    <value>La recherche est indisponible. Réessayez.</value>
   </data>
 </root>

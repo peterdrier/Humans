@@ -45,7 +45,7 @@
   <data name="Surveys_AsociadoVote_Body" xml:space="preserve"><value>Dies ist eine verbindliche Abstimmung des Vereins. Humans prüft vor deiner Teilnahme und erneut beim Absenden, ob du derzeit ein aktiver, bestätigter Asociado bist. Deine Teilnahme wird erfasst, um eine zweite Stimmabgabe zu verhindern, aber dein abgegebener Stimmzettel wird nicht mit deiner Identität verknüpft. Die Ergebnisse bleiben bis zum Ende der Abstimmung unter Verschluss. Gib nur deinen eigenen, wohlüberlegten Stimmzettel ab; ein abgegebener Stimmzettel kann nicht ersetzt werden.</value></data>
   <data name="Surveys_AsociadoVote_PageReminder" xml:space="preserve"><value>Dein Stimmzettel ist Teil einer verbindlichen Vereinsentscheidung. Deine Stimmberechtigung wird beim Absenden erneut geprüft, und der abgegebene Stimmzettel wird nicht mit deiner Identität verknüpft.</value></data>
   <data name="Surveys_AsociadoIneligible_Heading" xml:space="preserve"><value>Du bist nicht stimmberechtigt</value></data>
-  <data name="Surveys_AsociadoIneligible_Body" xml:space="preserve"><value>Diese verbindliche Abstimmung ist Personen vorbehalten, die derzeit aktive, bestätigte Asociados sind. Wenn du glaubst, dass dein Mitgliedsstatus falsch erfasst ist, wende dich bitte vor Ende des Abstimmungszeitraums an den Vorstand.</value></data>
+  <data name="Surveys_AsociadoIneligible_Body" xml:space="preserve"><value>Diese verbindliche Abstimmung ist Personen vorbehalten, die derzeit aktive, bestätigte Asociados sind. Wenn du glaubst, dass dein Mitgliedsstatus falsch erfasst ist, wende dich vor Ende des Abstimmungszeitraums an den Vorstand.</value></data>
   <data name="Surveys_TitleFallback" xml:space="preserve"><value>Umfrage</value></data>
   <data name="Surveys_Language" xml:space="preserve"><value>Sprache</value></data>
   <data name="Surveys_AnonymityLegend" xml:space="preserve"><value>Wie möchtest du antworten?</value></data>
@@ -59,8 +59,8 @@
   <data name="Surveys_Start" xml:space="preserve"><value>Starten</value></data>
   <data name="Surveys_PageOf" xml:space="preserve"><value>Seite {0} von {1}</value></data>
   <data name="Surveys_QuestionRequired" xml:space="preserve"><value>Diese Frage ist erforderlich.</value></data>
-  <data name="Surveys_ValidationAlert" xml:space="preserve"><value>Bitte überprüfe die markierten Antworten, bevor du fortfährst.</value></data>
-  <data name="Surveys_AnswerInvalid" xml:space="preserve"><value>Bitte überprüfe diese Antwort und versuche es erneut.</value></data>
+  <data name="Surveys_ValidationAlert" xml:space="preserve"><value>Überprüfe die markierten Antworten, bevor du fortfährst.</value></data>
+  <data name="Surveys_AnswerInvalid" xml:space="preserve"><value>Überprüfe diese Antwort und versuche es erneut.</value></data>
   <data name="Surveys_Back" xml:space="preserve"><value>Zurück</value></data>
   <data name="Surveys_Next" xml:space="preserve"><value>Weiter</value></data>
   <data name="Surveys_Submit" xml:space="preserve"><value>Absenden</value></data>
@@ -70,11 +70,11 @@
   <data name="Surveys_Ineligible_Heading" xml:space="preserve"><value>Diese Umfrage ist für dich nicht verfügbar</value></data>
   <data name="Surveys_Ineligible_Body" xml:space="preserve"><value>Du gehörst derzeit nicht zur Zielgruppe dieser Umfrage.</value></data>
   <data name="Surveys_NothingToAnswer_Heading" xml:space="preserve"><value>Es gibt nichts zu beantworten</value></data>
-  <data name="Surveys_NothingToAnswer_Body" xml:space="preserve"><value>Diese Umfrage hat keine Fragen für dich, daher wurde nichts abgeschickt. Wenn du hier Fragen erwartet hast, sag uns bitte Bescheid.</value></data>
+  <data name="Surveys_NothingToAnswer_Body" xml:space="preserve"><value>Diese Umfrage hat keine Fragen für dich, daher wurde nichts abgeschickt. Wenn du hier Fragen erwartet hast, sag uns Bescheid.</value></data>
   <data name="Surveys_InvalidLink_Heading" xml:space="preserve"><value>Dieser Link funktioniert nicht</value></data>
   <data name="Surveys_InvalidLink_Body" xml:space="preserve"><value>Dieser Umfrage-Link konnte nicht gelesen werden. Öffne den vollständigen Link aus deiner Einladungs-E-Mail.</value></data>
   <data name="Surveys_ExpiredLink_Heading" xml:space="preserve"><value>Dieser Link ist abgelaufen</value></data>
-  <data name="Surveys_ExpiredLink_Body" xml:space="preserve"><value>Umfrage-Links laufen 60 Tage nach dem Versand ab. Bitte fordere einen neuen Link an.</value></data>
+  <data name="Surveys_ExpiredLink_Body" xml:space="preserve"><value>Umfrage-Links laufen 60 Tage nach dem Versand ab. Fordere einen neuen Link an.</value></data>
   <data name="Surveys_AnsweredLink_Heading" xml:space="preserve"><value>Du hast bereits geantwortet</value></data>
   <data name="Surveys_AnsweredLink_Body" xml:space="preserve"><value>Diese Einladung wurde bereits verwendet, um die Umfrage zu beantworten.</value></data>
   <data name="Surveys_InvitationRemoved_Heading" xml:space="preserve"><value>Diese Einladung gibt es nicht mehr</value></data>
@@ -331,10 +331,10 @@
   <data name="Surveys_Saved" xml:space="preserve"><value>Umfrage gespeichert.</value></data>
   <data name="Surveys_PreviewEmailQueued" xml:space="preserve"><value>Vorschau-E-Mail zur Umfrage für {0} wurde in die Warteschlange gestellt.</value></data>
   <data name="Surveys_PreviewNotFound" xml:space="preserve"><value>Umfrage nicht gefunden.</value></data>
-  <data name="Surveys_PreviewFailed" xml:space="preserve"><value>Die E-Mail-Vorschau konnte nicht geladen werden. Bitte versuche es erneut.</value></data>
+  <data name="Surveys_PreviewFailed" xml:space="preserve"><value>Die E-Mail-Vorschau konnte nicht geladen werden. Versuche es erneut.</value></data>
   <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Nur wer die Umfrage betreut, darf sie zur Genehmigung einreichen.</value></data>
   <data name="Surveys_SubmitNotDraft" xml:space="preserve"><value>Nur ein Umfrageentwurf kann zur Genehmigung eingereicht werden.</value></data>
-  <data name="Surveys_SubmitFailed" xml:space="preserve"><value>Die Umfrage konnte nicht zur Genehmigung eingereicht werden. Bitte versuche es erneut.</value></data>
+  <data name="Surveys_SubmitFailed" xml:space="preserve"><value>Die Umfrage konnte nicht zur Genehmigung eingereicht werden. Versuche es erneut.</value></data>
   <data name="Surveys_PreviewNoEmail" xml:space="preserve"><value>Für dein Konto ist keine Benachrichtigungs-E-Mail hinterlegt.</value></data>
   <data name="Surveys_PreviewQueueFailed" xml:space="preserve"><value>Die Vorschau-E-Mail zur Umfrage konnte nicht in die Warteschlange gestellt werden.</value></data>
   <data name="Surveys_PreviewOnly" xml:space="preserve"><value>Nur Vorschau</value></data>
@@ -388,7 +388,7 @@
   <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Nur wer die Umfrage betreut, darf sie bearbeiten.</value></data>
   <data name="Surveys_Validation_VoteReadOnly" xml:space="preserve"><value>Eine Abstimmung von Asociados kann nach ihrem Beginn nicht mehr bearbeitet werden.</value></data>
   <data name="Surveys_Validation_VoteModeFrozen" xml:space="preserve"><value>Der Abstimmungsmodus einer Abstimmung von Asociados kann nach Beginn der Umfrage nicht geändert werden.</value></data>
-  <data name="Surveys_Validation_SaveFailed" xml:space="preserve"><value>Die Umfrage konnte nicht gespeichert werden. Bitte versuche es erneut.</value></data>
+  <data name="Surveys_Validation_SaveFailed" xml:space="preserve"><value>Die Umfrage konnte nicht gespeichert werden. Versuche es erneut.</value></data>
   <data name="Surveys_Validation_OptionValueLength" xml:space="preserve"><value>Optionswerte dürfen höchstens {0} Zeichen lang sein.</value></data>
   <data name="Enum_SurveyQuestionType_SingleChoice" xml:space="preserve"><value>Einfachauswahl</value></data>
   <data name="Enum_SurveyQuestionType_MultiChoice" xml:space="preserve"><value>Mehrfachauswahl</value></data>
@@ -465,7 +465,7 @@
   <data name="Surveys_Translate_Fill" xml:space="preserve"><value>Lücken maschinell übersetzen</value></data>
   <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} Übersetzung(en) ergänzt. Prüfe sie, bevor die Umfrage verschickt wird.</value></data>
   <data name="Surveys_Translate_NothingToFill" xml:space="preserve"><value>Alle Sprachen sind bereits ausgefüllt.</value></data>
-  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>Die maschinelle Übersetzung ist fehlgeschlagen. Bitte versuche es erneut.</value></data>
+  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>Die maschinelle Übersetzung ist fehlgeschlagen. Versuche es erneut.</value></data>
   <data name="Surveys_Translate_Saved" xml:space="preserve"><value>Übersetzungen gespeichert.</value></data>
   <data name="Surveys_Translate_Save" xml:space="preserve"><value>{0} speichern</value></data>
   <data name="Surveys_Translate_Question" xml:space="preserve"><value>Frage {0}</value></data>

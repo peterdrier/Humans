@@ -38,7 +38,7 @@
                     <i class="fa-solid fa-language me-1" aria-hidden="true"></i>@Localizer["Surveys_Translate_Title"]
                 </a>
             }
-            <span class="badge @(Model.Status == SurveyStatus.Open ? "bg-success" : Model.Status == SurveyStatus.Closed ? "bg-secondary" : Model.Status == SurveyStatus.PendingApproval ? "bg-info text-dark" : "bg-warning text-dark")">@Localizer.EnumDisplay(Model.Status)</span>
+            <status-badge value="@Model.Status" localizer="@Localizer" />
             @if (Model.CanSubmit)
             {
                 @* Saves first, then the wording check page holds the real Submit. *@
@@ -82,7 +82,7 @@
     </div>
 }
 
-<div asp-validation-summary="All" class="alert alert-danger" role="alert" style="@(ViewData.ModelState.IsValid ? "display:none" : "")"></div>
+<div asp-validation-summary="All" class="alert alert-danger" role="alert" hidden="@ViewData.ModelState.IsValid"></div>
 
 @if (Model.IsDefinitionLocked)
 {
@@ -200,7 +200,7 @@
                     </select>
                     <div class="form-text">@Localizer["Surveys_Admin_Builder_AudienceHelp"]</div>
                 </div>
-                <div class="col-md-3" id="audience-team-field" style="@(Model.AudienceType == SurveyAudienceType.Team ? "" : "display:none")">
+                <div class="col-md-3" id="audience-team-field" hidden="@(Model.AudienceType != SurveyAudienceType.Team)">
                     <label asp-for="AudienceTeamId" class="form-label small">@Localizer["Surveys_Admin_Builder_TeamLabel"]</label>
                     <select asp-for="AudienceTeamId" class="form-select form-select-sm">
                         <option value="">@Localizer["Surveys_Admin_Builder_ChooseTeam"]</option>
@@ -211,7 +211,7 @@
                     </select>
                     <span asp-validation-for="AudienceTeamId" class="text-danger small"></span>
                 </div>
-                <div class="col-md-2" id="logged-in-since-field" style="@(Model.AudienceType == SurveyAudienceType.LoggedInSince ? "" : "display:none")">
+                <div class="col-md-2" id="logged-in-since-field" hidden="@(Model.AudienceType != SurveyAudienceType.LoggedInSince)">
                     <label for="surveybuilder-audience-logged-in-since" class="form-label small">@Localizer["Surveys_Admin_Builder_LoggedInSinceLabel"]</label>
                     <input id="surveybuilder-audience-logged-in-since" type="date" name="AudienceLoggedInSince" value="@Model.AudienceLoggedInSinceInput" class="form-control form-control-sm" />
                     <span asp-validation-for="AudienceLoggedInSince" class="text-danger small"></span>
@@ -244,7 +244,7 @@
                 {
                     Model.InvitationEmailMessage.TryGetValue(culture, out var invitationMessageValue);
                     <div class="survey-culture-field mb-2" data-culture="@culture"
-                         style="@(culture == invitationActiveCulture ? "" : "display:none")">
+                         hidden="@(culture != invitationActiveCulture)">
                         <div class="small text-muted mb-1">@culture.ToDisplayLanguageName()</div>
                         @await Html.PartialAsync("_EmailComposer", new Humans.Base.Models.EmailComposerViewModel
                         {
@@ -322,7 +322,7 @@
 
             function applyCulture(scope) {
                 (scope || document).querySelectorAll('.survey-culture-field').forEach(el => {
-                    el.style.display = el.dataset.culture === activeCulture ? '' : 'none';
+                    el.hidden = el.dataset.culture !== activeCulture;
                 });
             }
 
@@ -353,8 +353,8 @@
             const allowAnon = document.getElementById('allowAnon');
 
             function applyAudienceVisibility() {
-                audienceTeamField.style.display = audienceType.value === 'Team' ? '' : 'none';
-                loggedInSinceField.style.display = audienceType.value === 'LoggedInSince' ? '' : 'none';
+                audienceTeamField.hidden = audienceType.value !== 'Team';
+                loggedInSinceField.hidden = audienceType.value !== 'LoggedInSince';
             }
 
             audienceType.addEventListener('change', applyAudienceVisibility);
@@ -567,7 +567,7 @@
                 const select = row.querySelector('.clause-options');
                 const op = row.querySelector('.clause-operator').value;
                 const needsValues = op === 'Is' || op === 'IsNot';
-                select.style.display = needsValues ? '' : 'none';
+                select.hidden = !needsValues;
                 if (!needsValues) { Array.from(select.options).forEach(o => o.selected = false); return; }
 
                 const targetId = row.querySelector('.clause-question').value;
@@ -590,8 +590,8 @@
 
             function updateCombineVisibility(card) {
                 const combine = card.querySelector('.showif-combine');
-                if (combine) combine.style.display =
-                    card.querySelectorAll('.clauses-container .clause-row').length > 1 ? '' : 'none';
+                if (combine) combine.hidden =
+                    card.querySelectorAll('.clauses-container .clause-row').length <= 1;
             }
 
             function addClause(card) {
@@ -696,7 +696,7 @@
                     e.target.closest('.clause-row').remove();
                     if (card.querySelectorAll('.clauses-container .clause-row').length === 0) {
                         card.querySelector('.showif-mode').value = 'always';
-                        card.querySelector('.showif-clauses').style.display = 'none';
+                        card.querySelector('.showif-clauses').hidden = true;
                     }
                     updateCombineVisibility(card);
                 }
@@ -710,7 +710,7 @@
                 } else if (e.target.classList.contains('showif-mode')) {
                     const card = e.target.closest('.question-card');
                     const conditional = e.target.value === 'conditional';
-                    card.querySelector('.showif-clauses').style.display = conditional ? '' : 'none';
+                    card.querySelector('.showif-clauses').hidden = !conditional;
                     if (conditional && card.querySelectorAll('.clauses-container .clause-row').length === 0) {
                         addClause(card);
                     } else if (!conditional) {
@@ -719,7 +719,7 @@
                     }
                 } else if (e.target.classList.contains('comment-enabled')) {
                     const card = e.target.closest('.question-card');
-                    card.querySelector('.comment-details').style.display = e.target.checked ? '' : 'none';
+                    card.querySelector('.comment-details').hidden = !e.target.checked;
                     fillOptionSelect(card.querySelector('.comment-options'), card);
                 } else if (e.target.classList.contains('clause-question') || e.target.classList.contains('clause-operator')) {
                     populateOptionValues(e.target.closest('.clause-row'));

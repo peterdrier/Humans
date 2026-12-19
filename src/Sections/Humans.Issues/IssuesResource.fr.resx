@@ -213,10 +213,10 @@
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
-    <value>Impossible d'enregistrer l'incident. Veuillez vérifier les champs requis et réessayer.</value>
+    <value>Impossible d'enregistrer l'incident. Vérifiez les champs requis et réessayez.</value>
   </data>
   <data name="Issue_Widget_ToastNetworkError" xml:space="preserve">
-    <value>Une erreur s'est produite. Veuillez réessayer.</value>
+    <value>Une erreur s'est produite. Réessayez.</value>
   </data>
   <data name="Issue_Tips_Title" xml:space="preserve">
     <value>Conseils pour un bon signalement</value>
@@ -240,7 +240,7 @@
     <value>Incident envoyé. Merci !</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
-    <value>Une erreur est survenue. Veuillez réessayer.</value>
+    <value>Une erreur est survenue. Réessayez.</value>
   </data>
   <data name="Issue_Comment_Posted" xml:space="preserve">
     <value>Commentaire publié.</value>

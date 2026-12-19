@@ -30,11 +30,10 @@
     </div>
     <div class="card-body">
         <div class="row g-2 mb-2">
-            <div class="col-auto">
+            <div class="col-6 col-sm-3 col-md-2">
                 <label for="q-@(key)-pagenumber" class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_PageLabel"]</label>
                 <input type="number" min="1" id="q-@(key)-pagenumber" name="@(prefix).PageNumber"
-                       class="form-control form-control-sm question-page-number"
-                       style="width:5rem;" value="@(q.PageNumber <= 0 ? 1 : q.PageNumber)" />
+                       class="form-control form-control-sm question-page-number" value="@(q.PageNumber <= 0 ? 1 : q.PageNumber)" />
             </div>
             <div class="col-auto">
                 <label for="q-@(key)-type" class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_TypeLabel"]</label>
@@ -61,7 +60,7 @@
                 <div class="form-label small fw-semibold mb-0">@Localizer["Surveys_Admin_Builder_ImagesLabel"]</div>
                 <span class="small text-muted">@Localizer["Surveys_Admin_Builder_ImagesHelp"]</span>
             </div>
-            <div class="alert alert-warning small py-2">
+            <div class="alert alert-warning small py-2" role="status">
                 @Localizer["Surveys_Admin_Builder_ImagesPublicWarning"]
             </div>
             <div class="information-images-container">
@@ -82,13 +81,13 @@
 
         <div class="rating-section border-top pt-2 mt-2">
             <div class="row g-2">
-                <div class="col-auto">
+                <div class="col-6 col-sm-3 col-md-2">
                     <label for="q-@(key)-ratingmin" class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_RatingMinLabel"]</label>
-                    <input type="number" id="q-@(key)-ratingmin" name="@(prefix).RatingMin" class="form-control form-control-sm" style="width:6rem;" value="@(q.RatingMin)" />
+                    <input type="number" id="q-@(key)-ratingmin" name="@(prefix).RatingMin" class="form-control form-control-sm" value="@(q.RatingMin)" />
                 </div>
-                <div class="col-auto">
+                <div class="col-6 col-sm-3 col-md-2">
                     <label for="q-@(key)-ratingmax" class="form-label small mb-0">@Localizer["Surveys_Admin_Builder_RatingMaxLabel"]</label>
-                    <input type="number" id="q-@(key)-ratingmax" name="@(prefix).RatingMax" class="form-control form-control-sm" style="width:6rem;" value="@(q.RatingMax)" />
+                    <input type="number" id="q-@(key)-ratingmax" name="@(prefix).RatingMax" class="form-control form-control-sm" value="@(q.RatingMax)" />
                 </div>
             </div>
             <partial name="_SurveyLocalizedField" model="@(new SurveyLocalizedFieldModel($"{prefix}.RatingMinLabel", Localizer["Surveys_Admin_Builder_Field_MinLabel"], q.RatingMinLabel))" />
@@ -116,7 +115,7 @@
                        name="@(prefix).CommentEnabled" value="true" @(q.CommentEnabled ? "checked" : null) />
                 <label class="form-check-label small" for="comment-@key">@Localizer["Surveys_Admin_Builder_AskForComment"]</label>
             </div>
-            <div class="comment-details mt-2" style="@(q.CommentEnabled ? "" : "display:none")">
+            <div class="comment-details mt-2" hidden="@(!q.CommentEnabled)">
                 <partial name="_SurveyLocalizedField" model="@(new SurveyLocalizedFieldModel($"{prefix}.CommentPrompt", Localizer["Surveys_Admin_Builder_Field_CommentPrompt"], q.CommentPrompt))" />
                 <label class="form-label small mb-0" for="comment-options-@key">@Localizer["Surveys_Admin_Builder_CommentOptions"]</label>
                 <select id="comment-options-@key" name="@(prefix).CommentOptionValues" multiple size="3"
@@ -131,7 +130,7 @@
         </div>
 
         <div class="ranked-section border-top pt-2 mt-2">
-            <div class="alert alert-info small py-2">
+            <div class="alert alert-info small py-2" role="status">
                 @Localizer["Surveys_Admin_Builder_RankedMethodNote"]
             </div>
             @if (Model.RankedDefinitionLocked)
@@ -216,12 +215,12 @@
                     <option value="conditional" selected="@(q.ShowIfClauses.Count > 0 ? "selected" : null)">@Localizer["Surveys_Admin_Builder_ConditionalShown"]</option>
                 </select>
                 <select name="@(prefix).ShowIfCombine" class="form-select form-select-sm w-auto showif-combine"
-                        style="@(q.ShowIfClauses.Count > 1 ? "" : "display:none")">
+                        hidden="@(q.ShowIfClauses.Count <= 1)">
                     <option value="@BranchCombine.All" selected="@(q.ShowIfCombine == BranchCombine.All ? "selected" : null)">@Localizer["Surveys_Admin_Builder_CombineAll"]</option>
                     <option value="@BranchCombine.Any" selected="@(q.ShowIfCombine == BranchCombine.Any ? "selected" : null)">@Localizer["Surveys_Admin_Builder_CombineAny"]</option>
                 </select>
             </div>
-            <div class="showif-clauses" style="@(q.ShowIfClauses.Count == 0 ? "display:none" : "")">
+            <div class="showif-clauses" hidden="@(q.ShowIfClauses.Count == 0)">
                 <div class="clauses-container">
                     @foreach (var (c, ci) in q.ShowIfClauses.Select((c, i) => (c, i.ToString())))
                     {

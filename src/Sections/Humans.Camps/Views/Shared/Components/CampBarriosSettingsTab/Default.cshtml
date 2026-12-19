@@ -9,58 +9,55 @@
 }
 else
 {
-    <table class="table table-sm align-middle">
-        <tbody>
-            @foreach (var ev in Model.Events)
-            {
-                <tr>
-                    <td>@ev.EventName</td>
-                    <td>
-                        @if (ev.RegistrationOpen)
-                        {
-                            <span class="badge bg-success">Open</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary">Closed</span>
-                        }
-                    </td>
-                    <td class="text-end">
-                        <form asp-controller="CampAdmin" asp-action="@(ev.RegistrationOpen ? "CloseSeason" : "OpenSeason")"
-                              asp-route-eventSettingsId="@ev.EventSettingsId" method="post" class="d-inline">
-                            @Html.AntiForgeryToken()
-                            @if (ev.RegistrationOpen)
-                            {
-                                <button type="submit" class="btn btn-outline-warning btn-sm">
-                                    <i class="fa-solid fa-door-closed me-1"></i>Close
-                                </button>
-                            }
-                            else
-                            {
-                                <button type="submit" class="btn btn-outline-primary btn-sm">
-                                    <i class="fa-solid fa-door-open me-1"></i>Open
-                                </button>
-                            }
-                        </form>
-                    </td>
-                </tr>
-                <tr>
-                    <td colspan="3" class="border-top-0 pt-0">
-                        <form asp-controller="CampAdmin" asp-action="RegistrationInfo"
-                              asp-route-eventSettingsId="@ev.EventSettingsId" method="post">
-                            @Html.AntiForgeryToken()
-                            <label class="form-label small text-muted" for="registration-info-@ev.EventSettingsId">
-                                Registration info: Markdown shown at the top of the Register page while this event takes registrations. Leave empty to hide.
-                            </label>
-                            <textarea id="registration-info-@ev.EventSettingsId" name="registrationInfo"
-                                      class="form-control form-control-sm mb-2" rows="3">@ev.RegistrationInfo</textarea>
-                            <button type="submit" class="btn btn-primary btn-sm">
-                                <i class="fa-solid fa-save me-1"></i>Save
-                            </button>
-                        </form>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    Func<CampEventRegistration, IHtmlContent> infoCell = @<text>
+        <form asp-controller="CampAdmin" asp-action="RegistrationInfo"
+              asp-route-eventSettingsId="@item.EventSettingsId" method="post">
+            @Html.AntiForgeryToken()
+            <label class="form-label small text-muted" for="registration-info-@item.EventSettingsId">
+                Registration info: Markdown shown at the top of the Register page while this event takes registrations. Leave empty to hide.
+            </label>
+            <textarea id="registration-info-@item.EventSettingsId" name="registrationInfo"
+                      class="form-control form-control-sm mb-2" rows="3">@item.RegistrationInfo</textarea>
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-save me-1"></i>Save
+            </button>
+        </form>
+    </text>;
+    Func<CampEventRegistration, IHtmlContent> eventHeading = @<text>
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <span>
+                @item.EventName
+                @if (item.RegistrationOpen)
+                {
+                    <status-badge value="@CampRegistrationState.Open" text="Open" />
+                }
+                else
+                {
+                    <status-badge value="@CampRegistrationState.Closed" text="Closed" />
+                }
+            </span>
+            <form asp-controller="CampAdmin" asp-action="@(item.RegistrationOpen ? "CloseSeason" : "OpenSeason")"
+                  asp-route-eventSettingsId="@item.EventSettingsId" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                @if (item.RegistrationOpen)
+                {
+                    <button type="submit" class="btn btn-outline-warning btn-sm">
+                        <i class="fa-solid fa-door-closed me-1"></i>Close
+                    </button>
+                }
+                else
+                {
+                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                        <i class="fa-solid fa-door-open me-1"></i>Open
+                    </button>
+                }
+            </form>
+        </div>
+    </text>;
+    var table = TableModel.For(Model.Events)
+        .Template("Registration info", infoCell, o => o.NoSort())
+        .GroupBy(e => e.EventSettingsId.ToString(), eventHeading)
+        .NoHeader()
+        .Build();
+    <partial name="_Table" model="table" />
 }

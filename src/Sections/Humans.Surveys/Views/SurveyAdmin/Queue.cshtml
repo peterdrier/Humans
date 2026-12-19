@@ -33,6 +33,7 @@ else
                     .Template(Localizer["Surveys_Admin_Queue_Submitted"], submittedCell, o => o.Css("small text-muted"), sortBy: i => i.SubmittedAt)
                     .Template("", queueActionsCell, o => o.Css("text-end").NoSort())
                     .Css("align-middle")
+                    .Empty(Localizer["Surveys_Admin_Queue_Empty"])
                     .Build();
             }
             <partial name="_Table" model="queueTable" />

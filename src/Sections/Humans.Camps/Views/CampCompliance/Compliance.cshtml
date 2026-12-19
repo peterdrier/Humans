@@ -42,13 +42,15 @@
             roleCell, o => o.Css("text-center").HeaderCss("text-center"),
             sortBy: r => r.Cells[index].AssigneeUserIds.Count);
     }
-    var table = builder.Css("align-middle").Build();
+    var table = builder.Css("align-middle")
+        .Empty($"No active barrios for {Model.Event.EventName}. They appear once a season is approved.")
+        .Build();
 }
 
 <page-header title="@($"Barrio role compliance — {Model.Event.EventName}")">
     <form asp-controller="CampCompliance" asp-action="Compliance" method="get" class="d-flex gap-2 align-items-center">
         <label for="eventSettingsId" class="form-label mb-0 text-nowrap">Event</label>
-        <select id="eventSettingsId" name="eventSettingsId" class="form-select form-select-sm" style="max-width: 220px;">
+        <select id="eventSettingsId" name="eventSettingsId" class="form-select form-select-sm w-auto">
             @foreach (var option in Model.EventOptions)
             {
                 if (option.EventSettingsId == Model.Event.EventSettingsId)
@@ -70,7 +72,7 @@
 
 @if (Model.Rows.Count == 0)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-circle-info me-1"></i>
         No active barrios for @Model.Event.EventName.
     </div>
@@ -89,9 +91,7 @@ else
             }
             else
             {
-                <span class="badge bg-success ms-auto">
-                    <i class="fa-solid fa-circle-check me-1"></i>All required roles filled
-                </span>
+                <status-badge value="@CampComplianceState.Complete" text="All required roles filled" class="ms-auto" />
             }
         </div>
         <partial name="_Table" model="table" />

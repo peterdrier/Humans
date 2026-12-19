@@ -3,10 +3,12 @@ using Humans.Base.Configuration;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models;
+using Humans.Base.Models.Tables;
 using Humans.Camps.Contracts;
 using Humans.CityPlanning.Authorization;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Data;
+using Humans.CityPlanning.Models;
 using Humans.CityPlanning.Services;
 using Humans.CityPlanning.ViewComponents;
 using Humans.Issues.Contracts;
@@ -47,6 +49,15 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [BarrioPlacementState.Closed] = "bg-secondary",
+            [BarrioPlacementState.Open] = "bg-success",
+            [BarrioPlacementState.Changeable] = "bg-warning text-dark",
+            [ContainerPhaseState.Open] = "bg-success",
+            [ContainerPhaseState.Closed] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, CityPlanningAuditActions>();
         services.Configure<CityPlanningOptions>(configuration.GetSection(CityPlanningOptions.SectionName));
 

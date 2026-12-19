@@ -11,7 +11,7 @@
     }
     <form asp-controller="CampAdmin" asp-action="RolesDrillDown" asp-route-slug="@Model.RouteKey" method="get" class="d-flex gap-2 align-items-center">
         <label for="eventSettingsId" class="form-label mb-0 text-nowrap">Event</label>
-        <select id="eventSettingsId" name="eventSettingsId" class="form-select form-select-sm js-auto-submit" style="max-width: 220px;">
+        <select id="eventSettingsId" name="eventSettingsId" class="form-select form-select-sm js-auto-submit w-auto">
             @foreach (var option in Model.EventOptions)
             {
                 if (option.EventSettingsId == Model.Event.EventSettingsId)

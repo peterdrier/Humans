@@ -1,4 +1,5 @@
 @model Humans.Surveys.Models.SurveyPageViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
 
 @{
     var nextAnswerIndex = 0;
@@ -109,8 +110,11 @@
             @q.Prompt
             @if (q.IsRequired)
             {
-                <span class="text-danger" aria-hidden="true">*</span>
                 <span class="visually-hidden">@Localizer["Surveys_Answer_Required"]</span>
+            }
+            else
+            {
+                <span class="small fw-normal text-muted">(@SharedLocalizer["Common_Optional"])</span>
             }
         </legend>
 
@@ -249,61 +253,55 @@
                 }
                 var rejected = q.RankedValue?.Rejected.ToHashSet(StringComparer.Ordinal)
                     ?? new HashSet<string>(StringComparer.Ordinal);
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0 survey-ranked-choice"
-                           data-equal-ranks="@(q.RankedAllowEqualRanks ? "true" : "false")">
-                        <thead>
-                            <tr>
-                                <th scope="col">@Localizer["Surveys_Ranked_Option"]</th>
-                                <th scope="col">@Localizer["Surveys_Ranked_Rank"]</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @for (var optionIndex = 0; optionIndex < q.Options.Count; optionIndex++)
+                var optionIndexes = q.Options.Select((o, i) => (o.Value, Index: i))
+                    .ToDictionary(x => x.Value, x => x.Index, StringComparer.Ordinal);
+                Func<SurveyPageOption, IHtmlContent> optionCell = @<text>
+                    <span class="fw-bold" id="q@(answerIndex)-rank-@optionIndexes[item.Value]">@item.Label</span>
+                    <input type="hidden"
+                           name="Answers[@answerIndex].RankedOptions[@optionIndexes[item.Value]].OptionValue"
+                           value="@item.Value" />
+                </text>;
+                Func<SurveyPageOption, IHtmlContent> rankCell = @<text>
+                    @{ var selectedRank = ranks.GetValueOrDefault(item.Value); }
+                    <select class="form-select form-select-sm ranked-selection"
+                            aria-labelledby="q@(answerIndex)-rank-@optionIndexes[item.Value]"
+                            name="Answers[@answerIndex].RankedOptions[@optionIndexes[item.Value]].Selection">
+                        <option value="">@Localizer["Surveys_Ranked_Unranked"]</option>
+                        @for (var rank = 1; rank <= q.Options.Count; rank++)
+                        {
+                            var rankLabel = rank == 1
+                                ? $"{rank} - {Localizer["Surveys_Ranked_Best"]}"
+                                : rank == q.Options.Count
+                                    ? $"{rank} - {Localizer["Surveys_Ranked_Worst"]}"
+                                    : rank.ToString();
+                            @if (selectedRank == rank)
                             {
-                                var option = q.Options[optionIndex];
-                                ranks.TryGetValue(option.Value, out var selectedRank);
-                                <tr>
-                                    <th scope="row" id="q@(answerIndex)-rank-@optionIndex">
-                                        @option.Label
-                                        <input type="hidden"
-                                               name="Answers[@answerIndex].RankedOptions[@optionIndex].OptionValue"
-                                               value="@option.Value" />
-                                    </th>
-                                    <td>
-                                        <select class="form-select form-select-sm ranked-selection"
-                                                aria-labelledby="q@(answerIndex)-rank-@optionIndex"
-                                                name="Answers[@answerIndex].RankedOptions[@optionIndex].Selection">
-                                            <option value="">@Localizer["Surveys_Ranked_Unranked"]</option>
-                                            @for (var rank = 1; rank <= q.Options.Count; rank++)
-                                            {
-                                                var rankLabel = rank == 1
-                                                    ? $"{rank} - {Localizer["Surveys_Ranked_Best"]}"
-                                                    : rank == q.Options.Count
-                                                        ? $"{rank} - {Localizer["Surveys_Ranked_Worst"]}"
-                                                        : rank.ToString();
-                                                @if (selectedRank == rank)
-                                                {
-                                                    <option value="@rank" selected>@rankLabel</option>
-                                                }
-                                                else
-                                                {
-                                                    <option value="@rank">@rankLabel</option>
-                                                }
-                                            }
-                                            @if (q.RankedAllowReject)
-                                            {
-                                                <option value="reject" selected="@(rejected.Contains(option.Value) ? "selected" : null)">
-                                                    @Localizer["Surveys_Ranked_Reject"]
-                                                </option>
-                                            }
-                                        </select>
-                                    </td>
-                                </tr>
+                                <option value="@rank" selected>@rankLabel</option>
                             }
-                        </tbody>
-                    </table>
-                </div>
+                            else
+                            {
+                                <option value="@rank">@rankLabel</option>
+                            }
+                        }
+                        @if (q.RankedAllowReject)
+                        {
+                            <option value="reject" selected="@(rejected.Contains(item.Value) ? "selected" : null)">
+                                @Localizer["Surveys_Ranked_Reject"]
+                            </option>
+                        }
+                    </select>
+                </text>;
+                if (q.Options.Count > 0)
+                {
+                    var rankedTable = TableModel.For(q.Options)
+                        .Template(Localizer["Surveys_Ranked_Option"].Value, optionCell, c => c.NoSort())
+                        .Template(Localizer["Surveys_Ranked_Rank"].Value, rankCell, c => c.NoSort())
+                        .Css("align-middle")
+                        .Build();
+                    <div class="survey-ranked-choice" data-equal-ranks="@(q.RankedAllowEqualRanks ? "true" : "false")">
+                        <partial name="_Table" model="rankedTable" />
+                    </div>
+                }
                 break;
             }
         }

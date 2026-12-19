@@ -94,7 +94,7 @@
     <value>Votre message a été envoyé à {0}.</value>
   </data>
   <data name="Camps_Contact_RateLimited" xml:space="preserve">
-    <value>Vous avez déjà contacté ce barrio récemment. Veuillez patienter quelques minutes.</value>
+    <value>Vous avez déjà contacté ce barrio récemment. Patientez quelques minutes.</value>
   </data>
   <data name="Camps_Links_Header" xml:space="preserve">
     <value>Liens &amp; Contact</value>

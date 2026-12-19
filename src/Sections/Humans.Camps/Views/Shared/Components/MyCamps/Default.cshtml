@@ -43,10 +43,10 @@
                         @switch (membership.Status)
                         {
                             case CampMemberStatus.Active:
-                                <span class="badge bg-success">@Localizer["Camps_MyCamps_Active"]</span>
+                                <status-badge value="@membership.Status" text="@Localizer["Camps_MyCamps_Active"]" />
                                 break;
                             case CampMemberStatus.Pending:
-                                <span class="badge bg-warning text-dark">@Localizer["Camps_MyCamps_Pending"]</span>
+                                <status-badge value="@membership.Status" text="@Localizer["Camps_MyCamps_Pending"]" />
                                 break;
                         }
                     </li>

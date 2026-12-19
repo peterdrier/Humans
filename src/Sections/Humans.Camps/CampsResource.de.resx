@@ -94,7 +94,7 @@
     <value>Deine Nachricht wurde an {0} gesendet.</value>
   </data>
   <data name="Camps_Contact_RateLimited" xml:space="preserve">
-    <value>Du hast dieses Barrio kürzlich kontaktiert. Bitte warte einige Minuten.</value>
+    <value>Du hast dieses Barrio kürzlich kontaktiert. Warte einige Minuten.</value>
   </data>
   <data name="Camps_Links_Header" xml:space="preserve">
     <value>Links &amp; Kontakt</value>
@@ -241,7 +241,7 @@
   <data name="Camps_Flash_RegistrationFailed" xml:space="preserve"><value>Dein Camp konnte jetzt nicht angemeldet werden. Versuche es erneut oder wende dich an einen Admin, wenn das Problem weiterhin besteht.</value></data>
   <data name="Camps_Flash_NoSeason" xml:space="preserve"><value>Für dieses Camp wurde keine Saison gefunden.</value></data>
   <data name="Camps_Flash_UpdateFailed" xml:space="preserve"><value>Camp konnte nicht aktualisiert werden.</value></data>
-  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Camp erfolgreich aktualisiert.</value></data>
+  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Camp aktualisiert.</value></data>
   <data name="Camps_Flash_OptedIn" xml:space="preserve"><value>Für Saison {0} angemeldet.</value></data>
   <data name="Camps_Flash_SeasonWithdrawn" xml:space="preserve"><value>Saison zurückgezogen.</value></data>
   <data name="Camps_Flash_SeasonFull" xml:space="preserve"><value>Saison als voll markiert.</value></data>

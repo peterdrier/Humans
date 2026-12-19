@@ -68,13 +68,13 @@
             </page-header-subtitle>
             @if (Model.IsSwissCamp)
             {
-                <span class="badge bg-danger fs-6">
+                <span class="badge bg-secondary">
                     <i class="fa-solid fa-flag me-1"></i>@Localizer["Camps_Details_SwissCampBadge"]
                 </span>
             }
             @if (Model.CurrentSeason?.Status == CampSeasonStatus.Full)
             {
-                <span class="badge bg-warning text-dark fs-6">@Localizer["Camps_Card_Full"]</span>
+                <status-badge value="@CampSeasonStatus.Full" text="@Localizer["Camps_Card_Full"]" />
             }
         </page-header>
 
@@ -147,7 +147,7 @@
                         <div class="d-flex flex-wrap gap-2">
                             @foreach (var vibe in season.Vibes)
                             {
-                                <span class="badge bg-secondary fs-6">@Localizer.EnumDisplay(vibe)</span>
+                                <span class="badge bg-secondary">@Localizer.EnumDisplay(vibe)</span>
                             }
                         </div>
                     </div>
@@ -187,7 +187,7 @@
                                     @if (season.SoundZone.HasValue)
                                     {
                                         <dt>@Localizer["Camps_Index_SoundZoneLabel"]</dt>
-                                        <dd><span class="badge bg-info">@SharedLocalizer.EnumDisplay(season.SoundZone.Value)</span></dd>
+                                        <dd><span class="badge bg-secondary">@SharedLocalizer.EnumDisplay(season.SoundZone.Value)</span></dd>
                                     }
                                     @if (season.SpaceRequirement.HasValue)
                                     {
@@ -271,7 +271,7 @@
         {
             <div class="card mb-4">
                 <div class="card-body text-center">
-                    <i class="fa-solid fa-fire fa-2x text-warning mb-2"></i>
+                    <i class="fa-solid fa-fire text-warning mb-2"></i>
                     <h5>@Localizer["Camps_TimesParticipatingLabel"]: @Model.TimesAtNowhere</h5>
                 </div>
             </div>
@@ -296,7 +296,7 @@
                             @if (Model.IsCurrentUserLead)
                             {
                                 @* Leads are part of the camp by definition — don't prompt them to "request to join". *@
-                                <div class="alert alert-info py-2 mb-0">
+                                <div class="alert alert-info py-2 mb-0" role="status">
                                     <i class="fa-solid fa-user-shield me-1"></i>
                                     @Localizer["Camps_Details_LeadForSeason", membershipYear]
                                 </div>
@@ -308,7 +308,7 @@
                                    the camp, so people still need to be able to request/join. *@
                                 @if (Model.CurrentSeason is { Status: CampSeasonStatus.Full } && Model.IsActiveEventSeason)
                                 {
-                                    <div class="alert alert-secondary py-2 mb-2">
+                                    <div class="alert alert-secondary py-2 mb-2" role="status">
                                         <i class="fa-solid fa-circle-info me-1"></i>
                                         @Localizer["Camps_Details_FullSeason", membershipYear]
                                     </div>
@@ -323,7 +323,7 @@
                             break;
                         case CampMemberStatusSummaryView.Pending:
                             <div class="d-grid gap-2">
-                                <div class="alert alert-warning py-2 mb-0">
+                                <div class="alert alert-warning py-2 mb-0" role="status">
                                     <i class="fa-solid fa-hourglass-half me-1"></i> @Localizer["Camps_Details_PendingApproval", membershipYear]
                                 </div>
                                 <form asp-controller="Camp" asp-action="WithdrawMembershipRequest" asp-route-slug="@Model.Slug" asp-route-campMemberId="@Model.Membership.CampMemberId" method="post">
@@ -336,7 +336,7 @@
                             break;
                         case CampMemberStatusSummaryView.Active:
                             <div class="d-grid gap-2">
-                                <div class="alert alert-success py-2 mb-0">
+                                <div class="alert alert-success py-2 mb-0" role="status">
                                     <i class="fa-solid fa-check me-1"></i> @Localizer["Camps_Details_ActiveMembership", membershipYear]
                                 </div>
                                 <form asp-controller="Camp" asp-action="LeaveMembership" asp-route-slug="@Model.Slug" asp-route-campMemberId="@Model.Membership.CampMemberId" method="post">

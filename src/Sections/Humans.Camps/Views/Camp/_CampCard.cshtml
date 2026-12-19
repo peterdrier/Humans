@@ -4,14 +4,14 @@
     <div class="card h-100">
         @if (!string.IsNullOrEmpty(Model.ImageUrl))
         {
-            <img src="@Model.ImageUrl" class="card-img-top" alt="@Model.Name"
-                 style="height: 200px; object-fit: cover;" />
+            <img src="@Model.ImageUrl" class="card-img-top object-fit-cover" alt="@Model.Name"
+                 height="200" />
         }
         else
         {
-            <div class="d-flex flex-column align-items-center justify-content-center text-muted bg-light"
+            <div class="d-flex flex-column align-items-center justify-content-center text-muted border-bottom"
                  style="height: 200px;">
-                <i class="fa-solid fa-camera fa-2x mb-2"></i>
+                <i class="fa-solid fa-camera mb-2"></i>
                 <small>@Localizer["Camps_Card_NeedsPhoto"]</small>
             </div>
         }
@@ -34,7 +34,7 @@
                 }
                 @if (Model.SoundZone.HasValue)
                 {
-                    <span class="badge bg-info">
+                    <span class="badge bg-secondary">
                         <i class="fa-solid fa-volume-high me-1"></i>@SharedLocalizer.EnumDisplay(Model.SoundZone.Value)
                     </span>
                 }
@@ -42,17 +42,17 @@
             <div class="d-flex flex-wrap gap-1 mt-auto">
                 @if (Model.AcceptingMembers == YesNoMaybe.Yes)
                 {
-                    <span class="badge bg-success">@Localizer["Camps_Card_AcceptingMembers"]</span>
+                    <status-badge value="@CampCardState.AcceptingMembers" text="@Localizer["Camps_Card_AcceptingMembers"]" />
                 }
                 @if (Model.KidsWelcome == YesNoMaybe.Yes)
                 {
-                    <span class="badge bg-primary">
+                    <span class="badge bg-secondary">
                         <i class="fa-solid fa-children me-1"></i>@Localizer["Camps_Card_KidsWelcome"]
                     </span>
                 }
                 @if (Model.Status == CampSeasonStatus.Full)
                 {
-                    <span class="badge bg-warning text-dark">@Localizer["Camps_Card_Full"]</span>
+                    <status-badge value="@CampSeasonStatus.Full" text="@Localizer["Camps_Card_Full"]" />
                 }
                 @if (Model.TimesAtNowhere > 0)
                 {

@@ -39,14 +39,14 @@
 }
 else if (!Model.HasQuery)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-circle-info me-2"></i>
         @Localizer["Search_GlobalHint", string.Join(", ", Model.Buckets.Select(b => b.Label))]
     </div>
 }
 else if (Model.QueryIsTooShort)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-circle-info me-2"></i>
         @Localizer["Search_MinChars"]
     </div>
@@ -67,7 +67,7 @@ else
 
     @if (!Model.HasResults)
     {
-        <div class="alert alert-light">
+        <div class="alert alert-light" role="status">
             @{
                 // AppendFormat HTML-encodes every arg that isn't already IHtmlContent.
                 var noResults = new HtmlContentBuilder().AppendFormat(
