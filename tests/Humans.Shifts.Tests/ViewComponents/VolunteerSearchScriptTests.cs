@@ -29,7 +29,6 @@ public class VolunteerSearchScriptTests
         {
             ["NoResultsText"] = resources.GetString("Shifts_ShiftDash_NoHumansFound", culture),
             ["ErrorText"] = resources.GetString("Shifts_ShiftDash_SearchFailed", culture),
-            ["OverlapLabel"] = resources.GetString("Shifts_ShiftDash_ScheduleConflict", culture),
             ["SearchUrl"] = "/search?a=1&b=2",
             ["VoluntellUrl"] = "/assign?a=1&b=2",
         };
@@ -40,6 +39,17 @@ public class VolunteerSearchScriptTests
             var literal = Regex.Match(script, $"var {variable} = (?<literal>.*);", RegexOptions.NonBacktracking).Groups["literal"].Value;
             JsonSerializer.Deserialize<string>(literal).Should().Be((string?)value);
         }
+    }
+
+    [HumansFact]
+    public async Task OverlapBadge_ScriptLiteral_IsEncodedStatusBadge()
+    {
+        const string label = "l'heure \"du jour\"\n</script>\\";
+        var script = await RenderAsync(new Dictionary<string, object?>(StringComparer.Ordinal) { ["OverlapLabel"] = label });
+        var literal = Regex.Match(script, "var overlapBadge = (?<literal>.*);", RegexOptions.NonBacktracking).Groups["literal"].Value;
+        JsonSerializer.Deserialize<string>(literal).Should().Be(
+            $"<span class=\"badge bg-warning text-dark ms-2\">{System.Text.Encodings.Web.HtmlEncoder.Default.Encode(label)}</span>");
+        script.Should().NotContain("</script>");
     }
 
     [HumansFact]

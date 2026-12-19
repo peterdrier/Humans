@@ -274,6 +274,18 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
     <value>Composant partagé de rédaction d’e-mails : objet facultatif, corps Markdown EasyMDE (&lt;code&gt;{0}&lt;/code&gt;) et destinataires en lecture seule (avertissement et confirmation à partir de &lt;code&gt;{1}&lt;/code&gt;, 25 par défaut). L’aperçu montre l’envoi nettoyé et mis en forme via &lt;code&gt;{2}&lt;/code&gt;, sans créer de ligne en boîte d’envoi. « M’envoyer » le met en file pour la personne connectée via &lt;code&gt;{3}&lt;/code&gt;. Tous les formulaires de messages, contacts de camp, créneaux, sondages, réponses, commentaires et campagnes utilisent ce composant.</value>
   </data>
+  <data name="Development_Reference_Note_PageHero" xml:space="preserve">
+    <value>Le titre centré d’une page d’accueil (accueil, à propos, bienvenue), à la place de &lt;code&gt;{0}&lt;/code&gt;. Son &lt;code&gt;{1}&lt;/code&gt; est l’unique &lt;code&gt;{2}&lt;/code&gt; de la page, à la taille fixée par le composant. Les autres enfants (un emblème, le chapeau, un bouton) s’affichent là où ils sont écrits.</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Title" xml:space="preserve">
+    <value>l’unique &lt;code&gt;{0}&lt;/code&gt; de la page, affiché là où il est écrit</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; : classes Font Awesome d’une icône avant le titre, à la même taille (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
+    <value>Titre avec icône, chapeau et bouton</value>
+  </data>
   <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
     <value>En-tête de page : un seul &lt;code&gt;{0}&lt;/code&gt;, un insigne facultatif hors du titre, un sous-titre discret et des actions à droite. Tous les titres l’utilisent. &lt;code&gt;{1}&lt;/code&gt; fournit le texte simple, &lt;code&gt;{2}&lt;/code&gt; le contenu avec liens ou Markdown nettoyé. Pour icônes, liens ou suffixes &lt;code&gt;{3}&lt;/code&gt;, utiliser &lt;code&gt;{4}&lt;/code&gt;. Un état enum va dans &lt;code&gt;{5}&lt;/code&gt; à l’intérieur de &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; active la bande d’administration &lt;code&gt;{8}&lt;/code&gt;. Les autres enfants sont des actions.</value>
   </data>

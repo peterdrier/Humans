@@ -81,8 +81,9 @@ up this table as checks get built.
 
 - R10. Source order equals visual order equals task order: title, then context (status, filters), then content,
   then the actions that commit it. `look` `read`
-- R11. One `<page-header>` gives the page its one `<h1>`: title, status badge beside it, actions on the right. The
-  browser title names the page, and heading levels never skip. `lint` `measured` `read`
+- R11. One `<page-header>` gives the page its one `<h1>`: title, status badge beside it, actions on the right. A
+  landing page (home, about, welcome) has a `<page-hero>` instead. The browser title names the page, and heading
+  levels never skip. `lint` `measured` `read`
 - R12. A control sits after, or to the right of, the thing it acts on. A filter goes above the list it filters; a
   Save button never sits above its fields. `look`
 - R13. Group by nearness: more space between groups (`mb-4`) than inside one (`mb-3`). Space before borders,
@@ -183,7 +184,9 @@ up this table as checks get built.
 
 ## Tables and lists
 
-- R53. A list of rows is a `_Table`, with its empty message. `lint` `read`
+- R53. A list of rows is a `_Table`, with its empty message. A table nested in a table or using `rowspan` is not
+  a list of rows and stays hand-written; so does one a page script rewrites row by row or that opens a panel under
+  a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
   Units go in the header, not in every cell: a `.Currency()` column names € in its header, and `ToEuro()` writes
   its own, so its header does not repeat it. `look`
@@ -205,8 +208,9 @@ up this table as checks get built.
 
 - R59. A state is a `<status-badge>` with a word. Status is never shown by colour alone. `lint` `look` `read`
 - R60. A tone means the same thing everywhere: sage for done and good, amber for needs attention, rust for failed
-  or rejected, plain for not started. Categories, types, counts and the sign of an amount are not coloured.
-  `look`
+  or rejected, plain for not started. Categories, types, counts and the sign of an amount are not coloured, except
+  a count that asks for action (pending, gaps, unmatched, failed, overdue): it may be amber, as
+  `<span class="badge bg-warning text-dark">@Model.PendingCount</span>`. `lint` `look`
 - R61. A badge is one or two words, the same word for the same state on member and admin pages, and is not a
   button. `look`
 

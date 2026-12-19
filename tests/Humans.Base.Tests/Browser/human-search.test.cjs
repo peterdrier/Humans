@@ -85,7 +85,7 @@ test('a slower earlier lookup cannot replace the latest results', async () => {
 test('clearing the query prevents an outstanding lookup from reopening results', async () => {
     const p = picker(); p.type('Alice'); p.search(); p.type('');
     await p.respond(0, 'Alice');
-    assert.equal(p.dropdown.style.display, 'none');
+    assert.equal(p.dropdown.hidden, true);
     assert.equal(p.hidden.value, '');
 });
 
@@ -97,7 +97,7 @@ for (const dismiss of ['escape', 'clickOutside', 'tab']) {
             p[dismiss]();
             p.search();
             if (p.requests.length) await p.respond(0, 'Alice');
-            assert.equal(p.dropdown.style.display, 'none');
+            assert.equal(p.dropdown.hidden, true);
             assert.equal(p.hidden.value, '');
         });
     }
@@ -112,7 +112,7 @@ test('arrow navigation and Enter select a result without submitting the surround
     assert.equal(p.key('Enter'), true);
     assert.equal(p.hidden.value, 'Alice');
     assert.equal(p.input.value, 'Alice');
-    assert.equal(p.dropdown.style.display, 'none');
+    assert.equal(p.dropdown.hidden, true);
     assert.equal(p.input.getAttribute('aria-expanded'), 'false');
     assert.equal(p.input.getAttribute('aria-activedescendant'), undefined);
 });
@@ -143,7 +143,7 @@ test('mouse selection still submits the chosen identity and closes the list', as
     p.dropdown.children[1].handlers.mousedown({ preventDefault() {} });
     assert.equal(p.hidden.value, 'Alina');
     assert.equal(p.input.value, 'Alina');
-    assert.equal(p.dropdown.style.display, 'none');
+    assert.equal(p.dropdown.hidden, true);
 });
 
 test('caret editing keys return to text editing without choosing a result', async () => {

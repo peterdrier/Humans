@@ -8,15 +8,13 @@
     {
         var enc = System.Text.Encodings.Web.HtmlEncoder.Default;
         var classExtra = string.IsNullOrEmpty(extraClass) ? "" : " " + extraClass;
-        var sizeStyle = $"width: {Model.Size}px; height: {Model.Size}px;";
         if (!string.IsNullOrEmpty(Model.ProfilePictureUrl))
         {
             return $"<img src=\"{enc.Encode(Model.ProfilePictureUrl)}\" alt=\"{(decorative ? "" : enc.Encode(Model.DisplayName))}\" class=\"rounded-circle object-fit-cover {Model.CssClass}{classExtra}\" width=\"{Model.Size}\" height=\"{Model.Size}\" />";
         }
         var initial = string.IsNullOrEmpty(Model.DisplayName) ? "?" : StringInfo.GetNextTextElement(Model.DisplayName);
-        var fontRemStr = Model.FontRem.ToString(CultureInfo.InvariantCulture);
         var a11y = decorative ? " aria-hidden=\"true\"" : $" role=\"img\" aria-label=\"{enc.Encode(Model.DisplayName)}\"";
-        return $"<div{a11y} class=\"{Model.BgColor} rounded-circle d-flex align-items-center justify-content-center text-white {Model.CssClass}{classExtra}\" style=\"{sizeStyle} font-size: {fontRemStr}rem;\">{enc.Encode(initial)}</div>";
+        return $"<div{a11y} class=\"{Model.BgColor} avatar-initial rounded-circle d-flex align-items-center justify-content-center text-white {Model.CssClass}{classExtra}\" style='--avatar-size: {Model.Size}'>{enc.Encode(initial)}</div>";
     }
 }
 @{

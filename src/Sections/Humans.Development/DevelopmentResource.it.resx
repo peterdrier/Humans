@@ -274,6 +274,18 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
     <value>Compositore condiviso per email scritte da persone: oggetto facoltativo, corpo Markdown EasyMDE (&lt;code&gt;{0}&lt;/code&gt;) e destinatari in sola lettura (avviso e conferma da &lt;code&gt;{1}&lt;/code&gt;, predefinito 25). L’anteprima mostra l’invio sanificato e con marchio tramite &lt;code&gt;{2}&lt;/code&gt;, senza creare righe in uscita. «Invia a me» lo accoda per la persona connessa tramite &lt;code&gt;{3}&lt;/code&gt;. Tutti i moduli di messaggi, contatti camp, turni, sondaggi, risposte, commenti e campagne usano questo componente.</value>
   </data>
+  <data name="Development_Reference_Note_PageHero" xml:space="preserve">
+    <value>Il titolo centrato di una pagina d'ingresso (home, chi siamo, benvenuto), al posto di &lt;code&gt;{0}&lt;/code&gt;. Il suo &lt;code&gt;{1}&lt;/code&gt; è l'unico &lt;code&gt;{2}&lt;/code&gt; della pagina, dimensionato dal componente. Gli altri figli (un emblema, il sommario, un pulsante) appaiono dove sono scritti.</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Title" xml:space="preserve">
+    <value>l'unico &lt;code&gt;{0}&lt;/code&gt; della pagina, mostrato dove è scritto</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: classi Font Awesome per un'icona prima del titolo, della stessa dimensione (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
+    <value>Titolo con icona, sommario e pulsante</value>
+  </data>
   <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
     <value>Intestazione pagina: un solo &lt;code&gt;{0}&lt;/code&gt;, distintivo facoltativo esterno al titolo, sottotitolo attenuato e azioni a destra. Tutti i titoli la usano. &lt;code&gt;{1}&lt;/code&gt; fornisce testo semplice, &lt;code&gt;{2}&lt;/code&gt; contenuti con link o Markdown sanificato. Per icone, link o suffissi &lt;code&gt;{3}&lt;/code&gt;, usa &lt;code&gt;{4}&lt;/code&gt;. Uno stato enum va in &lt;code&gt;{5}&lt;/code&gt; dentro &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; attiva la fascia amministrativa &lt;code&gt;{8}&lt;/code&gt;. Gli altri figli sono azioni.</value>
   </data>

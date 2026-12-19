@@ -156,6 +156,83 @@ public class ScreenRulesAnalyzerTests
     }
 
     [HumansFact]
+    public async Task Analyze_AmberCountBadge_Ignored()
+    {
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.RawBadge, """
+            <span class="badge bg-warning text-dark ms-1">@Model.PendingCount</span>
+            <span class="badge bg-warning text-dark">@pending.Count unmatched</span>
+            <a href="/x" class="badge bg-warning text-dark text-decoration-none">
+                @Localizer["Shifts_Summary_PendingCount", Model.PendingCount]
+            </a>
+            """);
+
+        diagnostics.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Analyze_AmberBadgeNotACount_Fires()
+    {
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.RawBadge, """
+            <span class="badge bg-warning text-dark">@item.Status</span>
+            <span class="badge bg-warning">@Model.PendingCount</span>
+            <span class="badge bg-danger">@Model.FailedCount</span>
+            <span class="badge bg-warning text-dark">@(x.PendingCount > 0 ? "Late" : "OK")</span>
+            <span class="badge bg-warning text-dark">@Localizer["Pending_Count"]</span>
+            <span class="badge bg-warning text-dark">@a.Count of @b.Count</span>
+            <span class="badge bg-warning text-dark">@x.Count()</span>
+            <span class="badge bg-warning text-dark">Pending</span>
+            """);
+
+        diagnostics.Select(Line).Should().Equal(0, 1, 2, 3, 4, 5, 6, 7);
+    }
+
+    [HumansFact]
+    public async Task Analyze_NestedOrRowspanTable_Ignored()
+    {
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.HandWrittenTable, """
+            <table class="table">
+                <tr><td><table class="table-sm"><tr><td>@x</td></tr></table></td></tr>
+            </table>
+            <table class="table">
+                <tr><td rowspan="2">@team</td><td>@a</td></tr>
+            </table>
+            <table class="table"><tr><td>@b</td></tr></table>
+            """);
+
+        Line(diagnostics.Should().ContainSingle().Subject).Should().Be(6);
+    }
+
+    [HumansFact]
+    public async Task Analyze_MarkedTable_IgnoredOnlyWithReason()
+    {
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.HandWrittenTable, """
+            @* screen-rules: hand-written table (the sign-up script replaces each row) *@
+            <table class="table"></table>
+            <table class="table"></table>
+            @* screen-rules: hand-written table () *@
+            <table class="table"></table>
+            @* screen-rules: hand-written table (a panel opens under a row) *@
+            <p>gap</p>
+            <table class="table"></table>
+            """);
+
+        diagnostics.Select(Line).Should().Equal(2, 4, 7);
+    }
+
+    [HumansFact]
+    public async Task Analyze_PageHero_FiresOnPastedH1Only()
+    {
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.PageTitle, """
+            <page-hero>
+                <page-hero-title icon="fa-solid fa-scroll">@Localizer["Title"]</page-hero-title>
+            </page-hero>
+            <section class="page-hero"><h1 class="page-hero-title">Pasted</h1></section>
+            """);
+
+        Line(diagnostics.Should().ContainSingle().Subject).Should().Be(3);
+    }
+
+    [HumansFact]
     public async Task Analyze_BareH1_FiresUnlessVisuallyHidden()
     {
         var diagnostics = await RunAsync(ScreenRulesAnalyzer.PageTitle, """

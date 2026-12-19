@@ -274,6 +274,18 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
     <value>Gedeelde editor voor door personen geschreven e-mail: optioneel onderwerp, EasyMDE-Markdown-tekst (&lt;code&gt;{0}&lt;/code&gt;) en een alleen-lezen ontvangersregel (waarschuwing en bevestiging vanaf &lt;code&gt;{1}&lt;/code&gt;, standaard 25). Het voorbeeld toont de opgeschoonde, opgemaakte verzending via &lt;code&gt;{2}&lt;/code&gt;, zonder uitgaande rij. «Naar mij sturen» zet hem via &lt;code&gt;{3}&lt;/code&gt; klaar voor de aangemelde persoon. Alle formulieren voor berichten, campcontacten, diensten, enquêtes, reacties, opmerkingen en campagnes gebruiken dit component.</value>
   </data>
+  <data name="Development_Reference_Note_PageHero" xml:space="preserve">
+    <value>De gecentreerde titel van een instappagina (start, over, welkom), in plaats van &lt;code&gt;{0}&lt;/code&gt;. Zijn &lt;code&gt;{1}&lt;/code&gt; is de enige &lt;code&gt;{2}&lt;/code&gt; van de pagina, op de maat van het component. Alle andere kinderen (een beeldmerk, de inleiding, een knop) verschijnen waar ze staan.</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Title" xml:space="preserve">
+    <value>de enige &lt;code&gt;{0}&lt;/code&gt; van de pagina, getoond waar hij staat</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: Font Awesome-klassen voor een pictogram vóór de titel, even groot (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
+    <value>Titel met pictogram, inleiding en knop</value>
+  </data>
   <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
     <value>Paginakop: precies één &lt;code&gt;{0}&lt;/code&gt;, optioneel insigne buiten de titel, gedempte ondertitel en acties rechts. Alle paginatitels gebruiken hem. &lt;code&gt;{1}&lt;/code&gt; levert gewone tekst, &lt;code&gt;{2}&lt;/code&gt; inhoud met links of opgeschoonde Markdown. Gebruik &lt;code&gt;{4}&lt;/code&gt; voor pictogrammen, links of een &lt;code&gt;{3}&lt;/code&gt;-achtervoegsel. Een enumstatus komt als &lt;code&gt;{5}&lt;/code&gt; in &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; activeert de beheerbalk &lt;code&gt;{8}&lt;/code&gt;. Andere kinderen zijn acties.</value>
   </data>

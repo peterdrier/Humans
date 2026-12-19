@@ -119,10 +119,10 @@ HUM0054 | A type outside the allow-list in `CallerContextAnalyzer` takes `IPermi
 HUM0055 | A view uses a Bootstrap Icons class (`bi bi-*`). Only Font Awesome 7 is loaded, so the icon renders as nothing. Reads the `.cshtml` text, which the Razor SDK passes to the compilation as an additional file | Error
 HUM0056 | A view calls `Markdig.Markdown.ToHtml` or constructs `HtmlSanitizer` instead of rendering through `@Html.SanitizedMarkdown(...)`. Analyzes Razor-generated code mapped to a `.cshtml` line | Error
 HUM0057 | `<`, `>`, `<=` or `>=` on an enum inside a lambda converted to an expression tree. Enums are stored as their member names, so SQL compares strings, not order. Match an explicit list instead: `allowed.Contains(x.Status)` | Error
-HUM0058 | Screen rule R76: hand-picked styling in a view: `style=` (a `--custom-property`, or a `width`/`height` that is a Razor value, excepted), `fs-*`, `fa-2x` and up, `display-*` off a heading, a hard colour (`text-white`, `bg-dark`, `bg-white`, `bg-light`, `text-bg-*`, `*-subtle`), a hex colour declared in a view's `<style>` | Info
-HUM0059 | Screen rule R59: a badge in a toned colour (`bg-success`, `text-bg-warning`, …) instead of `<status-badge>`. `bg-secondary` and `bg-light` are the plain badge, right for a count or category | Info
-HUM0060 | Screen rule R53: a hand-written `<table>`. A matrix (its `<thead>` loops) is not a list of rows | Info
-HUM0061 | Screen rule R11: a bare `<h1>` instead of `<page-header>`. A tab hub's `visually-hidden` one is fine | Info
+HUM0058 | Screen rule R76: hand-picked styling in a view: `style=` (a `--custom-property`, or a `width`/`height` that is a Razor value, excepted; in markup built in a C# string, single-quote the attribute so the check can read it), `fs-*`, `fa-2x` and up, `display-*` off a heading, a hard colour (`text-white`, `bg-dark`, `bg-white`, `bg-light`, `text-bg-*`, `*-subtle`), a hex colour declared in a view's `<style>` | Info
+HUM0059 | Screen rule R59: a badge in a toned colour (`bg-success`, `text-bg-warning`, …) instead of `<status-badge>`. `bg-secondary` and `bg-light` are the plain badge, right for a count or category. A count that asks for action may be amber in one form: `badge bg-warning text-dark` holding one Razor value whose name ends in `Count`, bare or as a localizer's argument (`@Model.PendingCount`, `@Localizer["X", Model.PendingCount]`), words around it allowed | Info
+HUM0060 | Screen rule R53: a hand-written `<table>`. Not a list of rows: a matrix (its `<thead>` loops), a table nested in a table or holding one, a table with `rowspan`, and a table with `@* screen-rules: hand-written table (why) *@` directly above it (a reason is required) | Info
+HUM0061 | Screen rule R11: a bare `<h1>` instead of `<page-header>`, or `<page-hero>` on a landing page. A tab hub's `visually-hidden` one is fine | Info
 HUM0062 | Screen rule R19: a hand-rolled breadcrumb (`class="breadcrumb"`) outside the Breadcrumb component | Info
 HUM0063 | Screen rule R35: a field marked by an asterisk alone (`<span class="text-danger">*</span>`) | Info
 HUM0064 | Screen rule R45: an `alert alert-*` element with no `role` | Info
@@ -182,7 +182,10 @@ R85 (Bootstrap Icons) is HUM0055, already an error.
   beside those of every project it references. A project already built prints nothing: add `--no-incremental`.
 - **Exempt a view** that shows a bad example on purpose (the screen-rules guide under
   `src/Sections/Humans.Debug/Views/ScreenRules/`) or that is not an app screen (a print document outside the
-  layout): put `@* screen-rules: exempt (why) *@` in it. The whole file is skipped. No other allowlist, no baseline.
+  layout): put `@* screen-rules: exempt (why) *@` in it. The whole file is skipped. The only narrower marker is
+  R53's: `@* screen-rules: hand-written table (why) *@` directly above one `<table>` that a page script rewrites row
+  by row or that opens a panel under a row; it passes that table for R53 and nothing else. No other allowlist, no
+  baseline.
 - **Out of scope by construction:** email bodies are C# (`BrandedEmailTemplate`), not views; `*_Email_*` resx keys
   are skipped by R69. The widget gallery and colour palette stay in scope: they show what to copy.
 

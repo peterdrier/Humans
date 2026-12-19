@@ -12,7 +12,7 @@ function page() {
     const serialized = {
         searchUrl: '/search', voluntellUrl: '/assign', assignButtonClass: 'btn-success',
         noResultsText: 'No humans found.',
-        errorText: 'Search failed.', overlapLabel: 'Overlap',
+        errorText: 'Search failed.', overlapBadge: '<span class="badge bg-warning text-dark ms-2">Overlap</span>',
     };
     script = script.replace(/@Html\.Raw\(System\.Text\.Json\.JsonSerializer\.Serialize\((\w+)\)\)/g,
         (_, name) => JSON.stringify(serialized[name]));

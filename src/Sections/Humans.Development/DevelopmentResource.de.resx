@@ -274,6 +274,18 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
     <value>Gemeinsamer Editor für von Personen verfasste E-Mails: optionaler Betreff, EasyMDE-Markdown-Text (&lt;code&gt;{0}&lt;/code&gt;) und schreibgeschützte Empfängerzeile (Warnung und Bestätigung ab &lt;code&gt;{1}&lt;/code&gt;, standardmäßig 25). Die Vorschau zeigt den bereinigten Versand mit Gestaltung über &lt;code&gt;{2}&lt;/code&gt;, ohne Postausgangszeile. „An mich senden“ reiht ihn über &lt;code&gt;{3}&lt;/code&gt; für die angemeldete Person ein. Alle Nachrichten-, Campkontakt-, Dienst-, Umfrage-, Rückmeldungs-, Kommentar- und Kampagnenformulare nutzen diese Komponente.</value>
   </data>
+  <data name="Development_Reference_Note_PageHero" xml:space="preserve">
+    <value>Der zentrierte Titel einer Einstiegsseite (Start, Über uns, Willkommen) anstelle von &lt;code&gt;{0}&lt;/code&gt;. Sein &lt;code&gt;{1}&lt;/code&gt; ist das einzige &lt;code&gt;{2}&lt;/code&gt; der Seite, in der Größe der Komponente. Alle anderen Kinder (ein Zeichen, der Vorspann, eine Schaltfläche) erscheinen dort, wo sie stehen.</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Title" xml:space="preserve">
+    <value>das einzige &lt;code&gt;{0}&lt;/code&gt; der Seite, dort gezeigt, wo es steht</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: Font-Awesome-Klassen für ein Symbol vor dem Titel, gleich groß (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
+    <value>Titel mit Symbol, Vorspann und Schaltfläche</value>
+  </data>
   <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
     <value>Seitenkopf: genau ein &lt;code&gt;{0}&lt;/code&gt;, optionales Abzeichen außerhalb der Überschrift, dezenter Untertitel und rechtsbündige Aktionen. Alle Seitentitel nutzen ihn. &lt;code&gt;{1}&lt;/code&gt; liefert einfachen Text, &lt;code&gt;{2}&lt;/code&gt; Inhalte mit Links oder bereinigtem Markdown. Für Symbole, Links oder &lt;code&gt;{3}&lt;/code&gt;-Zusätze dient &lt;code&gt;{4}&lt;/code&gt;. Ein Enum-Status steht als &lt;code&gt;{5}&lt;/code&gt; in &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; aktiviert das Verwaltungsband &lt;code&gt;{8}&lt;/code&gt;. Andere Kinder sind Aktionen.</value>
   </data>

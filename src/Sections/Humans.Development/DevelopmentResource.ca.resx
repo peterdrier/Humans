@@ -274,6 +274,18 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
     <value>Compositor compartit de correu escrit per persones: assumpte opcional, cos Markdown EasyMDE (&lt;code&gt;{0}&lt;/code&gt;) i destinataris de només lectura (avís i confirmació des de &lt;code&gt;{1}&lt;/code&gt;, per defecte 25). La previsualització mostra l’enviament sanejat i amb marca mitjançant &lt;code&gt;{2}&lt;/code&gt;, sense crear cap fila de sortida. «Envia’m» l’encua per a la persona connectada mitjançant &lt;code&gt;{3}&lt;/code&gt;. Tots els formularis de missatges, contactes de campament, torns, enquestes, respostes, comentaris i campanyes fan servir aquest component.</value>
   </data>
+  <data name="Development_Reference_Note_PageHero" xml:space="preserve">
+    <value>El títol centrat d'una pàgina d'entrada (inici, sobre nosaltres, benvinguda), en lloc de &lt;code&gt;{0}&lt;/code&gt;. El seu &lt;code&gt;{1}&lt;/code&gt; és l'únic &lt;code&gt;{2}&lt;/code&gt; de la pàgina, amb la mida que fixa el component. La resta de fills (un emblema, l'entradeta, un botó) es mostren on s'escriuen.</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Title" xml:space="preserve">
+    <value>l'únic &lt;code&gt;{0}&lt;/code&gt; de la pàgina, mostrat on s'escriu</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: classes de Font Awesome per a una icona davant del títol, de la mateixa mida (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
+    <value>Títol amb icona, entradeta i botó</value>
+  </data>
   <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
     <value>Capçalera de pàgina: un únic &lt;code&gt;{0}&lt;/code&gt;, insígnia opcional fora del títol, subtítol tènue i accions a la dreta. Tots els títols hi passen. &lt;code&gt;{1}&lt;/code&gt; aporta text senzill i &lt;code&gt;{2}&lt;/code&gt; contingut amb enllaços o Markdown sanejat. Per a icones, enllaços o sufixos &lt;code&gt;{3}&lt;/code&gt;, fes servir &lt;code&gt;{4}&lt;/code&gt;. Un estat enum va a &lt;code&gt;{5}&lt;/code&gt; dins de &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; activa la banda administrativa &lt;code&gt;{8}&lt;/code&gt;. Els altres fills són accions.</value>
   </data>

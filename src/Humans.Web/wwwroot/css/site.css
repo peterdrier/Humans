@@ -1667,6 +1667,13 @@ footer {
     border: 2px solid var(--h-border);
 }
 
+/* <vc:human>'s initial when there is no photo: --avatar-size (px, unitless) sizes the disc and the letter. */
+.avatar-initial {
+    width: calc(var(--avatar-size) * 1px);
+    height: calc(var(--avatar-size) * 1px);
+    font-size: max(0.7rem, calc(var(--avatar-size) * 0.02rem));
+}
+
 /* A signup still waiting for approval: its avatar is ringed in dashes and faded. */
 .avatar-pending {
     outline: 1px dashed var(--h-aged-ink);
@@ -1754,6 +1761,9 @@ a:hover {
 .mw-600 { max-width: 600px; }
 .mw-720 { max-width: 720px; }
 .mw-760 { max-width: 760px; }
+/* Height steps for maps, charts and scrolling panes; never more than three. h-* fixes the height, mh-* caps it. */
+.mh-280 { max-height: 280px; }
+.mh-500 { max-height: 500px; }
 
 /* Finance: sign-based coloring for monetary figures — green = positive, red = negative, never the reverse. */
 .finance-positive {
@@ -1887,29 +1897,36 @@ a:hover {
     height: 38px;
 }
 
-/* --- Home (unauthenticated landing page) --- */
-.home-hero {
-    padding: 3.5rem 1rem 2.5rem;
-    margin-bottom: 2rem;
+/* --- Hero: the centred title of a landing page (<page-hero>, Humans.Base/TagHelpers/PageHeroTagHelper.cs) --- */
+.page-hero {
+    padding: 3rem 1rem 2rem;
+    margin-bottom: 1rem;
+    text-align: center;
 }
 
-.home-hero .display-4 {
+.page-hero-title {
+    font-family: var(--h-font-display);
+    font-size: 3rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
     color: var(--h-aged-ink);
-    margin-bottom: 0.5rem;
-}
-
-.home-hero-subtitle {
-    font-size: 1.35rem;
     margin-bottom: 0.75rem;
 }
 
-.home-hero-description {
-    max-width: 600px;
-    margin: 0 auto 1rem;
-    color: var(--h-sepia);
-    font-size: 1.05rem;
-    line-height: 1.7;
+.page-hero-icon {
+    font-size: 0.75em;
+    color: var(--h-gold-dark);
+    margin-inline-end: 0.5rem;
 }
+
+.page-hero > p {
+    max-width: 640px;
+    margin-inline: auto;
+    text-wrap: balance;
+}
+
+/* --- Home (unauthenticated landing page) --- */
 
 /* Feature cards grid */
 .home-feature-card {
@@ -1970,16 +1987,12 @@ a:hover {
 
 /* Responsive: stack feature cards nicely on mobile */
 @media (max-width: 767.98px) {
-    .home-hero {
+    .page-hero {
         padding: 2rem 0.5rem 1.5rem;
     }
 
-    .home-hero .display-4 {
+    .page-hero-title {
         font-size: 2.2rem;
-    }
-
-    .home-hero-subtitle {
-        font-size: 1.1rem;
     }
 }
 
@@ -3208,6 +3221,14 @@ body.city-map-fullscreen main {
 
 .city-map-legend-swatch {
     flex-shrink: 0;
+}
+
+/* <vc:human-search>'s results, moved to <body>: above modals, below the navbar's menus (3000). */
+.human-search-dropdown {
+    z-index: 2000;
+    background: var(--h-bg-card);
+    border: 1px solid var(--h-border);
+    border-radius: var(--h-radius-sm);
 }
 
 .city-map-container-body {

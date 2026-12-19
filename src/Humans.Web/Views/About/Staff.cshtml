@@ -3,14 +3,12 @@
     ViewData["Title"] = Localizer["About_Staff_Title"].Value;
 }
 
-<div class="text-center my-5">
-    <h1 class="display-4" style="font-family: 'Cormorant Garamond', serif; font-weight: 700;">
-        <i class="fa-solid fa-scroll me-2"></i>@Localizer["About_Staff_Title"]
-    </h1>
-    <p class="lead mt-3" style="max-width: 700px; margin: 0 auto; font-style: italic;">
+<page-hero>
+    <page-hero-title icon="fa-solid fa-scroll">@Localizer["About_Staff_Title"]</page-hero-title>
+    <p class="lead">
         @Localizer["About_Staff_Intro"]
     </p>
-</div>
+</page-hero>
 
 @if (Model.RoleSections.Count == 0)
 {
@@ -22,7 +20,7 @@ else
     {
         <section class="mb-5">
             <div class="border-bottom pb-2 mb-4">
-                <h2 style="font-family: 'Cormorant Garamond', serif; font-weight: 600;">
+                <h2>
                     <i class="@roleSection.Icon me-2"></i>@roleSection.DisplayTitle
                 </h2>
                 <p class="text-muted mb-0 fst-italic mw-720">

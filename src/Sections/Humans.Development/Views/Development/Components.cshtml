@@ -624,6 +624,31 @@
                 <div class="wg-card">
                     <div class="wg-card-header">
                         <div>
+                            <span class="wg-card-name">&lt;page-hero&gt;</span>
+                            <span class="wg-card-kind kind-th">TagHelper</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/TagHelpers/PageHeroTagHelper.cs</span>
+                    </div>
+                    <div class="wg-card-note">@ReferenceLocalizer["Development_Reference_Note_PageHero", "<page-header>", "<page-hero-title>", "h1"]</div>
+                    @ParamsBlock(
+                        ("<page-hero-title>", ReferenceLocalizer["Development_Reference_Param_PageHero_Title", "h1"]),
+                        ("icon", ReferenceLocalizer["Development_Reference_Param_PageHero_Icon", "string?", "fa-solid fa-scroll"])
+                    )
+                    <div class="wg-variants">
+                        <div class="wg-variant-label">@ReferenceLocalizer["Development_Reference_Variant_PageHero"]</div>
+                        <div class="wg-variant-render">
+                            <page-hero>
+                                <page-hero-title icon="fa-solid fa-scroll">@SharedLocalizer["Nav_Brand"]</page-hero-title>
+                                <p class="lead">@SharedLocalizer["Home_Tagline"]</p>
+                                <a href="#" class="btn btn-primary">@SharedLocalizer["Login_Title"]</a>
+                            </page-hero>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
                             <span class="wg-card-name">_AuthorizationPill.cshtml</span>
                             <span class="wg-card-kind kind-pa">Partial</span>
                         </div>

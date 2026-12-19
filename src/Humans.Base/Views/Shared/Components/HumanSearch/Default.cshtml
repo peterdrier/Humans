@@ -54,8 +54,8 @@
            value="@selectedValue" />
     <ul id="@dropdownId"
         role="listbox"
-        class="list-group shadow-sm"
-        style="display: none; position: fixed; max-height: 260px; overflow-y: auto; z-index: 2000; background: var(--h-bg-card, #fff); border: 1px solid var(--h-border, #ccc); border-radius: 4px;">
+        class="list-group shadow-sm position-fixed overflow-y-auto mh-280 human-search-dropdown"
+        hidden>
     </ul>
 </div>
 
@@ -87,7 +87,7 @@
 
     function showDropdown() {
         positionDropdown();
-        dropdown.style.display = 'block';
+        dropdown.hidden = false;
         textInput.setAttribute('aria-expanded', 'true');
         window.addEventListener('scroll', positionDropdown, true);
         window.addEventListener('resize', positionDropdown);
@@ -110,7 +110,7 @@
     }
 
     function hideDropdown() {
-        dropdown.style.display = 'none';
+        dropdown.hidden = true;
         dropdown.innerHTML = '';
         visibleResults = [];
         setActiveOption(-1);

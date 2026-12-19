@@ -1,3 +1,4 @@
+@using Humans.Base.Enums
 @{
     var searchUrl = (string?)ViewData["SearchUrl"] ?? string.Empty;
     var voluntellUrl = (string?)ViewData["VoluntellUrl"] ?? string.Empty;
@@ -6,6 +7,10 @@
     var errorText = (string?)ViewData["ErrorText"] ?? "Search failed.";
     var overlapLabel = (string?)ViewData["OverlapLabel"] ?? "Schedule conflict";
     var showPoolBadge = (bool?)ViewData["ShowPoolBadge"] ?? false;
+    Func<object?, object> overlapTemplate = @<status-badge value="@VolunteerSearchFlag.ScheduleConflict" text="@overlapLabel" class="ms-2" />;
+    using var overlapHtml = new System.IO.StringWriter();
+    ((Microsoft.AspNetCore.Html.IHtmlContent)overlapTemplate(null)).WriteTo(overlapHtml, System.Text.Encodings.Web.HtmlEncoder.Default);
+    var overlapBadge = overlapHtml.ToString();
 }
 (function () {
     var searchUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(searchUrl));
@@ -14,7 +19,7 @@
     var assignButtonClass = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(assignButtonClass));
     var noResultsText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(noResultsText));
     var errorText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(errorText));
-    var overlapLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(overlapLabel));
+    var overlapBadge = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(overlapBadge));
     var showPoolBadge = @showPoolBadge.ToString().ToLowerInvariant();
 
     function renderBadges(items, cssClass) {
@@ -38,9 +43,7 @@
             var poolBadge = showPoolBadge && result.isInPool
                 ? '<span class="badge bg-secondary ms-2">Pool</span>'
                 : '';
-            var overlapWarning = result.hasOverlap
-                ? '<span class="badge bg-warning text-dark ms-2">' + Humans.escapeHtml(overlapLabel) + '</span>'
-                : '';
+            var overlapWarning = result.hasOverlap ? overlapBadge : '';
             var skillBadges = renderBadges(result.skills, 'bg-info text-dark');
             var quirkBadges = renderBadges(result.quirks, 'bg-secondary');
             var languageBadges = renderBadges(result.languages, 'bg-primary');

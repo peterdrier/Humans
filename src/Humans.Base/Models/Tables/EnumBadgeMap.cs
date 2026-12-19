@@ -26,6 +26,7 @@ public static class EnumBadgeMap
         [EmailOutboxStatus.Queued] = "bg-warning text-dark",
         [EmailOutboxStatus.Sent] = "bg-success",
         [EmailOutboxStatus.Failed] = "bg-danger",
+        [VolunteerSearchFlag.ScheduleConflict] = "bg-warning text-dark",
     };
 
     // Static class, no DI: resolved per call so warnings reach the app's fully configured Serilog pipeline, not

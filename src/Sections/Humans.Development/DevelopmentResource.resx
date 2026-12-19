@@ -274,6 +274,18 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
     <value>Shared human-composed-email component: optional subject field, an EasyMDE Markdown body (&lt;code&gt;{0}&lt;/code&gt;), a read-only "To:" line (warning + confirm-on-submit at or above &lt;code&gt;{1}&lt;/code&gt;, default 25), a "Preview" button showing the exact branded, sanitized send via &lt;code&gt;{2}&lt;/code&gt; (no outbox row is created), and a "Send to me" button that queues that send to the signed-in human via &lt;code&gt;{3}&lt;/code&gt;. Every compose form — profile message, camp contact, rota messages, survey invitation, feedback reply, issue comment, campaign — renders through this one component.</value>
   </data>
+  <data name="Development_Reference_Note_PageHero" xml:space="preserve">
+    <value>The centred title of a landing page (home, about, welcome), in place of &lt;code&gt;{0}&lt;/code&gt;. Its &lt;code&gt;{1}&lt;/code&gt; is the page's single &lt;code&gt;{2}&lt;/code&gt;, sized by the component. Every other child (a mark, the lead, a button) renders where it is written.</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Title" xml:space="preserve">
+    <value>the page's single &lt;code&gt;{0}&lt;/code&gt;, rendered where it is written</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: Font Awesome classes for an icon before the title, sized with it (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
+    <value>Title with an icon, a lead and a button</value>
+  </data>
   <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
     <value>The page title band: exactly one &lt;code&gt;{0}&lt;/code&gt;, an optional badge beside it (outside the heading), an optional muted subtitle, and a right-aligned actions area. Every page title goes through it. Plain subtitle: the &lt;code&gt;{1}&lt;/code&gt; attribute. A subtitle with markup (links, sanitized markdown): a nested &lt;code&gt;{2}&lt;/code&gt;. A title with an icon, link or &lt;code&gt;{3}&lt;/code&gt; suffix: a nested &lt;code&gt;{4}&lt;/code&gt;. An enum status: a &lt;code&gt;{5}&lt;/code&gt; inside &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; renders the admin-shell &lt;code&gt;{8}&lt;/code&gt; band. Every other child is an action.</value>
   </data>

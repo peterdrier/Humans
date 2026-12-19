@@ -2,14 +2,14 @@
     ViewData["Title"] = Localizer["Home_Title"].Value;
 }
 
-<section class="home-hero text-center">
-    <h1 class="display-4">@Localizer["Nav_Brand"]</h1>
-    <p class="lead home-hero-subtitle">@Localizer["Home_Tagline"]</p>
-    <p class="home-hero-description">@Localizer["Home_HeroDescription"]</p>
+<page-hero>
+    <page-hero-title>@Localizer["Nav_Brand"]</page-hero-title>
+    <p class="lead">@Localizer["Home_Tagline"]</p>
+    <p class="text-muted">@Localizer["Home_HeroDescription"]</p>
     <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-lg mt-2">
         <i class="fa-solid fa-right-to-bracket me-2"></i>@Localizer["Login_Title"]
     </a>
-</section>
+</page-hero>
 
 <div class="row justify-content-center">
     <div class="col-lg-10">

@@ -78,9 +78,6 @@ public class HumanViewComponent(
                 : urlHelper.Action("ViewProfile", "ProfileView", new { id = userId });
         }
 
-        var fontRem = Math.Round(size / 100.0 * 2.0, 1);
-        if (fontRem < 0.7) fontRem = 0.7;
-
         var model = new HumanViewModel
         {
             UserId = userId,
@@ -94,7 +91,6 @@ public class HumanViewComponent(
             Size = size,
             CssClass = cssClass,
             BgColor = bgColor,
-            FontRem = fontRem,
         };
 
         return View(model);
@@ -115,5 +111,4 @@ public class HumanViewModel
     public int Size { get; init; }
     public string? CssClass { get; init; }
     public string BgColor { get; init; } = "bg-secondary";
-    public double FontRem { get; init; }
 }

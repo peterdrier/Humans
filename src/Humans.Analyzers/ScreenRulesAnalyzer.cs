@@ -26,15 +26,15 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
 
     public static readonly DiagnosticDescriptor RawBadge = ScreenRule.Create(
         "HUM0059", "R59", "Raw Bootstrap badge in a view",
-        "a raw coloured badge: show a state with <status-badge value=\"@...\" />, and leave a count or category uncoloured");
+        "a raw coloured badge: show a state with <status-badge value=\"@...\" />, leave a count or category uncoloured, and make a count that asks for action <span class=\"badge bg-warning text-dark\">@x.PendingCount</span>");
 
     public static readonly DiagnosticDescriptor HandWrittenTable = ScreenRule.Create(
         "HUM0060", "R53", "Hand-written table in a view",
-        "a hand-written <table>: build the list with TableModel.For(...) and the _Table partial");
+        "a hand-written <table>: build the list with TableModel.For(...) and the _Table partial, or mark a table a page script rewrites with @* screen-rules: hand-written table (why) *@ right above it");
 
     public static readonly DiagnosticDescriptor PageTitle = ScreenRule.Create(
         "HUM0061", "R11", "Bare h1 in a view",
-        "a bare <h1>: give the page its title with <page-header>, which renders its one <h1>");
+        "a bare <h1>: give the page its title with <page-header>, or <page-hero> on a landing page, which renders its one <h1>");
 
     public static readonly DiagnosticDescriptor HandRolledBreadcrumb = ScreenRule.Create(
         "HUM0062", "R19", "Hand-rolled breadcrumb",
@@ -74,6 +74,13 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
     private static readonly Regex Badge = Token("badge");
     // Toned colours only: bg-secondary and bg-light are the house's plain badge, right for a count or a category.
     private static readonly Regex BadgeColour = Token(@"(?:text-bg-|bg-)(?:primary|success|danger|warning|info|dark|@)");
+    private static readonly Regex Amber = Token("bg-warning");
+    private static readonly Regex DarkText = Token("text-dark");
+    // The one Razor value of an attention count: a name ending in Count, bare or as a localizer's argument.
+    private static readonly Regex CountValue = new(
+        @"^@(?:(?:[A-Za-z_]\w*\.)*\w*Count(?![\w(\[]|\.[A-Za-z_])|\w*Localizer\[\s*""[^""]*""\s*,\s*(?:[A-Za-z_]\w*\.)*\w*Count\s*\])",
+        RegexOptions.CultureInvariant, Timeout);
+    private static readonly Regex TableMark = new(@"^@\*\s*screen-rules:\s*hand-written table\s*\([^()]*\w[^()]*\)\s*\*@$", RegexOptions.CultureInvariant, Timeout);
     private static readonly Regex VisuallyHidden = Token("visually-hidden");
     private static readonly Regex DataDrivenSize = new(@"^\s*(?:width|height)\s*:.*@", RegexOptions.CultureInvariant, Timeout);
     private static readonly Regex HeaderLoop = new(@"<thead\b(?:(?!</thead>).)*@for", RegexOptions.CultureInvariant | RegexOptions.Singleline, Timeout);
@@ -139,11 +146,11 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
                 continue;
 
             CheckStyle(tag, report);
-            CheckClasses(tag, path, report);
+            CheckClasses(view, tag, path, report);
             CheckEventHandlers(tag, report);
 
             if (tag.IsNamed("table"))
-                CheckTable(view, tag, path, report);
+                CheckTable(source, view, tag, path, report);
             // A tab hub's title is its tabs; its hidden <h1> names the page for screen readers.
             else if (tag.IsNamed("h1") && !(tag.Attribute("class") is { Value: { } h1Class } && VisuallyHidden.IsMatch(h1Class)))
                 report.At(PageTitle, tag.Start + 1, tag.Name.Length);
@@ -163,17 +170,50 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// R53. A matrix (a calendar, a heatmap, a grid question), whose header columns come from a loop, is not a list
-    /// of rows.
+    /// R53. Not a list of rows, so not a <c>_Table</c>: a matrix (a calendar, a heatmap, a grid question), whose
+    /// header columns come from a loop; a table nested in a table, or holding one; a table with <c>rowspan</c>; and a
+    /// table marked <c>@* screen-rules: hand-written table (why) *@</c> directly above, which a page script rewrites
+    /// row by row or opens a panel under a row of.
     /// </summary>
-    private static void CheckTable(ViewMarkup view, ViewTag table, string path, Reporter report)
+    private static void CheckTable(string source, ViewMarkup view, ViewTag table, string path, Reporter report)
     {
         if (path.EndsWith("/Views/Shared/_Table.cshtml", StringComparison.OrdinalIgnoreCase))
             return;
         if (view.Content(table) is { } content && HeaderLoop.IsMatch(view.Text.Substring(content.Start, content.End - content.Start)))
             return;
+        if (IsNestedOrSpanned(view, table) || IsMarked(source, table))
+            return;
 
         report.At(HandWrittenTable, table.Start + 1, table.Name.Length);
+    }
+
+    private static bool IsNestedOrSpanned(ViewMarkup view, ViewTag table)
+    {
+        var own = view.Content(table);
+        foreach (var tag in view.Tags)
+        {
+            if (tag.IsEnd || ReferenceEquals(tag, table))
+                continue;
+
+            var inside = own is { } c && tag.Start >= c.Start && tag.Start < c.End;
+            if (tag.IsNamed("table")
+                    ? inside || (view.Content(tag) is { } other && table.Start >= other.Start && table.Start < other.End)
+                    : inside && tag.Attribute("rowspan") is not null)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The table's own marker: the Razor comment right before it, with a reason in its brackets.</summary>
+    private static bool IsMarked(string source, ViewTag table)
+    {
+        var before = source.Substring(0, table.Start).TrimEnd();
+        if (!before.EndsWith("*@", StringComparison.Ordinal))
+            return false;
+
+        var open = before.LastIndexOf("@*", StringComparison.Ordinal);
+        return open >= 0 && TableMark.IsMatch(before.Substring(open));
     }
 
     private static void CheckStyle(ViewTag tag, Reporter report)
@@ -194,14 +234,14 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static void CheckClasses(ViewTag tag, string path, Reporter report)
+    private static void CheckClasses(ViewMarkup view, ViewTag tag, string path, Reporter report)
     {
         if (tag.Attribute("class") is not { Value: { } value } classes || tag.IsNamed("status-badge"))
             return;
 
         // A badge's colour is R59's: R76 leaves it alone.
         var isBadge = Badge.IsMatch(value);
-        if (isBadge && BadgeColour.IsMatch(value))
+        if (isBadge && BadgeColour.IsMatch(value) && !IsAttentionCount(view, tag, value))
             report.At(RawBadge, classes.ValueStart + Badge.Match(value).Index, "badge".Length);
 
         var isHeading = tag.Name.Length == 2 && tag.Name[0] is 'h' or 'H' && tag.Name[1] is >= '1' and <= '6';
@@ -217,6 +257,23 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
 
         if (Alert.IsMatch(value) && AlertTone.IsMatch(value) && tag.Attribute("role") is null)
             report.At(AlertWithoutRole, classes.ValueStart + AlertTone.Match(value).Index, AlertTone.Match(value).Length);
+    }
+
+    /// <summary>
+    /// R60: a count that asks for action (pending, failed, unmatched) may be amber, in one form only:
+    /// <c>badge bg-warning text-dark</c> holding a single Razor value whose name ends in <c>Count</c>, words around it
+    /// allowed. A state is still a <c>&lt;status-badge&gt;</c>.
+    /// </summary>
+    private static bool IsAttentionCount(ViewMarkup view, ViewTag badge, string classes)
+    {
+        if (classes.IndexOf('@') >= 0 || BadgeColour.Matches(classes).Count != 1 || !Amber.IsMatch(classes) || !DarkText.IsMatch(classes))
+            return false;
+        if (view.Content(badge) is not { } content)
+            return false;
+
+        var text = view.Text.Substring(content.Start, content.End - content.Start).Replace("@@", "");
+        var at = text.IndexOf('@');
+        return at >= 0 && text.IndexOf('@', at + 1) < 0 && CountValue.IsMatch(text.Substring(at));
     }
 
     private static void ReportTokens(Regex token, string value, ViewAttribute classes, Reporter report, string what)
