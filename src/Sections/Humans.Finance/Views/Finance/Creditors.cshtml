@@ -83,7 +83,7 @@
         }
         else if (item.IbanOutsideEea)
         {
-            <status-badge value="@CreditorIbanZone.OutsideEea" text="@($"{country} · {item.IbanCurrency ?? "?"}")"
+            <status-badge value="@CreditorIbanZone.OutsideEea" text="@($"{country} · {item.IbanCurrency ?? "?"} · fee")"
                           title="Outside the EEA: the bank charges a fee for this transfer." />
         }
         else
