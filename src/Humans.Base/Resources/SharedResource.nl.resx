@@ -1221,7 +1221,6 @@
   <data name="About_License_BSD2" xml:space="preserve"><value>vereist een auteursrechtvermelding in de documentatie.</value></data>
   <data name="About_License_BSD3MapLibre" xml:space="preserve"><value>vereist een auteursrechtvermelding; deze pagina voldoet aan die verplichting.</value></data>
   <data name="About_License_ISC" xml:space="preserve"><value>permissief, functioneel gelijkwaardig aan BSD-2-Clause; auteursrechtvermelding vereist.</value></data>
-  <data name="About_License_AGPL30" xml:space="preserve"><value>dezelfde licentie als Humans zelf; de volledige broncode van Humans is openbaar, waarmee eraan is voldaan.</value></data>
   <data name="About_License_CCBY40" xml:space="preserve"><value>naamsvermelding vereist; deze pagina voldoet aan die verplichting.</value></data>
   <data name="About_License_MIT" xml:space="preserve"><value>vereist een auteursrechtvermelding; deze pagina voldoet aan die verplichting.</value></data>
   <data name="About_License_PostgreSQL" xml:space="preserve"><value>permissief, vergelijkbaar met MIT; auteursrechtvermelding vereist.</value></data>

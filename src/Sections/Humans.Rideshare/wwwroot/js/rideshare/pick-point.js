@@ -4,12 +4,9 @@
 const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 const el = document.getElementById('pick-map');
-if (el) {
-    try { init(el); }
-    catch (err) { console.error('Rideshare point picker init failed:', err); }
-}
+if (el) init(el).catch(err => console.error('Rideshare point picker init failed:', err));
 
-function init(el) {
+async function init(el) {
     const latInput = document.getElementById(el.dataset.latInput);
     const lngInput = document.getElementById(el.dataset.lngInput);
     let marker = null;
@@ -27,6 +24,8 @@ function init(el) {
 
     const initial = readPoint(latInput, lngInput);
 
+    // Loaded after the place input is wired: a failed load must not leave stale coordinates behind.
+    const maplibregl = await import('/lib/maplibre-gl/6.22.0/maplibre-gl.mjs');
     const map = new maplibregl.Map({
         container: el,
         style: {

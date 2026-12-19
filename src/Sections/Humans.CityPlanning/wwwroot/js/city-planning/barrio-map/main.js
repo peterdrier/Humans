@@ -1,4 +1,5 @@
 // Entry point: map init, draw setup, overlay sources, and button handlers.
+import * as maplibregl from '/lib/maplibre-gl/6.22.0/maplibre-gl.mjs';
 import { appState } from './state.js';
 import { CONFIG } from './config.js';
 import { parseLimitZoneGeom } from './geometry.js';

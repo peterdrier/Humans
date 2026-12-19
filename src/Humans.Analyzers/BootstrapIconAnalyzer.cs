@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace Humans.Analyzers;
 
 /// <summary>
-/// HUM0055 — the app loads Font Awesome 6 only, so a Bootstrap Icons class (<c>bi bi-*</c>) renders nothing.
+/// HUM0055 — the app loads Font Awesome 7 only, so a Bootstrap Icons class (<c>bi bi-*</c>) renders nothing.
 /// </summary>
 /// <remarks>
 /// Reads the view text itself: the Razor SDK hands every <c>.cshtml</c> to the compilation as an additional
@@ -23,11 +23,11 @@ public sealed class BootstrapIconAnalyzer : DiagnosticAnalyzer
     public static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
         title: "Bootstrap Icons class in a view",
-        messageFormat: "'{0}' is a Bootstrap Icons class, which the app does not load: use Font Awesome 6 (fa-solid fa-*)",
+        messageFormat: "'{0}' is a Bootstrap Icons class, which the app does not load: use Font Awesome 7 (fa-solid fa-*)",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Only Font Awesome 6 is loaded; a bi bi-* icon renders as nothing, with no error anywhere.");
+        description: "Only Font Awesome 7 is loaded; a bi bi-* icon renders as nothing, with no error anywhere.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

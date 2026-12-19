@@ -1,4 +1,4 @@
-// Map layer definitions and rendering. Depends on maplibregl + MapboxDraw (globals).
+// Map layer definitions and rendering.
 import { appState } from './state.js';
 import { buildCampPolygonFeatures } from './geometry.js';
 import { addOfficialZonesLayers } from '../shared/official-zones-layer.js';

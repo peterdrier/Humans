@@ -1,5 +1,6 @@
 // Shows official zones and camps always; containers and camp limits are togglable.
 
+import * as maplibregl from '/lib/maplibre-gl/6.22.0/maplibre-gl.mjs';
 import { CONFIG } from './config.js';
 import { parseCampFeature } from './shared/camp-geometry.js';
 import { loadContainers } from './container-map/api.js';

@@ -7,6 +7,7 @@ const COLOR_OTHER = '#198754';
 const COLOR_REQUEST = '#fd7e14';
 const COLOR_DESTINATION = '#dc3545';
 const esc = Humans.escapeHtml;
+let maplibregl;
 
 // The list already has the IDs and seat counts needed by the forms. Keep it usable
 // even when the map library, WebGL, map load or board request fails.
@@ -25,6 +26,7 @@ async function init(el) {
     const cfg = el.dataset;
     const i18n = key => cfg[`i18n${key}`] ?? key;
 
+    maplibregl = await import('/lib/maplibre-gl/6.22.0/maplibre-gl.mjs');
     const map = new maplibregl.Map({
         container: 'map',
         style: {

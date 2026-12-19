@@ -5,7 +5,10 @@ const { resolve } = require('node:path');
 const vm = require('node:vm');
 const { installHumans } = require('../../browser-support/humans-js.cjs');
 
-const source = readFileSync(resolve(__dirname, '../../../src/Sections/Humans.Rideshare/wwwroot/js/rideshare/board.js'), 'utf8');
+// A vm script cannot import: the library import becomes a call the test answers.
+const source = readFileSync(resolve(__dirname, '../../../src/Sections/Humans.Rideshare/wwwroot/js/rideshare/board.js'), 'utf8')
+    .replace(/import\('\/lib\/maplibre-gl\/[^']+'\)/, 'importMapLibre()');
+assert.ok(source.includes('importMapLibre()'));
 
 for (const mode of ['success', 'missing-library', 'map-failure', 'map-never-loads', 'fetch-failure', 'http-failure', 'http-empty', 'invalid-json', 'invalid-collection', 'null-collection']) {
     test(`list opens both interest forms when ${mode}`, async () => {
@@ -14,6 +17,16 @@ for (const mode of ['success', 'missing-library', 'map-failure', 'map-never-load
         let jsonReads = 0;
         const fields = Object.fromEntries(['interestTripId', 'interestSeats', 'interestModal',
             'takeRequestId', 'takeSeats', 'takeModal'].map(id => [id, { id }]));
+        const maplibre = {
+            Map: function () {
+                if (mode === 'map-failure') throw new Error('WebGL unavailable');
+                return {
+                    addControl() {}, addSource(id) { sources.push(id); }, addLayer() {},
+                    on(event, callback) { if (event === 'load' && mode !== 'map-never-loads') callback(); },
+                };
+            },
+            NavigationControl: function () {}, LngLatBounds: function () {},
+        };
         const context = {
             document: {
                 getElementById: id => id === 'map' ? { dataset: { boardUrl: '/api/rideshare/board', mapLoadFailed: 'Localized map failure' } } : fields[id],
@@ -23,16 +36,6 @@ for (const mode of ['success', 'missing-library', 'map-failure', 'map-never-load
                 }],
             },
             bootstrap: { Modal: { getOrCreateInstance: element => ({ show: () => shown.push(element.id) }) } },
-            maplibregl: {
-                Map: function () {
-                    if (mode === 'map-failure') throw new Error('WebGL unavailable');
-                    return {
-                        addControl() {}, addSource(id) { sources.push(id); }, addLayer() {},
-                        on(event, callback) { if (event === 'load' && mode !== 'map-never-loads') callback(); },
-                    };
-                },
-                NavigationControl: function () {}, LngLatBounds: function () {},
-            },
             fetch: async () => {
                 if (mode === 'fetch-failure') throw new Error('offline');
                 return { ok: !mode.startsWith('http-'), status: mode.startsWith('http-') ? 503 : 200,
@@ -48,7 +51,10 @@ for (const mode of ['success', 'missing-library', 'map-failure', 'map-never-load
             console: { error() {} },
             showToast: (message, type) => toasts.push([message, type]),
         };
-        if (mode === 'missing-library') delete context.maplibregl;
+        context.importMapLibre = async () => {
+            if (mode === 'missing-library') throw new Error('Failed to fetch dynamically imported module');
+            return maplibre;
+        };
         installHumans(context);
         vm.runInNewContext(source, context);
         await new Promise(resolve => setImmediate(resolve));

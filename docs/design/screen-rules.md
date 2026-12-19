@@ -253,7 +253,7 @@ up this table as checks get built.
 - R84. Built from what exists (the table in [`DESIGN.md`](DESIGN.md)): `<page-header>`, `_Table`, `<status-badge>`,
   `_StatTile`, `<empty-state>`. A widget the table lacks becomes a partial or a shared component, never the same
   block pasted into a second view. `read`
-- R85. Icons are Font Awesome 6 (`fa-solid`); `bi bi-*` renders as nothing. `lint`
+- R85. Icons are Font Awesome 7 (`fa-solid`); `bi bi-*` renders as nothing. `lint`
 - R86. No inline event handlers (`onclick=` and the like): the content security policy blocks them and the control
   does nothing. `lint`
 - R87. A boolean attribute (`disabled`, `checked`, `selected`, `readonly`, `required`) gets a `bool` or `null`,

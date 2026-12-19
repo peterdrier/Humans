@@ -4,10 +4,13 @@ const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const vm = require('node:vm');
 
+// A vm script cannot import: the library import becomes a call the test answers.
 const script = readFileSync(resolve(__dirname,
-    '../../../src/Sections/Humans.Rideshare/wwwroot/js/rideshare/pick-point.js'), 'utf8');
+    '../../../src/Sections/Humans.Rideshare/wwwroot/js/rideshare/pick-point.js'), 'utf8')
+    .replace(/import\('\/lib\/maplibre-gl\/[^']+'\)/, 'importMapLibre()');
+assert.ok(script.includes('importMapLibre()'));
 
-function picker(latitude = '', longitude = '', mapFailure = null) {
+async function picker(latitude = '', longitude = '', mapFailure = null) {
     const elements = {
         Latitude: { value: latitude }, Longitude: { value: longitude }, Place: { value: 'Madrid' },
         'pick-map': { dataset: { latInput: 'Latitude', lngInput: 'Longitude', placeInput: 'Place' } },
@@ -34,15 +37,19 @@ function picker(latitude = '', longitude = '', mapFailure = null) {
     }
     vm.runInNewContext(script, {
         document: { getElementById: id => elements[id] },
-        maplibregl: mapFailure === 'library' ? undefined : { Map, Marker, NavigationControl: class {} },
         console: { error() {} },
+        importMapLibre: async () => {
+            if (mapFailure === 'library') throw new Error('Failed to fetch dynamically imported module');
+            return { Map, Marker, NavigationControl: class {} };
+        },
     });
+    await new Promise(resolve => setImmediate(resolve));
     return { elements, map, markers };
 }
 
 for (const [longitude, wrapped] of [[357, -3], [-181, 179], [0, 0]]) {
-    test(`map selection stores wrapped longitude ${longitude} as ${wrapped}`, () => {
-        const ui = picker();
+    test(`map selection stores wrapped longitude ${longitude} as ${wrapped}`, async () => {
+        const ui = await picker();
         ui.map.handlers.click({ lngLat: { lng: longitude, lat: 40,
             wrap: () => ({ lng: wrapped, lat: 40 }) } });
         assert.equal(ui.elements.Longitude.value, wrapped.toFixed(5));
@@ -52,8 +59,8 @@ for (const [longitude, wrapped] of [[357, -3], [-181, 179], [0, 0]]) {
 }
 
 for (const [latitude, longitude] of [['91', '0'], ['40', '181'], ['-91', '0'], ['40', '-181']]) {
-    test(`invalid initial point ${latitude},${longitude} remains unpinned`, () => {
-        const ui = picker(latitude, longitude);
+    test(`invalid initial point ${latitude},${longitude} remains unpinned`, async () => {
+        const ui = await picker(latitude, longitude);
         assert.equal(ui.markers.length, 0);
         assert.deepEqual(Array.from(ui.map.options.center), [8, 46]);
         assert.equal(ui.elements.Latitude.value, latitude);
@@ -61,8 +68,8 @@ for (const [latitude, longitude] of [['91', '0'], ['40', '181'], ['-91', '0'], [
     });
 }
 
-test('cleared or invalid coordinates remove the pin, and valid coordinates restore it', () => {
-    const ui = picker('40', '-3');
+test('cleared or invalid coordinates remove the pin, and valid coordinates restore it', async () => {
+    const ui = await picker('40', '-3');
     ui.elements.Latitude.value = '';
     ui.elements.Latitude.change();
     assert.equal(ui.markers[0].removed, true);
@@ -76,8 +83,8 @@ test('cleared or invalid coordinates remove the pin, and valid coordinates resto
 });
 
 for (const event of ['input', 'change']) {
-    test(`${event} on the place label clears coordinates and removes the pin`, () => {
-        const ui = picker('40', '-3');
+    test(`${event} on the place label clears coordinates and removes the pin`, async () => {
+        const ui = await picker('40', '-3');
         ui.elements.Place.value = 'Barcelona';
         ui.elements.Place[event]?.();
         assert.equal(ui.elements.Latitude.value, '');
@@ -86,8 +93,8 @@ for (const event of ['input', 'change']) {
     });
 
     for (const failure of ['library', 'webgl']) {
-        test(`${event} on the place label clears stale coordinates when ${failure} fails`, () => {
-            const ui = picker('40', '-3', failure);
+        test(`${event} on the place label clears stale coordinates when ${failure} fails`, async () => {
+            const ui = await picker('40', '-3', failure);
             ui.elements.Place.value = 'Barcelona';
             ui.elements.Place[event]?.();
             assert.equal(ui.elements.Latitude.value, '');

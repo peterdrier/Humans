@@ -45,7 +45,7 @@ Tick items as you go, or strike through (`~~item~~`) with a reason if a row genu
 - [ ] **Build + test pass locally**: `dotnet build Humans.slnx -v quiet` and `dotnet test Humans.slnx -v quiet`.
 - [ ] **Nav coverage** — any new page is reachable from navigation (no orphan pages).
 - [ ] **No magic strings** — `nameof()` / constants used where applicable.
-- [ ] **Dates/times via NodaTime**, icons via Font Awesome 6.
+- [ ] **Dates/times via NodaTime**, icons via Font Awesome 7.
 
 ## Reviewer notes
 

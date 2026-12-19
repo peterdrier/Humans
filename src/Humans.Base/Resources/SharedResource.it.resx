@@ -1221,7 +1221,6 @@
   <data name="About_License_BSD2" xml:space="preserve"><value>richiede l'avviso di copyright nella documentazione.</value></data>
   <data name="About_License_BSD3MapLibre" xml:space="preserve"><value>richiede l'avviso di copyright; questa pagina soddisfa tale obbligo.</value></data>
   <data name="About_License_ISC" xml:space="preserve"><value>permissiva, funzionalmente equivalente alla BSD-2-Clause; richiede l'avviso di copyright.</value></data>
-  <data name="About_License_AGPL30" xml:space="preserve"><value>la stessa licenza di Humans; il codice sorgente completo di Humans è pubblico, il che la rispetta.</value></data>
   <data name="About_License_CCBY40" xml:space="preserve"><value>richiede l'attribuzione; questa pagina soddisfa tale obbligo.</value></data>
   <data name="About_License_MIT" xml:space="preserve"><value>richiede l'avviso di copyright; questa pagina soddisfa tale obbligo.</value></data>
   <data name="About_License_PostgreSQL" xml:space="preserve"><value>permissiva, simile alla MIT; richiede l'avviso di copyright.</value></data>

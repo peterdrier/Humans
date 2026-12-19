@@ -18,7 +18,7 @@ public class CspNonceMiddleware(RequestDelegate next)
             "font-src 'self'; " +
             "img-src 'self' https: data:; " +
             "connect-src 'self' https://maps.googleapis.com https://maps.gstatic.com https://places.googleapis.com https://server.arcgisonline.com https://tile.openstreetmap.org wss: ws:; " +
-            "worker-src blob:; " +
+            "worker-src 'self' blob:; " +
             "frame-ancestors 'none'";
 
         await next(context);

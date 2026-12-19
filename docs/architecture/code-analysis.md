@@ -116,7 +116,7 @@ HUM0051 | An `IApplicationService` or `IOrchestrator` injects `IAuthorizationSer
 HUM0052 | A type outside the off-request runner allow-list in `CallerContextAnalyzer` takes `ISystemCallerScope` | Error
 HUM0053 | `CallerBaseline.txt` lists debt that is gone: delete the line; the list only shrinks | Error
 HUM0054 | A type outside the allow-list in `CallerContextAnalyzer` takes `IPermissionLookup` (what another person holds). Check the caller with `IPermissionService` instead. Debt in `CallerBaseline.txt` | Error
-HUM0055 | A view uses a Bootstrap Icons class (`bi bi-*`). Only Font Awesome 6 is loaded, so the icon renders as nothing. Reads the `.cshtml` text, which the Razor SDK passes to the compilation as an additional file | Error
+HUM0055 | A view uses a Bootstrap Icons class (`bi bi-*`). Only Font Awesome 7 is loaded, so the icon renders as nothing. Reads the `.cshtml` text, which the Razor SDK passes to the compilation as an additional file | Error
 HUM0056 | A view calls `Markdig.Markdown.ToHtml` or constructs `HtmlSanitizer` instead of rendering through `@Html.SanitizedMarkdown(...)`. Analyzes Razor-generated code mapped to a `.cshtml` line | Error
 HUM0057 | `<`, `>`, `<=` or `>=` on an enum inside a lambda converted to an expression tree. Enums are stored as their member names, so SQL compares strings, not order. Match an explicit list instead: `allowed.Contains(x.Status)` | Error
 HUM0058 | Screen rule R76: hand-picked styling in a view: `style=` (a `--custom-property`, or a `width`/`height` that is a Razor value, excepted), `fs-*`, `fa-2x` and up, `display-*` off a heading, a hard colour (`text-white`, `bg-dark`, `bg-white`, `bg-light`, `text-bg-*`, `*-subtle`), a hex colour declared in a view's `<style>` | Info

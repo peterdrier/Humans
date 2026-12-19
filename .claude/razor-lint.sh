@@ -14,7 +14,7 @@
 # Checks (WARNING level — should fix):
 #   1. Boolean attribute trap: disabled="@var" or disabled="@(expr)" instead of
 #      disabled="@(cond ? "disabled" : null)"
-#   2. Bootstrap Icons: bi bi-* classes (should be Font Awesome 6)
+#   2. Bootstrap Icons: bi bi-* classes (should be Font Awesome 7)
 #   3. Inline event handlers: onclick=, onsubmit= etc. (CSP violation)
 #
 # Checks (INFO level — review suggested):
@@ -94,9 +94,9 @@ lint_cshtml() {
         }
     ' "$file" 2>/dev/null || true)
 
-    # 2. Bootstrap Icons (project uses Font Awesome 6 only)
+    # 2. Bootstrap Icons (project uses Font Awesome 7 only)
     while IFS=: read -r num _rest; do
-        emit "WARNING" "$file" "$num" "Bootstrap Icon — use Font Awesome 6 (fa-solid, fa-regular, fa-brands)"
+        emit "WARNING" "$file" "$num" "Bootstrap Icon — use Font Awesome 7 (fa-solid, fa-regular, fa-brands)"
     done < <(grep -nE '\bbi\s+bi-' "$file" 2>/dev/null || true)
 
     # 3. Inline event handlers (CSP violation — use data-* attributes + addEventListener)

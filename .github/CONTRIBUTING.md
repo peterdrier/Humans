@@ -26,7 +26,7 @@ See the [README](../README.md#development-setup) for local setup instructions.
 - Every new page must have a navigation link (no orphan pages)
 - Use `nameof()` and constants instead of magic strings
 - Use NodaTime for all date/time handling
-- Use Font Awesome 6 for icons (not Bootstrap Icons)
+- Use Font Awesome 7 for icons (not Bootstrap Icons)
 
 ## Commit Messages
 

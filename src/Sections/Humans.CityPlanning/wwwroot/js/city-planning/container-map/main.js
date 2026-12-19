@@ -1,3 +1,4 @@
+import * as maplibregl from '/lib/maplibre-gl/6.22.0/maplibre-gl.mjs';
 import { CONFIG }                                          from './config.js';
 import { loadContainers, savePlacement, clearPlacement }   from './api.js';
 import { initPlacementNotes, openPlacementNotes }           from './placement-notes.js';
