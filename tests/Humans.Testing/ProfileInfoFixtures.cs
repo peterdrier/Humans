@@ -26,7 +26,6 @@ public static class UserFixtures
         UserInfoFixtures.FromUser(new User { Id = userId, PreferredLanguage = "en", BurnerName = displayName }, [], profile ?? Profile());
 
     public static ProfileInfo Profile(
-        Guid? id = null,
         string? city = null,
         string? countryCode = null,
         double? latitude = null,
@@ -50,7 +49,6 @@ public static class UserFixtures
         IReadOnlyList<ProfileLanguageInfo>? languages = null,
         IReadOnlyList<VolunteerHistoryInfo>? volunteerHistory = null) =>
         new(
-            Id: id ?? Guid.NewGuid(),
             City: city,
             CountryCode: countryCode,
             Latitude: latitude,

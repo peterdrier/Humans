@@ -906,12 +906,11 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     }
 
     [HumansTheory]
-    [InlineData(false, false, true)]
-    [InlineData(true, false, true)]
-    [InlineData(true, true, true)]
-    [InlineData(true, false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
     public async Task ReassignAsync_CleansFoldedProfilePictureWithoutTouchingSurvivor(
-        bool versioned, bool cleanupFails, bool targetHasProfile)
+        bool cleanupFails, bool targetHasProfile)
     {
         var sourceUserId = Guid.NewGuid();
         var targetUserId = Guid.NewGuid();
@@ -921,9 +920,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             SeedUser(targetUserId);
         var source = await Db.Profiles.SingleAsync(p => p.Id == sourceProfileId);
         source.ProfilePictureContentType = "image/png";
-        source.ProfilePictureStorageKey = versioned ? $"uploads/profile-pictures/{sourceProfileId}-old.png" : null;
-        var previousKey = source.ProfilePictureStorageKey
-            ?? ProfilePictureStorageKeys.ProfilePictureKey(sourceProfileId, "image/png");
+        var previousKey = $"uploads/profile-pictures/{sourceProfileId}-old.png";
+        source.ProfilePictureStorageKey = previousKey;
         const string survivorKey = "uploads/profile-pictures/survivor.png";
         if (targetHasProfile)
         {
@@ -969,7 +967,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         (source.City, source.CountryCode) = ("Madrid", "ES");
         (source.AdminNotes, source.BoardNotes) = ("Archived admin note", "Archived board note");
         source.ProfilePictureContentType = "image/png";
-        var pictureKey = ProfilePictureStorageKeys.ProfilePictureKey(sourceProfileId, "image/png");
+        var pictureKey = $"uploads/profile-pictures/{sourceProfileId}-old.png";
+        source.ProfilePictureStorageKey = pictureKey;
         var target = await Db.Profiles.SingleAsync(p => p.Id == targetProfileId);
         (target.Bio, target.City, target.CountryCode, target.AdminNotes) = ("Kept bio", "Berlin", "DE", "Kept admin note");
         await Db.SaveChangesAsync();
@@ -1018,12 +1017,12 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             .Returns(call => inner.GetByUserIdReadOnlyAsync(targetUserId, call.Arg<CancellationToken>()));
         repo.ReassignSubAggregatesToUserAsync(sourceUserId, targetUserId, Arg.Any<Instant>(), Arg.Any<Profile?>(), Arg.Any<UserNames?>(), Arg.Any<CancellationToken>())
             .Returns(call => inner.ReassignSubAggregatesToUserAsync(sourceUserId, targetUserId, call.Arg<Instant>(), call.Arg<Profile?>(), call.Arg<UserNames?>(), call.Arg<CancellationToken>()));
-        repo.GetProfilePictureLocationAsync(sourceId, Arg.Any<CancellationToken>()).Returns(call =>
+        repo.GetProfilePictureLocationAsync(sourceUserId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().Should().Be(CancellationToken.None);
             return string.Equals(failureStage, "verification", StringComparison.Ordinal)
                 ? Task.FromException<(string, string?)?>(new IOException("Verification unavailable"))
-                : inner.GetProfilePictureLocationAsync(sourceId, call.Arg<CancellationToken>());
+                : inner.GetProfilePictureLocationAsync(sourceUserId, call.Arg<CancellationToken>());
         });
         var service = new UserService(repo, _fileStorage, Clock, NullLogger<UserService>.Instance, AuditLog);
 

@@ -49,7 +49,7 @@ public class AudienceSegmentationServiceTests
     }
 
     private static ProfileInfo EmptyProfile() => new(
-        Id: Guid.NewGuid(), City: null, CountryCode: null, Latitude: null, Longitude: null, PlaceId: null,
+        City: null, CountryCode: null, Latitude: null, Longitude: null, PlaceId: null,
         Bio: null, Pronouns: null, BirthdayDay: null, BirthdayMonth: null, EmergencyContactName: null,
         EmergencyContactPhone: null, EmergencyContactRelationship: null, HasCustomPicture: false,
         ProfilePictureContentType: null, ProfilePictureFileKey: null, CreatedAt: default, UpdatedAt: default,

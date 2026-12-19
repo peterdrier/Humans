@@ -681,7 +681,6 @@ public class CachingUserServiceTests
         result.ExternalLogins.Should().ContainSingle(l =>
             l.Provider == "Google" && l.ProviderKey == "ext-key-1");
         result.Profile.Should().NotBeNull();
-        result.Profile!.Id.Should().Be(profileId);
         result.FirstName.Should().Be("Eight");
         result.LastName.Should().Be("Tables");
         result.FullName.Should().Be("Eight Tables");

@@ -45,7 +45,6 @@ internal static class UserInfoFactory
             .ToList();
 
         return new ProfileInfo(
-            Id: profile.Id,
             City: profile.City,
             CountryCode: profile.CountryCode,
             Latitude: profile.Latitude,
@@ -61,7 +60,7 @@ internal static class UserInfoFactory
             HasCustomPicture: profile.ProfilePictureContentType is not null,
             ProfilePictureContentType: profile.ProfilePictureContentType,
             ProfilePictureFileKey: ProfilePictureKeys.Resolve(
-                profile.Id, profile.ProfilePictureContentType, profile.ProfilePictureStorageKey),
+                profile.ProfilePictureContentType, profile.ProfilePictureStorageKey),
             CreatedAt: profile.CreatedAt,
             UpdatedAt: profile.UpdatedAt,
             AdminNotes: profile.AdminNotes,

@@ -79,7 +79,6 @@ public class SystemTeamSyncJobBarrioLeadsTests
         using var culture = new CultureScope("fr");
         var member = new User { Id = Guid.NewGuid(), BurnerName = "Member", FirstName = "First", LastName = "Last", PreferredLanguage = language! };
         var profile = new ProfileInfo(
-            Id: Guid.NewGuid(),
             City: null,
             CountryCode: null,
             Latitude: null,

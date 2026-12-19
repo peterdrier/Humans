@@ -39,7 +39,6 @@ public sealed record UserExternalLoginInfo(
 
 /// <summary>No picture bytes, and the birthday carries day and month only (no year).</summary>
 public sealed record ProfileInfo(
-    Guid Id,
     string? City,
     string? CountryCode,
     double? Latitude,

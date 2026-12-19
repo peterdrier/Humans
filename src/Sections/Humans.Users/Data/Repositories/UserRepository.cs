@@ -364,12 +364,12 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
     }
 
     public async Task<(string ContentType, string? StorageKey)?> GetProfilePictureLocationAsync(
-        Guid profileId, CancellationToken ct = default)
+        Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var row = await ctx.Profiles
             .AsNoTracking()
-            .Where(p => p.Id == profileId)
+            .Where(p => p.UserId == userId)
             .Select(p => new { p.ProfilePictureContentType, p.ProfilePictureStorageKey })
             .FirstOrDefaultAsync(ct);
         return row?.ProfilePictureContentType is { } contentType

@@ -9,7 +9,6 @@ namespace Humans.Users.Models;
 
 internal sealed class ProfileViewModel
 {
-    public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public string PageTitle { get; set; } = string.Empty;
 

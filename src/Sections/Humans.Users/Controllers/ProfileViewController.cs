@@ -78,7 +78,6 @@ internal sealed class ProfileViewController(
 
         var viewModel = new ProfileViewModel
         {
-            Id = profileInfo.Profile!.Id,
             UserId = id,
             PageTitle = profileInfo.BurnerName,
             IsOwnProfile = isOwnProfile,

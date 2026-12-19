@@ -16,7 +16,6 @@ internal static class ProfileEditViewModelBuilder
 
         return new ProfileViewModel
         {
-            Id = profile?.Id ?? Guid.Empty,
             UserId = info.Id,
             HasCustomProfilePicture = hasCustomPicture,
             BurnerName = info.BurnerName,

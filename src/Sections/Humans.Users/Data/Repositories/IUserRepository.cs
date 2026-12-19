@@ -94,12 +94,11 @@ internal interface IUserRepository : IRepository
 
 
     /// <summary>
-    /// The content type (the GDPR gate checked before serving the file) and versioned storage key
-    /// (null at the legacy key). Null when there is no picture, so an anonymized profile is never
-    /// served a stale file.
+    /// The content type (the GDPR gate checked before serving the file) and versioned storage key.
+    /// Null when there is no picture, so an anonymized profile is never served a stale file.
     /// </summary>
     Task<(string ContentType, string? StorageKey)?> GetProfilePictureLocationAsync(
-        Guid profileId, CancellationToken ct = default);
+        Guid userId, CancellationToken ct = default);
 
     /// <summary>Ordered by proficiency descending, then language code.</summary>
     Task<IReadOnlyList<ProfileLanguage>> GetLanguagesAsync(
