@@ -2,7 +2,7 @@
 
 Tracks when recurring maintenance jobs last ran.
 
-**The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (prod triage, Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log ([`maintenance-log-update`](../../memory/process/maintenance-log-update.md)).
+**The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log ([`maintenance-log-update`](../../memory/process/maintenance-log-update.md)).
 
 **Notes are one line: current state + links.** Run narrative belongs in the run's PR body (or the
 job's own per-run file, e.g. `docs/health/runs/`) — never in this table. A job that opens no PR
@@ -19,7 +19,8 @@ skips its bump, so Last Run means the last run that left something behind.
 | Debt review | 2026-12-18 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: peterdrier/Humans#3212 (13 kept, 0 repaired, 0 reverted). |
 | Questions for Peter | 2026-12-13 | 2026-12-14 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-13: help dialog stays English (peterdrier/Humans#1576); Pleo balance key, MailerLite return path, QA Postgres 18 left as to-dos. |
 | Debt sweep (Codex nightly) | 2026-12-12 | 2026-12-13 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
-| Prod triage (`/triage`) | 2026-07-13 | 2026-07-20 | Weekly | Own scheduled task (needs the prod API key). Logs + agent + in-app issues. Last findings → #926–#931. |
+| Prod triage | 2026-07-13 | — | Daily | [`prod-triage.md`](../maintenance/prod-triage.md); logs phase only, through the Humans MCP server. Last findings → nobodies-collective/Humans#926–#931. |
+| Flaky tests | — | 2026-12-21 | Weekly (Mon) | [`flaky-tests.md`](../maintenance/flaky-tests.md); report in the open `flaky-tests` tracker issue. First run pending. |
 
 ## Section Refactor History
 

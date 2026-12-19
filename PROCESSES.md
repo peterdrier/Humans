@@ -154,6 +154,16 @@ follow docs/maintenance/freshness-sweep/README.md with --full
 /trim-tests Shifts   # one section
 ```
 
+## Tests: flaky tests
+
+**When:** Run by the [maintenance dispatcher](docs/maintenance/dispatcher.md) on Mondays, or on demand.
+
+**What it does:** Finds tests that passed and failed on the same commit in the last week, keeps the ranking in the `flaky-tests` tracker issue, and fixes the worst one. Procedure: [`docs/maintenance/flaky-tests.md`](docs/maintenance/flaky-tests.md).
+
+```
+follow docs/maintenance/flaky-tests.md
+```
+
 ## Brand: `/redraw-logo`
 
 **When:** Whenever a new model ships, once per model and effort level; runs in parallel.
@@ -166,7 +176,7 @@ follow docs/maintenance/freshness-sweep/README.md with --full
 
 ## Triage: `/triage`
 
-**When:** Regularly, to work user-reported problems.
+**When:** Regularly, to work user-reported problems. The logs phase also runs daily against production, started by the [maintenance dispatcher](docs/maintenance/dispatcher.md): [`docs/maintenance/prod-triage.md`](docs/maintenance/prod-triage.md).
 
 **What it does:** Five phases: application logs, closing already-shipped GitHub issues, pending feedback, the in-app Issues backlog, and agent conversations whose refusals reveal FAQ gaps.
 

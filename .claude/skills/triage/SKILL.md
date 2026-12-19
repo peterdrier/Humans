@@ -81,6 +81,8 @@ curl -sf -H "X-Api-Key: $API_KEY" "$BASE_URL/api/backdoor/logs?count=200&minLeve
 curl -sf -H "X-Api-Key: $API_KEY" "$BASE_URL/api/backdoor/logs?count=200&minLevel=Warning"
 ```
 
+For production with the Humans MCP server connected (its `hello` says `Production`), use its `logs` tool instead: no key needed, and it returns groups since the last restart with counts (`stack: true` adds traces, `at` returns one moment whole).
+
 Warning response includes errors — use error response as definitive, subtract from warnings. Each entry: `timestamp`, `level`, `message`, `exception` (nullable). If both empty: "No log events found." and proceed.
 
 ## Step 1.3: Classify log events
