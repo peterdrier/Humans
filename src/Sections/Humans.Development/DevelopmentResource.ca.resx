@@ -853,6 +853,9 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>Un registre amb el més antic primer: el que acaba de passar queda al final.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>Falta l'octubre: no es distingeix un mes buit d'un que falta.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Equips amb colors d’estat: l’ambre indica tant un equip com que alguna cosa requereix atenció.</value>
   </data>

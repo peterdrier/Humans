@@ -853,6 +853,9 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>A log oldest first: what just happened is at the bottom.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>October is left out: nobody can tell an empty month from a missing one.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Teams coloured like states: amber now means both a team and needs attention.</value>
   </data>

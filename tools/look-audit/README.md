@@ -27,15 +27,18 @@ Facts name a rule in `docs/design/screen-rules.md`, the element (a short selecto
 |------|------|
 | R11 | Not exactly one `h1`; a title that does not name the page; a heading level skipped in `main` |
 | R16 | Phone, member pages: the page scrolls sideways; content cut off at the screen edge |
-| R33 | A field with no visible label tied to it (placeholder or `aria-label` alone does not count, unless the `aria-label` repeats its row's words) |
+| R33 | A field with no visible label tied to it (placeholder or `aria-label` alone does not count, unless the `aria-label` repeats its row's words). A label beside the field that names no control is reported as "on screen but not tied" |
 | R34 | A radio or checkbox group not in a `fieldset` with a `legend` |
 | R45 | An `.alert` with no `role` |
+| R57 | A table that sorts by one column only |
 | R62 | A nav that links to the page, or marks it with `.active`, but has no `aria-current` |
 | R77 | Text contrast below the WCAG ratio (axe), with the colours |
-| R80 | Phone, member pages: a standalone control under 40px tall. Links inside running text are exempt; a checkbox counts with its label |
+| R80 | Phone, member pages: a standalone control under 40px tall. Links inside running text are exempt; a checkbox counts with its label; a table's only sort button is R57's |
 | R82 | An image with no `alt`; a button or link with no accessible name |
 
-Not counted as facts, after checking them on real pages: the skip link (hidden until focused), the Development banner's marquee, the brand logo and dropdown toggles in the nav, a rich editor's own hidden input, and wide content that scrolls in its own wrapper.
+Not counted as facts, after checking them on real pages: anything inside a closed `<details>` (it is not in the image; its labels and link names read as empty there), the skip link (hidden until focused), the Development banner's marquee, the brand logo and dropdown toggles in the nav, a rich editor's own hidden input, and wide content that scrolls in its own wrapper.
+
+`npm test` (from `tools/look-audit`) runs `facts.test.mjs`: one small page per fact that once misfired. A fact corrected after a review (R90) gets a case there.
 
 `publish.sh` posts one comment on the PR (marker `<!-- screen-shots -->`, a re-run replaces it) with `gh pr comment --attach` (gh 2.99 or later): per page and width the first two parts and the small whole page, or the whole page if it is short, at most 50 images, and the facts folded. It refuses any run `local.sh` did not make: `report.json` must show localhost, the throwaway database `local.sh` started and the seed in that same run. Seeding an existing database adds demo rows and removes nothing, so `shoot.mjs --seed` alone never qualifies (R91: this repo is public; QA, previews and production show real people).
 

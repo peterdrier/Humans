@@ -16,7 +16,7 @@ How a Humans page should look and read. Read it before writing or changing a vie
 
 ## The look
 
-A Renaissance workshop ledger: parchment, aged ink, a little gold. Calm, warm, bookish. Serif display type (Cormorant Garamond) for titles and big numbers, a plain sans (Source Sans 3) for everything you read or click. Colour is rare, so it means something: gold marks the one main action, sage / amber / rust mark state.
+A Renaissance workshop ledger: parchment, aged ink, a little gold. Calm, warm, bookish. Serif display type (Cormorant Garamond) for titles, big numbers and field labels, a plain sans (Source Sans 3) for everything else you read or click. Colour is rare, so it means something: gold marks the one main action, sage / amber / rust mark state.
 
 Not this: Bootstrap blue, pink `code`, grey cards, a page of equal boxes, a dashboard of everything.
 

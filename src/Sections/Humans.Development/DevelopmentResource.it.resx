@@ -853,6 +853,9 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>Un registro dal più vecchio: ciò che è appena successo è in fondo.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>Manca ottobre: un mese vuoto non si distingue da uno mancante.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Team colorati come gli stati: l’ambra indica sia un team sia qualcosa che richiede attenzione.</value>
   </data>

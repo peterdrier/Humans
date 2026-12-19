@@ -853,6 +853,9 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>Un registro con lo más antiguo primero: lo que acaba de pasar queda al final.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>Falta octubre: no se distingue un mes vacío de uno que falta.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Equipos coloreados como estados: el ámbar significa tanto un equipo como que algo requiere atención.</value>
   </data>

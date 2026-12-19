@@ -853,6 +853,9 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>Ein Protokoll mit den ältesten Einträgen zuerst: Das Neueste steht ganz unten.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>Der Oktober fehlt: Ein leerer Monat ist von einem fehlenden nicht zu unterscheiden.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Teams in Statusfarben: Bernstein steht jetzt sowohl für ein Team als auch für Handlungsbedarf.</value>
   </data>

@@ -1,0 +1,22 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
+@using NodaTime
+@functions {
+    private sealed record Month(YearMonth When, decimal Amount);
+
+    private static readonly Month[] Months = [new(new YearMonth(2026, 9), 1250m), new(new YearMonth(2026, 10), 0m), new(new YearMonth(2026, 11), 480m)];
+}
+@{
+    if (!Model.Do)
+    {
+        Model.Why = Localizer["Development_ScreenExample_WhyR93"].Value;
+    }
+    var rows = Model.Do ? Months : [.. Months.Where(m => m.Amount != 0)];
+    var table = TableModel.For(rows)
+        .Column(Localizer["Development_ScreenExample_When"].Value, m => m.When.ToMonthYear(), c => c.NoSort())
+        .Column(SharedLocalizer["Common_Amount"].Value + " (€)", m => m.Amount, c => c.NoSort().Currency().End())
+        .Build();
+}
+<partial name="_Table" model="table" />

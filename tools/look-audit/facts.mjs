@@ -2,6 +2,7 @@
 // element it sits on. Serialized into the page by page.evaluate, so it must not use anything from outside itself.
 export function collect({ phone }) {
   const all = s => [...document.querySelectorAll(s)];
+  // checkVisibility is false inside a closed <details>: it still has a box there, but no text and no place in the image.
   const shown = e => {
     const r = e.getBoundingClientRect();
     const st = getComputedStyle(e);
@@ -84,7 +85,9 @@ export function collect({ phone }) {
     const near = (f.closest('tr, li, .list-group-item, [role=row]')?.innerText ?? '').toLowerCase();
     const onScreen = all('label, legend').filter(seen).map(l => l.innerText.trim().toLowerCase());
     if (aria && (onScreen.includes(aria.toLowerCase()) || aria.split(/\s+[—–-]\s+/).some(p => p.length > 2 && near.includes(p.toLowerCase())))) continue;
-    add('R33', 'no visible label tied to it', f, ph ? `placeholder "${ph}"` : aria ? `aria-label "${aria}"` : '');
+    // A label beside the field that names no control is a different fix (add for) from no label at all.
+    const loose = [f.parentElement, f.parentElement?.parentElement].flatMap(p => [...(p?.querySelectorAll('label') ?? [])]).find(l => !l.control && seen(l) && text(l));
+    add('R33', loose ? `label "${text(loose)}" is on screen but not tied to it (no for)` : 'no visible label tied to it', f, ph ? `placeholder "${ph}"` : aria ? `aria-label "${aria}"` : '');
   }
 
   // R34: a radio or checkbox group sits in a fieldset with a legend.
@@ -99,6 +102,11 @@ export function collect({ phone }) {
   // R45: an alert carries role="alert" (error) or role="status" (the rest).
   for (const a of all('.alert').filter(shown))
     if (!a.closest('[role=alert],[role=status],[role=log]')) add('R45', 'alert with no role', a);
+
+  // R57: a table that sorts by one column only; its other order may be one nobody wants. site.js puts a button in
+  // each sortable header.
+  const loneSort = t => t?.querySelectorAll('.sortable-table-button').length === 1;
+  for (const t of all('table').filter(t => shown(t) && loneSort(t))) add('R57', 'the table sorts by this column only', t.querySelector('.sortable-table-button'));
 
   // R62: a page the nav links to is marked current there. Pages outside the nav have nothing to mark.
   const here = location.pathname.replace(/\/$/, '').toLowerCase() || '/';
@@ -123,7 +131,9 @@ export function collect({ phone }) {
     const target = e => e.classList.contains('stretched-link') ? e.parentElement.closest('.card, .position-relative, li, tr') ?? e
       : e.matches('input[type=checkbox], input[type=radio]') ? e.closest('label, .form-check') ?? e : e;
     const controls = [...main.querySelectorAll('button, a[href], [role=button], input:not([type=hidden]), select, summary')]
-      .filter(e => shown(e) && !inSentence(e) && !e.matches('.visually-hidden-focusable, .btn-check'));
+      .filter(e => shown(e) && !inSentence(e) && !e.matches('.visually-hidden-focusable, .btn-check'))
+      // R57 reports a lone sort button: the question is whether it stays, not how tall it is.
+      .filter(e => !(e.matches('.sortable-table-button') && loneSort(e.closest('table'))));
     for (const e of controls) {
       const t = target(e);
       const h = t.getBoundingClientRect().height;

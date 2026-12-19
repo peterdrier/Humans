@@ -1110,6 +1110,8 @@ body.page-wide .main-content {
     font-size: 0.95rem;
     color: var(--h-aged-ink);
     letter-spacing: 0.01em;
+    /* The display face defaults to old-style digits; a label's digits read as data. */
+    font-variant-numeric: lining-nums;
     margin-bottom: 4px;
 }
 

@@ -853,6 +853,9 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>Een logboek met het oudste bovenaan: wat net gebeurde staat onderaan.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>Oktober ontbreekt: een lege maand is niet te onderscheiden van een ontbrekende.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Teams met statuskleuren: amber betekent nu zowel een team als iets dat aandacht nodig heeft.</value>
   </data>

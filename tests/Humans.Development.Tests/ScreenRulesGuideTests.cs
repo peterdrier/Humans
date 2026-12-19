@@ -11,8 +11,9 @@ public class ScreenRulesGuideTests
     {
         var numbers = ScreenRulesFile.Rules.Select(r => int.Parse(r.Number.AsSpan(1), System.Globalization.CultureInfo.InvariantCulture)).ToList();
 
+        // A rule added later sits with its topic, so the file is not in number order.
         numbers.Should().NotBeEmpty();
-        numbers.Should().Equal(Enumerable.Range(1, numbers.Count));
+        numbers.Order().Should().Equal(Enumerable.Range(1, numbers.Count));
     }
 
     [HumansFact]

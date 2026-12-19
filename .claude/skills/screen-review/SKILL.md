@@ -8,7 +8,7 @@ argument-hint: "<page...> | <pr number>"
 
 A screen is done when someone has looked at it. Reading the code does not count.
 
-- Rules: `docs/design/screen-rules.md` (R1 to R91, each tagged with who checks it). Cite them by number.
+- Rules: `docs/design/screen-rules.md` (R1 to R94, each tagged with who checks it). Cite them by number.
 - Direction: `docs/design/DESIGN.md`.
 - Capture: `tools/look-audit/local.sh`; its README says what it writes and measures.
 - Briefs for the two reviewers: `reviewer-brief.md`, beside this file.

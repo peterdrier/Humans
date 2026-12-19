@@ -853,6 +853,9 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>Un journal du plus ancien au plus récent : ce qui vient de se passer est tout en bas.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>Octobre manque : impossible de distinguer un mois vide d'un mois absent.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Équipes colorées comme les états : l’ambre désigne à la fois une équipe et un besoin d’attention.</value>
   </data>
