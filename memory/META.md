@@ -63,4 +63,4 @@ Optional: `**Exceptions:**`, `**Related:**` (`[[atom-name]]` links), `**Examples
 2. Add its INDEX line under the bucket, same commit: `` - [`<name>`](<bucket>/<name>.md) — <description> ``.
 3. Changing a trigger: update both the frontmatter and the INDEX line. Retiring a rule: delete the file and its INDEX line together. Before rebuilding, review discrepancies for lost search terms. Keep one entry per file in its bucket and preserve non-entry prose. A second projection must be identical.
 
-A change confined to `memory/**` may go straight to `origin/main` ([`no-direct-to-main`](process/no-direct-to-main.md) has the carve-out).
+Atoms land by PR like everything else ([`no-direct-to-main`](process/no-direct-to-main.md)).

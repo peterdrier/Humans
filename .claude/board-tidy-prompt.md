@@ -66,7 +66,7 @@ or remove board items: the only `projects_write` methods you use are `add_projec
 ## How to write
 
 Most readers are not native English speakers. Short, plain sentences, common words. Qualify
-every issue and PR reference with its repo (`peterdrier/Humans#123`), never a bare `#123`.
+every issue and PR reference with its repo (`nobodies-collective/Humans#123`), never a bare `#123`.
 
 ## Dry run
 

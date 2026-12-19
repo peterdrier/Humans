@@ -6,7 +6,7 @@ description: "`gh pr merge` reports success even squashing onto a stale `baseRef
 Before merging any PR, confirm what it is merging *into*:
 
 ```bash
-gh pr view <N> -R peterdrier/Humans --json baseRefName,mergeable,mergeStateStatus,statusCheckRollup \
+gh pr view <N> --json baseRefName,mergeable,mergeStateStatus,statusCheckRollup \
   -q '.baseRefName+" "+.mergeable+" "+.mergeStateStatus'
 ```
 

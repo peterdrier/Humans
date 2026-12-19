@@ -10,5 +10,5 @@ The debt ledgers (central `inbox:` plus every section `Docs/debt.yml`) are a hol
 **How to apply:**
 - Debt runs work existing rows before hunting new, easier things to fix. Fixing a row's code and deleting the row is a substantive fix; deleting a stale row is hygiene.
 - A new row is a cost: fix what you find when you safely can. Record what you can't, so no found work is wasted.
-- A row that truly can't be fixed autonomously (approval, new public surface, policy) is elevated to a `peterdrier/Humans` issue and its row deleted — but only after a second agent re-checks it against the code: what Codex couldn't fix, Claude may, and a fixable or stale row is fixed or deleted, not elevated. Cap: **three new issues per night**, existing issues cited before filing; the rest wait in the ledger. Never bulk-file.
+- A row that truly can't be fixed autonomously (approval, new public surface, policy) is elevated to an issue and its row deleted — but only after a second agent re-checks it against the code: what Codex couldn't fix, Claude may, and a fixable or stale row is fixed or deleted, not elevated. Cap: **three new issues per night**, existing issues cited before filing; the rest wait in the ledger. Never bulk-file.
 - The nightly runner (`.codex/cron/run-daily-debt.sh`) reports open rows before and after in the PR body. `/debt-review` does the elevation.

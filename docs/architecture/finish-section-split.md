@@ -117,7 +117,7 @@ Done when a section's public surface is its `Contracts/` folder or leaf plus the
 
 - [ ] Replace the explicit section project list in `Humans.Web.csproj` with a repository-appropriate inclusion convention.
 - [x] Shell's compiled references shrink to the identity core: Google and Tickets bind their own options, Tickets and Consent register the cross-section policies their consumers depend on, Governance contributes the dashboard tier badge through `IUserPart`, the dead consent-rejection alert left Home, and `MembershipRequiredFilter`'s Backdoor-scheme check went (key-authed controllers are `[AllowAnonymous]`). Issues remains, through `PrivateUploadMiddleware`.
-- [ ] Remove hand-maintained section inventories from migration tooling and contributor expectations where discovery can supply them. `SECTION_DB_CONTEXTS` in `build.yml` is gone (derived from the `Data/*DbContextFactory.cs` files); GDPR contributor expectations and tests reaching into another section's context remain to audit.
+- [ ] Remove hand-maintained section inventories from migration tooling and contributor expectations where discovery can supply them. `SECTION_DB_CONTEXTS` in CI is gone (derived from the `Data/*DbContextFactory.cs` files); GDPR contributor expectations and tests reaching into another section's context remain to audit.
 - [x] Consolidate existing contribution declarations on `Section` (nobodies-collective/Humans#1088): every section's sibling `Section<Seam>.cs` classes folded into `Section.cs`.
 
 Done when adding a conventional section does not require a Shell project-list or migration-tooling edit, and section tests use the relevant public boundaries. Startup discovery and build-time project inclusion are separate concerns and both must work.

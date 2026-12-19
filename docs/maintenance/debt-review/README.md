@@ -6,7 +6,7 @@ Green is not good, and correct is not enough: this skill decides which commits a
 reverts the rest, deals with the bot findings, and gets the PR mergeable for Peter.
 Peter merges. Never merge, never force-push, never rewrite the branch's history.
 
-Unattended runs push by URL, file issues on `peterdrier/Humans`, and also fix any build or
+Unattended runs also fix any build or
 formatting failure (the code-quality action) on the PR. They never stall on a permission prompt:
 [`unattended-runs-never-prompt`](../../../memory/process/unattended-runs-never-prompt.md).
 
@@ -20,15 +20,14 @@ is round 1.
 open):
 
 ```bash
-gh pr list --repo peterdrier/Humans --state open --limit 200 --json number,headRefName,createdAt   --jq '[.[] | select(.headRefName | startswith("codex/daily-debt/"))] | sort_by(.createdAt) | last'
+gh pr list --state open --limit 200 --json number,headRefName,createdAt   --jq '[.[] | select(.headRefName | startswith("codex/daily-debt/"))] | sort_by(.createdAt) | last'
 ```
 
 Stop with one line, touching nothing, when: no PR; it is not open; or it already has a
 commit carrying a `Review-round:` trailer or a comment starting `## Debt review` (a
 previous run owns it). Otherwise `subscribe_pr_activity` for it now, before any review
 work, so no bot event between here and §7 is lost. In a cloud run (`CLAUDE_CODE_REMOTE=true`) check out the head
-branch in the repo root; locally use a worktree under `.claude/worktrees/`. Push by URL
-([`push-by-url-in-cloud`](../../../memory/process/push-by-url-in-cloud.md)).
+branch in the repo root; locally use a worktree under `.claude/worktrees/`.
 
 ## 2. Judge every commit
 
@@ -78,7 +77,7 @@ commit a REVERT. Codex's quoted reading is a claim, not evidence.
 That reading covers one deployment. Apply [Other deployments](../../architecture/database-changes.md#other-deployments) before keeping a retirement. Retain code migrations and their inputs until checkpoint support exists. Verify a retired handover stays registered with prerequisites and `Before`. Require evidence that a lagging deployment copies first and a failed copy halts the chain. Hold and report any gap.
 
 Every retirement you keep leaves storage to drop. File **one `db:Destructive` issue per
-debt PR** on `peterdrier/Humans`. It names the debt PR (squash merges change the sha, so name
+debt PR**. It names the debt PR (squash merges change the sha, so name
 the PR, not a commit) and, for each object, its owner context, its migration key and the
 reading you quoted. Never add objects from another PR to it: they would deploy at a different
 time. These issues are §6's queue and don't count toward the three-issue cap.
@@ -90,7 +89,7 @@ it — `git revert` handles that.
 ## 3. Triage the bot findings
 
 Run the [`/fix`](../../../.claude/skills/fix/SKILL.md) gates on every unresolved thread (Codex, Claude bot,
-Gemini; both repos) at round 1. A finding on a commit you are reverting is resolved as
+Gemini) at round 1. A finding on a commit you are reverting is resolved as
 `REVERTED — <sha> reverted in <new sha>`, no other triage. A finding that points at the
 same defect as a REPAIR verdict is fixed by that repair. Print the /fix triage table.
 
@@ -130,8 +129,7 @@ everything past the cap stays in the ledger for a later night. Never bulk-file.
 
 Follow-up issues (the /fix §5 criteria: real, P2+, not already tracked, out of this
 PR's scope) — plus any debt a REVERT verdict leaves unfixed that is worth doing properly —
-go on `peterdrier/Humans` ([`issue-home-routing`](../../../memory/process/issue-home-routing.md);
-a cloud run cannot write upstream), each with a `**Section:**` line and a link to the
+are filed, each with a `**Section:**` line and a link to the
 thread or commit.
 
 ## 4. One commit, then the gate
@@ -188,12 +186,12 @@ head needs fresh review. The label is informational.
 
 ## 6. Open the drop PRs that are due
 
-The queue is the open `db:Destructive` issues on `peterdrier/Humans` that came from §2, from
-any night. An issue is **due** only after the named retirement merged and its change is running
-on production. Record the retirement PR, promoted range, full build revision, immutable image
+The queue is the open `db:Destructive` issues that came from §2, from
+any night, here and in the fork-era backlog (`--repo peterdrier/Humans`). An issue is **due** only after the named retirement merged and its change is running
+on production. Record the retirement PR, released range, full build revision, immutable image
 identity and which deployment serves it. Compare the retirement diff to that revision and
 check it still holds. A short `/api/version` value, an ancestor alone or a reused tag cannot
-prove this, especially across a rebased promotion or revert. If the mapping is incomplete,
+prove this, especially across a revert, or a fork-era change that reached production by rebased promotion. If the mapping is incomplete,
 list the issue as unverified. Skip unmerged, unverified and already open work. Report each
 skip. Open nothing while [`event-deploy-freeze`](../../../memory/process/event-deploy-freeze.md)
 applies. Recheck section 2's upgrade evidence, the approval scope and the separate human merge.
@@ -214,7 +212,7 @@ path in [`destructive-drops-need-approval`](../../../memory/architecture/destruc
 **The PR has to say it is dangerous**, in the title, the label and the body's first lines:
 
 - Title: `⚠️ DESTRUCTIVE: drop <objects> (<context>)`. Label: `db:Destructive`. Open it ready
-  for review, with `Closes peterdrier/Humans#<issue>` in the body for a complete resolution.
+  for review, with `Closes <owner>/Humans#<issue>` in the body for a complete resolution.
 - The body opens with this block, ahead of everything else:
 
   > [!CAUTION]

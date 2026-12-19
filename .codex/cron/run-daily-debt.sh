@@ -142,7 +142,7 @@ main() {
     set +a
   fi
 
-  REPO_URL="${REPO_URL:-}"                                    # git remote to clone/push, e.g. git@github.com:peterdrier/Humans.git
+  REPO_URL="${REPO_URL:-}"                                    # git remote to clone/push; see debt-runner.env.example
   WORK_DIR="${WORK_DIR:-$HOME/.humans-debt-runner/clone}"      # DEDICATED clone. Never Peter's working checkout.
   # Per-run time/quota overrides take precedence over the saved environment file.
   TIME_BUDGET="${requested_time_budget:-${TIME_BUDGET:-12h}}"
@@ -293,11 +293,8 @@ main() {
   fi
   log "preflight ok: codex on PATH and signed in, gh authenticated"
 
-  # owner/repo for every `gh` call that takes --repo — this repo has two
-  # remotes (origin=peterdrier/Humans, upstream=nobodies-collective/Humans)
-  # with overlapping issue/PR numbers, so a bare `gh` call can resolve
-  # against the wrong one (memory/process/cross-repo-pr-push-target.md,
-  # memory/process/issue-refs-qualified.md).
+  # owner/repo for every `gh` call that takes --repo, so none depends on the
+  # directory it happens to run from.
   local gh_repo
   gh_repo="$(printf '%s' "$REPO_URL" | sed -E 's#^(https://github\.com/|git@github\.com:)##; s#\.git$##')"
 

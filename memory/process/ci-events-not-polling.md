@@ -14,7 +14,7 @@ The general form: **cost ≈ turns × context**. Anything that can wait outside 
 One PR, one notification when it finishes — `Bash` with `run_in_background: true`. The command exits when CI settles, which is what produces the notification:
 
 ```bash
-gh pr checks <N> -R peterdrier/Humans --watch --interval 60
+gh pr checks <N> --watch --interval 60
 ```
 
 Several PRs, or per-check results as they land — one `Monitor` with `persistent: true`. The poll loop runs in a subprocess, so only an actual state change reaches the conversation:
@@ -22,7 +22,7 @@ Several PRs, or per-check results as they land — one `Monitor` with `persisten
 ```bash
 prev=""
 while true; do
-  s=$(gh pr checks <N> -R peterdrier/Humans --json name,bucket)
+  s=$(gh pr checks <N> --json name,bucket)
   cur=$(jq -r '.[] | select(.bucket!="pending") | "\(.name): \(.bucket)"' <<<"$s" | sort)
   comm -13 <(echo "$prev") <(echo "$cur")
   prev=$cur

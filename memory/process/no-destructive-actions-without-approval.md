@@ -17,9 +17,7 @@ and that target.
   grants, deleting cloud resources.
 
 **Standing carve-outs:**
-- Squash-merge of a feature PR into `peterdrier/Humans` main, and the production PR's merge into
-  `nobodies-collective/Humans`. Neither extends to manual `git` history commands.
-- The post-production-merge reset in [`after-prod-merge-reset`](after-prod-merge-reset.md).
+- Squash-merge of a feature PR into `main`. It does not extend to manual `git` history commands.
 - Restarting a cloud session's own designated branch after its PR merged (only already-merged history).
 
 **Why:** told "this PR has acquired a lot of cruft, close it and make a new one", an agent squashed

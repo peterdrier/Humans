@@ -1,7 +1,7 @@
 # Sprint Tracking Issue — Template
 
 The queue for an unattended sprint run. [`plan-sprint`](../../.claude/skills/plan-sprint/SKILL.md)
-(local, Peter-gated) writes one of these to `peterdrier/Humans`; a routine fires a cloud session
+(local, Peter-gated) writes one of these; a routine fires a cloud session
 that works it via [`execute-sprint`](../../.claude/skills/execute-sprint/SKILL.md).
 
 Modelled on [`section-doctor`](../../docs/maintenance/section-doctor/README.md) — escalate via
@@ -11,10 +11,10 @@ Needs-Peter, one PR per batch. Deviate only with a reason.
 
 - **Title:** `sprint(YYYY-MM-DD): <n> batches, <m> issues`
 - **Labels:** `sprint`, `sprint:YYYY-MM-DD`
-- **Repo:** `peterdrier/Humans` only. Upstream issues are mirrored in by `plan-sprint`
+- **Repo:** this repository only. Fork-era issues are mirrored in by `plan-sprint`
   (body **and** comments verbatim, per
   [`issue-fetch-protocol`](../../memory/process/issue-fetch-protocol.md)) with a
-  `nobodies-collective/Humans#N` backref, original author, capture time and approval evidence. Closing the upstream original stays manual.
+  `peterdrier/Humans#N` backref, original author, capture time and approval evidence. Closing the original stays manual.
 
 ## Body
 
@@ -22,8 +22,8 @@ Needs-Peter, one PR per batch. Deviate only with a reason.
 ## Batches
 
 - [ ] **Batch 1 — <name>** · `claude/sprint-YYYY-MM-DD-batch-1`
-  1. peterdrier/Humans#NNN — <title> · author: <login> · gate: <clear|GATED:reason>
-  2. peterdrier/Humans#NNN — <title> · author: <login> · gate: clear
+  1. nobodies-collective/Humans#NNN — <title> · author: <login> · gate: <clear|GATED:reason>
+  2. nobodies-collective/Humans#NNN — <title> · author: <login> · gate: clear
 - [ ] **Batch 2 — <name>** · `claude/sprint-YYYY-MM-DD-batch-2`
   1. ...
 
@@ -77,7 +77,7 @@ fires after the item already has a commit, its commits are reverted before the r
 
 ## Completion
 
-One PR per batch → `main` on `peterdrier/Humans`, branch `claude/sprint-<date>-batch-<n>`
+One PR per batch → `main`, branch `claude/sprint-<date>-batch-<n>`
 (the `claude/` prefix is always accepted; other names are checked against protection and
 others' commits). Tick the box on merge-ready, not on push. Sprint issue closes when every
-box is ticked or every remainder sits in Needs-Peter. Link each unresolved decision to its [card on an open fork item](../../memory/process/questions-for-peter.md) before closing the tracker.
+box is ticked or every remainder sits in Needs-Peter. Link each unresolved decision to its [card on an open item](../../memory/process/questions-for-peter.md) before closing the tracker.

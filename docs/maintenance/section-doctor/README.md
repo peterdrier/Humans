@@ -61,9 +61,7 @@ scheduled run lives here.
 - Read this file first and follow it end to end. Every phase runs except Phase 8.
 - Phase 7 completes in full: push, the PR with its `## Needs Peter` block, the PR-number backfill.
   Never merge anything.
-- Remotes: `origin` is `peterdrier/Humans`, the only PR target. `upstream` is
-  `nobodies-collective/Humans`, where most issues live; issue comments go wherever the issue is.
-  Skill issues ("When the skill is wrong") go on `peterdrier/Humans`.
+- Issue comments go wherever the issue is; a fork-era issue lives in `peterdrier/Humans`.
 - The `verify-migrations-apply` CI job is disabled and irrelevant: never a failure to fix, never
   a reason to wait.
 - The section review and the screens look go on the PR (Phases 7b and 7c), and the run stewards
@@ -145,7 +143,7 @@ or a quoted heredoc. Environment caveats are dated per-session lines in the run 
 ### Phase 2: Select
 
 ```bash
-gh pr list --repo peterdrier/Humans --state open --limit 200 --json number,headRefName,title > "$RUNDIR/prs.json"
+gh pr list --state open --limit 200 --json number,headRefName,title > "$RUNDIR/prs.json"
 python docs/maintenance/section-doctor/select-section.py --prs "$RUNDIR/prs.json" | tee "$RUNDIR/selection.txt"
 exit "${PIPESTATUS[0]}"
 ```
@@ -468,7 +466,7 @@ Self-review the run's own new prose against the gates: `doctor.py prose-gate --b
 "never" and "always" is checked by hand; trace runs last, after the tree stops moving), and the
 render rule (a claim about what a page shows traces to the `.cshtml`). Then
 `doctor.py check-run-file <run file> --section <X>`, `dotnet format whitespace Humans.slnx --verify-no-changes`, the full
-test run, `doctor.py push`, and the PR against `peterdrier/Humans` `main`:
+test run, `doctor.py push`, and the PR against `main`:
 
 - Title `doctor(<Section>): <headline>` — something a user or reader would notice, never the
   run's bookkeeping.
@@ -487,7 +485,7 @@ test run, `doctor.py push`, and the PR against `peterdrier/Humans` `main`:
   corrected figure alone.
 - Issue comments: post each Inbox comment draft that main has re-checked against the code, one per
   issue. Each comment opens with the `<!-- section-doctor -->` marker, then
-  `section-doctor, <date>, peterdrier/Humans#<PR>:`, then the current state, then any
+  `section-doctor, <date>, nobodies-collective/Humans#<PR>:`, then the current state, then any
   close/edit/relabel recommendation. It ends with the attribution footer. `## Worked` in the run
   file names the issues commented on.
 
@@ -564,18 +562,18 @@ one background watcher (`memory/process/ci-events-not-polling.md`) and looks whe
 ```bash
 PR=<n>
 for i in $(seq 60); do
-  head=$(gh pr view $PR -R peterdrier/Humans --json headRefOid --jq .headRefOid)
+  head=$(gh pr view $PR --json headRefOid --jq .headRefOid)
   commit=$(curl -fsS -m 10 "https://$PR.n.burn.camp/api/version" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')
   [ -n "$commit" ] && [ "${head#"$commit"}" != "$head" ] && { echo "preview up at $commit"; exit 0; }
-  gh pr checks $PR -R peterdrier/Humans --json name,bucket --jq '.[] | select(.name == "deploy") | .bucket' \
-    | grep -qE 'skipping|fail|cancel' && { echo "no preview: deploy did not run"; exit 0; }
+  gh pr checks $PR --json name,bucket --jq '.[] | select(.name == "Build Image") | .bucket' \
+    | grep -qE 'skipping|fail|cancel' && { echo "no preview: no image was built"; exit 0; }
   sleep 60
 done
 echo "no preview: gave up after an hour"
 ```
 
-No capture is one line under the marker, with the reason: `deploy` did not run (a docs-only PR
-builds no image), the watcher gave up, or the tooling would not install.
+No capture is one line under the marker, with the reason: no image was built (a docs-only PR
+builds none), the watcher gave up, or the tooling would not install.
 
 **Which screens.** The section's GET pages from the section review's public surface, kept only
 where `tools/look-audit/route-review.json` marks the route `safe`. A route it marks unsafe or
@@ -667,7 +665,7 @@ with each other or with concurrent runs. No new assessment or strike work.
 
 ## When the skill is wrong
 
-A run files an issue on `peterdrier/Humans` about this skill only when one of these happened on
+A run files an issue about this skill only when one of these happened on
 this run: a script crashed or returned wrong output; two of the skill's rules contradicted each
 other on a real decision; a gate refused a change the run could show was correct. **At most two
 per run.** Before filing, search open issues for the script or rule by name and cite the match in

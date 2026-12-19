@@ -1,19 +1,19 @@
 ---
 name: Always qualify GitHub issue/PR refs with repo
-description: "Two repos with overlapping issue numbers. Bare #N is ambiguous — always write `peterdrier#N` (fork) or `nobodies-collective#N` (upstream), and pass `--repo` to every `gh` call."
+description: "Bare #N is ambiguous: the retired QA fork's numbers overlap this repo's. Always write `nobodies-collective/Humans#N`, or `peterdrier/Humans#N` for a fork-era item."
 ---
 
-Always write GitHub issue and PR references as `owner/repo#N` or at minimum `owner#N` — never bare `#N`.
+Always write GitHub issue and PR references as `owner/repo#N`, or at minimum `owner#N` — never bare `#N`.
 
-- Fork (default for QA, small changes, peter's own backlog): `peterdrier#292` (or `peterdrier/Humans#292`)
-- Upstream (production, nobodies-collective): `nobodies-collective#586` (or `nobodies-collective/Humans#586`)
+- This repository: `nobodies-collective/Humans#586`.
+- The retired QA fork, for anything filed or merged there: `peterdrier/Humans#292`.
 
-Applies everywhere: commit messages, PR bodies, issue comments, chat responses, triage output, sprint plans, release notes, `gh` commands — and code comments and doc comments: a bare `#1065` in source is equally unfollowable.
+Applies everywhere: commit messages, PR bodies, issue comments, chat responses, triage output, sprint plans, release notes — and code comments and doc comments: a bare `#1065` in source is equally unfollowable.
 
-**Why:** The two repos have overlapping issue numbers. A bare `#310` is ambiguous and has caused real chaos — wrong issues closed, wrong commits linked, PR descriptions pointing at the other repo's tracker. Peter has had to untangle this repeatedly.
+**Why:** Until 2026-12-19 work was split across two repositories with overlapping numbers ([`build.md`](../../docs/architecture/build.md), History). The history, the docs and the open fork issues are full of both, and this repository's numbers are still climbing through the fork's range. A bare `#310` has caused real chaos — wrong issues closed, wrong commits linked. Peter has had to untangle this repeatedly.
 
 **How to apply:**
 
-- Before writing any issue/PR number, decide which repo it belongs to, then prefix it. If you don't know, ask — don't guess.
-- When running `gh issue view/close/list/edit` or `gh pr view/list/comment`, always include `--repo <owner>/Humans`. Never rely on the ambient default.
-- When drafting issue bodies that cross-reference others, use the qualified form there too.
+- Before writing any issue/PR number, decide which repository it belongs to, then prefix it. If you don't know, ask — don't guess. A bare `(#NNN)` in an old commit subject is a fork PR when the commit predates 2026-12-19.
+- Inside a checkout `gh` already targets this repository. Pass `--repo peterdrier/Humans` only to reach a fork-era item.
+- Auto-close keywords follow the same rule: `Closes nobodies-collective/Humans#N`.

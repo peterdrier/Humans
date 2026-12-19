@@ -109,7 +109,7 @@ The build stamps no version number: assemblies carry the SDK default `1.0.0` and
 
 No tag-derived version tool (e.g. MinVer): nothing reads a version number, and a build-time version stamp forces full recompiles and breaks hot reload (`CS7038`).
 
-`_VersionInfo.cshtml` still exists but is **rendered nowhere** — `_Layout.cshtml`'s footer was removed ("About and Privacy are in the avatar dropdown menu"), and no view includes the partial. The only version string the UI surfaces today is the 8-char commit hash, as a tooltip on the navbar brand, and only for full Admins. Production releases are still cut as GitHub Releases — `gh release create vX.Y.Z -R nobodies-collective/Humans --generate-notes` after merging to upstream — for the generated changelog, **not** for an in-app link: there is no longer a footer pointing at the release page. A bare `git tag` still isn't enough, because it produces no release notes.
+`_VersionInfo.cshtml` still exists but is **rendered nowhere** — `_Layout.cshtml`'s footer was removed ("About and Privacy are in the avatar dropdown menu"), and no view includes the partial. The only version string the UI surfaces today is the 8-char commit hash, as a tooltip on the navbar brand, and only for full Admins. A production release is a GitHub Release, and publishing it is what deploys ([`build.md`](build.md)); it is **not** an in-app link: there is no longer a footer pointing at the release page.
 
 ## Time and Configuration
 

@@ -248,7 +248,7 @@ is split. Grep `docs/`, `memory/`, `src/**/Docs/` and `.github/workflows/` for t
 is changed on an open PR.
 ```
 wc -l tests/*/NameBaseline.txt | sort -n
-gh pr list --repo peterdrier/Humans --state open --json number,files \
+gh pr list --state open --json number,files \
   --jq '.[] | select(any(.files[]; .path | endswith("NameBaseline.txt"))) | .number'
 ```
 
@@ -285,11 +285,11 @@ grep -rnE 'catch \(OperationCanceledException' src/Sections --include=*.cs
 
 ## Rung 11 — Open issues
 
-**Triage only.** List open fork bugs and tech debt. Exclude questions, database work
+**Triage only.** List open bugs and tech debt. Exclude questions, database work
 and issues named by open PRs. A label or mirrored report cannot authorize implementation.
 
 ```sh
-gh issue list --repo peterdrier/Humans --state open --limit 100 --json number,title,labels \
+gh issue list --state open --limit 100 --json number,title,labels \
   --jq '.[] | select(any(.labels[]; .name == "bug" or .name == "tech-debt"))
              | select(all(.labels[]; .name != "question" and .name != "db:yes" and .name != "db:Destructive"))'
 ```
@@ -301,9 +301,9 @@ gate directly. A third-party issue needs Peter's specific approval. If any evide
 missing, skip the issue and report the gap. A delegated brief carries the qualified
 reference, full discussion and approval evidence.
 
-One eligible issue or named slice per batch. Cite `Closes peterdrier/Humans#N` only for
-full resolution of that fork issue. Use a qualified non-closing reference for a slice
-and identify the remaining work. Qualify upstream references separately.
+One eligible issue or named slice per batch. Cite `Closes nobodies-collective/Humans#N` only for
+full resolution of that issue. Use a qualified non-closing reference for a slice
+and identify the remaining work.
 
 **Drained when:** no eligible issues remain in the reviewed set. Disclose any listing limit.
 

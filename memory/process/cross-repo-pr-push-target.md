@@ -1,6 +1,6 @@
 ---
 name: Cross-repo PRs push to the contributor's fork, not origin
-description: When fixing a PR opened from a contributor's fork, `git push origin HEAD:<branch>` lands on peterdrier/Humans, not the PR — push to the fork's remote instead.
+description: When fixing a PR opened from a contributor's fork, `git push origin HEAD:<branch>` lands on a branch here, not the PR — push to the fork's remote instead.
 ---
 
 Before pushing fixes to any PR, check whether it's cross-repository:
@@ -9,9 +9,9 @@ Before pushing fixes to any PR, check whether it's cross-repository:
 gh pr view <N> --json isCrossRepository,headRepositoryOwner,headRefName,maintainerCanModify
 ```
 
-If `isCrossRepository: true`, the PR's head branch lives on `<headRepositoryOwner.login>/Humans`, **not** on `origin` (peterdrier/Humans). Pushing to `origin HEAD:<headRefName>` will succeed but the commit will not appear on the PR — the PR's head SHA stays where it was, and the "fix" is invisible to reviewers.
+If `isCrossRepository: true`, the PR's head branch lives on `<headRepositoryOwner.login>/Humans`, **not** on `origin`. Pushing to `origin HEAD:<headRefName>` will succeed but the commit will not appear on the PR — the PR's head SHA stays where it was, and the "fix" is invisible to reviewers.
 
-**Why:** A push that goes nowhere is worse than a push that fails — git reports success, the agent reports "done", and the regression only surfaces when Peter checks the PR page and sees no new commit. Already burned once on peterdrier/Humans#602 (Frank Fanteev's `pie-info-pill` branch).
+**Why:** A push that goes nowhere is worse than a push that fails — git reports success, the agent reports "done", and the regression only surfaces when Peter checks the PR page and sees no new commit. Already burned once on peterdrier/Humans#602, when `origin` was the QA fork (Frank Fanteev's `pie-info-pill` branch).
 
 **How to apply:**
 

@@ -9,7 +9,7 @@ Run before creating a PR, or against an existing PR, whenever the work is driven
 ## Invocation
 
 Accepts either:
-- A PR number on peterdrier/Humans: `spec-review PR 64`
+- A PR number: `spec-review PR 64`
 - A list of qualified issue refs: `spec-review nobodies-collective#264 peterdrier#265` — the repo qualifier is required; if a ref is unqualified, stop and ask which repo, never guess
 - No arguments: reviews staged/unstaged changes against issues mentioned in recent commit messages
 
@@ -21,7 +21,7 @@ Accepts either:
 - If given issue refs directly, use those.
 - If no arguments, scan `git log` for the current branch's commits and extract issue references.
 
-Both repos hold issues (`memory/process/issue-home-routing.md`). For each issue, fetch the body from the repo its qualified ref names (`owner#N` / `owner/Humans#N`) via `gh issue view <N> --repo <owner>/Humans`. An unqualified ref is an input error: stop and ask, never default a repo.
+Fork-era issues still live in `peterdrier/Humans` (`memory/process/issue-refs-qualified.md`). For each issue, fetch the body from the repo its qualified ref names (`owner#N` / `owner/Humans#N`) via `gh issue view <N> --repo <owner>/Humans`. An unqualified ref is an input error: stop and ask, never default a repo.
 
 ### Step 2: Extract Acceptance Criteria
 
@@ -34,7 +34,7 @@ List each criterion with an ID for tracking, carrying the owner (e.g., `nobodies
 
 ### Step 3: Read the Implementation
 
-- If reviewing a PR, get the full diff: `gh pr diff <number> --repo peterdrier/Humans`
+- If reviewing a PR, get the full diff: `gh pr diff <number>`
 - If reviewing local changes, use `git diff` (staged + unstaged) or `git diff main...HEAD`
 
 For each changed file, understand WHAT the code actually does — not what the commit message or PR description claims it does. Read the actual logic:

@@ -21,15 +21,15 @@
 <ul>
   <li>
     <strong>Database not cloned yet.</strong> Every PR preview needs its own database
-    (<code>humans_pr_&lt;N&gt;</code>), cloned by the <code>preview-db</code> GitHub Actions
+    (<code>humans_pr_&lt;N&gt;</code>), cloned by the <code>PR Preview</code> GitHub Actions
     workflow on the self-hosted runner. If that job is still queued or running, the app
     container starts, fails fast, and exits until the database exists.
-    Check the PR's <strong>Actions</strong> tab for the <code>preview-db</code> run.
+    Check the repository's <strong>Actions</strong> tab for the <code>PR Preview</code> run.
   </li>
   <li>
     <strong>PR not deployed yet, or the URL is wrong.</strong> A preview is deployed by the
-    <code>deploy</code> job of the <code>Build and Test</code> workflow, after the tests pass
-    and the image is pushed. A draft PR, a fork PR, or a PR that changes nothing in the app
+    <code>PR Preview</code> workflow, once the <code>PR</code> workflow has passed and pushed
+    the image. A draft PR, a fork PR, or a PR that changes nothing in the app
     image gets no preview. Check the PR number in the URL
     (<code>https://&lt;pr_id&gt;.n.burn.camp</code>) and that the PR is actually open.
   </li>

@@ -9,16 +9,16 @@ allowed-tools: "Bash(git:*), Bash(gh:*), Bash(jq:*), Bash(dotnet:*), Read, Edit,
 
 The default verdict is **REFUTED**. A finding earns a fix only by surviving every gate below. Reviewer bots are wrong more often than right on this codebase; treat their output as borderline hostile. Blind-fixing has been piling guards for impossible states on top of each other and turning clean PRs into a mess — that stops here.
 
-Mechanics (fetch from both repos, per-thread reply, resolve, 👍/👎, no `@codex review`): [`memory/process/pr-review-feedback-handling.md`](../../../memory/process/pr-review-feedback-handling.md). Posture: [`memory/process/review-finding-triage.md`](../../../memory/process/review-finding-triage.md). This skill is the judgment step those atoms defer to.
+Mechanics (fetch every comment kind, per-thread reply, resolve, 👍/👎, no `@codex review`): [`memory/process/pr-review-feedback-handling.md`](../../../memory/process/pr-review-feedback-handling.md). Posture: [`memory/process/review-finding-triage.md`](../../../memory/process/review-finding-triage.md). This skill is the judgment step those atoms defer to.
 
 ## 1. Resolve the PR and the round
 
 `$ARGUMENTS` → PR number / current branch / URL via `gh pr view`. Record owner, repo, base, head SHA.
 
-**Round** = number of bot review submissions on the PR so far (both repos):
+**Round** = number of bot review submissions on the PR so far:
 
 ```bash
-reviews=$(gh api "repos/<owner>/Humans/pulls/<N>/reviews" --paginate --slurp) &&
+reviews=$(gh api "repos/{owner}/{repo}/pulls/<N>/reviews" --paginate --slurp) &&
   printf '%s\n' "$reviews" |
   jq '[.[][] | select(.user.type=="Bot" or (.user.login|test("codex|claude|gemini";"i")))] | length'
 ```
@@ -29,7 +29,7 @@ Zero bot reviews but inline comments exist → round 1. The round is stated in t
 
 ## 2. Fetch unresolved findings
 
-Per the feedback-handling atom: three endpoints + GraphQL `reviewThreads`, both repos, skip `isResolved` / `isOutdated`. Also `gh pr diff <N> --repo <owner>/Humans` and `gh pr view <N> --repo <owner>/Humans --json body,title` (owner from §1 — fork and upstream reuse PR numbers) — the diff hunks define "in scope", the body defines the PR's intent.
+Per the feedback-handling atom: three endpoints + GraphQL `reviewThreads`, skip `isResolved` / `isOutdated`. Also `gh pr diff <N>` and `gh pr view <N> --json body,title` — the diff hunks define "in scope", the body defines the PR's intent.
 
 ## 3. Gates — run in order, first failure ends the finding
 
@@ -88,7 +88,7 @@ Round 4 · PR #1234 · bar: P0/P1
 Then:
 
 1. **FIX rows only:** apply the fix; one commit per run, message listing each fixed finding, ending with a `Review-round: <n>` trailer — that trailer is what the five-round commit budget counts, so a round commit without one is a round spent invisibly (`memory/process/review-round-budget.md`). `<n>` is this commit's budget round (spent + 1, from the steward count), which is not §1's round: §1 counts bot review submissions to set the severity bar, the budget counts round commits. Build: `dotnet build Humans.slnx -v quiet`. Push (no force).
-2. **Every row:** reply in-thread with the verdict and one line of reasoning (`INVALID — line 88 is inside the `if (lead != null)` block`; `IMPOSSIBLE — a team without a lead can't be saved, see TeamService.ValidateAsync`; `DEFER — P2, out of round-4 bar, opened peterdrier/Humans#N`), react, resolve. Nothing left open unless a live disagreement with Peter is pending.
+2. **Every row:** reply in-thread with the verdict and one line of reasoning (`INVALID — line 88 is inside the `if (lead != null)` block`; `IMPOSSIBLE — a team without a lead can't be saved, see TeamService.ValidateAsync`; `DEFER — P2, out of round-4 bar, opened nobodies-collective/Humans#N`), react, resolve. Nothing left open unless a live disagreement with Peter is pending.
 3. **Summary** to the user. Report submissions, verdict counts, response commits, unsuccessful iterations, the reviewed and pushed SHAs, and qualified issues. At ten submissions state that the submission limit has been reached. Stop earlier when a skill budget, the response ceiling or convergence rule binds. Hand unresolved blockers to the full reviewer.
 
 ## What this skill never does

@@ -14,7 +14,7 @@ All times are Europe/Madrid.
 
 ## 1. Tag Codex
 
-Codex no longer reviews PRs on its own, so each PR gets one `@codex review` comment. For every open, non-draft PR on peterdrier/Humans not authored by Dependabot: if no comment contains `@codex review` and Codex has not reviewed it, comment `@codex review`. Never post it twice on one PR ([`pr-review-feedback-handling`](../../memory/process/pr-review-feedback-handling.md)).
+Codex no longer reviews PRs on its own, so each PR gets one `@codex review` comment. For every open, non-draft PR not authored by Dependabot: if no comment contains `@codex review` and Codex has not reviewed it, comment `@codex review`. Never post it twice on one PR ([`pr-review-feedback-handling`](../../memory/process/pr-review-feedback-handling.md)).
 
 ## 2. Debt review
 
@@ -47,7 +47,7 @@ This table is the single source of truth for schedules; `docs/architecture/maint
 
 ## 5. Questions for Peter
 
-At the first tick at or after 07:00, start **Questions for Peter** (`questions-for-peter.md`) unless it was started today. Start it only when something is waiting: `gh api -X GET search/issues -f q='repo:peterdrier/Humans is:open label:question' --jq .total_count` is above zero. This thread is the one place Peter is asked things, so its doc, not this one, says when it speaks to him.
+At the first tick at or after 07:00, start **Questions for Peter** (`questions-for-peter.md`) unless it was started today. Start it only when something is waiting: the lists in step 1 of that doc are not all empty. This thread is the one place Peter is asked things, so its doc, not this one, says when it speaks to him.
 
 ## Not dispatched
 

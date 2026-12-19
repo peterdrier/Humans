@@ -97,7 +97,7 @@ After all issues are implemented and spec-reviewed:
 When both review gates pass:
 
 1. Push the branch to origin.
-2. Create a PR to `main` on `peterdrier/Humans` using `gh pr create`.
+2. Create a PR to `main` using `gh pr create`.
 3. PR title: concise, under 70 chars.
 4. PR body format:
 

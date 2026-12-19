@@ -1,5 +1,7 @@
 <!-- freshness:triggers
-  .github/workflows/build.yml
+  .github/workflows/_unit-tests.yml
+  .github/workflows/deploy-qa.yml
+  .github/workflows/integration.yml
   tests/xunit.runner.json
   tests/Humans.Integration.Tests/Infrastructure/HumansWebApplicationFactory.cs
   tests/Humans.Integration.Tests/Infrastructure/HumansTestDatabase.cs
@@ -18,7 +20,7 @@ Rebuild the test setup so the suite is a reliable signal again — CI catches wh
 
 PRs keep landing with the sentence *"the agent reported N pre-existing failures on `origin/main` unrelated to this PR — doesn't block the merge."* That happens because:
 
-1. **CI does not run integration tests.** `.github/workflows/build.yml` filters them out (`--filter "FullyQualifiedName!~Humans.Integration.Tests"` — qualified to the full assembly name after a bare `"Integration"` substring once silently skipped `Humans.GoogleIntegration.Tests`, and also matched test *method* names from unrelated assemblies — e.g. `Humans.Monitor.Tests.IGoogleDriveActivityClient_LivesOnGoogleIntegrationsLeaf`). Integration failures only surface when someone runs locally, then get attributed to "pre-existing" and merged around.
+1. **CI does not run integration tests.** The unit-test workflow filters them out (`--filter "FullyQualifiedName!~Humans.Integration.Tests"` — qualified to the full assembly name after a bare `"Integration"` substring once silently skipped `Humans.GoogleIntegration.Tests`, and also matched test *method* names from unrelated assemblies — e.g. `Humans.Monitor.Tests.IGoogleDriveActivityClient_LivesOnGoogleIntegrationsLeaf`). Integration failures only surface when someone runs locally, then get attributed to "pre-existing" and merged around.
 2. **EF In-Memory** is used in 64 test files repo-wide (15 of them in `Humans.Application.Tests`; the rest sit in the per-section test projects), counting both direct `UseInMemoryDatabase` calls and use of the shared `TestDbContextFactory`. It doesn't enforce FKs, NOT NULL, unique constraints, doesn't translate Npgsql LINQ, doesn't fire triggers — so unit tests pass while real-Postgres behavior diverges.
 3. **Per-class Testcontainers Postgres.** ~18 integration test classes × `IClassFixture<HumansWebApplicationFactory>` × no parallelization control = up to 18 concurrent Postgres containers booting, each running all 96 migrations. Resource contention causes intermittent failures.
 4. **Hangfire static state leakage** (gone: Hangfire was deleted in peterdrier/Humans#3007). `JobStorage.Current` was per-AppDomain. The codebase has four `if (!IsEnvironment("Testing"))` guards, all in `Program.cs`. Every new Hangfire-touching feature is one missed guard from breaking tests — this is the "Hangfire-init" failure cluster pattern.
@@ -42,7 +44,7 @@ Skipping a failure with a tracking issue attached is not an alternative to fixin
 
 ### P1 — Turn integration tests on in CI — **shipped**
 
-`Humans.Integration.Tests` stays opt-in (`HUMANS_INTEGRATION_TESTS=1`) for a local `dotnet test`, and `build.yml` runs it after each merge to main, nightly, and on request on a branch, split across four parallel shards from a single prebuilt artifact ([`integration-tests-are-not-ci-tests`](../../memory/process/integration-tests-are-not-ci-tests.md)).
+`Humans.Integration.Tests` stays opt-in (`HUMANS_INTEGRATION_TESTS=1`) for a local `dotnet test`, and CI runs it after each merge to main, nightly, and on request on a branch, split across parallel shards from a single prebuilt artifact ([`integration-tests-are-not-ci-tests`](../../memory/process/integration-tests-are-not-ci-tests.md)).
 
 ### P2 — Share one Postgres container across the assembly — **shipped**
 **Value: high · Effort: medium · Risk: medium. Depends on P0. Landed via nobodies-collective/Humans#764.**

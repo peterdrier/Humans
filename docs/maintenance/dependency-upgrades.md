@@ -29,7 +29,7 @@ Out of scope: moving the framework (`Microsoft.*`, EF Core, Npgsql) to a new maj
 6. **Verify.** `dotnet build Humans.slnx -v quiet` and `dotnet test Humans.slnx -v quiet`, plus `dotnet format whitespace Humans.slnx --verify-no-changes`. For npm, `npx tsc --noEmit` in `tests/e2e`. A package that can't go green is reverted and held back, not forced.
 7. **Open one PR** to `origin/main`, titled `chore(deps): weekly upgrades YYYY-MM-DD`, with:
    - **Upgraded:** table of package, from, to, and what changed or was fixed (one line each).
-   - **Held back:** package, available version, reason. File an issue on peterdrier/Humans only for one that needs real work.
+   - **Held back:** package, available version, reason. File an issue only for one that needs real work.
    - **Needs Peter:** numbered one-line decisions, if any. When there are any, add the `question` label to the PR ([`questions-for-peter`](../../memory/process/questions-for-peter.md)).
 8. **Tend it** until CI is green, under the normal steward rules. If nothing is outdated, open no PR and say so in one line.
 9. **Update your row** in `docs/architecture/maintenance-log.md` (Last Run, Next Due, one-line note).

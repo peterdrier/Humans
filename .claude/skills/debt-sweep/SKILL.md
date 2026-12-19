@@ -130,7 +130,7 @@ Commit ledger + report with the work (same PR).
 
 ```bash
 git push -u origin debt-sweep/$TS
-gh pr create --repo peterdrier/Humans --base main \
+gh pr create --base main \
   --title "debt: <theme title> — N items" \
   --body "$(cat <<'EOF'
 _Requested by **<name>** · [project thread](<link>)_
@@ -175,7 +175,7 @@ Only after Phase 7 resolves: `cd $REPO_ROOT && git worktree remove $WORKTREE` (`
 
 - **Recurring class** → append a `themes:` entry with `last_swept: never` (rotation serves it next automatically). Pick `review:` honestly: `light` only when the fix is rule-prescribed and the verifier is mechanical.
 - **One-off item** → append to an `inbox:` with `added: <date>`, an `id:` allocated from that file's `next_id:` header (bump `next_id:` in the same edit), and a one-line `what:` — `src/Sections/Humans.<X>/Docs/debt.yml` when the fix lives in one section, `docs/architecture/debt-ledger.yml` otherwise. Match the entry shape and id format in `memory/process/debt-ledger-additions.md` exactly — read it before writing the row.
-- Ledger-only changes ride the discovery PR or go direct to `origin/main` per `no-direct-to-main`.
+- Ledger-only changes ride the discovery PR.
 
 ## Standing constraints
 

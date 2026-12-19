@@ -2,62 +2,17 @@
 
 Thanks for your interest in contributing! This document explains our workflow so your changes can land smoothly.
 
-## Two-Repo Workflow
+## Workflow
 
-We use two GitHub repositories:
+Everything happens in [nobodies-collective/Humans](https://github.com/nobodies-collective/Humans): one repository, one `main`. A change is a branch and a pull request into `main`.
 
-| Repo | Purpose |
-|------|---------|
-| **[peterdrier/Humans](https://github.com/peterdrier/Humans)** | QA / staging — auto-deploys on push to `main` |
-| **[nobodies-collective/Humans](https://github.com/nobodies-collective/Humans)** | Production |
+**With push access:** clone the repository, do not fork it. Push a feature branch and open a pull request into `main`. Once it is ready for review and its tests pass, it gets a preview environment with its own copy of QA's data.
 
-All changes go through QA before reaching production. **Do not open PRs directly against `nobodies-collective/Humans`** — they will be redirected.
+**Without push access:** fork, branch, and open a pull request into `main`. A fork pull request runs no automation and gets no preview until a maintainer has reviewed it; that is deliberate, because previews run on project hardware against a copy of real data.
 
-### How to Submit a Change
+Merging deploys to QA. Production ships later, as a release.
 
-There are two paths, and which one you take depends on whether you have **push access** to `peterdrier/Humans`. Check before you start — the wrong path silently costs you the preview environment:
-
-```bash
-gh api repos/peterdrier/Humans --jq .permissions.push   # true = collaborator, false = outside contributor
-```
-
-**Collaborators (push access):**
-
-1. **Clone** `peterdrier/Humans` directly — do not fork
-2. **Create a feature branch** from `main` and push it to `peterdrier/Humans`
-3. **Open a PR** against `main` on `peterdrier/Humans`
-4. Your PR gets a **preview environment** at `https://{pr_number}.n.burn.camp`
-
-**Outside contributors (read access):**
-
-1. **Fork** `peterdrier/Humans` (not the upstream repo)
-2. **Create a feature branch** from `main` on your fork
-3. **Open a PR** against `main` on `peterdrier/Humans`
-4. A maintainer can test the reviewed commit on a GitHub-hosted runner. A preview needs a separate decision.
-
-Either way, after review and QA we promote tested changes to production via a separate upstream PR.
-
-### Testing a fork PR
-
-The QA repository restricts Actions to maintainers. Leave the fork's own workflows blocked. Approving them would let the contributor choose a runner, including project hardware.
-
-1. Review the diff, including workflow and build files, and copy the full 40-character commit SHA you reviewed.
-2. In [Build and Test](https://github.com/peterdrier/Humans/actions/workflows/build.yml), choose **Run workflow** on **main**. Enter the PR number in `fork_pr` and the SHA in `fork_sha`. Leaving both blank runs the usual integration tests.
-3. Check the Actions log for the reviewed SHA and the browser module and .NET unit test results. The run belongs to `main` and skips publishing and deployment. If the PR head changed before checkout, the build stops. Review each new SHA separately.
-
-### Why Fork PRs Get No Preview Environment
-
-A preview runs the image CI builds for the PR: once the tests pass, the **Build and Test** workflow pushes `ghcr.io/peterdrier/humans:pr-<N>` and tells Coolify to deploy it. CI builds no image for a PR whose head branch lives outside `peterdrier/Humans`, or for a draft. Fork code is untrusted, and the preview runs on our hardware against a database cloned from QA, so **collaborator status alone does not restore the preview — the branch has to live in `peterdrier/Humans`.**
-
-Only after approving the code for project hardware and QA data, push the **exact tested SHA** to a new branch in `peterdrier/Humans` and open a PR from it. Check the workflow files before pushing because that branch can run trusted automation. Later commits on the fork stay separate.
-
-To re-create a preview database, run **Preview Database** from `main` with the number of the open, ready, same-repository PR targeting `main`. Run it with no number to remove every preview whose PR is no longer open and ready; that sweep also runs daily.
-
-### Why Not PR Directly to Production?
-
-- QA auto-deploys every push to `main` on `peterdrier/Humans`: CI builds the image and Coolify runs it
-- Preview environments are only provisioned for PRs on the QA repo
-- We review, test, and batch changes before promoting to upstream
+What CI runs, where each environment lives, how a maintainer tests a fork pull request, and the rules the whole path keeps are in [`docs/architecture/build.md`](../docs/architecture/build.md).
 
 ## Development Setup
 
@@ -76,7 +31,7 @@ See the [README](../README.md#development-setup) for local setup instructions.
 ## Commit Messages
 
 - Use concise, descriptive commit messages focused on *why*, not *what*
-- For PRs with multiple commits, we squash-merge on the QA repo
+- Pull requests are squash-merged
 
 ## Questions?
 

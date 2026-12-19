@@ -4,9 +4,9 @@ How to use the skills and agents in this project. Ordered by typical workflow. E
 
 ## Planning: `/plan-sprint`
 
-**When:** Deciding what to work on next. Runs locally — it needs `gh` against both repos.
+**When:** Deciding what to work on next. Runs locally.
 
-**What it does:** Reads open issues on `nobodies-collective/Humans` and `peterdrier/Humans`, classifies pipeline status, assesses importance and effort, and groups issues into file-disjoint batches. Only the batches Peter approves are published as a `sprint` tracking issue.
+**What it does:** Reads the open issues, classifies pipeline status, assesses importance and effort, and groups issues into file-disjoint batches. Only the batches Peter approves are published as a `sprint` tracking issue.
 
 **Output:** `local/sprint-{date}.md`, plus the tracking issue that fires `/execute-sprint`.
 
@@ -23,7 +23,7 @@ How to use the skills and agents in this project. Ordered by typical workflow. E
 
 **What it does:** Works each approved batch on its own `claude/sprint-<date>-batch-<n>` branch through the `batch-worker` agent, skips gated items to a Needs-Peter list, and never merges.
 
-**Output:** One PR per batch on `peterdrier/Humans`, and a run report on the tracking issue.
+**Output:** One PR per batch, and a run report on the tracking issue.
 
 ## Review: `/spec-review`
 
@@ -81,11 +81,11 @@ How to use the skills and agents in this project. Ordered by typical workflow. E
 /test-site smoke <approved-url>   # or: all | auth | profile | consent | teams | admin | gdpr | i18n
 ```
 
-## Release: `/pr-prod`
+## Release: `/release`
 
-**When:** QA has passed and batched changes on `peterdrier/Humans` should go to production.
+**When:** `main` has passed QA and should go to production.
 
-**What it does:** Opens the promotion PR from `peterdrier/Humans:main` to `nobodies-collective/Humans:main` with a qualified commit summary. Merging it needs Peter's explicit go.
+**What it does:** Checks the commit is green on QA, drafts the release notes, and on Peter's explicit go publishes the GitHub release that starts the production deploy. The path it drives: [`docs/architecture/build.md`](docs/architecture/build.md).
 
 ## Section health: section doctor
 
@@ -103,7 +103,7 @@ follow docs/maintenance/section-doctor/README.md with resume
 
 **When:** Run by the [maintenance dispatcher](docs/maintenance/dispatcher.md) on Saturdays, or on demand.
 
-**What it does:** Scans 30-day code/test/rules velocity (`scripts/drift-metrics.mjs`) plus a fresh sample of recent diffs to catch emerging cross-section slop and legacy rules getting in agents' way. Read-only toward the repo: opens at most one capped issue on `peterdrier/Humans` when something trips the bar. Procedure: [`docs/maintenance/drift-radar.md`](docs/maintenance/drift-radar.md).
+**What it does:** Scans 30-day code/test/rules velocity (`scripts/drift-metrics.mjs`) plus a fresh sample of recent diffs to catch emerging cross-section slop and legacy rules getting in agents' way. Read-only toward the repo: opens at most one capped issue when something trips the bar. Procedure: [`docs/maintenance/drift-radar.md`](docs/maintenance/drift-radar.md).
 
 ```
 follow docs/maintenance/drift-radar.md
@@ -203,7 +203,7 @@ The menu describes tracked procedures. For installed adapters compare the host, 
 1. **`/plan-sprint`** — groom the backlog; publish approved batches as a sprint tracking issue
 2. **`/execute-sprint`** — let the cloud run work the batches (or work manually)
 3. **`/spec-review`** and **`/reuse-review`** — verify before the PR
-4. **Open the PR** on `peterdrier/Humans`; **`/fix`** review findings as they arrive
-5. **Merge the QA PR** (with Peter's go) — `peterdrier/Humans` main auto-deploys to QA
+4. **Open the PR**; **`/fix`** review findings as they arrive
+5. **Merge the PR** (with Peter's go) — `main` auto-deploys to QA
 6. **`/test-site`** — smoke test the QA deployment
-7. **`/pr-prod`** — promote to `nobodies-collective/Humans` once QA passes
+7. **`/release`** — release to production once QA passes

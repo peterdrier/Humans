@@ -15,7 +15,6 @@ All branch work, including work on `main`, happens in `.claude/worktrees/<name>`
 - Existing branch or PR: `git worktree list` first, then `git worktree add .claude/worktrees/<slug> <branch>` if none exists.
 - Enter with the `EnterWorktree` tool (or `cd` once and stay). 
 - **Pass an explicit `path` under the worktree's `src`/`tests` to every Glob/Grep.** They ignore `cd`, and the repo root holds many full checkouts at different commits, so an unscoped search returns inconsistent duplicates.
-- Sole exception: the fork reset in [[after-prod-merge-reset]].
 
 ## Cloud run: repo root, no worktree
 
@@ -23,7 +22,7 @@ One ephemeral container, one session, fresh clone: nobody to trample. `git check
 
 ## Both
 
-- **Base is `origin/main`,** the fork, never `upstream/main`. Only a hotfix branch destined directly for upstream starts from `upstream/main`; if unsure which you have, ask.
+- **Base is `origin/main`.**
 - **Fixing a PR: switch to its head branch,** without asking. Peter: "you should just always switch to the branch from the pr.. NEVER CODE IN MAIN." Fetch it from the remote that carries it ([[cross-repo-pr-push-target]]). Ask only if uncommitted changes would conflict.
 - Still a feature branch and a PR ([[no-direct-to-main]]).
 

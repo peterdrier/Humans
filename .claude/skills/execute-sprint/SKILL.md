@@ -1,6 +1,6 @@
 ---
 name: execute-sprint
-description: "Use when a sprint tracking issue (label `sprint`) on peterdrier/Humans needs working — routine-fired cloud runs, or any unattended session told to execute the sprint queue."
+description: "Use when a sprint tracking issue (label `sprint`) needs working — routine-fired cloud runs, or any unattended session told to execute the sprint queue."
 ---
 
 # Execute Sprint — Unattended Cloud Runs
@@ -37,7 +37,7 @@ Ground rules (template + [`batch-worker`](../../agents/batch-worker.md) Unattend
 ## Step 1: Find the tracking issue
 
 - Routine-fired: the issue arrives wrapped in `<routine-fire-payload>` — use that issue number.
-- Otherwise: the newest open issue labeled `sprint` on `peterdrier/Humans`.
+- Otherwise: the newest open issue labeled `sprint`.
 
 Parse the body: batches (checkbox, name, branch, numbered issues with author + gate status),
 the `## File partition` block, the `## Needs-Peter` block. All refs are qualified
@@ -73,7 +73,7 @@ no branch or worker. Give the worker qualified references, the evidence and verb
 1. `git checkout -B claude/sprint-<date>-batch-<n> origin/main`. If that branch already exists
    on origin, a prior run may have died between push and PR, and this run may replace it only
    when all of these hold: no PR in **any** state has that head
-   (`gh api "repos/peterdrier/Humans/pulls?state=all&head=peterdrier:<branch>"` is empty), and
+   (`gh pr list --state all --head <branch> --json number` is empty), and
    every commit on it past `origin/main` is a worker commit for one of this batch's issues.
    Then record its tip, `R=$(git rev-parse origin/<branch>)` after
    `git fetch origin <branch>`, and push at step 5 with `--force-with-lease=<branch>:$R`. Any
@@ -100,7 +100,7 @@ no branch or worker. Give the worker qualified references, the evidence and verb
    carries the PR body content):
    - Title: `sprint(<date>) batch <n>: <name>`.
    - Body: from the worker's report — completed issues get the qualified closing keyword
-     `Fixes peterdrier/Humans#<N>`; skipped items are named with the reason; the batch's cost
+     `Fixes nobodies-collective/Humans#<N>`; skipped items are named with the reason; the batch's cost
      row (Step 4) is appended once measured. A `BLOCKED` batch gets no PR — its branch stays
      pushed for a human.
 6. Update the tracking issue via MCP: tick the batch checkbox **only when nothing was
@@ -108,7 +108,7 @@ no branch or worker. Give the worker qualified references, the evidence and verb
    If any item was skipped (GATED, escape valve, blocked), the box stays unticked per the
    template and each skipped item goes to Needs-Peter (dated, one line of context + the
    question). Link the full [decision card](../../../memory/process/questions-for-peter.md)
-   on an open fork item for each real question before closing the sprint tracker.
+   on an open item for each real question before closing the sprint tracker.
 
 **Migration-flagged batches:** work only if `dotnet ef` runs in this environment and the
 migration generates cleanly; otherwise skip the whole batch to Needs-Peter. Never hand-edit a
@@ -134,7 +134,7 @@ Post one **run report comment** on the tracking issue:
 
    | Batch | Issues | ~$ |
    |---|---|---|
-   | 1 | peterdrier/Humans#1401, peterdrier/Humans#1405, peterdrier/Humans#1406 | 12.45 |
+   | 1 | nobodies-collective/Humans#1401, nobodies-collective/Humans#1405, nobodies-collective/Humans#1406 | 12.45 |
    | orchestrator | — | 1.10 |
    | **total** | | **13.55** |
 
@@ -156,7 +156,7 @@ applying Peter's answers, as in section-doctor. Do not loop waiting for CI; do n
 
 ## Routine setup (documentation — configured on claude.ai, not in this repo)
 
-- **Trigger:** new issue on `peterdrier/Humans` with label `sprint`.
+- **Trigger:** new issue with label `sprint`.
 - **Environment:** .NET cloud instance (the build gate in Step 0 depends on it).
 - **Prompt:** must reference the payload explicitly or the fire text is treated as inert, e.g.:
   *"A sprint tracking issue was just created — its number is in `<routine-fire-payload>`.

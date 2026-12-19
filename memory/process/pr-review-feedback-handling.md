@@ -1,14 +1,13 @@
 ---
 name: pr-review-feedback-handling
-description: "Handling PR review feedback: fetch comments from BOTH repos, reply per-thread, resolve dispositioned threads, react 👍/👎 on Codex findings, never re-ping `@codex review`."
+description: "Handling PR review feedback: fetch all three comment kinds, reply per-thread, resolve dispositioned threads, react 👍/👎 on Codex findings, never re-ping `@codex review`."
 ---
 
 The mechanics of working review findings (Codex, Claude bot, humans). Whether a finding is real is
 [`review-finding-triage`](review-finding-triage.md).
 
 1. **Fetch everything.** Top-level comments, inline review comments and formal reviews are three
-   separate fetches; the default PR view returns only the first. Check both `peterdrier/Humans` and
-   `nobodies-collective/Humans`: bots sometimes post on the other repo.
+   separate fetches; the default PR view returns only the first.
 2. **Reply in each finding's own thread** with a one-line disposition and the fix sha. A top-level
    summary may sit on top of thread replies, never instead of them. A finding restated on a later commit
    gets a reply in both threads.

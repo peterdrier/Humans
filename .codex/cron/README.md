@@ -166,7 +166,7 @@ upgrading an existing installation. The lock still prevents overlapping runs.
 
 ```bash
 # 1. Dedicated clone — this is what the runner refreshes/resets every run.
-git clone https://github.com/peterdrier/Humans.git ~/.humans-debt-runner/clone
+git clone https://github.com/nobodies-collective/Humans.git ~/.humans-debt-runner/clone
 touch ~/.humans-debt-runner/clone/.codex-runner-clone   # marker: "safe to hard-reset/clean this dir"
 
 # 2. Config

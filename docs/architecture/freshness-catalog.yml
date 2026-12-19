@@ -4,7 +4,7 @@
 version: 1
 
 # Mechanical entries — fully auto-derived. Each entry declares trigger globs
-# (matched against `git diff --name-only <anchor>..upstream/main`) and an
+# (matched against `git diff --name-only <anchor>..origin/main`) and an
 # update method (script or prompt).
 mechanical:
   - id: dev-stats
@@ -385,6 +385,7 @@ editorial_trees:
   - src/Sections/
   - src/Humans.Base/Docs/
   - src/Humans.Web/Docs/
+  - docs/architecture/build.md
   - docs/architecture/coding-rules.md
   - docs/architecture/design-rules.md
   - docs/architecture/roslyn-analysis.md

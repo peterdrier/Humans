@@ -36,11 +36,11 @@ Why:
   `[HumansFact(Timeout = N)]` or `[HumansTheory(Timeout = N)]` where `N > 0` — the setter rejects
   `Timeout = 0` (infinite) and negative values with `ArgumentException` at
   attribute construction, so a hung test cannot be created by accident.
-- Process-level `--blame-hang-timeout 2m` in `.github/workflows/build.yml`
+- Process-level `--blame-hang-timeout 2m` in `.github/workflows/_unit-tests.yml`
   catches non-cooperative hangs that ignore the cancellation token.
 
-`RS0030` suppressions in test code are forbidden — a CI step in
-`build.yml` (`Forbid RS0030 suppressions in test code`) greps `tests/`
+`RS0030` suppressions in test code are forbidden — the Code Checks job
+(`Forbid RS0030 suppressions in test code`) greps `tests/`
 (excluding `tests/Humans.Testing/`) and fails the build if any are found.
 The HumansFact/HumansTheory declarations themselves use a file-scoped
 `#pragma warning disable RS0030` because they declare the project-approved

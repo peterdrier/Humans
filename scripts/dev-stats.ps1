@@ -18,13 +18,17 @@ $repoRoot = Invoke-StatsGit -GitArguments @('rev-parse', '--show-toplevel')
 
 $totalCommits = [int](Invoke-StatsGit -GitArguments @('rev-list', '--count', 'HEAD'))
 
-# Merged PRs on the fork (dev flow) + closed issues on upstream (the tracker).
+# Merged PRs + closed issues. PRs: the fork's (work merged there until 2026-12-19) plus this
+# repository's, leaving out the promotions that carried fork work over (head branch `main`).
 # gh caps list output; use the search API count instead for real totals.
 # $ErrorActionPreference does not make native-command failures terminating, so a dead
 # gh (no auth, no network) would cast empty output to 0 and silently ship a bogus
 # snapshot — check $LASTEXITCODE and abort before anything is written.
-$mergedPrs = [int](gh api "search/issues?q=repo:peterdrier/Humans+is:pr+is:merged&per_page=1" --jq '.total_count')
+$forkPrs = [int](gh api "search/issues?q=repo:peterdrier/Humans+is:pr+is:merged&per_page=1" --jq '.total_count')
+if ($LASTEXITCODE -ne 0) { throw "gh api failed (merged fork PRs); snapshot not written" }
+$herePrs = [int](gh api "search/issues?q=repo:nobodies-collective/Humans+is:pr+is:merged+-head:main&per_page=1" --jq '.total_count')
 if ($LASTEXITCODE -ne 0) { throw "gh api failed (merged PRs); snapshot not written" }
+$mergedPrs = $forkPrs + $herePrs
 $closedIssues = [int](gh api "search/issues?q=repo:nobodies-collective/Humans+is:issue+is:closed&per_page=1" --jq '.total_count')
 if ($LASTEXITCODE -ne 0) { throw "gh api failed (closed issues); snapshot not written" }
 

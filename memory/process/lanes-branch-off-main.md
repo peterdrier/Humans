@@ -12,7 +12,7 @@ git worktree add .claude/worktrees/<lane> -b <lane> origin/main   # every lane, 
 
 Lanes are concurrent writers, so they keep separate worktrees even in a cloud run ([[always-use-worktree]]). Merge in any order and refresh the rest with `git rebase origin/main`.
 
-**Why:** the fork squash-merges, so every merge orphans the parent's commits in each stacked lane. One eleven-PR stacked epic spent 43% of its shell calls on rebases, silently duplicated lines git reported as clean merges, and squashed one PR onto a dead branch.
+**Why:** `main` takes squash merges only, so every merge orphans the parent's commits in each stacked lane. One eleven-PR stacked epic spent 43% of its shell calls on rebases, silently duplicated lines git reported as clean merges, and squashed one PR onto a dead branch.
 
 **Two checks that go with it:**
 

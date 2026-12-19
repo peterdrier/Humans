@@ -18,8 +18,7 @@ skill's PR guidance (including `pd:steward`) conflicts with this file, this file
 Run the [`/fix`](skills/fix/SKILL.md) gates on every unresolved thread and print its triage
 table into the report file. Posture and mechanics:
 [`review-finding-triage`](../memory/process/review-finding-triage.md) ·
-[`pr-review-feedback-handling`](../memory/process/pr-review-feedback-handling.md). Fork PRs
-carry threads on both `peterdrier/Humans` and `nobodies-collective/Humans`: check both.
+[`pr-review-feedback-handling`](../memory/process/pr-review-feedback-handling.md).
 
 ## Verification gate
 
@@ -37,4 +36,3 @@ Skipped `Humans.Integration.Tests` entries are by design, not a failure
 
 - Locally, reuse the PR's own worktree
   ([`always-use-worktree`](../memory/process/always-use-worktree.md)); a cloud run uses the repo root.
-- In the cloud, push by URL ([`push-by-url-in-cloud`](../memory/process/push-by-url-in-cloud.md)).

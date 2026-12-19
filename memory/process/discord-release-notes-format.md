@@ -1,25 +1,18 @@
 ---
 name: Discord release notes format
-description: Audience-grouped (coordinators / volunteers / under-the-hood / known issues), plain-language, no emojis. Use whenever asked for Discord release notes.
+description: Member-facing, plain-language, grouped by area with emoji headers, 2,000 characters at most. Use whenever asked for Discord release notes.
 ---
 
-Structure for Discord release notes when promoting a batch PR to production:
+Format for the Discord post that announces a production release. Present it as one copy-paste-ready markdown block; Peter posts it.
 
-1. **Title line** — "Humans production release — YYYY-MM-DD"
-2. **For coordinators** — bolded bullet list of changes that affect coordinator workflows (new toggles, admin pages, permissions)
-3. **For volunteers** — bolded bullet list of changes visible to regular volunteers (UI fixes, dashboard tweaks, new features they'll notice)
-4. **Under the hood (if you care)** — short section covering meaningful internal changes in plain language (refactors that prevent future bugs, DI/startup changes, migrations). Frame it as "why this matters to you indirectly," not as a changelog.
-5. **Known tracked issues (not blockers)** — deferred follow-ups with issue numbers, so the community knows they were considered and triaged rather than missed.
-6. **PR link at the bottom**
+- **Header:** `**🚀 Humans update — YYYY-MM-DD**`.
+- **Audience is regular members.** Lead with what they can see and use (orders, shifts, events, tickets, profile, help). Admin-only changes go lower and briefer.
+- **Translate, don't transcribe.** Rewrite commit subjects as benefits in plain language ("You can now pay camp orders with SEPA…"). No SHAs, no issue or PR references, no section names from the codebase.
+- **Skip entirely:** docs and maintenance commits, refactors with no behavior change, test changes. A closing "🔧 Under the hood" bullet or two may sum up the invisible work.
+- **Group with emoji headers** by user-facing area (🛒 Store & payments, 📅 Shifts & events, 🎟️ Tickets & door, 🧭 Admin & navigation, 🔧 Under the hood). Pick the groups that fit; never force an empty one.
+- **Hard limit: 2,000 characters**, Discord's per-message cap. Over it, cut admin and under-the-hood detail first, never the member-facing items.
+- **Never include the event name** ([`no-event-name-nowhere`](../product/no-event-name-nowhere.md)).
 
-**Rules:**
-- **No emojis.** Plain markdown only.
-- **Plain-language tone**, slightly conversational ("if you care", "no more dead buttons", "that's it").
-- **Skip pure internal refactors** (service ownership plumbing, log level tweaks, NuGet bumps, tests) unless they have a perceptible effect.
-- **Group by audience, not by commit.** A reader should be able to skim the section that applies to them and ignore the rest.
-- **Name the actual user-visible effect**, not the commit title. "Avatar fix on the nav bar" beats "Refactor UserAvatarViewComponent to id-based API".
-- **Honor the no-event-name rule** — never include the event name in release notes (legal requirement). See [`no-event-name-nowhere`](../product/no-event-name-nowhere.md).
+**Why:** the community reads Discord and wants to know what changed without reading a changelog. This is the format `/release` has produced since 2026-06-12; it replaced the audience-grouped, no-emoji format Peter approved on 2026-04-15.
 
-**Why:** Peter approved this format explicitly on 2026-04-15 for PR #496. The community reads Discord — they want to know what changed without wading through a changelog or trying to parse commit messages.
-
-**How to apply:** Use whenever asked for Discord release notes / release summary / "what should I post to Discord". Start from the PR's commit list, bucket by audience, cut anything a non-technical volunteer wouldn't notice, and keep the "under the hood" section to 2-4 lines max.
+**How to apply:** use for any request for Discord release notes or "what should I post to Discord". Start from the release's commit list.
