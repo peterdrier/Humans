@@ -105,10 +105,10 @@
     <value>Idiomes parlats</value>
   </data>
   <data name="Users_Profile_EnterEmail" xml:space="preserve">
-    <value>Si us plau, introdueix una adreça de correu electrònic.</value>
+    <value>Introdueix una adreça de correu electrònic.</value>
   </data>
   <data name="Users_Profile_VerificationSent" xml:space="preserve">
-    <value>Correu de verificació enviat a {0}. Si us plau, revisa la teva safata d'entrada.</value>
+    <value>Correu de verificació enviat a {0}. Revisa la teva safata d'entrada.</value>
     <comment>{0} = email address</comment>
   </data>
   <data name="Users_Profile_InvalidVerificationLink" xml:space="preserve">
@@ -161,7 +161,7 @@
     <value>No tinc experiència prèvia en burns</value>
   </data>
   <data name="Users_Profile_BurnerCVRequired" xml:space="preserve">
-    <value>Si us plau, afegeix almenys una entrada de Burner CV o marca la casella de 'sense experiència prèvia en burns'.</value>
+    <value>Afegeix almenys una entrada de Burner CV o marca la casella de 'sense experiència prèvia en burns'.</value>
   </data>
   <data name="Users_Profile_LegalFirstNames" xml:space="preserve">
     <value>Nom(s) legal(s)</value>
@@ -205,10 +205,10 @@
     <value>El teu burner name sembla coincidir amb el teu nom legal. Considera fer servir un nom diferent per protegir la teva privacitat — aquest nom és visible per a tots els humans.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve">
-    <value>Hi ha 1 human més amb el nom '{1}' — assegura't que puguem distingir quin ets tu!</value>
+    <value>Hi ha 1 human més amb el nom '{1}' — assegura't que puguem distingir quin ets tu.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve">
-    <value>Hi ha {0} humans més amb el nom '{1}' — assegura't que puguem distingir quin ets tu!</value>
+    <value>Hi ha {0} humans més amb el nom '{1}' — assegura't que puguem distingir quin ets tu.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
     <value>Necessari per a documents oficials i signatures.</value>
@@ -400,6 +400,9 @@
   <data name="Users_EmailGrid_AdminContextBannerNamed" xml:space="preserve">
     <value>Gestionant correus de {0}</value>
     <comment>{0} = target user display name</comment>
+  </data>
+  <data name="Users_EmailGrid_Empty" xml:space="preserve">
+    <value>Aquest compte encara no té cap adreça de correu. El titular o un administrador n'hi pot afegir una.</value>
   </data>
   <data name="Users_EmailGrid_Email" xml:space="preserve">
     <value>Correu</value>

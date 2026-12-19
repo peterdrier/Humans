@@ -128,19 +128,15 @@
                                     <div class="d-flex gap-1 flex-shrink-0 ms-2">
                                         @if (email.IsVerified)
                                         {
-                                            <span class="badge bg-success" title="Verified">
-                                                <i class="fa-solid fa-check"></i>
-                                            </span>
+                                            <status-badge value="@EmailVerificationBadge.Verified" text="Verified" />
                                         }
                                         else
                                         {
-                                            <span class="badge bg-warning" title="Unverified">
-                                                <i class="fa-solid fa-clock"></i>
-                                            </span>
+                                            <status-badge value="@EmailVerificationBadge.Unverified" text="Unverified" />
                                         }
                                         @if (email.IsPrimary)
                                         {
-                                            <span class="badge bg-primary" title="@Localizer["Users_EmailGrid_Primary"]">
+                                            <span class="badge bg-secondary" title="@Localizer["Users_EmailGrid_Primary"]">
                                                 <i class="fa-solid fa-bell"></i>
                                             </span>
                                         }

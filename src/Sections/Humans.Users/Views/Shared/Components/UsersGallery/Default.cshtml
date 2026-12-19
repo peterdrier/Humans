@@ -53,7 +53,7 @@
     <div class="wg-auth-line">@Localizer["Users_Gallery_ProfileAccess", "Public"]</div>
     <div class="wg-variants">
         <div class="wg-variant-label">view-mode="Self"<span class="wg-variant-sub">@Localizer["Users_Gallery_CurrentHuman"]</span></div>
-        <div class="wg-variant-render" style="display:block;">
+        <div class="wg-variant-render d-block">
             <vc:profile-card user-id="@Model.CurrentUserId" view-mode="@ProfileCardViewMode.Self" />
         </div>
     </div>
@@ -74,7 +74,7 @@
     <div class="wg-auth-line">@Localizer["Users_Gallery_HiddenTeamsAccess", "TeamsPolicies.Read", "_HumanPopover.cshtml"]</div>
     <div class="wg-variants">
         <div class="wg-variant-label">user-id=current<span class="wg-variant-sub">@Localizer["Users_Gallery_HasProfile"]</span></div>
-        <div class="wg-variant-render" style="display:block;">
+        <div class="wg-variant-render d-block">
             <vc:human-summary user-id="@Model.CurrentUserId" />
         </div>
     </div>

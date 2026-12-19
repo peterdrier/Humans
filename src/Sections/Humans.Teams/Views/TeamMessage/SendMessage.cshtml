@@ -26,11 +26,11 @@
         <form asp-controller="TeamMessage" asp-action="SendMessage" asp-route-teamId="@Model.TeamId" asp-route-id="@Model.RecipientId" method="post">
             @Html.AntiForgeryToken()
 
-            <div class="alert alert-info">
+            <div class="alert alert-info" role="status">
                 @Localizer["Teams_SendMessage_FromTeamNotice", Model.TeamName, Model.TeamReplyToEmail]
             </div>
 
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
             @await Html.PartialAsync("_EmailComposer", new EmailComposerViewModel
             {

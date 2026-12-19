@@ -205,10 +205,10 @@
     <value>Je burnernaam lijkt overeen te komen met je officiële naam. Overweeg een andere naam te gebruiken om je privacy te beschermen — deze naam is zichtbaar voor alle humans.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve">
-    <value>Er is 1 andere human met de naam '{1}' — zorg ervoor dat we kunnen zien welke jij bent!</value>
+    <value>Er is 1 andere human met de naam '{1}' — zorg ervoor dat we kunnen zien welke jij bent.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve">
-    <value>Er zijn {0} andere humans met de naam '{1}' — zorg ervoor dat we kunnen zien welke jij bent!</value>
+    <value>Er zijn {0} andere humans met de naam '{1}' — zorg ervoor dat we kunnen zien welke jij bent.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
     <value>Vereist voor officiële documenten en ondertekening.</value>
@@ -400,6 +400,9 @@
   <data name="Users_EmailGrid_AdminContextBannerNamed" xml:space="preserve">
     <value>E-mailadressen van {0} beheren</value>
     <comment>{0} = target user display name</comment>
+  </data>
+  <data name="Users_EmailGrid_Empty" xml:space="preserve">
+    <value>Dit account heeft nog geen e-mailadressen. De eigenaar of een beheerder kan er een toevoegen.</value>
   </data>
   <data name="Users_EmailGrid_Email" xml:space="preserve">
     <value>E-mail</value>

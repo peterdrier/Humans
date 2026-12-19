@@ -34,7 +34,7 @@
                     @Localizer["Teams_Manage"]
                     @if (item.PendingRequestCount > 0)
                     {
-                        <span class="badge bg-warning ms-1">@item.PendingRequestCount</span>
+                        <span class="badge bg-secondary ms-1">@item.PendingRequestCount</span>
                     }
                 </a>
             }
@@ -60,7 +60,7 @@
 }
 else
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         @Localizer["Teams_MyTeams_NoTeams"] <a asp-action="Index">@Localizer["Teams_MyTeams_BrowseTeams"]</a>
     </div>
 }
@@ -71,7 +71,7 @@ else
         <div class="card-header">@Localizer["Teams_MyTeams_PendingRequests"]</div>
         @{
         Func<TeamJoinRequestSnapshot, IHtmlContent> requestStatusCell =
-            @<text><span class="badge bg-warning text-dark">@SharedLocalizer["AdminApp_Pending"]</span></text>;
+            @<text><status-badge value="@Humans.Teams.Domain.TeamJoinRequestStatus.Pending" text="@SharedLocalizer["AdminApp_Pending"].Value" /></text>;
         Func<TeamJoinRequestSnapshot, IHtmlContent> requestWithdrawCell = @<text>
             <form asp-action="WithdrawRequest" asp-route-id="@item.Id" method="post" class="d-inline">
                 @Html.AntiForgeryToken()

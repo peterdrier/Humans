@@ -8,16 +8,9 @@
         <status-badge value="@item.Status" localizer="@Localizer" />
         @if (item.IsRegistrationOverdue(Model.Now))
         {
-            <span class="badge bg-danger ms-1">@Localizer["Workgroups_RegistrationOverdue"]</span>
+            <status-badge value="@WorkgroupFlag.RegistrationOverdue" text="@Localizer["Workgroups_RegistrationOverdue"].Value" class="ms-1" />
         }
     </text>;
-    var pendingTable = TableModel.For(Model.Pending)
-        .Link(SharedLocalizer["Common_General"], w => w.Name, w => Url.Action("Details", new { slug = w.Slug }))
-        .Template(Localizer["Workgroups_Coordinators"], coordinatorsCell)
-        .Template(SharedLocalizer["Common_Status"], pendingStatusCell)
-        .Column(Localizer["Workgroups_AppliedOn"], w => w.AppliedAt, o => o.Date())
-        .Css("align-middle")
-        .Build();
 
     Func<WorkgroupInfo, IHtmlContent> archiveStatusCell = @<text>
         <status-badge value="@item.Status" localizer="@Localizer" />
@@ -26,13 +19,6 @@
             <span class="text-muted small ms-1">(@Localizer.EnumDisplay(reason))</span>
         }
     </text>;
-    var archiveTable = TableModel.For(Model.Archive)
-        .Link(SharedLocalizer["Common_General"], w => w.Name, w => Url.Action("Details", new { slug = w.Slug }))
-        .Template(SharedLocalizer["Common_Status"], archiveStatusCell)
-        .Column(Localizer["Workgroups_Reasons"], w => w.Reasons, o => o.Css("small text-muted"))
-        .Column(Localizer["Workgroups_Ended"], w => w.EndedAt, o => o.Date())
-        .Css("align-middle")
-        .Build();
 
 }
 
@@ -65,17 +51,17 @@ else
                         <div class="text-end">
                             @if (w.IsSensitive)
                             {
-                                <span class="badge bg-dark"><i class="fa-solid fa-lock me-1"></i>@Localizer["Workgroups_Sensitive"]</span>
+                                <status-badge value="@WorkgroupFlag.Sensitive" text="@Localizer["Workgroups_Sensitive"].Value" />
                             }
                             @if (!w.IsSensitive || w.IsMember(Model.CurrentUserId))
                             {
                                 @if (w.IsOpenForComment(Model.Now))
                                 {
-                                    <span class="badge bg-primary">@Localizer["Workgroups_OpenForComment"]</span>
+                                    <status-badge value="@WorkgroupFlag.OpenForComment" text="@Localizer["Workgroups_OpenForComment"].Value" />
                                 }
                                 @if (w.IsUpdateDue(Model.Now))
                                 {
-                                    <span class="badge bg-warning text-dark">@Localizer["Workgroups_UpdateDue"]</span>
+                                    <status-badge value="@WorkgroupFlag.UpdateDue" text="@Localizer["Workgroups_UpdateDue"].Value" />
                                 }
                             }
                         </div>
@@ -94,6 +80,13 @@ else
 }
 else
 {
+    var pendingTable = TableModel.For(Model.Pending)
+        .Link(SharedLocalizer["Common_General"], w => w.Name, w => Url.Action("Details", new { slug = w.Slug }))
+        .Template(Localizer["Workgroups_Coordinators"], coordinatorsCell)
+        .Template(SharedLocalizer["Common_Status"], pendingStatusCell)
+        .Column(Localizer["Workgroups_AppliedOn"], w => w.AppliedAt, o => o.Date())
+        .Css("align-middle")
+        .Build();
     <partial name="_Table" model="pendingTable" />
 }
 
@@ -104,5 +97,12 @@ else
 }
 else
 {
+    var archiveTable = TableModel.For(Model.Archive)
+        .Link(SharedLocalizer["Common_General"], w => w.Name, w => Url.Action("Details", new { slug = w.Slug }))
+        .Template(SharedLocalizer["Common_Status"], archiveStatusCell)
+        .Column(Localizer["Workgroups_Reasons"], w => w.Reasons, o => o.Css("small text-muted"))
+        .Column(Localizer["Workgroups_Ended"], w => w.EndedAt, o => o.Date())
+        .Css("align-middle")
+        .Build();
     <partial name="_Table" model="archiveTable" />
 }

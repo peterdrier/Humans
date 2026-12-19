@@ -39,17 +39,17 @@
         }
         @if (w.IsSensitive)
         {
-            <span class="badge bg-dark"><i class="fa-solid fa-lock me-1"></i>@Localizer["Workgroups_Sensitive"]</span>
+            <status-badge value="@WorkgroupFlag.Sensitive" text="@Localizer["Workgroups_Sensitive"].Value" />
         }
         @if (Model.CanSeeContent)
         {
             @if (w.IsOpenForComment(Model.Now))
             {
-                <span class="badge bg-primary">@Localizer["Workgroups_OpenForComment"]</span>
+                <status-badge value="@WorkgroupFlag.OpenForComment" text="@Localizer["Workgroups_OpenForComment"].Value" />
             }
             @if (w.IsUpdateDue(Model.Now))
             {
-                <span class="badge bg-warning text-dark">@Localizer["Workgroups_UpdateDue"]</span>
+                <status-badge value="@WorkgroupFlag.UpdateDue" text="@Localizer["Workgroups_UpdateDue"].Value" />
             }
         }
     </page-header-subtitle>
@@ -78,12 +78,12 @@
 
 @if (!Model.CanSeeContent)
 {
-    <div class="alert alert-secondary"><i class="fa-solid fa-lock me-1"></i>@Localizer["Workgroups_SensitiveMembersOnly"]</div>
+    <div class="alert alert-secondary" role="status"><i class="fa-solid fa-lock me-1"></i>@Localizer["Workgroups_SensitiveMembersOnly"]</div>
 }
 
 @if (w.Status is WorkgroupStatus.Refused or WorkgroupStatus.Withdrawn && !string.IsNullOrWhiteSpace(w.Reasons))
 {
-    <div class="alert alert-secondary">@Html.SanitizedMarkdown(w.Reasons)</div>
+    <div class="alert alert-secondary" role="status">@Html.SanitizedMarkdown(w.Reasons)</div>
 }
 
 <div class="card mb-3">
@@ -116,7 +116,7 @@
         <div class="card-body d-flex flex-wrap gap-4 align-items-baseline">
             <div>
                 <div class="text-uppercase text-muted small">@Localizer["Workgroups_Budget"]</div>
-                <div class="fs-5 fw-semibold">@w.BudgetAmount!.Value.ToEuro()</div>
+                <div class="h5 mb-0">@w.BudgetAmount!.Value.ToEuro()</div>
             </div>
             @if (w.HoldedAccountNumber is { } acct)
             {
@@ -144,21 +144,25 @@
                     <label class="form-label" for="budget-amount">Amount (EUR)</label>
                     <input class="form-control" type="number" step="0.01" min="0" id="budget-amount" name="Amount" value="@(w.BudgetAmount?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" />
                 </div>
-                <label class="form-label" for="budget-account">Holded account</label>
-                <select class="form-select mb-3" id="budget-account" name="Account" style="max-width: 480px;">
-                    @if (w.HoldedAccountNumber is { } bound)
-                    {
-                        <option value="create" selected>Keep account @bound</option>
-                    }
-                    else
-                    {
-                        <option value="create" selected>Create "Workgroups / @w.Name" in Holded</option>
-                    }
-                    @foreach (var a in Model.ExpenseAccounts.OrderBy(a => a.Number))
-                    {
-                        <option value="@a.Number">Link @a.Number — @a.Name</option>
-                    }
-                </select>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="budget-account">Holded account</label>
+                        <select class="form-select" id="budget-account" name="Account">
+                            @if (w.HoldedAccountNumber is { } bound)
+                            {
+                                <option value="create" selected>Keep account @bound</option>
+                            }
+                            else
+                            {
+                                <option value="create" selected>Create "Workgroups / @w.Name" in Holded</option>
+                            }
+                            @foreach (var a in Model.ExpenseAccounts.OrderBy(a => a.Number))
+                            {
+                                <option value="@a.Number">Link @a.Number — @a.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
                 <button type="submit" class="btn btn-sm btn-primary">Save budget</button>
             </form>
         </div>
@@ -172,9 +176,13 @@
         <div class="card-body">
             <form method="post" asp-controller="WorkgroupsAdmin" asp-action="GoogleGroup" asp-route-id="@w.Id" asp-route-slug="@w.Slug">
                 <label class="form-label" for="google-group-prefix">Google group</label>
-                <div class="input-group mb-2" style="max-width: 480px;">
-                    <input class="form-control" id="google-group-prefix" name="prefix" maxlength="64" value="@(w.GoogleGroupEmail?.Split('@')[0])" />
-                    <span class="input-group-text">@@@Humans.Base.Constants.DomainConstants.GoogleGroupDomain</span>
+                <div class="row mb-2">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <input class="form-control" id="google-group-prefix" name="prefix" maxlength="64" value="@(w.GoogleGroupEmail?.Split('@')[0])" />
+                            <span class="input-group-text">@@@Humans.Base.Constants.DomainConstants.GoogleGroupDomain</span>
+                        </div>
+                    </div>
                 </div>
                 <p class="small text-muted mb-2">Optional. Once Active, the group's current members are kept in sync with this Google group. Blank unlinks it and leaves the Google group as it is.</p>
                 <button type="submit" class="btn btn-sm btn-primary">Save email group</button>
@@ -258,7 +266,7 @@
                 {
                     <span> · <partial name="_CalendarLocation" model="(nextMeeting.Location, nextMeeting.LocationUrl)" /></span>
                 }
-                @if (nextMeeting.IsPublic) { <span class="badge bg-info text-dark ms-1">@Localizer["Workgroups_PublicMeeting"]</span> }
+                @if (nextMeeting.IsPublic) { <span class="badge bg-secondary ms-1">@Localizer["Workgroups_PublicMeeting"]</span> }
             </div>
             @if (!string.IsNullOrWhiteSpace(nextMeeting.Description))
             {
@@ -283,7 +291,7 @@
                     <span class="d-flex gap-1">
                         @if (m.Role == WorkgroupMemberRole.Coordinator)
                         {
-                            <span class="badge bg-primary">@Localizer.EnumDisplay(WorkgroupMemberRole.Coordinator)</span>
+                            <span class="badge bg-secondary">@Localizer.EnumDisplay(WorkgroupMemberRole.Coordinator)</span>
                         }
                         <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@m.UserId" view-mode="@Humans.Base.Enums.ProfileCardViewMode.Public" />
                     </span>
@@ -298,7 +306,7 @@
                 .ThenBy(m => m.JoinedAt).ToList();
             @if (pending.Count > 0)
             {
-                <h3 class="h6">@Localizer["Workgroups_PendingRequests"] <span class="badge bg-warning text-dark">@pending.Count</span></h3>
+                <h3 class="h6">@Localizer["Workgroups_PendingRequests"] <span class="badge bg-secondary">@pending.Count</span></h3>
                 <ul class="list-group mb-3">
                     @foreach (var p in pending)
                     {
@@ -413,7 +421,7 @@
                         <span class="d-flex gap-1">
                             @if (d.IsOpenForComment(Model.Now))
                             {
-                                <span class="badge bg-primary">@Localizer["Workgroups_OpenForComment"]</span>
+                                <status-badge value="@WorkgroupFlag.OpenForComment" text="@Localizer["Workgroups_OpenForComment"].Value" />
                             }
                             <status-badge value="@d.Status" localizer="@Localizer" />
                         </span>
@@ -471,7 +479,7 @@
                                 <span class="badge bg-light text-dark border">@entry.Date.ToDate()</span>
                                 @if (entry.Meeting is not null)
                                 {
-                                    <span class="badge bg-info text-dark">@Localizer["Workgroups_Meeting"]</span>
+                                    <span class="badge bg-secondary">@Localizer["Workgroups_Meeting"]</span>
                                     <strong class="ms-1">@entry.Meeting.Title</strong>
                                 }
                                 else

@@ -8,7 +8,7 @@
 
 @if (Model.Grants.Any(g => g.EventSettingsId is not { } id || !availableEvents.Contains(id)))
 {
-    <div class="alert alert-warning">Grants without an available event do not contribute to early entry. Review each grant, select its event and Save to confirm.</div>
+    <div class="alert alert-warning" role="status">Grants without an available event do not contribute to early entry. Review each grant, select its event and Save to confirm.</div>
 }
 
 <div asp-validation-summary="All" class="text-danger"></div>
@@ -22,72 +22,60 @@
         }
         else
         {
-            <table class="table table-hover mb-0 align-middle">
-                <thead>
-                    <tr>
-                        <th>Human</th>
-                        <th>Event</th>
-                        <th>Entry date</th>
-                        <th>Project</th>
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var grant in Model.Grants)
+            Func<TeamEarlyEntryRowViewModel, IHtmlContent> eventCell = @<text>
+                <select name="EventSettingsId" form="ee-@item.GrantId" class="form-select form-select-sm" aria-label="Event" required>
+                    <option value="">Select an event</option>
+                    @foreach (var option in Model.Events)
                     {
-                        <tr>
-                            <td><vc:human user-id="@grant.UserId" /></td>
-                            <td colspan="3">
-                                <form asp-controller="TeamAdmin" asp-action="EditEarlyEntry" asp-route-slug="@Model.Slug" method="post" class="row g-2 align-items-center">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="GrantId" value="@grant.GrantId" />
-                                    <div class="col">
-                                        <select name="EventSettingsId" class="form-select form-select-sm" aria-label="Event" required>
-                                            <option value="">Select an event</option>
-                                            @foreach (var item in Model.Events)
-                                            {
-                                                @if (item.Id == grant.EventSettingsId)
-                                                {
-                                                    <option value="@item.Id" selected>@item.EventName (@item.GateOpeningDate.ToInvariantDate())</option>
-                                                }
-                                                else
-                                                {
-                                                    <option value="@item.Id">@item.EventName (@item.GateOpeningDate.ToInvariantDate())</option>
-                                                }
-                                            }
-                                        </select>
-                                    </div>
-                                    <div class="col-auto">
-                                        <input type="date" name="EntryDate" class="form-control form-control-sm"
-                                               value="@grant.EntryDate.ToInvariantDate()" required />
-                                    </div>
-                                    <div class="col">
-                                        <input type="text" name="ProjectName" class="form-control form-control-sm"
-                                               value="@grant.ProjectName" maxlength="256" required
-                                               aria-label="Project" />
-                                    </div>
-                                    <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary">Save</button></div>
-                                </form>
-                            </td>
-                            <td class="text-end">
-                                <form asp-controller="TeamAdmin" asp-action="RemoveEarlyEntry" asp-route-slug="@Model.Slug" method="post" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="grantId" value="@grant.GrantId" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger"
-                                            data-confirm="Remove this early-entry grant?">
-                                        Remove
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
+                        @if (option.Id == item.EventSettingsId)
+                        {
+                            <option value="@option.Id" selected>@option.EventName (@option.GateOpeningDate.ToInvariantDate())</option>
+                        }
+                        else
+                        {
+                            <option value="@option.Id">@option.EventName (@option.GateOpeningDate.ToInvariantDate())</option>
+                        }
                     }
-                </tbody>
-            </table>
+                </select>
+            </text>;
+            Func<TeamEarlyEntryRowViewModel, IHtmlContent> dateCell = @<text>
+                <input type="date" name="EntryDate" form="ee-@item.GrantId" class="form-control form-control-sm"
+                       value="@item.EntryDate.ToInvariantDate()" aria-label="Entry date" required />
+            </text>;
+            Func<TeamEarlyEntryRowViewModel, IHtmlContent> projectCell = @<text>
+                <input type="text" name="ProjectName" form="ee-@item.GrantId" class="form-control form-control-sm"
+                       value="@item.ProjectName" maxlength="256" required
+                       aria-label="Project" />
+            </text>;
+            Func<TeamEarlyEntryRowViewModel, IHtmlContent> actionsCell = @<text>
+                <form id="ee-@item.GrantId" asp-controller="TeamAdmin" asp-action="EditEarlyEntry" asp-route-slug="@Model.Slug" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="GrantId" value="@item.GrantId" />
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                </form>
+                <form asp-controller="TeamAdmin" asp-action="RemoveEarlyEntry" asp-route-slug="@Model.Slug" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="grantId" value="@item.GrantId" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                            data-confirm="Remove this early-entry grant?">
+                        Remove
+                    </button>
+                </form>
+            </text>;
+            var grantsTable = TableModel.For(Model.Grants)
+                .Human("Human", g => g.UserId)
+                .Template("Event", eventCell, c => c.NoSort())
+                .Template("Entry date", dateCell, c => c.NoSort())
+                .Template("Project", projectCell, c => c.NoSort())
+                .Template("Actions", actionsCell, c => c.NoSort().End())
+                .Css("align-middle")
+                .Build();
+            <partial name="_Table" model="grantsTable" />
         }
     </div>
 </div>
 
-<div class="card mb-4 position-relative" style="z-index: 2;">
+<div class="card mb-4 position-relative z-2">
     <div class="card-header">Grant early entry</div>
     <div class="card-body">
         <form asp-controller="TeamAdmin" asp-action="AddEarlyEntry" asp-route-slug="@Model.Slug" method="post" class="row g-2 align-items-end">

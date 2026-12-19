@@ -9,49 +9,18 @@
             <button type="submit" class="btn btn-sm btn-success">Register</button>
         </form>
     </text>;
-    var pendingTable = TableModel.For(Model.Pending.ToList())
-        .Link("Name", w => w.Name, w => Url.Action("Details", "Workgroups", new { slug = w.Slug }))
-        .Template("Coordinators", coordinatorsCell)
-        .Column("Applied", w => w.AppliedAt, o => o.Date())
-        .Column("Days waiting", w => (Model.Now - w.AppliedAt).Days, o => o.Number())
-        .Column("Status", w => w.Status)
-        .Template("", registerCell, o => o.NoSort().Css("text-end"))
-        .RowCss(w => w.IsRegistrationOverdue(Model.Now) ? "table-danger" : null)
-        .Css("align-middle")
-        .Build();
 
     Func<Tuple<WorkgroupInfo, WorkgroupDocumentInfo>, IHtmlContent> dispositionCell =
         @<text><a asp-controller="Workgroups" asp-action="Document" asp-route-slug="@item.Item1.Slug" asp-route-id="@item.Item2.Id" class="btn btn-sm btn-outline-primary">Record disposition</a></text>;
-    var awaitingTable = TableModel.For(Model.AwaitingDisposition.Select(x => Tuple.Create(x.Workgroup, x.Document)).ToList())
-        .Link("Group", x => x.Item1.Name, x => Url.Action("Details", "Workgroups", new { slug = x.Item1.Slug }))
-        .Link("Document", x => x.Item2.Title, x => Url.Action("Document", "Workgroups", new { slug = x.Item1.Slug, id = x.Item2.Id }))
-        .Column("Delivered", x => x.Item2.DeliveredAt, o => o.Date())
-        .Template("", dispositionCell, o => o.NoSort().Css("text-end"))
-        .RowCss(x => x.Item1.HasOverdueDisposition(Model.Now) ? "table-warning" : null)
-        .Css("align-middle")
-        .Build();
 
     Func<WorkgroupInfo, IHtmlContent> flagsCell = @<text>
         @if (item.IsUpdateDue(Model.Now))
         {
-            <span class="badge bg-warning text-dark">Update due</span>
+            <status-badge value="@WorkgroupFlag.UpdateDue" text="Update due" />
         }
     </text>;
-    var activeTable = TableModel.For(Model.Active.ToList())
-        .Link("Name", w => w.Name, w => Url.Action("Details", "Workgroups", new { slug = w.Slug }))
-        .Template("Coordinators", coordinatorsCell)
-        .Column("Budget", w => w.BudgetAmount, o => o.Currency())
-        .Column("Holded account", w => w.HoldedAccountNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture))
-        .Template("Flags", flagsCell)
-        .Css("align-middle")
-        .Build();
 
-    var dormantTable = TableModel.For(Model.Register.Where(w => w.Status == WorkgroupStatus.Dormant).ToList())
-        .Link("Name", w => w.Name, w => Url.Action("Details", "Workgroups", new { slug = w.Slug }))
-        .Column("Reason", w => w.DormantReason)
-        .Column("Ended", w => w.EndedAt, o => o.Date())
-        .Css("align-middle")
-        .Build();
+    var dormant = Model.Register.Where(w => w.Status == WorkgroupStatus.Dormant).ToList();
 }
 
 <h1 class="visually-hidden">@ViewData["Title"]</h1>
@@ -65,48 +34,80 @@
 
 @if (string.IsNullOrWhiteSpace(Model.RootDriveFolderId))
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         No root Drive folder configured. Registration is refused until one is set on
         <a asp-action="Settings">Settings</a>.
     </div>
 }
 
 <h2 class="h5 mt-4">Pending applications</h2>
-@if (pendingTable.RowCount == 0)
+@if (!Model.Pending.Any())
 {
     <empty-state>Nothing waiting on the Secretary.</empty-state>
 }
 else
 {
+    var pendingTable = TableModel.For(Model.Pending.ToList())
+        .Link("Name", w => w.Name, w => Url.Action("Details", "Workgroups", new { slug = w.Slug }))
+        .Template("Coordinators", coordinatorsCell)
+        .Column("Applied", w => w.AppliedAt, o => o.Date())
+        .Column("Days waiting", w => (Model.Now - w.AppliedAt).Days, o => o.Number())
+        .Column("Status", w => w.Status)
+        .Template("", registerCell, o => o.NoSort().Css("text-end"))
+        .RowCss(w => w.IsRegistrationOverdue(Model.Now) ? "table-danger" : null)
+        .Css("align-middle")
+        .Build();
     <partial name="_Table" model="pendingTable" />
 }
 
 <h2 class="h5 mt-4">Awaiting disposition</h2>
-@if (awaitingTable.RowCount == 0)
+@if (!Model.AwaitingDisposition.Any())
 {
     <empty-state>Nothing delivered is waiting on a Board reply.</empty-state>
 }
 else
 {
+    var awaitingTable = TableModel.For(Model.AwaitingDisposition.Select(x => Tuple.Create(x.Workgroup, x.Document)).ToList())
+        .Link("Group", x => x.Item1.Name, x => Url.Action("Details", "Workgroups", new { slug = x.Item1.Slug }))
+        .Link("Document", x => x.Item2.Title, x => Url.Action("Document", "Workgroups", new { slug = x.Item1.Slug, id = x.Item2.Id }))
+        .Column("Delivered", x => x.Item2.DeliveredAt, o => o.Date())
+        .Template("", dispositionCell, o => o.NoSort().Css("text-end"))
+        .RowCss(x => x.Item1.HasOverdueDisposition(Model.Now) ? "table-warning" : null)
+        .Css("align-middle")
+        .Build();
     <partial name="_Table" model="awaitingTable" />
 }
 
 <h2 class="h5 mt-4">Active groups</h2>
-@if (activeTable.RowCount == 0)
+@if (!Model.Active.Any())
 {
     <empty-state>No active groups.</empty-state>
 }
 else
 {
+    var activeTable = TableModel.For(Model.Active.ToList())
+        .Link("Name", w => w.Name, w => Url.Action("Details", "Workgroups", new { slug = w.Slug }))
+        .Template("Coordinators", coordinatorsCell)
+        .Column("Budget", w => w.BudgetAmount, o => o.Currency())
+        .Column("Holded account", w => w.HoldedAccountNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Template("Flags", flagsCell)
+        .Css("align-middle")
+        .Build();
     <partial name="_Table" model="activeTable" />
 }
 
 <h2 class="h5 mt-4">Archive</h2>
-@if (dormantTable.RowCount == 0)
+@if (dormant.Count == 0)
 {
     <empty-state>No dormant groups.</empty-state>
 }
 else
 {
+    var dormantTable = TableModel.For(dormant)
+        .Link("Name", w => w.Name, w => Url.Action("Details", "Workgroups", new { slug = w.Slug }))
+        .Column("Reason", w => w.DormantReason)
+        .Column("Ended", w => w.EndedAt, o => o.Date())
+        .Css("align-middle")
+        .Build();
     <partial name="_Table" model="dormantTable" />
 }

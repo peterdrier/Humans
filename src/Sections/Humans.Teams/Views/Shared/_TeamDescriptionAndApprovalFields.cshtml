@@ -9,7 +9,7 @@
     <label asp-for="Description" class="form-label">@Localizer["Teams_AdminTeams_DescriptionOptional"]</label>
     @if (isReadOnly)
     {
-        <div class="form-control bg-light" style="min-height: 6rem;">@Html.SanitizedMarkdown(Model.Description)</div>
+        <div class="form-control-plaintext">@Html.SanitizedMarkdown(Model.Description)</div>
     }
     else
     {

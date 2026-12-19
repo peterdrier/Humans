@@ -22,7 +22,7 @@
 {
     if (check.ErasedOn is { } erasedOn)
     {
-        <div class="alert alert-warning d-flex align-items-center gap-3 flex-wrap">
+        <div class="alert alert-warning d-flex align-items-center gap-3 flex-wrap" role="status">
             <span>On the list, erased on <strong>@erasedOn.ToDate()</strong>.</span>
             <form asp-action="Remove" method="post" class="ms-auto">
                 @Html.AntiForgeryToken()
@@ -36,7 +36,7 @@
     }
     else
     {
-        <div class="alert alert-success">Not on the list.</div>
+        <div class="alert alert-success" role="status">Not on the list.</div>
     }
 }
 

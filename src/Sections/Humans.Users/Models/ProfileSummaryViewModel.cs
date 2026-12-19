@@ -45,3 +45,10 @@ internal sealed class ProfileSummaryViewModel
     /// </summary>
     public bool HasProfile { get; set; } = true;
 }
+
+/// <summary>Why an account is not in full standing, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum AccountBadge
+{
+    Suspended,
+    Pending,
+}

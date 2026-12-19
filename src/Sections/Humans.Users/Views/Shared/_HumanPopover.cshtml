@@ -7,7 +7,7 @@
         canSeeHiddenTeams ? Model.HiddenTeams : [];
 }
 
-<div class="d-flex align-items-center" style="min-width: 200px;">
+<div class="d-flex align-items-center">
     <vc:human user-id="@Model.UserId" layout="Avatar" size="72" css-class="me-2" link="InsideControl" />
     <div>
         <div class="fw-semibold">
@@ -24,11 +24,11 @@
         }
         @if (!Model.HasProfile)
         {
-            <span class="badge bg-secondary" style="font-size: 0.7rem;" title="@Localizer["Users_ProfilePopover_ImportedNoProfileHelp"]">@Localizer["Users_ProfilePopover_ImportedNoProfile"]</span>
+            <span class="badge bg-secondary" title="@Localizer["Users_ProfilePopover_ImportedNoProfileHelp"]">@Localizer["Users_ProfilePopover_ImportedNoProfile"]</span>
         }
         else if (Model.IsSuspended)
         {
-            <span class="badge bg-danger" style="font-size: 0.7rem;">@Localizer["Users_ProfileCard_Suspended"]</span>
+            <status-badge value="@AccountBadge.Suspended" text="@Localizer["Users_ProfileCard_Suspended"].Value" />
         }
         else
         {
@@ -48,7 +48,7 @@
     <div class="mt-2 pt-2 border-top">
         @foreach (var team in Model.Teams)
         {
-            <span class="badge bg-light text-dark border me-1 mb-1" style="font-size: 0.7rem;">@team</span>
+            <span class="badge bg-light text-dark border me-1 mb-1">@team</span>
         }
         @if (visibleHiddenTeams.Count > 0 && Model.Teams.Count > 0)
         {
@@ -56,14 +56,14 @@
         }
         @foreach (var team in visibleHiddenTeams)
         {
-            <span class="badge bg-light text-dark border border-warning me-1 mb-1" style="font-size: 0.7rem;"
+            <span class="badge bg-light text-dark border border-warning me-1 mb-1"
                   title="Hidden team — admin-only visibility">
                 <i class="fa-solid fa-eye-slash me-1 opacity-75"></i>@team
             </span>
         }
         @foreach (var lang in Model.Languages)
         {
-            <span class="badge bg-light text-dark border me-1 mb-1" style="font-size: 0.7rem;">
+            <span class="badge bg-light text-dark border me-1 mb-1">
                 @lang.LanguageName
                 <small class="opacity-75">(@Localizer.EnumDisplay(lang.Proficiency))</small>
             </span>
@@ -73,12 +73,12 @@
 @if (Model.IsFreeCamping || !string.IsNullOrEmpty(Model.CampName))
 {
     <div class="mt-2 pt-2 border-top">
-        <span class="badge bg-light text-dark border me-1 mb-1" style="font-size: 0.7rem;">
+        <span class="badge bg-light text-dark border me-1 mb-1">
             <i class="fa-solid fa-campground me-1 opacity-75"></i>@(Model.IsFreeCamping ? SharedLocalizer["Settings_TabFreeCamping"].Value : Model.CampName)
         </span>
         @foreach (var role in Model.CampRoles)
         {
-            <span class="badge bg-info-subtle text-dark border me-1 mb-1" style="font-size: 0.7rem;">@role</span>
+            <span class="badge bg-info-subtle text-dark border me-1 mb-1">@role</span>
         }
     </div>
 }

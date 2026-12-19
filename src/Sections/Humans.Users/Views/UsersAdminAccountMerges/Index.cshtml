@@ -23,7 +23,7 @@
 <h2 class="h5">Pairs to look at</h2>
 @if (Model.Rows.Count == 0)
 {
-    <div class="alert alert-success">
+    <div class="alert alert-success" role="status">
         <i class="fa-solid fa-circle-check me-2"></i>No accounts need merging.
     </div>
 }
@@ -36,12 +36,12 @@ else
                 <i class="fa-solid fa-code-merge me-2"></i>
                 @if (row.SharedEmail is null)
                 {
-                    <span class="badge bg-primary">Picked by hand</span>
+                    <span class="badge bg-secondary">Picked by hand</span>
                 }
                 else
                 {
                     <span>Shared email: <code class="ms-1">@row.SharedEmail</code></span>
-                    <span class="badge bg-info text-dark ms-2">Detected duplicate</span>
+                    <span class="badge bg-secondary ms-2">Detected duplicate</span>
                 }
                 @if (row.AlreadyMerged)
                 {

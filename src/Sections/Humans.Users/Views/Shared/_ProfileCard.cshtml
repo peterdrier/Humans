@@ -14,11 +14,11 @@
             }
             else if (Model.MembershipStatus == "Suspended")
             {
-                <span class="badge bg-danger me-1">@Localizer["Users_ProfileCard_Suspended"]</span>
+                <status-badge value="@AccountBadge.Suspended" text="@Localizer["Users_ProfileCard_Suspended"].Value" class="me-1" />
             }
             else
             {
-                <span class="badge bg-warning text-dark me-1">@Localizer["Users_ProfileCard_PendingBadge"]</span>
+                <status-badge value="@AccountBadge.Pending" text="@Localizer["Users_ProfileCard_PendingBadge"].Value" class="me-1" />
             }
             @if (!string.IsNullOrEmpty(Model.PreferredLanguage))
             {
@@ -35,7 +35,7 @@
                 }
             </div>
         }
-        <div class="mt-2 text-muted" style="font-size: 0.8rem;">
+        <div class="mt-2 text-muted small">
             @if (Model.MemberSince.HasValue)
             {
                 <span>@Localizer["Users_ProfileCard_Joined", Model.MemberSince.Value.ToMonthYear()]</span>

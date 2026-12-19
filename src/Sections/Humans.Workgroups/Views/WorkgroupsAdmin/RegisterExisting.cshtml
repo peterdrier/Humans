@@ -75,7 +75,7 @@
             </div>
 
             <fieldset class="border rounded p-3 mb-3">
-                <legend class="fs-6">Budget</legend>
+                <legend class="h6">Budget</legend>
                 <div class="form-check mb-2">
                     <input asp-for="Budget.HasBudget" class="form-check-input" />
                     <label asp-for="Budget.HasBudget" class="form-check-label">This workgroup has a budget</label>
@@ -86,15 +86,19 @@
                     <input asp-for="Budget.Amount" type="number" step="0.01" min="0" class="form-control" />
                     <span asp-validation-for="Budget.Amount" class="text-danger"></span>
                 </div>
-                <label asp-for="Budget.Account" class="form-label">Holded account</label>
-                <select asp-for="Budget.Account" class="form-select" style="max-width: 480px;">
-                    <option value="create">Create "Workgroups / {name}" in Holded (linked instead if one of that name already exists)</option>
-                    @foreach (var a in Model.ExpenseAccounts.OrderBy(a => a.Number))
-                    {
-                        <option value="@a.Number">Link @a.Number — @a.Name</option>
-                    }
-                </select>
-                <span asp-validation-for="Budget.Account" class="text-danger"></span>
+                <div class="row">
+                    <div class="col-md-8">
+                        <label asp-for="Budget.Account" class="form-label">Holded account</label>
+                        <select asp-for="Budget.Account" class="form-select">
+                            <option value="create">Create "Workgroups / {name}" in Holded (linked instead if one of that name already exists)</option>
+                            @foreach (var a in Model.ExpenseAccounts.OrderBy(a => a.Number))
+                            {
+                                <option value="@a.Number">Link @a.Number — @a.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Budget.Account" class="text-danger"></span>
+                    </div>
+                </div>
             </fieldset>
 
             <div class="d-flex gap-2">

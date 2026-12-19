@@ -105,10 +105,10 @@
     <value>Idiomas hablados</value>
   </data>
   <data name="Users_Profile_EnterEmail" xml:space="preserve">
-    <value>Por favor, introduzca una dirección de correo electrónico.</value>
+    <value>Introduzca una dirección de correo electrónico.</value>
   </data>
   <data name="Users_Profile_VerificationSent" xml:space="preserve">
-    <value>Correo de verificación enviado a {0}. Por favor, revise su bandeja de entrada.</value>
+    <value>Correo de verificación enviado a {0}. Revise su bandeja de entrada.</value>
     <comment>{0} = email address</comment>
   </data>
   <data name="Users_Profile_InvalidVerificationLink" xml:space="preserve">
@@ -161,7 +161,7 @@
     <value>No tengo experiencia previa en burns</value>
   </data>
   <data name="Users_Profile_BurnerCVRequired" xml:space="preserve">
-    <value>Por favor, añade al menos una entrada de Burner CV o marca la casilla de 'sin experiencia previa en burns'.</value>
+    <value>Añade al menos una entrada de Burner CV o marca la casilla de 'sin experiencia previa en burns'.</value>
   </data>
   <data name="Users_Profile_LegalFirstNames" xml:space="preserve">
     <value>Nombre(s) legal(es)</value>
@@ -205,10 +205,10 @@
     <value>Tu burner name parece coincidir con tu nombre legal. Considera usar un nombre diferente para proteger tu privacidad — este nombre es visible para todos los humans.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve">
-    <value>Hay 1 human más con el nombre '{1}' — ¡asegúrate de que podamos distinguir cuál eres tú!</value>
+    <value>Hay 1 human más con el nombre '{1}' — asegúrate de que podamos distinguir cuál eres tú.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve">
-    <value>Hay {0} humans más con el nombre '{1}' — ¡asegúrate de que podamos distinguir cuál eres tú!</value>
+    <value>Hay {0} humans más con el nombre '{1}' — asegúrate de que podamos distinguir cuál eres tú.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
     <value>Necesario para documentos oficiales y firmas.</value>
@@ -400,6 +400,9 @@
   <data name="Users_EmailGrid_AdminContextBannerNamed" xml:space="preserve">
     <value>Gestionando correos de {0}</value>
     <comment>{0} = target user display name</comment>
+  </data>
+  <data name="Users_EmailGrid_Empty" xml:space="preserve">
+    <value>Esta cuenta aún no tiene direcciones de correo. Su titular o un administrador puede añadir una.</value>
   </data>
   <data name="Users_EmailGrid_Email" xml:space="preserve">
     <value>Correo</value>

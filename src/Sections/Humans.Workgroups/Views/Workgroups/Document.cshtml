@@ -28,7 +28,7 @@
         <span class="badge bg-light text-dark border">@Localizer.EnumDisplay(d.Kind)</span>
         @if (Model.IsOpenForComment)
         {
-            <span class="badge bg-primary">@Localizer["Workgroups_OpenForComment"]</span>
+            <status-badge value="@WorkgroupFlag.OpenForComment" text="@Localizer["Workgroups_OpenForComment"].Value" />
         }
         @if (d.Disposition is { } disposition)
         {
@@ -109,7 +109,7 @@
 }
 else if (d.Disposition is { } recorded && !string.IsNullOrWhiteSpace(d.DispositionNote))
 {
-    <div class="alert alert-light border">
+    <div class="alert alert-light border" role="status">
         <strong>@Localizer.EnumDisplay(recorded)</strong> — @Html.SanitizedMarkdown(d.DispositionNote)
     </div>
 }
@@ -240,7 +240,7 @@ else
                     <input type="hidden" name="closesAt" id="closesAt" />
                     <div class="modal-header">
                         <h5 class="modal-title" id="openCommentsModalTitle">@Localizer["Workgroups_OpenComments"]</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@SharedLocalizer["Common_Close"]"></button>
                     </div>
                     <div class="modal-body">
                         <div class="row g-2 mb-3">

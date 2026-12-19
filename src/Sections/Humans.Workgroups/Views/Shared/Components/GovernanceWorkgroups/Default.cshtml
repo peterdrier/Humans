@@ -22,11 +22,11 @@
                         <div class="text-end">
                             @if (w.IsOpenForComment(Model.Now))
                             {
-                                <span class="badge bg-primary">@Localizer["Workgroups_OpenForComment"]</span>
+                                <status-badge value="@WorkgroupFlag.OpenForComment" text="@Localizer["Workgroups_OpenForComment"].Value" />
                             }
                             @if (!w.IsSensitive && w.IsUpdateDue(Model.Now))
                             {
-                                <span class="badge bg-warning text-dark">@Localizer["Workgroups_UpdateDue"]</span>
+                                <status-badge value="@WorkgroupFlag.UpdateDue" text="@Localizer["Workgroups_UpdateDue"].Value" />
                             }
                         </div>
                     </div>

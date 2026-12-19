@@ -196,7 +196,7 @@
     <value>Su solicitud de ingreso ha sido enviada y está pendiente de aprobación.</value>
   </data>
   <data name="Teams_Team_Joined" xml:space="preserve">
-    <value>¡Se ha unido al equipo correctamente!</value>
+    <value>Se ha unido al equipo.</value>
   </data>
   <data name="Teams_Team_Left" xml:space="preserve">
     <value>Ha abandonado el equipo.</value>
@@ -230,7 +230,7 @@
     <value>Solicitud aprobada. El human ya forma parte del equipo.</value>
   </data>
   <data name="Teams_TeamAdmin_ProvideRejectionReason" xml:space="preserve">
-    <value>Por favor, indique un motivo para el rechazo.</value>
+    <value>Indique un motivo para el rechazo.</value>
   </data>
   <data name="Teams_TeamAdmin_RequestRejected" xml:space="preserve">
     <value>Solicitud rechazada.</value>
@@ -332,6 +332,9 @@
   <data name="Teams_TeamAdmin_SystemTeamRolesInfo" xml:space="preserve">
     <value>Este es un equipo gestionado por el sistema. Los roles de los miembros no se pueden cambiar manualmente.</value>
   </data>
+  <data name="Teams_TeamAdmin_ProvisionEmail" xml:space="preserve">
+    <value>Crear cuenta @nobodies.team</value>
+  </data>
   <data name="Teams_TeamAdmin_RemoveConfirm" xml:space="preserve">
     <value>¿Eliminar a este human del equipo?</value>
   </data>
@@ -419,7 +422,7 @@
     <value>Escribe un nombre o email...</value>
   </data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve">
-    <value>Miembro agregado exitosamente.</value>
+    <value>Miembro agregado.</value>
   </data>
   <data name="Teams_TeamAdmin_Add" xml:space="preserve">
     <value>Agregar</value>

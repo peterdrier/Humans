@@ -196,7 +196,7 @@
     <value>La Sua richiesta di adesione è stata inviata ed è in attesa di approvazione.</value>
   </data>
   <data name="Teams_Team_Joined" xml:space="preserve">
-    <value>Si è unito/a al team con successo!</value>
+    <value>Si è unito/a al team.</value>
   </data>
   <data name="Teams_Team_Left" xml:space="preserve">
     <value>Ha lasciato il team.</value>
@@ -332,6 +332,9 @@
   <data name="Teams_TeamAdmin_SystemTeamRolesInfo" xml:space="preserve">
     <value>Questo è un team gestito dal sistema. I ruoli dei membri non possono essere modificati manualmente.</value>
   </data>
+  <data name="Teams_TeamAdmin_ProvisionEmail" xml:space="preserve">
+    <value>Crea account @nobodies.team</value>
+  </data>
   <data name="Teams_TeamAdmin_RemoveConfirm" xml:space="preserve">
     <value>Rimuovere questo human dal team?</value>
   </data>
@@ -419,7 +422,7 @@
     <value>Digita un nome o email...</value>
   </data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve">
-    <value>Membro aggiunto con successo.</value>
+    <value>Membro aggiunto.</value>
   </data>
   <data name="Teams_TeamAdmin_Add" xml:space="preserve">
     <value>Aggiungi</value>

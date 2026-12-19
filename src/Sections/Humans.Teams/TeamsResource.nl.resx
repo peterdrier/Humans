@@ -196,7 +196,7 @@
     <value>Je verzoek om lid te worden is ingediend en is in afwachting van goedkeuring.</value>
   </data>
   <data name="Teams_Team_Joined" xml:space="preserve">
-    <value>Je bent nu lid van het team!</value>
+    <value>Je bent nu lid van het team.</value>
   </data>
   <data name="Teams_Team_Left" xml:space="preserve">
     <value>Je hebt het team verlaten.</value>
@@ -331,6 +331,9 @@
   </data>
   <data name="Teams_TeamAdmin_SystemTeamRolesInfo" xml:space="preserve">
     <value>Dit is een door het systeem beheerd team. Rollen van leden kunnen niet handmatig worden gewijzigd.</value>
+  </data>
+  <data name="Teams_TeamAdmin_ProvisionEmail" xml:space="preserve">
+    <value>@nobodies.team-account aanmaken</value>
   </data>
   <data name="Teams_TeamAdmin_RemoveConfirm" xml:space="preserve">
     <value>Deze human uit het team verwijderen?</value>

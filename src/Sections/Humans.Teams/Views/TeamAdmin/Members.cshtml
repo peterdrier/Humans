@@ -16,7 +16,7 @@
 
 @if (Model.IsSystemTeam)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         @Localizer["Teams_TeamAdmin_SystemTeamRolesInfo"]
     </div>
 }
@@ -24,8 +24,8 @@
 @if (Model.TeamResources.Any() || Model.ParentDepartmentResources.Any())
 {
     <div class="card mb-4 @(Model.IsSensitive ? "border-danger" : "")">
-        <div class="card-header @(Model.IsSensitive ? "bg-danger" : "bg-light") d-flex align-items-center" @(Model.IsSensitive ? "style=\"color: var(--h-parchment);\"" : "")>
-            <h2 class="h6 mb-0">
+        <div class="card-header d-flex align-items-center">
+            <h2 class="h6 mb-0 @(Model.IsSensitive ? "text-danger" : "")">
                 <i class="fa-solid @(Model.IsSensitive ? "fa-shield-halved" : "fa-cloud") me-2"></i>
                 @(Model.IsSensitive ? "Resource Access — Sensitive Team!" : "Resource Access")
             </h2>
@@ -34,7 +34,7 @@
             @if (Model.IsSensitive)
             {
                 <p class="mb-3">
-                    <i class="fa-solid fa-hand me-1" style="font-size: 2.5rem; vertical-align: middle; color: var(--h-rust);"></i>
+                    <i class="fa-solid fa-hand me-1 align-middle text-danger"></i>
                     Adding or approving humans for this team grants access to the resources listed below.
                 </p>
             }
@@ -62,7 +62,7 @@
                             }
                             @if (resource.PermissionLevel is not null)
                             {
-                                <span class="badge bg-info ms-1">@resource.PermissionLevel</span>
+                                <span class="badge bg-secondary ms-1">@resource.PermissionLevel</span>
                             }
                         </li>
                     }
@@ -86,7 +86,7 @@
                             }
                             @if (resource.PermissionLevel is not null)
                             {
-                                <span class="badge bg-info ms-1">@resource.PermissionLevel</span>
+                                <span class="badge bg-secondary ms-1">@resource.PermissionLevel</span>
                             }
                         </li>
                     }
@@ -101,7 +101,7 @@
     <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span>@Localizer["Teams_TeamDetail_PendingRequests"]</span>
-            <span class="badge bg-warning">@Model.PendingRequests.Count</span>
+            <span class="badge bg-secondary">@Model.PendingRequests.Count</span>
         </div>
         @{
         Func<TeamJoinRequestSnapshot, IHtmlContent> pendingApplicantCell =
@@ -174,7 +174,7 @@
 @if (Model.CanManageRoles)
 {
     @* <vc:human-search> posts UserId into a hidden input for AddMember. *@
-    <div class="card mb-4 position-relative" style="z-index: 2;">
+    <div class="card mb-4 position-relative z-2">
         <div class="card-header">@Localizer["Teams_TeamAdmin_AddMember"]</div>
         <div class="card-body">
             <form asp-action="AddMember" asp-route-slug="@Model.TeamSlug" method="post" class="row g-2 align-items-end">
@@ -213,13 +213,14 @@
                 {
                     <form asp-controller="TeamAdmin" asp-action="ProvisionEmail" asp-route-slug="@Model.TeamSlug" asp-route-userId="@item.LiveUserId" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
-                        <div class="input-group input-group-sm" style="min-width: 220px;">
-                            <input type="text" name="emailPrefix" class="form-control form-control-sm"
-                                   placeholder="username" required style="max-width: 120px;" />
+                        <div class="input-group input-group-sm flex-nowrap">
+                            <input type="text" name="emailPrefix" class="form-control form-control-sm w-auto flex-grow-0"
+                                   size="6" placeholder="username" required />
                             <span class="input-group-text">@@nobodies.team</span>
                             <button type="submit" class="btn btn-sm btn-outline-primary"
+                                    aria-label="@Localizer["Teams_TeamAdmin_ProvisionEmail"]"
                                     data-confirm="Provision a new @@nobodies.team account?">
-                                <i class="fa-solid fa-plus"></i>
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
                             </button>
                         </div>
                     </form>
@@ -254,7 +255,7 @@
 }
 else
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         @Localizer["Teams_TeamAdmin_NoMembers"]
     </div>
 }
@@ -286,7 +287,7 @@ else
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="alert alert-danger mb-3">
+                    <div class="alert alert-danger mb-3" role="alert">
                         <strong>This team handles sensitive information.</strong> Adding a human to this team grants them access to the resources listed below.
                     </div>
 
@@ -302,14 +303,14 @@ else
                                     <span class="badge bg-secondary ms-1">@resource.ResourceType</span>
                                     @if (resource.PermissionLevel is not null)
                                     {
-                                        <span class="badge bg-info ms-1">@resource.PermissionLevel</span>
+                                        <span class="badge bg-secondary ms-1">@resource.PermissionLevel</span>
                                     }
                                 </li>
                             }
                         </ul>
                     }
 
-                    <div class="card bg-light mb-3">
+                    <div class="card mb-3">
                         <div class="card-body py-2">
                             <strong>This action will be recorded:</strong>
                             <em id="sensitiveAuditPreview">

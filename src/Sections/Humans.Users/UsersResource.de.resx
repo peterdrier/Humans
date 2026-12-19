@@ -105,10 +105,10 @@
     <value>Gesprochene Sprachen</value>
   </data>
   <data name="Users_Profile_EnterEmail" xml:space="preserve">
-    <value>Bitte geben Sie eine E-Mail-Adresse ein.</value>
+    <value>Geben Sie eine E-Mail-Adresse ein.</value>
   </data>
   <data name="Users_Profile_VerificationSent" xml:space="preserve">
-    <value>Bestätigungs-E-Mail an {0} gesendet. Bitte überprüfen Sie Ihren Posteingang.</value>
+    <value>Bestätigungs-E-Mail an {0} gesendet. Überprüfen Sie Ihren Posteingang.</value>
     <comment>{0} = email address</comment>
   </data>
   <data name="Users_Profile_InvalidVerificationLink" xml:space="preserve">
@@ -161,7 +161,7 @@
     <value>Ich habe keine vorherige Burn-Erfahrung</value>
   </data>
   <data name="Users_Profile_BurnerCVRequired" xml:space="preserve">
-    <value>Bitte füge mindestens einen Burner-CV-Eintrag hinzu oder markiere das Kästchen 'keine vorherige Burn-Erfahrung'.</value>
+    <value>Füge mindestens einen Burner-CV-Eintrag hinzu oder markiere das Kästchen 'keine vorherige Burn-Erfahrung'.</value>
   </data>
   <data name="Users_Profile_LegalFirstNames" xml:space="preserve">
     <value>Bürgerliche(r) Vorname(n)</value>
@@ -205,10 +205,10 @@
     <value>Ihr Burner Name scheint mit Ihrem bürgerlichen Namen übereinzustimmen. Erwägen Sie einen anderen Namen, um Ihre Privatsphäre zu schützen — dieser Name ist für alle Humans sichtbar.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve">
-    <value>Es gibt 1 weiteren Human mit dem Namen '{1}' — bitte sorgen Sie dafür, dass man erkennen kann, welcher Sie sind!</value>
+    <value>Es gibt 1 weiteren Human mit dem Namen '{1}' — sorgen Sie dafür, dass man erkennen kann, welcher Sie sind.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve">
-    <value>Es gibt {0} weitere Humans mit dem Namen '{1}' — bitte sorgen Sie dafür, dass man erkennen kann, welcher Sie sind!</value>
+    <value>Es gibt {0} weitere Humans mit dem Namen '{1}' — sorgen Sie dafür, dass man erkennen kann, welcher Sie sind.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
     <value>Erforderlich für offizielle Dokumente und Unterschriften.</value>
@@ -400,6 +400,9 @@
   <data name="Users_EmailGrid_AdminContextBannerNamed" xml:space="preserve">
     <value>E-Mails von {0} verwalten</value>
     <comment>{0} = target user display name</comment>
+  </data>
+  <data name="Users_EmailGrid_Empty" xml:space="preserve">
+    <value>Dieses Konto hat noch keine E-Mail-Adressen. Der Inhaber oder ein Admin kann eine hinzufügen.</value>
   </data>
   <data name="Users_EmailGrid_Email" xml:space="preserve">
     <value>E-Mail</value>

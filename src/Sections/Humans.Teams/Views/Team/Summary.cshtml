@@ -47,18 +47,18 @@
             }
             else if (item.RequiresApproval)
             {
-                <span class="badge bg-info">@Localizer["Teams_RequiresApproval"]</span>
+                <span class="badge bg-secondary">@Localizer["Teams_RequiresApproval"]</span>
             }
             else
             {
-                <span class="badge bg-success">@Localizer["Teams_AdminTeams_Open"]</span>
+                <span class="badge bg-secondary">@Localizer["Teams_AdminTeams_Open"]</span>
             }
         </text>;
         Func<AdminTeamViewModel, IHtmlContent> pendingJoinsCell = @<text>
             @if (item.PendingRequestCount > 0)
             {
                 <a asp-controller="TeamAdmin" asp-action="Members" asp-route-slug="@item.Slug">
-                    <span class="badge bg-warning">@item.PendingRequestCount</span>
+                    <span class="badge bg-secondary">@item.PendingRequestCount</span>
                 </a>
             }
             else
@@ -95,15 +95,15 @@
         Func<AdminTeamViewModel, IHtmlContent> statusCell = @<text>
             @if (item.IsActive)
             {
-                <span class="badge bg-success">@SharedLocalizer["AdminHuman_Active"]</span>
+                <status-badge value="@TeamFlag.Active" text="@SharedLocalizer["AdminHuman_Active"].Value" />
             }
             else
             {
-                <span class="badge bg-secondary">@Localizer["Teams_AdminTeams_Inactive"]</span>
+                <status-badge value="@TeamFlag.Inactive" text="@Localizer["Teams_AdminTeams_Inactive"].Value" />
             }
             @if (item.IsHidden)
             {
-                <span class="badge bg-dark" title="This team is hidden from non-admin users"><i class="fa-solid fa-eye-slash me-1"></i>Hidden</span>
+                <status-badge value="@TeamFlag.Hidden" text="Hidden" title="This team is hidden from non-admin users" />
             }
         </text>;
         Func<AdminTeamViewModel, IHtmlContent> createdCell = @<text>@item.CreatedAt.ToDate()</text>;
@@ -157,7 +157,7 @@
 
 @if (!Model.HasAnyTeams)
 {
-    <div class="alert alert-info mt-3">
+    <div class="alert alert-info mt-3" role="status">
         @Localizer["Teams_NoTeams"]
     </div>
 }

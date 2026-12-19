@@ -1,7 +1,7 @@
 @model Humans.Users.Models.PublicPopoverViewModel
 @* Anonymous viewers on public team pages: NEVER include location, full team list, languages,
    tier badge or suspended badge. *@
-<div class="d-flex align-items-center" style="min-width: 200px;">
+<div class="d-flex align-items-center">
     <vc:human user-id="@Model.UserId" layout="Avatar" size="72" css-class="me-2" link="InsideControl" />
     <div>
         <div class="fw-semibold"><vc:human user-id="@Model.UserId" link="InsideControl" /></div>
@@ -10,7 +10,7 @@
             <div class="mt-1">
                 @foreach (var label in Model.RoleLabels)
                 {
-                    <span class="badge bg-light text-dark border me-1 mb-1" style="font-size: 0.7rem;">@label</span>
+                    <span class="badge bg-light text-dark border me-1 mb-1">@label</span>
                 }
             </div>
         }

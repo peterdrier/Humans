@@ -196,7 +196,7 @@
     <value>Votre demande d'adhésion a été envoyée et est en attente d'approbation.</value>
   </data>
   <data name="Teams_Team_Joined" xml:space="preserve">
-    <value>Vous avez rejoint l'équipe avec succès !</value>
+    <value>Vous avez rejoint l'équipe.</value>
   </data>
   <data name="Teams_Team_Left" xml:space="preserve">
     <value>Vous avez quitté l'équipe.</value>
@@ -211,7 +211,7 @@
     <value>Vous ne pouvez pas rejoindre directement une équipe masquée.</value>
   </data>
   <data name="Teams_JoinPolicyChanged" xml:space="preserve">
-    <value>Les conditions d’adhésion à cette équipe ont changé. Veuillez réessayer.</value>
+    <value>Les conditions d’adhésion à cette équipe ont changé. Réessayez.</value>
   </data>
   <data name="Teams_CannotLeaveSystem" xml:space="preserve">
     <value>Vous ne pouvez pas quitter directement une équipe gérée par le système.</value>
@@ -224,13 +224,13 @@
   <data name="Teams_RequestRejected" xml:space="preserve"><value>Cette demande d'adhésion a déjà été refusée.</value></data>
   <data name="Teams_RequestWithdrawn" xml:space="preserve"><value>Vous avez déjà retiré cette demande d'adhésion.</value></data>
   <data name="Teams_ActionFailed" xml:space="preserve">
-    <value>Impossible de terminer cette action sur l’équipe. Veuillez réessayer.</value>
+    <value>Impossible de terminer cette action sur l’équipe. Réessayez.</value>
   </data>
   <data name="Teams_TeamAdmin_RequestApproved" xml:space="preserve">
     <value>Demande approuvée. L'utilisateur fait désormais partie de l'équipe.</value>
   </data>
   <data name="Teams_TeamAdmin_ProvideRejectionReason" xml:space="preserve">
-    <value>Veuillez fournir un motif de refus.</value>
+    <value>Indiquez un motif de refus.</value>
   </data>
   <data name="Teams_TeamAdmin_RequestRejected" xml:space="preserve">
     <value>Demande refusée.</value>
@@ -332,6 +332,9 @@
   <data name="Teams_TeamAdmin_SystemTeamRolesInfo" xml:space="preserve">
     <value>Ceci est une équipe gérée par le système. Les rôles des membres ne peuvent pas être modifiés manuellement.</value>
   </data>
+  <data name="Teams_TeamAdmin_ProvisionEmail" xml:space="preserve">
+    <value>Créer un compte @nobodies.team</value>
+  </data>
   <data name="Teams_TeamAdmin_RemoveConfirm" xml:space="preserve">
     <value>Retirer ce human de l'équipe ?</value>
   </data>
@@ -419,7 +422,7 @@
     <value>Tapez un nom ou email...</value>
   </data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve">
-    <value>Membre ajouté avec succès.</value>
+    <value>Membre ajouté.</value>
   </data>
   <data name="Teams_TeamAdmin_Add" xml:space="preserve">
     <value>Ajouter</value>

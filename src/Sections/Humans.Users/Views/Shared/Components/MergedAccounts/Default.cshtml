@@ -2,7 +2,7 @@
 
 @if (Model.MergedInto is not null)
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         <i class="fa-solid fa-code-merge me-2"></i>
         This account is a <strong>merge tombstone</strong> — it was folded into
         <vc:human user-id="@Model.MergedInto.UserId" link="Admin" raw="true" popover="false" />
@@ -16,7 +16,7 @@
 
 @if (Model.MergedIn.Count > 0)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-code-merge me-2"></i>
         <strong>@Model.MergedIn.Count</strong> account@(Model.MergedIn.Count == 1 ? "" : "s") folded into this one:
         <ul class="mb-0 mt-1">

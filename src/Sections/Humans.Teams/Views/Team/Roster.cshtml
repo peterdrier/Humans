@@ -54,64 +54,32 @@
 }
 else
 {
-    <table class="table table-hover">
-        <thead>
-            <tr>
-                <th>@Localizer["Teams_Roster_ColTeam"]</th>
-                <th>@Localizer["Teams_Roster_ColRole"]</th>
-                <th>@Localizer["Teams_Roster_ColPeriod"]</th>
-                <th>@Localizer["Teams_Roster_ColSlot"]</th>
-                <th>@Localizer["Teams_Roster_ColPriority"]</th>
-                <th>@Localizer["Teams_Roster_ColAssignedTo"]</th>
-            </tr>
-        </thead>
-        <tbody>
-            @{
-                var shownDescriptions = new HashSet<Guid>();
-            }
-            @foreach (var slot in Model.Slots)
-            {
-                var hasDescription = !string.IsNullOrEmpty(slot.RoleDescription);
-                var collapseId = $"roster-desc-{slot.RoleDefinitionId:N}";
-                var isFirstSlotForRole = hasDescription && shownDescriptions.Add(slot.RoleDefinitionId);
-                <tr class="@(slot is { IsFilled: false, Priority: SlotPriority.Critical } ? "table-danger" : "")">
-                    <td><a href="@Url.Action("Details", "Team", new { slug = slot.TeamSlug })">@slot.TeamName</a></td>
-                    <td>
-                        @slot.RoleName
-                        @if (isFirstSlotForRole)
-                        {
-                            <a class="text-muted small text-decoration-none ms-1" data-bs-toggle="collapse"
-                               href="#@collapseId" role="button" aria-expanded="false" aria-controls="@collapseId"
-                               aria-label="@SharedLocalizer["GoogleSync_Details"]: @slot.RoleName">
-                                <i class="fa-solid fa-chevron-down role-desc-chevron" aria-hidden="true"></i>
-                            </a>
-                        }
-                    </td>
-                    <td><status-badge value="@slot.Period" /></td>
-                    <td>@slot.SlotNumber</td>
-                    <td><status-badge value="@slot.Priority" /></td>
-                    <td>
-                        @if (slot.IsFilled && slot.AssignedUserId.HasValue)
-                        {
-                            <vc:human user-id="@slot.AssignedUserId.Value" />
-                        }
-                        else if (!slot.IsFilled)
-                        {
-                            <span class="text-muted fst-italic">@Localizer["Teams_Roster_SlotOpen"]</span>
-                        }
-                    </td>
-                </tr>
-                @if (isFirstSlotForRole)
-                {
-                    <tr class="collapse" id="@collapseId">
-                        <td colspan="6">
-                            <div class="role-description small text-muted">
-                                @Html.SanitizedMarkdown(slot.RoleDescription)
-                            </div>
-                        </td>
-                    </tr>
-                }
-            }
-        </tbody>
-    </table>
+    var shownDescriptions = new HashSet<Guid>();
+    var descriptionSlots = Model.Slots
+        .Where(s => !string.IsNullOrEmpty(s.RoleDescription) && shownDescriptions.Add(s.RoleDefinitionId))
+        .ToHashSet();
+    Func<RosterSlotViewModel, IHtmlContent> periodCell = @<status-badge value="@item.Period" />;
+    Func<RosterSlotViewModel, IHtmlContent> priorityCell = @<status-badge value="@item.Priority" />;
+    Func<RosterSlotViewModel, IHtmlContent> assignedCell = @<text>
+        @if (item.IsFilled && item.AssignedUserId.HasValue)
+        {
+            <vc:human user-id="@item.AssignedUserId.Value" />
+        }
+        else if (!item.IsFilled)
+        {
+            <span class="text-muted fst-italic">@Localizer["Teams_Roster_SlotOpen"]</span>
+        }
+    </text>;
+    Func<RosterSlotViewModel, IHtmlContent> descriptionRow = @<div class="role-description small text-muted">@Html.SanitizedMarkdown(item.RoleDescription)</div>;
+    var rosterTable = TableModel.For(Model.Slots)
+        .Link(Localizer["Teams_Roster_ColTeam"].Value, s => s.TeamName, s => Url.Action("Details", "Team", new { slug = s.TeamSlug }), c => c.Phone(PhonePriority.Key))
+        .Column(Localizer["Teams_Roster_ColRole"].Value, s => s.RoleName, c => c.Phone(PhonePriority.Primary))
+        .Template(Localizer["Teams_Roster_ColPeriod"].Value, periodCell, c => c.Phone(PhonePriority.Key), sortBy: s => (int)s.Period)
+        .Column(Localizer["Teams_Roster_ColSlot"].Value, s => s.SlotNumber, c => c.Phone(PhonePriority.Key))
+        .Template(Localizer["Teams_Roster_ColPriority"].Value, priorityCell, c => c.Phone(PhonePriority.Key), sortBy: s => (int)s.Priority)
+        .Template(Localizer["Teams_Roster_ColAssignedTo"].Value, assignedCell, c => c.Phone(PhonePriority.Key))
+        .RowCss(s => s is { IsFilled: false, Priority: SlotPriority.Critical } ? "table-danger" : null)
+        .Detail(s => descriptionSlots.Contains(s) ? descriptionRow(s) : null)
+        .Build();
+    <partial name="_Table" model="rosterTable" />
 }

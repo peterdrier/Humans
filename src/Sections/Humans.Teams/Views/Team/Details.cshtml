@@ -20,29 +20,29 @@
 }
 
 
+<page-header title="@Model.Name">
+    <page-header-badge>
+        @if (Model.IsAuthenticated)
+        {
+            @if (Model.IsSystemTeam)
+            {
+                <span class="badge bg-secondary">@systemTeamLabel @SharedLocalizer["Teams_Member"]</span>
+            }
+            @if (Model.IsCurrentUserMember)
+            {
+                @await Html.PartialAsync("_RoleBadge", TeamMemberRole.Member)
+            }
+            @if (Model.IsCurrentUserCoordinator)
+            {
+                @await Html.PartialAsync("_RoleBadge", TeamMemberRole.Coordinator)
+            }
+        }
+    </page-header-badge>
+</page-header>
+
 <div class="row">
     <div class="col-md-8">
         <div class="card mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h1 class="h4 mb-0">@Model.Name</h1>
-                <div>
-                    @if (Model.IsAuthenticated)
-                    {
-                        @if (Model.IsSystemTeam)
-                        {
-                            <span class="badge bg-secondary">@systemTeamLabel @SharedLocalizer["Teams_Member"]</span>
-                        }
-                        @if (Model.IsCurrentUserMember)
-                        {
-                            @await Html.PartialAsync("_RoleBadge", TeamMemberRole.Member)
-                        }
-                        @if (Model.IsCurrentUserCoordinator)
-                        {
-                            @await Html.PartialAsync("_RoleBadge", TeamMemberRole.Coordinator)
-                        }
-                    }
-                </div>
-            </div>
             <div class="card-body">
                 @if (!string.IsNullOrEmpty(Model.Description))
                 {
@@ -55,7 +55,7 @@
 
                 @if (Model.IsAuthenticated && Model.IsSystemTeam)
                 {
-                    <div class="alert alert-info mb-0">
+                    <div class="alert alert-info mb-0" role="status">
                         @Localizer["Teams_TeamDetail_SystemTeamInfo", systemTeamLabel]
                     </div>
                 }
@@ -233,7 +233,7 @@
                                       css-class="border border-primary border-3"
                                       bg-color="bg-primary" />
                             <div class="text-center small mt-1">
-                                <span class="badge bg-primary">@(lead.RoleTitle ?? SharedLocalizer["Profile_Coordinator"].Value)</span>
+                                <span class="badge bg-secondary">@(lead.RoleTitle ?? SharedLocalizer["Profile_Coordinator"].Value)</span>
                                 <span class="badge bg-secondary bg-opacity-50">@lead.ChildTeamName</span>
                             </div>
                         </div>
@@ -287,7 +287,7 @@
                     }
                     else if (Model.CurrentUserPendingRequestId.HasValue)
                     {
-                        <div class="alert alert-info mb-2">
+                        <div class="alert alert-info mb-2" role="status">
                             @Localizer["Teams_TeamDetail_PendingApproval"]
                         </div>
                         <form asp-action="WithdrawRequest" asp-route-id="@Model.CurrentUserPendingRequestId" method="post">
@@ -308,7 +308,7 @@
                     }
                     else if (Model.IsCurrentUserMember && Model.IsSystemTeam)
                     {
-                        <div class="alert alert-secondary mb-0">
+                        <div class="alert alert-secondary mb-0" role="status">
                             @Localizer["Teams_TeamDetail_SystemMembership"]
                         </div>
                     }
@@ -391,7 +391,7 @@
                             @Localizer["Teams_TeamDetail_ManageMembers"]
                             @if (Model.PendingRequestCount > 0)
                             {
-                                <span class="badge bg-warning">@Model.PendingRequestCount</span>
+                                <span class="badge bg-secondary">@Model.PendingRequestCount</span>
                             }
                         </a>
                         @if (Model.CanCurrentUserManage)

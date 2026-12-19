@@ -196,7 +196,7 @@
     <value>Ihre Beitrittsanfrage wurde eingereicht und wartet auf Genehmigung.</value>
   </data>
   <data name="Teams_Team_Joined" xml:space="preserve">
-    <value>Sie sind dem Team erfolgreich beigetreten!</value>
+    <value>Sie sind dem Team beigetreten.</value>
   </data>
   <data name="Teams_Team_Left" xml:space="preserve">
     <value>Sie haben das Team verlassen.</value>
@@ -211,7 +211,7 @@
     <value>Du kannst einem versteckten Team nicht direkt beitreten.</value>
   </data>
   <data name="Teams_JoinPolicyChanged" xml:space="preserve">
-    <value>Die Beitrittsbedingungen des Teams haben sich geändert. Bitte versuche es erneut.</value>
+    <value>Die Beitrittsbedingungen des Teams haben sich geändert. Versuche es erneut.</value>
   </data>
   <data name="Teams_CannotLeaveSystem" xml:space="preserve">
     <value>Du kannst ein systemverwaltetes Team nicht direkt verlassen.</value>
@@ -224,13 +224,13 @@
   <data name="Teams_RequestRejected" xml:space="preserve"><value>Diese Beitrittsanfrage wurde bereits abgelehnt.</value></data>
   <data name="Teams_RequestWithdrawn" xml:space="preserve"><value>Du hast diese Beitrittsanfrage bereits zurückgezogen.</value></data>
   <data name="Teams_ActionFailed" xml:space="preserve">
-    <value>Diese Teamaktion konnte nicht abgeschlossen werden. Bitte versuche es erneut.</value>
+    <value>Diese Teamaktion konnte nicht abgeschlossen werden. Versuche es erneut.</value>
   </data>
   <data name="Teams_TeamAdmin_RequestApproved" xml:space="preserve">
     <value>Anfrage genehmigt. Der Benutzer ist jetzt Teil des Teams.</value>
   </data>
   <data name="Teams_TeamAdmin_ProvideRejectionReason" xml:space="preserve">
-    <value>Bitte geben Sie einen Ablehnungsgrund an.</value>
+    <value>Geben Sie einen Ablehnungsgrund an.</value>
   </data>
   <data name="Teams_TeamAdmin_RequestRejected" xml:space="preserve">
     <value>Anfrage abgelehnt.</value>
@@ -332,6 +332,9 @@
   <data name="Teams_TeamAdmin_SystemTeamRolesInfo" xml:space="preserve">
     <value>Dies ist ein systemverwaltetes Team. Mitgliedsrollen können nicht manuell geändert werden.</value>
   </data>
+  <data name="Teams_TeamAdmin_ProvisionEmail" xml:space="preserve">
+    <value>@nobodies.team-Konto erstellen</value>
+  </data>
   <data name="Teams_TeamAdmin_RemoveConfirm" xml:space="preserve">
     <value>Diesen human aus dem Team entfernen?</value>
   </data>
@@ -407,7 +410,7 @@
     <value>Noch keine öffentlichen Teamseiten verfügbar.</value>
   </data>
   <data name="Teams_EditTeamPage_Saved" xml:space="preserve">
-    <value>Teamseite erfolgreich aktualisiert.</value>
+    <value>Teamseite aktualisiert.</value>
   </data>
   <data name="Teams_TeamAdmin_AddMember" xml:space="preserve">
     <value>Mitglied hinzufügen</value>
@@ -419,7 +422,7 @@
     <value>Name oder E-Mail eingeben...</value>
   </data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve">
-    <value>Mitglied erfolgreich hinzugefügt.</value>
+    <value>Mitglied hinzugefügt.</value>
   </data>
   <data name="Teams_TeamAdmin_Add" xml:space="preserve">
     <value>Hinzufügen</value>

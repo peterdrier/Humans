@@ -205,10 +205,10 @@
     <value>Il Suo burner name sembra corrispondere al Suo nome legale. Consideri di usare un nome diverso per proteggere la Sua privacy — questo nome è visibile a tutti gli humans.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve">
-    <value>C'è 1 altro human con il nome '{1}' — assicurati che si possa capire quale sei tu!</value>
+    <value>C'è 1 altro human con il nome '{1}' — assicurati che si possa capire quale sei tu.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve">
-    <value>Ci sono {0} altri humans con il nome '{1}' — assicurati che si possa capire quale sei tu!</value>
+    <value>Ci sono {0} altri humans con il nome '{1}' — assicurati che si possa capire quale sei tu.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
     <value>Richiesto per documenti ufficiali e firme.</value>
@@ -400,6 +400,9 @@
   <data name="Users_EmailGrid_AdminContextBannerNamed" xml:space="preserve">
     <value>Gestione delle email di {0}</value>
     <comment>{0} = target user display name</comment>
+  </data>
+  <data name="Users_EmailGrid_Empty" xml:space="preserve">
+    <value>Questo account non ha ancora indirizzi email. Il titolare o un admin può aggiungerne uno.</value>
   </data>
   <data name="Users_EmailGrid_Email" xml:space="preserve">
     <value>Email</value>

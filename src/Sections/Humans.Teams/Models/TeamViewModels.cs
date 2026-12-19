@@ -427,3 +427,11 @@ internal sealed record TeamRosterViewModel(
 
 /// <summary>No name field: the burner name renders through <c>&lt;vc:human&gt;</c>.</summary>
 internal sealed record TeamRosterRowViewModel(Guid UserId, string LegalName, Instant JoinedAt);
+
+/// <summary>A team's standing in the summary list, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum TeamFlag
+{
+    Active,
+    Inactive,
+    Hidden,
+}

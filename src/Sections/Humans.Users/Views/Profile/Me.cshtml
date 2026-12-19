@@ -26,7 +26,7 @@
                     @SharedLocalizer["Dashboard_ManageConsents"]
                     @if (Model.HasPendingConsents)
                     {
-                        <span class="badge bg-warning text-dark float-end">@Model.PendingConsentCount</span>
+                        <span class="badge bg-secondary float-end">@Model.PendingConsentCount</span>
                     }
                 </a>
                 <a asp-controller="MyData" asp-action="Index" class="list-group-item list-group-item-action">@Localizer["Users_ProfilePrivacy_Title"]</a>

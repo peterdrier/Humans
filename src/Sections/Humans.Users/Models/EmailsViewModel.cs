@@ -117,3 +117,17 @@ internal sealed class EmailRowViewModel
     /// <summary>Tagged with a provider identity the user has no <c>AspNetUserLogins</c> row for.</summary>
     public bool HasOrphanProviderTag { get; init; }
 }
+
+/// <summary>An address's verification state, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum EmailVerificationBadge
+{
+    Verified,
+    Pending,
+    Unverified,
+}
+
+/// <summary>A sign-in that no address row is tagged with.</summary>
+internal enum ExternalLoginBadge
+{
+    Unmatched,
+}

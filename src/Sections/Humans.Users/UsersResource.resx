@@ -54,8 +54,8 @@
   <data name="Users_Profile_AddFirstEntry" xml:space="preserve"><value>Add your first entry</value></data>
   <data name="Users_Profile_QuickActions" xml:space="preserve"><value>Quick Actions</value></data>
   <data name="Users_Profile_Languages" xml:space="preserve"><value>Languages Spoken</value></data>
-  <data name="Users_Profile_EnterEmail" xml:space="preserve"><value>Please enter an email address.</value></data>
-  <data name="Users_Profile_VerificationSent" xml:space="preserve"><value>Verification email sent to {0}. Please check your inbox.</value><comment>{0} = email address</comment></data>
+  <data name="Users_Profile_EnterEmail" xml:space="preserve"><value>Enter an email address.</value></data>
+  <data name="Users_Profile_VerificationSent" xml:space="preserve"><value>Verification email sent to {0}. Check your inbox.</value><comment>{0} = email address</comment></data>
   <data name="Users_Profile_InvalidVerificationLink" xml:space="preserve"><value>Invalid verification link.</value></data>
   <data name="Users_Profile_EmailVerified" xml:space="preserve"><value>Email address {0} has been verified.</value><comment>{0} = email address</comment></data>
   <data name="Users_Profile_EmailDeleted" xml:space="preserve"><value>Email address deleted.</value></data>
@@ -72,7 +72,7 @@
   <data name="Users_Profile_EmergencyContactPhone" xml:space="preserve"><value>Phone</value></data>
   <data name="Users_Profile_EmergencyContactRelationship" xml:space="preserve"><value>Relationship</value></data>
   <data name="Users_Profile_NoPriorBurnExperience" xml:space="preserve"><value>I have no prior burn experience</value></data>
-  <data name="Users_Profile_BurnerCVRequired" xml:space="preserve"><value>Please add at least one Burner CV entry or check the 'no prior burn experience' box.</value></data>
+  <data name="Users_Profile_BurnerCVRequired" xml:space="preserve"><value>Add at least one Burner CV entry or check the 'no prior burn experience' box.</value></data>
   <data name="Users_Profile_LegalFirstNames" xml:space="preserve"><value>Legal First Name(s)</value></data>
   <data name="Users_Profile_LegalLastNames" xml:space="preserve"><value>Legal Last Name(s)</value></data>
   <data name="Users_Profile_ContributionInterests" xml:space="preserve"><value>How I'd Like to Contribute</value></data>
@@ -94,8 +94,8 @@
   <data name="Users_ProfileEdit_BurnerNamePlaceholder" xml:space="preserve"><value>The name you go by</value></data>
   <data name="Users_ProfileEdit_BurnerNameHelp" xml:space="preserve"><value>This is your public display name, visible to everyone.</value></data>
   <data name="Users_ProfileEdit_BurnerNameMatchesLegalName" xml:space="preserve"><value>Your burner name appears to match your legal name. Consider using a different name to protect your privacy — this name is visible to all humans.</value></data>
-  <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve"><value>There is 1 other human with the name '{1}' — please make sure we can tell which one is you!</value></data>
-  <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve"><value>There are {0} other humans with the name '{1}' — please make sure we can tell which one is you!</value></data>
+  <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve"><value>There is 1 other human with the name '{1}' — make sure we can tell which one is you.</value></data>
+  <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve"><value>There are {0} other humans with the name '{1}' — make sure we can tell which one is you.</value></data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve"><value>Required for official documents and signing.</value></data>
   <data name="Users_ProfileEdit_City" xml:space="preserve"><value>City</value></data>
   <data name="Users_ProfileEdit_CityHelp" xml:space="preserve"><value>Search for your city to set your location.</value></data>
@@ -184,6 +184,7 @@
   <!-- Email grid               -->
   <!-- ======================== -->
   <data name="Users_EmailGrid_AdminContextBannerNamed" xml:space="preserve"><value>Managing emails for {0}</value><comment>{0} = target user display name</comment></data>
+  <data name="Users_EmailGrid_Empty" xml:space="preserve"><value>No email addresses on this account yet. The owner or an admin can add one.</value></data>
   <data name="Users_EmailGrid_Email" xml:space="preserve"><value>Email</value></data>
   <data name="Users_EmailGrid_Status" xml:space="preserve"><value>Status</value></data>
   <data name="Users_EmailGrid_Primary" xml:space="preserve"><value>Primary</value></data>

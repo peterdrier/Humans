@@ -33,7 +33,7 @@
                     }
                     @if (role.IsManagement)
                     {
-                        <span class="badge bg-warning text-dark ms-1">Management</span>
+                        <span class="badge bg-secondary ms-1">Management</span>
                     }
                 </div>
                 @* An empty management role is deletable: the way out for a team with a second one Roles won't take. *@
@@ -87,7 +87,7 @@
                             @for (var i = 0; i < role.SlotCount; i++)
                             {
                                 var currentPriority = i < role.Slots.Count ? role.Slots[i].Priority.ToString() : "None";
-                                <div class="input-group input-group-sm" style="max-width: 200px;">
+                                <div class="input-group input-group-sm mw-240">
                                     <span class="input-group-text">@(i + 1)</span>
                                     <select name="Priorities" class="form-select form-select-sm" aria-label="Slot @(i + 1) priority">
                                         @foreach (var opt in priorityOptions)
@@ -181,7 +181,7 @@
                             <form asp-controller="TeamAdmin" asp-action="AssignRole" asp-route-slug="@Model.Slug"
                                   asp-route-roleId="@role.Id" method="post" class="d-inline">
                                 @Html.AntiForgeryToken()
-                                <div class="input-group input-group-sm" style="max-width: 300px; display: inline-flex !important;">
+                                <div class="input-group input-group-sm d-inline-flex mw-280">
                                     <select name="UserId" class="form-select form-select-sm" required>
                                         <option value="">Select human...</option>
                                         @foreach (var member in Model.MemberOptions.Where(m => !role.AssignedUserIds.Contains(m.UserId)))
@@ -199,6 +199,7 @@
                         .Template("Priority", priorityCell, sortBy: s => (int)s.Priority)
                         .Template("Assigned To", assignedCell)
                         .Template("Actions", actionsCell, c => c.NoSort())
+                        .Empty("No slots. Set the slot count above and save.")
                         .Build();
                 }
                 <partial name="_Table" model="slotsTable" />
@@ -250,7 +251,7 @@ else
             <div class="mt-2">
                 <div class="form-label" id="priorities-label-new">Slot Priorities</div>
                 <div class="d-flex flex-wrap gap-2 priorities-container" role="group" aria-labelledby="priorities-label-new" data-role-id="new">
-                    <div class="input-group input-group-sm" style="max-width: 200px;">
+                    <div class="input-group input-group-sm mw-240">
                         <span class="input-group-text">1</span>
                         <select name="Priorities" class="form-select form-select-sm" aria-label="Slot 1 priority">
                             @foreach (var opt in priorityOptions)
@@ -294,8 +295,7 @@ document.querySelectorAll('.slot-count-input').forEach(function(input) {
         while (container.children.length < count) {
             var idx = container.children.length + 1;
             var div = document.createElement('div');
-            div.className = 'input-group input-group-sm';
-            div.style.maxWidth = '200px';
+            div.className = 'input-group input-group-sm mw-240';
             var span = document.createElement('span');
             span.className = 'input-group-text';
             span.textContent = idx;

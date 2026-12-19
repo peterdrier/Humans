@@ -9,6 +9,7 @@ using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models;
+using Humans.Base.Models.Tables;
 using Humans.Cantina.Contracts;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
@@ -69,6 +70,16 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [EmailVerificationBadge.Verified] = "bg-success",
+            [EmailVerificationBadge.Pending] = "bg-warning text-dark",
+            [EmailVerificationBadge.Unverified] = "bg-secondary",
+            [ExternalLoginBadge.Unmatched] = "bg-warning text-dark",
+            [AccountBadge.Suspended] = "bg-danger",
+            [AccountBadge.Pending] = "bg-warning text-dark",
+        });
+
         services.AddSingleton<IAuditActionContributor, UsersAuditActions>();
         services.AddSingleton<INotificationSourceContributor, UsersNotificationSources>();
         services.AddSectionDbContext<UsersDbContext>(sentinelTable: "users");

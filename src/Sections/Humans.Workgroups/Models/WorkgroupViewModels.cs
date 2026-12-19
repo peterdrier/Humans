@@ -391,3 +391,12 @@ internal sealed class WorkgroupsSettingsViewModel
     [Required]
     public string RootDriveFolderId { get; set; } = string.Empty;
 }
+
+/// <summary>A workgroup's flags beside its status, shown with <c>&lt;status-badge&gt;</c>.</summary>
+internal enum WorkgroupFlag
+{
+    Sensitive,
+    OpenForComment,
+    UpdateDue,
+    RegistrationOverdue,
+}

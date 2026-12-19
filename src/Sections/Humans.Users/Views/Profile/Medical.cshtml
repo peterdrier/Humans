@@ -11,7 +11,7 @@
 @* GDPR Art. 9 data: this page only ever shows the signed-in member their own medical conditions.
    Anyone else sees them only through the audited reveal (ProfileViewController.RevealMedical). *@
 <div class="row">
-    <div class="col-12" style="max-width: 720px; margin: 0 auto;">
+    <div class="col-12 mw-720 mx-auto">
         <page-header title="@(Localizer["Users_Profile_DietaryMedical_MedicalConditions_Title"].Value)" />
 
         <form asp-action="Medical" method="post" novalidate>
@@ -19,7 +19,7 @@
 
             @if (ViewData.ModelState.ErrorCount > 0)
             {
-                <div class="alert alert-danger mb-3" id="validationSummary">
+                <div class="alert alert-danger mb-3" id="validationSummary" role="alert">
                     <div asp-validation-summary="All"></div>
                 </div>
             }
