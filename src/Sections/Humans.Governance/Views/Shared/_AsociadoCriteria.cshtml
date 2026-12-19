@@ -1,0 +1,14 @@
+@model AsociadoCriteria
+
+<div class="card mb-4">
+    <div class="card-header">@Localizer["Governance_ApplicationDetail_AsociadoCriteria"]</div>
+    <div class="card-body">
+        <ul class="mb-0">
+            @foreach (var criterion in Enum.GetValues<AsociadoCriteria>()
+                .Where(c => c != AsociadoCriteria.None && Model.HasFlag(c)))
+            {
+                <li>@Localizer[$"Governance_AsociadoCriteria_{criterion}"]</li>
+            }
+        </ul>
+    </div>
+</div>

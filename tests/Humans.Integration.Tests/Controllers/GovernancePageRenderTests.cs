@@ -40,6 +40,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
             Motivation = SeededMotivation,
             SignificantContribution = SeededContribution,
             RoleUnderstanding = "Asociados vote at the assembly and elect the board.",
+            AsociadoCriteria = AsociadoCriteria.EventLead,
             Language = "en",
             SubmittedAt = now,
             UpdatedAt = now,
@@ -130,6 +131,8 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         AssertRenderedCleanly(html, "GET /Governance/Applications/Create");
 
         html.Should().Contain("New Application");   // Governance_Create_NewApplication (carved)
+        html.Should().Contain("Which membership criteria do you meet?");   // Governance_Application_AsociadoCriteria
+        html.Should().Contain("value=\"SustainedRole\"", "every policy criterion gets a checkbox");
         // The tier radios and Asociado labels stay in SharedResource and bind SharedLocalizer.
         html.Should().NotContain("ProfileEdit_");
         html.Should().NotContain("Profile_MembershipTier");
@@ -181,6 +184,8 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         detailHtml.Should().Contain("Votes So Far");                // Governance_BoardVoting_VotesSoFar
         // ProfileCard is invoked by name and throws if unresolvable, so reaching this is the proof.
         detailHtml.Should().Contain("Strong contributor.");
+        detailHtml.Should().Contain("Membership criteria met");     // Governance_ApplicationDetail_AsociadoCriteria
+        detailHtml.Should().Contain("Spanish Burn Lead or Barrio Lead", "the Board sees the criterion the applicant ticked");
     }
 
     [HumansFact(Timeout = 120000)]

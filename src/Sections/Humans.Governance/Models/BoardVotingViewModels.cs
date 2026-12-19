@@ -32,6 +32,7 @@ internal sealed class BoardVotingDetailViewModel
     public string? AdditionalInfo { get; set; }
     public string? SignificantContribution { get; set; }
     public string? RoleUnderstanding { get; set; }
+    public AsociadoCriteria? AsociadoCriteria { get; set; }
     public Instant SubmittedAt { get; set; }
     public List<BoardVoteRow> Votes { get; set; } = [];
     public VoteChoice? CurrentUserVote { get; set; }

@@ -12,6 +12,7 @@ internal sealed record ApplicationUserDetailDto(
     string? AdditionalInfo,
     string? SignificantContribution,
     string? RoleUnderstanding,
+    AsociadoCriteria? AsociadoCriteria,
     Instant SubmittedAt,
     Instant? ResolvedAt,
     Guid? ReviewedByUserId,

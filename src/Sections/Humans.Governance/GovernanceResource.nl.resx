@@ -797,6 +797,33 @@
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve">
     <value>Beschrijf je belangrijkste bijdrage voor een Asociado-aanvraag.</value>
   </data>
+  <data name="Governance_Application_AsociadoCriteria" xml:space="preserve">
+    <value>Aan welke lidmaatschapscriteria voldoe je?</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
+    <value>Het lidmaatschapsbeleid vraagt er minstens één. Vink alles aan wat van toepassing is; het bestuur ziet bij het stemmen wat je hebt aangevinkt. Een Event is een Elsewhere- of Nobodies Collective-event, of een van hun voorgangers, uit de afgelopen drie jaar.</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
+    <value>Vink minstens één lidmaatschapscriterium aan waaraan je voldoet.</value>
+  </data>
+  <data name="Governance_ApplicationDetail_AsociadoCriteria" xml:space="preserve">
+    <value>Lidmaatschapscriteria waaraan voldaan is</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_OriginalElector" xml:space="preserve">
+    <value>Ik was Original Elector bij de bestuursverkiezing (Junta Directiva) van Nobodies Collective in januari 2026.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_EventLead" xml:space="preserve">
+    <value>Ik ben Spanish Burn Lead of Barrio Lead geweest bij een of meer Events, tot de geslaagde afronding van het Event.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_VolunteerAndBurnContributor" xml:space="preserve">
+    <value>Ik ben Spanish Burn Volunteer geweest bij twee of meer Events en heb bijgedragen aan minstens één andere burn in een betekenisvolle coördinerende, leidinggevende, operationele of deskundige rol.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_RepeatAttendeeAndBurnLead" xml:space="preserve">
+    <value>Ik heb drie of meer Events bijgewoond en ben Lead geweest bij een andere burn.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_SustainedRole" xml:space="preserve">
+    <value>Ik heb minstens drie opeenvolgende maanden een vastgestelde coördinerende, leidinggevende, bestuurs- of deskundige rol vervuld voor de Vereniging of een Barrio, ter voorbereiding of ondersteuning van een komend Event.</value>
+  </data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve">
     <value>Wat is volgens jou, in je eigen woorden, de rol van een Asociado, en waarom wil je die verantwoordelijkheid?</value>
   </data>

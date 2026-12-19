@@ -74,6 +74,7 @@ internal sealed class GovernanceBoardVotingController(
             AdditionalInfo = application.AdditionalInfo,
             SignificantContribution = application.SignificantContribution,
             RoleUnderstanding = application.RoleUnderstanding,
+            AsociadoCriteria = application.AsociadoCriteria,
             SubmittedAt = application.SubmittedAt,
             Votes = [.. application.Votes.OrderBy(v => v.VotedAt)],
             CurrentUserVote = currentVote?.Vote,

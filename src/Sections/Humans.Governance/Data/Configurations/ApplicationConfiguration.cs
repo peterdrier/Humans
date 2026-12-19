@@ -30,6 +30,10 @@ internal sealed class ApplicationConfiguration : IEntityTypeConfiguration<Member
             .IsRequired()
             .HasConversion<string>();
 
+        builder.Property(a => a.AsociadoCriteria)
+            .HasConversion<string>()
+            .HasMaxLength(200);
+
         builder.Property(a => a.DecisionNote)
             .HasMaxLength(4000);
 

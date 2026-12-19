@@ -797,6 +797,33 @@
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve">
     <value>Descriu la teva contribució més significativa per a una sol·licitud d'Associat.</value>
   </data>
+  <data name="Governance_Application_AsociadoCriteria" xml:space="preserve">
+    <value>Quins criteris d'afiliació compleixes?</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
+    <value>La política d'afiliació en demana almenys un. Marca tots els que s'apliquin; la Junta veurà el que has marcat quan voti. Un Esdeveniment és un esdeveniment d'Elsewhere o de Nobodies Collective, o dels seus predecessors, dels darrers tres anys.</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
+    <value>Marca almenys un criteri d'afiliació que compleixis.</value>
+  </data>
+  <data name="Governance_ApplicationDetail_AsociadoCriteria" xml:space="preserve">
+    <value>Criteris d'afiliació complerts</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_OriginalElector" xml:space="preserve">
+    <value>Vaig ser Elector Original a l'elecció de la Junta Directiva de Nobodies Collective de gener de 2026.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_EventLead" xml:space="preserve">
+    <value>He estat Spanish Burn Lead o Barrio Lead en un o més Esdeveniments, fins a la seva finalització satisfactòria.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_VolunteerAndBurnContributor" xml:space="preserve">
+    <value>He estat Spanish Burn Volunteer en dos o més Esdeveniments i he contribuït a almenys un altre burn en un rol significatiu de coordinació, lideratge, operacions o expert.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_RepeatAttendeeAndBurnLead" xml:space="preserve">
+    <value>He assistit a tres o més Esdeveniments i he estat Lead en un altre burn.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_SustainedRole" xml:space="preserve">
+    <value>He ocupat un rol definit de coordinació, lideratge, governança o expert per a l'Associació o un Barrio durant almenys tres mesos consecutius, preparant o donant suport a un proper Esdeveniment.</value>
+  </data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve">
     <value>Amb les teves pròpies paraules, què entens que és el rol d'un associat i per què vols aquesta responsabilitat?</value>
   </data>

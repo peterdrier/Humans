@@ -73,6 +73,21 @@
                     <div id="asociadoQuestionsCreate" hidden="@(Model.MembershipTier != MembershipTier.Asociado)">
                         <h6>@Localizer["Governance_Application_AsociadoQuestionsHeader"]</h6>
 
+                        <fieldset class="mb-4">
+                            <legend class="form-label fs-6">@Localizer["Governance_Application_AsociadoCriteria"]</legend>
+                            <div class="form-text mb-2">@Localizer["Governance_Application_AsociadoCriteriaHelp"]</div>
+                            @foreach (var criterion in Enum.GetValues<AsociadoCriteria>()
+                                .Where(c => c != AsociadoCriteria.None))
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="AsociadoCriteria" value="@criterion"
+                                           id="criterion@(criterion)" checked="@Model.AsociadoCriteria.Contains(criterion)" />
+                                    <label class="form-check-label" for="criterion@(criterion)">@Localizer[$"Governance_AsociadoCriteria_{criterion}"]</label>
+                                </div>
+                            }
+                            <span asp-validation-for="AsociadoCriteria" class="text-danger d-block"></span>
+                        </fieldset>
+
                         <div class="mb-4">
                             <label asp-for="SignificantContribution" class="form-label">@Localizer["Governance_Application_SignificantContribution"]</label>
                             <textarea asp-for="SignificantContribution" maxlength="2000" class="form-control" rows="4"
@@ -150,6 +165,7 @@
                         asociadoQuestions.hidden = !isAsociado;
                         if (!isAsociado) {
                             asociadoQuestions.querySelectorAll('textarea').forEach(function(t) { t.value = ''; });
+                            asociadoQuestions.querySelectorAll('input[type=checkbox]').forEach(function(c) { c.checked = false; });
                         }
                     }
                 });

@@ -797,6 +797,33 @@
   <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve">
     <value>Beschreibe deinen bedeutendsten Beitrag für einen Asociado-Antrag.</value>
   </data>
+  <data name="Governance_Application_AsociadoCriteria" xml:space="preserve">
+    <value>Welche Mitgliedschaftskriterien erfüllst du?</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve">
+    <value>Die Mitgliedschaftsrichtlinie verlangt mindestens eines. Kreuze alle an, die zutreffen; der Vorstand sieht bei der Abstimmung, was du angekreuzt hast. Ein Event ist ein Elsewhere- oder Nobodies-Collective-Event oder eines ihrer Vorgänger aus den letzten drei Jahren.</value>
+  </data>
+  <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve">
+    <value>Kreuze mindestens ein Mitgliedschaftskriterium an, das du erfüllst.</value>
+  </data>
+  <data name="Governance_ApplicationDetail_AsociadoCriteria" xml:space="preserve">
+    <value>Erfüllte Mitgliedschaftskriterien</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_OriginalElector" xml:space="preserve">
+    <value>Ich war Original Elector bei der Wahl des Vorstands (Junta Directiva) von Nobodies Collective im Januar 2026.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_EventLead" xml:space="preserve">
+    <value>Ich war bei einem oder mehreren Events Spanish Burn Lead oder Barrio Lead, bis zum erfolgreichen Abschluss des Events.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_VolunteerAndBurnContributor" xml:space="preserve">
+    <value>Ich war bei zwei oder mehr Events Spanish Burn Volunteer und habe zu mindestens einem anderen Burn in einer bedeutenden Koordinations-, Leitungs-, Betriebs- oder Expertenrolle beigetragen.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_RepeatAttendeeAndBurnLead" xml:space="preserve">
+    <value>Ich habe drei oder mehr Events besucht und war bei einem anderen Burn Lead.</value>
+  </data>
+  <data name="Governance_AsociadoCriteria_SustainedRole" xml:space="preserve">
+    <value>Ich hatte mindestens drei aufeinanderfolgende Monate lang eine festgelegte Koordinations-, Leitungs-, Governance- oder Expertenrolle für den Verein oder ein Barrio inne, zur Vorbereitung oder Unterstützung eines bevorstehenden Events.</value>
+  </data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve">
     <value>Was verstehst du in deinen eigenen Worten unter der Rolle eines Asociado und warum möchtest du diese Verantwortung?</value>
   </data>

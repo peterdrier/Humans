@@ -14,6 +14,7 @@ internal sealed record ApplicationAdminDetailDto(
     string? AdditionalInfo,
     string? SignificantContribution,
     string? RoleUnderstanding,
+    AsociadoCriteria? AsociadoCriteria,
     string? Language,
     Instant SubmittedAt,
     Guid? ReviewedByUserId,

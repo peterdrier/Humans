@@ -25,6 +25,9 @@ internal sealed class Application
 
     public string? RoleUnderstanding { get; set; }
 
+    /// <summary>Asociado-only: the policy criteria the applicant says they meet.</summary>
+    public AsociadoCriteria? AsociadoCriteria { get; set; }
+
     public string? Language { get; set; }
 
     public Instant SubmittedAt { get; init; }

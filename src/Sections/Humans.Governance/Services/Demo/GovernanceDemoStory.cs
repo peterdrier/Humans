@@ -1,3 +1,4 @@
+using Humans.Governance.Contracts;
 using Humans.Base.Demo;
 using Humans.Base.Interfaces;
 using Humans.Governance.Domain;
@@ -14,10 +15,16 @@ namespace Humans.Governance.Services.Demo;
 /// demo cast member, so the ballot and results show the member's hover card.
 /// Left unannounced: announcing emails the host's real Asociados and Board, so an Admin presses
 /// Announce when they want to see the member view and the email.
+/// Also one submitted Asociado application from a cast member, with two membership criteria ticked, waiting for
+/// the Board's votes.
 /// </summary>
-internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZone orgTimeZone, IClock clock) : IDemoStory
+internal sealed class GovernanceDemoStory(
+    IAssemblyVoteService votes, ApplicationDecisionService applications, IOrgTimeZone orgTimeZone, IClock clock)
+    : IDemoStory
 {
     private const string AssemblyKey = "governance:assembly";
+    private const string ApplicationKey = "governance:application";
+    private const int ApplicantCastNumber = 40;
     private const string ItemKeyPrefix = "governance:item:";
 
     private static readonly DemoStoryKey StoryKey = new("governance");
@@ -68,11 +75,38 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
                 ct);
         }
 
+        var applicantId = crowd.GetValueOrDefault(DemoCast.HumanKey(ApplicantCastNumber));
+        if (applicantId != Guid.Empty)
+        {
+            await world.EnsureAsync(
+                ApplicationKey,
+                async (id, token) => await applications.GetApplicationDetailAsync(id, token) is not null,
+                async (_, token) => (await applications.SubmitAsync(
+                    applicantId, MembershipTier.Asociado,
+                    "I have led our barrio's build for three seasons and want a say in how the association grows.",
+                    null, "Rebuilt the barrio's shade structure and trained its build crew.",
+                    "Asociados vote at the General Assembly and elect the Board; I want to carry that responsibility.",
+                    AsociadoCriteria.EventLead | AsociadoCriteria.SustainedRole, "en", token)).ApplicationId
+                    ?? throw new InvalidOperationException("Could not submit the demo Asociado application."),
+                ct);
+        }
+
         world.Report("governance: one General Assembly with four agenda items, not announced. Announce it from Admin > General Assemblies to email the real Asociados and Board.");
+        world.Report("governance: one submitted Asociado application, in Board Voting.");
     }
 
     public async Task RetireAsync(IDemoWorld world, CancellationToken ct)
     {
+        foreach (var (key, applicationId) in await world.MadeAsync(ApplicationKey, ct))
+        {
+            var application = await applications.GetApplicationDetailAsync(applicationId, ct);
+            if (application is null || application.Status == ApplicationStatus.Withdrawn
+                || (await applications.WithdrawAsync(applicationId, application.UserId, ct)).Success)
+                await world.MarkRetiredAsync(key, ct);
+            else
+                await world.MarkLeftBehindAsync(key, "Decided by the Board, so it is part of the record.", ct);
+        }
+
         foreach (var (key, voteId) in await world.MadeAsync(ItemKeyPrefix, ct))
         {
             var result = await votes.DeleteDraftAsync(voteId, world.ActorUserId, ct);

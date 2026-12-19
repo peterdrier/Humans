@@ -21,6 +21,11 @@
     </div>
 }
 
+@if (Model.AsociadoCriteria is { } criteria)
+{
+    <partial name="_AsociadoCriteria" model="criteria" />
+}
+
 @if (!string.IsNullOrEmpty(Model.SignificantContribution))
 {
     <div class="card mb-4">

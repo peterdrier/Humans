@@ -20,6 +20,7 @@ internal abstract class ApplicationDetailViewModelBase
     public string? AdditionalInfo { get; set; }
     public string? SignificantContribution { get; set; }
     public string? RoleUnderstanding { get; set; }
+    public AsociadoCriteria? AsociadoCriteria { get; set; }
     public MembershipTier MembershipTier { get; set; }
     public Instant SubmittedAt { get; set; }
     public Guid? ReviewedByUserId { get; set; }
@@ -44,6 +45,8 @@ internal sealed class ApplicationCreateViewModel
     public string? SignificantContribution { get; set; }
 
     public string? RoleUnderstanding { get; set; }
+
+    public List<AsociadoCriteria> AsociadoCriteria { get; set; } = [];
 
     public bool ConfirmAccuracy { get; set; }
 }

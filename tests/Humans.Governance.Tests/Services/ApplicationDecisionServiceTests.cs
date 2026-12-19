@@ -75,6 +75,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     private const string ValidMotivation = "I want to contribute to the collective and support its members.";
+    private const AsociadoCriteria Criteria = AsociadoCriteria.EventLead | AsociadoCriteria.SustainedRole;
 
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 1, 12, 0));
     private readonly IAuditLogService _auditLog = Substitute.For<IAuditLogService>();
@@ -154,7 +155,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         var result = await _service.SubmitAsync(
             userId, MembershipTier.Colaborador, ValidMotivation,
-            "Extra info", null, null, "en");
+            "Extra info", null, null, Criteria, "en");
 
         result.Success.Should().BeTrue();
         result.ApplicationId.Should().NotBeNull();
@@ -171,11 +172,12 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         await _service.SubmitAsync(
             userId, MembershipTier.Asociado, ValidMotivation,
-            null, "My contribution", "I understand the role", "es");
+            null, "My contribution", "I understand the role", Criteria, "es");
 
         var app = await _governanceDb.Applications.FirstAsync();
         app.SignificantContribution.Should().Be("My contribution");
         app.RoleUnderstanding.Should().Be("I understand the role");
+        app.AsociadoCriteria.Should().Be(Criteria);
     }
 
     [HumansFact]
@@ -185,11 +187,12 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         await _service.SubmitAsync(
             userId, MembershipTier.Colaborador, ValidMotivation,
-            null, "Should be ignored", "Also ignored", "en");
+            null, "Should be ignored", "Also ignored", Criteria, "en");
 
         var app = await _governanceDb.Applications.FirstAsync();
         app.SignificantContribution.Should().BeNull();
         app.RoleUnderstanding.Should().BeNull();
+        app.AsociadoCriteria.Should().BeNull();
     }
 
     [HumansFact]
@@ -200,7 +203,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         var result = await _service.SubmitAsync(
             userId, MembershipTier.Colaborador, ValidMotivation,
-            null, null, null, "en");
+            null, null, null, Criteria, "en");
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("AlreadyPending");
@@ -215,7 +218,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var repository = new ApplicationRepository(new TestDbContextFactory<GovernanceDbContext>(options));
         var userId = Guid.NewGuid();
         var first = CreateService(repository).SubmitAsync(userId, MembershipTier.Colaborador,
-            ValidMotivation, null, null, null, "en");
+            ValidMotivation, null, null, null, Criteria, "en");
         Task<ApplicationDecisionResult> second;
         try
         {
@@ -223,7 +226,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             if (first.IsCompleted) await first;
             pause.Entered.Task.IsCompleted.Should().BeTrue("the first application save must be paused");
             second = CreateService(repository).SubmitAsync(userId, MembershipTier.Asociado,
-                ValidMotivation, null, "An active contribution", "I understand the role", "en");
+                ValidMotivation, null, "An active contribution", "I understand the role", Criteria, "en");
         }
         finally
         {
@@ -265,7 +268,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     {
         var result = await _service.SubmitAsync(
             Guid.NewGuid(), MembershipTier.Volunteer, ValidMotivation,
-            null, null, null, "en");
+            null, null, null, Criteria, "en");
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("InvalidTier");
@@ -277,10 +280,26 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     {
         var result = await _service.SubmitAsync(
             Guid.NewGuid(), MembershipTier.Asociado, ValidMotivation,
-            null, "   ", null, "en");
+            null, "   ", null, Criteria, "en");
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("SignificantContributionRequired");
+        (await _governanceDb.Applications.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task SubmitAsync_AsociadoWithoutKnownCriterion_ReturnsCriteriaRequired()
+    {
+        // None is an empty form; 32 is a forged checkbox value no policy criterion has.
+        foreach (var criteria in new[] { AsociadoCriteria.None, (AsociadoCriteria)32 })
+        {
+            var result = await _service.SubmitAsync(
+                Guid.NewGuid(), MembershipTier.Asociado, ValidMotivation,
+                null, "My contribution", "I understand the role", criteria, "en");
+
+            result.ErrorKey.Should().Be("AsociadoCriteriaRequired");
+        }
+
         (await _governanceDb.Applications.CountAsync()).Should().Be(0);
     }
 
@@ -295,7 +314,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         var result = await _service.SubmitAsync(
             userId, MembershipTier.Colaborador, ValidMotivation,
-            null, null, null, "en");
+            null, null, null, Criteria, "en");
 
         result.Success.Should().BeTrue();
         VotingBadgeCached(boardMemberId).Should().BeFalse();
@@ -318,9 +337,9 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var role = new string('r', roleLength);
         var expectedSuccess = errorKey is null;
 
-        var preflight = _service.ValidateSubmission(MembershipTier.Asociado, motivation, contribution, role, additional);
+        var preflight = _service.ValidateSubmission(MembershipTier.Asociado, motivation, contribution, role, Criteria, additional);
         var submitted = await _service.SubmitAsync(Guid.NewGuid(), MembershipTier.Asociado, motivation,
-            additional, contribution, role, "en");
+            additional, contribution, role, Criteria, "en");
 
         preflight.Success.Should().Be(expectedSuccess);
         preflight.ErrorKey.Should().Be(errorKey);
