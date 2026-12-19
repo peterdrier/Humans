@@ -33,7 +33,7 @@ internal sealed class EmailController(
         var viewModel = new EmailOutboxViewModel(
             stats,
             emailSettings.Value.OutboxBatchSize,
-            dailyCounts.ByDay.OrderByDescending(r => r.Date).ToList(),
+            [.. dailyCounts.ByDay.OrderByDescending(r => r.Date)],
             dailyCounts.TopTemplates);
 
         return View(viewModel);

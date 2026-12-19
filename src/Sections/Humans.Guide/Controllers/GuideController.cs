@@ -70,7 +70,7 @@ internal sealed class GuideController(
         {
             Title = DisplayName(canonical),
             Html = new HtmlString(html),
-            Sidebar = BuildSidebar(canonical)
+            Sidebar = BuildSidebar(canonical),
         };
 
         ViewData["Title"] = viewModel.Title;
@@ -83,7 +83,7 @@ internal sealed class GuideController(
     {
         var entries = new List<GuideSidebarEntry>
         {
-            new(GuideFiles.GettingStarted, DisplayName(GuideFiles.GettingStarted), localizer["Guide_Group_Start"].Value)
+            new(GuideFiles.GettingStarted, DisplayName(GuideFiles.GettingStarted), localizer["Guide_Group_Start"].Value),
         };
         foreach (var section in GuideFiles.Sections)
         {
@@ -112,7 +112,7 @@ internal sealed class GuideController(
         ["Budget"] = "LinkPreview_Budget_Title",
         ["Expenses"] = "LinkPreview_Expenses_Title",
         ["Store"] = "LinkPreview_Store_Title",
-        ["CityPlanning"] = "LinkPreview_CityPlanning_Title"
+        ["CityPlanning"] = "LinkPreview_CityPlanning_Title",
     };
 
     private string DisplayName(string stem) =>

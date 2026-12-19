@@ -52,7 +52,7 @@ public class AccountMergeServiceMergeTests
             Id = Guid.NewGuid(),
             UserId = target,
             Email = "pending@example.org",
-            IsVerified = false
+            IsVerified = false,
         };
         IReadOnlyList<UserEmail> stored = [email];
         UserInfo Snapshot() => UserInfo.Create(new User { Id = target }, stored, [], null);
@@ -72,7 +72,7 @@ public class AccountMergeServiceMergeTests
             SourceUserId = Guid.NewGuid(),
             PendingEmailId = email.Id,
             Email = email.Email,
-            Status = AccountMergeRequestStatus.Pending
+            Status = AccountMergeRequestStatus.Pending,
         };
         _mergeRepo.GetByIdPlainAsync(request.Id, Arg.Any<CancellationToken>()).Returns(request);
         _userEmailRepo.RemoveUserEmailByIdAsync(email.Id, Arg.Any<CancellationToken>()).Returns(async _ =>
@@ -114,7 +114,7 @@ public class AccountMergeServiceMergeTests
             SourceUserId = Guid.NewGuid(),
             PendingEmailId = Guid.NewGuid(),
             Email = "pending@example.org",
-            Status = AccountMergeRequestStatus.Pending
+            Status = AccountMergeRequestStatus.Pending,
         };
         _mergeRepo.GetByIdPlainAsync(request.Id, Arg.Any<CancellationToken>()).Returns(request);
         var actor = Guid.NewGuid();
@@ -152,7 +152,7 @@ public class AccountMergeServiceMergeTests
             UserId = sourceProfile.UserId,
             FieldType = ContactFieldType.Phone,
             Value = "contact-number",
-            Visibility = ContactFieldVisibility.BoardOnly
+            Visibility = ContactFieldVisibility.BoardOnly,
         };
         var options = TestDbOptions.InMemory<UsersDbContext>();
         await using (var seed = new UsersDbContext(options))
@@ -166,9 +166,9 @@ public class AccountMergeServiceMergeTests
         {
             await using var read = new UsersDbContext(options);
             var fields = await read.ContactFields.AsNoTracking().ToListAsync(token);
-            return new[] { (source, sourceProfile), (target, targetProfile) }
+            return [.. new[] { (source, sourceProfile), (target, targetProfile) }
                 .Select(pair => UserInfoFactory.Create(pair.Item1, [], [], pair.Item2,
-                    fields.Where(f => f.UserId == pair.Item1.Id).ToList(), [], [])).ToList();
+                    [.. fields.Where(f => f.UserId == pair.Item1.Id)], [], []))];
         }
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(call => ReadUsersAsync(call.Arg<CancellationToken>()));
@@ -267,7 +267,7 @@ public class AccountMergeServiceMergeTests
             TargetUserId = Guid.NewGuid(),
             PendingEmailId = Guid.NewGuid(),
             Email = "pending@example.org",
-            Status = AccountMergeRequestStatus.Pending
+            Status = AccountMergeRequestStatus.Pending,
         };
         _mergeRepo.GetByIdPlainAsync(request.Id, Arg.Any<CancellationToken>()).Returns(request);
         Transaction? transaction = null;
@@ -347,7 +347,7 @@ public class AccountMergeServiceMergeTests
                      (oldestId, archivedId, AccountMergeRequestStatus.Accepted),
                      (archivedId, survivorId, AccountMergeRequestStatus.Accepted),
                      (survivorId, outsiderId, AccountMergeRequestStatus.Pending),
-                     (unrelatedSourceId, unrelatedTargetId, AccountMergeRequestStatus.Rejected)
+                     (unrelatedSourceId, unrelatedTargetId, AccountMergeRequestStatus.Rejected),
                  })
         {
             db.AccountMergeRequests.Add(new AccountMergeRequest
@@ -356,7 +356,7 @@ public class AccountMergeServiceMergeTests
                 SourceUserId = source,
                 TargetUserId = target,
                 Status = status,
-                CreatedAt = _clock.GetCurrentInstant()
+                CreatedAt = _clock.GetCurrentInstant(),
             });
         }
         await db.SaveChangesAsync();

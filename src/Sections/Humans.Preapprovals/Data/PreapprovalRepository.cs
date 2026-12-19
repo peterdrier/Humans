@@ -60,7 +60,7 @@ internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbCont
                 ProgramId = program.Id,
                 UserId = manager.UserId,
                 AddedByUserId = manager.AddedByUserId,
-                AddedAt = manager.AddedAt
+                AddedAt = manager.AddedAt,
             });
         await ctx.SaveChangesAsync(ct);
     }
@@ -184,7 +184,7 @@ internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbCont
                     ProgramId = row.ProgramId,
                     UserId = targetUserId,
                     AddedByUserId = row.AddedByUserId == sourceUserId ? targetUserId : row.AddedByUserId,
-                    AddedAt = row.AddedAt
+                    AddedAt = row.AddedAt,
                 });
         }
 
@@ -220,6 +220,6 @@ internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbCont
         DecidedAt = g.DecidedAt,
         ExpenseReportId = g.ExpenseReportId,
         CreatedAt = g.CreatedAt,
-        UpdatedAt = g.UpdatedAt
+        UpdatedAt = g.UpdatedAt,
     };
 }

@@ -58,8 +58,8 @@ internal sealed class ProfileCardViewModel
     public bool CanSendMessage { get; set; }
 
     public IReadOnlyList<UserEmailDisplayViewModel> PublicUserEmails =>
-        UserEmails.Where(e => e.Visibility != ContactFieldVisibility.BoardOnly).ToList();
+        [.. UserEmails.Where(e => e.Visibility != ContactFieldVisibility.BoardOnly)];
 
     public IReadOnlyList<UserEmailDisplayViewModel> BoardOnlyUserEmails =>
-        UserEmails.Where(e => e.Visibility == ContactFieldVisibility.BoardOnly).ToList();
+        [.. UserEmails.Where(e => e.Visibility == ContactFieldVisibility.BoardOnly)];
 }

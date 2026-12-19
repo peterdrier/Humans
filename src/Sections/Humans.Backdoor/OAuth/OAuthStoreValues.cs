@@ -10,7 +10,7 @@ internal static class OAuthStoreValues
 {
     public static ImmutableDictionary<string, JsonElement> ReadProperties(string? json) =>
         string.IsNullOrEmpty(json)
-            ? ImmutableDictionary<string, JsonElement>.Empty
+            ? []
             : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!.ToImmutableDictionary(StringComparer.Ordinal);
 
     public static string? WriteProperties(ImmutableDictionary<string, JsonElement> properties) =>

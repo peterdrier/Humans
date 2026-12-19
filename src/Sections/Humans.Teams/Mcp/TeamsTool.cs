@@ -37,10 +37,10 @@ internal sealed class TeamsTool(ITeamManagementService teams, ITeamPageService p
             var people = await users.GetUserInfosAsync(page.Members.Select(m => m.UserId), ct);
             return new TeamView(page.Team.Id, page.Team.DisplayName, page.Team.Slug, page.Team.Description,
                 page.Team.PageContent, page.Team.IsActive, page.Team.RequiresApproval, page.Team.ParentTeam?.Slug,
-                page.CanCurrentUserManage, page.Team.CallsToAction.Select(Link).ToList(),
+                page.CanCurrentUserManage, [.. page.Team.CallsToAction.Select(Link)],
                 page.ChildTeams,
-                page.Members.Select(m => new TeamPerson(m.UserId, people.GetValueOrDefault(m.UserId)?.BurnerName, m.Role.ToString())).ToList(),
-                page.Resources.Select(r => new TeamResource(r.Name, r.Url)).ToList());
+                [.. page.Members.Select(m => new TeamPerson(m.UserId, people.GetValueOrDefault(m.UserId)?.BurnerName, m.Role.ToString()))],
+                [.. page.Resources.Select(r => new TeamResource(r.Name, r.Url))]);
         }
 
         if (managed)

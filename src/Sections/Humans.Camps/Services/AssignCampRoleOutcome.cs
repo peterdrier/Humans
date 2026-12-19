@@ -11,5 +11,5 @@ internal enum AssignCampRoleOutcome
     MemberNotActive,
     MemberSeasonMismatch,
     SlotCapReached,
-    AlreadyHoldsRole
+    AlreadyHoldsRole,
 }

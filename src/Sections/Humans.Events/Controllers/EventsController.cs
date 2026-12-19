@@ -59,7 +59,7 @@ internal sealed class EventsController(
                 SubmittedCount = summary.SubmittedCount,
                 ApprovedCount = summary.ApprovedCount,
                 PendingCount = summary.PendingCount,
-                Events = summary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new SubmissionEventRowViewModel
+                Events = [.. summary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new SubmissionEventRowViewModel
                 {
                     Id = e.Id,
                     Title = e.Title,
@@ -68,8 +68,8 @@ internal sealed class EventsController(
                     Status = e.Status,
                     PriorityRank = e.PriorityRank,
                     CanEdit = e.CanEdit,
-                    CanWithdraw = e.CanWithdraw
-                }).ToList()
+                    CanWithdraw = e.CanWithdraw,
+                })],
             });
         }
 
@@ -91,7 +91,7 @@ internal sealed class EventsController(
                 SubmittedCount = personalSummary.SubmittedCount,
                 ApprovedCount = personalSummary.ApprovedCount,
                 PendingCount = personalSummary.PendingCount,
-                Events = personalSummary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new SubmissionEventRowViewModel
+                Events = [.. personalSummary.Events.OrderByDescending(e => e.SubmittedAt).Select(e => new SubmissionEventRowViewModel
                 {
                     Id = e.Id,
                     Title = e.Title,
@@ -99,10 +99,10 @@ internal sealed class EventsController(
                     StartAt = ToLocalDateTime(e.StartAt, tz),
                     Status = e.Status,
                     CanEdit = e.CanEdit,
-                    CanWithdraw = e.CanWithdraw
-                }).ToList()
+                    CanWithdraw = e.CanWithdraw,
+                })],
             },
-            Barrios = barrioBlocks
+            Barrios = barrioBlocks,
         };
 
         return View(model);
@@ -363,7 +363,7 @@ internal sealed class EventsController(
     {
         var model = new IndividualEventFormViewModel
         {
-            TimeZoneId = burn.TimeZoneId
+            TimeZoneId = burn.TimeZoneId,
         };
         await PopulateDropdownsAsync(model, burn);
         return model;
@@ -376,9 +376,9 @@ internal sealed class EventsController(
             ? await guide.GetActiveVenuesAsync()
             : [];
 
-        model.Categories = categories.OrderBy(c => c.DisplayOrder).ToList();
+        model.Categories = [.. categories.OrderBy(c => c.DisplayOrder)];
         if (model is IndividualEventFormViewModel individual)
-            individual.Venues = venues.OrderBy(v => v.DisplayOrder).ToList();
+            individual.Venues = [.. venues.OrderBy(v => v.DisplayOrder)];
         model.TimeZoneId = burn.TimeZoneId;
 
         model.EventDays = BuildEventDayOptions(burn);
@@ -446,7 +446,7 @@ internal sealed class EventsController(
             DurationMinutes = model.DurationMinutes,
             IsRecurring = model.IsRecurring,
             RecurrenceDays = model.IsRecurring ? model.RecurrenceDays : null,
-            PriorityRank = model.PriorityRank
+            PriorityRank = model.PriorityRank,
         };
 
         // The service validates the window, recurrence and selections before the Submit transition.
@@ -693,7 +693,7 @@ internal sealed class EventsController(
         {
             CampName = ResolveCampDisplayName(camp, burn.Id),
             CampSlug = slug,
-            TimeZoneId = burn.TimeZoneId
+            TimeZoneId = burn.TimeZoneId,
         };
         await PopulateDropdownsAsync(model, burn);
         return model;

@@ -996,14 +996,14 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         {
             // ComputeDashboardTrendsAsync filters LastSignInAt off the UserInfo snapshot.
             var users = db.Users.ToList();
-            IReadOnlyCollection<UserInfo> result = users.Select(u => UserInfoFactory.Create(
+            IReadOnlyCollection<UserInfo> result = [.. users.Select(u => UserInfoFactory.Create(
                 u,
                 userEmails: [],
                 externalLogins: [],
                 profile: null,
                 contactFields: [],
                 profileLanguages: [],
-                volunteerHistory: [])).ToList();
+                volunteerHistory: []))];
             return Task.FromResult(result);
         }
 
@@ -1055,11 +1055,10 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
                     t.IsActive, t.IsSystemTeam, t.SystemTeamType, t.RequiresApproval,
                     t.IsPublicPage, t.IsHidden, t.IsPromotedToDirectory,
                     t.CreatedAt,
-                    t.Members
+                    [.. t.Members
                         .Where(m => m.LeftAt is null)
                         .Select(m => new TeamMemberInfo(
-                            m.Id, m.UserId, string.Empty, null, m.Role, m.JoinedAt))
-                        .ToList(),
+                            m.Id, m.UserId, string.Empty, null, m.Role, m.JoinedAt))],
                     t.ParentTeamId));
         }
 

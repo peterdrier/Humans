@@ -27,7 +27,7 @@ internal static class HoldedJson
     internal static JsonArray Arr(JsonNode? node) => node as JsonArray ?? [];
 
     internal static IReadOnlyList<string> ReadTags(JsonNode? node) =>
-        Arr(node).Where(t => t is not null).Select(t => t!.GetValue<string>()).ToList();
+        [.. Arr(node).Where(t => t is not null).Select(t => t!.GetValue<string>())];
 
     // v2 sends decimals as strings (e.g. "121.00").
     internal static decimal ReadDecimalV2(JsonNode? node) =>

@@ -40,15 +40,14 @@ internal static class EventRecurrenceDays
             return [startAt];
 
         var startLocal = startAt.InZone(timeZone);
-        return recurrenceDays
+        return [.. recurrenceDays
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(token => int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var d) ? (int?)d : null)
             .Where(d => d.HasValue && (dayOffset == null || d == dayOffset))
             .Select(d => gateOpeningDate.Value.PlusDays(d!.Value)
                 .At(startLocal.TimeOfDay)
                 .InZoneLeniently(timeZone)
-                .ToInstant())
-            .ToList();
+                .ToInstant())];
     }
 
     /// <summary>In offset order.</summary>

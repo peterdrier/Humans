@@ -49,7 +49,7 @@ public class GoogleWorkspaceSyncBridgeDependencyInjectionTests
         {
             ServiceAccountKeyJson = "{}",
             Domain = "nobodies.team",
-            CustomerId = "Ctest"
+            CustomerId = "Ctest",
         }));
         services.AddLogging();
 

@@ -96,7 +96,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
                 call.Arg<IReadOnlyList<ProfileLanguageInfo>>(), call.Arg<CancellationToken>()));
         var fields = new List<ContactFieldEditDto>
         {
-            new(null, ContactFieldType.Phone, null, "+34 612345678", ContactFieldVisibility.BoardOnly, 0)
+            new(null, ContactFieldType.Phone, null, "+34 612345678", ContactFieldVisibility.BoardOnly, 0),
         };
         var languages = new List<ProfileLanguageInfo> { new(Guid.NewGuid(), "es", LanguageProficiency.Native) };
 
@@ -135,7 +135,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     {
         var userId = Guid.NewGuid();
         await SeedUserAsync(userId);
-        var data = kind is "size" ? new byte[20 * 1024 * 1024 + 1] : kind is "bytes" ? new byte[] { 1, 2, 3 } : PictureBytes();
+        var data = kind is "size" ? new byte[20 * 1024 * 1024 + 1] : kind is "bytes" ? [1, 2, 3] : PictureBytes();
         var request = MakeRequest(pictureData: data, pictureContentType: kind is "type" ? "text/plain" : "image/png");
 
         var result = await _editor.SaveProfileAsync(userId, request);
@@ -154,7 +154,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         await SeedUserAsync(userId);
         var request = MakeRequest(pictureData: PictureBytes(), pictureContentType: "application/octet-stream")
             with
-        { ProfilePictureFileName = "photo.HEIC" };
+        { ProfilePictureFileName = "photo.HEIC", };
 
         var result = await _editor.SaveProfileAsync(userId, request);
 
@@ -1039,7 +1039,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             DisplayName = displayName,
             UserName = $"test-{userId}@test.com",
             Email = $"test-{userId}@test.com",
-            PreferredLanguage = "en"
+            PreferredLanguage = "en",
         };
         Db.Users.Add(user);
         await Db.SaveChangesAsync();
@@ -1053,7 +1053,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = Clock.GetCurrentInstant() - Duration.FromDays(1),
-            UpdatedAt = Clock.GetCurrentInstant() - Duration.FromDays(1)
+            UpdatedAt = Clock.GetCurrentInstant() - Duration.FromDays(1),
         };
         if (withPicture)
         {

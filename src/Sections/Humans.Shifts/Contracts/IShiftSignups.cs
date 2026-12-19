@@ -59,7 +59,7 @@ public enum ShiftSignupRequestFlags
 {
     None = 0,
     Privileged = 1,
-    SkipConflicts = 2
+    SkipConflicts = 2,
 }
 
 /// <summary>For a block signup <see cref="SignupId"/> is the last row created.</summary>

@@ -19,7 +19,7 @@ public static class CacheKeys
         Static,
         PerUser,
         PerEntity,
-        RateLimit
+        RateLimit,
     }
 
     /// <summary>TTL + type for a cache key prefix.</summary>

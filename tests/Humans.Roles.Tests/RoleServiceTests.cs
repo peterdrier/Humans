@@ -219,8 +219,8 @@ public sealed class RoleServiceTests
         var (slots, priorities, expected) = selection switch
         {
             "empty" => (100, Array.Empty<SlotPriority>(), Enumerable.Repeat(SlotPriority.None, 100).ToArray()),
-            "partial" => (3, new[] { SlotPriority.Important }, new[] { SlotPriority.Important, SlotPriority.None, SlotPriority.None }),
-            _ => (1, new[] { SlotPriority.Critical, SlotPriority.Important }, new[] { SlotPriority.Critical }),
+            "partial" => (3, [SlotPriority.Important], [SlotPriority.Important, SlotPriority.None, SlotPriority.None]),
+            _ => (1, [SlotPriority.Critical, SlotPriority.Important], [SlotPriority.Critical]),
         };
         var input = Input("Planner") with { SlotCount = slots, Priorities = priorities };
         var existing = Role(Cantina, "Existing");

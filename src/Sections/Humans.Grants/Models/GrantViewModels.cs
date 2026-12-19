@@ -64,7 +64,7 @@ internal sealed class ProgramFormViewModel
 
     public ProgramSave ToSave() => new(
         Name, Entitles, Description, EventSettingsId, IssuedBy, SourceKey, GrantsExpireOn, Status,
-        ManagerUserIds.Distinct().ToList());
+        [.. ManagerUserIds.Distinct()]);
 
     public static ProgramFormViewModel From(ProgramInfo p) => new()
     {
@@ -77,6 +77,6 @@ internal sealed class ProgramFormViewModel
         SourceKey = p.SourceKey,
         GrantsExpireOn = p.GrantsExpireOn,
         Status = p.Status,
-        ManagerUserIds = p.ManagerUserIds.ToList()
+        ManagerUserIds = [.. p.ManagerUserIds],
     };
 }

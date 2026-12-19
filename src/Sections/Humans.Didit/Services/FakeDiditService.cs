@@ -33,7 +33,7 @@ internal sealed class FakeDiditService : IDiditService
         if (!_sessions.TryGetValue(sessionId, out var session)) return null;
         _sessions[sessionId] = session with
         {
-            Decision = new DiditDecision(sessionId, session.Request.UserId, status, birthDate, nameMismatch)
+            Decision = new DiditDecision(sessionId, session.Request.UserId, status, birthDate, nameMismatch),
         };
         var back = session.Request.ReturnUrl.AbsoluteUri;
         var separator = back.Contains('?', StringComparison.Ordinal) ? '&' : '?';

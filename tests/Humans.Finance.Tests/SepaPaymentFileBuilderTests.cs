@@ -79,7 +79,7 @@ public class SepaPaymentFileBuilderTests
         var request = Request(Ana()) with
         {
             CreatedAt = Instant.FromUtc(2026, 8, 24, 22, 30),
-            CreationTimeZone = DateTimeZoneProviders.Tzdb["Europe/Madrid"]
+            CreationTimeZone = DateTimeZoneProviders.Tzdb["Europe/Madrid"],
         };
 
         var creationTime = Parse(SepaPaymentFileBuilder.Build(request))

@@ -101,7 +101,7 @@ internal sealed class GoogleDirectoryClient(
         _directoryService = new DirectoryService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,
-            ApplicationName = "Humans"
+            ApplicationName = "Humans",
         });
 
         return _directoryService;

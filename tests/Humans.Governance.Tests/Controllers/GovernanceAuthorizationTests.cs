@@ -36,7 +36,7 @@ public sealed class GovernanceAuthorizationTests
                  {
                      nameof(GovernanceVotesAdminController.Stop),
                      nameof(GovernanceVotesAdminController.Cancel),
-                     nameof(GovernanceVotesAdminController.Peek)
+                     nameof(GovernanceVotesAdminController.Peek),
                  })
             AssertActionPolicy<GovernanceVotesAdminController>(action, PolicyNames.AdminOnly);
     }

@@ -41,7 +41,7 @@ public sealed class ProgramViewTests
         var revoker = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         foreach (var (id, name) in new[] { (first, "First <script>&"), (second, "Second <b>&"),
-                     (issuer, "Issuer <b>&"), (revoker, "Revoker <b>&") })
+                     (issuer, "Issuer <b>&"), (revoker, "Revoker <b>&"), })
             users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(
                 UserInfo.Create(new User { Id = id, BurnerName = name }, [], [], null));
         var now = Instant.FromUtc(2027, 3, 1, 12, 0);

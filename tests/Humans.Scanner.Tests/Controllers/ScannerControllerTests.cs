@@ -198,10 +198,10 @@ public class ScannerControllerTests
         var start = Instant.FromUtc(2026, 6, 18, 6, 0);
         var events = Substitute.For<IEventService>();
         events.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(new[]
-            {
+            .Returns(
+            [
                 OfferedEvent(userId, campId: null, "Daily Yoga", start, isRecurring: true, recurrenceDays: "0,2"),
-            });
+            ]);
         var ctrl = NewController(TicketsWithAttendee(Attendee(userId)), events: events);
 
         var result = await ctrl.Card("xyz34Qy5");
@@ -248,7 +248,7 @@ public class ScannerControllerTests
 
         var consents = Substitute.For<IConsentService>();
         consents.GetPendingDocumentNamesAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new[] { "Privacy Policy", "Liability Waiver" });
+            .Returns(["Privacy Policy", "Liability Waiver"]);
 
         var burnSettings = Substitute.For<ISettingsService>();
         var burn = ActiveBurn();
@@ -271,12 +271,12 @@ public class ScannerControllerTests
             "event-fav-20260618@humans.nobodies.team", "Events", "Someone Else's Concert",
             null, Instant.FromUtc(2026, 6, 18, 20, 0), Instant.FromUtc(2026, 6, 18, 22, 0), null, null);
         calendarFeed.GetFeedItemsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new[] { shiftItem, favouritedItem });
+            .Returns([shiftItem, favouritedItem]);
 
         var events = Substitute.For<IEventService>();
         events.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(new[]
-            {
+            .Returns(
+            [
                 OfferedEvent(userId, campId: null, "Intro to Soldering", Instant.FromUtc(2026, 6, 17, 16, 0)),
                 // Recurring on gate-opening day offsets 0 and 2 (gate opens 2026-06-17):
                 // expands to 2026-06-17 and 2026-06-19 at 08:00 Madrid (06:00 UTC).
@@ -284,7 +284,7 @@ public class ScannerControllerTests
                     isRecurring: true, recurrenceDays: "0,2"),
                 OfferedEvent(userId, campId: Guid.NewGuid(), "Camp Workshop", Instant.FromUtc(2026, 6, 18, 16, 0)),
                 OfferedEvent(Guid.NewGuid(), campId: null, "Other Human's Talk", Instant.FromUtc(2026, 6, 18, 17, 0)),
-            });
+            ]);
 
         var ctrl = NewController(tickets, earlyEntry, consents, calendarFeed, events, burnSettings);
 
@@ -317,7 +317,7 @@ public class ScannerControllerTests
         var tickets = TicketsWithAttendee(Attendee(userId));
         var consents = Substitute.For<IConsentService>();
         consents.GetPendingDocumentNamesAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<string>());
+            .Returns([]);
 
         var ctrl = NewController(tickets, consents: consents);
 

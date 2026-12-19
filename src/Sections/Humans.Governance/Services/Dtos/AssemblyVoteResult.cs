@@ -116,7 +116,7 @@ internal sealed record AssemblyVoteNote(AssemblyVoteNoteKind Kind, int Round, in
         AssemblyVoteNoteKind.NoMajority => "Governance_Votes_Note_NoMajority",
         AssemblyVoteNoteKind.DecidingRoundLevel => "Governance_Votes_Note_DecidingRoundLevel",
         AssemblyVoteNoteKind.TieBrokenByPreviousRound => "Governance_Votes_Note_TieBrokenByPreviousRound",
-        _ => "Governance_Votes_Note_TieBrokenByAuthoredOrder"
+        _ => "Governance_Votes_Note_TieBrokenByAuthoredOrder",
     };
 }
 
@@ -133,7 +133,7 @@ internal enum AssemblyVoteNoteKind
     TieBrokenByPreviousRound = 2,
 
     /// <summary>An elimination tie broken by authored option order.</summary>
-    TieBrokenByAuthoredOrder = 3
+    TieBrokenByAuthoredOrder = 3,
 }
 
 /// <summary>How the ballots were counted.</summary>
@@ -146,7 +146,7 @@ internal enum AssemblyVoteMethod
     InstantRunoff = 1,
 
     /// <summary>Ranked pairs, one seat at a time; the result stores the pair counts.</summary>
-    RankedPairs = 2
+    RankedPairs = 2,
 }
 
 /// <summary>
@@ -162,7 +162,7 @@ internal enum AssemblyVoteVerdict
     Failed = 1,
 
     /// <summary>Tied. Never resolved in-system.</summary>
-    Tie = 2
+    Tie = 2,
 }
 
 // Worked out from the stored pair counts on every read, never stored.

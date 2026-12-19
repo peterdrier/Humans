@@ -29,7 +29,7 @@ public class ThingsToDoViewComponentTests
                 : ValueTask.FromException<IEnumerable<ThingsToDoEntry>>(failure));
         var healthy = Substitute.For<ISectionThingsToDo>();
         healthy.EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { new ThingsToDoEntry("pending", "Pending", "icon", RawHref: "/") });
+            .Returns([new ThingsToDoEntry("pending", "Pending", "icon", RawHref: "/")]);
         var component = new ThingsToDoViewComponent([contributor, healthy], Substitute.For<IServiceProvider>(),
             NullLogger<ThingsToDoViewComponent>.Instance)
         {

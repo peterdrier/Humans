@@ -16,7 +16,7 @@ public sealed class LegalControllerTests
     {
         var documents = Substitute.For<ILegalDocumentService>();
         documents.GetAvailableDocuments().Returns(
-            new[] { new LegalDocumentDefinition("statutes", "Estatutos", "ESTATUTOS") });
+            [new LegalDocumentDefinition("statutes", "Estatutos", "ESTATUTOS")]);
         documents.GetDocumentContentAsync("statutes", Arg.Any<CancellationToken>()).Returns(new Dictionary<string, string>(StringComparer.Ordinal));
         var localizer = Substitute.For<IStringLocalizer<ConsentResource>>().AddFormatting();
         localizer["Consent_Review_ContentNotAvailable"].Returns(

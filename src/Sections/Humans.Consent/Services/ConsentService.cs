@@ -74,7 +74,7 @@ internal sealed class ConsentService(
             IpAddress = ipAddress,
             UserAgent = userAgent.Truncate(500),
             ContentHash = contentHash,
-            ExplicitConsent = explicitConsent
+            ExplicitConsent = explicitConsent,
         };
 
         try
@@ -147,7 +147,7 @@ internal sealed class ConsentService(
             c.ExplicitConsent,
             ConsentedAt = c.ConsentedAt.ToIso8601(),
             c.IpAddress,
-            c.UserAgent
+            c.UserAgent,
         }).ToList();
 
         return [new UserDataSlice(Consents, shaped)];
@@ -160,7 +160,7 @@ internal sealed class ConsentService(
                 "Retained: the consent ledger (including the IP address and user agent captured " +
                 "at the moment of consent) is the evidence that processing had a lawful basis " +
                 "— GDPR Art. 7(1) accountability and Art. 17(3)(e) legal claims. The ledger is " +
-                "append-only and its UserId points at the tombstone the Users section leaves behind."
+                "append-only and its UserId points at the tombstone the Users section leaves behind.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -298,7 +298,7 @@ internal sealed class ConsentService(
         foreach (var ids in idsByInput.Values)
             allIdsSet.UnionWith(ids);
 
-        var raw = await repo.GetConsentedVersionIdsByUserAsync(allIdsSet.ToList(), ct);
+        var raw = await repo.GetConsentedVersionIdsByUserAsync([.. allIdsSet], ct);
 
         // Each input unions its own id list. A reverse source→target map wouldn't do: a batch holding a survivor
         // and one of its tombstones resolves both to the survivor, and the last written would own the list.
@@ -326,14 +326,13 @@ internal sealed class ConsentService(
         var consentedVersionIds = await GetConsentedVersionIdsAsync(userId, ct);
 
         var now = clock.GetCurrentInstant();
-        return documents
+        return [.. documents
             .Select(doc => (Document: doc, Version: doc.CurrentVersionAt(now)))
             .Where(item => item.Version is not null)
             .Select(item => new RequiredConsentRow(
                 item.Version!.Id, item.Document.Name, consentedVersionIds.Contains(item.Version.Id)))
             .OrderBy(row => row.Signed)
-            .ThenBy(row => row.Title, StringComparer.Ordinal)
-            .ToList();
+            .ThenBy(row => row.Title, StringComparer.Ordinal)];
     }
 
     public async Task<IReadOnlyList<string>> GetPendingDocumentNamesAsync(Guid userId, CancellationToken ct = default)
@@ -351,7 +350,7 @@ internal sealed class ConsentService(
                 names.Add(version.LegalDocumentName);
         }
 
-        return names.ToList();
+        return [.. names];
     }
 
     public async Task<bool> HasAllRequiredConsentsForTeamAsync(Guid userId, Guid teamId, CancellationToken ct = default)
@@ -389,7 +388,7 @@ internal sealed class ConsentService(
         var requiredVersions = await legalDocumentSyncService.GetRequiredDocumentVersionsForTeamAsync(SystemTeamIds.Volunteers, ct);
         var consentedVersionIds = await consentCache.GetConsentedVersionIdsAsync(userId, ct);
 
-        return requiredVersions.Select(v => v.Id).Where(id => !consentedVersionIds.Contains(id)).ToList();
+        return [.. requiredVersions.Select(v => v.Id).Where(id => !consentedVersionIds.Contains(id))];
     }
 
     public async Task<ConsentProgress> GetConsentProgressAsync(Guid userId, CancellationToken ct = default)
@@ -404,7 +403,7 @@ internal sealed class ConsentService(
         var consentedVersionIds = await consentCache.GetConsentedVersionIdsAsync(userId, ct);
         return new ConsentProgress(
             requiredVersionIds.Count,
-            requiredVersionIds.Where(id => !consentedVersionIds.Contains(id)).ToList());
+            [.. requiredVersionIds.Where(id => !consentedVersionIds.Contains(id))]);
     }
 
     public async Task<IReadOnlyList<Guid>> GetUsersPastConsentDeadlineAsync(Duration? expiringWithin = null, CancellationToken ct = default)
@@ -426,9 +425,7 @@ internal sealed class ConsentService(
             return [];
 
         var consentsByUser = await consentCache.GetConsentMapForUsersAsync(userIds, ct);
-        return userIds
-            .Where(id => !consentsByUser.TryGetValue(id, out var consented) || dueVersionIds.Any(v => !consented.Contains(v)))
-            .ToList();
+        return [.. userIds.Where(id => !consentsByUser.TryGetValue(id, out var consented) || dueVersionIds.Any(v => !consented.Contains(v)))];
     }
 
     /// <summary>

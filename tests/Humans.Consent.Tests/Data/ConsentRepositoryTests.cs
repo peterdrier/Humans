@@ -319,7 +319,7 @@ public sealed class ConsentRepositoryTests : IDisposable
             IsRequired = true,
             CurrentCommitSha = "abc",
             CreatedAt = now,
-            LastSyncedAt = now
+            LastSyncedAt = now,
         });
         _dbContext.DocumentVersions.Add(new DocumentVersion
         {
@@ -329,7 +329,7 @@ public sealed class ConsentRepositoryTests : IDisposable
             CommitSha = "abc",
             Content = new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" },
             EffectiveFrom = now,
-            CreatedAt = now
+            CreatedAt = now,
         });
         await _dbContext.SaveChangesAsync();
         return versionId;
@@ -350,7 +350,7 @@ public sealed class ConsentRepositoryTests : IDisposable
             IpAddress = "127.0.0.1",
             UserAgent = "test",
             ContentHash = "hash",
-            ExplicitConsent = explicitConsent
+            ExplicitConsent = explicitConsent,
         };
     }
 }

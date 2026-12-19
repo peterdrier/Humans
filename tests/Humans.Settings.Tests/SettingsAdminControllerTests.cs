@@ -97,14 +97,14 @@ public sealed class SettingsAdminControllerTests
             ["EarlyEntryClose"] = blankOptional ? "" : "2026-07-01T12:00:00Z",
             ["EarlyEntryStartOffset"] = blankOptional ? "" : "-7",
             ["IsActive"] = blankOptional ? "false" : "true",
-            ["IsOffSeason"] = blankOptional ? "false" : "true"
+            ["IsOffSeason"] = blankOptional ? "false" : "true",
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(EventSettingsViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(EventSettingsViewModel)
+            CacheToken = typeof(EventSettingsViewModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),

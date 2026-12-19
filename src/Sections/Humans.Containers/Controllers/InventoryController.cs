@@ -71,8 +71,8 @@ internal sealed class InventoryController(
     private async Task<IActionResult> EditorAsync(ContainerDto? container, string? owner = null)
     {
         var options = await containers.GetOwnersAsync(container);
-        return View(nameof(Edit), new InventoryEditor(container, owner, options
-            .OrderBy(o => o.IsDepartment).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList()));
+        return View(nameof(Edit), new InventoryEditor(container, owner, [.. options
+            .OrderBy(o => o.IsDepartment).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase)]));
     }
 }
 

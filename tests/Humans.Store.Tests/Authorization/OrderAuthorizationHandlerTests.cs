@@ -99,7 +99,7 @@ public class OrderAuthorizationHandlerTests
         var order = MakeOrder(team: false);
         var target = MakeCampInfo(campId, order.CampSeasonId!.Value, leadsTargetSeason ? userId : Guid.NewGuid())
             .Seasons[0] with
-        { EventSettingsId = Guid.NewGuid() };
+        { EventSettingsId = Guid.NewGuid(), };
         var other = MakeCampInfo(campId, Guid.NewGuid(), userId).Seasons[0] with { EventSettingsId = Guid.NewGuid() };
         var camp = MakeCampInfo(campId, target.Id, userId) with { Seasons = [target, other] };
         _campService.GetCampSeasonByIdAsync(target.Id, Arg.Any<CancellationToken>()).Returns(target);
@@ -108,7 +108,7 @@ public class OrderAuthorizationHandlerTests
         {
             (order, [OrderOperationRequirement.View, OrderOperationRequirement.Pay, OrderOperationRequirement.EditCounterparty]),
             (new OrderCreateContext(target.Id), [OrderOperationRequirement.Create]),
-            (new OrderLineContext(order, FutureDeadline), [OrderOperationRequirement.AddLine, OrderOperationRequirement.RemoveLine])
+            (new OrderLineContext(order, FutureDeadline), [OrderOperationRequirement.AddLine, OrderOperationRequirement.RemoveLine]),
         };
 
         foreach (var (resource, operations) in resources)
@@ -228,7 +228,7 @@ public class OrderAuthorizationHandlerTests
             (FinanceRoles.FinanceAdmin, PaymentMethod.Refund, true),
             (FinanceRoles.FinanceAdmin, PaymentMethod.WriteOff, true),
             (RoleNames.Admin, PaymentMethod.WriteOff, true),
-            (TeamsRoles.TeamsAdmin, PaymentMethod.DepositReturn, false)
+            (TeamsRoles.TeamsAdmin, PaymentMethod.DepositReturn, false),
         };
         foreach (var (role, method, allowed) in cases)
             await AssertOutcomeAsync(role, new OrderPaymentContext(MakeOrder(team: false), method),
@@ -411,7 +411,7 @@ public class OrderAuthorizationHandlerTests
             _roles.HasActiveRoleAsync(id, role, Arg.Any<CancellationToken>()).Returns(true);
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, id.ToString())
+            new(ClaimTypes.NameIdentifier, id.ToString()),
         };
         if (role is not null)
             claims.Add(new Claim(ClaimTypes.Role, role));
@@ -449,8 +449,8 @@ public class OrderAuthorizationHandlerTests
                     EeGrantedCount: null,
                     JoinedMemberCount: null)
                 {
-                    LeadUserIds = [leadUserId]
-                }
+                    LeadUserIds = [leadUserId],
+                },
             ]);
 
     private static OrderDto MakeOrder(bool team, OrderState state = OrderState.Open) =>

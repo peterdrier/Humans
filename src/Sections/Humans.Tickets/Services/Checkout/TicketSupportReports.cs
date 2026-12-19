@@ -39,11 +39,10 @@ internal static class TicketSupportReports
         IReadOnlyList<TicketCheckoutOrder> orders, IReadOnlyList<TicketCheckoutRefund> refunds, RefundState? state)
     {
         var byId = orders.ToDictionary(o => o.Id);
-        return refunds
+        return [.. refunds
             .Where(r => state is null || r.State == state)
             .Where(r => byId.ContainsKey(r.OrderId))
-            .Select(r => new RefundListRow(r, byId[r.OrderId]))
-            .ToList();
+            .Select(r => new RefundListRow(r, byId[r.OrderId]))];
     }
 
     /// <summary>
@@ -73,7 +72,7 @@ internal static class TicketSupportReports
             .Where(o => o.State is TicketResaleOfferState.Sold or TicketResaleOfferState.Withdrawn)
             .Select(o => new ResaleQueueRow(o, byId.GetValueOrDefault(o.TicketId), null, false,
                 o.RefundId is { } refundId ? refundsById.GetValueOrDefault(refundId) : null));
-        return waiting.Concat(closed).ToList();
+        return [.. waiting, .. closed];
     }
 
     public static SalesReport Sales(

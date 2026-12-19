@@ -162,7 +162,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
             ["Application.IsSensitive"] = "false",
             ["Budget.HasBudget"] = "false",
             ["Budget.Account"] = "create",
-            ["CoordinatorUserId"] = SeedUser("Coordinator").ToString()
+            ["CoordinatorUserId"] = SeedUser("Coordinator").ToString(),
         };
         if (registeredOn is not null) fields["RegisteredOn"] = registeredOn;
         if (string.Equals(missingField, "Budget", StringComparison.Ordinal))
@@ -221,12 +221,12 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
             {
                 Name = parameter.Name!,
                 ParameterType = parameter.ParameterType,
-                ParameterInfo = parameter
+                ParameterInfo = parameter,
             };
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             await services.GetRequiredService<ParameterBinder>().BindModelAsync(controller.ControllerContext, binder,
                 new FormValueProvider(BindingSource.Form, new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal)), CultureInfo.InvariantCulture),
@@ -282,7 +282,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
             {
                 Application = new WorkgroupFormViewModel { Name = " " },
                 CoordinatorUserId = SeedUser("Coordinator"),
-                RegisteredOn = Clock.GetCurrentInstant().InUtc().Date
+                RegisteredOn = Clock.GetCurrentInstant().InUtc().Date,
             };
         var result = settings
             ? await controller.Settings((WorkgroupsSettingsViewModel)model)
@@ -420,12 +420,12 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
                 Purpose = "Purpose",
                 Deliverable = "A report",
                 DeliverableKind = WorkgroupDeliverableKind.Report,
-                Audience = WorkgroupAudience.Board
+                Audience = WorkgroupAudience.Board,
             },
             CoordinatorUserId = SeedUser("Coordinator"),
             RegisteredOn = new LocalDate(2025, 3, 1),
             Budget = new WorkgroupBudgetFormViewModel
-            { HasBudget = true, Amount = "500", Account = "62900007" }
+            { HasBudget = true, Amount = "500", Account = "62900007" },
         };
 
         var result = await sut.RegisterExisting(model);
@@ -444,7 +444,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim(ClaimTypes.NameIdentifier, actor.ToString()),
-                new Claim(ClaimTypes.Role, RoleNames.Board)], "test"))
+                new Claim(ClaimTypes.Role, RoleNames.Board)], "test")),
         };
         var localizer = Substitute.For<IStringLocalizer<WorkgroupsResource>>().AddFormatting();
         localizer[Arg.Any<string>(), Arg.Any<object[]>()]
@@ -455,9 +455,9 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
             ControllerContext = new ControllerContext
             {
                 HttpContext = http,
-                ActionDescriptor = new ControllerActionDescriptor { ActionName = actionName }
+                ActionDescriptor = new ControllerActionDescriptor { ActionName = actionName },
             },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
     }
 }

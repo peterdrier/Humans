@@ -9,5 +9,5 @@ internal enum VoteChoice
 
     No = 2,
 
-    Abstain = 3
+    Abstain = 3,
 }

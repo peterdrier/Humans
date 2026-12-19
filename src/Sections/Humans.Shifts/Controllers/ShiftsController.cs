@@ -103,23 +103,17 @@ internal sealed class ShiftsController(
 
         var model = new ShiftSummaryViewModel(es.EventName, summary with
         {
-            Humans = summary.Humans
+            Humans = [.. summary.Humans
                 .OrderByDescending(h => h.Hours)
-                .ThenBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToList(),
+                .ThenBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase)],
             // Most hours first, then Free Camping and the unlabeled row.
-            Camps = summary.Camps
+            Camps = [.. summary.Camps
                 .OrderBy(c => c.CampId is null)
                 .ThenByDescending(c => c.IsFreeCamping)
                 .ThenByDescending(c => c.Hours)
-                .ThenBy(c => c.CampName, StringComparer.CurrentCultureIgnoreCase)
-                .ToList(),
-            TeamLinks = summary.TeamLinks
-                .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToList(),
-            RotaLinks = summary.RotaLinks
-                .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToList(),
+                .ThenBy(c => c.CampName, StringComparer.CurrentCultureIgnoreCase)],
+            TeamLinks = [.. summary.TeamLinks.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)],
+            RotaLinks = [.. summary.RotaLinks.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)],
         });
 
         return View("Summary", model);
@@ -176,7 +170,7 @@ internal sealed class ShiftsController(
                 IsSignedUp = value.IsSignedUp,
                 SignupStatus = value.Status,
                 EarlyEntrySignupsClosed = es.IsEarlyEntrySignupsClosedFor(outcome.CanViewRestricted, clock.GetCurrentInstant()),
-                Interaction = ShiftSignupInteraction.InstantToggle
+                Interaction = ShiftSignupInteraction.InstantToggle,
             });
 
         return PartialView("_EventRotaRow", new EventRotaRowViewModel
@@ -186,7 +180,7 @@ internal sealed class ShiftsController(
             IsSignedUp = value.IsSignedUp,
             SignupStatus = value.Status,
             EarlyEntrySignupsClosed = es.IsEarlyEntrySignupsClosedFor(outcome.CanViewRestricted, clock.GetCurrentInstant()),
-            Interaction = ShiftSignupInteraction.InstantToggle
+            Interaction = ShiftSignupInteraction.InstantToggle,
         });
     }
 
@@ -274,7 +268,7 @@ internal sealed class ShiftsController(
         model.Past = buckets.Past;
 
         if (es is not null && userView.Availability is not null)
-            model.AvailableDayOffsets = userView.Availability.AvailableDayOffsets.ToList();
+            model.AvailableDayOffsets = [.. userView.Availability.AvailableDayOffsets];
 
         return View(model);
     }

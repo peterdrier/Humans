@@ -48,7 +48,7 @@ internal sealed class StubGoogleDrivePermissionsClient(ILogger<StubGoogleDrivePe
             }
 
             return Task.FromResult(new DrivePermissionListResult(
-                perms.ToList(), Error: null));
+                [.. perms], Error: null));
         }
     }
 

@@ -69,11 +69,11 @@ public sealed class ProfileCardViewComponentTests
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(claim is null ? [] :
                             [new Claim(ClaimTypes.NameIdentifier,
-                                string.Equals(claim, "valid", StringComparison.Ordinal) ? cookieId.ToString() : claim)], "test"))
+                                string.Equals(claim, "valid", StringComparison.Ordinal) ? cookieId.ToString() : claim)], "test")),
                     },
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
-            }
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
+                },
+            },
         };
 
         var result = await component.InvokeAsync(targetId, ProfileCardViewMode.Public);
@@ -135,7 +135,7 @@ public sealed class ProfileCardViewComponentTests
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
         {
             [parent.Id] = parent,
-            [child.Id] = child
+            [child.Id] = child,
         });
         var component = new ProfileCardViewComponent(
             users, Substitute.For<IContactFieldService>(), Substitute.For<IUserEmailService>(), teams,
@@ -148,11 +148,11 @@ public sealed class ProfileCardViewComponentTests
                     HttpContext = new DefaultHttpContext
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(
-                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
                     },
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
-            }
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
+                },
+            },
         };
 
         var result = await component.InvokeAsync(userId, viewMode);
@@ -161,7 +161,7 @@ public sealed class ProfileCardViewComponentTests
             ?? throw new InvalidOperationException("Profile card returned no view data.");
         var model = viewData.Model.Should().BeOfType<ProfileCardViewModel>().Which;
         model.Teams.Select(team => team.TeamName).Should().Equal(viewMode == ProfileCardViewMode.Public
-            ? new[] { "Visible" } : new[] { "Hidden", "Hidden - Visible" });
+            ? ["Visible"] : ["Hidden", "Hidden - Visible"]);
     }
 
     [HumansTheory]
@@ -188,9 +188,9 @@ public sealed class ProfileCardViewComponentTests
                 ViewContext = new ViewContext
                 {
                     HttpContext = new DefaultHttpContext(),
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
-            }
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
+                },
+            },
         };
 
         var result = await component.InvokeAsync(ownerId, ProfileCardViewMode.Admin);
@@ -234,11 +234,11 @@ public sealed class ProfileCardViewComponentTests
                     HttpContext = new DefaultHttpContext
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(
-                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
-                }
-            }
+                },
+            },
         };
         var result = (await component.InvokeAsync(userId, viewMode)).Should().BeOfType<ViewViewComponentResult>().Which;
         var model = result.ViewData!.Model.Should().BeOfType<ProfileCardViewModel>().Which;

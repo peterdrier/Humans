@@ -25,7 +25,7 @@ internal sealed class AgentController(
     private static readonly JsonSerializerOptions JsonOpts = new JsonSerializerOptions
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter() },
     }.ConfigureForNodaTime(NodaTime.DateTimeZoneProviders.Tzdb);
 
     [HttpPost("Ask")]

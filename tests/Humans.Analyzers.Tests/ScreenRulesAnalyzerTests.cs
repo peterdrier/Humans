@@ -13,7 +13,7 @@ public class ScreenRulesAnalyzerTests
         AnalyzerTestHarness.RunAsync(new ScreenRulesAnalyzer(), "Humans.Shifts", "class C { }", additionalFile: (path, text));
 
     private static async Task<List<Diagnostic>> RunAsync(DiagnosticDescriptor rule, string text, string path = ViewPath) =>
-        (await RunAsync(text, path)).Where(d => string.Equals(d.Id, rule.Id, StringComparison.Ordinal)).ToList();
+        [.. (await RunAsync(text, path)).Where(d => string.Equals(d.Id, rule.Id, StringComparison.Ordinal))];
 
     private static int Line(Diagnostic diagnostic) => diagnostic.Location.GetLineSpan().StartLinePosition.Line;
 

@@ -14,7 +14,7 @@ internal sealed class AgentSettingsStore : IAgentSettingsStore
         HourlyMessageCap = 10,
         DailyTokenCap = 50000,
         RetentionDays = 90,
-        UpdatedAt = Instant.MinValue
+        UpdatedAt = Instant.MinValue,
     };
 
     public AgentSettings Current => Volatile.Read(ref _current);

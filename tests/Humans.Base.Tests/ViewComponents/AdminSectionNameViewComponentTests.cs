@@ -16,8 +16,8 @@ public class AdminSectionNameViewComponentTests
         [
             new("Debug", [
                 new("Logs",     "Debug", "Logs",    null, null, "icon", null),
-                new("DB stats", "Debug", "DbStats", null, null, "icon", null)
-            ])
+                new("DB stats", "Debug", "DbStats", null, null, "icon", null),
+            ]),
         ];
     }
 
@@ -25,7 +25,7 @@ public class AdminSectionNameViewComponentTests
     {
         var viewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
         {
-            ["Title"] = title
+            ["Title"] = title,
         };
         var sut = new AdminSectionNameViewComponent(nav is null ? [] : [nav])
         {
@@ -34,9 +34,9 @@ public class AdminSectionNameViewComponentTests
                 ViewContext = new Microsoft.AspNetCore.Mvc.Rendering.ViewContext
                 {
                     RouteData = new RouteData { Values = { ["controller"] = controller, ["action"] = action } },
-                    ViewData = viewData
-                }
-            }
+                    ViewData = viewData,
+                },
+            },
         };
         return ((ContentViewComponentResult)sut.Invoke()).Content;
     }

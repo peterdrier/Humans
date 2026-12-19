@@ -105,7 +105,7 @@ internal sealed class ShiftAdminController(
             Policy = model.Policy,
             Period = model.Period,
             PracticalInfo = model.PracticalInfo,
-            CreatedAt = clock.GetCurrentInstant()
+            CreatedAt = clock.GetCurrentInstant(),
         };
 
         await shiftMgmt.CreateRotaAsync(rota, ParseTagIds(model.TagIds));
@@ -159,9 +159,7 @@ internal sealed class ShiftAdminController(
         var result = await shiftMgmt.CreateBuildStrikeShiftsAsync(new ConfigureBuildStrikeStaffingInput(
             rotaId,
             team.Id,
-            model.Days
-                .Select(d => new DayStaffingInput(d.DayOffset, d.MinVolunteers, d.MaxVolunteers))
-                .ToList()));
+            [.. model.Days.Select(d => new DayStaffingInput(d.DayOffset, d.MinVolunteers, d.MaxVolunteers))]));
         if (result.Succeeded)
             SetSuccess(result.Message);
         else
@@ -361,7 +359,7 @@ internal sealed class ShiftAdminController(
             RotaName = rota.Name,
             TeamSlug = slug,
             RecipientCount = recipientNames.Count,
-            RecipientNames = recipientNames
+            RecipientNames = recipientNames,
         };
         return View(vm);
     }
@@ -412,12 +410,11 @@ internal sealed class ShiftAdminController(
 
         var infos = RotaCoordinatorMessageService.GetAvailableRecipients(
             userIds, await UserService.GetUserInfosAsync(userIds));
-        return infos.Values
+        return [.. infos.Values
             .DistinctBy(user => user.Id)
             .Select(user => user.BurnerName)
             .Where(n => !string.IsNullOrWhiteSpace(n))
-            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)];
     }
 
     // Same gate and Reply-To as the per-rota actions; the audit attaches to the Team.
@@ -436,9 +433,7 @@ internal sealed class ShiftAdminController(
             TeamName = team.Name,
             RotaCount = preview.RotaCount,
             RecipientCount = preview.RecipientNames.Count,
-            RecipientNames = preview.RecipientNames
-                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
+            RecipientNames = [.. preview.RecipientNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)],
         };
         return View(vm);
     }
@@ -462,9 +457,7 @@ internal sealed class ShiftAdminController(
         model.PreviewedAudience = model.Filter.Key;
         model.RotaCount = preview.RotaCount;
         model.RecipientCount = preview.RecipientNames.Count;
-        model.RecipientNames = preview.RecipientNames
-            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        model.RecipientNames = [.. preview.RecipientNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)];
 
         // A half-written message is not a validation failure yet.
         if (string.Equals(intent, EmailTeamRotasViewModel.RefreshIntent, StringComparison.Ordinal))
@@ -702,7 +695,7 @@ internal sealed class ShiftAdminController(
                 VolunteerSearchBuildStatus.EmptyQuery => Json(Array.Empty<VolunteerSearchResult>()),
                 VolunteerSearchBuildStatus.NotFound => NotFound(),
                 VolunteerSearchBuildStatus.Success => Json(result.Results),
-                _ => throw new InvalidOperationException($"Unexpected volunteer search status '{result.Status}'.")
+                _ => throw new InvalidOperationException($"Unexpected volunteer search status '{result.Status}'."),
             };
         }
         catch (Exception ex)
@@ -833,11 +826,10 @@ internal sealed class ShiftAdminController(
         if (string.IsNullOrWhiteSpace(tagIds))
             return [];
 
-        return tagIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        return [.. tagIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(id => Guid.TryParse(id, out var guid) ? guid : (Guid?)null)
             .Where(id => id.HasValue)
-            .Select(id => id!.Value)
-            .ToList();
+            .Select(id => id!.Value)];
     }
 
     private Task<bool> CanManageDepartmentAsync(TeamInfo team) =>

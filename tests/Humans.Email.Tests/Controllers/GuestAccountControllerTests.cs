@@ -175,7 +175,7 @@ public class GuestAccountControllerTests
         _commPrefService.ValidateUnsubscribeToken("pre-merge-token")
             .Returns((TokenValidationStatus.Valid, archivedId, MessageCategory.Marketing));
         _commPrefService.GetPreferencesReadOnlyAsync(survivor.Id, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<CommunicationPreferenceSnapshot>());
+            .Returns([]);
         _lock.GetLockedCategoriesAsync(survivor.Id, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyCollection<MessageCategory>>([]));
 

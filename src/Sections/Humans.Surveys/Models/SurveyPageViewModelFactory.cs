@@ -42,7 +42,7 @@ internal static class SurveyPageViewModelFactory
             TotalSteps = pages.Count,
             CanGoBack = step > 0,
             IsLastStep = step >= 0 && step == pages.Count - 1,
-            Questions = questions.Select(q => BuildQuestion(q, state, editable)).ToList(),
+            Questions = [.. questions.Select(q => BuildQuestion(q, state, editable))],
         };
     }
 
@@ -63,24 +63,21 @@ internal static class SurveyPageViewModelFactory
             RatingMax = question.RatingMax,
             RatingMinLabel = question.RatingMinLabel.Resolve(state.Culture, editable.DefaultCulture),
             RatingMaxLabel = question.RatingMaxLabel.Resolve(state.Culture, editable.DefaultCulture),
-            Options = question.Options
+            Options = [.. question.Options
                 .Select(option => new SurveyPageOption(
                     option.Value,
-                    option.Label.Resolve(state.Culture, editable.DefaultCulture)))
-                .ToList(),
+                    option.Label.Resolve(state.Culture, editable.DefaultCulture)))],
             GridSelectionMode = question.GridSelectionMode,
-            GridRows = (question.GridRows ?? [])
+            GridRows = [.. (question.GridRows ?? [])
                 .Select(row => new SurveyPageOption(
                     row.Value,
-                    row.Label.Resolve(state.Culture, editable.DefaultCulture)))
-                .ToList(),
-            InformationImages = (question.InformationImages ?? [])
+                    row.Label.Resolve(state.Culture, editable.DefaultCulture)))],
+            InformationImages = [.. (question.InformationImages ?? [])
                 .Where(image => !string.IsNullOrWhiteSpace(image.StoragePath))
                 .Select(image => new SurveyPageInformationImage(
                     $"/{image.StoragePath!.TrimStart('/')}",
                     image.Label.Resolve(state.Culture, editable.DefaultCulture),
-                    image.AltText.Resolve(state.Culture, editable.DefaultCulture)))
-                .ToList(),
+                    image.AltText.Resolve(state.Culture, editable.DefaultCulture)))],
             AsksForComment = question.Comment is not null,
             CommentPrompt = question.Comment?.Prompt.Resolve(state.Culture, editable.DefaultCulture) ?? string.Empty,
             CommentOptionValues = question.Comment?.OptionValues ?? [],

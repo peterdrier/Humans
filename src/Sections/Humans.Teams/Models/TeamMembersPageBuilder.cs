@@ -41,7 +41,7 @@ internal sealed class TeamMembersPageBuilder(
                     JoinedAt = m.JoinedAt,
                     IsCoordinator = m.Role == TeamMemberRole.Coordinator,
                     NobodiesTeamEmail = nobodiesEmail,
-                    LiveUserId = info?.Id ?? m.UserId
+                    LiveUserId = info?.Id ?? m.UserId,
                 };
             }).ToList();
 
@@ -56,7 +56,7 @@ internal sealed class TeamMembersPageBuilder(
         {
             parentDepartmentName = parentTeam.Name;
             var allParentResources = await teamResourceService.GetTeamResourcesAsync(parentTeam.Id, ct);
-            parentDepartmentResources = allParentResources.Where(r => r.IsActive).OrderBy(r => r.ResourceType).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
+            parentDepartmentResources = [.. allParentResources.Where(r => r.IsActive).OrderBy(r => r.ResourceType).ThenBy(r => r.Name, StringComparer.Ordinal)];
         }
 
         var viewModel = new TeamMembersViewModel
@@ -69,16 +69,16 @@ internal sealed class TeamMembersPageBuilder(
             CanManageRoles = canManage && !team.IsSystemTeam,
             CanProvisionEmails = canManage,
             Members = members,
-            AllMemberUserIds = allMembers.Select(m => m.UserId).ToList(),
+            AllMemberUserIds = [.. allMembers.Select(m => m.UserId)],
             PendingRequests = pendingRequests,
             TotalCount = totalCount,
             PageNumber = page,
             PageSize = pageSize,
-            TeamResources = teamResources.Select(MapResourceAccess).ToList(),
-            ParentDepartmentResources = parentDepartmentResources.Select(MapResourceAccess).ToList(),
+            TeamResources = [.. teamResources.Select(MapResourceAccess)],
+            ParentDepartmentResources = [.. parentDepartmentResources.Select(MapResourceAccess)],
             ParentDepartmentName = parentDepartmentName,
             IsSensitive = team.IsSensitive,
-            ActorUserId = actorUserId
+            ActorUserId = actorUserId,
         };
 
         return viewModel;
@@ -93,7 +93,7 @@ internal sealed class TeamMembersPageBuilder(
             GoogleResourceType.SharedDrive => "Shared Drive",
             GoogleResourceType.DriveFile => "Drive File",
             GoogleResourceType.Group => "Google Group",
-            _ => r.ResourceType.ToString()
+            _ => r.ResourceType.ToString(),
         },
         PermissionLevel = r.ResourceType == GoogleResourceType.Group
             ? null
@@ -107,8 +107,8 @@ internal sealed class TeamMembersPageBuilder(
             GoogleResourceType.SharedDrive => "fa-solid fa-hard-drive",
             GoogleResourceType.DriveFile => "fa-solid fa-file",
             GoogleResourceType.Group => "fa-solid fa-users",
-            _ => "fa-solid fa-link"
-        }
+            _ => "fa-solid fa-link",
+        },
     };
 
 }

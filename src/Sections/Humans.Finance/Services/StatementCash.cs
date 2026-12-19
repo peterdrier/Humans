@@ -12,7 +12,7 @@ internal enum CashActivity
     Investing,
     Financing,
     Exchange,
-    Unclassified
+    Unclassified,
 }
 
 internal static class StatementCash
@@ -70,7 +70,7 @@ internal static class StatementCash
             {
                 441 => Math.Sign(p.Amount) == cashSign,
                 626 => Math.Sign(p.Amount) != cashSign,
-                _ => false
+                _ => false,
             }))
         {
             return [(CashActivity.Operating, net)];
@@ -137,7 +137,7 @@ internal static class StatementCash
             161 or 173 or 511 or 523 or 253 or 543 or >= 280 and <= 282 or >= 290 and <= 292
                 or >= 670 and <= 672 => Math.Sign(p.Amount) != cashSign,
             >= 770 and <= 772 => Math.Sign(p.Amount) == cashSign,
-            _ => false
+            _ => false,
         });
     }
 
@@ -169,7 +169,7 @@ internal static class StatementCash
                 or >= 751 and <= 759 or 769 or 778 => CashActivity.Operating,
             470 or 475 when subaccount is 4700 or 4707 or 4750 or 4751 or 4757
                 => CashActivity.Operating,
-            _ => CashActivity.Unclassified
+            _ => CashActivity.Unclassified,
         };
     }
 }

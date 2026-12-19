@@ -24,6 +24,6 @@ internal static class AgentToolNames
             FetchSectionDoc,
             GetAuditHistory,
             GetShiftDetails,
-            Handoff
+            Handoff,
         };
 }

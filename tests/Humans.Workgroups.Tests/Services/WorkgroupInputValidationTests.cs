@@ -77,7 +77,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         {
             Slug = "planning",
             Title = "Meeting",
-            LocationUrl = "https://example.org/".PadRight(2000, 'x')
+            LocationUrl = "https://example.org/".PadRight(2000, 'x'),
         };
         var errors = new List<ValidationResult>();
 
@@ -126,7 +126,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         {
             HasBudget = hasBudget,
             Amount = amount,
-            Account = account
+            Account = account,
         };
         var errors = new List<ValidationResult>();
 
@@ -179,7 +179,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
         {
             "Refuse" => service.As(Caller, actor).RefuseAsync(group.Id, reason),
             "Withdraw" => service.As(Caller, actor).WithdrawAsync(group.Id, reason),
-            _ => service.As(Caller, actor).CloseAsync(group.Id, reason)
+            _ => service.As(Caller, actor).CloseAsync(group.Id, reason),
         };
 
         var refusal = (await act()).Refusal;
@@ -237,7 +237,7 @@ public sealed class WorkgroupInputValidationTests : WorkgroupsTestHarness
             "Comment" => await service.As(Caller, actor).AddCommentAsync(document.Id, "Scope", text),
             "Response" => await service.As(Caller, actor).RespondToCommentAsync(comment.Id, WorkgroupCommentDisposition.Accepted, text),
             "CategoryResponse" => await service.As(Caller, actor).RespondToCategoryAsync(document.Id, "Scope", WorkgroupCommentDisposition.Accepted, text),
-            _ => await service.As(Caller, actor).HideCommentAsync(comment.Id, text)
+            _ => await service.As(Caller, actor).HideCommentAsync(comment.Id, text),
         };
 
         if (overflow)

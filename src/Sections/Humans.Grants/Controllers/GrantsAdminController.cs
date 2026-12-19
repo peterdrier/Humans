@@ -36,8 +36,8 @@ internal sealed class GrantsAdminController(
         return View(new AdminIndexViewModel
         {
             Today = grants.Today,
-            Programs = programs.OrderBy(p => p.Status).ThenByDescending(p => p.Year).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList(),
-            CanAdminister = (await authorization.AuthorizeAsync(User, GrantsPolicies.Manage)).Succeeded
+            Programs = [.. programs.OrderBy(p => p.Status).ThenByDescending(p => p.Year).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)],
+            CanAdminister = (await authorization.AuthorizeAsync(User, GrantsPolicies.Manage)).Succeeded,
         });
     }
 
@@ -167,10 +167,9 @@ internal sealed class GrantsAdminController(
 
     private async Task<ProgramFormViewModel> FillAsync(ProgramFormViewModel model)
     {
-        model.Events = (await settings.GetAllEventSettingsAsync())
+        model.Events = [.. (await settings.GetAllEventSettingsAsync())
             .Where(e => e.Status != EventSettingsStatus.Deleted)
-            .OrderByDescending(e => e.GateOpeningDate)
-            .ToList();
+            .OrderByDescending(e => e.GateOpeningDate)];
         return model;
     }
 }

@@ -16,5 +16,5 @@ internal enum EventStatus
     ResubmitRequested = 4,
 
     /// <summary>By the submitter or a moderator; hidden from the published guide.</summary>
-    Withdrawn = 5
+    Withdrawn = 5,
 }

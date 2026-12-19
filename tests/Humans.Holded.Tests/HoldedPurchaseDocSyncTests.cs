@@ -104,9 +104,12 @@ public sealed class HoldedPurchaseDocSyncTests
     [HumansFact]
     public async Task Sync_CapsNotesFetchesPerRun_NewestFirst()
     {
-        StubList(Enumerable.Range(1, 28).Select(day => Listed($"d{day}", day))
-            .Concat(Enumerable.Range(1, 28).Select(day => Listed($"e{day}", day)))
-            .ToArray());
+        StubList(
+        [
+            .. Enumerable.Range(1, 28).Select(day => Listed($"d{day}", day))
+,
+            .. Enumerable.Range(1, 28).Select(day => Listed($"e{day}", day)),
+        ]);
 
         await _service.SyncPurchaseDocumentsAsync();
 

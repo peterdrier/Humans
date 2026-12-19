@@ -6,5 +6,5 @@ public enum ElectricalGrid
     Red = 1,
     Norg = 2,
     OwnSupply = 3,
-    Unknown = 4
+    Unknown = 4,
 }

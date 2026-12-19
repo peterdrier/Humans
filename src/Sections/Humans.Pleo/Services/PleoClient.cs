@@ -51,7 +51,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
             (true, true) => "PLEO_API_KEY and PLEO_COMPANY_ID",
             (true, false) => "PLEO_API_KEY",
             (false, true) => "PLEO_COMPANY_ID",
-            _ => null
+            _ => null,
         };
 
     private string Company => Uri.EscapeDataString(_options.CompanyId);
@@ -66,7 +66,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
         var body = JsonSerializer.Serialize(new { companyId = _options.CompanyId });
         var items = await GetAllPagesAsync("accounts:search", after =>
             Post($"/v1-beta/accounts:search?limit={PageLimit}{After(after)}", body), ct);
-        return items.Select(Read<PleoAccountWire>).ToList();
+        return [.. items.Select(Read<PleoAccountWire>)];
     }
 
     public async Task<IReadOnlyList<PleoCategoryWire>> SearchCategoriesAsync(CancellationToken ct = default)
@@ -74,7 +74,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
         var body = JsonSerializer.Serialize(new { companyId = _options.CompanyId });
         var items = await GetAllPagesAsync("bookkeeping-categories:search", after =>
             Post($"/v1/bookkeeping-categories:search?limit={PageLimit}{After(after)}", body), ct);
-        return items.Select(Read<PleoCategoryWire>).ToList();
+        return [.. items.Select(Read<PleoCategoryWire>)];
     }
 
     public async Task<IReadOnlyList<PleoEmployeeWire>> ListEmployeesAsync(CancellationToken ct = default)
@@ -82,7 +82,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
         // Historical entries still reference deleted cardholders; an active-only sweep would erase their names.
         var items = await GetAllPagesAsync("employees", after =>
             new HttpRequestMessage(HttpMethod.Get, $"/v2/employees?companyId={Company}&includeDeleted=true&limit={PageLimit}{After(after)}"), ct);
-        return items.Select(Read<PleoEmployeeWire>).ToList();
+        return [.. items.Select(Read<PleoEmployeeWire>)];
     }
 
     public async Task<PleoBalanceWire> GetBalanceAsync(CancellationToken ct = default)
@@ -117,7 +117,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
     {
         var items = await GetAllPagesAsync("receipts", after => new HttpRequestMessage(HttpMethod.Get,
             $"/v1/accounting-entries/{Uri.EscapeDataString(entryId)}/receipts?company_id={Company}{After(after)}"), ct);
-        return items.Select(Read<PleoReceiptWire>).ToList();
+        return [.. items.Select(Read<PleoReceiptWire>)];
     }
 
     public async Task<PleoReceiptFile> GetReceiptFileAsync(
@@ -188,7 +188,7 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
             || !pagination.TryGetProperty("hasNextPage", out var next)
             || next.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
             throw new PleoTransientException($"Pleo {endpoint}: a page without a boolean hasNextPage.");
-        if (next.ValueKind == JsonValueKind.False) return (data.EnumerateArray().ToList(), null);
+        if (next.ValueKind == JsonValueKind.False) return ([.. data.EnumerateArray()], null);
 
         var after = pagination.TryGetProperty("endCursor", out var end) && end.ValueKind == JsonValueKind.String
             ? end.GetString()

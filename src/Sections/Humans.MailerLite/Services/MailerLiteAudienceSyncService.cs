@@ -86,7 +86,7 @@ internal sealed class MailerLiteAudienceSyncService(
                 $"which does not start with '{HumansGroupPrefix}'.");
 
         var memberUserIds = await audience.ComputeMemberUserIdsAsync(ct);
-        var userEmailMap = await emails.GetNotificationTargetEmailsAsync(memberUserIds.ToList(), ct);
+        var userEmailMap = await emails.GetNotificationTargetEmailsAsync([.. memberUserIds], ct);
         var droppedNoEmail = memberUserIds.Count - userEmailMap.Count;
         if (droppedNoEmail > 0)
             logger.LogWarning(
@@ -146,7 +146,7 @@ internal sealed class MailerLiteAudienceSyncService(
         {
             try
             {
-                var bulk = await ml.BulkImportSubscribersToGroupAsync(group.Id, toBulkImport.Values.ToList(), mutationCt);
+                var bulk = await ml.BulkImportSubscribersToGroupAsync(group.Id, [.. toBulkImport.Values], mutationCt);
                 created = bulk.Created;
                 errors += bulk.Errors;
             }
@@ -256,7 +256,7 @@ internal sealed class MailerLiteAudienceSyncService(
         IMailerLiteAudience audience, MlSnapshot snapshot, CancellationToken ct)
     {
         var memberUserIds = await audience.ComputeMemberUserIdsAsync(ct);
-        var userEmailMap = await emails.GetNotificationTargetEmailsAsync(memberUserIds.ToList(), ct);
+        var userEmailMap = await emails.GetNotificationTargetEmailsAsync([.. memberUserIds], ct);
 
         var group = snapshot.Groups.FirstOrDefault(g =>
             string.Equals(g.Name, audience.MailerLiteGroupName, StringComparison.Ordinal));

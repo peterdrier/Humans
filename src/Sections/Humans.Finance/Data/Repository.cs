@@ -71,7 +71,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_holded_creditor_contacts_UserId"
+            ConstraintName: "IX_holded_creditor_contacts_UserId",
         })
         {
             // Another run bound this member after the existence check above.
@@ -92,7 +92,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_holded_creditor_contacts_UserId"
+            ConstraintName: "IX_holded_creditor_contacts_UserId",
         })
         {
             // The member is already bound; the existing binding is untouched.
@@ -118,7 +118,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_holded_creditor_contacts_UserId"
+            ConstraintName: "IX_holded_creditor_contacts_UserId",
         })
         {
             // The target was bound after the check above; its binding stands.
@@ -289,7 +289,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "PK_finance_pleo_booking_claims"
+            ConstraintName: "PK_finance_pleo_booking_claims",
         })
         {
             return false;

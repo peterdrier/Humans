@@ -22,15 +22,14 @@ public class GdprErasureCoverageTests
         // still has to declare its erasure.
         var hostAssembly = typeof(Extensions.InfrastructureServiceCollectionExtensions).Assembly;
 
-        return Extensions.SectionDiscoveryExtensions.SectionAssemblies()
+        return [.. Extensions.SectionDiscoveryExtensions.SectionAssemblies()
             .Append(hostAssembly)
             .Distinct()
             .SelectMany(asm => asm.GetTypes())
             .Where(t => t is { IsClass: true, IsAbstract: false })
             .Where(t => typeof(IUserDataContributor).IsAssignableFrom(t))
             .Distinct()
-            .Select(t => (IUserDataContributor)RuntimeHelpers.GetUninitializedObject(t))
-            .ToArray();
+            .Select(t => (IUserDataContributor)RuntimeHelpers.GetUninitializedObject(t))];
     }
 
     [HumansFact]

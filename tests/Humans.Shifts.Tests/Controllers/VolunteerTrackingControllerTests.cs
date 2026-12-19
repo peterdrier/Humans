@@ -74,7 +74,7 @@ public class VolunteerTrackingControllerTests
         var http = new DefaultHttpContext();
         if (currentUser is not null)
         {
-            http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, currentUser.Id.ToString())
+            http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, currentUser.Id.ToString()),
                 ],
                 "test"));
         }
@@ -155,7 +155,7 @@ public class VolunteerTrackingControllerTests
             {
                 [aliceId] = StubUserInfo(aliceId, "Alice"),
                 [bobId] = StubUserInfo(bobId, "Bob"),
-                [carolId] = StubUserInfo(carolId, "Carol")
+                [carolId] = StubUserInfo(carolId, "Carol"),
             });
 
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });

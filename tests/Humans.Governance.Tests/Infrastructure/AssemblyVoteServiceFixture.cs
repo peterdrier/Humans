@@ -91,7 +91,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
                 UserName = id + "@example.org",
                 Email = id + "@example.org",
                 PreferredLanguage = "en",
-                State = UserState.Active
+                State = UserState.Active,
             }));
 
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -131,7 +131,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             PreferredLanguage = "en",
             State = UserState.Active,
             MergedToUserId = mergedTo,
-            MergedAt = mergedTo is null ? null : Clock.GetCurrentInstant()
+            MergedAt = mergedTo is null ? null : Clock.GetCurrentInstant(),
         });
 
     public async Task<AssemblyVote> AddVoteAsync(
@@ -159,7 +159,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             OpenedAt = status == AssemblyVoteStatus.Draft ? null : now - Duration.FromHours(1),
             CreatedByUserId = Guid.NewGuid(),
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         if (status is AssemblyVoteStatus.Closed or AssemblyVoteStatus.Cancelled)
@@ -175,7 +175,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
                 VoteId = vote.Id,
                 Order = order,
                 Key = key,
-                Label = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = key })
+                Label = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = key }),
             });
         }
 
@@ -226,7 +226,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Tier = tier,
             IsBoardMember = isBoardMember,
             IsOfficial = isOfficial,
-            NotifiedAt = notified ? Clock.GetCurrentInstant() : null
+            NotifiedAt = notified ? Clock.GetCurrentInstant() : null,
         };
         Db.AssemblyVoteRosterEntries.Add(roster);
         await Db.SaveChangesAsync();
@@ -248,7 +248,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Ranking = ranking,
             Revision = revision,
             CastAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         Db.AssemblyBallots.Add(ballot);
         await Db.SaveChangesAsync();

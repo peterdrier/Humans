@@ -6,5 +6,5 @@ public enum NotificationClass
     Informational = 0,
 
     /// <summary>Always delivered. Acknowledgement leaves the underlying work open.</summary>
-    Actionable = 1
+    Actionable = 1,
 }

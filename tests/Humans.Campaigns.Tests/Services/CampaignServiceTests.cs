@@ -169,7 +169,7 @@ public sealed class CampaignServiceTests
             () => _service.ActivateAsync(id),
             () => _service.CompleteAsync(id),
             () => _service.SendWaveAsync(id, id),
-            () => _service.ResendToGrantAsync(id)
+            () => _service.ResendToGrantAsync(id),
         ];
 
         foreach (var action in actions)
@@ -280,12 +280,12 @@ public sealed class CampaignServiceTests
         {
             Name = parameter.Name!,
             ParameterType = parameter.ParameterType,
-            ParameterInfo = parameter
+            ParameterInfo = parameter,
         };
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = parameter
+            CacheToken = parameter,
         });
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal);
         if (submittedValue is not null) fields["discountValue"] = submittedValue;
@@ -724,7 +724,7 @@ public sealed class CampaignServiceTests
             CampaignCodeId = grantedCode.Id,
             UserId = user.Id,
             AssignedAt = _clock.GetCurrentInstant(),
-            RedeemedAt = _clock.GetCurrentInstant()
+            RedeemedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
@@ -878,7 +878,7 @@ public sealed class CampaignServiceTests
     {
         var cultures = CultureCatalog.SupportedCultureCodes;
         var resources = new System.Resources.ResourceManager(typeof(CampaignsResource));
-        var campaign = await SeedActiveCampaignWithCodesAsync(Enumerable.Range(0, cultures.Count + 1).Select(i => $"CODE-{i}").ToArray());
+        var campaign = await SeedActiveCampaignWithCodesAsync([.. Enumerable.Range(0, cultures.Count + 1).Select(i => $"CODE-{i}")]);
         var team = SeedTeam("Translated Notices");
         var recipients = cultures.Select(c => SeedUser(preferredLanguage: c)).ToArray();
         var fallback = SeedUser(preferredLanguage: "unsupported");
@@ -983,7 +983,7 @@ public sealed class CampaignServiceTests
             .ToListAsync();
         grants.Should().HaveCount(2);
         var notice = _notifications.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-        ((IReadOnlyList<Guid>)notice[4]!).Should().BeEquivalentTo(new[] { user1.Id, user2.Id });
+        ((IReadOnlyList<Guid>)notice[4]!).Should().BeEquivalentTo([user1.Id, user2.Id]);
         notice[5].Should().Be("Your campaign code is available under My Codes in your profile.");
         notice[6].Should().Be("/Profile/Me");
         notice[7].Should().Be("My Codes");
@@ -1166,7 +1166,7 @@ public sealed class CampaignServiceTests
             CampaignId = campaign.Id,
             CampaignCodeId = assigned.Id,
             UserId = granted.Id,
-            AssignedAt = _clock.GetCurrentInstant()
+            AssignedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
@@ -1259,7 +1259,7 @@ public sealed class CampaignServiceTests
             CampaignId = campaign.Id,
             CampaignCodeId = code.Id,
             UserId = grantOnArchivedId ? archivedId : user.Id,
-            AssignedAt = _clock.GetCurrentInstant()
+            AssignedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
@@ -1316,7 +1316,7 @@ public sealed class CampaignServiceTests
             CampaignId = campaign.Id,
             CampaignCodeId = code.Id,
             UserId = alreadyGranted.Id,
-            AssignedAt = _clock.GetCurrentInstant()
+            AssignedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
@@ -1354,7 +1354,7 @@ public sealed class CampaignServiceTests
             CampaignId = campaign.Id,
             CampaignCodeId = codes.Single(c => string.Equals(c.Code, "OTHER-CODE", StringComparison.Ordinal)).Id,
             UserId = SeedUser(displayName: "Unrelated user").Id,
-            AssignedAt = _clock.GetCurrentInstant()
+            AssignedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
@@ -1383,7 +1383,7 @@ public sealed class CampaignServiceTests
             CampaignCodeId = code.Id,
             UserId = recipient.Id,
             AssignedAt = redeemedAt,
-            RedeemedAt = redeemedAt
+            RedeemedAt = redeemedAt,
         });
         await SaveAllAsync();
 
@@ -1439,7 +1439,7 @@ public sealed class CampaignServiceTests
                 CampaignId = c.CampaignId,
                 CampaignCodeId = c.Id,
                 UserId = userId,
-                AssignedAt = _clock.GetCurrentInstant()
+                AssignedAt = _clock.GetCurrentInstant(),
             });
             return id;
         }
@@ -1475,7 +1475,7 @@ public sealed class CampaignServiceTests
             EmailBodyTemplate = emailBodyTemplate,
             Status = status,
             CreatedAt = _clock.GetCurrentInstant(),
-            CreatedByUserId = creatorId
+            CreatedByUserId = creatorId,
         };
         _campaignsDb.Campaigns.Add(campaign);
         await SaveAllAsync();
@@ -1502,7 +1502,7 @@ public sealed class CampaignServiceTests
                 CampaignId = campaign.Id,
                 Code = codes[i],
                 ImportOrder = i + 1,
-                ImportedAt = now
+                ImportedAt = now,
             });
         }
         await SaveAllAsync();
@@ -1522,7 +1522,7 @@ public sealed class CampaignServiceTests
             // UserInfo.BurnerName reads User.BurnerName only, so the fixture sets it directly.
             BurnerName = displayName,
             PreferredLanguage = preferredLanguage,
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
         var info = UserInfo.Create(
             user: user,

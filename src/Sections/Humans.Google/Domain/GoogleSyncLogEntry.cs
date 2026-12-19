@@ -39,5 +39,5 @@ internal enum GoogleSyncLogAction
 {
     AccessGranted,
     AccessRevoked,
-    ResourceRejected
+    ResourceRejected,
 }

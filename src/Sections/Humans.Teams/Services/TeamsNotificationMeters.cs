@@ -31,7 +31,7 @@ internal sealed class TeamsNotificationMeters(
                 Audience = coordinator ? localizer["Teams_Work_Coordinator"] : localizer["Teams_Meter_AudienceAdmin"],
                 Priority = 5,
                 PromptKeys = coordinator ? requests.Select(request =>
-                    (TeamsNotificationSources.TeamJoinRequestSubmitted.Name, TeamsNotificationSources.Key(request.Id))).ToList() : []
+                    (TeamsNotificationSources.TeamJoinRequestSubmitted.Name, TeamsNotificationSources.Key(request.Id))).ToList() : [],
             });
         }
         return result;

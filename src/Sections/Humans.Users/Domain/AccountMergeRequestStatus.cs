@@ -9,5 +9,5 @@ internal enum AccountMergeRequestStatus
     Accepted = 1,
 
     /// <summary>No changes made. Dismiss reuses it.</summary>
-    Rejected = 2
+    Rejected = 2,
 }

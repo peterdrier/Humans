@@ -13,10 +13,10 @@ internal sealed class TicketReconService(
     IClock clock,
     ILogger<TicketReconService> logger) : ITicketReconService
 {
-    private readonly IReadOnlyList<ITicketingPlatform> _platforms = platforms.ToList();
+    private readonly IReadOnlyList<ITicketingPlatform> _platforms = [.. platforms];
 
     public IReadOnlyList<PlatformInfo> Platforms =>
-        _platforms.Select(b => new PlatformInfo(b.Key, b.IsConfigured, b.Setup)).ToList();
+        [.. _platforms.Select(b => new PlatformInfo(b.Key, b.IsConfigured, b.Setup))];
 
     public async Task<IReadOnlyList<PlatformFinding>?> CheckPlatformAsync(
         string key, string? platformEventRef, CancellationToken ct = default) =>
@@ -31,9 +31,9 @@ internal sealed class TicketReconService(
     {
         // An order keeps its platform when its event's ticketing settings move on, so a platform with orders stays in use.
         var allSettings = await repository.ListTicketingSettingsAsync(ct);
-        return allSettings.Select(e => e.PlatformKey)
+        return [.. allSettings.Select(e => e.PlatformKey)
             .Concat((await AllOrdersAsync(allSettings, ct)).Select(o => o.PlatformKey))
-            .Distinct(StringComparer.Ordinal).Where(key => PlatformFor(key) is not null).Order(StringComparer.Ordinal).ToList();
+            .Distinct(StringComparer.Ordinal).Where(key => PlatformFor(key) is not null).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>QA, previews and dev share the platforms' test accounts, so each sees the others' orders.</summary>

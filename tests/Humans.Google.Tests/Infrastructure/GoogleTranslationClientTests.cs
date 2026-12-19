@@ -16,7 +16,7 @@ public sealed class GoogleTranslationClientTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
             {
-                ["GoogleWorkspace:ServiceAccountKeyPath"] = hasCredentials ? "/unused/service-account.json" : null
+                ["GoogleWorkspace:ServiceAccountKeyPath"] = hasCredentials ? "/unused/service-account.json" : null,
             }).Build();
         var services = new ServiceCollection();
         services.AddLogging();

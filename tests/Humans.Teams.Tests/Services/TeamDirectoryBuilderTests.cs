@@ -40,9 +40,7 @@ public sealed class TeamDirectoryBuilderTests
             IsHidden: isHidden,
             IsPromotedToDirectory: isPromoted,
             CreatedAt: Now,
-            Members: memberIds
-                .Select(id => new TeamMemberInfo(Guid.NewGuid(), id, "m", null, TeamMemberRole.Member, Now))
-                .ToList(),
+            Members: [.. memberIds.Select(id => new TeamMemberInfo(Guid.NewGuid(), id, "m", null, TeamMemberRole.Member, Now))],
             ParentTeamId: parentId);
 
     private static IReadOnlyDictionary<Guid, TeamInfo> Graph(params TeamInfo[] teams) =>

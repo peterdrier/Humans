@@ -33,10 +33,10 @@ internal sealed class AuditActionRegistry : IHostedService
                 $"Audit action names are declared more than once (ignoring case, as filters match): {string.Join(", ", duplicates)}.");
 
         _byName = actions.ToDictionary(a => a.Name, StringComparer.Ordinal);
-        Alerts = actions.Where(a => a.Alert).ToList();
-        AlertNames = Alerts.Select(a => a.Name).ToList();
-        QuickFilters = actions.Where(a => a.QuickFilter is not null).ToList();
-        All = actions.OrderBy(a => a.Name, StringComparer.Ordinal).ToList();
+        Alerts = [.. actions.Where(a => a.Alert)];
+        AlertNames = [.. Alerts.Select(a => a.Name)];
+        QuickFilters = [.. actions.Where(a => a.QuickFilter is not null)];
+        All = [.. actions.OrderBy(a => a.Name, StringComparer.Ordinal)];
     }
 
     /// <summary>A stored name nobody declares any more still renders: as a bare definition with no verb.</summary>

@@ -111,7 +111,7 @@ internal sealed class UserInfoSaveChangesInterceptor(
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
-            if (entry.State == EntityState.Unchanged || entry.State == EntityState.Detached)
+            if (entry.State is EntityState.Unchanged or EntityState.Detached)
                 continue;
 
             switch (entry.Entity)

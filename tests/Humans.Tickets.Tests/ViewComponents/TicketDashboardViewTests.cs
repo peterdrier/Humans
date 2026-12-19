@@ -33,7 +33,7 @@ public class TicketDashboardViewTests
     {
         var html = await RenderAsync("Index", new TicketDashboardViewModel
         {
-            Stats = new TicketDashboardStats { TicketsSold = 1, Revenue = 120m }
+            Stats = new TicketDashboardStats { TicketsSold = 1, Revenue = 120m },
         });
 
         Assert.Contains("All-event sales", html, StringComparison.Ordinal);
@@ -53,7 +53,7 @@ public class TicketDashboardViewTests
         {
             new("Aaron void", null, TicketAttendeeStatus.Void, null),
             new("Zoe active", null, TicketAttendeeStatus.Valid, null),
-            new("alpha active", null, TicketAttendeeStatus.Valid, null)
+            new("alpha active", null, TicketAttendeeStatus.Valid, null),
         };
         object model = holdingsCard ? new TicketHoldingsViewModel(Guid.NewGuid(), ProfileCardViewMode.Self, 1, stubs) : stubs;
         var component = holdingsCard ? "TicketHoldings" : "MyTicketStubs";
@@ -77,9 +77,9 @@ public class TicketDashboardViewTests
                 FeesByPaymentMethod =
                 [
                     new() { PaymentMethod = "Lower fees", TotalStripeFees = 2m },
-                    new() { PaymentMethod = "Higher fees", TotalStripeFees = 20m }
-                ]
-            }
+                    new() { PaymentMethod = "Higher fees", TotalStripeFees = 20m },
+                ],
+            },
         });
 
         var higher = html.IndexOf("Higher fees", StringComparison.Ordinal);

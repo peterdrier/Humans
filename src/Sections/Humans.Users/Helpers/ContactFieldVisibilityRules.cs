@@ -12,19 +12,19 @@ internal static class ContactFieldVisibilityRules
                 ContactFieldVisibility.BoardOnly,
                 ContactFieldVisibility.CoordinatorsAndBoard,
                 ContactFieldVisibility.MyTeams,
-                ContactFieldVisibility.AllActiveProfiles
+                ContactFieldVisibility.AllActiveProfiles,
             ],
             ContactFieldVisibility.CoordinatorsAndBoard =>
             [
                 ContactFieldVisibility.CoordinatorsAndBoard,
                 ContactFieldVisibility.MyTeams,
-                ContactFieldVisibility.AllActiveProfiles
+                ContactFieldVisibility.AllActiveProfiles,
             ],
             ContactFieldVisibility.MyTeams =>
             [
                 ContactFieldVisibility.MyTeams,
-                ContactFieldVisibility.AllActiveProfiles
+                ContactFieldVisibility.AllActiveProfiles,
             ],
-            _ => [ContactFieldVisibility.AllActiveProfiles]
+            _ => [ContactFieldVisibility.AllActiveProfiles],
         };
 }

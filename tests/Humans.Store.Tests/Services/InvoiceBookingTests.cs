@@ -56,7 +56,7 @@ public class InvoiceBookingTests
         _holded.IsConfigured.Returns(true);
         _holded.SyncBankMovementsAsync(default!, default, default).ReturnsForAnyArgs(true);
         _holded.GetBankMovementsAsync(Gateway, Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
-            .Returns(_ => new HoldedBankMovementMirror(null, _feed.ToList()));
+            .Returns(_ => new HoldedBankMovementMirror(null, [.. _feed]));
         _holded.SyncAccountLedgerAsync(CampAccount, Arg.Any<CancellationToken>()).Returns(true);
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, decimal> { [CampAccount] = 0m });
@@ -71,7 +71,7 @@ public class InvoiceBookingTests
                 ContactId = "contact-1",
                 ContactAccountNum = CampAccount,
                 PaymentsPending = 100m - _invoicePayments.Sum(p => p.Amount),
-                Payments = _invoicePayments.ToList(),
+                Payments = [.. _invoicePayments],
                 Lines = [],
                 RawJson = "{}",
             });

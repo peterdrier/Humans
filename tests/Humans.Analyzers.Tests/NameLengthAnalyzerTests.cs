@@ -23,7 +23,7 @@ public class NameLengthAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new NameLengthAnalyzer(), "Demo", source,
             additionalFile: (NameLengthAnalyzer.BaselineFileName, baseline));
-        return diagnostics.Select(d => d.Id).ToArray();
+        return [.. diagnostics.Select(d => d.Id)];
     }
 
     private static string Method(string name, string attribute = "") =>

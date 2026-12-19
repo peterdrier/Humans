@@ -122,7 +122,7 @@ internal static class StatementLedger
         CheckBalances(closing, movement, issues);
 
         List<StatementSource> Sources(Dictionary<int, decimal> amounts) =>
-            amounts.Select(a => new StatementSource(a.Key, chart.GetValueOrDefault(a.Key)?.Name, a.Value)).ToList();
+            [.. amounts.Select(a => new StatementSource(a.Key, chart.GetValueOrDefault(a.Key)?.Name, a.Value))];
 
         var rows = StatementRows.Build(mode, report, Sources(opening), Sources(closing), Sources(movement), flows, adjustments, hasHistory, issues);
         var products = report == StatementReport.Income && from.Year == 2026 && to.Year == 2026
@@ -202,8 +202,7 @@ internal static class StatementLedger
             var margin = sales + (recharge.HasValue ? transfer : 0m) - cost;
             foreach (var missing in accounts.Where(n => !chart.ContainsKey(n) && !movement.ContainsKey(n)))
                 issues.Add(new($"{product} account {missing} is missing from the chart. Its breakdown is incomplete."));
-            results.Add(new(product, sales, transfer, cost, margin, accounts.Where(movement.ContainsKey)
-                .Select(n => new StatementSource(n, chart.GetValueOrDefault(n)?.Name, movement[n])).ToList()));
+            results.Add(new(product, sales, transfer, cost, margin, [.. accounts.Where(movement.ContainsKey).Select(n => new StatementSource(n, chart.GetValueOrDefault(n)?.Name, movement[n]))]));
         }
 
         Match("Tickets", [72100001], null);
@@ -286,7 +285,7 @@ internal static class StatementLedger
             IncomeLine.Grants => entry.Any(l => l.AccountNum / 100000 == 842),
             IncomeLine.Depreciation or IncomeLine.Disposals or IncomeLine.Releases or IncomeLine.Provisions
                 or IncomeLine.Instruments or IncomeLine.FairValue => true,
-            _ => false
+            _ => false,
         };
 
     private static EntryKind Identify(IReadOnlyList<HoldedLedgerLineInfo> entry, LocalDate day, decimal net)
@@ -378,7 +377,7 @@ internal static class StatementLedger
             >= 400 and <= 406 or 410 or 411 or 419 or 438 or 465 or 466 => BalanceLine.Payables,
             475 or 476 or 477 => BalanceLine.TaxLiability,
             485 or 568 => BalanceLine.Deferrals,
-            _ => BalanceLine.Unknown
+            _ => BalanceLine.Unknown,
         };
     }
 
@@ -411,7 +410,7 @@ internal static class StatementLedger
         668 or 768 => IncomeLine.Exchange,
         666 or 667 or 673 or 675 or 766 or 773 or 775 or >= 696 and <= 699 or >= 796 and <= 799 => IncomeLine.Instruments,
         630 or 633 or 638 => IncomeLine.Tax,
-        _ => IncomeLine.Other
+        _ => IncomeLine.Other,
     };
 }
 
@@ -421,12 +420,12 @@ internal enum BalanceLine
     HeldForSale, Stock, Users, Debtors, TaxAsset, ShortInvestment, Prepayments, Cash,
     Fund, Reserves, Contributions, Retained, Result, Adjustments, Grants,
     LongProvisions, LongDebt, DeferredTaxLiability, LongDeferrals,
-    ShortProvisions, ShortDebt, Beneficiaries, Payables, TaxLiability, Deferrals
+    ShortProvisions, ShortDebt, Beneficiaries, Payables, TaxLiability, Deferrals,
 }
 
 internal enum IncomeLine
 {
     Dues, Users, Sponsors, Grants, Sales, Aid, Stock, OwnWork, Purchases, OtherIncome,
     Staff, Services, OtherCosts, Depreciation, Releases, Provisions, Disposals,
-    FinanceIncome, FinanceCost, FairValue, Exchange, Instruments, Tax, Other
+    FinanceIncome, FinanceCost, FairValue, Exchange, Instruments, Tax, Other,
 }

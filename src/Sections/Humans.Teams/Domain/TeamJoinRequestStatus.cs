@@ -9,5 +9,5 @@ internal enum TeamJoinRequestStatus
     Rejected = 2,
 
     /// <summary>By the applicant.</summary>
-    Withdrawn = 3
+    Withdrawn = 3,
 }

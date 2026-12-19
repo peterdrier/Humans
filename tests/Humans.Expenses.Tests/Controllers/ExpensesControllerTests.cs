@@ -49,7 +49,7 @@ public sealed class ExpensesControllerTests
             Total = 0,
             CreatedAt = default,
             UpdatedAt = default,
-            Lines = []
+            Lines = [],
         });
         reports.AddNoReceiptLineAsync(reportId, "Taxi", 12.5m, "Driver gave no ticket")
             .Returns(ExpenseMutationResult.Failure("Expenses_Validation_AmountPrecision"));
@@ -60,7 +60,7 @@ public sealed class ExpensesControllerTests
         var context = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test")),
         };
         var controller = new ExpensesController(_permissions, Substitute.For<IUserService>(), reports,
             Substitute.For<IExpenseReview>(), Substitute.For<IBudgetService>(), Substitute.For<IFinanceService>(),
@@ -68,7 +68,7 @@ public sealed class ExpensesControllerTests
             NullLogger<ExpensesController>.Instance, Substitute.For<IStringLocalizer<ExpensesResource>>().AddFormatting())
         {
             ControllerContext = new ControllerContext { HttpContext = context },
-            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>()),
         };
         var input = new NoReceiptLineInputModel { Description = "Taxi", Amount = 12.5m, Reason = "Driver gave no ticket" };
 
@@ -122,9 +122,9 @@ public sealed class ExpensesControllerTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
-                }
-            }
+                        [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
+                },
+            },
         };
 
         // A missing report must not reach authorization or any mutation.
@@ -149,7 +149,7 @@ public sealed class ExpensesControllerTests
             Total = 0,
             CreatedAt = default,
             UpdatedAt = default,
-            Lines = []
+            Lines = [],
         });
 
         (await InvokeAsync(controller, action, reportId)).Should().BeOfType<ForbidResult>();
@@ -176,7 +176,7 @@ public sealed class ExpensesControllerTests
         var context = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         var controller = new ExpensesController(_permissions, Substitute.For<IUserService>(), reports,
             Substitute.For<IExpenseReview>(), Substitute.For<IBudgetService>(), Substitute.For<IFinanceService>(),
@@ -184,7 +184,7 @@ public sealed class ExpensesControllerTests
             FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = context },
-            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.Detail(reportId);
@@ -222,7 +222,7 @@ public sealed class ExpensesControllerTests
             Total = 0,
             CreatedAt = default,
             UpdatedAt = default,
-            Lines = []
+            Lines = [],
         };
         var reports = Substitute.For<IExpenseReportManagement>();
         var review = Substitute.For<IExpenseReview>();
@@ -247,7 +247,7 @@ public sealed class ExpensesControllerTests
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim(ClaimTypes.NameIdentifier, actorId.ToString()),
-                new Claim(ClaimTypes.Role, FinanceRoles.FinanceAdmin)], "test"))
+                new Claim(ClaimTypes.Role, FinanceRoles.FinanceAdmin)], "test")),
         };
         var localizer = Substitute.For<IStringLocalizer<ExpensesResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -256,7 +256,7 @@ public sealed class ExpensesControllerTests
             TestClock, FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.Withdraw(reportId);
@@ -300,7 +300,7 @@ public sealed class ExpensesControllerTests
             Total = 0,
             CreatedAt = default,
             UpdatedAt = default,
-            Lines = []
+            Lines = [],
         });
         reports.SaveSubmitterIbanAsync(reportId, Arg.Any<string?>())
             .Returns(new ExpenseIbanSaveResult(succeeded, validationError, messageKey));
@@ -309,7 +309,7 @@ public sealed class ExpensesControllerTests
         var context = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
@@ -320,7 +320,7 @@ public sealed class ExpensesControllerTests
             NullLogger<ExpensesController>.Instance, localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = context },
-            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.Iban(reportId, new ExpenseIbanViewModel());
@@ -421,14 +421,14 @@ public sealed class ExpensesControllerTests
             Total = 0,
             CreatedAt = default,
             UpdatedAt = default,
-            Lines = []
+            Lines = [],
         }]);
         var budget = Substitute.For<IBudgetService>();
         _permissions.GetOwnersAsync(ExpensesPermissions.Endorse, Arg.Any<CancellationToken>()).Returns([]);
         var context = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         var controller = new ExpensesController(_permissions, users, reports, review, budget,
             Substitute.For<IFinanceService>(), Substitute.For<IPreapprovalService>(),
@@ -436,7 +436,7 @@ public sealed class ExpensesControllerTests
             NullLogger<ExpensesController>.Instance, Substitute.For<IStringLocalizer<ExpensesResource>>().AddFormatting())
         {
             ControllerContext = new ControllerContext { HttpContext = context },
-            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.Index();
@@ -469,7 +469,7 @@ public sealed class ExpensesControllerTests
             Total = 10,
             CreatedAt = default,
             UpdatedAt = default,
-            Lines = []
+            Lines = [],
         };
         var second = first with { Id = Guid.NewGuid() };
         var reports = Substitute.For<IExpenseReportManagement>();
@@ -488,7 +488,7 @@ public sealed class ExpensesControllerTests
         var context = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         var controller = new ExpensesController(_permissions, users, reports, review, budget,
             Substitute.For<IFinanceService>(), Substitute.For<IPreapprovalService>(),
@@ -496,7 +496,7 @@ public sealed class ExpensesControllerTests
             NullLogger<ExpensesController>.Instance, localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = context },
-            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.Index();
@@ -531,6 +531,6 @@ public sealed class ExpensesControllerTests
             "Approve" => controller.Approve(id, new ApproveInputModel()),
             "Reject" => controller.Reject(id, new ReasonInputModel()),
             "HoldedRetry" => controller.HoldedRetry(id),
-            _ => throw new ArgumentOutOfRangeException(nameof(action))
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
 }

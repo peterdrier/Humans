@@ -56,8 +56,8 @@ public sealed class GovernanceWorkgroupsViewComponentTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() }
-            }
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
+            },
         };
 
         var result = await component.InvokeAsync();
@@ -94,7 +94,7 @@ public sealed class GovernanceWorkgroupsViewComponentTests
                 new(Guid.NewGuid(), WorkgroupMemberRole.Coordinator, now, now),
                 new(Guid.NewGuid(), WorkgroupMemberRole.Coordinator, now, null, IsPending: true),
                 new(Guid.NewGuid(), WorkgroupMemberRole.Member, now, null),
-            ]
+            ],
         };
 
         var html = await RenderAsync("/Views/Shared/_WorkgroupCoordinators.cshtml", model, users);

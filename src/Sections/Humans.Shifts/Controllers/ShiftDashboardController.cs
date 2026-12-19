@@ -90,9 +90,7 @@ internal sealed class ShiftDashboardController(
         ViewData["Title"] = "Post-Event Stats";
         var ordered = stats with
         {
-            Departments = stats.Departments
-                .OrderBy(r => r.DepartmentName, StringComparer.Ordinal)
-                .ToList()
+            Departments = [.. stats.Departments.OrderBy(r => r.DepartmentName, StringComparer.Ordinal)],
         };
         return View(ordered);
     }
@@ -112,7 +110,7 @@ internal sealed class ShiftDashboardController(
                 VolunteerSearchBuildStatus.EmptyQuery => Json(Array.Empty<VolunteerSearchResult>()),
                 VolunteerSearchBuildStatus.NotFound => NotFound(),
                 VolunteerSearchBuildStatus.Success => Json(result.Results),
-                _ => throw new InvalidOperationException($"Unexpected volunteer search status '{result.Status}'.")
+                _ => throw new InvalidOperationException($"Unexpected volunteer search status '{result.Status}'."),
             };
         }
         catch (Exception ex)

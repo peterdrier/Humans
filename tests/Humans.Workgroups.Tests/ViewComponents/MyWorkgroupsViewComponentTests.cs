@@ -21,7 +21,7 @@ public sealed class MyWorkgroupsViewComponentTests
     public enum MemberSurface
     {
         Dashboard,
-        Tasks
+        Tasks,
     }
 
     [HumansTheory]
@@ -47,7 +47,7 @@ public sealed class MyWorkgroupsViewComponentTests
                 new WorkgroupMemberInfo(Guid.NewGuid(), WorkgroupMemberRole.Member, joined, null, true)],
             [], [], [], null, null, null);
         var workgroups = Substitute.For<IWorkgroupService>();
-        workgroups.GetForMemberAsync(survivorId).Returns(new[] { group });
+        workgroups.GetForMemberAsync(survivorId).Returns([group]);
         var localizer = Substitute.For<IStringLocalizer<WorkgroupsResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         using var services = new ServiceCollection().AddSingleton(users).AddSingleton(workgroups)
@@ -68,7 +68,7 @@ public sealed class MyWorkgroupsViewComponentTests
                 var component = ActivatorUtilities.CreateInstance<MyWorkgroupsViewComponent>(services);
                 component.ViewComponentContext = new ViewComponentContext
                 {
-                    ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { User = principal } }
+                    ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { User = principal } },
                 };
                 var result = await component.InvokeAsync();
                 if (account == AccountScenario.Merged)

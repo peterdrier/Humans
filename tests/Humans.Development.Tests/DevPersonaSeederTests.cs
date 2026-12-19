@@ -50,7 +50,7 @@ public class DevPersonaSeederTests
     public DevPersonaSeederTests()
     {
         _provisioning.CreateAccountAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Instant>(), Arg.Any<Instant?>())
-            .Returns(Array.Empty<string>());
+            .Returns([]);
         _userEmails.AddVerifiedEmailAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(Guid.NewGuid(), true, false));
         _profileEditor.SaveProfileAsync(Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>())
@@ -248,7 +248,7 @@ public class DevPersonaSeederTests
         // Parallel testers must never share one guest account.
         var created = new List<Guid>();
         _provisioning.CreateAccountAsync(Arg.Do<Guid>(created.Add), Arg.Any<string>(), Arg.Any<Instant>(), Arg.Any<Instant?>())
-            .Returns(Array.Empty<string>());
+            .Returns([]);
         var sut = BuildSut();
 
         var first = await sut.EnsureFreshGuestAsync("Guest (No Profile)");

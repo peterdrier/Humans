@@ -13,5 +13,5 @@ internal enum BuildSubPeriod
     PreEventWeek = 2,
 
     /// <summary>FinishingWeekendStartOffset ≤ DayOffset &lt; 0.</summary>
-    FinishingWeekend = 3
+    FinishingWeekend = 3,
 }

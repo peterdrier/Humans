@@ -57,7 +57,7 @@ internal sealed class ProfileApiController(
             return Ok(new[]
             {
                 new HumanLookupSearchResult(
-                    matchedUserId, matchedInfo.BurnerName, emailDetail, matchedInfo.ProfilePictureUrl)
+                    matchedUserId, matchedInfo.BurnerName, emailDetail, matchedInfo.ProfilePictureUrl),
             });
         }
 
@@ -151,7 +151,7 @@ internal sealed class ProfileApiController(
             ContactFieldType.WhatsApp => 3,
             ContactFieldType.Discord => 4,
             ContactFieldType.Other => 5,
-            _ => 99
+            _ => 99,
         };
 
     private static string FormatContactFieldDetail(ContactFieldDto field)

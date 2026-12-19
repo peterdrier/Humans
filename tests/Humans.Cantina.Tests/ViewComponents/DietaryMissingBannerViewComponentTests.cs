@@ -25,7 +25,7 @@ public class DietaryMissingBannerViewComponentTests
             NullLogger<DietaryMissingBannerViewComponent>.Instance);
         _sut.ViewComponentContext = new ViewComponentContext
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() }
+            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
         };
     }
 

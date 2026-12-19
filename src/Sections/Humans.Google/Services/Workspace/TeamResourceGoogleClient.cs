@@ -157,7 +157,7 @@ internal sealed class TeamResourceGoogleClient(
         _driveService = new DriveService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,
-            ApplicationName = "Humans"
+            ApplicationName = "Humans",
         });
 
         return _driveService;
@@ -176,7 +176,7 @@ internal sealed class TeamResourceGoogleClient(
         _cloudIdentityService = new CloudIdentityService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,
-            ApplicationName = "Humans"
+            ApplicationName = "Humans",
         });
 
         return _cloudIdentityService;

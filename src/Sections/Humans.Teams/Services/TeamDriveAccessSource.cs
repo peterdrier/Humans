@@ -12,7 +12,7 @@ internal sealed class TeamDriveAccessSource(
         string? folderId = null, CancellationToken ct = default)
     {
         var teamsById = await teams.GetTeamsAsync(ct);
-        var resourcesByTeam = await resources.GetResourcesByTeamIdsAsync(teamsById.Keys.ToList(), ct);
+        var resourcesByTeam = await resources.GetResourcesByTeamIdsAsync([.. teamsById.Keys], ct);
         var childrenByParent = teamsById.Values.Where(t => t.IsActive && t.ParentTeamId.HasValue)
             .ToLookup(t => t.ParentTeamId!.Value);
         var claims = new Dictionary<string, GoogleDriveAccessClaim>(StringComparer.Ordinal);

@@ -41,13 +41,13 @@ internal sealed class GoogleDriveAccessSyncService(
         var load = await LoadClaimsAsync(sources, folderId: null, logger, ct);
         var claims = load.Claims.Select(claim => claim with
         {
-            Resources = resources.Where(r => string.Equals(r.GoogleId, claim.FolderId, StringComparison.Ordinal)).ToList()
+            Resources = [.. resources.Where(r => string.Equals(r.GoogleId, claim.FolderId, StringComparison.Ordinal))],
         }).Where(claim => resourceType is null || (claim.Resources.Count == 0
             ? resourceType == GoogleResourceType.DriveFolder
             : claim.Resources.Any(r => r.ResourceType == resourceType)))
             .Select(claim => claim with
             {
-                Resources = claim.Resources.OrderBy(r => resourceType is not null && r.ResourceType != resourceType).ToList()
+                Resources = [.. claim.Resources.OrderBy(r => resourceType is not null && r.ResourceType != resourceType)],
             }).ToList();
         var diffs = new List<ResourceSyncDiff>();
 
@@ -72,7 +72,7 @@ internal sealed class GoogleDriveAccessSyncService(
         if (action == SyncAction.Execute
             && await syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, ct) == SyncMode.AddAndRemove)
             await DeactivateRetiredTeamResourcesAsync(
-                resources.Where(r => resourceType is null || r.ResourceType == resourceType).ToList(), diffs, ct);
+                [.. resources.Where(r => resourceType is null || r.ResourceType == resourceType)], diffs, ct);
         return new SyncPreviewResult { Diffs = diffs };
     }
 
@@ -95,12 +95,12 @@ internal sealed class GoogleDriveAccessSyncService(
                 : "No Google Drive access source claims this folder";
             logger.LogWarning("Google Drive access sync: no source claims folder id {FolderId}", folderId);
             return BuildDiff(new FolderClaim(folderId, new([]),
-                resources.Where(r => string.Equals(r.GoogleId, folderId, StringComparison.Ordinal)).ToList()), [], error);
+                [.. resources.Where(r => string.Equals(r.GoogleId, folderId, StringComparison.Ordinal))]), [], error);
         }
 
         claim = claim with
         {
-            Resources = resources.Where(r => string.Equals(r.GoogleId, folderId, StringComparison.Ordinal)).ToList()
+            Resources = [.. resources.Where(r => string.Equals(r.GoogleId, folderId, StringComparison.Ordinal))],
         };
         return await ReconcileClaimSafelyAsync(await WithPathAsync(claim, ct), action, syncSource, passStart, ct);
     }
@@ -140,11 +140,11 @@ internal sealed class GoogleDriveAccessSyncService(
             .Where(r => (resourceType is null || r.ResourceType == resourceType) && !claimed.Contains(r.GoogleId))
             .GroupBy(r => r.GoogleId, StringComparer.Ordinal))
         {
-            var claim = new FolderClaim(group.Key, new([]), group.ToList(), Partial: true);
+            var claim = new FolderClaim(group.Key, new([]), [.. group], Partial: true);
             diffs.Add(BuildDiff(claim, [], SourceFailedMessage));
             if (action == SyncAction.Execute)
                 await resourceRepository.SetErrorMessageManyAsync(
-                    claim.Resources.Select(r => r.Id).ToList(), SourceFailedMessage, ct);
+                    [.. claim.Resources.Select(r => r.Id)], SourceFailedMessage, ct);
         }
 
         return diffs;
@@ -245,7 +245,7 @@ internal sealed class GoogleDriveAccessSyncService(
             PermissionLevel = primary is { DrivePermissionLevel: not DrivePermissionLevel.None }
                 ? primary.DrivePermissionLevel.ToString() : null,
             LinkedTeams = claim.Claim.LinkedTeams?.ToList() ?? [],
-            Members = members
+            Members = members,
         };
     }
 
@@ -267,7 +267,7 @@ internal sealed class GoogleDriveAccessSyncService(
             {
                 error += "; automatic sync paused. Repair or relink the resource, then retry from Google Sync Status.";
                 await resourceRepository.RejectDriveResourceAsync(claim.FolderId, passStart, CancellationToken.None);
-                Guid[] ids = claim.Resources.Count == 0 ? [Guid.Empty] : claim.Resources.Select(r => r.Id).ToArray();
+                Guid[] ids = claim.Resources.Count == 0 ? [Guid.Empty] : [.. claim.Resources.Select(r => r.Id)];
                 foreach (var id in ids)
                     await googleSyncLog.LogAsync(GoogleSyncLogAction.ResourceRejected, id,
                         $"Drive resource {claim.FolderId}: automatic sync paused after permission listing returned 404",
@@ -285,7 +285,7 @@ internal sealed class GoogleDriveAccessSyncService(
         {
             var member = plan.Members[i];
             if (member.UserId is { } userId && claim.Claim.MemberTeamLinks?.TryGetValue(userId, out var links) == true)
-                plan.Members[i] = member with { TeamLinks = links.ToList() };
+                plan.Members[i] = member with { TeamLinks = [.. links] };
         }
         await HydrateExtraMembersAsync(plan.Members, ct);
         var errors = new List<string>();
@@ -318,7 +318,7 @@ internal sealed class GoogleDriveAccessSyncService(
         CancellationToken ct)
     {
         var eligibleMembers = await GoogleSyncMemberHydration.LoadAsync(
-            access.Keys.ToList(), userService, workspaceIdentities, ct);
+            [.. access.Keys], userService, workspaceIdentities, ct);
         var driveEmails = await workspaceIdentities.GetDriveEmailsAsync(ct);
         var result = new Dictionary<Guid, DriveExpectedMember>();
         foreach (var (userId, level) in access)

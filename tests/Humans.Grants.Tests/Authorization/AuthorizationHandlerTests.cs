@@ -122,7 +122,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         var controller = new GrantsAdminController(service, Users, provider.GetRequiredService<IAuthorizationService>(), Settings,
             NullLogger<GrantsAdminController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = viewer } }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = viewer } },
         };
 
         var result = await controller.Index();
@@ -148,7 +148,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         var controller = new GrantsAdminController(NewService(), Users, provider.GetRequiredService<IAuthorizationService>(), Settings,
             NullLogger<GrantsAdminController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = Principal(SeedUser("Reader"), role) } }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = Principal(SeedUser("Reader"), role) } },
         };
 
         var result = await controller.Index();
@@ -175,7 +175,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         var controller = new GrantsAdminController(service, Users, provider.GetRequiredService<IAuthorizationService>(), Settings,
             NullLogger<GrantsAdminController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = Principal(manager) } }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = Principal(manager) } },
         };
 
         var targetId = missingGrant ? Guid.NewGuid() : grantOfB.Id;

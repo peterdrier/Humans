@@ -165,11 +165,10 @@ public sealed record UserInfo(
         .FirstOrDefault();
 
     /// <summary>Primary first.</summary>
-    public IReadOnlyList<string> AllVerifiedEmails => UserEmails
+    public IReadOnlyList<string> AllVerifiedEmails => [.. UserEmails
         .Where(e => e.IsVerified)
         .OrderByDescending(e => e.IsPrimary)
-        .Select(e => e.Email)
-        .ToList();
+        .Select(e => e.Email)];
 
     /// <summary>No profile or blank required names. Callers writing consents must block on it.</summary>
     public bool IsStub => State == UserState.Bare;

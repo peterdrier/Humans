@@ -10,5 +10,5 @@ internal enum RequiredMajority
     Simple = 0,
 
     /// <summary>Two thirds of the for-plus-against ballots.</summary>
-    TwoThirds = 1
+    TwoThirds = 1,
 }

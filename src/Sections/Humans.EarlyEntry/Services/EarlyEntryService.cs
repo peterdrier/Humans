@@ -8,10 +8,9 @@ internal sealed class EarlyEntryService(IEnumerable<IEarlyEntryProvider> provide
     public async Task<IReadOnlyList<EarlyEntryRosterRow>> GetRosterAsync(CancellationToken ct = default)
     {
         var all = await GatherAsync(ct);
-        return all
+        return [.. all
             .GroupBy(g => g.UserId)
-            .Select(grp => Collapse(grp.Key, grp))
-            .ToList();
+            .Select(grp => Collapse(grp.Key, grp))];
     }
 
     public async Task<EarlyEntryRosterRow?> GetForUserAsync(Guid userId, CancellationToken ct = default)

@@ -64,16 +64,13 @@ internal sealed class PermissionService(
         if (await HoldsEverywhereAsync(userId, permission, ct))
             return await GetEveryOwnerAsync(permission, ct);
 
-        return (await holders.GetOwnersAsync(ct))
+        return [.. (await holders.GetOwnersAsync(ct))
             .Where(pair => pair.Value.Holds(userId, key))
-            .Select(pair => pair.Key)
-            .ToList();
+            .Select(pair => pair.Key)];
     }
 
     private async Task<IReadOnlyList<Owner>> GetEveryOwnerAsync(Permission permission, CancellationToken ct) =>
-        (await holders.GetOwnersAsync(ct)).Keys
-            .Where(owner => permission.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal))
-            .ToList();
+        [.. (await holders.GetOwnersAsync(ct)).Keys.Where(owner => permission.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal))];
 
     private Permission FindSystemWide(string key)
     {

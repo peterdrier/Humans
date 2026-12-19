@@ -125,6 +125,6 @@ internal sealed class AgentPromptAssembler : IAgentPromptAssembler
             JsonSchema: """{"type":"object","properties":{"shiftId":{"type":"string","format":"uuid"}},"required":["shiftId"]}"""),
         new(Name: AgentToolNames.Handoff,
             Description: "Hand off a question the agent cannot answer to the Issues system. Does NOT create the issue — the system pre-fills an issue submission form so the user can review and submit. Use Question for general help requests, Bug for things that look broken, Feature for missing capabilities.",
-            JsonSchema: """{"type":"object","properties":{"title":{"type":"string","description":"Short one-line title (max 200 chars)."},"category":{"type":"string","enum":["Bug","Feature","Question"],"description":"Issue category."},"description":{"type":"string","description":"Detailed description of what the user asked and any relevant context (max 5000 chars)."}},"required":["title","category","description"]}""")
+            JsonSchema: """{"type":"object","properties":{"title":{"type":"string","description":"Short one-line title (max 200 chars)."},"category":{"type":"string","enum":["Bug","Feature","Question"],"description":"Issue category."},"description":{"type":"string","description":"Detailed description of what the user asked and any relevant context (max 5000 chars)."}},"required":["title","category","description"]}"""),
     ];
 }

@@ -64,7 +64,7 @@ public class SyncSettingsServiceTests : IDisposable
             Id = Guid.NewGuid(),
             ServiceType = SyncServiceType.GoogleDrive,
             SyncMode = SyncMode.None,
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         });
         await _seedContext.SaveChangesAsync();
 
@@ -83,7 +83,7 @@ public class SyncSettingsServiceTests : IDisposable
             Id = Guid.NewGuid(),
             ServiceType = SyncServiceType.GoogleGroups,
             SyncMode = SyncMode.None,
-            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0)
+            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         });
         await _seedContext.SaveChangesAsync();
 
@@ -133,7 +133,7 @@ public class SyncSettingsServiceTests : IDisposable
             Id = Guid.NewGuid(),
             ServiceType = SyncServiceType.GoogleGroups,
             SyncMode = SyncMode.None,
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         });
         await _seedContext.SaveChangesAsync();
         var inner = new CountingSyncSettings(_service);
@@ -184,7 +184,7 @@ public class SyncSettingsServiceTests : IDisposable
                 Id = Guid.NewGuid(),
                 ServiceType = serviceTypes[i],
                 SyncMode = SyncMode.None,
-                UpdatedAt = _clock.GetCurrentInstant()
+                UpdatedAt = _clock.GetCurrentInstant(),
             });
         }
     }

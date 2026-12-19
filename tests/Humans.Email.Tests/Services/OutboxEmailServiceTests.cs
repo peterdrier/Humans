@@ -196,7 +196,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
         var logger = Substitute.For<ILogger<SmtpEmailTransport>>();
         var transport = new SmtpEmailTransport(Options.Create(new EmailSettings { SmtpHost = "smtp.example.com" }), logger)
         {
-            CreateClient = () => smtp
+            CreateClient = () => smtp,
         };
 
         await transport.SendAsync(recipient, "Erased Name", subject, "private body", null, redact: redact, templateName: template);
@@ -270,7 +270,7 @@ public sealed class OutboxEmailServiceTests : IDisposable
         _commPrefService.GenerateUnsubscribeHeaders(userId, MessageCategory.Governance)
             .Returns(new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["List-Unsubscribe"] = "<" + unsubscribeUrl + ">"
+                ["List-Unsubscribe"] = "<" + unsubscribeUrl + ">",
             });
         _commPrefService.GenerateBrowserUnsubscribeUrl(userId, MessageCategory.Governance).Returns(unsubscribeUrl);
         var message = Message(category: MessageCategory.Governance, userId: userId) with { Culture = culture };

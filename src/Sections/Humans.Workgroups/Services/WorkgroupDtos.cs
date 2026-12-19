@@ -61,10 +61,10 @@ internal sealed record WorkgroupInfo(
         CurrentMembers().Where(m => m.Role == WorkgroupMemberRole.Coordinator);
 
     public IReadOnlyList<Guid> CoordinatorUserIds() =>
-        Coordinators().Select(m => m.UserId).ToList();
+        [.. Coordinators().Select(m => m.UserId)];
 
     public IReadOnlyList<Guid> CurrentMemberUserIds() =>
-        CurrentMembers().Select(m => m.UserId).ToList();
+        [.. CurrentMembers().Select(m => m.UserId)];
 
     public bool IsMember(Guid userId) =>
         CurrentMembers().Any(m => m.UserId == userId);

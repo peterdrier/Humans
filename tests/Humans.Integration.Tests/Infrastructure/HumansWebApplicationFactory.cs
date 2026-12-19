@@ -128,7 +128,7 @@ public class HumansWebApplicationFactory(string connectionString)
             services.RemoveAll<ICronRunNow>();
             services.AddSingleton(CronRunNowStub);
 
-            RegisteredServices = services.ToList();
+            RegisteredServices = [.. services];
 
         });
     }
@@ -397,7 +397,7 @@ public class HumansWebApplicationFactory(string connectionString)
                 IpAddress = "127.0.0.1",
                 UserAgent = "integration-test-fixture",
                 ContentHash = contentHash,
-                ExplicitConsent = true
+                ExplicitConsent = true,
             });
         }
 

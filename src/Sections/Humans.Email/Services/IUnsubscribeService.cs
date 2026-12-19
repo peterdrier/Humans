@@ -29,6 +29,6 @@ internal sealed record UnsubscribeTokenResult
             IsValid = true,
             UserId = userId,
             Category = category,
-            IsLegacy = isLegacy
+            IsLegacy = isLegacy,
         };
 }

@@ -82,7 +82,7 @@ public class ServiceTests
             .Returns([
                 MakeProduct(name: "Tent"),
                 inactive,
-                MakeProduct(name: "Blanket")
+                MakeProduct(name: "Blanket"),
             ]);
 
         var result = await MemberIndexAsync(Guid.NewGuid());
@@ -109,12 +109,12 @@ public class ServiceTests
         _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([first, second]);
         _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(call => call.Arg<IReadOnlyCollection<Guid>>().Select(id => new Order
+            .Returns(call => [.. call.Arg<IReadOnlyCollection<Guid>>().Select(id => new Order
             {
                 Id = Guid.NewGuid(),
                 CampSeasonId = id,
-                Year = 2026
-            }).ToList());
+                Year = 2026,
+            })]);
 
         var data = audience == IndexAudience.Privileged
             ? await _service.As(Caller, Guid.NewGuid()).GetIndexDataAsync()
@@ -137,7 +137,7 @@ public class ServiceTests
         _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>
             {
-                MakeCampInfo(campId, seasonId, "Camp Alpha", userId)
+                MakeCampInfo(campId, seasonId, "Camp Alpha", userId),
             });
         var product = MakeProduct(name: "Tent", price: 50m, vat: 0m);
         product.IsActive = false;
@@ -151,14 +151,14 @@ public class ServiceTests
                 {
                     Id = lowerBalanceId, CampSeasonId = seasonId, Year = 2026,
                     Lines = { new() { Id = Guid.NewGuid(), ProductId = product.Id, Qty = 1, UnitPriceSnapshot = 1m } },
-                    Payments = { new() { AmountEur = 45m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid } }
+                    Payments = { new() { AmountEur = 45m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid } },
                 },
                 new Order
                 {
                     Id = higherBalanceId, CampSeasonId = seasonId, Year = 2026,
                     Lines = { new() { Id = Guid.NewGuid(), ProductId = product.Id, Qty = 2, UnitPriceSnapshot = 1m } },
-                    Payments = { new() { AmountEur = 20m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid } }
-                }
+                    Payments = { new() { AmountEur = 20m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid } },
+                },
             ]);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([product]);
@@ -207,7 +207,7 @@ public class ServiceTests
         _repo.GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2025), Arg.Any<CancellationToken>())
             .Returns([
                 MakeProduct(name: "Tent", year: 2025),
-                MakeProduct(name: "Blanket", year: 2025)
+                MakeProduct(name: "Blanket", year: 2025),
             ]);
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
 
@@ -255,7 +255,7 @@ public class ServiceTests
             .Returns([
                 MakeProduct(name: "Tent"),
                 MakeProduct(name: "Cup"),
-                MakeProduct(name: "Blanket")
+                MakeProduct(name: "Blanket"),
             ]);
 
         var result = await _catalog.GetActiveCatalogAsync(new StoreEventKey(null, 2026, OwnsUnstampedRows: true));
@@ -305,8 +305,8 @@ public class ServiceTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
-            }
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, },
+            },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -328,7 +328,7 @@ public class ServiceTests
             Id = orderId,
             CampSeasonId = Guid.NewGuid(),
             Payments = [new Payment { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
-                MethodName = PaymentMethod.BankTransfer }],
+                MethodName = PaymentMethod.BankTransfer, }],
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
@@ -356,8 +356,8 @@ public class ServiceTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
-            }
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, },
+            },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -389,8 +389,8 @@ public class ServiceTests
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
-            }
+                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, },
+            },
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -820,7 +820,7 @@ public class ServiceTests
                     "AddLine" => await service.As(Caller, Guid.NewGuid()).AddLineAsync(order.Id, product.Id, 1),
                     "RemoveLine" => await service.As(Caller, Guid.NewGuid()).RemoveLineAsync(order.Id, lineId),
                     _ => await service.As(Caller, Guid.NewGuid()).UpdateCounterpartyAsync(order.Id,
-                        new OrderCounterpartyInput("Acme", null, null, null, null))
+                        new OrderCounterpartyInput("Acme", null, null, null, null)),
                 };
             };
             (await Assert.ThrowsAsync(failure.GetType(), action)).Should().BeSameAs(failure);
@@ -1079,7 +1079,7 @@ public class ServiceTests
             CounterpartyVatId = before.VatId,
             CounterpartyAddress = before.Address,
             CounterpartyCountryCode = before.CountryCode,
-            CounterpartyEmail = before.Email
+            CounterpartyEmail = before.Email,
         };
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         var value = new string('x', maximum + (oversized ? 1 : 0));
@@ -1090,7 +1090,7 @@ public class ServiceTests
             "VatId" => input with { VatId = value },
             "Address" => input with { Address = value },
             "CountryCode" => input with { CountryCode = value },
-            _ => input with { Email = value }
+            _ => input with { Email = value },
         };
 
         var result = await _service.As(Caller, Guid.NewGuid()).UpdateCounterpartyAsync(order.Id, input);
@@ -1515,12 +1515,12 @@ public class ServiceTests
             null, null, null, null, null, [], [], null));
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         var controller = new StoreAdminController(_service, _catalog, new StoreEvents(_shifts, _clock), users)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
 
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -1545,16 +1545,16 @@ public class ServiceTests
         var http = new DefaultHttpContext
         {
             RequestServices = services,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         var controller = new StoreAdminController(_service, _catalog, new StoreEvents(_shifts, _clock), users)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         var fields = new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase)
         {
-            ["StripeGatewayTreasuryId"] = "gateway"
+            ["StripeGatewayTreasuryId"] = "gateway",
         };
         if (threshold is not null) fields["SimplifiedInvoiceThresholdEur"] = threshold;
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(StoreSettingsViewModel));
@@ -1608,13 +1608,13 @@ public class ServiceTests
         var http = new DefaultHttpContext
         {
             RequestServices = services,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         var controller = new StoreAdminController(_service, _catalog, new StoreEvents(_shifts, _clock), users)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
         var zero = string.Equals(scenario, "zero", StringComparison.Ordinal);
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal)
@@ -1626,7 +1626,7 @@ public class ServiceTests
             ["UnitPriceEur"] = zero ? "0" : "20",
             ["VatRatePercent"] = zero ? "0" : "10",
             ["IsActive"] = zero ? "false" : "true",
-            ["OrderableUntil"] = "2026-10-01"
+            ["OrderableUntil"] = "2026-10-01",
         };
         var missing = !zero && !string.Equals(scenario, "valid", StringComparison.Ordinal);
         if (missing) fields.Remove(scenario);
@@ -1634,7 +1634,7 @@ public class ServiceTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(ProductInputModel)
+            CacheToken = typeof(ProductInputModel),
         });
         var context = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -1718,15 +1718,15 @@ public class ServiceTests
                 new OrderPaymentDto(Guid.NewGuid(), 30m, PaymentMethod.Stripe, PaymentStatus.Pending, "pi_pending", null, Instant.FromUtc(2026, 5, 1, 0, 0), null),
                 new OrderPaymentDto(Guid.NewGuid(), -10m, PaymentMethod.Refund, PaymentStatus.Pending, null, "re_pending", default, null),
                 new OrderPaymentDto(Guid.NewGuid(), 40m, PaymentMethod.Stripe, PaymentStatus.Paid, "pi_paid", null, default, null),
-                new OrderPaymentDto(Guid.NewGuid(), 50m, PaymentMethod.Stripe, PaymentStatus.Failed, "pi_failed", null, default, null)
-            ]
+                new OrderPaymentDto(Guid.NewGuid(), 50m, PaymentMethod.Stripe, PaymentStatus.Failed, "pi_failed", null, default, null),
+            ],
         };
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
 
         order.PendingSettlementTotalEur.Should().Be(30m);
         var page = await _service.GetOrderPageDataAsync(order, canEdit: false, canPayAuthorized: true);
         page.CanPay.Should().BeFalse();
-        var refundOnly = order with { Payments = order.Payments.Where(p => p.AmountEur < 0).ToList() };
+        var refundOnly = order with { Payments = [.. order.Payments.Where(p => p.AmountEur < 0)] };
         refundOnly.PendingSettlementTotalEur.Should().Be(0m);
         var refundPage = await _service.GetOrderPageDataAsync(refundOnly, canEdit: false, canPayAuthorized: true);
         refundPage.CanPay.Should().BeTrue();
@@ -1945,7 +1945,7 @@ public class ServiceTests
             Year = 2026,
             CheckoutAttemptId = Guid.NewGuid(),
             CheckoutSessionId = "cs_pending",
-            CheckoutAmountEur = 20m
+            CheckoutAmountEur = 20m,
         };
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
@@ -1981,7 +1981,7 @@ public class ServiceTests
             ProductId = product.Id,
             Qty = 1,
             UnitPriceSnapshot = 20m,
-            VatRateSnapshot = 0m
+            VatRateSnapshot = 0m,
         });
         var deleted = false;
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(_ => deleted ? null : order);
@@ -2108,7 +2108,7 @@ public class ServiceTests
             OrderId = order.Id,
             ProductId = Guid.NewGuid(),
             Qty = 1,
-            UnitPriceSnapshot = 10m
+            UnitPriceSnapshot = 10m,
         });
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
@@ -2128,7 +2128,7 @@ public class ServiceTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+            [new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns("https://humans.test/order");
@@ -2137,7 +2137,7 @@ public class ServiceTests
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = url
+            Url = url,
         };
 
         (await controller.Pay(order.Id, "10.01"))
@@ -2183,7 +2183,7 @@ public class ServiceTests
                 "record" => await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(order.Id, PaymentMethod.Refund, 10m, "refund-ref", null,
                     null),
                 "payment-delete" => await _service.As(Caller, Guid.NewGuid()).DeletePaymentAsync(order.Id, paymentId),
-                _ => await _service.As(Caller, Guid.NewGuid()).DeleteOrderAsync(order.Id)
+                _ => await _service.As(Caller, Guid.NewGuid()).DeleteOrderAsync(order.Id),
             };
         };
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
@@ -2403,7 +2403,7 @@ public class ServiceTests
                 Id = Guid.NewGuid(), ProductId = product.Id, Qty = 1,
                 UnitPriceSnapshot = 0m, VatRateSnapshot = 0m,
                 DepositAmountSnapshot = depositReturn ? 100m : 0m,
-            } },
+            }, },
         };
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2025), Arg.Any<CancellationToken>()).Returns([product]);
@@ -2619,7 +2619,7 @@ public class ServiceTests
             AmountEur = 50m,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
-            StripePaymentIntentId = "pi_sepa"
+            StripePaymentIntentId = "pi_sepa",
         };
         _repo.GetPaymentByIntentIdAsync("pi_sepa", Arg.Any<CancellationToken>())
             .Returns(pending);
@@ -2646,7 +2646,7 @@ public class ServiceTests
             AmountEur = 50m,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Paid,
-            StripePaymentIntentId = "pi_sepa"
+            StripePaymentIntentId = "pi_sepa",
         };
         _repo.GetPaymentByIntentIdAsync("pi_sepa", Arg.Any<CancellationToken>())
             .Returns(paid);
@@ -2746,7 +2746,7 @@ public class ServiceTests
             CampSeasonId = Guid.NewGuid(),
             Year = 2026,
             CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         });
         await db.SaveChangesAsync();
         var session = new StoreCheckoutSessionData("cs_overlap", orderId, "pi_overlap", 75m, PaymentStatus: "unpaid");
@@ -2778,7 +2778,7 @@ public class ServiceTests
             AmountEur = 50m,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
-            StripePaymentIntentId = "pi_bounce"
+            StripePaymentIntentId = "pi_bounce",
         };
         _repo.GetPaymentByIntentIdAsync("pi_bounce", Arg.Any<CancellationToken>())
             .Returns(pending);
@@ -2805,7 +2805,7 @@ public class ServiceTests
             AmountEur = 50m,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Failed,
-            StripePaymentIntentId = "pi_bounce"
+            StripePaymentIntentId = "pi_bounce",
         };
         _repo.GetPaymentByIntentIdAsync("pi_bounce", Arg.Any<CancellationToken>())
             .Returns(failed);
@@ -2874,7 +2874,7 @@ public class ServiceTests
             AmountEur = 50m,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
-            StripePaymentIntentId = "pi_expired"
+            StripePaymentIntentId = "pi_expired",
         };
         _repo.GetPaymentByIntentIdAsync("pi_expired", Arg.Any<CancellationToken>())
             .Returns(pending);
@@ -2900,7 +2900,7 @@ public class ServiceTests
             AmountEur = 50m,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Paid,
-            StripePaymentIntentId = "pi_expired_paid"
+            StripePaymentIntentId = "pi_expired_paid",
         };
         _repo.GetPaymentByIntentIdAsync("pi_expired_paid", Arg.Any<CancellationToken>())
             .Returns(paid);
@@ -2933,7 +2933,7 @@ public class ServiceTests
             OrderableUntil = orderableUntil ?? new LocalDate(2026, 12, 31),
             IsActive = true,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0)
+            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         };
     }
 
@@ -2968,8 +2968,8 @@ public class ServiceTests
                     EeGrantedCount: null,
                     JoinedMemberCount: null)
                 {
-                    LeadUserIds = [leadUserId]
-                }
+                    LeadUserIds = [leadUserId],
+                },
             ]);
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid seasonId, string name, int year) =>

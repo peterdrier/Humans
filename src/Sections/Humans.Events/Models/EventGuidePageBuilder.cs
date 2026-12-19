@@ -50,7 +50,7 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                         : localStart.Date.ToWeekdayDayMonth(),
                     StartInstant = startInstant,
                     FavouriteDayOffset = f.DayOffset,
-                    HasConflict = false
+                    HasConflict = false,
                 };
             });
         }).OrderBy(i => i.StartInstant).ToList();
@@ -64,14 +64,14 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
         var model = new ScheduleViewModel
         {
             TimeZoneId = eventSettings?.TimeZoneId,
-            DayGroups = scheduleItems
+            DayGroups = [.. scheduleItems
                 .GroupBy(i => i.DayOffset)
                 .OrderBy(g => g.Key)
                 .Select(g => new ScheduleDayGroup
                 {
                     DayLabel = g.First().DayLabel,
-                    Items = g.OrderBy(i => i.StartAt).ToList()
-                }).ToList()
+                    Items = [.. g.OrderBy(i => i.StartAt)],
+                })],
         };
 
         return model;
@@ -119,12 +119,12 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                 FavouriteDayOffset = o.FavouriteDayOffset,
                 IsFavourited = o.IsFavourited,
                 SubmitterUserId = e.CampId == null ? e.SubmitterUserId : null,
-                Host = e.Host
+                Host = e.Host,
             };
         }).ToList();
 
         if (favouritesOnly)
-            items = items.Where(i => i.IsFavourited).ToList();
+            items = [.. items.Where(i => i.IsFavourited)];
 
         var categories = await guide.GetActiveCategoriesAsync(ct);
         var venues = await guide.GetActiveVenuesAsync(ct);
@@ -134,15 +134,15 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
         var model = new BrowseViewModel
         {
             TimeZoneId = eventSettings?.TimeZoneId,
-            Categories = categories.OrderBy(c => c.DisplayOrder).ToList(),
-            Venues = venues.OrderBy(v => v.DisplayOrder).ToList(),
+            Categories = [.. categories.OrderBy(c => c.DisplayOrder)],
+            Venues = [.. venues.OrderBy(v => v.DisplayOrder)],
             Days = eventDays,
             FilterDays = filterDays ?? [],
             FilterCategoryId = categoryId,
             FilterVenueId = venueId,
             SearchQuery = q,
             FavouritesOnly = favouritesOnly,
-            DayGroups = items
+            DayGroups = [.. items
                 .GroupBy(i => i.DayOffset)
                 .OrderBy(g => g.Key)
                 .Select(g => new BrowseDayGroup
@@ -150,8 +150,8 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsSer
                     DayLabel = gateOpeningDate != null
                         ? gateOpeningDate.Value.PlusDays(g.Key).ToWeekdayDayMonth()
                         : g.First().StartAt.Date.ToWeekdayDayMonth(),
-                    Items = g.OrderBy(i => i.StartAt).ToList()
-                }).ToList()
+                    Items = [.. g.OrderBy(i => i.StartAt)],
+                })],
         };
 
         return model;

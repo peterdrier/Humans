@@ -65,7 +65,7 @@ internal static class SectionActivation
                 .Select(OwningSection)
                 .Where(name => names.Contains(name) && !name.Equals(self, StringComparison.OrdinalIgnoreCase))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Order(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal),
         ];
     }
 

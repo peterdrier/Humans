@@ -82,7 +82,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         {
             "invalid" => "invalid",
             "overlong" => new string('a', 245) + "@example.com",
-            _ => "held@example.com"
+            _ => "held@example.com",
         };
         var result = await service.AddUserEmailAsync(userId,
             new UserEmailAddCommand(email, IsVerified: true));
@@ -159,7 +159,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             UserId = userId,
             Email = "unverified@example.com",
             IsVerified = false,
-            IsPrimary = false
+            IsPrimary = false,
         });
         await Db.SaveChangesAsync();
         var targetId = string.Equals(refusal, "unverified-primary", StringComparison.Ordinal) ? rowId : Guid.NewGuid();
@@ -213,7 +213,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             UserService.ContactFields,
             UserService.UserEmails,
             UserService.VolunteerHistory,
-            UserService.Languages
+            UserService.Languages,
         ]);
         System.Text.Json.JsonSerializer.Serialize(slices.Single(s =>
             string.Equals(s.SectionName, UserService.MergedProfiles, StringComparison.Ordinal)).Data)
@@ -788,8 +788,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
                 // ILike needs PostgreSQL; perform the exact-address lookup over the same stored rows.
                 await using var lookup = await DbFactory.CreateDbContextAsync(call.Arg<CancellationToken>());
                 var rows = await lookup.UserEmails.AsNoTracking().ToListAsync(call.Arg<CancellationToken>());
-                return (IReadOnlyList<UserEmail>)rows.Where(email => string.Equals(email.Email, call.ArgAt<string>(0), StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(email.Email, call.ArgAt<string?>(1), StringComparison.OrdinalIgnoreCase)).ToList();
+                return [.. rows.Where(email => string.Equals(email.Email, call.ArgAt<string>(0), StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(email.Email, call.ArgAt<string?>(1), StringComparison.OrdinalIgnoreCase))];
             });
         repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(call => realRepository.GetUserEmailsByUserIdAsync(userId, call.Arg<CancellationToken>()));
@@ -863,7 +863,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Task.FromResult<IReadOnlyList<UserEmail>>(rows.ToList());
+            return Task.FromResult<IReadOnlyList<UserEmail>>([.. rows]);
         });
         repository.AddUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>()).Returns(async call =>
         {

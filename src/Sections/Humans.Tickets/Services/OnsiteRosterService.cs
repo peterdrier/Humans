@@ -7,27 +7,18 @@ using Microsoft.Extensions.Localization;
 
 namespace Humans.Tickets.Services;
 
-internal sealed class OnsiteRosterService : IOnsiteRosterService
+internal sealed class OnsiteRosterService(
+    ITicketService participations,
+    ICampService camps,
+    ITeamService teams,
+    ISystemRoleService roles,
+    IStringLocalizer<SharedResource> sharedLocalizer) : IOnsiteRosterService
 {
-    private readonly ITicketService _participations;
-    private readonly ICampService _camps;
-    private readonly ITeamService _teams;
-    private readonly ISystemRoleService _roles;
-    private readonly IStringLocalizer<SharedResource> _sharedLocalizer;
-
-    public OnsiteRosterService(
-        ITicketService participations,
-        ICampService camps,
-        ITeamService teams,
-        ISystemRoleService roles,
-        IStringLocalizer<SharedResource> sharedLocalizer)
-    {
-        _participations = participations;
-        _camps = camps;
-        _teams = teams;
-        _roles = roles;
-        _sharedLocalizer = sharedLocalizer;
-    }
+    private readonly ITicketService _participations = participations;
+    private readonly ICampService _camps = camps;
+    private readonly ITeamService _teams = teams;
+    private readonly ISystemRoleService _roles = roles;
+    private readonly IStringLocalizer<SharedResource> _sharedLocalizer = sharedLocalizer;
 
     public async Task<OnsiteRosterResult> GetRosterAsync(
         Guid eventSettingsId,
@@ -140,8 +131,7 @@ internal sealed class OnsiteRosterService : IOnsiteRosterService
 
     private static IReadOnlyList<string> DistinctNames(
         Dictionary<Guid, HashSet<string>> map) =>
-        map.Values
+        [.. map.Values
             .SelectMany(s => s)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
 }

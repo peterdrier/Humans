@@ -5,5 +5,5 @@ internal enum CostSharing
 {
     Free,
     ShareFuel,
-    Other
+    Other,
 }

@@ -37,7 +37,7 @@ public class TicketRulesSourceTests
                  {
                      (new HttpRequestException("down"), "GitHub could not be reached."),
                      (new TaskCanceledException("timeout"), "GitHub timed out."),
-                     (new Octokit.ApiException("unavailable", System.Net.HttpStatusCode.ServiceUnavailable), "GitHub refused the request (503).")
+                     (new Octokit.ApiException("unavailable", System.Net.HttpStatusCode.ServiceUnavailable), "GitHub refused the request (503)."),
                  })
         {
             source.Next = () => Task.FromResult(new TicketRulesRead(good, null));

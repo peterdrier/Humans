@@ -169,7 +169,7 @@ public class TransferBookingTests
             "invalid-month" => description.Replace("2026-05", "2026-13", StringComparison.Ordinal),
             "unicode-year" => description.Replace("2026-05", "٢٠٢٦-05", StringComparison.Ordinal),
             "invalid-team" => description.Replace(Team.ToString("N"), "not-a-team", StringComparison.Ordinal),
-            _ => "Store transfer 2026 missing key"
+            _ => "Store transfer 2026 missing key",
         };
         var validLine = new HoldedLedgerLineInfo(7, 2, TransferAccount, Instant.MinValue, null, description, 0m, 40m);
         var holded = Substitute.For<IHoldedService>();

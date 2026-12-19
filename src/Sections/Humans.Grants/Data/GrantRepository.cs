@@ -63,7 +63,7 @@ internal sealed class GrantRepository(IDbContextFactory<GrantsDbContext> factory
                 ProgramId = program.Id,
                 UserId = manager.UserId,
                 AddedByUserId = manager.AddedByUserId,
-                AddedAt = manager.AddedAt
+                AddedAt = manager.AddedAt,
             });
         await ctx.SaveChangesAsync(ct);
     }
@@ -155,7 +155,7 @@ internal sealed class GrantRepository(IDbContextFactory<GrantsDbContext> factory
                     ProgramId = row.ProgramId,
                     UserId = targetUserId,
                     AddedByUserId = row.AddedByUserId == sourceUserId ? targetUserId : row.AddedByUserId,
-                    AddedAt = row.AddedAt
+                    AddedAt = row.AddedAt,
                 });
         }
 
@@ -193,6 +193,6 @@ internal sealed class GrantRepository(IDbContextFactory<GrantsDbContext> factory
         NotifiedAt = g.NotifiedAt,
         RevokedAt = g.RevokedAt,
         RevokedByUserId = g.RevokedByUserId,
-        RevokeReason = g.RevokeReason
+        RevokeReason = g.RevokeReason,
     };
 }

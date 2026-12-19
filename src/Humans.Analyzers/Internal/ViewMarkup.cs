@@ -65,7 +65,7 @@ internal sealed class ViewMarkup
             end = end < 0 ? s.Length : end + close.Length;
             for (var i = at; i < end; i++)
             {
-                if (text[i] != '\n' && text[i] != '\r')
+                if (text[i] is not '\n' and not '\r')
                     text[i] = ' ';
             }
 
@@ -99,7 +99,7 @@ internal sealed class ViewMarkup
             bodies?.Add((bodyStart, bodyEnd));
             for (var i = bodyStart; i < bodyEnd; i++)
             {
-                if (scan[i] != '\n' && scan[i] != '\r')
+                if (scan[i] is not '\n' and not '\r')
                     scan[i] = ' ';
             }
 
@@ -269,7 +269,7 @@ internal sealed class ViewMarkup
                 if (depth == 0)
                     return p;
             }
-            else if (c == '"' || c == '\'')
+            else if (c is '"' or '\'')
             {
                 var verbatim = p > 0 && (text[p - 1] == '@' || (text[p - 1] == '$' && p > 1 && text[p - 2] == '@'));
                 var interpolated = p > 0 && (text[p - 1] == '$' || (text[p - 1] == '@' && p > 1 && text[p - 2] == '$'));

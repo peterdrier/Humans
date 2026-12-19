@@ -32,7 +32,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
             Options.Create(new IdentityOptions
             {
                 User = { RequireUniqueEmail = false },
-                SignIn = { RequireConfirmedEmail = false }
+                SignIn = { RequireConfirmedEmail = false },
             }),
             new PasswordHasher<User>(),
             [new UserValidator<User>()],
@@ -77,7 +77,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
             Id = Guid.NewGuid(),
             CreatedAt = Clock.GetCurrentInstant(),
             State = state,
-            MergedToUserId = mergedToUserId
+            MergedToUserId = mergedToUserId,
         };
         var result = await _userManager.CreateAsync(user);
         result.Succeeded.Should().BeTrue();

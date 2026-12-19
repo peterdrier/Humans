@@ -169,7 +169,7 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
             SystemTeamType = SystemTeamType.None,
             ParentTeamId = null,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(team);
 
@@ -184,7 +184,7 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         ShiftsDb.Rotas.Add(rota);
 
@@ -205,7 +205,7 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
             MaxVolunteers = 5,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            Rota = rota
+            Rota = rota,
         };
         ShiftsDb.Shifts.Add(shift);
         return shift;
@@ -225,7 +225,7 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
             MaxVolunteers = 5,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            Rota = rota
+            Rota = rota,
         };
         ShiftsDb.Shifts.Add(shift);
     }

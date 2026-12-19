@@ -4,5 +4,5 @@ public enum TeamMemberRole
 {
     Member = 0,
 
-    Coordinator = 1
+    Coordinator = 1,
 }

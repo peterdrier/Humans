@@ -97,9 +97,7 @@ public class ShiftViewAudienceTests
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>());
         users.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(viewsByUser.Keys
-                .Select(id => UserInfoFixtures.FromUser(new User { Id = id }))
-                .ToList());
+            .Returns([.. viewsByUser.Keys.Select(id => UserInfoFixtures.FromUser(new User { Id = id }))]);
 
         var shiftView = Substitute.For<IShiftView>();
         shiftView.GetUsersAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())

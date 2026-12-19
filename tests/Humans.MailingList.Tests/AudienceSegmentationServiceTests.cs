@@ -35,7 +35,7 @@ public class AudienceSegmentationServiceTests
         var service = new AudienceSegmentationService(users, tickets);
 
         var allTime = await service.GetAudienceSegmentationAsync(null);
-        allTime.AvailableYears.Should().BeEquivalentTo(new[] { 2025, 2026 });
+        allTime.AvailableYears.Should().BeEquivalentTo([2025, 2026]);
         allTime.WithTicket.Should().Be(2);
         allTime.WithBoth.Should().Be(1);
         allTime.WithNeither.Should().Be(1);

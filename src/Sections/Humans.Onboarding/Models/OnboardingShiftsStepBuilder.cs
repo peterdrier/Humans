@@ -45,7 +45,7 @@ internal static class OnboardingShiftsStepBuilder
             {
                 PriorityCritical => critical,
                 PriorityImportant => important,
-                _ => allShifts.ToList(),
+                _ => [.. allShifts],
             },
             ViewerUserId = viewerUserId,
             EarlyEntrySignupsClosed = earlyEntry.Count > 0 && earlyEntry.All(s => s.EarlyEntrySignupsClosed),

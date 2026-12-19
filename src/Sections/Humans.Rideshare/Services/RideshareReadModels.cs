@@ -88,15 +88,15 @@ internal sealed record RideshareSnapshot(
 {
     /// <summary>Board offers: active, not full, going the right way, travelling on the date.</summary>
     public IReadOnlyList<TripView> JoinableTrips(LocalDate date, RideshareDirection direction) =>
-        Trips.Where(t => t.IsJoinable && t.Direction == direction && t.CoversDate(date)).ToList();
+        [.. Trips.Where(t => t.IsJoinable && t.Direction == direction && t.CoversDate(date))];
 
     /// <summary>Admin day view: every trip travelling on the date, any status, any direction.</summary>
     public IReadOnlyList<TripView> TripsHappeningOn(LocalDate date) =>
-        Trips.Where(t => t.CoversDate(date)).ToList();
+        [.. Trips.Where(t => t.CoversDate(date))];
 
     /// <summary>Board pins: active requests going the right way, wanted on the date.</summary>
     public IReadOnlyList<RequestView> ActiveRequests(LocalDate date, RideshareDirection direction) =>
-        Requests.Where(r => r.Status == RequestStatus.Active && r.Direction == direction && r.DesiredDate == date).ToList();
+        [.. Requests.Where(r => r.Status == RequestStatus.Active && r.Direction == direction && r.DesiredDate == date)];
 
     public SeasonStats Stats() => new(
         OffersPosted: Trips.Count,

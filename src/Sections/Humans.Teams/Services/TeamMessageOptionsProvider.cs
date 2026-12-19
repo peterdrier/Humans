@@ -106,13 +106,12 @@ internal sealed class TeamMessageOptionsProvider(
             return [];
 
         var resourcesByTeam = await teamResourceService.GetResourcesByTeamIdsAsync(
-            coordinatedTeams.Select(t => t.Id).ToList(), ct);
+            [.. coordinatedTeams.Select(t => t.Id)], ct);
 
-        return coordinatedTeams
+        return [.. coordinatedTeams
             .Where(t => resourcesByTeam.GetValueOrDefault(t.Id, [])
                 .Any(r => IsSyncedGroup(r, GroupUrl(t.GoogleGroupPrefix!))))
-            .Select(t => new TeamMessageOption(t.Id, t.Name, t.GoogleGroupEmail!))
-            .ToList();
+            .Select(t => new TeamMessageOption(t.Id, t.Name, t.GoogleGroupEmail!))];
     }
 
     // Url is the one field both Google write paths store the same way and key their duplicate checks on.

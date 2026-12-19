@@ -201,8 +201,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<BackdoorController>("API keys", nameof(BackdoorController.Index), "fa-solid fa-key", PolicyNames.BoardOrAdmin)
-        ])
+            AdminLink<BackdoorController>("API keys", nameof(BackdoorController.Index), "fa-solid fa-key", PolicyNames.BoardOrAdmin),
+        ]),
     ];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)

@@ -18,7 +18,7 @@ internal sealed class CachingCalendarService(
         Instant from, Instant to, DateTimeZone viewerZone, Guid? teamId = null, CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct);
-        return await ComposeOccurrencesAsync(Snapshot().Select(kvp => kvp.Value).ToList(), from, to, viewerZone, teamId, ct);
+        return await ComposeOccurrencesAsync([.. Snapshot().Select(kvp => kvp.Value)], from, to, viewerZone, teamId, ct);
     }
 
     public Task<IReadOnlyList<CalendarOccurrence>> ComposeOccurrencesAsync(
@@ -29,7 +29,7 @@ internal sealed class CachingCalendarService(
     public async Task<IReadOnlyList<CalendarEventInfo>> GetAllEventInfosAsync(CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct);
-        return AsReadOnlyDictionary.Values.ToList();
+        return [.. AsReadOnlyDictionary.Values];
     }
 
     public async Task<CalendarEventInfo?> GetEventInfoAsync(Guid id, CancellationToken ct = default) =>

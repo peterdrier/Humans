@@ -10,12 +10,11 @@ internal static class CurrentEventTicketHolders
         ITicketService tickets, CancellationToken ct)
     {
         var orders = await tickets.GetTicketOrdersAsync(ct);
-        return orders
+        return [.. orders
             .Where(o => o.IsCurrentEvent)
             .SelectMany(o => o.Attendees)
             .Where(a => a.MatchedUserId.HasValue
                 && a.Status is TicketAttendeeStatus.Valid or TicketAttendeeStatus.CheckedIn)
-            .Select(a => a.MatchedUserId!.Value)
-            .ToHashSet();
+            .Select(a => a.MatchedUserId!.Value)];
     }
 }

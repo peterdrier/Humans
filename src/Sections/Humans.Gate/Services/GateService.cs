@@ -243,10 +243,9 @@ internal sealed class GateService(
                 .Where(t => (t.IsValid || t.InResaleQueue) && Matches(t.HolderName, t.HolderUserId, t.EntryUserId))
                 .Select(t => new GateNameMatch(GateBarcode.Normalize(t.Barcode), t.HolderName, t.TicketLabel));
 
-        return vendor.Concat(issued)
+        return [.. vendor.Concat(issued)
             .DistinctBy(m => m.Barcode, StringComparer.Ordinal)
-            .Take(MaxSearchResults)
-            .ToList();
+            .Take(MaxSearchResults)];
     }
 
     private const int MinSearchLength = 2;
@@ -456,7 +455,7 @@ internal sealed class GateService(
                 "Partially retained: scans the person performed or undid as gate staff keep their " +
                 "attribution — ScannedByUserId and UndoneByUserId are operational columns and the row " +
                 "is the venue's access-control record (GDPR Art. 17(3)(b) and (e)). Their own " +
-                "admission links (GuestUserId, OverrideByUserId) are cleared."
+                "admission links (GuestUserId, OverrideByUserId) are cleared.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

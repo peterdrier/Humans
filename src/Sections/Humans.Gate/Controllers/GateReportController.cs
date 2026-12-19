@@ -37,8 +37,8 @@ internal sealed class GateReportController(
         return View(new GateReportViewModel(
             report,
             shown,
-            report.Days.OrderByDescending(d => d.Day).ToList(),
-            report.Arrivals.Where(a => a.Day == shown).OrderByDescending(a => a.AdmittedAt).ToList(),
+            [.. report.Days.OrderByDescending(d => d.Day)],
+            [.. report.Arrivals.Where(a => a.Day == shown).OrderByDescending(a => a.AdmittedAt)],
             canUndo));
     }
 

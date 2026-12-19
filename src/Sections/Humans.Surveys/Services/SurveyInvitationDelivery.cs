@@ -110,7 +110,7 @@ internal sealed class SurveyInvitationDelivery(
                 var deliveryKey = $"{msg.TemplateName}:{inv.Id:N}";
                 msg = msg with
                 {
-                    DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(deliveryKey)).AsSpan(0, 16))
+                    DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(deliveryKey)).AsSpan(0, 16)),
                 };
 
                 step = "enqueue";
@@ -180,14 +180,14 @@ internal sealed class SurveyInvitationDelivery(
         var userIds = invitations.Select(i => i.UserId).Distinct().ToList();
         var users = await userService.GetUserInfosAsync(userIds, ct);
 
-        return invitations.Select(i => new SurveyInviteStatus(
+        return [.. invitations.Select(i => new SurveyInviteStatus(
             i.UserId,
             users.TryGetValue(i.UserId, out var user) ? user.BurnerName : i.UserId.ToString(),
             i.LatestEmailStatus,
             i.Completed,
             i.Started,
             i.SentAt,
-            i.ReminderSentAt)).ToList();
+            i.ReminderSentAt))];
     }
 
     public async Task<int> SendDueRemindersAsync(CancellationToken ct = default)
@@ -261,7 +261,7 @@ internal sealed class SurveyInvitationDelivery(
                     var title = meta.Title.Resolve(culture, meta.DefaultCulture);
                     var msg = emailMessages.SurveyReminder(inv.UserId, email, name, title, token, culture, meta.PublicSlug)
                         with
-                    { DeliveryId = inv.Id };
+                    { DeliveryId = inv.Id, };
 
                     ct.ThrowIfCancellationRequested();
                     try

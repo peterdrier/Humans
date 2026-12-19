@@ -37,6 +37,6 @@ public class EnumStringStabilityTests
         {
             // governance_applications.MembershipTier and governance_membership_tiers.Tier.
             typeof(MembershipTier), ["Volunteer", "Colaborador", "Asociado"]
-        }
+        },
     };
 }

@@ -46,7 +46,7 @@ internal sealed class InMemoryWorkspaceIdentityRepository : IWorkspaceIdentityRe
         Task.FromResult(Rows.TryGetValue(userId, out var row) ? Copy(row) : null);
 
     public Task<IReadOnlyList<WorkspaceIdentityRecord>> GetAllAsync(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<WorkspaceIdentityRecord>>(Rows.Values.Select(Copy).ToList());
+        Task.FromResult<IReadOnlyList<WorkspaceIdentityRecord>>([.. Rows.Values.Select(Copy)]);
 
     public Task UpsertAsync(Guid userId, string? email, GoogleEmailStatus status, Instant now, CancellationToken ct = default)
     {
@@ -59,7 +59,7 @@ internal sealed class InMemoryWorkspaceIdentityRepository : IWorkspaceIdentityRe
             Email = email,
             Status = status,
             DriveEmail = driveEmail,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         return Task.CompletedTask;
     }
@@ -73,7 +73,7 @@ internal sealed class InMemoryWorkspaceIdentityRepository : IWorkspaceIdentityRe
             Email = email,
             Status = status,
             DriveEmail = driveEmail,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         return Task.CompletedTask;
     }

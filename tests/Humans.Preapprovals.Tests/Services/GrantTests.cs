@@ -55,7 +55,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
                 ProgramId = program.Id,
                 UserId = replacement,
                 AddedByUserId = replacement,
-                AddedAt = Clock.GetCurrentInstant()
+                AddedAt = Clock.GetCurrentInstant(),
             });
             await db.SaveChangesAsync();
         }
@@ -98,7 +98,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         {
             "issue" => (await service.As(Caller, actor).IssueAsync(program.Id, unavailable, null, null)).Refusal,
             "batch" => (await service.As(Caller, actor).IssueManyAsync(program.Id, [valid, unavailable])).Refusal,
-            _ => (await service.ApplyAsync(program.Id, unavailable, "Changed note", null)).Refusal
+            _ => (await service.ApplyAsync(program.Id, unavailable, "Changed note", null)).Refusal,
         };
 
         refusal!.Key.Should().Be(PreapprovalErrorKeys.PersonUnavailable);
@@ -182,7 +182,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         {
             SeedUser("English manager"),
             SeedUser("Spanish manager", language: "es"),
-            SeedUser("Second Spanish manager", language: "es")
+            SeedUser("Second Spanish manager", language: "es"),
         };
         var program = await SeedProgramAsync(managers: managers);
         var applicant = SeedUser("Applicant");

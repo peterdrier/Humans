@@ -13,5 +13,5 @@ internal enum IndicativeAudience
     Colaboradores = 1,
 
     /// <summary>Colaboradores and every active Volunteer may cast an indicative ballot.</summary>
-    AllMembers = 2
+    AllMembers = 2,
 }

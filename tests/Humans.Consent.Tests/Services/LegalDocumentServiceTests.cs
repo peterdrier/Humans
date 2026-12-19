@@ -95,7 +95,7 @@ public sealed class LegalDocumentServiceTests : IDisposable
     {
         _connector.Content = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["es"] = "hola"
+            ["es"] = "hola",
         };
 
         var result1 = await _service.GetDocumentContentAsync("statutes");
@@ -103,7 +103,7 @@ public sealed class LegalDocumentServiceTests : IDisposable
         // Swap out underlying content — if second call still equals first, cache worked.
         _connector.Content = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["es"] = "changed"
+            ["es"] = "changed",
         };
         var result2 = await _service.GetDocumentContentAsync("statutes");
 
@@ -219,17 +219,17 @@ public sealed class LegalDocumentServiceTests : IDisposable
             if (request.RequestUri!.AbsolutePath.EndsWith("/commits", StringComparison.Ordinal))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    Content = new StringContent("[{\"sha\":\"commit-1\"}]", Encoding.UTF8, "application/json")
+                    Content = new StringContent("[{\"sha\":\"commit-1\"}]", Encoding.UTF8, "application/json"),
                 });
             if (branchAdvances && request.RequestUri!.AbsolutePath.EndsWith("/commits/commit-1", StringComparison.Ordinal))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    Content = new StringContent(JsonSerializer.Serialize(new { commit = new { message = commitMessage } }), Encoding.UTF8, "application/json")
+                    Content = new StringContent(JsonSerializer.Serialize(new { commit = new { message = commitMessage } }), Encoding.UTF8, "application/json"),
                 });
             if (branchAdvances && request.RequestUri!.AbsolutePath.EndsWith("/commits/abc", StringComparison.Ordinal))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
                 {
-                    Content = new StringContent("{\"message\":\"No commit found\"}", Encoding.UTF8, "application/json")
+                    Content = new StringContent("{\"message\":\"No commit found\"}", Encoding.UTF8, "application/json"),
                 });
             if (branchAdvances)
             {
@@ -253,7 +253,7 @@ public sealed class LegalDocumentServiceTests : IDisposable
                 Content = new StringContent(commitMessage is not null
                     ? JsonSerializer.Serialize(new { commit = new { message = commitMessage } })
                     : Requests.Count == 1 ? directory : file,
-                    Encoding.UTF8, "application/json")
+                    Encoding.UTF8, "application/json"),
             });
         }
     }

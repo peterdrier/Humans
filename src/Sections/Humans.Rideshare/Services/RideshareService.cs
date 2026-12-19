@@ -67,7 +67,7 @@ internal sealed class RideshareService(
             ActionUrl = MineUrl,
             Audience = Notice(CultureInfo.CurrentUICulture, "Rideshare_Work_Owner"),
             Priority = 3,
-            PromptKeys = interests.Select(i => (RideshareNotificationSources.RideshareInterestReceived.Name, InterestSourceKey(i.Id))).ToList()
+            PromptKeys = interests.Select(i => (RideshareNotificationSources.RideshareInterestReceived.Name, InterestSourceKey(i.Id))).ToList(),
         }];
     }
 

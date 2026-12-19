@@ -105,7 +105,7 @@ public sealed class RideshareControllerTests
         {
             ControllerContext = member.ControllerContext,
             TempData = member.TempData,
-            Url = member.Url
+            Url = member.Url,
         };
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -120,7 +120,7 @@ public sealed class RideshareControllerTests
             ["InboundWindowStart"] = "2026-07-01",
             ["InboundWindowEnd"] = "2026-07-03",
             ["OutboundWindowStart"] = "2026-07-10",
-            ["OutboundWindowEnd"] = "2026-07-12"
+            ["OutboundWindowEnd"] = "2026-07-12",
         };
         if (omitted is not null)
             fields.Remove(omitted);
@@ -129,7 +129,7 @@ public sealed class RideshareControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(RideshareSettingsViewModel)
+            CacheToken = typeof(RideshareSettingsViewModel),
         });
         var context = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -197,7 +197,7 @@ public sealed class RideshareControllerTests
             ["LuggageLoad"] = "0",
             ["CostSharing"] = "0",
             ["WillingToDetour"] = choice ? "true" : "false",
-            ["CanContributeToFuel"] = choice ? "true" : "false"
+            ["CanContributeToFuel"] = choice ? "true" : "false",
         };
         if (omitted is not null) fields.Remove(omitted);
         var formType = offer ? typeof(OfferFormViewModel) : typeof(RequestFormViewModel);
@@ -205,7 +205,7 @@ public sealed class RideshareControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = formType
+            CacheToken = formType,
         });
         var context = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -273,7 +273,7 @@ public sealed class RideshareControllerTests
         var fields = new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
             ["tripId"] = tripId.ToString(),
-            ["seats"] = seats
+            ["seats"] = seats,
         });
         var method = typeof(RideshareController).GetMethod(nameof(RideshareController.Interest))!;
         var arguments = new Dictionary<string, object?>(StringComparer.Ordinal);
@@ -283,7 +283,7 @@ public sealed class RideshareControllerTests
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             var binding = await services.GetRequiredService<ParameterBinder>().BindModelAsync(controller.ControllerContext, binder,
                 new FormValueProvider(BindingSource.Form, fields, CultureInfo.InvariantCulture),
@@ -382,7 +382,7 @@ public sealed class RideshareControllerTests
         var controller = new RideshareAdminController(_rideshare, _settings, _users, _localizer, Substitute.For<IClock>(), logger)
         {
             ControllerContext = memberController.ControllerContext,
-            TempData = memberController.TempData
+            TempData = memberController.TempData,
         };
         var model = new RideshareSettingsViewModel
         {
@@ -391,7 +391,7 @@ public sealed class RideshareControllerTests
             InboundWindowStart = "2026-07-03",
             InboundWindowEnd = "2026-07-01",
             OutboundWindowStart = "2026-07-10",
-            OutboundWindowEnd = "2026-07-11"
+            OutboundWindowEnd = "2026-07-11",
         };
 
         (await controller.Index(model)).Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
@@ -450,7 +450,7 @@ public sealed class RideshareControllerTests
         {
             DependencyFailure.MissingKey => new KeyNotFoundException("dependency diagnostic"),
             DependencyFailure.Unauthorized => new UnauthorizedAccessException("dependency diagnostic"),
-            _ => new InvalidOperationException("database diagnostic")
+            _ => new InvalidOperationException("database diagnostic"),
         };
         _rideshare.AcceptInterestAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).ThrowsAsync(fault);
         _rideshare.CreateOfferAsync(EventId, Arg.Any<TripSave>(), Arg.Any<CancellationToken>()).ThrowsAsync(fault);
@@ -460,7 +460,7 @@ public sealed class RideshareControllerTests
             Substitute.For<ILogger<RideshareAdminController>>())
         {
             ControllerContext = member.ControllerContext,
-            TempData = member.TempData
+            TempData = member.TempData,
         };
         Func<Task<IActionResult>> action = path switch
         {
@@ -474,9 +474,9 @@ public sealed class RideshareControllerTests
                 InboundWindowStart = "2026-07-01",
                 InboundWindowEnd = "2026-07-03",
                 OutboundWindowStart = "2026-07-10",
-                OutboundWindowEnd = "2026-07-12"
+                OutboundWindowEnd = "2026-07-12",
             }),
-            _ => throw new ArgumentOutOfRangeException(nameof(path))
+            _ => throw new ArgumentOutOfRangeException(nameof(path)),
         };
 
         (await action.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(fault);

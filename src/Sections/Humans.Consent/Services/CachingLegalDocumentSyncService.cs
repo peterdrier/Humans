@@ -25,12 +25,10 @@ internal sealed class CachingLegalDocumentSyncService(
         IReadOnlyCollection<Guid>? teamIds, CancellationToken cancellationToken = default)
     {
         var docs = await GetActiveRequiredDocumentsAsync(cancellationToken);
-        if (teamIds is null) return docs.Values.ToList();
+        if (teamIds is null) return [.. docs.Values];
 
         var filter = teamIds as IReadOnlySet<Guid> ?? new HashSet<Guid>(teamIds);
-        return docs.Values
-            .Where(d => filter.Contains(d.TeamId))
-            .ToList();
+        return [.. docs.Values.Where(d => filter.Contains(d.TeamId))];
     }
 
     public async Task<int> GetActiveRequiredCountAsync(CancellationToken cancellationToken = default)
@@ -45,11 +43,10 @@ internal sealed class CachingLegalDocumentSyncService(
         var docs = await GetActiveRequiredDocumentsAsync(cancellationToken);
         var now = clock.GetCurrentInstant();
 
-        return docs.Values
+        return [.. docs.Values
             .Where(d => d.TeamId == teamId)
             .Select(d => ToLatestRequiredVersionSnapshot(d, now))
-            .OfType<RequiredDocumentVersionSnapshot>()
-            .ToList();
+            .OfType<RequiredDocumentVersionSnapshot>()];
     }
 
     public async Task<LegalDocumentVersionSnapshot?> GetVersionByIdAsync(

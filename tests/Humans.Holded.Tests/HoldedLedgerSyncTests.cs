@@ -66,11 +66,10 @@ public sealed class HoldedLedgerSyncTests
             .Returns(lines);
 
     private (LocalDate From, LocalDate To, int? Account)[] LedgerCalls() =>
-        _client.ReceivedCalls()
+        [.. _client.ReceivedCalls()
             .Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IHoldedClient.ListLedgerEntriesAsync), StringComparison.Ordinal))
             .Select(c => c.GetArguments())
-            .Select(a => (From: (LocalDate)a[0]!, To: (LocalDate)a[1]!, Account: (int?)a[2]))
-            .ToArray();
+            .Select(a => (From: (LocalDate)a[0]!, To: (LocalDate)a[1]!, Account: (int?)a[2]))];
 
     public enum SyncPath { Ledger, PurchaseDocs, Contacts, BankMovements, Accounts }
     public enum SyncBoundary { Startup, BeforeReplacement, Completion, CompletionFailure }
@@ -141,7 +140,7 @@ public sealed class HoldedLedgerSyncTests
             SyncPath.PurchaseDocs => service.SyncPurchaseDocumentsAsync(shutdown.Token),
             SyncPath.Contacts => service.SyncContactsAsync(shutdown.Token),
             SyncPath.BankMovements => service.SyncBankMovementsAsync("treasury", Today, Today, ct: shutdown.Token),
-            _ => service.SyncChartAsync(shutdown.Token)
+            _ => service.SyncChartAsync(shutdown.Token),
         };
 
         var error = await Record.ExceptionAsync(RunAsync);

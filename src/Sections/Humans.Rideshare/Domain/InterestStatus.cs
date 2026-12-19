@@ -6,5 +6,5 @@ internal enum InterestStatus
     Pending,
     Accepted,
     Declined,
-    Withdrawn
+    Withdrawn,
 }

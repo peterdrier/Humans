@@ -65,7 +65,7 @@ public class UsersAdminControllerPurgeTests
             _localizer);
 
         var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, _adminUserId.ToString())
+            new Claim(ClaimTypes.NameIdentifier, _adminUserId.ToString()),
         ], authenticationType: "TestAuth");
         var services = new ServiceCollection();
         services.AddLogging();
@@ -95,9 +95,9 @@ public class UsersAdminControllerPurgeTests
         var other = UserInfoFixtures.FromUser(new User { Id = Guid.NewGuid(), BurnerName = "Someone Else" });
         // The ordinary person matcher excludes accounts with no profile; the admin fallback owns these rows.
         PersonSearchMatcher.Match(target, search, PersonSearchFields.AdminAll).Should().BeNull();
-        _userService.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new[] { target, other });
+        _userService.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>()).Returns([target, other]);
         _userService.SearchUsersAsync(Arg.Any<string>(), PersonSearchFields.AdminAll, int.MaxValue, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<HumanSearchResult>());
+            .Returns([]);
         _userEmails.GetNotificationEmailsByUserIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [userId] = "member@example.org" });
 

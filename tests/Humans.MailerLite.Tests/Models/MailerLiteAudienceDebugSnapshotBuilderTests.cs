@@ -90,11 +90,11 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
         var user = original with
         {
             IdentityEmailColumn = legacyEmail,
-            UserEmails = original.UserEmails.Select(email => email with
+            UserEmails = [.. original.UserEmails.Select(email => email with
             {
                 IsPrimary = unverifiedPrimary && email.IsPrimary,
                 IsVerified = !email.IsPrimary,
-            }).ToList(),
+            })],
         };
         var audience = StubAudience("k", "Humans - k", members: [uid]);
 

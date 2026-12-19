@@ -155,7 +155,7 @@ internal sealed class BackdoorConnectionService(
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [BackdoorConnections] = null
+            [BackdoorConnections] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

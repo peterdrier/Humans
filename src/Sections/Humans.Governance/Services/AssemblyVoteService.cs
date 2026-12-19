@@ -126,7 +126,7 @@ internal sealed class AssemblyVoteService(
                 Id = Guid.NewGuid(),
                 VoteId = vote.Id,
                 AdminUserId = adminUserId,
-                PeekedAt = now
+                PeekedAt = now,
             }, ct);
 
         if (!recorded)
@@ -250,7 +250,7 @@ internal sealed class AssemblyVoteService(
                 "Retained: who drafted, opened or closed a vote, and who looked at a live "
                 + "tally before it closed, are part of the association's record of how the "
                 + "decision was taken — the acta names the closer and the results page "
-                + "publishes the early-view list (GDPR Art. 17(3)(b) and (e))."
+                + "publishes the early-view list (GDPR Art. 17(3)(b) and (e)).",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -490,10 +490,10 @@ internal sealed class AssemblyVoteService(
                                 h.Revision,
                                 h.Choice,
                                 h.Ranking,
-                                RecordedAt = h.RecordedAt.ToIso8601()
+                                RecordedAt = h.RecordedAt.ToIso8601(),
                             })
-                            .ToList()
-                    }
+                            .ToList(),
+                    },
             })
             .ToList();
 
@@ -512,13 +512,13 @@ internal sealed class AssemblyVoteService(
                     {
                         v.CreatedByUserId == actorId ? "Drafted" : null,
                         v.OpenedByUserId == actorId ? "Opened" : null,
-                        v.ClosedByUserId == actorId ? "Closed" : null
+                        v.ClosedByUserId == actorId ? "Closed" : null,
                     }
                     .OfType<string>()
                     .ToList(),
                 CreatedAt = v.CreatedAt.ToIso8601(),
                 OpenedAt = v.OpenedAt.ToIso8601(),
-                ClosedAt = v.ClosedAt.ToIso8601()
+                ClosedAt = v.ClosedAt.ToIso8601(),
             })
             .ToList();
 
@@ -526,7 +526,7 @@ internal sealed class AssemblyVoteService(
             .Select(x => new
             {
                 Vote = x.Vote.Title.Resolve(x.Vote.OfficialCulture, x.Vote.OfficialCulture),
-                PeekedAt = x.Peek.PeekedAt.ToIso8601()
+                PeekedAt = x.Peek.PeekedAt.ToIso8601(),
             })
             .ToList();
 
@@ -540,7 +540,7 @@ internal sealed class AssemblyVoteService(
                     Vote = v.Title.Resolve(v.OfficialCulture, v.OfficialCulture),
                     Label = o.Label.Resolve(v.OfficialCulture, v.OfficialCulture),
                     Link = o.Url,
-                    v.Status
+                    v.Status,
                 }))
             .ToList();
 
@@ -549,7 +549,7 @@ internal sealed class AssemblyVoteService(
             new UserDataSlice(AssemblyVotes, rows),
             new UserDataSlice(AssemblyVoteActions,
                 new { RanVotes = actions, Peeks = peekRows }),
-            new UserDataSlice(AssemblyVoteCandidacies, candidacies)
+            new UserDataSlice(AssemblyVoteCandidacies, candidacies),
         ];
     }
 
@@ -580,11 +580,10 @@ internal sealed class AssemblyVoteService(
             vote.BallotDisclosure,
             vote.AssemblyDate,
             vote.ClosesAt,
-            vote.Options
+            [.. vote.Options
                 .Select(o => new AssemblyVoteDraftOption(
                     o.Key, o.Order, o.Label.Values.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase),
-                    o.UserId, o.Url))
-                .ToList(),
+                    o.UserId, o.Url))],
             vote.GeneralAssemblyId,
             vote.AgendaOrder,
             vote.Seats);
@@ -602,7 +601,7 @@ internal sealed class AssemblyVoteService(
         {
             Id = Guid.NewGuid(),
             CreatedByUserId = actorUserId,
-            CreatedAt = now
+            CreatedAt = now,
         };
 
         ApplyDraft(vote, resolved, now);
@@ -841,7 +840,7 @@ internal sealed class AssemblyVoteService(
                     : o.UserId is { } member ? member.ToString("N")
                     : Slug(label.GetValueOrDefault(draft.OfficialCulture));
                 return o with { Key = key, Label = label };
-            })]
+            })],
         };
     }
 
@@ -954,7 +953,7 @@ internal sealed class AssemblyVoteService(
     private static List<AssemblyVoteOption> OptionsFor(Guid voteId, AssemblyVoteDraft draft) =>
         draft.Kind != AssemblyVoteKind.RankedChoice
             ? []
-            : draft.Options
+            : [.. draft.Options
                 .Select(o => new AssemblyVoteOption
                 {
                     Id = Guid.NewGuid(),
@@ -963,9 +962,8 @@ internal sealed class AssemblyVoteService(
                     Key = o.Key,
                     Label = new GovernanceLocalizedText(o.Label.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase)),
                     UserId = o.UserId,
-                    Url = SafeInfoUrl(o.Url)
-                })
-                .ToList();
+                    Url = SafeInfoUrl(o.Url),
+                })];
 
     /// <summary>How far ahead of closing the reminder goes out.</summary>
     private static readonly Duration ReminderLeadTime = Duration.FromHours(24);
@@ -1038,7 +1036,7 @@ internal sealed class AssemblyVoteService(
             try
             {
                 var people = await users.GetUserInfosAsync(userIds, ct);
-                userIds = userIds.Select(id => people.GetValueOrDefault(id)?.Id ?? id).Distinct().ToList();
+                userIds = [.. userIds.Select(id => people.GetValueOrDefault(id)?.Id ?? id).Distinct()];
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -1116,7 +1114,7 @@ internal sealed class AssemblyVoteService(
                         // Stamped per row immediately, so a batch dying halfway does not earn the whole
                         // roster a duplicate; conditional on the deadline this email named.
                         await repository.StampNotifiedAsync(
-                            rows.Select(r => r.Id).ToList(), clock.GetCurrentInstant(), CancellationToken.None);
+                            [.. rows.Select(r => r.Id)], clock.GetCurrentInstant(), CancellationToken.None);
                         notified++;
                     }
                     catch (OperationCanceledException ex)
@@ -1153,7 +1151,7 @@ internal sealed class AssemblyVoteService(
             $"{message.TemplateName}:{rosterId:N}:{closesAt.ToUnixTimeTicks()}");
         return message with
         {
-            DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16))
+            DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16)),
         };
     }
 
@@ -1209,7 +1207,7 @@ internal sealed class AssemblyVoteService(
 
         var infos = await users.GetUserInfosAsync(userIds, ct);
 
-        return roster
+        return [.. roster
             .Where(r => r.UserId is not null
                 && infos.TryGetValue(r.UserId.Value, out var info) && !info.IsTombstone
                 && !string.IsNullOrWhiteSpace(info.Email))
@@ -1220,13 +1218,12 @@ internal sealed class AssemblyVoteService(
                 var info = infos[representative.UserId!.Value];
                 return (
                     representative,
-                    (IReadOnlyList<AssemblyVoteRoster>)g.ToList(),
+                    (IReadOnlyList<AssemblyVoteRoster>)[.. g],
                     info,
                     info.Email!,
                     info.PreferredLanguage.IsSupportedCultureCode()
                         ? info.PreferredLanguage : CultureCatalog.DefaultCultureCode);
-            })
-            .ToList();
+            })];
     }
 
     private static string VoteUrl(Guid voteId) =>
@@ -1340,7 +1337,7 @@ internal sealed class AssemblyVoteService(
                         VoteFlowUrl(assembly.Id), language);
                     await email.SendAsync(WithContentDeliveryId(message, assembly.Id, info.Id), CancellationToken.None);
                     await repository.StampReminderSentAsync(
-                        rows.Select(r => r.Id).ToList(), clock.GetCurrentInstant(), CancellationToken.None);
+                        [.. rows.Select(r => r.Id)], clock.GetCurrentInstant(), CancellationToken.None);
                     reminded++;
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -1425,7 +1422,7 @@ internal sealed class AssemblyVoteService(
 
                         // Stamped per row immediately, conditional on the deadline this email named.
                         await repository.StampReminderSentAsync(
-                            rows.Select(r => r.Id).ToList(), sentAt, CancellationToken.None);
+                            [.. rows.Select(r => r.Id)], sentAt, CancellationToken.None);
                         // One entry per human, not per row: every row of a merge chain is stamped,
                         // but the member behind them got one email and the audit count says members.
                         reminded.Add(rosterRow.Id);
@@ -1565,10 +1562,9 @@ internal sealed class AssemblyVoteService(
             IsOnRoster: roster is not null,
             IsOfficial: roster?.IsOfficial ?? false,
             CanCastBallot: roster is not null && vote.AcceptsBallotsAt(now),
-            vote.Options
+            [.. vote.Options
                 .Select(o => new AssemblyVoteOptionView(
-                    o.Key, Resolve(o.Label, vote.OfficialCulture), o.Order, o.UserId, SafeInfoUrl(o.Url)))
-                .ToList(),
+                    o.Key, Resolve(o.Label, vote.OfficialCulture), o.Order, o.UserId, SafeInfoUrl(o.Url)))],
             ballot is null ? null : BallotView(ballot),
             await repository.GetParticipationAsync(vote.Id, ct),
             vote.GeneralAssemblyId,
@@ -1580,11 +1576,10 @@ internal sealed class AssemblyVoteService(
             ballot.Ranking,
             ballot.Revision,
             ballot.UpdatedAt,
-            ballot.History
+            [.. ballot.History
                 .OrderBy(h => h.Revision)
                 .Select(h => new AssemblyBallotRevisionView(
-                    h.Revision, h.Choice, h.Ranking, h.RecordedAt))
-                .ToList());
+                    h.Revision, h.Choice, h.Ranking, h.RecordedAt))]);
 
     public async Task<BallotSubmissionOutcome> CastBallotAsync(
         Guid voteId,
@@ -1731,10 +1726,10 @@ internal sealed class AssemblyVoteService(
         var ballots = await repository.GetBallotsAsync(vote.Id, ct);
         var byRoster = ballots.ToDictionary(b => b.RosterId);
 
-        var official = Tally(vote, roster.Where(r => r.IsOfficial).ToList(), byRoster);
+        var official = Tally(vote, [.. roster.Where(r => r.IsOfficial)], byRoster);
         var indicative = vote.IndicativeAudience == IndicativeAudience.None
             ? null
-            : Tally(vote, roster.Where(r => !r.IsOfficial).ToList(), byRoster);
+            : Tally(vote, [.. roster.Where(r => !r.IsOfficial)], byRoster);
 
         return new AssemblyVoteResult(
             official,
@@ -1820,11 +1815,10 @@ internal sealed class AssemblyVoteService(
         var peeks = await repository.GetPeeksAsync(voteId, ct);
         if (peeks.Count == 0) return [];
 
-        return peeks
+        return [.. peeks
             .Select(p => new AssemblyVotePeekView(
                 p.AdminUserId,
-                p.PeekedAt))
-            .ToList();
+                p.PeekedAt))];
     }
 
     /// <summary>
@@ -1902,7 +1896,7 @@ internal sealed class AssemblyVoteService(
         var candidates = official.Concat(indicative).ToList();
         var infos = await users.GetUserInfosAsync(candidates, ct);
 
-        return candidates
+        return [.. candidates
             .Where(id => infos.TryGetValue(id, out var info) && info.State == UserState.Active)
             .Select(id => new AssemblyVoteRoster
             {
@@ -1911,9 +1905,8 @@ internal sealed class AssemblyVoteService(
                 UserId = id,
                 Tier = tiers.GetValueOrDefault(id, MembershipTier.Volunteer),
                 IsBoardMember = boardMembers.Contains(id),
-                IsOfficial = official.Contains(id)
-            })
-            .ToList();
+                IsOfficial = official.Contains(id),
+            })];
     }
 
     /// <summary>
@@ -2071,15 +2064,14 @@ internal sealed class AssemblyVoteService(
         var culture = CultureInfo.CurrentUICulture.Name;
         var turnout = await TurnoutByAssemblyAsync(votes, ct);
 
-        return (await repository.GetAssembliesAsync(ct))
+        return [.. (await repository.GetAssembliesAsync(ct))
             .Select(a => new GeneralAssemblyListItem(
                 a.Id, a.StartsAt, a.Location, SafeInfoUrl(a.Location),
                 a.Intro.Resolve(culture, CultureCatalog.DefaultCultureCode),
                 a.AnnouncedAt, votes.Count(v => v.GeneralAssemblyId == a.Id),
                 votes.Where(v => v.GeneralAssemblyId == a.Id).Min(v => v.OpenedAt),
                 turnout.GetValueOrDefault(a.Id).Voters,
-                turnout.GetValueOrDefault(a.Id).Electorate))
-            .ToList();
+                turnout.GetValueOrDefault(a.Id).Electorate))];
     }
 
     /// <summary>
@@ -2459,7 +2451,7 @@ internal sealed class AssemblyVoteService(
                     info.Id, address, info.BurnerName, startsAt, items, rosterRow.IsOfficial, AgendaUrl(assembly.Id), language);
                 await email.SendAsync(WithContentDeliveryId(message, assembly.Id, info.Id), ct);
                 // The assembly reminder reads this stamp: only members told voting is open are reminded.
-                await repository.StampNotifiedAsync(rows.Select(r => r.Id).ToList(), clock.GetCurrentInstant(), ct);
+                await repository.StampNotifiedAsync([.. rows.Select(r => r.Id)], clock.GetCurrentInstant(), ct);
                 recipients++;
             }
             catch (Exception ex)
@@ -2495,14 +2487,13 @@ internal sealed class AssemblyVoteService(
     {
         var now = clock.GetCurrentInstant();
         var votes = await SettleAllAsync(ct);
-        return (await repository.GetAssembliesAsync(ct))
+        return [.. (await repository.GetAssembliesAsync(ct))
             .Where(a => a.StartsAt <= now && (viewerIsBoardOrAdmin || a.AnnouncedAt is not null))
             .Select(a => (Assembly: a, Items: AgendaVotes(votes, a.Id)))
             .Where(x => x.Items.TrueForAll(v => v.Status != AssemblyVoteStatus.Open))
             .Select(x => (x.Assembly, ResultsAt: x.Items.Where(v => v.Status == AssemblyVoteStatus.Closed).Max(v => v.ClosedAt)))
             .Select(x => new PastAssembly(x.Assembly.Id, x.Assembly.StartsAt, x.ResultsAt, x.ResultsAt >= now - NewResultsFor))
-            .OrderByDescending(p => p.StartsAt)
-            .ToList();
+            .OrderByDescending(p => p.StartsAt)];
     }
 
     public async Task<AssemblyResults?> GetAssemblyResultsAsync(
@@ -2558,11 +2549,10 @@ internal sealed class AssemblyVoteService(
     }
 
     private static List<AssemblyVote> AgendaVotes(IEnumerable<AssemblyVote> votes, Guid assemblyId) =>
-        votes
+        [.. votes
             .Where(v => v.GeneralAssemblyId == assemblyId)
             .OrderBy(v => v.AgendaOrder ?? int.MaxValue)
-            .ThenBy(v => v.CreatedAt)
-            .ToList();
+            .ThenBy(v => v.CreatedAt)];
 
     /// <summary>
     /// The draft as saved: an agenda item takes its acta date and its closing time from its
@@ -2618,7 +2608,7 @@ internal sealed class AssemblyVoteService(
             $"{message.TemplateName}:{assemblyId:N}:{userId:N}:{message.Subject}\n{message.HtmlBody}");
         return message with
         {
-            DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16))
+            DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16)),
         };
     }
 
@@ -2626,7 +2616,7 @@ internal sealed class AssemblyVoteService(
     {
         IndicativeAudience.Colaboradores => "Asociados, Board and Colaboradores",
         IndicativeAudience.AllMembers => "all members",
-        _ => "Asociados and Board"
+        _ => "Asociados and Board",
     };
 
     private static string AgendaUrl(Guid assemblyId) => $"/Governance/Assembly/{assemblyId}";

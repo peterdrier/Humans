@@ -358,7 +358,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
                 .Should().ContainInOrder("Fire risk", "Rain");
             question.InformationImages.Select(image => image.AltText.Resolve("en", "en"))
                 .Should().ContainInOrder("Fire risk forecast table", "Rain forecast table");
-            storagePaths = question.InformationImages.Select(image => image.StoragePath).ToList();
+            storagePaths = [.. question.InformationImages.Select(image => image.StoragePath)];
         }
 
         var preview = await Client.GetAsync(

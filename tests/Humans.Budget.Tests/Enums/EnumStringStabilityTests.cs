@@ -32,6 +32,6 @@ public class EnumStringStabilityTests
         },
         {
             typeof(ExpenditureType), ["CapEx", "OpEx"]
-        }
+        },
     };
 }

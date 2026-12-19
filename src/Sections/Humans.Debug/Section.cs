@@ -29,8 +29,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             Features =
             [
                 Of("Configuration status", ("Board", Allowed), ("Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -56,7 +56,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             AdminLink<UsersDebugController>("All users", nameof(UsersDebugController.Index), "fa-solid fa-bug-slash", PolicyNames.BoardOrAdmin, weight: 82),
             AdminLink<BackfillsController>("Backfills", nameof(BackfillsController.Index), "fa-solid fa-right-left", PolicyNames.BoardOrAdmin, weight: 85),
             new("Health",        null,    null,            null, "/health/ready", "fa-solid fa-heart-pulse",       PolicyNames.BoardOrAdmin, Weight: 100),
-        ])
+        ]),
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>

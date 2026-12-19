@@ -14,7 +14,7 @@ internal sealed class AuditViewerService(
         // Filter before limiting so unrelated actions cannot crowd out the requested history.
         var entries = await auditLog.GetByUserAsync(userId, actions is { Count: > 0 } ? int.MaxValue : count, ct);
         if (actions is { Count: > 0 })
-            entries = entries.Where(e => actions.Contains(e.Action, StringComparer.Ordinal)).Take(count).ToList();
+            entries = [.. entries.Where(e => actions.Contains(e.Action, StringComparer.Ordinal)).Take(count)];
         return await ResolveAsync(entries, ct);
     }
 
@@ -50,7 +50,7 @@ internal sealed class AuditViewerService(
             .OfType<Guid>()
             .ToHashSet();
         var names = await ResolveNamesAsync(ids, ct);
-        return entries.Select(entry => Resolve(entry, names)).ToList();
+        return [.. entries.Select(entry => Resolve(entry, names))];
     }
 
     /// <summary>Each contributor answers for the ids it owns; the first answer for an id wins.</summary>

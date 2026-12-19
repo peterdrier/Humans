@@ -93,7 +93,7 @@ public class MailerLiteImportServiceConflictRuleTests
     {
         var decisions = new List<SubscriberDecision>
         {
-            new(email, status, outcome, userId, null, null)
+            new(email, status, outcome, userId, null, null),
         };
         return new ImportPlan(decisions, 1);
     }

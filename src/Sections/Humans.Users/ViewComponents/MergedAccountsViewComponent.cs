@@ -38,7 +38,7 @@ public sealed class MergedAccountsViewComponent(IUserService userService) : View
         {
             MergedInto = info.MergedToUserId is { } into ? Row(into) : null,
             MergedAt = info.MergedAt,
-            MergedIn = info.MergedUserIds.Select(Row).OrderBy(r => r.MergedAt).ToList(),
+            MergedIn = [.. info.MergedUserIds.Select(Row).OrderBy(r => r.MergedAt)],
         });
     }
 }

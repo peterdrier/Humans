@@ -170,7 +170,7 @@ public class NameRequiredFilterTests
     {
         var identity = authenticated
             ? new ClaimsIdentity(
-                new[] { new Claim(ClaimTypes.NameIdentifier, UserId.ToString()) },
+                [new Claim(ClaimTypes.NameIdentifier, UserId.ToString())],
                 authenticationType: "test")
             : new ClaimsIdentity();
 

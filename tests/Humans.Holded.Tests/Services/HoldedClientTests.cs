@@ -114,7 +114,7 @@ public class HoldedClientTests
             ContactName = "Alice",
             Date = Instant.FromUtc(2026, 5, 10, 0, 0),
             Notes = "Expense report abc-123",
-            Lines = [new() { Description = "Train", Amount = 19.52m, AccountId = "acc-629001" }]
+            Lines = [new() { Description = "Train", Amount = 19.52m, AccountId = "acc-629001" }],
         });
 
         id.Should().Be("doc-123");

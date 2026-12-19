@@ -42,7 +42,7 @@ internal sealed class GoogleMetricsService : PolledGaugeService
         _snapshot = new GaugeSnapshot
         {
             GoogleResources = googleResources,
-            PendingOutboxEvents = pendingOutboxEvents
+            PendingOutboxEvents = pendingOutboxEvents,
         };
     }
 

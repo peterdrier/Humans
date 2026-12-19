@@ -28,16 +28,16 @@ public class AdminSidebarViewComponentTests
         [
             new("Tickets", [
                 new("Tickets", "Ticket",   "Index", null, null, "icon", TicketsPolicies.Read),
-                new("Scanner", "Scanner",  "Index", null, null, "icon", PolicyNames.ScannerAccess)
+                new("Scanner", "Scanner",  "Index", null, null, "icon", PolicyNames.ScannerAccess),
             ]),
             new("Debug", [
                 new("Logs",     "Debug", "Logs",    null, null, "icon", PolicyNames.AdminOnly),
-                new("DB stats", "Debug", "DbStats", null, null, "icon", PolicyNames.AdminOnly)
+                new("DB stats", "Debug", "DbStats", null, null, "icon", PolicyNames.AdminOnly),
             ]),
             new("Sandbox", [
                 new("Fixtures", "Sandbox", "Index", null, null, "icon", PolicyNames.AdminOnly,
-                     EnvironmentGate: env => !env.IsProduction())
-            ])
+                     EnvironmentGate: env => !env.IsProduction()),
+            ]),
         ];
     }
 
@@ -153,8 +153,8 @@ public class AdminSidebarViewComponentTests
         nav.Groups().Returns([
             new AdminNavGroup("Example", [
                 new("Dashboard", "Example", "Index", null, null, "icon", PolicyNames.AnyAdminRole,
-                    PillCount: _ => ValueTask.FromResult<int?>(++reads)) { IsEnabled = _ => false }
-            ])
+                    PillCount: _ => ValueTask.FromResult<int?>(++reads)) { IsEnabled = _ => false },
+            ]),
         ]);
         var auth = AlwaysAllow();
         var sidebar = new AdminSidebarViewComponent(auth, MakeDevEnv(), new ServiceLocatorBuilder().Build(), [nav],
@@ -180,8 +180,8 @@ public class AdminSidebarViewComponentTests
                 new("Visible", "Example", "Index", null, null, "icon", PolicyNames.AnyAdminRole,
                     PillCount: _ => ValueTask.FromResult<int?>(++reads)),
                 new("Restricted", "Example", "Review", null, null, "icon", PolicyNames.AdminOnly,
-                    PillCount: _ => ValueTask.FromResult<int?>(++reads))
-            ])
+                    PillCount: _ => ValueTask.FromResult<int?>(++reads)),
+            ]),
         ]);
         var context = MakeSut(auth, "Admin", "Index").ViewComponentContext;
         var services = new ServiceLocatorBuilder().Build();
@@ -247,7 +247,7 @@ public class AdminSidebarViewComponentTests
         var row = new AdminTile("example", "Example", (_, _) => ValueTask.FromResult<AdminTileValue?>(new("4")))
         {
             Tools = [link, link with { Policy = PolicyNames.AdminOnly }, link with { RoleCheck = _ => false },
-                link with { EnvironmentGate = env => env.IsProduction() }]
+                link with { EnvironmentGate = env => env.IsProduction() }],
         };
         var shortcut = row with { Key = "shortcut", Value = null };
 
@@ -262,7 +262,7 @@ public class AdminSidebarViewComponentTests
     {
         var row = new AdminTile("last", "Last", (_, _) => ValueTask.FromResult<AdminTileValue?>(new("4")), Weight: 10)
         {
-            Tools = [new("Investigate", null, null, null, "/inspect", "icon", null)]
+            Tools = [new("Investigate", null, null, null, "/inspect", "icon", null)],
         };
         var failed = row with { Key = "failed", Weight = 1, Value = (_, _) => throw new InvalidOperationException() };
         var absent = row with { Key = "empty", Value = (_, _) => ValueTask.FromResult<AdminTileValue?>(null) };
@@ -282,7 +282,7 @@ public class AdminSidebarViewComponentTests
         var desk = new AdminSummaryViewComponent(auth, activity, new ServiceLocatorBuilder().Build(),
             [contributor], [], MakeDevEnv(), NullLogger<AdminSummaryViewComponent>.Instance)
         {
-            ViewComponentContext = MakeSut(auth, "Admin", "Index").ViewComponentContext
+            ViewComponentContext = MakeSut(auth, "Admin", "Index").ViewComponentContext,
         };
         var view = (ViewViewComponentResult)await desk.InvokeAsync();
         return (AdminSummaryViewModel)view.ViewData!.Model!;
@@ -323,9 +323,9 @@ public class AdminSidebarViewComponentTests
         {
             RouteData = new RouteData
             {
-                Values = { ["controller"] = controller, ["action"] = action }
+                Values = { ["controller"] = controller, ["action"] = action },
             },
-            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) }
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) },
         };
         var componentContext = new ViewComponentContext { ViewContext = viewContext };
         sut.ViewComponentContext = componentContext;

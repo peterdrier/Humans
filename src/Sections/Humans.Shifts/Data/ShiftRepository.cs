@@ -11,20 +11,13 @@ namespace Humans.Shifts.Data;
 /// Management methods use short-lived contexts from the factory; signup mutations use the scoped
 /// <see cref="ShiftsDbContext"/> so load/mutate/save flows share one change tracker.
 /// </summary>
-internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShiftManagementRepository
+internal sealed class ShiftRepository(
+    IDbContextFactory<ShiftsDbContext> factory,
+    ShiftsDbContext dbContext,
+    IClock clock) : SectionRepository<ShiftsDbContext>(factory), IShiftManagementRepository
 {
-    private readonly ShiftsDbContext _dbContext;
-    private readonly IClock _clock;
-
-    public ShiftRepository(
-        IDbContextFactory<ShiftsDbContext> factory,
-        ShiftsDbContext dbContext,
-        IClock clock)
-        : base(factory)
-    {
-        _dbContext = dbContext;
-        _clock = clock;
-    }
+    private readonly ShiftsDbContext _dbContext = dbContext;
+    private readonly IClock _clock = clock;
 
     public Task<EventSettings?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.EventSettings
@@ -297,7 +290,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         var tags = await ctx.ShiftTags.AsNoTracking().ToListAsync(ct);
         return string.IsNullOrWhiteSpace(query)
             ? tags
-            : tags.Where(t => t.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+            : [.. tags.Where(t => t.Name.Contains(query, StringComparison.OrdinalIgnoreCase))];
     }
 
     public async Task<ShiftTag> GetOrCreateTagAsync(string name, CancellationToken ct = default)
@@ -310,7 +303,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         var tag = new ShiftTag
         {
             Id = Guid.NewGuid(),
-            Name = name
+            Name = name,
         };
         ctx.ShiftTags.Add(tag);
         await ctx.SaveChangesAsync(ct);
@@ -335,7 +328,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
             {
                 Id = Guid.NewGuid(),
                 UserId = userId,
-                ShiftTagId = tagId
+                ShiftTagId = tagId,
             });
         }
 
@@ -517,7 +510,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
             ShiftDayUserStatusScope.ConfirmedOnly => query.Where(s => s.Status == SignupStatus.Confirmed),
             ShiftDayUserStatusScope.PendingOrConfirmed => query.Where(s =>
                 s.Status == SignupStatus.Pending || s.Status == SignupStatus.Confirmed),
-            _ => query.Where(_ => false)
+            _ => query.Where(_ => false),
         };
 
         return await query

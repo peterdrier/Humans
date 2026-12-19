@@ -480,7 +480,7 @@ public sealed class AssemblyVoteCountingTests
     private const AssemblyBallotChoice Abstain = AssemblyBallotChoice.Abstain;
 
     private static List<CountableBallot> Ballots(params AssemblyBallotChoice[] choices) =>
-        choices.Select(c => new CountableBallot(c, null)).ToList();
+        [.. choices.Select(c => new CountableBallot(c, null))];
 
     private static List<CountableBallot> Ballots(params CountableBallot[] ballots) =>
         [.. ballots];

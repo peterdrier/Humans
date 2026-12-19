@@ -20,7 +20,7 @@ public class UsersControllerTests
         var active = Located("Unreviewed", UserState.Active, withLocation: true);
         var suspended = Located("Suspended", UserState.Suspended, withLocation: true);
         var nowhere = Located("Nowhere", UserState.Active, withLocation: false);
-        users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new[] { active, suspended, nowhere });
+        users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns([active, suspended, nowhere]);
         var controller = new UsersController(users, Substitute.For<ITeamService>(),
             new ConfigurationBuilder().Build(), new ConfigurationRegistry(), NodaTime.SystemClock.Instance);
 
@@ -38,14 +38,14 @@ public class UsersControllerTests
         var valid = Located("Valid", UserState.Active, true);
         var north = Located("North", UserState.Active, true, 90, 180);
         var south = Located("South", UserState.Active, true, -90, -180);
-        users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new[]
-        {
+        users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(
+        [
             valid, north, south,
             Located("NaN", UserState.Active, true, double.NaN, 0),
             Located("Infinity", UserState.Active, true, 0, double.PositiveInfinity),
             Located("Too far north", UserState.Active, true, 90.1, 0),
-            Located("Too far west", UserState.Active, true, 0, -180.1)
-        });
+            Located("Too far west", UserState.Active, true, 0, -180.1),
+        ]);
         var controller = new UsersController(users, Substitute.For<ITeamService>(),
             new ConfigurationBuilder().Build(), new ConfigurationRegistry(), NodaTime.SystemClock.Instance);
 
@@ -55,7 +55,7 @@ public class UsersControllerTests
             .Should().BeAssignableTo<IReadOnlyList<MapMarkerViewModel>>().Subject;
         var serialize = () => System.Text.Json.JsonSerializer.Serialize(markers);
         serialize.Should().NotThrow();
-        markers.Select(marker => marker.UserId).Should().BeEquivalentTo(new[] { valid.Id, north.Id, south.Id });
+        markers.Select(marker => marker.UserId).Should().BeEquivalentTo([valid.Id, north.Id, south.Id]);
     }
 
     private static UserInfo Located(string name, UserState state, bool withLocation, double latitude = 40.4, double longitude = -3.7)

@@ -86,8 +86,8 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<AdminAgentController>("Status", nameof(AdminAgentController.Status), "fa-solid fa-gauge-high", PolicyNames.BoardOrAdmin),
-            AdminLink<AgentController>("History", nameof(AgentController.Conversations), "fa-solid fa-comments", PolicyNames.BoardOrAdmin)
-        ])
+            AdminLink<AgentController>("History", nameof(AgentController.Conversations), "fa-solid fa-comments", PolicyNames.BoardOrAdmin),
+        ]),
     ];
 
     IEnumerable<SectionAnnotation> ISectionAnnotations.Annotations() =>
@@ -124,6 +124,6 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("agent", "Settings_TabAgent", typeof(AgentSettingsTabViewComponent), PolicyNames.AdminOnly)
+        new SettingsTab("agent", "Settings_TabAgent", typeof(AgentSettingsTabViewComponent), PolicyNames.AdminOnly),
     ];
 }

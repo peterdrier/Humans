@@ -303,9 +303,7 @@ internal sealed class GoogleAdminService(
     {
         var options = (await teamService.GetTeamsAsync(ct)).Values
             .Where(t => t.IsActive);
-        return options
-            .Select(o => new TeamSummary(o.Id, o.Name))
-            .ToList();
+        return [.. options.Select(o => new TeamSummary(o.Id, o.Name))];
     }
 
     public async Task<WorkspaceAccountListResult> GetWorkspaceAccountListAsync(
@@ -390,9 +388,7 @@ internal sealed class GoogleAdminService(
             foreach (var u in nobodiesUsers)
             {
                 var memberships = await teamService.GetUserTeamMembershipsAsync(u.Id, ct);
-                userTeamNameLookup[u.Id] = memberships
-                    .Select(m => m.TeamId)
-                    .ToList();
+                userTeamNameLookup[u.Id] = [.. memberships.Select(m => m.TeamId)];
             }
 
             var renames = new List<EmailRenameInfo>();
@@ -423,7 +419,7 @@ internal sealed class GoogleAdminService(
                             UserId = user.Id,
                             OldEmail = user.GoogleEmail!,
                             NewEmail = account.PrimaryEmail,
-                            AffectedResourceCount = affectedResources
+                            AffectedResourceCount = affectedResources,
                         });
                     }
                 }
@@ -438,7 +434,7 @@ internal sealed class GoogleAdminService(
             return new EmailRenameDetectionResult
             {
                 Renames = renames,
-                TotalUsersChecked = nobodiesUsers.Count
+                TotalUsersChecked = nobodiesUsers.Count,
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -446,7 +442,7 @@ internal sealed class GoogleAdminService(
             logger.LogError(ex, "Failed to detect email renames");
             return new EmailRenameDetectionResult
             {
-                ErrorMessage = "Failed to detect email renames. Check the logs for details."
+                ErrorMessage = "Failed to detect email renames. Check the logs for details.",
             };
         }
     }

@@ -12,5 +12,5 @@ public enum SpaceSize
     Sqm1500 = 7,
     Sqm1800 = 8,
     Sqm2200 = 9,
-    Sqm2800 = 10
+    Sqm2800 = 10,
 }

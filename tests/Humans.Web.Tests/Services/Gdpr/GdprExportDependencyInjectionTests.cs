@@ -18,14 +18,13 @@ public class GdprExportDependencyInjectionTests
         var hostAssembly = typeof(Extensions.InfrastructureServiceCollectionExtensions).Assembly;
         var applicationAssembly = typeof(Humans.Users.Services.UserService).Assembly;
 
-        return new[] { hostAssembly, applicationAssembly }
+        return [.. new[] { hostAssembly, applicationAssembly }
             .Concat(Extensions.SectionDiscoveryExtensions.SectionAssemblies())
             .Distinct()
             .SelectMany(asm => asm.GetTypes())
             .Where(t => t is { IsClass: true, IsAbstract: false })
             .Where(t => typeof(IUserDataContributor).IsAssignableFrom(t))
-            .Distinct()
-            .ToArray();
+            .Distinct()];
     }
 
     [HumansFact]
@@ -130,7 +129,7 @@ public class GdprExportDependencyInjectionTests
             ["GitHub:AccessToken"] = "stub",
             ["GoogleMaps:ApiKey"] = "stub",
             ["TicketVendor:EventId"] = "stub-event",
-            ["TicketVendor:Provider"] = "stub"
+            ["TicketVendor:Provider"] = "stub",
         };
 
         var builder = new ConfigurationBuilder();

@@ -89,7 +89,7 @@ internal sealed class VatProjection
                 VatAmount = VatCalculation.ComputePortion(li.Amount, li.VatRate),
                 SettlementDate = VatCalculation.ComputeSettlementDate(li.ExpectedDate!.Value),
                 VatRate = li.VatRate,
-                IsExpense = li.Amount > 0
+                IsExpense = li.Amount > 0,
             })
             .OrderBy(v => v.SettlementDate)];
 }

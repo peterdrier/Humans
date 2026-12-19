@@ -25,12 +25,12 @@ internal sealed class AccountMergeService(
     public async Task<IReadOnlyList<AccountMergeRequestSnapshot>> GetPendingRequestsAsync(CancellationToken ct = default)
     {
         var requests = await mergeRepository.GetPendingAsync(ct);
-        return requests.Select(r => new AccountMergeRequestSnapshot(
+        return [.. requests.Select(r => new AccountMergeRequestSnapshot(
             r.Id,
             r.Email,
             new AccountMergeUserSnapshot(r.TargetUserId),
             new AccountMergeUserSnapshot(r.SourceUserId),
-            r.CreatedAt)).ToList();
+            r.CreatedAt))];
     }
 
     public async Task<AccountMergeResult> AdminMergeAsync(
@@ -217,7 +217,7 @@ internal sealed class AccountMergeService(
             r.Status,
             Role = r.IsTarget ? "Target" : "Source",
             CreatedAt = r.CreatedAt.ToIso8601(),
-            ResolvedAt = r.ResolvedAt.ToIso8601()
+            ResolvedAt = r.ResolvedAt.ToIso8601(),
         }).ToList();
 
         return [new UserDataSlice(AccountMergeRequests, shaped)];
@@ -230,7 +230,7 @@ internal sealed class AccountMergeService(
                 "Partially retained: the merge row (source id, target id, status, dates) is what " +
                 "keeps a tombstoned account's history reachable — deleting it would strand every " +
                 "chain-followed record and break the erasure's own provability (GDPR Art. 5(2)). " +
-                "The requested email address and any admin notes on it are cleared."
+                "The requested email address and any admin notes on it are cleared.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

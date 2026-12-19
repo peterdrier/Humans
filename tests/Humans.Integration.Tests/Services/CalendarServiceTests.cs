@@ -404,7 +404,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
         {
             Id = Guid.NewGuid(),
             Name = name,
-            Slug = $"test-{Guid.NewGuid():N}".Substring(0, 12),
+            Slug = $"test-{Guid.NewGuid():N}"[..12],
             IsActive = true,
             CreatedAt = now,
             UpdatedAt = now,

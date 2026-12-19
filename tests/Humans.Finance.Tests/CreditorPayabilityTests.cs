@@ -77,7 +77,7 @@ public class CreditorPayabilityTests
         new(Guid.NewGuid(), Guid.NewGuid(), "m929.xml", generatedAt ?? FixedNow, Guid.NewGuid(), UserId, Account, "c1",
             "Paul Vivien", "ES79****789", 4800m, bookedAt, null, null, null, null, null, null, WithdrawnAt: withdrawnAt);
 
-    private static HoldedPurchaseDocInfo Doc(string id, decimal total, decimal? pending = null) => new HoldedPurchaseDocInfo(
+    private static HoldedPurchaseDocInfo Doc(string id, decimal total, decimal? pending = null) => new(
         id, id, "Paul Vivien", "c1", "ER: Van hire", FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, total, true, null, [], null, "", pending ?? total);
 
     private static ExpenseHoldedBooking Booking(string docId, Guid? lineId = null) =>
@@ -179,12 +179,12 @@ public class CreditorPayabilityTests
     public async Task Row_Ineligible_PayoutSharesRefusal(int bindingCount, int balance, string? iban, string reason)
     {
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            Enumerable.Range(0, bindingCount).Select(_ => new HoldedCreditorContact
+            [.. Enumerable.Range(0, bindingCount).Select(_ => new HoldedCreditorContact
             {
                 UserId = Guid.NewGuid(),
                 HoldedContactId = "c1",
                 SupplierAccountNum = Account,
-            }).ToList());
+            })]);
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, decimal> { [Account] = balance });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([

@@ -75,7 +75,7 @@ internal sealed class BackdoorOAuthClientStore(BackdoorClientMetadataReader meta
 
     public ValueTask<ImmutableDictionary<CultureInfo, string>> GetDisplayNamesAsync(
         BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new(ImmutableDictionary<CultureInfo, string>.Empty);
+        new([]);
 
     public ValueTask<string?> GetIdAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
         new(application.ClientId);
@@ -89,11 +89,11 @@ internal sealed class BackdoorOAuthClientStore(BackdoorClientMetadataReader meta
 
     public ValueTask<ImmutableArray<string>> GetPostLogoutRedirectUrisAsync(
         BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new(ImmutableArray<string>.Empty);
+        new([]);
 
     public ValueTask<ImmutableDictionary<string, JsonElement>> GetPropertiesAsync(
         BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new(ImmutableDictionary<string, JsonElement>.Empty);
+        new([]);
 
     public ValueTask<ImmutableArray<string>> GetRedirectUrisAsync(
         BackdoorOAuthClient application, CancellationToken cancellationToken) =>
@@ -105,7 +105,7 @@ internal sealed class BackdoorOAuthClientStore(BackdoorClientMetadataReader meta
 
     public ValueTask<ImmutableDictionary<string, string>> GetSettingsAsync(
         BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new(ImmutableDictionary<string, string>.Empty);
+        new([]);
 
     public ValueTask<BackdoorOAuthClient> InstantiateAsync(CancellationToken cancellationToken) =>
         throw new NotSupportedException(ReadOnly);

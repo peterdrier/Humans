@@ -58,7 +58,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
         // The lead persona seeds barrio-1's camp and season.
         using (var leadClient = Factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
-            AllowAutoRedirect = false
+            AllowAutoRedirect = false,
         }))
         {
             // The lead persona's camp and season are only seeded into an active event.
@@ -76,7 +76,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
 
         // Anti-forgery / forbid produce non-2xx outcomes; assert it isn't a happy redirect to /Store/Order/{id}.
         ((int)resp.StatusCode).Should().BeGreaterThanOrEqualTo(300);
-        if (resp.StatusCode == HttpStatusCode.Redirect || resp.StatusCode == HttpStatusCode.Found)
+        if (resp.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Found)
         {
             (resp.Headers.Location?.PathAndQuery ?? string.Empty)
                 .Should().NotContain("/Store/Order/");
@@ -112,7 +112,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
                 Year = product.Year,
                 State = OrderState.Open,
                 CreatedAt = orderCreatedAt,
-                UpdatedAt = orderCreatedAt
+                UpdatedAt = orderCreatedAt,
             };
             order.Lines.Add(new OrderLine
             {
@@ -123,7 +123,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
                 UnitPriceSnapshot = product.UnitPriceEur,
                 VatRateSnapshot = product.VatRatePercent,
                 AddedAt = orderCreatedAt,
-                AddedByUserId = leadId
+                AddedByUserId = leadId,
             });
             storeDb.Orders.Add(order);
             await storeDb.SaveChangesAsync();
@@ -174,7 +174,7 @@ public class StoreControllerTests(HumansTestDatabase database) : IntegrationTest
             OrderableUntil = new LocalDate(year, 12, 31),
             IsActive = true,
             CreatedAt = SystemClock.Instance.GetCurrentInstant(),
-            UpdatedAt = SystemClock.Instance.GetCurrentInstant()
+            UpdatedAt = SystemClock.Instance.GetCurrentInstant(),
         });
         await storeDb.SaveChangesAsync();
         return year;

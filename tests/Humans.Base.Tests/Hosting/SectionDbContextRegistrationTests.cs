@@ -76,7 +76,7 @@ public sealed class SectionDbContextRegistrationTests
         return services.BuildServiceProvider(new ServiceProviderOptions
         {
             ValidateScopes = true,
-            ValidateOnBuild = true
+            ValidateOnBuild = true,
         });
     }
 

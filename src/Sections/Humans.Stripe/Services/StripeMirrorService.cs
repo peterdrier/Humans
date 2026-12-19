@@ -158,20 +158,21 @@ internal sealed class StripeMirrorService(
 
     /// <summary>Configured accounts first, in config order, then any account still mirrored but no longer configured.</summary>
     private List<(string Id, string Name)> AccountList(IEnumerable<string> mirroredIds) =>
-        _accounts.Select(a => (a.Id, a.Name))
-            .Concat(mirroredIds.Distinct(StringComparer.Ordinal)
-                .Where(id => !_accounts.Any(a => string.Equals(a.Id, id, StringComparison.Ordinal)))
-                .Select(id => (id, id)))
-            .ToList();
+        [
+            .. _accounts.Select(a => (a.Id, a.Name))
+,
+            .. mirroredIds.Distinct(StringComparer.Ordinal)
+                        .Where(id => !_accounts.Any(a => string.Equals(a.Id, id, StringComparison.Ordinal)))
+                        .Select(id => (id, id)),
+        ];
 
     private static bool Is(StripeBalanceTransaction t, string category) =>
         string.Equals(t.ReportingCategory, category, StringComparison.Ordinal);
 
     public async Task<IReadOnlyList<StripeAccountBalance>> GetEurBalancesAsync(CancellationToken ct = default) =>
-        (await repo.GetBalancesAsync(ct))
+        [.. (await repo.GetBalancesAsync(ct))
             .Where(b => string.Equals(b.Currency, EurCode, StringComparison.Ordinal))
-            .Select(b => new StripeAccountBalance(b.AccountId, Eur(b.Available), Eur(b.Pending), b.SyncedAt))
-            .ToList();
+            .Select(b => new StripeAccountBalance(b.AccountId, Eur(b.Available), Eur(b.Pending), b.SyncedAt))];
 
     public async Task<IReadOnlyList<StripeAccountActivity>> GetAccountActivityAsync(CancellationToken ct = default)
     {
@@ -182,15 +183,14 @@ internal sealed class StripeMirrorService(
             .ToLookup(p => p.AccountId, StringComparer.Ordinal);
         var today = clock.GetCurrentInstant().InUtc().Date;
 
-        return transactions.Select(g => g.Key).Concat(payouts.Select(g => g.Key))
+        return [.. transactions.Select(g => g.Key).Concat(payouts.Select(g => g.Key))
             .Distinct(StringComparer.Ordinal)
             .Select(id => new StripeAccountActivity(
                 id,
                 Eur(StripeLedger.HeldOn(StripeLedger.HeldOverTime(transactions[id].Where(StripeLedger.IsRiskReserve)), today)),
-                transactions[id].GroupBy(t => t.Created.InUtc().Date.ToYearMonth()).Select(Month).ToList(),
-                payouts[id].Select(p => new StripePayoutInfo(
-                    p.Id, Eur(p.Amount), p.Status, p.ArrivalDate.InUtc().Date)).ToList()))
-            .ToList();
+                [.. transactions[id].GroupBy(t => t.Created.InUtc().Date.ToYearMonth()).Select(Month)],
+                [.. payouts[id].Select(p => new StripePayoutInfo(
+                    p.Id, Eur(p.Amount), p.Status, p.ArrivalDate.InUtc().Date))]))];
     }
 
     /// <summary>The same buckets as the Accounts page, by month: fees are every row's fee plus fee-category rows.</summary>
@@ -239,7 +239,7 @@ internal sealed class StripeMirrorService(
                 state is null ? null : new StripeSyncInfo(state.SyncStatus.ToString(), state.LastSyncAt, state.LastError),
                 all.Count,
                 payouts.Count(p => string.Equals(p.AccountId, a.Id, StringComparison.Ordinal)),
-                accountBalances.Select(b => new StripeMoney(b.Currency, Eur(b.Available), Eur(b.Pending))).ToList(),
+                [.. accountBalances.Select(b => new StripeMoney(b.Currency, Eur(b.Available), Eur(b.Pending)))],
                 computed,
                 eurBalance is null ? null : Eur(eurBalance.Available + eurBalance.Pending) - computed,
                 Eur(eur.Where(t => Is(t, "charge")).Sum(t => t.Amount)),
@@ -250,9 +250,9 @@ internal sealed class StripeMirrorService(
                 peak is null || peak.Held <= 0 ? null : new StripeHeldPoint(peak.Date, Eur(peak.Held), 0m),
                 lastMinimum is null ? null
                     : new StripeHeldPoint(lastMinimum.Created.InUtc().Date, -Eur(lastMinimum.Amount), 0m),
-                all.Select(t => t.Currency).Concat(accountBalances.Select(b => b.Currency))
+                [.. all.Select(t => t.Currency).Concat(accountBalances.Select(b => b.Currency))
                     .Where(c => !string.Equals(c, EurCode, StringComparison.Ordinal))
-                    .Distinct(StringComparer.Ordinal).ToList());
+                    .Distinct(StringComparer.Ordinal)]);
         }).ToList();
 
         return new StripeSummary(_accounts.Any(a => a.IsConfigured), summaries);
@@ -274,9 +274,9 @@ internal sealed class StripeMirrorService(
 
         return new StripeTransactionsPage(
             filter,
-            rows.Select(ToRow).ToList(),
-            AccountList(all.Select(t => t.AccountId)).Select(a => new StripeOption(a.Id, a.Name)).ToList(),
-            all.Select(t => t.Type).Distinct(StringComparer.Ordinal).ToList());
+            [.. rows.Select(ToRow)],
+            [.. AccountList(all.Select(t => t.AccountId)).Select(a => new StripeOption(a.Id, a.Name))],
+            [.. all.Select(t => t.Type).Distinct(StringComparer.Ordinal)]);
     }
 
     /// <summary>Ids, description, buyer and the source charge's metadata (order ids), case-insensitively.</summary>
@@ -320,7 +320,7 @@ internal sealed class StripeMirrorService(
             .ToList();
 
         return new StripePayoutsPage(account, rows,
-            AccountList(payouts.Select(p => p.AccountId)).Select(a => new StripeOption(a.Id, a.Name)).ToList());
+            [.. AccountList(payouts.Select(p => p.AccountId)).Select(a => new StripeOption(a.Id, a.Name))]);
     }
 
     public async Task<StripeReservesPage> GetReservesPageAsync(CancellationToken ct = default)

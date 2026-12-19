@@ -222,6 +222,6 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
         ParticipationStatus.Ticketed => 3,
         ParticipationStatus.NoShow => 2,
         ParticipationStatus.NotAttending => 1,
-        _ => 0
+        _ => 0,
     };
 }

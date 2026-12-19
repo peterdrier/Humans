@@ -365,7 +365,7 @@ public sealed class ShiftManagementReadMathTests : ShiftsTestHarness
             Id = Guid.NewGuid(),
             IsShiftBrowsingOpen = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         Calendars[es.Id] = new TestEventCalendar
         {
@@ -402,7 +402,7 @@ public sealed class ShiftManagementReadMathTests : ShiftsTestHarness
             Period = RotaPeriod.All,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         ShiftsDb.Rotas.Add(rota);
         return rota;
@@ -421,7 +421,7 @@ public sealed class ShiftManagementReadMathTests : ShiftsTestHarness
             MinVolunteers = min,
             MaxVolunteers = max,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
         return shift;
@@ -437,7 +437,7 @@ public sealed class ShiftManagementReadMathTests : ShiftsTestHarness
             Status = status,
             SignupBlockId = blockId,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         });
     }
 }

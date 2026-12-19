@@ -92,7 +92,7 @@ public sealed class GoogleGroupClientTransportErrorTests
         {
             GooglePagedRead.Permissions => new DriveService(initializer),
             GooglePagedRead.Activity => new DriveActivityService(initializer),
-            _ => new DirectoryService(initializer)
+            _ => new DirectoryService(initializer),
         };
         var settings = Options.Create(new GoogleWorkspaceSettings());
         GoogleClientError? error = null;
@@ -343,12 +343,12 @@ public sealed class GoogleGroupClientTransportErrorTests
                 GooglePagedRead.Groups => "\"groups\":[{\"id\":\"g\",\"email\":\"g@example.org\"}]",
                 GooglePagedRead.Members => "\"members\":[{\"id\":\"m\",\"email\":\"a@example.org\"}]",
                 GooglePagedRead.Permissions => "\"permissions\":[{\"id\":\"p\",\"type\":\"user\",\"role\":\"reader\",\"emailAddress\":\"a@example.org\"}]",
-                _ => "\"activities\":[{}]"
+                _ => "\"activities\":[{}]",
             };
             var json = "{" + collection + (next is null ? "" : ",\"nextPageToken\":" + JsonSerializer.Serialize(next)) + "}";
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
+                Content = new StringContent(json, Encoding.UTF8, "application/json"),
             });
         }
     }

@@ -510,7 +510,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
                 CampRoleDefinitionId = def1.Id,
                 CampMemberId = member1.Id,
                 AssignedAt = Clock.GetCurrentInstant(),
-                AssignedByUserId = _actorUserId
+                AssignedByUserId = _actorUserId,
             });
         await SaveAllAsync();
 
@@ -619,7 +619,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var matrix = await _service.BuildComplianceMatrixAsync(Event2026.EventSettingsId);
 
         matrix!.Event.Should().Be(Event2026);
-        matrix.Roles.Select(r => (r.Name, r.SortOrder)).Should().BeEquivalentTo(new[] { ("LNT", -5), ("Consent Lead", 0) });
+        matrix.Roles.Select(r => (r.Name, r.SortOrder)).Should().BeEquivalentTo([("LNT", -5), ("Consent Lead", 0)]);
 
         var row = matrix.Rows.Single();
         row.CampName.Should().Be(season.Name);
@@ -855,7 +855,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         {
             Id = Guid.NewGuid(),
             Name = name,
-            Slug = slug ?? Base.Helpers.SlugHelper.GenerateSlug(name) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6),
+            Slug = slug ?? Base.Helpers.SlugHelper.GenerateSlug(name) + "-" + Guid.NewGuid().ToString("N")[..6],
             SlotCount = slotCount,
             MinimumRequired = minimumRequired,
             CreatedAt = Clock.GetCurrentInstant(),
@@ -872,7 +872,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var camp = new Camp
         {
             Id = Guid.NewGuid(),
-            Slug = $"camp-{Guid.NewGuid():N}".Substring(0, 12),
+            Slug = $"camp-{Guid.NewGuid():N}"[..12],
         };
         var season = new CampSeason
         {

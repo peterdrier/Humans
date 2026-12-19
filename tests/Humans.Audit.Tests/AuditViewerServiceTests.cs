@@ -110,7 +110,7 @@ public class AuditViewerServiceTests
         teams.ResolveNamesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, EntityName>
             {
-                [teamId] = new("Cantina", "cantina")
+                [teamId] = new("Cantina", "cantina"),
             });
 
         var service = new AuditViewerService(

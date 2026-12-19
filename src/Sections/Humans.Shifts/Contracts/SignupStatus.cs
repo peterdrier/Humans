@@ -16,5 +16,5 @@ public enum SignupStatus
     /// <summary>System-cancelled (shift removed, account deletion) or removed by a coordinator.</summary>
     Cancelled = 4,
 
-    NoShow = 5
+    NoShow = 5,
 }

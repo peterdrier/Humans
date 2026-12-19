@@ -38,8 +38,8 @@ internal sealed class GoogleGroupProvisioningClient(
                 Parent = $"customers/{_settings.CustomerId}",
                 Labels = new Dictionary<string, string>(StringComparer.Ordinal)
                 {
-                    ["cloudidentity.googleapis.com/groups.discussion_forum"] = ""
-                }
+                    ["cloudidentity.googleapis.com/groups.discussion_forum"] = "",
+                },
             };
 
             var createRequest = cloudIdentity.Groups.Create(group);
@@ -80,7 +80,7 @@ internal sealed class GoogleGroupProvisioningClient(
                     name.Length <= "groups/".Length ||
                     name["groups/".Length..].Any(c => c == '/' || char.IsWhiteSpace(c))
                     => $"has 'name' {name}, not groups/{{id}}",
-                _ => null
+                _ => null,
             };
             if (nameProblem is not null)
             {
@@ -223,7 +223,7 @@ internal sealed class GoogleGroupProvisioningClient(
         AllowWebPosting = expected.AllowWebPosting ? "true" : "false",
         MessageModerationLevel = expected.MessageModerationLevel,
         SpamModerationLevel = expected.SpamModerationLevel,
-        EnableCollaborativeInbox = expected.EnableCollaborativeInbox ? "true" : "false"
+        EnableCollaborativeInbox = expected.EnableCollaborativeInbox ? "true" : "false",
     };
 
     private static GroupSettingsSnapshot MapSnapshot(SdkGroupSettings s) => new(
@@ -298,7 +298,7 @@ internal sealed class GoogleGroupProvisioningClient(
         _cloudIdentityService = new CloudIdentityService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,
-            ApplicationName = "Humans"
+            ApplicationName = "Humans",
         });
 
         return _cloudIdentityService;
@@ -317,7 +317,7 @@ internal sealed class GoogleGroupProvisioningClient(
         _groupsSettingsService = new GroupssettingsService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,
-            ApplicationName = "Humans"
+            ApplicationName = "Humans",
         });
 
         return _groupsSettingsService;

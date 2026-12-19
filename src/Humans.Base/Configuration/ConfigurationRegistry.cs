@@ -41,7 +41,7 @@ public sealed class ConfigurationRegistry
             IsSensitive = isSensitive,
             Importance = importance,
             IsSet = isSet,
-            Value = value
+            Value = value,
         });
 
         return value;
@@ -50,9 +50,8 @@ public sealed class ConfigurationRegistry
     /// <summary>Ordered by section, then key.</summary>
     public IReadOnlyList<ConfigurationEntry> GetAll()
     {
-        return _entries.Values
+        return [.. _entries.Values
             .OrderBy(e => e.Section, StringComparer.Ordinal)
-            .ThenBy(e => e.Key, StringComparer.Ordinal)
-            .ToList();
+            .ThenBy(e => e.Key, StringComparer.Ordinal)];
     }
 }

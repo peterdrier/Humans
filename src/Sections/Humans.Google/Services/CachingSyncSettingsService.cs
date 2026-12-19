@@ -19,7 +19,7 @@ internal sealed class CachingSyncSettingsService(
     public async Task<IReadOnlyList<SyncServiceSettingsInfo>> GetAllAsync(CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct);
-        return AsReadOnlyDictionary.Values.ToList();
+        return [.. AsReadOnlyDictionary.Values];
     }
 
     public async Task<SyncMode> GetModeAsync(SyncServiceType serviceType, CancellationToken ct = default)

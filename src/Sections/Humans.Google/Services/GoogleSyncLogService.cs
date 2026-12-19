@@ -48,7 +48,7 @@ internal sealed class GoogleSyncLogService(
             ErrorMessage = errorMessage?.Truncate(4000),
             Description = $"{jobName}: {description}".Truncate(4000),
             JobName = jobName,
-            OccurredAt = clock.GetCurrentInstant()
+            OccurredAt = clock.GetCurrentInstant(),
         };
 
         try
@@ -91,8 +91,7 @@ internal sealed class GoogleSyncLogService(
         {
             var needle = resourceName.Trim();
             var names = await teamResourceService.GetResourceNamesByIdsAsync(await repo.GetResourceIdsAsync(ct), ct);
-            resourceIds = names.Where(n => n.Value.Contains(needle, StringComparison.OrdinalIgnoreCase))
-                .Select(n => n.Key).ToList();
+            resourceIds = [.. names.Where(n => n.Value.Contains(needle, StringComparison.OrdinalIgnoreCase)).Select(n => n.Key)];
         }
 
         // Unregistered Drive folders log Guid.Empty; the sync service puts their path in the description.
@@ -117,14 +116,14 @@ internal sealed class GoogleSyncLogService(
             view.Role,
             view.Source,
             view.Success,
-            view.ErrorMessage
+            view.ErrorMessage,
         }).ToList())];
     }
 
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [GoogleSyncLog] = null
+            [GoogleSyncLog] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -188,9 +187,9 @@ internal sealed class GoogleSyncLogService(
             return [];
 
         var names = await teamResourceService.GetResourceNamesByIdsAsync(
-            entries.Select(e => e.ResourceId).Distinct().ToList(), ct);
+            [.. entries.Select(e => e.ResourceId).Distinct()], ct);
 
-        return entries
+        return [.. entries
             .Select(e => new GoogleSyncLogView(
                 e.Action,
                 e.OccurredAt,
@@ -201,7 +200,6 @@ internal sealed class GoogleSyncLogService(
                 e.Source,
                 e.Success,
                 e.ErrorMessage,
-                e.UserId))
-            .ToList();
+                e.UserId))];
     }
 }

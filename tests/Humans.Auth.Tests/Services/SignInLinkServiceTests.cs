@@ -78,7 +78,7 @@ public sealed class SignInLinkServiceTests
             DisplayName = "Alice",
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Alice",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         _userEmailService
@@ -113,7 +113,7 @@ public sealed class SignInLinkServiceTests
             DisplayName = "Alice",
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Alice",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         _userEmailService
@@ -165,7 +165,7 @@ public sealed class SignInLinkServiceTests
             UserName = "alice@gmail.com",
             Email = "alice@gmail.com",
             DisplayName = "Alice",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         _userEmailService
@@ -254,7 +254,7 @@ public sealed class SignInLinkServiceTests
             UserName = "alice@gmail.com",
             Email = "alice@gmail.com",
             DisplayName = "Alice",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         _userEmailService
@@ -282,7 +282,7 @@ public sealed class SignInLinkServiceTests
             UserName = "alice@gmail.com",
             Email = "alice@gmail.com",
             DisplayName = "Alice",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         _userEmailService

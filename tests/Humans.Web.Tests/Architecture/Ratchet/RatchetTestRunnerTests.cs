@@ -13,7 +13,7 @@ public class RatchetTestRunnerTests : IDisposable
     public RatchetTestRunnerTests()
     {
         var repoRoot = RatchetTestRunner.LocateRepoRoot();
-        var unique = Guid.NewGuid().ToString("N").Substring(0, 8);
+        var unique = Guid.NewGuid().ToString("N")[..8];
         _baselineRelativePath = $"obj/ratchet-tests-scratch/{unique}.baseline.txt";
         _baselineAbsolutePath = Path.Combine(repoRoot, _baselineRelativePath);
         _scratchDir = Path.GetDirectoryName(_baselineAbsolutePath)!;
@@ -26,7 +26,7 @@ public class RatchetTestRunnerTests : IDisposable
         File.WriteAllLines(_baselineAbsolutePath, [
             "# Test baseline",
             "src/A.cs:10:foo",
-            "src/B.cs:20:bar"
+            "src/B.cs:20:bar",
         ]);
 
         RatchetTestRunner.Run(
@@ -44,7 +44,7 @@ public class RatchetTestRunnerTests : IDisposable
     public void Run_NewViolation_HardFails()
     {
         File.WriteAllLines(_baselineAbsolutePath, [
-            "src/A.cs:10:known-violation"
+            "src/A.cs:10:known-violation",
         ]);
 
         var act = () => RatchetTestRunner.Run(
@@ -63,7 +63,7 @@ public class RatchetTestRunnerTests : IDisposable
     {
         File.WriteAllLines(_baselineAbsolutePath, [
             "src/A.cs:10:already-fixed",
-            "src/B.cs:20:still-here"
+            "src/B.cs:20:still-here",
         ]);
 
         var act = () => RatchetTestRunner.Run(
@@ -86,7 +86,7 @@ public class RatchetTestRunnerTests : IDisposable
             string.Empty,
             "src/A.cs:1:x",
             "   # indented comment",
-            "src/B.cs:2:y"
+            "src/B.cs:2:y",
         ]);
         var read = RatchetTestRunner.ReadBaseline(_baselineRelativePath);
         read.Should().BeEquivalentTo("src/A.cs:1:x", "src/B.cs:2:y");
@@ -98,7 +98,7 @@ public class RatchetTestRunnerTests : IDisposable
         File.WriteAllLines(_baselineAbsolutePath, [
             "src/A.cs:foo # L42 lines=10",
             "src/B.cs:bar#1 # L99",
-            "src/C.cs:baz"
+            "src/C.cs:baz",
         ]);
         var read = RatchetTestRunner.ReadBaseline(_baselineRelativePath);
         read.Should().BeEquivalentTo("src/A.cs:foo", "src/B.cs:bar#1", "src/C.cs:baz");
@@ -120,14 +120,14 @@ public class RatchetTestRunnerTests : IDisposable
     {
         File.WriteAllLines(_baselineAbsolutePath, [
             "src/A.cs:Edit/2 # L100 lines=30",
-            "src/B.cs:Update/1 # L50 lines=20"
+            "src/B.cs:Update/1 # L50 lines=20",
         ]);
 
         RatchetTestRunner.Run(
             "TestRule",
             _baselineRelativePath, [
                 "src/A.cs:Edit/2 # L142 lines=30",   // shifted +42 lines
-                "src/B.cs:Update/1 # L73 lines=22" // shifted +23 lines, diagnostics changed
+                "src/B.cs:Update/1 # L73 lines=22", // shifted +23 lines, diagnostics changed
             ]);
     }
 

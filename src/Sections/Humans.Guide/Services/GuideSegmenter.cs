@@ -52,7 +52,7 @@ internal sealed class GuideSegmenter(GuideRolePrivilegeMap privileges)
                 {
                     "coordinator" => GuideDocument.Coordinator,
                     "board" => GuideDocument.BoardAdmin,
-                    _ => GuideDocument.Volunteer
+                    _ => GuideDocument.Volunteer,
                 };
                 privilegeTokens = privileges.ParseParenthetical(
                     roleMatch.Groups["paren"].Success ? roleMatch.Groups["paren"].Value : null);

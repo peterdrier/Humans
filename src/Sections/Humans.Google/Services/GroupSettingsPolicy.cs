@@ -41,7 +41,7 @@ internal static class GroupSettingsPolicy
             ["AllowWebPosting"] = e.AllowWebPosting ? "true" : "false",
             ["MessageModerationLevel"] = e.MessageModerationLevel,
             ["SpamModerationLevel"] = e.SpamModerationLevel,
-            ["EnableCollaborativeInbox"] = e.EnableCollaborativeInbox ? "true" : "false"
+            ["EnableCollaborativeInbox"] = e.EnableCollaborativeInbox ? "true" : "false",
         };
     }
 
@@ -60,7 +60,7 @@ internal static class GroupSettingsPolicy
         ["AllowWebPosting"] = s.AllowWebPosting,
         ["MessageModerationLevel"] = s.MessageModerationLevel,
         ["SpamModerationLevel"] = s.SpamModerationLevel,
-        ["EnableCollaborativeInbox"] = s.EnableCollaborativeInbox
+        ["EnableCollaborativeInbox"] = s.EnableCollaborativeInbox,
     };
 
     /// <summary>Includes deprecated settings, which stay visible to admins.</summary>

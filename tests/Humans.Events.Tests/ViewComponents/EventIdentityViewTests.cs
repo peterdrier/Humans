@@ -46,7 +46,7 @@ public class EventIdentityViewTests
                 new() { Id = Guid.NewGuid(), SubmitterUserId = id, Status = EventStatus.Withdrawn },
                 new() { Id = Guid.NewGuid(), SubmitterUserId = Guid.NewGuid(), Status = EventStatus.Withdrawn },
                 new() { Id = Guid.NewGuid(), SubmitterUserId = unusedId, CampName = "Test Camp", Status = EventStatus.Withdrawn },
-            ]
+            ],
         }, users);
         var unknown = new ResourceManager(typeof(SharedResource)).GetString("Common_Unknown", CultureInfo.CurrentUICulture)!;
         var headers = Regex.Matches(moderation, "<button class=\"accordion-button[^>]*>(?<header>.*?)</button>",
@@ -63,7 +63,7 @@ public class EventIdentityViewTests
                 new() { EventId = Guid.NewGuid(), SubmitterUserId = id, DurationMinutes = 60 },
                 new() { EventId = Guid.NewGuid(), SubmitterUserId = unusedId, Host = host, DurationMinutes = 60 },
                 new() { EventId = Guid.NewGuid(), CampName = "Test Camp", DurationMinutes = 60 },
-            ] }]
+            ], }],
         }, users);
         browse.Should().Contain(HtmlEncoder.Default.Encode(name)).And.Contain(HtmlEncoder.Default.Encode(host))
             .And.Contain("Test Camp").And.NotContain("Unused member");
@@ -99,14 +99,14 @@ public class EventIdentityViewTests
                 Id = id,
                 DurationMinutes = minutes,
                 IsAllDay = allDay,
-                IsCampEvent = form == EventForm.ModeratorCamp
-            }
+                IsCampEvent = form == EventForm.ModeratorCamp,
+            },
         };
         var path = form switch
         {
             EventForm.Individual => "/Views/Events/IndividualEventForm.cshtml",
             EventForm.Barrio => "/Views/Events/BarrioEventForm.cshtml",
-            _ => "/Views/EventsModeration/AdminEventForm.cshtml"
+            _ => "/Views/EventsModeration/AdminEventForm.cshtml",
         };
 
         var html = await RenderAsync(path, model, Substitute.For<IUserService>());

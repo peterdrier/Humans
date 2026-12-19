@@ -28,7 +28,7 @@ internal sealed class SurveyAnswerProjection(Survey? survey, string culture)
     }
 
     internal IReadOnlyList<RespondentAnswer> BuildRespondentAnswers(SurveyResponse response) =>
-        response.Answers
+        [.. response.Answers
             .OrderBy(answer => _context.QuestionsById.TryGetValue(answer.QuestionId, out var q) ? q.PageNumber : int.MaxValue)
             .ThenBy(answer => _context.QuestionsById.TryGetValue(answer.QuestionId, out var q) ? q.Order : int.MaxValue)
             .Select(answer => new RespondentAnswer(
@@ -38,16 +38,13 @@ internal sealed class SurveyAnswerProjection(Survey? survey, string culture)
                 answer.TextValue,
                 answer.RatingValue,
                 ResolveGridSelections(answer),
-                ResolveRankedBallot(answer)))
-            .ToList();
+                ResolveRankedBallot(answer)))];
 
     internal IReadOnlyList<string> ResolveSelectedLabels(SurveyAnswer answer)
     {
         if (answer.SelectedOptionValues.Count == 0) return [];
         var labels = _context.OptionLabels.GetValueOrDefault(answer.QuestionId);
-        return answer.SelectedOptionValues
-            .Select(v => labels is not null && labels.TryGetValue(v, out var label) ? label : v)
-            .ToList();
+        return [.. answer.SelectedOptionValues.Select(v => labels is not null && labels.TryGetValue(v, out var label) ? label : v)];
     }
 
     internal IReadOnlyList<ResolvedGridSelection> ResolveGridSelections(SurveyAnswer answer)
@@ -60,22 +57,19 @@ internal sealed class SurveyAnswerProjection(Survey? survey, string culture)
             row => row.Label.Resolve(culture, _context.DefaultCulture),
             StringComparer.Ordinal);
         var columns = _context.OptionLabels[answer.QuestionId];
-        return answer.GridSelections
+        return [.. answer.GridSelections
             .Where(selection => selection.Value.Count > 0)
             .Select(selection => new ResolvedGridSelection(
                 selection.Key,
                 rows.GetValueOrDefault(selection.Key, selection.Key),
-                selection.Value.ToList(),
-                selection.Value
-                    .Select(value => columns.GetValueOrDefault(value, value))
-                    .ToList()))
-            .ToList();
+                [.. selection.Value],
+                [.. selection.Value.Select(value => columns.GetValueOrDefault(value, value))]))];
     }
 
     internal static IReadOnlyDictionary<string, IReadOnlyList<string>>? CopyGridSelections(SurveyAnswer answer)
         => answer.GridSelections?.ToDictionary(
             selection => selection.Key,
-            selection => (IReadOnlyList<string>)selection.Value.ToList(),
+            selection => (IReadOnlyList<string>)[.. selection.Value],
             StringComparer.Ordinal);
 
     internal static SurveyRankedBallot? CopyRankedBallot(SurveyAnswer answer)

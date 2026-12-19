@@ -85,7 +85,7 @@ internal sealed class VolunteerTrackingController(
             HideUnbookedSection = hideUnbookedSection,
             ExportForm = new VolunteerTrackingExportFormViewModel
             {
-                Departments = departments.OrderBy(d => d.TeamName, StringComparer.Ordinal).ToList(),
+                Departments = [.. departments.OrderBy(d => d.TeamName, StringComparer.Ordinal)],
                 SelectedDepartmentId = null,
                 SelectedPeriod = ShiftPeriod.Event,
                 StartDate = null,

@@ -201,8 +201,8 @@ public sealed class Section :
                 Of("View tickets & orders", ("Board", Allowed), ("TicketsAdmin", Allowed)),
                 Of("Post-event hold", ("Board", Denied), ("TicketsAdmin", Allowed)),
                 Of("Discount codes", ("Board", Allowed), ("TicketsAdmin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     private static readonly AdminNavItem SalesLink =
@@ -219,16 +219,16 @@ public sealed class Section :
             AdminLink<TicketsOnsiteAdminController>("Onsite roster", nameof(TicketsOnsiteAdminController.Index), "fa-solid fa-clipboard-list", PolicyNames.ScannerAccess, weight: 30),
             SalesLink,
             // Also places the support pages (report, refunds, resale queue, ticket) in the admin shell; they name Sales as their parent.
-            FindOrderLink
-        ])
+            FindOrderLink,
+        ]),
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
         new AdminTile("tickets.holders", "Tickets", TicketHoldersAsync, TicketsPolicies.Read, Weight: 20)
         {
-            Tools = [FindOrderLink, SalesLink]
-        }
+            Tools = [FindOrderLink, SalesLink],
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> TicketHoldersAsync(IServiceProvider sp, CancellationToken ct)
@@ -313,13 +313,13 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("tickets", "Settings_TabTickets", typeof(TicketsSettingsTabViewComponent), TicketsPolicies.Manage)
+        new SettingsTab("tickets", "Settings_TabTickets", typeof(TicketsSettingsTabViewComponent), TicketsPolicies.Manage),
     ];
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
     [
         new ChromeComponent(ChromeSlots.MemberDashboard, typeof(MemberTicketStatusViewComponent), Weight: 20),
-        new ChromeComponent(ChromeSlots.GuestPage, typeof(GuestTicketOrdersViewComponent))
+        new ChromeComponent(ChromeSlots.GuestPage, typeof(GuestTicketOrdersViewComponent)),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

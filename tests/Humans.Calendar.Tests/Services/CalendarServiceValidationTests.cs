@@ -758,7 +758,7 @@ public class CalendarServiceValidationTests
             Id = Guid.NewGuid(),
             StartUtc = Instant.FromUtc(2026, 6, 1, 10, 0),
             RecurrenceRule = "FREQ=DAILY",
-            RecurrenceTimezone = "UTC"
+            RecurrenceTimezone = "UTC",
         };
         var failure = new InvalidOperationException("Private occurrence persistence diagnostic");
         repo.GetEventByIdAsync(ev.Id, Arg.Any<CancellationToken>()).Returns(lookup
@@ -808,7 +808,7 @@ public class CalendarServiceValidationTests
             StartDate = allDay ? new LocalDate(2026, 6, 1) : null,
             EndDateExclusive = allDay ? new LocalDate(2026, 6, 2) : null,
             RecurrenceRule = "FREQ=DAILY;COUNT=2",
-            RecurrenceTimezone = "UTC"
+            RecurrenceTimezone = "UTC",
         };
         if (existingException)
             ev.Exceptions.Add(new Humans.Calendar.Domain.CalendarEventException
@@ -818,7 +818,7 @@ public class CalendarServiceValidationTests
                 OriginalOccurrenceStartUtc = originalUtc,
                 OriginalOccurrenceDate = originalDate,
                 OverrideStartUtc = movedUtc,
-                OverrideStartDate = movedDate
+                OverrideStartDate = movedDate,
             });
         repo.GetEventByIdAsync(ev.Id, Arg.Any<CancellationToken>()).Returns(ev);
         repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),

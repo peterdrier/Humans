@@ -161,7 +161,7 @@ public class GoogleAdminServiceTests
                     userId,
                     IsPrimary: isPrimary,
                     IsVerified: true,
-                    UpdatedAt: SystemClock.Instance.GetCurrentInstant())
+                    UpdatedAt: SystemClock.Instance.GetCurrentInstant()),
             ]);
 
         var testUser = new User { Id = userId, DisplayName = "Test User" };
@@ -495,7 +495,7 @@ public class GoogleAdminServiceTests
                 new UserEmailMatch(
                     "test@nobodies.team", linkedUserId,
                     IsPrimary: false, IsVerified: true,
-                    UpdatedAt: Instant.FromUtc(2026, 10, 2, 0, 0))
+                    UpdatedAt: Instant.FromUtc(2026, 10, 2, 0, 0)),
             ]);
 
         await _service.SuspendAccountAsync("test@nobodies.team");
@@ -647,7 +647,7 @@ public class GoogleAdminServiceTests
                 new UserEmailMatch(
                     "ben.tree+burn@googlemail.com", linkedUserId,
                     IsPrimary: false, IsVerified: true,
-                    UpdatedAt: Instant.FromUtc(2026, 10, 2, 0, 0))
+                    UpdatedAt: Instant.FromUtc(2026, 10, 2, 0, 0)),
             ]);
 
         await _service.ResetPasswordAsync("bentree@gmail.com");

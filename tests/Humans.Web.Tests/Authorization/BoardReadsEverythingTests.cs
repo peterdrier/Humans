@@ -152,7 +152,7 @@ public sealed class BoardReadsEverythingTests : IDisposable
 
     private static IReadOnlyCollection<string>? RolesOf(IAuthorizationRequirement requirement) => requirement switch
     {
-        RolesAuthorizationRequirement roles => roles.AllowedRoles.ToList(),
+        RolesAuthorizationRequirement roles => [.. roles.AllowedRoles],
         IDescribedRequirement described => described.Admits,
         _ => null,
     };

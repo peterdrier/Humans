@@ -125,7 +125,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         {
             CampsDb.CampSettings.Add(new CampSettings
             {
-                Id = Guid.Parse("00000000-0000-0000-0010-000000000001")
+                Id = Guid.Parse("00000000-0000-0000-0010-000000000001"),
             });
             await SaveAllAsync();
         }
@@ -136,7 +136,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var camp = new Camp
         {
             Id = Guid.NewGuid(),
-            Slug = $"camp-{Guid.NewGuid():N}".Substring(0, 12),
+            Slug = $"camp-{Guid.NewGuid():N}"[..12],
             ContactEmail = "test@camp.com",
             ContactPhone = "+34600000000",
             CreatedByUserId = Guid.NewGuid(),

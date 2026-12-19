@@ -15,7 +15,7 @@ internal sealed class GateAdmissionReads(IGateRepository repository) : IGateAdmi
         var byKey = barcodes.GroupBy(GateBarcode.Normalize, StringComparer.Ordinal)
             .Where(g => g.Key.Length > 0)
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
-        var admitted = await repository.GetAdmittedKeysAsync(byKey.Keys.ToList(), ct);
+        var admitted = await repository.GetAdmittedKeysAsync([.. byKey.Keys], ct);
         return admitted.SelectMany(k => byKey[k]).ToHashSet(StringComparer.Ordinal);
     }
 }

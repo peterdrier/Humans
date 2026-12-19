@@ -52,7 +52,7 @@ internal static class EventBulkImportValidator
             else if (!time.Success)
                 rowErrors.Add(localizer["Events_Upload_StartTimeFormat"].Value);
 
-            if (row.DurationMinutes < 15 || row.DurationMinutes > 480)
+            if (row.DurationMinutes is < 15 or > 480)
                 rowErrors.Add(localizer["Events_Upload_DurationRange"].Value);
             else if (row.DurationMinutes % 15 != 0)
                 rowErrors.Add(localizer["Events_Upload_DurationIncrement"].Value);

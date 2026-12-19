@@ -48,7 +48,7 @@ public class ServiceStripeRefundCheckTests
             Year = 2026,
             State = OrderState.Open,
             Lines = [],
-            Payments = payments.ToList(),
+            Payments = [.. payments],
         };
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         return order;

@@ -24,7 +24,7 @@ public class AccessMatrixViewComponentTests
         SectionName = name,
         Order = 10,
         Roles = ["Volunteer"],
-        Features = [AccessMatrixFeature.Of("Do a thing", ("Volunteer", AccessLevel.Allowed))]
+        Features = [AccessMatrixFeature.Of("Do a thing", ("Volunteer", AccessLevel.Allowed))],
     };
 
     [HumansFact]

@@ -59,7 +59,7 @@ public class ContactFieldTests
             Visibility = ContactFieldVisibility.AllActiveProfiles,
             DisplayOrder = 0,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
     }
 }

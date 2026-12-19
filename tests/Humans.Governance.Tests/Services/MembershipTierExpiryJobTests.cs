@@ -108,7 +108,7 @@ public sealed class MembershipTierExpiryJobTests
             [unknown] = new() { UserId = unknown, Tier = MembershipTier.Colaborador },
         };
         _tiers.GetAllAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyList<MembershipTierRecord>>(rows.Values.ToList()));
+            .Returns(_ => Task.FromResult<IReadOnlyList<MembershipTierRecord>>([.. rows.Values]));
         _tiers.UpsertAsync(Arg.Any<MembershipTierRecord>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             var row = call.Arg<MembershipTierRecord>();

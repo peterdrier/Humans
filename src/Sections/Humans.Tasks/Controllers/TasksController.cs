@@ -261,7 +261,7 @@ internal sealed class TasksController(
                 nameof(TaskForm.SlotCount) => localizer["Tasks_Form_Slots"].Value,
                 nameof(TaskForm.Priority) => localizer["Tasks_Form_Priority"].Value,
                 "Status" => localizer["Tasks_Col_Status"].Value,
-                var field => field
+                var field => field,
             }));
         logger.LogWarning("Task form refused because these fields did not bind: {Fields}", fields);
         return new(Refusal: localizer["Tasks_Refusal_Unreadable", fields].Value);

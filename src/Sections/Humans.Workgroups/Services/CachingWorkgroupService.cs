@@ -45,24 +45,22 @@ internal sealed class CachingWorkgroupService(
     public long Version => Generation;
 
     public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
-        (await GetRegisterAsync(ct))
+        [.. (await GetRegisterAsync(ct))
             .Where(w => w.Status is WorkgroupStatus.Active or WorkgroupStatus.Dormant)
-            .Select(w => new OwnerNode(w.Id, ParentId: null, IsActive: true, IsSystem: false))
-            .ToList();
+            .Select(w => new OwnerNode(w.Id, ParentId: null, IsActive: true, IsSystem: false))];
 
     /// <summary>
     /// Every current member runs the group's surveys; coordinators hold every key on the group, so they also read
     /// the results.
     /// </summary>
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
-        (await GetRegisterAsync(ct))
+        [.. (await GetRegisterAsync(ct))
             .SelectMany(w => w.CurrentMembers().Select(m => new Holding(
                 m.UserId,
                 new Owner(WorkgroupOwner.Kind, w.Id),
                 IsCoordinator: m.Role == WorkgroupMemberRole.Coordinator,
                 [SurveysPermissions.Run],
-                m.Role == WorkgroupMemberRole.Coordinator ? "Work group coordinator" : "Work group member")))
-            .ToList();
+                m.Role == WorkgroupMemberRole.Coordinator ? "Work group coordinator" : "Work group member")))];
 
     public async Task<IReadOnlyDictionary<Guid, EntityName>> ResolveNamesAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
@@ -80,7 +78,7 @@ internal sealed class CachingWorkgroupService(
         (await GetRegisterAsync(ct)).FirstOrDefault(w => w.Id == id);
 
     public async Task<IReadOnlyList<WorkgroupInfo>> GetForMemberAsync(Guid userId, CancellationToken ct = default) =>
-        (await GetRegisterAsync(ct)).Where(w => w.IsMember(userId)).ToList();
+        [.. (await GetRegisterAsync(ct)).Where(w => w.IsMember(userId))];
 
     public Task<WorkgroupMutationResult<Guid>> ApplyAsync(
         WorkgroupApplication application, CancellationToken ct = default) =>
@@ -274,7 +272,7 @@ internal sealed class CachingWorkgroupService(
             [WorkgroupService.WorkgroupComments] =
                 "Partially retained: the author attribution is dropped; the comment body and the " +
                 "group's answer stay. The resolution's obligation to show what was heard and " +
-                "decided against is this record, and it is no longer attributable to anyone."
+                "decided against is this record, and it is no longer attributable to anyone.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

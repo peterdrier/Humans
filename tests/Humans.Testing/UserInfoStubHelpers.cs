@@ -15,7 +15,7 @@ internal static class UserInfoStubHelpers
 {
     /// <summary><see cref="UserInfoFixtures.FromUser"/> with a Users <c>Profile</c> entity.</summary>
     public static UserInfo FromEntities(User user, Profile? profile, IReadOnlyList<UserEmail>? userEmails = null) =>
-        UserInfoFactory.Create(user, userEmails ?? user.UserEmails.ToList(), [], profile, [], [], []);
+        UserInfoFactory.Create(user, userEmails ?? [.. user.UserEmails], [], profile, [], [], []);
 
     /// <summary>Opens a new context per call.</summary>
     public static T StubGetUserInfosFromDb<T>(this T userService, DbContextOptions<UsersDbContext> options)
@@ -40,7 +40,7 @@ internal static class UserInfoStubHelpers
             .Returns(_ =>
             {
                 using var db = new UsersDbContext(options);
-                IReadOnlyCollection<UserInfo> result = Read(db, null).Values.ToList();
+                IReadOnlyCollection<UserInfo> result = [.. Read(db, null).Values];
                 return Task.FromResult(result);
             });
         return userService;

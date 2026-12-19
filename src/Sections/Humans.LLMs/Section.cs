@@ -53,7 +53,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
     [
         AdminGroup([
             AdminLink<LLMsController>("LLMs", nameof(LLMsController.Index), "fa-solid fa-robot", PolicyNames.BoardOrAdmin),
-        ])
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry) =>

@@ -15,5 +15,5 @@ public enum GoogleEmailStatus
     /// Permanently rejected by Google APIs (HTTP 400/403/404, "no Google account"). Sync skips
     /// the member until a different address becomes the identity or the address is re-asserted.
     /// </summary>
-    Rejected = 2
+    Rejected = 2,
 }

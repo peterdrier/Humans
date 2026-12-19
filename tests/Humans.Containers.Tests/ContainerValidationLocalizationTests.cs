@@ -29,7 +29,7 @@ public sealed class ContainerValidationLocalizationTests
             (new() { Name = "" }, "Name", "Validation_Required", ["Name"]),
             (new() { Name = "<container>" }, "Name", "Validation_InvalidCharacters", ["Name", "[^<>$]*"]),
             (new() { Name = new string('x', 257) }, "Name", "Validation_MaxLength", ["Name", 256]),
-            (new() { Name = "Container", Description = new string('x', 2001) }, "Description", "Validation_MaxLength", ["Description", 2000])
+            (new() { Name = "Container", Description = new string('x', 2001) }, "Description", "Validation_MaxLength", ["Description", 2000]),
         })
         {
             var context = new ActionContext { HttpContext = http };

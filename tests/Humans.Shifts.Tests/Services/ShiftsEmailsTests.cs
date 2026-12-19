@@ -132,7 +132,7 @@ public sealed class ShiftsEmailsTests
             ["Shifts_Email_CoordinatorRotaMessage_Subject"] = "Message about {0}",
             ["Shifts_Email_CoordinatorTeamRotasMessage_Subject"] = "Message with {0}",
             ["Shifts_Email_CoordinatorRotaMessage_Body"] = "<p>Dear {0},</p><p>From {1} on {2}:</p>{3}{4}{5}",
-            ["Shifts_Email_CoordinatorTeamRotasMessage_Body"] = "<p>Dear {0},</p><p>From {1} on {2}:</p>{3}{4}{5}"
+            ["Shifts_Email_CoordinatorTeamRotasMessage_Body"] = "<p>Dear {0},</p><p>From {1} on {2}:</p>{3}{4}{5}",
         });
         var rota = emails.CoordinatorRotaMessage(RotaRequest() with { RotaName = "Lights & sound" });
         var team = emails.CoordinatorTeamRotasMessage(new CoordinatorTeamRotasMessageRequest(
@@ -155,7 +155,7 @@ public sealed class ShiftsEmailsTests
         [
             (Instant.FromUtc(2026, 10, 25, 1, 15).InZone(zone), false),
             (new LocalDate(2026, 10, 26).AtStartOfDayInZone(zone), true),
-            (Instant.FromUtc(2026, 10, 25, 0, 45).InZone(zone), false)
+            (Instant.FromUtc(2026, 10, 25, 0, 45).InZone(zone), false),
         ];
         var emails = Create();
         var message = teamMessage
@@ -213,7 +213,7 @@ public sealed class ShiftsEmailsTests
         .. typeof(ShiftsEmails)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance)
             .Where(m => m.ReturnType == typeof(EmailMessage))
-            .Select(m => ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(SampleArgument)])!).TemplateName)
+            .Select(m => ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(SampleArgument)])!).TemplateName),
     ];
 
     private static object SampleArgument(ParameterInfo parameter)

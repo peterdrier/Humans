@@ -24,6 +24,6 @@ internal static class MessageCategoryExtensions
         MessageCategory.VolunteerUpdates,
         MessageCategory.TeamUpdates,
         MessageCategory.Governance,
-        MessageCategory.Marketing
+        MessageCategory.Marketing,
     ];
 }

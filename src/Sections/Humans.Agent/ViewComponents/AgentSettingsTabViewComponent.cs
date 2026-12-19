@@ -16,7 +16,7 @@ internal sealed class AgentSettingsTabViewComponent(IAgentSettingsService settin
             DailyMessageCap = s.DailyMessageCap,
             HourlyMessageCap = s.HourlyMessageCap,
             DailyTokenCap = s.DailyTokenCap,
-            RetentionDays = s.RetentionDays
+            RetentionDays = s.RetentionDays,
         });
     }
 }

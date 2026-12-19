@@ -13,7 +13,7 @@ public class GuideHtmlPostprocessorTests
         Owner = "nobodies-collective",
         Repository = "Humans",
         Branch = "main",
-        FolderPath = "docs/guide"
+        FolderPath = "docs/guide",
     };
 
     private static readonly GuideHtmlPostprocessor Processor = new();

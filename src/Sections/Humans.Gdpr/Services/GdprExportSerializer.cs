@@ -10,7 +10,7 @@ internal static class GdprExportSerializer
     {
         WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter() },
     };
 
     /// <summary>Envelope fields first, then section slices.</summary>
@@ -20,7 +20,7 @@ internal static class GdprExportSerializer
         {
             ["ExportedAt"] = export.ExportedAt,
             ["UserId"] = export.UserId,
-            ["MergedFromUserIds"] = export.MergedFromUserIds
+            ["MergedFromUserIds"] = export.MergedFromUserIds,
         };
         foreach (var (section, data) in export.Sections)
         {

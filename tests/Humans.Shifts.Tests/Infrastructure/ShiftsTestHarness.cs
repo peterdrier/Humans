@@ -169,7 +169,7 @@ public abstract class ShiftsTestHarness : IDisposable
             IsActive = isActive,
             RequiresApproval = requiresApproval,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.Teams.Add(team);
         return team;
@@ -189,7 +189,7 @@ public abstract class ShiftsTestHarness : IDisposable
             UserId = userId,
             Role = role,
             JoinedAt = Clock.GetCurrentInstant(),
-            LeftAt = leftAt
+            LeftAt = leftAt,
         };
         TeamsDb.TeamMembers.Add(member);
         return member;

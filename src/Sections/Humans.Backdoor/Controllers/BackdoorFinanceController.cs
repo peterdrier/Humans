@@ -46,7 +46,7 @@ internal sealed class BackdoorFinanceController(
     {
         var reports = await expenses.GetVisibleReviewQueueAsync();
         var years = await ResolveBudgetYearsAsync(reports);
-        var names = await ResolveNamesAsync(reports.Select(r => r.SubmitterUserId).ToList());
+        var names = await ResolveNamesAsync([.. reports.Select(r => r.SubmitterUserId)]);
 
         var filtered = reports
             .Where(r => string.IsNullOrEmpty(year)
@@ -107,9 +107,8 @@ internal sealed class BackdoorFinanceController(
 
         var (accounts, unresolved, unavailable) = await finance.ListCreditorAccountsAsync();
         var names = await ResolveNamesAsync(
-            accounts.SelectMany(a => a.Bindings).Select(b => b.UserId)
-                .Concat(unresolved.Select(b => b.UserId))
-                .ToList());
+            [.. accounts.SelectMany(a => a.Bindings).Select(b => b.UserId)
+, .. unresolved.Select(b => b.UserId)]);
 
         return Ok(new
         {
@@ -184,9 +183,11 @@ internal sealed class BackdoorFinanceController(
 
         var (transfers, unavailableReason) = await finance.GetSepaTransfersAsync();
         var names = await ResolveNamesAsync(
-            transfers.SelectMany(t => new[] { t.UserId, t.GeneratedByUserId })
-                .Concat(transfers.Where(t => t.BookedByUserId is not null).Select(t => t.BookedByUserId!.Value))
-                .ToList());
+            [
+                .. transfers.SelectMany(t => new[] { t.UserId, t.GeneratedByUserId })
+,
+                .. transfers.Where(t => t.BookedByUserId is not null).Select(t => t.BookedByUserId!.Value),
+            ]);
 
         return Ok(new
         {

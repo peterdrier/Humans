@@ -4,5 +4,5 @@ public enum AgentRole
 {
     User = 0,
     Assistant = 1,
-    Tool = 2
+    Tool = 2,
 }

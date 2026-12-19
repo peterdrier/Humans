@@ -45,8 +45,8 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
             {
                 var teams = await _innerTeamService.GetTeamsAsync(call.Arg<CancellationToken>());
                 return (IReadOnlyDictionary<Guid, TeamReadSnapshot>)teams.ToDictionary(pair => pair.Key, pair => new TeamReadSnapshot(
-                    pair.Value, pair.Value.Members.Select(member => new TeamMemberReference(
-                        member.TeamMemberId, member.UserId, member.Role, member.JoinedAt)).ToList()));
+                    pair.Value, [.. pair.Value.Members.Select(member => new TeamMemberReference(
+                        member.TeamMemberId, member.UserId, member.Role, member.JoinedAt))]));
             });
         _innerTeamService.ResolveTeamMembersAsync(
                 Arg.Any<IReadOnlyDictionary<Guid, TeamReadSnapshot>>(), Arg.Any<CancellationToken>())
@@ -152,7 +152,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var result = await _service.GetEffectiveBudgetCoordinatorTeamIdsAsync(userId);
 
-        result.Should().BeEquivalentTo(new[] { deptId, activeChildId });
+        result.Should().BeEquivalentTo([deptId, activeChildId]);
     }
 
     [HumansFact]
@@ -171,7 +171,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var result = await _service.GetEffectiveBudgetCoordinatorTeamIdsAsync(userId);
 
-        result.Should().BeEquivalentTo(new[] { deptId });
+        result.Should().BeEquivalentTo([deptId]);
     }
 
     [HumansFact]
@@ -319,7 +319,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
             IsVerified = true,
             IsPrimary = true,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         });
         var team = SeedTeam("Alpha");
         SeedTeamMember(team.Id, user.Id);
@@ -519,8 +519,8 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var privileged = role is not null;
         result.Select(row => row.TeamSlug).Should().BeEquivalentTo(privileged
-            ? new[] { hiddenParent.Slug, publicChild.Slug, publicParent.Slug, hiddenChild.Slug }
-            : new[] { publicChild.Slug, publicParent.Slug });
+            ? [hiddenParent.Slug, publicChild.Slug, publicParent.Slug, hiddenChild.Slug]
+            : [publicChild.Slug, publicParent.Slug]);
         result.Single(row => string.Equals(row.TeamSlug, publicChild.Slug, StringComparison.Ordinal)).TeamName.Should().Be(privileged
             ? "Private parent - Visible child" : "Visible child");
         result.Single(row => string.Equals(row.TeamSlug, publicParent.Slug, StringComparison.Ordinal)).PendingRequestCount.Should().Be(privileged ? 2 : 1);
@@ -874,12 +874,12 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
 
         var results = await _service.SearchAsync("Kitchen", int.MaxValue);
 
-        results.Should().BeEquivalentTo(new[]
-        {
+        results.Should().BeEquivalentTo(
+        [
             new { Name = "Kitchen", Score = StringSearchExtensions.ExactNameScore },
             new { Name = "Kitchen Crew", Score = StringSearchExtensions.PrefixNameScore },
             new { Name = "Main Kitchen", Score = StringSearchExtensions.ContainsNameScore },
-        });
+        ]);
     }
 
     [HumansFact]
@@ -940,7 +940,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
             TeamId = teamId,
             UserId = userId,
             Status = TeamJoinRequestStatus.Pending,
-            RequestedAt = Clock.GetCurrentInstant()
+            RequestedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.TeamJoinRequests.Add(request);
     }
@@ -963,7 +963,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         var childIdsByParent = teams
             .Where(t => t.ParentTeamId.HasValue)
             .GroupBy(t => t.ParentTeamId!.Value)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)g.Select(t => t.Id).ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)[.. g.Select(t => t.Id)]);
         var pendingRows = await TeamsDb.TeamJoinRequests.AsNoTracking()
             .Where(r => r.Status == TeamJoinRequestStatus.Pending)
             .ToListAsync();
@@ -986,7 +986,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
                 t.IsHidden,
                 t.IsPromotedToDirectory,
                 t.CreatedAt,
-                t.Members
+                [.. t.Members
                     .Where(m => m.LeftAt is null)
                     .Select(m =>
                     {
@@ -999,8 +999,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
                             email,
                             m.Role,
                             m.JoinedAt);
-                    })
-                    .ToList(),
+                    })],
                 ParentTeamId: t.ParentTeamId,
                 GoogleGroupPrefix: t.GoogleGroupPrefix,
                 HasBudget: t.HasBudget,

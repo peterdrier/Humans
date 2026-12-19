@@ -26,14 +26,14 @@ public sealed class SurveyAuthorizationHandlerTests
         Edit,
         Submit,
         ViewResults,
-        Preview
+        Preview,
     }
 
     public enum OwnershipAccount
     {
         Merged,
         Missing,
-        Stranger
+        Stranger,
     }
 
     private readonly FakeCurrentUserContext _caller = new();
@@ -97,7 +97,7 @@ public sealed class SurveyAuthorizationHandlerTests
             OwnershipOperation.Submit => SurveyOperation.Submit,
             OwnershipOperation.ViewResults => SurveyOperation.ViewResults,
             OwnershipOperation.Preview => SurveyOperation.Preview,
-            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
         var status = op == SurveyOperation.ViewResults ? SurveyStatus.Closed : SurveyStatus.Draft;
         var ownerId = account == OwnershipAccount.Stranger ? Guid.NewGuid() : survivorId;

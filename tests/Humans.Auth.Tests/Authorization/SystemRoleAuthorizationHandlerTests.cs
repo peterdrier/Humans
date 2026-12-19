@@ -114,7 +114,7 @@ public sealed class SystemRoleAuthorizationHandlerTests
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
-            new(ClaimTypes.Name, "test@example.com")
+            new(ClaimTypes.Name, "test@example.com"),
         };
         foreach (var role in roles)
         {

@@ -44,5 +44,5 @@ public enum SystemTeamType
     /// All active camp leads across all camps.
     /// Auto-synced based on CampLead assignments.
     /// </summary>
-    BarrioLeads = 6
+    BarrioLeads = 6,
 }

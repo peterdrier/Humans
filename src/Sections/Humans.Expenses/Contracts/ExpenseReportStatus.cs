@@ -6,5 +6,5 @@ public enum ExpenseReportStatus
     Submitted,
     CoordinatorEndorsed,
     Approved,
-    Withdrawn
+    Withdrawn,
 }

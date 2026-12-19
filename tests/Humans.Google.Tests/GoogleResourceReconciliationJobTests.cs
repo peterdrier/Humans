@@ -83,7 +83,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
         _googleDriveSync.ReconcileAllAsync(SyncAction.Execute, Arg.Any<CancellationToken>())
             .Returns(new SyncPreviewResult
             {
-                Diffs = [new ResourceSyncDiff { ErrorMessage = "Drive API failed" }]
+                Diffs = [new ResourceSyncDiff { ErrorMessage = "Drive API failed" }],
             });
 
         var error = await Xunit.Record.ExceptionAsync(() => _job.ExecuteAsync());
@@ -146,7 +146,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     {
         var diffs = new List<ResourceSyncDiff>
         {
-            new() { ErrorMessage = "Previously rejected member", OnlyKnownRejections = true }
+            new() { ErrorMessage = "Previously rejected member", OnlyKnownRejections = true },
         };
         if (newFailure) diffs.Add(new ResourceSyncDiff { ErrorMessage = "New failure" });
         _googleGroupSync.ReconcileAllAsync(SyncAction.Execute, Arg.Any<CancellationToken>())
@@ -174,7 +174,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     {
         _googleSyncService.CheckGroupSettingsAsync(Arg.Any<CancellationToken>()).Returns(new GroupSettingsDriftResult
         {
-            Reports = [new() { ErrorMessage = "Check failed" }]
+            Reports = [new() { ErrorMessage = "Check failed" }],
         });
 
         var error = await Xunit.Record.ExceptionAsync(() => _job.ExecuteAsync());
@@ -188,7 +188,7 @@ public class GoogleResourceReconciliationJobTests : IDisposable
         using var shutdown = new CancellationTokenSource();
         _googleSyncService.CheckGroupSettingsAsync(shutdown.Token).Returns(new GroupSettingsDriftResult
         {
-            Reports = [Drift("fixed@example.org"), Drift("next@example.org")]
+            Reports = [Drift("fixed@example.org"), Drift("next@example.org")],
         });
         _googleSyncService.RemediateGroupSettingsAsync("fixed@example.org", shutdown.Token)
             .Returns(async _ => { await shutdown.CancelAsync(); return GoogleMutationResult.Success(); });
@@ -202,6 +202,6 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     private static GroupSettingsDriftReport Drift(string email) => new()
     {
         GroupEmail = email,
-        Drifts = [new GroupSettingDrift("setting", "expected", "actual")]
+        Drifts = [new GroupSettingDrift("setting", "expected", "actual")],
     };
 }

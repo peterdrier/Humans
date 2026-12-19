@@ -49,7 +49,7 @@ public sealed class SurveyAdminControllerTests
         SendInvites,
         RankedAvailability,
         ExportCsv,
-        ExportJson
+        ExportJson,
     }
 
     [HumansTheory]
@@ -70,7 +70,7 @@ public sealed class SurveyAdminControllerTests
             .Returns(new SurveySaveResult(surveyId));
         var definition = Editable("Existing", allowAnonymous: string.Equals(missingField, "AllowAnonymous", StringComparison.Ordinal))
             with
-        { IsAsociadoVote = string.Equals(missingField, "IsAsociadoVote", StringComparison.Ordinal) };
+        { IsAsociadoVote = string.Equals(missingField, "IsAsociadoVote", StringComparison.Ordinal), };
         surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new SurveyDetail(surveyId, SurveyStatus.Draft, definition, actorId));
         var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: actorId,
@@ -82,7 +82,7 @@ public sealed class SurveyAdminControllerTests
         {
             ["Title[en]"] = "Changed",
             ["AllowAnonymous"] = "false",
-            ["IsAsociadoVote"] = "false"
+            ["IsAsociadoVote"] = "false",
         };
         if (existing) fields["Id"] = surveyId.ToString();
         if (missingField is not null) fields.Remove(missingField);
@@ -178,7 +178,7 @@ public sealed class SurveyAdminControllerTests
             ["Questions[target].Options[1].Label[en]"] = "B",
             ["Questions[target].ShowIfClauses[0].QuestionId"] = sourceId.ToString(),
             ["Questions[target].ShowIfClauses[0].Operator"] = "IsNot",
-            ["Questions[target].ShowIfClauses[0].OptionValues"] = "yes"
+            ["Questions[target].ShowIfClauses[0].OptionValues"] = "yes",
         };
         if (existing) fields["Id"] = surveyId.ToString();
         var missingKey = field == QuestionField.Operator
@@ -336,7 +336,7 @@ public sealed class SurveyAdminControllerTests
             "io" => new IOException("Private translation diagnostic"),
             "http" => new HttpRequestException("Private translation diagnostic"),
             "provider-cancellation" => new OperationCanceledException("Private translation diagnostic"),
-            _ => new InvalidOperationException("Private translation diagnostic")
+            _ => new InvalidOperationException("Private translation diagnostic"),
         };
         surveys.PreFillTranslationsAsync(id, Arg.Any<IReadOnlyList<string>>())
             .Returns<int>(_ => throw failure);
@@ -723,7 +723,7 @@ public sealed class SurveyAdminControllerTests
             .Returns(new SurveyDetail(surveyId, SurveyStatus.Open, editable, Guid.NewGuid()));
         invitations.PreviewAudienceCountAsync(surveyId, Arg.Any<CancellationToken>()).Returns(3);
         invitations.GetInviteStatusesAsync(surveyId, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<SurveyInviteStatus>());
+            .Returns([]);
         teams.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(new TeamInfo(
                 teamId,

@@ -63,12 +63,12 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             b.WithSourceEmail(sourceOnlyEmail, verified: true);
 
             b.WithSourceContactField(ContactFieldType.Telegram, $"@src-{runTag}");
-            b.WithTargetContactField(ContactFieldType.Phone, $"+34 600 100 {runTag.Substring(0, 3)}");
-            b.WithSourceContactField(ContactFieldType.Phone, $"+34 600 100 {runTag.Substring(0, 3)}");
+            b.WithTargetContactField(ContactFieldType.Phone, $"+34 600 100 {runTag[..3]}");
+            b.WithSourceContactField(ContactFieldType.Phone, $"+34 600 100 {runTag[..3]}");
 
             b.WithSourceVolunteerHistory(2024, $"BurnFest-{runTag}");
 
-            b.WithSourceLanguage($"x-{runTag.Substring(0, 4)}", LanguageProficiency.Native);
+            b.WithSourceLanguage($"x-{runTag[..4]}", LanguageProficiency.Native);
 
             b.WithSourceCommPref(MessageCategory.VolunteerUpdates, optedOut: true);
 
@@ -94,9 +94,9 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             var builder = new MergeFixtureBuilder(seedScope, sourceId, targetId);
 
             // Shared (source slot drops) plus source-only (re-FKs).
-            sharedTeamId = builder.SeedTeamNow($"Shared-{runTag}".Substring(0, 12));
-            sourceOnlyTeamId = builder.SeedTeamNow($"SrcOnly-{runTag}".Substring(0, 12));
-            joinTeamId = builder.SeedTeamNow($"Join-{runTag}".Substring(0, 12));
+            sharedTeamId = builder.SeedTeamNow($"Shared-{runTag}"[..12]);
+            sourceOnlyTeamId = builder.SeedTeamNow($"SrcOnly-{runTag}"[..12]);
+            joinTeamId = builder.SeedTeamNow($"Join-{runTag}"[..12]);
             builder.WithSourceTeamMember(sharedTeamId);
             builder.WithTargetTeamMember(sharedTeamId);
             builder.WithSourceTeamMember(sourceOnlyTeamId);
@@ -117,10 +117,10 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             builder.WithSourceCampaignGrant(sourceOnlyCampaignId);
 
             // Append-only, as is the consent record below; chain-follow at read time.
-            budgetYearId = builder.SeedBudgetYearNow($"BY-{runTag}".Substring(0, 6));
+            budgetYearId = builder.SeedBudgetYearNow($"BY-{runTag}"[..6]);
             builder.WithSourceBudgetChange(budgetYearId, budgetDescription);
 
-            documentVersionId = builder.SeedDocumentVersionNow($"Doc-{runTag}".Substring(0, 16));
+            documentVersionId = builder.SeedDocumentVersionNow($"Doc-{runTag}"[..16]);
             builder.WithSourceConsentRecord(documentVersionId);
 
             await builder.SaveAllAsync();

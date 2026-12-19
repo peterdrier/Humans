@@ -36,7 +36,7 @@ public sealed class HttpStatusTracker : IHttpStatusTracker, IHostedService, IDis
                 {
                     listener.EnableMeasurementEvents(instrument);
                 }
-            }
+            },
         };
         _listener.SetMeasurementEventCallback<double>(OnMeasurement);
         _listener.Start();

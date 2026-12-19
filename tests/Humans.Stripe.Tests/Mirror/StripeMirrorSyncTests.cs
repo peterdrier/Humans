@@ -381,7 +381,7 @@ public sealed class StripeMirrorSyncTests
             [charge, hold, refund, adjustment, payout, usd],
             [
                 new StripePayout { Id = "po_1", AccountId = "acct_t", Amount = 500, Currency = "EUR", Status = "paid",
-                    Automatic = false, ArrivalDate = Instant.FromUtc(2026, 8, 3, 0, 0) },
+                    Automatic = false, ArrivalDate = Instant.FromUtc(2026, 8, 3, 0, 0), },
                 new StripePayout { Id = "po_usd", AccountId = "acct_t", Amount = 1, Currency = "USD", Status = "paid" },
             ],
             [new StripeBalance { AccountId = "acct_t", Currency = "EUR", Available = 65 }]));

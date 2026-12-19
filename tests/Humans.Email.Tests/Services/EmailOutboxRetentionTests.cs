@@ -99,7 +99,7 @@ public class EmailOutboxRetentionTests : IDisposable
             Date = new LocalDate(2025, 1, 1),
             TemplateName = "welcome",
             SentCount = 3,
-            FailedCount = 1
+            FailedCount = 1,
         };
         _dbContext.EmailDailySendCounts.Add(oldRow);
         await _dbContext.SaveChangesAsync();
@@ -122,7 +122,7 @@ public class EmailOutboxRetentionTests : IDisposable
             TemplateName = "test",
             Status = status,
             CreatedAt = sentAt ?? Now,
-            SentAt = sentAt
+            SentAt = sentAt,
         };
 
         _dbContext.EmailOutboxMessages.Add(message);

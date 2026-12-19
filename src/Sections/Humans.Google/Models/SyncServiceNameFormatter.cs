@@ -9,6 +9,6 @@ internal static class SyncServiceNameFormatter
         SyncServiceType.GoogleDrive => "Google Drive",
         SyncServiceType.GoogleGroups => "Google Groups",
         SyncServiceType.Discord => "Discord",
-        _ => type.ToString()
+        _ => type.ToString(),
     };
 }

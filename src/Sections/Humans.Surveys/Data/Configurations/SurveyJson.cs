@@ -91,7 +91,7 @@ internal static class SurveyJson
             : JsonSerializer.Serialize(
                 new CommentDocument(
                     new Dictionary<string, string>(comment.Prompt.Values, StringComparer.OrdinalIgnoreCase),
-                    comment.OptionValues.ToList()),
+                    [.. comment.OptionValues]),
                 Options);
 
     public static SurveyCommentSettings? DeserializeComment(string? value)

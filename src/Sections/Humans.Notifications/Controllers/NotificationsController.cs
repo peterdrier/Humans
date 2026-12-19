@@ -35,9 +35,8 @@ internal sealed class NotificationsController(
         bool Match(string? text) => term is null || text?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
         var rows = active is "history" ? result.History : result.Unread;
         return new NotificationInboxViewModel(
-            rows.Where(r => Match(r.Title) || Match(r.Body)).OrderByDescending(r => r.Priority)
-                .ThenByDescending(r => r.CreatedAt).ToList(),
-            result.Meters.Where(m => Match(m.Title) || Match(m.Audience)).OrderByDescending(m => m.Priority).ToList(),
+            [.. rows.Where(r => Match(r.Title) || Match(r.Body)).OrderByDescending(r => r.Priority).ThenByDescending(r => r.CreatedAt)],
+            [.. result.Meters.Where(m => Match(m.Title) || Match(m.Audience)).OrderByDescending(m => m.Priority)],
             result.Unread.Count, result.Meters.Sum(m => m.Count), result.Incomplete, active, term);
     }
 

@@ -17,7 +17,7 @@ public class GoogleWorkspaceSyncBridgeArchitectureTests
         typeof(IGoogleGroupMembershipClient),
         typeof(IGoogleGroupProvisioningClient),
         typeof(IGoogleDrivePermissionsClient),
-        typeof(IGoogleDirectoryClient)
+        typeof(IGoogleDirectoryClient),
     ];
 
     public static IEnumerable<object[]> BridgeInterfaceCases =>

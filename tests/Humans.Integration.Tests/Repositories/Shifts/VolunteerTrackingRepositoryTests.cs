@@ -324,7 +324,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
             Id = Guid.NewGuid(),
             EventSettingsId = eventSettingsId,
             TeamId = teamId,
-            Name = name ?? $"Rota-{Guid.NewGuid():N}".Substring(0, 12),
+            Name = name ?? $"Rota-{Guid.NewGuid():N}"[..12],
             Priority = ShiftPriority.Normal,
             Policy = SignupPolicy.Public,
             Period = period,

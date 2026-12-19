@@ -183,7 +183,7 @@ public class SupplierReconTests
         lines["missing"].Candidates.Should().BeEmpty();
         lines["in"].Should().Match<SupplierBankLine>(l => l.Kind == SupplierBankLineKind.Incoming && l.Candidates.Count == 0);
 
-        var vm = new SupplierReconVm(2026, null, null, null, null, [], [], lines.Values.ToList());
+        var vm = new SupplierReconVm(2026, null, null, null, null, [], [], [.. lines.Values]);
         vm.MissingInvoices.Should().Be(1);
         vm.ToReview.Should().HaveCount(4);
     }

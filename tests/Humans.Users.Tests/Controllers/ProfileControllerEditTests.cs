@@ -80,7 +80,7 @@ public class ProfileControllerEditTests
             new MedicalConditionsService(_userRepository, _userService, Substitute.For<IAuditLogService>(), TestUsersCaller.Create(new FakeCurrentUserContext())));
 
         var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, _userId.ToString())
+            new Claim(ClaimTypes.NameIdentifier, _userId.ToString()),
         ], authenticationType: "TestAuth");
         var httpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
         _controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
@@ -129,7 +129,7 @@ public class ProfileControllerEditTests
             ["EditableContactFields[0].Id"] = contactId.ToString(),
             ["EditableContactFields[0].FieldType"] = string.Equals(scenario, "retired", StringComparison.Ordinal) ? "0" : "Signal",
             ["EditableContactFields[0].Value"] = "contact-handle",
-            ["EditableContactFields[0].Visibility"] = visibility
+            ["EditableContactFields[0].Visibility"] = visibility,
         };
         var field = string.Equals(scenario, "missingVisibility", StringComparison.Ordinal) ? "Visibility" : "FieldType";
         if (scenario.StartsWith("missing", StringComparison.Ordinal))
@@ -138,7 +138,7 @@ public class ProfileControllerEditTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(ProfileViewModel)
+            CacheToken = typeof(ProfileViewModel),
         });
         var context = DefaultModelBindingContext.CreateBindingContext(_controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -185,13 +185,13 @@ public class ProfileControllerEditTests
             ["LastName"] = "Last",
             ["NoPriorBurnExperience"] = "true",
             ["DietaryPreference"] = "omnivore",
-            ["RemovedLegacyContactFieldIds"] = malformed ? "not-a-guid" : legacyId.ToString()
+            ["RemovedLegacyContactFieldIds"] = malformed ? "not-a-guid" : legacyId.ToString(),
         };
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(ProfileViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(ProfileViewModel)
+            CacheToken = typeof(ProfileViewModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(_controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -226,7 +226,7 @@ public class ProfileControllerEditTests
             Id = Guid.NewGuid(),
             FieldType = default,
             Value = "legacy@example.org",
-            Visibility = ContactFieldVisibility.BoardOnly
+            Visibility = ContactFieldVisibility.BoardOnly,
         };
         var info = UserInfoFactory.Create(new User { Id = _userId, PreferredLanguage = "en" }, [], [],
             new Profile { Id = _profileId, UserId = _userId }, [legacy], [], []);
@@ -327,7 +327,7 @@ public class ProfileControllerEditTests
         {
             FieldType = default(ContactFieldType),
             Value = "handle",
-            Visibility = ContactFieldVisibility.BoardOnly
+            Visibility = ContactFieldVisibility.BoardOnly,
         }, ("FieldType", "Validation_InvalidValue", []));
         AssertErrors(new EmailsViewModel { NewEmail = "invalid" },
             ("NewEmail", "Validation_EmailAddress", []));

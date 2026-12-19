@@ -177,7 +177,7 @@ public sealed class PleoClientTests
                         available = new { value = 0 },
                         pendingDebits = new { value = 0 },
                     },
-                } },
+                }, },
             },
         });
         var client = Make(_ => Json(body));

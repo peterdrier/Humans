@@ -30,7 +30,7 @@ internal sealed class AuditController(
             AlertCounts = result.AlertCounts,
             TotalCount = result.TotalCount,
             PageNumber = page,
-            PageSize = pageSize
+            PageSize = pageSize,
         };
 
         return View(viewModel);

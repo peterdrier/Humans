@@ -52,8 +52,8 @@ public sealed class DashboardShiftsViewComponentTests
         SystemTeamIds.Volunteers, "Volunteers", null, "volunteers",
         IsActive: true, IsSystemTeam: true, SystemTeamType.Volunteers, RequiresApproval: false,
         IsPublicPage: false, IsHidden: false, IsPromotedToDirectory: false, Instant.MinValue,
-        memberIds.Select(id => new TeamMemberInfo(
-            Guid.NewGuid(), id, "Member", null, TeamMemberRole.Member, Instant.MinValue)).ToList());
+        [.. memberIds.Select(id => new TeamMemberInfo(
+            Guid.NewGuid(), id, "Member", null, TeamMemberRole.Member, Instant.MinValue))]);
 
     private DashboardShiftsViewComponent BuildSut()
     {

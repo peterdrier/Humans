@@ -43,7 +43,7 @@ internal sealed class EventsCardViewComponent(
 
             var approved = await events.GetApprovedEventsAsync(campId, null, null, null, []);
             if (userId is not null)
-                approved = approved.Where(e => e.SubmitterUserId == userId && e.CampId is null).ToList();
+                approved = [.. approved.Where(e => e.SubmitterUserId == userId && e.CampId is null)];
             if (approved.Count == 0)
                 return Content(string.Empty);
 
@@ -68,7 +68,7 @@ internal sealed class EventsCardViewComponent(
                     LocationNote = e.LocationNote,
                     Host = e.Host,
                     IsRecurring = e.IsRecurring,
-                    IsFavourited = favouriteIds.Contains(e.Id)
+                    IsFavourited = favouriteIds.Contains(e.Id),
                 })
                 .ToList();
 

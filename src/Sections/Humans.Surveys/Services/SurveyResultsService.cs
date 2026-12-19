@@ -27,13 +27,13 @@ internal sealed class SurveyResultsService(
         var invited = await repo.GetInvitedCountsBySurveyAsync(ct);
         var responses = await repo.GetResponseCountsBySurveyAsync(ct);
 
-        return surveys.Select(s => new SurveySummary(
+        return [.. surveys.Select(s => new SurveySummary(
             s.Id,
             s.Title.Resolve(s.DefaultCulture, s.DefaultCulture),
             StatusOf(s),
             invited.GetValueOrDefault(s.Id),
             responses.GetValueOrDefault(s.Id),
-            s.CreatedByUserId)).ToList();
+            s.CreatedByUserId))];
     }
 
     /// <summary>
@@ -228,9 +228,7 @@ internal sealed class SurveyResultsService(
                 q.Id,
                 q.Prompt.Resolve(culture, culture),
                 q.Type,
-                q.Options.OrderBy(o => o.Order)
-                    .Select(o => new SurveyExportOption(o.Value, o.Label.Resolve(culture, culture)))
-                    .ToList(),
+                [.. q.Options.OrderBy(o => o.Order).Select(o => new SurveyExportOption(o.Value, o.Label.Resolve(culture, culture)))],
                 q.GridSelectionMode,
                  q.GridRows?.Select(row => new SurveyExportGridRow(
                      row.Value,
@@ -304,23 +302,21 @@ internal sealed class SurveyResultsService(
 
         var answerContext = new SurveyAnswerProjection(survey, culture);
 
-        return identified
+        return [.. identified
             .Select(r =>
             {
                 var answers = answerContext.BuildRespondentAnswers(r);
                 return new RespondentDetail(r.UserId!.Value, r.SubmittedAt, answers) { ResponseId = r.Id };
-            })
-            .ToList();
+            })];
     }
 
     private static IReadOnlyList<UnattributedBallotDetail> BuildUnattributedBallots(
         Survey survey, IReadOnlyList<SurveyResponse> responses, string culture)
     {
         var answerContext = new SurveyAnswerProjection(survey, culture);
-        return responses
+        return [.. responses
             .OrderBy(response => response.Id)
             .Select(response => new UnattributedBallotDetail(
-                answerContext.BuildRespondentAnswers(response)))
-            .ToList();
+                answerContext.BuildRespondentAnswers(response)))];
     }
 }

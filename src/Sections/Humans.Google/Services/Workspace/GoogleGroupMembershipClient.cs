@@ -100,7 +100,7 @@ internal sealed class GoogleGroupMembershipClient(
             var member = new Member
             {
                 Email = memberEmail,
-                Role = "MEMBER"
+                Role = "MEMBER",
             };
 
             await directory.Members
@@ -187,7 +187,7 @@ internal sealed class GoogleGroupMembershipClient(
         _directoryService = new DirectoryService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,
-            ApplicationName = "Humans"
+            ApplicationName = "Humans",
         });
 
         return _directoryService;

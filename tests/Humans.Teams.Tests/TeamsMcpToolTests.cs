@@ -63,7 +63,7 @@ public sealed class TeamsMcpToolTests
     private void Manages(params TeamInfo[] teams)
     {
         _permissions.GetOwnersAsync(TeamsPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns(teams.Select(t => TeamOwner.Of(t.Id)).ToList());
+            .Returns([.. teams.Select(t => TeamOwner.Of(t.Id))]);
         foreach (var team in teams)
             _permissions.HasAsync(TeamsPermissions.Manage, TeamOwner.Of(team.Id), Arg.Any<CancellationToken>()).Returns(true);
     }

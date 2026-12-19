@@ -5,7 +5,7 @@ public enum TileSeverity
 {
     Normal,
     Warning,
-    Critical
+    Critical,
 }
 
 /// <summary>

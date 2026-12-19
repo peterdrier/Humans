@@ -168,9 +168,7 @@ internal sealed class Service(
         CancellationToken cancellationToken = default)
     {
         var timeZoneId = await GetTimeZoneIdAsync(cancellationToken);
-        return (await repository.GetAllEventSettingsAsync(cancellationToken))
-            .Select(e => ToDto(e, timeZoneId)!)
-            .ToList();
+        return [.. (await repository.GetAllEventSettingsAsync(cancellationToken)).Select(e => ToDto(e, timeZoneId)!)];
     }
 
     public async Task<EventSettingsSaveResult> ActivateEventSettingsAsync(

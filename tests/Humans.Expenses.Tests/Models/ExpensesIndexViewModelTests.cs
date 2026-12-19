@@ -19,7 +19,7 @@ public class ExpensesIndexViewModelTests
         {
             Reports = [.. reportHoldedDocIds.Select(Report)],
             BoundAccountNum = boundAccountNum,
-            AccountLedger = ledger
+            AccountLedger = ledger,
         };
 
     private static ExpenseReportDto Report(string? holdedDocId) => new()
@@ -36,7 +36,7 @@ public class ExpensesIndexViewModelTests
         HoldedDocId = holdedDocId,
         CreatedAt = Instant.MinValue,
         UpdatedAt = Instant.MinValue,
-        Lines = []
+        Lines = [],
     };
 
     [HumansFact]

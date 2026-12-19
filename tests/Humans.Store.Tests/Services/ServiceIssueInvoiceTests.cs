@@ -592,12 +592,12 @@ public class ServiceIssueInvoiceTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test"))
+            [new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test")),
         };
         var controller = new StoreController(_orders, _catalog, _service, _camps, authorization, users, logger, localizer)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         order.State = OrderState.InvoiceIssued;
 

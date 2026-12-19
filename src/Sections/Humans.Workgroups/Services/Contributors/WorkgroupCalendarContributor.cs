@@ -14,10 +14,9 @@ internal sealed class WorkgroupCalendarContributor(IWorkgroupService workgroups)
         var register = await workgroups.GetRegisterAsync(ct);
 
         // A dormant group's meetings are history, not calendar entries.
-        return register
+        return [.. register
             .Where(w => w.Status == WorkgroupStatus.Active && w.IsMember(userId))
-            .SelectMany(w => w.Meetings.Select(m => ToItem(w, m)))
-            .ToList();
+            .SelectMany(w => w.Meetings.Select(m => ToItem(w, m)))];
     }
 
     public async Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(
@@ -26,13 +25,12 @@ internal sealed class WorkgroupCalendarContributor(IWorkgroupService workgroups)
         var register = await workgroups.GetRegisterAsync(ct);
 
         // A sensitive group's meetings are its members' business; their personal feed still carries them.
-        return register
+        return [.. register
             .Where(w => w.Status == WorkgroupStatus.Active && !w.IsSensitive)
             // A series is passed whole once it has started; Calendar trims its occurrences to the window.
             .SelectMany(w => w.Meetings
                 .Where(m => m.IsPublic && m.StartUtc < to && (m.RecurrenceRule is not null || m.EndUtc > from))
-                .Select(m => ToItem(w, m)))
-            .ToList();
+                .Select(m => ToItem(w, m)))];
     }
 
     private static CalendarFeedItem ToItem(WorkgroupInfo w, WorkgroupMeetingInfo m) => new(

@@ -80,7 +80,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs
                 tab.Label, tab.Action, "fa-solid fa-code", PolicyNames.AdminOnly)),
             AdminLink<DevSeedController>("Seed data", nameof(DevSeedController.Index), "fa-solid fa-seedling", PolicyNames.AdminOnly,
                  environmentGate: env => !env.IsProduction())
-                with { IsEnabled = services => services.GetRequiredService<IConfiguration>().GetValue<bool>("DevAuth:Enabled") }
-        ])
+                with { IsEnabled = services => services.GetRequiredService<IConfiguration>().GetValue<bool>("DevAuth:Enabled"), },
+        ]),
     ];
 }

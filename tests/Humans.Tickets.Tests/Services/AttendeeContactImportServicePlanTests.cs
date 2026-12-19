@@ -241,7 +241,7 @@ public class AttendeeContactImportServicePlanTests
         d.Outcome.Should().Be(AttendeeImportOutcome.CreateNewUser);
         d.AttendeeId.Should().Be(leadId);
         d.AdditionalAttendeeIds.Should().BeEquivalentTo([extra1, extra2]);
-        d.ObservedNames.Should().BeEquivalentTo(new[] { "Sara Smith", "Sara S." });
+        d.ObservedNames.Should().BeEquivalentTo(["Sara Smith", "Sara S."]);
         plan.TotalUnmatched.Should().Be(3);
     }
 

@@ -64,7 +64,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
             .Returns(_ => Task.FromResult<IReadOnlyList<ExpenseAccountOption>>(
             [
                 new ExpenseAccountOption(62900150, "acc-62900150", "Creativity grants", true, true),
-                new ExpenseAccountOption(62900160, "acc-62900160", "Infrastructure", true, true)
+                new ExpenseAccountOption(62900160, "acc-62900160", "Infrastructure", true, true),
             ]));
 
         Notifications = Substitute.For<INotificationEmitter>();
@@ -155,7 +155,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
             Status = status,
             CreatedByUserId = SeedUser("Creator"),
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         foreach (var manager in managers)
             program.Managers.Add(new ProgramManager { ProgramId = program.Id, UserId = manager, AddedByUserId = program.CreatedByUserId, AddedAt = now });
@@ -183,7 +183,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
             DecidedByUserId = status == GrantStatus.Applied ? null : program.CreatedByUserId,
             DecidedAt = status == GrantStatus.Applied ? null : now,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         Db.Grants.Add(grant);
         await Db.SaveChangesAsync();

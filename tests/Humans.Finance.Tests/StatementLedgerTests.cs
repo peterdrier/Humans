@@ -25,7 +25,7 @@ public class StatementLedgerTests
     {
         [Stripe] = new(Stripe, "Stripe receivable", null, false, 0m),
         [Bank] = new(Bank, "Operating bank", null, false, 0m),
-        [Sales] = new(Sales, "Ticket sales", null, false, 0m)
+        [Sales] = new(Sales, "Ticket sales", null, false, 0m),
     };
 
     [HumansFact]
@@ -45,14 +45,14 @@ public class StatementLedgerTests
             .. Entry(10, Start.PlusDays(9), "equipment purchase", (21700000, 100m), (Bank, -100m)),
             .. Entry(11, Start.PlusDays(10), "loan drawdown", (Bank, 300m), (17000000, -300m)),
             .. Entry(12, Start.PlusDays(11), "reserve allocation", (Retained, 100m), (Reserves, -100m)),
-            .. Entry(13, End, "depreciation", (68100000, 20m), (28100000, -20m))
+            .. Entry(13, End, "depreciation", (68100000, 20m), (28100000, -20m)),
         ];
 
         var balance = Report(journal, StatementReport.Balance);
         var receivable = AssertBoth(balance, "Receivables including Stripe", "B.IV · Deudores comerciales y otros, incluido Stripe", 121m);
         receivable.Should().Equal(new StatementSource(Stripe, "Stripe receivable", 121m));
         AssertBoth(balance, "Cash and cash equivalents", "B.VIII · Efectivo y equivalentes", 1372m)
-            .Should().BeEquivalentTo(new[] { new StatementSource(Bank, "Operating bank", 1322m), new StatementSource(OtherBank, null, 50m) });
+            .Should().BeEquivalentTo([new StatementSource(Bank, "Operating bank", 1322m), new StatementSource(OtherBank, null, 50m)]);
         AssertBoth(balance, "Property and equipment", "A.III · Inmovilizado material", 80m);
         AssertBoth(balance, "Tax receivables and input VAT", "B.IV · Créditos fiscales e IVA soportado", 8.40m);
         AssertBoth(balance, "Taxes due and output VAT", "C.VI · Deudas fiscales e IVA repercutido", 63m);
@@ -109,7 +109,7 @@ public class StatementLedgerTests
             .. Entry(5, End, "cierre", (Bank, -150m), (Fund, 100m), (Result, 50m)),
             .. Entry(6, nextYear, "apertura", (Bank, 150m), (Fund, -100m), (Result, -50m)),
             .. Entry(7, nextYear, "sale", (Bank, 15m), (Sales, -15m)),
-            .. Entry(8, nextYear.PlusDays(1), "reserve allocation", (Result, 50m), (Reserves, -50m))
+            .. Entry(8, nextYear.PlusDays(1), "reserve allocation", (Result, 50m), (Reserves, -50m)),
         ];
 
         AssertBoth(Report(journal, StatementReport.Income), "Surplus or deficit", "A.5 · Excedente del ejercicio", 50m);
@@ -140,7 +140,7 @@ public class StatementLedgerTests
             .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
             .. Entry(2, Start.PlusDays(1), "earlier sale", (Bank, 20m), (Sales, -20m)),
             .. Entry(3, Instant.FromUtc(2026, 6, 30, 21, 59), "last June sale", (Bank, 40m), (Sales, -40m)),
-            .. Entry(4, Instant.FromUtc(2026, 6, 30, 22, 0), "first July sale", (Bank, 80m), (Sales, -80m))
+            .. Entry(4, Instant.FromUtc(2026, 6, 30, 22, 0), "first July sale", (Bank, 80m), (Sales, -80m)),
         ];
 
         var cash = Report(journal, StatementReport.Cash, june, june.PlusDays(29));
@@ -159,7 +159,7 @@ public class StatementLedgerTests
             .. Entry(2, Start.PlusDays(1), "capital grant award", (47080000, 120m), (94000000, -120m)),
             .. Entry(3, Start.PlusDays(2), "grant portion released", (84000000, 30m), (74600000, -30m)),
             .. Entry(4, End, "transfer to capital grants", (94000000, 120m), (84000000, -30m), (13000000, -90m)),
-            .. Entry(5, End, "regularization", (74600000, 30m), (Result, -30m))
+            .. Entry(5, End, "regularization", (74600000, 30m), (Result, -30m)),
         ];
 
         var balance = Report(journal, StatementReport.Balance);
@@ -185,7 +185,7 @@ public class StatementLedgerTests
             .. Entry(2, Start, "sales", (Bank, 265m), (75900004, -40m), (75900005, -60m), (75900006, -160m), (75900010, -5m)),
             .. Entry(3, Start, "supplier", (62900133, 75m), (62900124, 45m), (62900117, 25m), (Bank, -145m)),
             .. Entry(4, Start, "department recharge", (Services, 15m), (62990008, -10m), (62990001, -5m)),
-            .. Entry(5, Start, "unmapped product", (Bank, 30m), (75900099, -30m))
+            .. Entry(5, Start, "unmapped product", (Bank, 30m), (75900099, -30m)),
         ];
         var chart = journal.Select(l => l.AccountNum).Concat([62900142, 62990011]).Distinct()
             .ToDictionary(n => n, n => new HoldedChartAccountInfo(n, "Account", null, false, 0m));
@@ -212,7 +212,7 @@ public class StatementLedgerTests
         HoldedLedgerLineInfo[] journal =
         [
             .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
-            .. Entry(2, Start, "tickets", (Bank, 50m), (72100001, -50m))
+            .. Entry(2, Start, "tickets", (Bank, 50m), (72100001, -50m)),
         ];
         var chart = new Dictionary<int, HoldedChartAccountInfo>(Chart) { [72100001] = new(72100001, "Tickets", null, false, 0m) };
         var income = StatementLedger.Build(journal, chart, Madrid, Start, End, StatementMode.Standard, StatementReport.Income);
@@ -233,7 +233,7 @@ public class StatementLedgerTests
             .. Entry(1, Start, "sale", (Bank, 15m), (Sales, -15m)),
             .. Entry(2, End, "entry", (Sales, 15m), (Result, -15m)),
             .. Entry(3, End, "entry", (Bank, -65m), (Fund, 50m), (Result, 15m)),
-            .. Entry(4, next, "entry", (Bank, 65m), (Fund, -50m), (Result, -15m))
+            .. Entry(4, next, "entry", (Bank, 65m), (Fund, -50m), (Result, -15m)),
         ];
         var cash = StatementLedger.Build(journal, Chart, Madrid, Start, next, StatementMode.Standard, StatementReport.Cash);
         cash.Issues.Select(i => i.Entry).Should().Equal(3, 4);
@@ -253,7 +253,7 @@ public class StatementLedgerTests
             .. Entry(9, End, "regularización", (Sales, 15m), (Result, -15m)),
             .. Entry(10, End, "entry", (Bank, -65m), (Fund, 50m), (Result, 15m)),
             .. Entry(1, next, "sale", (Bank, 10m), (Sales, -10m)),
-            .. Entry(4, next, "entry", (Bank, 65m), (Fund, -50m), (Result, -15m))
+            .. Entry(4, next, "entry", (Bank, 65m), (Fund, -50m), (Result, -15m)),
         ];
 
         foreach (var mode in Enum.GetValues<StatementMode>())
@@ -278,7 +278,7 @@ public class StatementLedgerTests
             .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
             .. Entry(2, End, close, (Bank, -100m), (Fund, 100m)),
             .. Entry(3, End, "late invoice", (Services, 10m), (41000000, -10m)),
-            .. Entry(4, next, open, (Bank, 100m), (Fund, -100m))
+            .. Entry(4, next, open, (Bank, 100m), (Fund, -100m)),
         ];
 
         var cash = StatementLedger.Build(journal, Chart, Madrid, next, next, StatementMode.Standard, StatementReport.Cash);
@@ -294,7 +294,7 @@ public class StatementLedgerTests
         HoldedLedgerLineInfo[] journal =
         [
             .. Entry(1, Start, "opening", (Bank, 110m), (Fund, -100m), (41000000, -10m)),
-            .. Entry(2, End, "Cierre de caja", (41000000, 10m), (Bank, -10m))
+            .. Entry(2, End, "Cierre de caja", (41000000, 10m), (Bank, -10m)),
         ];
         var cash = Report(journal, StatementReport.Cash);
         AssertBoth(cash, "Net operating cash flow", "5 · Flujo de explotación observado", -10m);
@@ -309,7 +309,7 @@ public class StatementLedgerTests
             .. Entry(2, End, "expense", (Services, 20m), (Bank, -20m)),
             .. Entry(3, End, "regularización", (Result, 20m), (Services, -20m)),
             .. Entry(4, End, "cierre", (Fund, 100m), (Result, -20m), (Bank, -80m)),
-            .. Entry(5, End, "correction", (Services, 10m), (Bank, -10m))
+            .. Entry(5, End, "correction", (Services, 10m), (Bank, -10m)),
         ];
         var cash = StatementLedger.Build(journal, Chart, Madrid, Start, End, StatementMode.Standard, StatementReport.Cash);
         cash.Issues.Should().ContainSingle().Which.Entry.Should().Be(5);
@@ -323,7 +323,7 @@ public class StatementLedgerTests
         HoldedLedgerLineInfo[] journal =
         [
             .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
-            .. Entry(2, End, "closing", (Bank, -10m), (Fund, 10m))
+            .. Entry(2, End, "closing", (Bank, -10m), (Fund, 10m)),
         ];
         var cash = StatementLedger.Build(journal, Chart, Madrid, Start, End, StatementMode.Standard, StatementReport.Cash);
         cash.Issues.Should().Contain(i => i.Entry == 2 && i.Difference == 90m);
@@ -340,7 +340,7 @@ public class StatementLedgerTests
             .. Entry(2, End, "expense", (Services, 20m), (Bank, -20m)),
             .. Entry(3, End, "accrual", (Services, 5m), (41000000, -5m)),
             .. Entry(4, End, "regularización", (Result, 20m), (Services, -20m)),
-            .. Entry(5, End, "cierre", (Fund, 100m), (Result, -20m), (Bank, -80m))
+            .. Entry(5, End, "cierre", (Fund, 100m), (Result, -20m), (Bank, -80m)),
         ];
 
         var balance = StatementLedger.Build(journal, Chart, Madrid, Start, End, StatementMode.Standard, StatementReport.Balance);
@@ -360,7 +360,7 @@ public class StatementLedgerTests
         HoldedLedgerLineInfo[] journal =
         [
             .. Entry(1, Start, "apertura ejercicio 2026", (Bank, 100m), (Fund, -100m)),
-            .. Entry(2, End, "asiento de cierre del ejercicio 2026", (Bank, -100m))
+            .. Entry(2, End, "asiento de cierre del ejercicio 2026", (Bank, -100m)),
         ];
 
         var cash = StatementLedger.Build(journal, Chart, Madrid, Start, End, StatementMode.Standard, StatementReport.Cash);
@@ -375,7 +375,7 @@ public class StatementLedgerTests
         HoldedLedgerLineInfo[] journal =
         [
             .. Entry(1, Start, "opening", (Bank, 100m), (13200000, -100m)),
-            .. Entry(2, End, "release", (84210000, 50m), (74700000, -50m))
+            .. Entry(2, End, "release", (84210000, 50m), (74700000, -50m)),
         ];
 
         var cash = Report(journal, StatementReport.Cash);
@@ -391,7 +391,7 @@ public class StatementLedgerTests
         [
             .. Entry(1, Start, "opening", (Bank, 200m), (57300001, 50m), (40000000, -100m), (Fund, -150m)),
             .. Entry(2, Start.PlusDays(1), "payment", (Bank, -102m), (40000000, 100m), (66800000, 2m)),
-            .. Entry(3, End, "revaluation", (57300001, -3m), (66800000, 3m))
+            .. Entry(3, End, "revaluation", (57300001, -3m), (66800000, 3m)),
         ];
 
         var cash = Report(journal, StatementReport.Cash);
@@ -411,7 +411,7 @@ public class StatementLedgerTests
             .. Entry(2, Start, "donation", (Bank, 50m), (74700000, -50m)),
             .. Entry(3, Start, "grant", (Bank, 10m), (74800000, -10m)),
             .. Entry(4, Start, "charge", (Bank, -4m), (66900000, 4m)),
-            .. Entry(5, Start, "other income", (Bank, 1m), (76900000, -1m))
+            .. Entry(5, Start, "other income", (Bank, 1m), (76900000, -1m)),
         ];
 
         var cash = Report(journal, StatementReport.Cash);
@@ -425,7 +425,7 @@ public class StatementLedgerTests
         HoldedLedgerLineInfo[] journal =
         [
             .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
-            .. Entry(2, End, "sale", (Bank, 10m))
+            .. Entry(2, End, "sale", (Bank, 10m)),
         ];
         var cash = StatementLedger.Build(journal, Chart, Madrid, Start, End, StatementMode.Standard, StatementReport.Cash);
         cash.Issues.Should().Contain(i => i.Entry == 2 && i.Difference == -10m);
@@ -439,7 +439,7 @@ public class StatementLedgerTests
         HoldedLedgerLineInfo[] journal =
         [
             .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
-            .. Entry(2, Start, "equipment", (21700000, 100m), (47200000, 21m), (52300000, -90m), (Bank, -31m))
+            .. Entry(2, Start, "equipment", (21700000, 100m), (47200000, 21m), (52300000, -90m), (Bank, -31m)),
         ];
         var cash = Report(journal, StatementReport.Cash);
         AssertBoth(cash, "Net operating cash flow", "5 · Flujo de explotación observado", 0m);
@@ -456,7 +456,7 @@ public class StatementLedgerTests
         [
             .. Entry(1, Start, "opening", (Bank, 200m), (Fund, -200m)),
             .. Entry(2, Start, "computer", (21700000, 100m), (47200000, 21m), (40000000, -121m)),
-            .. Entry(3, paid, "supplier payment", (40000000, 121m), (Bank, -121m))
+            .. Entry(3, paid, "supplier payment", (40000000, 121m), (Bank, -121m)),
         ];
         foreach (var from in new[] { Start, paid })
         {
@@ -484,7 +484,7 @@ public class StatementLedgerTests
             .. Entry(5, next, "apertura", (Bank, 170m), (Fund, -200m), (21700000, 100m), (41000000, -70m)),
             .. Entry(6, next, "settlement", (41000000, 70m), (Bank, -70m)),
             .. Entry(7, next, "services", (Services, 30m), (41000000, -30m)),
-            .. Entry(8, next, "payment", (41000000, 30m), (Bank, -30m))
+            .. Entry(8, next, "payment", (41000000, 30m), (Bank, -30m)),
         ];
         var firstYear = Report(journal, StatementReport.Cash);
         AssertBoth(firstYear, "Net investing cash flow", "8 · Flujo de inversión", -30m);
@@ -503,7 +503,7 @@ public class StatementLedgerTests
             .. Entry(1, Start, "opening", (Bank, 200m), (Fund, -200m)),
             .. Entry(2, End, "equipment", (21700000, 100m), (40000000, -100m)),
             .. Entry(3, next, "apertura", (Bank, 200m), (Fund, -200m), (21700000, 100m), (47200000, 21m), (40000000, -121m)),
-            .. Entry(4, next, "payment", (40000000, 121m), (Bank, -121m))
+            .. Entry(4, next, "payment", (40000000, 121m), (Bank, -121m)),
         ];
         var cash = StatementLedger.Build(journal, Chart, Madrid, next, next, StatementMode.Standard, StatementReport.Cash);
         cash.Issues.Should().Contain(i => i.Entry == 3 && i.Account == 40000000 && i.Difference == -21m);
@@ -521,7 +521,7 @@ public class StatementLedgerTests
             .. Entry(1, Start, "opening", (Bank, 300m), (Fund, -300m)),
             .. Entry(2, Start, "computer", (21700000, 100m), (41000000, -100m)),
             .. Entry(3, Start.PlusDays(1), "services", (Services, 100m), (41000000, -100m)),
-            .. Entry(4, paid, "payment", (41000000, 100m), (Bank, -100m))
+            .. Entry(4, paid, "payment", (41000000, 100m), (Bank, -100m)),
         ];
 
         foreach (var mode in Enum.GetValues<StatementMode>())
@@ -541,7 +541,7 @@ public class StatementLedgerTests
         [
             .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
             .. Entry(2, Start, "accrual", (account, 4m), (41000000, -4m)),
-            .. Entry(3, End, "payment", (41000000, 4m), (Bank, -4m))
+            .. Entry(3, End, "payment", (41000000, 4m), (Bank, -4m)),
         ];
         var cash = Report(journal, StatementReport.Cash);
         AssertBoth(cash, "Net operating cash flow", "5 · Flujo de explotación observado", -4m);
@@ -555,7 +555,7 @@ public class StatementLedgerTests
         HoldedLedgerLineInfo[] journal =
         [
             .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
-            .. Entry(2, End, "accrual", (44000000, 8m), (76900000, -8m))
+            .. Entry(2, End, "accrual", (44000000, 8m), (76900000, -8m)),
         ];
         var cash = Report(journal, StatementReport.Cash);
         AssertBoth(cash, "Net operating cash flow", "5 · Flujo de explotación observado", 0m);
@@ -568,7 +568,7 @@ public class StatementLedgerTests
         HoldedLedgerLineInfo[] journal =
         [
             .. Entry(1, Start, "opening", (Bank, 120m), (Fund, -100m), (47520000, -20m)),
-            .. Entry(2, Start, "tax payment", (Bank, -20m), (47520000, 20m))
+            .. Entry(2, Start, "tax payment", (Bank, -20m), (47520000, 20m)),
         ];
         var cash = Report(journal, StatementReport.Cash);
         AssertBoth(cash, "Net operating cash flow", "5 · Flujo de explotación observado", -20m);

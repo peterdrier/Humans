@@ -24,10 +24,9 @@ internal sealed class AgentConversation
 
     /// <summary>Text history for the next turn; tool internals are re-derived rather than replayed.</summary>
     public List<AgentMessage> GetReplayableMessages() =>
-        Messages
+        [.. Messages
             .Where(m => (m.Role == AgentRole.User || m.Role == AgentRole.Assistant)
                         && !string.IsNullOrEmpty(m.Content))
             .OrderBy(m => m.CreatedAt)
-            .TakeLast(HistoryReplayLimit)
-            .ToList();
+            .TakeLast(HistoryReplayLimit)];
 }

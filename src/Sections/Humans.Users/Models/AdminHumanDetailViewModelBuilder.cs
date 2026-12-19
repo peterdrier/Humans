@@ -24,8 +24,7 @@ internal static class AdminHumanDetailViewModelBuilder
             PreferredLanguage = info.PreferredLanguage,
             ConsentCount = consentCount,
             Languages = ProfileLanguageDisplayViewModel.FromLanguages(profile?.Languages ?? []),
-            UserEmails = userEmails
-                .OrderBy(e => e.Email, StringComparer.OrdinalIgnoreCase).ToList(),
+            UserEmails = [.. userEmails.OrderBy(e => e.Email, StringComparer.OrdinalIgnoreCase)],
         };
     }
 }

@@ -61,14 +61,14 @@ public sealed class HumanSummaryViewComponentTests
                 false, false, hidden, false, at,
                 [new TeamMemberInfo(Guid.NewGuid(), userId, "Sparkle", null, TeamMemberRole.Member, at)]);
         teams.GetUserTeamMembershipsAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new[] { Team("Zulu"), Team("Hidden", hidden: true), Team("Alpha"),
-                Team("Inactive", active: false), Team("Volunteers", system: SystemTeamType.Volunteers) }
+            [.. new[] { Team("Zulu"), Team("Hidden", hidden: true), Team("Alpha"),
+                Team("Inactive", active: false), Team("Volunteers", system: SystemTeamType.Volunteers), }
                 .Select(t => new UserTeamMembershipInfo(t.Id, t.Name, t.Members[0].Role)
                 {
                     IsActive = t.IsActive,
                     IsHidden = t.IsHidden,
-                    SystemTeamType = t.SystemTeamType
-                }).ToList());
+                    SystemTeamType = t.SystemTeamType,
+                })]);
         var component = new HumanSummaryViewComponent(users, teams)
         {
             ViewComponentContext = new ViewComponentContext
@@ -76,9 +76,9 @@ public sealed class HumanSummaryViewComponentTests
                 ViewContext = new ViewContext
                 {
                     HttpContext = new DefaultHttpContext(),
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
-            }
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
+                },
+            },
         };
 
         var result = await component.InvokeAsync(requestedId);
@@ -107,9 +107,9 @@ public sealed class HumanSummaryViewComponentTests
                 ViewContext = new ViewContext
                 {
                     HttpContext = new DefaultHttpContext(),
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
-            }
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
+                },
+            },
         };
 
         var result = await component.InvokeAsync(userId);

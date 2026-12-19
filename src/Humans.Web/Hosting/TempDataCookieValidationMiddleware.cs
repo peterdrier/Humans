@@ -259,7 +259,7 @@ public sealed class TempDataCookieValidationMiddleware(
     {
         public int Count => inner.Count - excluded.Count(inner.ContainsKey);
 
-        public ICollection<string> Keys => inner.Keys.Where(k => !excluded.Contains(k)).ToArray();
+        public ICollection<string> Keys => [.. inner.Keys.Where(k => !excluded.Contains(k))];
 
         public string? this[string key] => excluded.Contains(key) ? null : inner[key];
 

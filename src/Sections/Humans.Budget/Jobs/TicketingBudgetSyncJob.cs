@@ -4,21 +4,14 @@ using Humans.Budget.Services;
 
 namespace Humans.Budget.Jobs;
 
-internal sealed class TicketingBudgetSyncJob : IRecurringJob
+internal sealed class TicketingBudgetSyncJob(
+    ITicketingBudgetService ticketingBudgetService,
+    IBudgetService budgetService,
+    ILogger<TicketingBudgetSyncJob> logger) : IRecurringJob
 {
-    private readonly ITicketingBudgetService _ticketingBudgetService;
-    private readonly IBudgetService _budgetService;
-    private readonly ILogger<TicketingBudgetSyncJob> _logger;
-
-    public TicketingBudgetSyncJob(
-        ITicketingBudgetService ticketingBudgetService,
-        IBudgetService budgetService,
-        ILogger<TicketingBudgetSyncJob> logger)
-    {
-        _ticketingBudgetService = ticketingBudgetService;
-        _budgetService = budgetService;
-        _logger = logger;
-    }
+    private readonly ITicketingBudgetService _ticketingBudgetService = ticketingBudgetService;
+    private readonly IBudgetService _budgetService = budgetService;
+    private readonly ILogger<TicketingBudgetSyncJob> _logger = logger;
 
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
     {

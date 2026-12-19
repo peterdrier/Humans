@@ -26,7 +26,7 @@ internal sealed class MailingListAdminController(
             WithProfile = segmentation.WithProfile,
             WithBoth = segmentation.WithBoth,
             WithNeither = segmentation.WithNeither,
-            AvailableYears = segmentation.AvailableYears.OrderByDescending(availableYear => availableYear).ToList(),
+            AvailableYears = [.. segmentation.AvailableYears.OrderByDescending(availableYear => availableYear)],
             SelectedYear = segmentation.SelectedYear,
         };
 

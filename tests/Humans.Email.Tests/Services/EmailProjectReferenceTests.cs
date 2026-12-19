@@ -15,7 +15,7 @@ public sealed class EmailProjectReferenceTests
         ProjectReferencesOf("Humans.Email").Should().BeSubsetOf(
             [
                 "Humans.Audit", "Humans.Base",
-                "Humans.Gdpr", "Humans.Settings", "Humans.Users.Contracts"
+                "Humans.Gdpr", "Humans.Settings", "Humans.Users.Contracts",
             ],
             because: "Email is a crosscut: it may lose section references, never gain one");
 

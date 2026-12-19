@@ -4,5 +4,5 @@ internal enum SyncServiceType
 {
     GoogleDrive = 0,
     GoogleGroups = 1,
-    Discord = 2
+    Discord = 2,
 }

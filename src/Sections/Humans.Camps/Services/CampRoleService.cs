@@ -378,7 +378,7 @@ internal sealed class CampRoleService(
         bool includeDeactivated, CancellationToken cancellationToken)
     {
         var definitions = await ListDefinitionsAsync(includeDeactivated, cancellationToken);
-        return definitions.Select(d => new CampRoleDefinitionSeedInfo(d.Name)).ToList();
+        return [.. definitions.Select(d => new CampRoleDefinitionSeedInfo(d.Name))];
     }
 
     /// <inheritdoc />
@@ -403,7 +403,7 @@ internal sealed class CampRoleService(
     public async Task<IReadOnlyList<CampRoleDefinitionInfo>> ListDefinitionsAsync(bool includeDeactivated, CancellationToken ct = default)
     {
         var definitions = await repo.ListDefinitionsAsync(includeDeactivated, ct);
-        return definitions.Select(CreateCampRoleDefinitionInfo).ToList();
+        return [.. definitions.Select(CreateCampRoleDefinitionInfo)];
     }
 
     public async Task<CampRoleDefinitionInfo?> GetDefinitionByIdAsync(Guid id, CancellationToken ct = default)
@@ -480,13 +480,12 @@ internal sealed class CampRoleService(
 
         return seasons.ToDictionary(
             season => season.CampSeasonId,
-            season => (IReadOnlyList<CampDirectoryRoleSummary>)definitions
+            season => (IReadOnlyList<CampDirectoryRoleSummary>)[.. definitions
                 .Select(def => new CampDirectoryRoleSummary(
                     def.Name,
                     countLookup[season.CampSeasonId].FirstOrDefault(r => r.DefinitionId == def.Id).Count,
                     def.SlotCount)
-                { SortOrder = def.SortOrder })
-                .ToList());
+                { SortOrder = def.SortOrder })]);
     }
 
     public async Task<CampComplianceMatrixData?> BuildComplianceMatrixAsync(Guid eventSettingsId, CancellationToken ct = default)
@@ -506,7 +505,7 @@ internal sealed class CampRoleService(
             .GroupBy(a => (a.CampSeasonId, a.CampRoleDefinitionId))
             .ToDictionary(
                 g => g.Key,
-                g => (IReadOnlyList<Guid>)g.Select(a => a.CampMember.UserId).Distinct().ToList());
+                g => (IReadOnlyList<Guid>)[.. g.Select(a => a.CampMember.UserId).Distinct()]);
 
         var rows = seasons
             .Where(s => s.Status is CampSeasonStatus.Active or CampSeasonStatus.Full)
@@ -515,10 +514,9 @@ internal sealed class CampRoleService(
                 s.CampSlug,
                 s.JoinedMemberCount ?? 0,
                 s.TargetMemberCount,
-                definitions
+                [.. definitions
                     .Select(def => assigneesBySeasonAndDefinition
-                        .GetValueOrDefault((s.CampSeasonId, def.Id), []))
-                    .ToList()))
+                        .GetValueOrDefault((s.CampSeasonId, def.Id), []))]))
             .ToList();
 
         return new CampComplianceMatrixData(targetEvent, definitions, rows);
@@ -531,9 +529,7 @@ internal sealed class CampRoleService(
     {
         var existing = await repo.GetExistingSpecialRolesAsync(ct);
         var existingSet = new HashSet<CampSpecialRole>(existing);
-        return Enum.GetValues<CampSpecialRole>()
-            .Where(r => r != CampSpecialRole.None && !existingSet.Contains(r))
-            .ToList();
+        return [.. Enum.GetValues<CampSpecialRole>().Where(r => r != CampSpecialRole.None && !existingSet.Contains(r))];
     }
 
     public async Task<CampRoleDrillDownData?> BuildDrillDownAsync(Guid roleDefinitionId, Guid eventSettingsId, CancellationToken ct = default)
@@ -629,15 +625,14 @@ internal sealed class CampRoleService(
                 Guid[] fallbackIds = [];
                 if (def.SpecialRole != CampSpecialRole.Lead)
                 {
-                    fallbackIds = leadsByCampAndYear.Keys
+                    fallbackIds = [.. leadsByCampAndYear.Keys
                         .Where(k => k.Year == year
                             && !assignmentsByCampSlugYear.ContainsKey((k.CampId, def.Slug, year)))
                         .SelectMany(k => leadsByCampAndYear[k])
-                        .Distinct()
-                        .ToArray();
+                        .Distinct()];
                 }
 
-                result[key] = directIds.Concat(fallbackIds).Distinct().ToArray();
+                result[key] = [.. directIds.Concat(fallbackIds).Distinct()];
             }
         }
 

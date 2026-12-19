@@ -38,6 +38,6 @@ public class EnumStringStabilityTests
         },
         {
             typeof(RotaPeriod), ["Build", "Event", "Strike", "All"]
-        }
+        },
     };
 }

@@ -51,7 +51,7 @@ internal sealed class InvoiceService(
         if (order is null || order.TeamId is not null || order.State != OrderState.Open || order.Lines.Count == 0)
             return null;
         var totals = BalanceCalculator.Compute(order, await orders.LoadCurrentPricesAsync(order, ct));
-        var products = await repo.GetProductsByIdsAsync(order.Lines.Select(l => l.ProductId).Distinct().ToList(), ct);
+        var products = await repo.GetProductsByIdsAsync([.. order.Lines.Select(l => l.ProductId).Distinct()], ct);
         var names = order.Lines.Select(l => l.ProductId).Distinct().ToDictionary(
             id => id, id => products.FirstOrDefault(p => p.Id == id)?.Name ?? "(unknown product)");
         return StoreInvoicePlan.Build(order, totals, names);
@@ -68,10 +68,10 @@ internal sealed class InvoiceService(
         await storeCaller.RequireStoreAdminAsync(ct);
         var priced = (await orders.GetPricedOrdersAsync(year, ct)).Where(p => p.Order.TeamId is null).ToList();
         var products = (await repo.GetProductsByIdsAsync(
-                priced.SelectMany(p => p.Order.Lines).Select(l => l.ProductId).Distinct().ToList(), ct))
+                [.. priced.SelectMany(p => p.Order.Lines).Select(l => l.ProductId).Distinct()], ct))
             .ToDictionary(p => p.Id);
         var invoices = (await repo.GetInvoicesForOrdersAsync(
-                priced.Where(p => p.Order.IssuedInvoiceId is not null).Select(p => p.Order.Id).ToList(), ct))
+                [.. priced.Where(p => p.Order.IssuedInvoiceId is not null).Select(p => p.Order.Id)], ct))
             .ToDictionary(i => i.OrderId);
         var threshold = (await repo.GetSettingsAsync(ct)).SimplifiedInvoiceThresholdEur;
 
@@ -171,7 +171,7 @@ internal sealed class InvoiceService(
         }
 
         var products = (await repo.GetProductsByIdsAsync(
-                order.Lines.Select(l => l.ProductId).Distinct().ToList(), ct))
+                [.. order.Lines.Select(l => l.ProductId).Distinct()], ct))
             .ToDictionary(p => p.Id);
         var plan = StoreInvoicePlan.Build(order, totals, ProductNames(order, products));
 
@@ -320,9 +320,8 @@ internal sealed class InvoiceService(
         string.IsNullOrEmpty(document.DocNumber) ? document.Id : document.DocNumber;
 
     private static IReadOnlyList<SalesLine> LineSet(IEnumerable<SalesLine> lines) =>
-        lines.Select(l => l with { Price = decimal.Round(l.Price, 2) })
-            .OrderBy(l => l.Units).ThenBy(l => l.Price).ThenBy(l => l.TaxPercent)
-            .ToList();
+        [.. lines.Select(l => l with { Price = decimal.Round(l.Price, 2) })
+            .OrderBy(l => l.Units).ThenBy(l => l.Price).ThenBy(l => l.TaxPercent)];
 
     private sealed record SalesLine(decimal Units, decimal Price, decimal TaxPercent);
 
@@ -417,14 +416,14 @@ internal sealed class InvoiceService(
                 + string.Join(", ", unknown.OrderBy(n => n))
                 + ". Ask Acountax to create them, then re-issue.");
 
-        return (plan.Lines.Select(l => new HoldedSalesDocumentLineInput
+        return ([.. plan.Lines.Select(l => new HoldedSalesDocumentLineInput
         {
             Name = l.Name,
             Units = l.Units,
             Price = l.Price,
             Taxes = [SalesTaxKey(l.VatRate)],
             AccountNum = products[l.ProductId].HoldedRevenueAccountNum!.Value,
-        }).ToList(), null);
+        })], null);
     }
 
     /// <summary>21 → <c>s_iva_21</c>, 7.5 → <c>s_iva_75</c>: the decimal separator is dropped, not rounded away.</summary>
@@ -701,20 +700,20 @@ internal sealed class InvoiceService(
             List<HoldedBankMovementDto> matches;
             if (!leg.IsStripe)
             {
-                matches = feed.Where(m => string.Equals(m.Id, p.ExternalRef, StringComparison.Ordinal)).ToList();
+                matches = [.. feed.Where(m => string.Equals(m.Id, p.ExternalRef, StringComparison.Ordinal))];
                 if (matches.Count == 1 && matches[0].Amount != p.AmountEur)
                     return (lines, waiting, string.Create(CultureInfo.InvariantCulture, $"Bank line {p.ExternalRef} is EUR {matches[0].Amount:0.00}, ")
                         + string.Create(CultureInfo.InvariantCulture, $"but its payment on the order is EUR {p.AmountEur:0.00}."));
             }
             else
             {
-                var (amount, created) = await GetStripePaymentAsync(p, legs.Select(l => l.Payment).ToList(), ct);
+                var (amount, created) = await GetStripePaymentAsync(p, [.. legs.Select(l => l.Payment)], ct);
                 if (created is null)
                     return (lines, waiting, $"Stripe would not say when {Describe(p)} was made.");
                 if (amount != p.AmountEur)
                     return (lines, waiting, string.Create(CultureInfo.InvariantCulture, $"Stripe shows EUR {amount:0.00} for {Describe(p)}, ")
                         + string.Create(CultureInfo.InvariantCulture, $"but the order records EUR {p.AmountEur:0.00}."));
-                matches = feed.Where(m => m.Amount == amount && m.BookedAt == created).ToList();
+                matches = [.. feed.Where(m => m.Amount == amount && m.BookedAt == created)];
             }
 
             switch (matches.Count)

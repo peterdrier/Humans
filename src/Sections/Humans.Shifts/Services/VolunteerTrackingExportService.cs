@@ -47,7 +47,7 @@ internal sealed class VolunteerTrackingExportService(
             : null;
 
         if (shifts.Count == 0)
-            return await BuildModelAsync(request, days, Array.Empty<DepartmentGroup>(), new int[days.Count], filteredTeamName);
+            return await BuildModelAsync(request, days, [], new int[days.Count], filteredTeamName);
 
         var perUserPerDay = BucketByUserDayTeam(shifts, days, zone, teamNames);
 
@@ -100,7 +100,7 @@ internal sealed class VolunteerTrackingExportService(
                 var humans = g.Select(r => r.Value).ToList();
                 return new DepartmentGroup(teamName, TeamPalette.ColorFor(teamId), humans)
                 {
-                    TotalHours = totalTeamHours[teamId]
+                    TotalHours = totalTeamHours[teamId],
                 };
             })
             .ToList();

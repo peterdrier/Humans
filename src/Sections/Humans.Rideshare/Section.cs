@@ -85,8 +85,8 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<RideshareAdminController>("Settings & stats", nameof(RideshareAdminController.Index), "fa-solid fa-car", RidesharePolicies.Read),
-            AdminLink<RideshareAdminController>("Day roster", nameof(RideshareAdminController.Day), "fa-solid fa-calendar-day", RidesharePolicies.Read)
-        ])
+            AdminLink<RideshareAdminController>("Day roster", nameof(RideshareAdminController.Day), "fa-solid fa-calendar-day", RidesharePolicies.Read),
+        ]),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

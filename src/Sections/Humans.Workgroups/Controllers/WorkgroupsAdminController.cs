@@ -29,7 +29,7 @@ internal sealed class WorkgroupsAdminController(
         {
             Now = clock.GetCurrentInstant(),
             Register = register,
-            RootDriveFolderId = await workgroups.GetRootDriveFolderIdAsync()
+            RootDriveFolderId = await workgroups.GetRootDriveFolderIdAsync(),
         });
     }
 
@@ -67,7 +67,7 @@ internal sealed class WorkgroupsAdminController(
     [HttpPost("{id:guid}/Coordinators")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Coordinators(Guid id, Guid?[] coordinatorUserIds, string? slug) =>
-        ActAsync(() => workgroups.AppointCoordinatorsAsync(id, coordinatorUserIds.OfType<Guid>().ToArray()),
+        ActAsync(() => workgroups.AppointCoordinatorsAsync(id, [.. coordinatorUserIds.OfType<Guid>()]),
             "Coordinators set", id, slug);
 
     [HttpGet("RegisterExisting")]
@@ -75,7 +75,7 @@ internal sealed class WorkgroupsAdminController(
         RegisterExistingViewAsync(new RegisterExistingViewModel
         {
             RegisteredOn = clock.GetCurrentInstant().InUtc().Date,
-            Budget = new WorkgroupBudgetFormViewModel { Account = "create" }
+            Budget = new WorkgroupBudgetFormViewModel { Account = "create" },
         });
 
     [HttpPost("RegisterExisting")]
@@ -170,7 +170,7 @@ internal sealed class WorkgroupsAdminController(
     public async Task<IActionResult> Settings() =>
         View(new WorkgroupsSettingsViewModel
         {
-            RootDriveFolderId = await workgroups.GetRootDriveFolderIdAsync() ?? string.Empty
+            RootDriveFolderId = await workgroups.GetRootDriveFolderIdAsync() ?? string.Empty,
         });
 
     [HttpPost("Settings")]

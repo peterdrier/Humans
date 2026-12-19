@@ -82,7 +82,7 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
         // Merge under the gate — nullifying would cascade into a full subscriber re-fetch.
         using var cacheGate = await _gate.AcquireAsync(logger, ct);
         if (_groups is not null)
-            _groups = _groups.Append(group).ToList();
+            _groups = [.. _groups, group];
         return group;
     }
 
@@ -171,9 +171,7 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
         using var cacheGate = await _gate.AcquireAsync(logger, ct);
         if (_subscribers is not null)
         {
-            _subscribers = _subscribers
-                .Where(s => !string.Equals(s.Email, email, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            _subscribers = [.. _subscribers.Where(s => !string.Equals(s.Email, email, StringComparison.OrdinalIgnoreCase))];
             _summary = SummarizeSubscribers(_subscribers);
         }
     }

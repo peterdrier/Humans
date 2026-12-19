@@ -37,8 +37,7 @@ internal sealed class ProblemsProvider(
                 logger.LogError(ex, "Problem check failed for {Contributor}", contributor.GetType().Name);
             }
         }
-        return new(problems.Values.OrderByDescending(p => p.Severity)
-            .ThenBy(p => p.Key, StringComparer.Ordinal).ToList(), incomplete);
+        return new([.. problems.Values.OrderByDescending(p => p.Severity).ThenBy(p => p.Key, StringComparer.Ordinal)], incomplete);
     }
 }
 

@@ -319,7 +319,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
             option.Label = new GovernanceLocalizedText(
                 new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
-                    ["en"] = "Move the assembly to " + option.Key
+                    ["en"] = "Move the assembly to " + option.Key,
                 });
         }
 

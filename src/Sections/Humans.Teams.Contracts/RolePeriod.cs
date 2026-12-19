@@ -6,5 +6,5 @@ public enum RolePeriod
     YearRound = 0,
     Build = 1,
     Event = 2,
-    Strike = 3
+    Strike = 3,
 }

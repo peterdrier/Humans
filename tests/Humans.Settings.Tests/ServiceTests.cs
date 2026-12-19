@@ -172,7 +172,7 @@ public sealed class ServiceTests
             _auditLog, [_listenerOne, _listenerTwo], _cache, _clock, _caller, _users,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
         var draft = MakeDto(next.Id, EventSettingsStatus.Inactive) with
-        { GateOpeningDate = next.GateOpeningDate, EventName = "Revised" };
+        { GateOpeningDate = next.GateOpeningDate, EventName = "Revised", };
         Func<Task> write = operation switch
         {
             "save" => async () => { await service.SaveEventSettingsAsync(draft); }
@@ -191,7 +191,7 @@ public sealed class ServiceTests
             "timezone" or "activate" => new[] { previous.Id, next.Id },
             "seed" when failedSave == 1 => [previous.Id],
             "seed" => [previous.Id, next.Id],
-            _ => [next.Id]
+            _ => [next.Id],
         };
         foreach (var listener in new[] { _listenerOne, _listenerTwo })
             listener.ReceivedCalls().Select(call => (Guid)call.GetArguments()[0]!)
@@ -252,6 +252,7 @@ public sealed class ServiceTests
             "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary"); }
             ,
             _ => async () => { await service.ActivateEventSettingsAsync(next.Id); }
+            ,
         };
 
         (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);

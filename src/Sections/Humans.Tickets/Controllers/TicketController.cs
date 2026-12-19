@@ -55,9 +55,7 @@ internal sealed class TicketController(
             FilterPaymentStatus = filterPaymentStatus,
             FilterTicketType = filterTicketType,
             FilterMatched = filterMatched,
-            AvailableTicketTypes = (await ticketQueryService.GetAvailableTicketTypesAsync())
-                .OrderBy(t => t, StringComparer.Ordinal)
-                .ToList(),
+            AvailableTicketTypes = [.. (await ticketQueryService.GetAvailableTicketTypesAsync()).OrderBy(t => t, StringComparer.Ordinal)],
         };
 
         return View(model);
@@ -91,9 +89,7 @@ internal sealed class TicketController(
             FilterMatched = filterMatched,
             FilterOrderId = filterOrderId,
             FilterMultipleTickets = filterMultipleTickets,
-            AvailableTicketTypes = (await ticketQueryService.GetAvailableTicketTypesAsync())
-                .OrderBy(t => t, StringComparer.Ordinal)
-                .ToList(),
+            AvailableTicketTypes = [.. (await ticketQueryService.GetAvailableTicketTypesAsync()).OrderBy(t => t, StringComparer.Ordinal)],
         };
 
         return View(model);
@@ -107,7 +103,7 @@ internal sealed class TicketController(
         var model = new TicketCodeTrackingViewModel
         {
             Data = data,
-            Campaigns = data.Campaigns.OrderByDescending(c => c.CreatedAt).ToList(),
+            Campaigns = [.. data.Campaigns.OrderByDescending(c => c.CreatedAt)],
             Search = search,
         };
 
@@ -135,7 +131,7 @@ internal sealed class TicketController(
             FilterTeam = filterTeam,
             FilterTier = filterTier,
             FilterTicketStatus = filterTicketStatus,
-            AvailableTeams = result.AvailableTeams.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
+            AvailableTeams = [.. result.AvailableTeams.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)],
         };
 
         return View(model);
@@ -148,16 +144,15 @@ internal sealed class TicketController(
 
         var model = new TicketSalesAggregates
         {
-            WeeklySales = aggregates.WeeklySales.OrderBy(week => week.WeekStart).ToList(),
-            QuarterlySales = aggregates.QuarterlySales.OrderBy(quarter => quarter.Year).ThenBy(quarter => quarter.Quarter).ToList(),
-            MonthlySales = aggregates.MonthlySales.OrderBy(month => month.MonthLabel, StringComparer.Ordinal).ToList(),
-            ByTicketType = aggregates.ByTicketType.OrderByDescending(t => t.FaceValue).ToList(),
-            ByDiscountCampaign = aggregates.ByDiscountCampaign
+            WeeklySales = [.. aggregates.WeeklySales.OrderBy(week => week.WeekStart)],
+            QuarterlySales = [.. aggregates.QuarterlySales.OrderBy(quarter => quarter.Year).ThenBy(quarter => quarter.Quarter)],
+            MonthlySales = [.. aggregates.MonthlySales.OrderBy(month => month.MonthLabel, StringComparer.Ordinal)],
+            ByTicketType = [.. aggregates.ByTicketType.OrderByDescending(t => t.FaceValue)],
+            ByDiscountCampaign = [.. aggregates.ByDiscountCampaign
                 .OrderBy(r => r.CodesGranted is null)
                 .ThenByDescending(r => r.TotalDiscount)
                 .ThenBy(r => r.CampaignTitle, StringComparer.OrdinalIgnoreCase)
-                .ThenByDescending(r => r.CreatedAt)
-                .ToList(),
+                .ThenByDescending(r => r.CreatedAt)],
         };
 
         return View(model);

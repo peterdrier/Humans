@@ -50,7 +50,7 @@ internal sealed class GovernanceMetricsService : PolledGaugeService
         _snapshot = new GaugeSnapshot
         {
             Asociados = asociados.Count,
-            ApplicationsSubmitted = applicationsSubmitted
+            ApplicationsSubmitted = applicationsSubmitted,
         };
     }
 

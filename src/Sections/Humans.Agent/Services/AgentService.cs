@@ -17,43 +17,35 @@ using Humans.LLMs.Contracts;
 
 namespace Humans.Agent.Services;
 
-internal sealed class AgentService : IAgentService
+internal sealed class AgentService(
+    IAgentSettingsService settingsService,
+    IAgentRateLimitStore rateLimit,
+    IAgentDistressCheck distressCheck,
+    IAgentRepository repo,
+    IAgentUserContextProvider snapshots,
+    IAgentPreloadCorpusBuilder preload,
+    IAgentPromptAssembler assembler,
+    IAgentToolDispatcher toolDispatcher,
+    ILLMsService llms,
+    IClock clock,
+    ILogger<AgentService> logger,
+    IUserService users) : IAgentService
 {
     // Keep turns for one user serialized through final usage billing, across request scopes.
     private static readonly ConcurrentDictionary<Guid, TrackedLock> TurnLocks = new();
 
-    private readonly IAgentSettingsService _settings;
-    private readonly IAgentRateLimitStore _rateLimit;
-    private readonly IAgentDistressCheck _distressCheck;
-    private readonly IAgentRepository _repo;
-    private readonly IAgentUserContextProvider _snapshots;
-    private readonly IAgentPreloadCorpusBuilder _preload;
-    private readonly IAgentPromptAssembler _assembler;
-    private readonly IAgentToolDispatcher _tools;
-    private readonly ILLMsService _llms;
-    private readonly IClock _clock;
-    private readonly ILogger<AgentService> _logger;
-    private readonly IUserService _users;
-
-    public AgentService(
-        IAgentSettingsService settings,
-        IAgentRateLimitStore rateLimit,
-        IAgentDistressCheck distressCheck,
-        IAgentRepository repo,
-        IAgentUserContextProvider snapshots,
-        IAgentPreloadCorpusBuilder preload,
-        IAgentPromptAssembler assembler,
-        IAgentToolDispatcher tools,
-        ILLMsService llms,
-        IClock clock,
-        ILogger<AgentService> logger,
-        IUserService users)
-    {
-        _settings = settings; _rateLimit = rateLimit; _distressCheck = distressCheck;
-        _repo = repo; _snapshots = snapshots; _preload = preload;
-        _assembler = assembler; _tools = tools; _llms = llms;
-        _clock = clock; _logger = logger; _users = users;
-    }
+    private readonly IAgentSettingsService _settings = settingsService;
+    private readonly IAgentRateLimitStore _rateLimit = rateLimit;
+    private readonly IAgentDistressCheck _distressCheck = distressCheck;
+    private readonly IAgentRepository _repo = repo;
+    private readonly IAgentUserContextProvider _snapshots = snapshots;
+    private readonly IAgentPreloadCorpusBuilder _preload = preload;
+    private readonly IAgentPromptAssembler _assembler = assembler;
+    private readonly IAgentToolDispatcher _tools = toolDispatcher;
+    private readonly ILLMsService _llms = llms;
+    private readonly IClock _clock = clock;
+    private readonly ILogger<AgentService> _logger = logger;
+    private readonly IUserService _users = users;
 
     public async Task<int> PurgeExpiredConversationsAsync(CancellationToken cancellationToken)
     {
@@ -117,7 +109,7 @@ internal sealed class AgentService : IAgentService
             ConversationId = conversation.Id,
             Role = AgentRole.User,
             Content = request.Message,
-            CreatedAt = now
+            CreatedAt = now,
         }, cancellationToken);
 
         // A throw or disconnect from here on would leave the user message unanswered. `await foreach` forbids
@@ -430,9 +422,9 @@ internal sealed class AgentService : IAgentService
             CachedTokens = usage.CacheReadTokens,
             Model = usage.Model ?? string.Empty,
             DurationMs = durationMs,
-            FetchedDocs = fetchedDocs.ToArray(),
+            FetchedDocs = [.. fetchedDocs],
             Outcome = string.Equals(finalUsage.StopReason, "error", StringComparison.Ordinal) ? AgentTurnOutcome.Failed : null,
-            HandedOffToFeedbackId = null
+            HandedOffToFeedbackId = null,
         };
         await _repo.AppendMessageAsync(message, cancellationToken);
 
@@ -466,7 +458,7 @@ internal sealed class AgentService : IAgentService
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [AgentConversations] = null
+            [AgentConversations] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -606,7 +598,7 @@ internal sealed class AgentService : IAgentService
             OutputTokens = usage?.OutputTokens ?? 0,
             CachedTokens = usage?.CacheReadTokens ?? 0,
             Model = model,
-            Outcome = reason
+            Outcome = reason,
         }, ct);
 
     internal const string AgentConversations = "AgentConversations";
@@ -615,7 +607,7 @@ internal sealed class AgentService : IAgentService
         Guid userId, int take, CancellationToken ct = default)
     {
         var conversations = await _repo.ListConversationsForUserAsync(userId, take, ct);
-        return conversations.Select(ToListSnapshot).ToList();
+        return [.. conversations.Select(ToListSnapshot)];
     }
 
     public async Task<AgentConversationTranscriptSnapshot?> GetConversationForUserAsync(
@@ -643,7 +635,7 @@ internal sealed class AgentService : IAgentService
         CancellationToken ct = default)
     {
         var conversations = await _repo.ListAllConversationsAsync(unansweredOnly, userId, take, skip, ct);
-        return conversations.Select(ToListSnapshot).ToList();
+        return [.. conversations.Select(ToListSnapshot)];
     }
 
     public async Task<IReadOnlyList<AgentConversationTranscriptSnapshot>> ListConversationsWithMessagesAsync(
@@ -652,7 +644,7 @@ internal sealed class AgentService : IAgentService
     {
         var conversations = await _repo.ListAllConversationsWithMessagesAsync(
             unansweredOnly, handoffsOnly, userId, take, skip, ct);
-        return conversations.Select(ToTranscriptSnapshot).ToList();
+        return [.. conversations.Select(ToTranscriptSnapshot)];
     }
 
     private static AgentConversationTranscriptSnapshot ToTranscriptSnapshot(AgentConversation conversation) =>
@@ -663,7 +655,7 @@ internal sealed class AgentService : IAgentService
             conversation.StartedAt,
             conversation.LastMessageAt,
             conversation.MessageCount,
-            conversation.Messages
+            [.. conversation.Messages
                 .Select(message => new AgentMessageSnapshot(
                     message.Id,
                     message.Role,
@@ -676,8 +668,7 @@ internal sealed class AgentService : IAgentService
                     message.DurationMs,
                     message.FetchedDocs,
                     message.Outcome,
-                    message.HandedOffToFeedbackId))
-                .ToList());
+                    message.HandedOffToFeedbackId))]);
 
     private static AgentConversationListSnapshot ToListSnapshot(AgentConversation conversation) =>
         new(
@@ -758,8 +749,8 @@ internal sealed class AgentService : IAgentService
                 CreatedAt = m.CreatedAt.ToIso8601(),
                 m.Model,
                 m.Outcome,
-                m.HandedOffToFeedbackId
-            }).ToList()
+                m.HandedOffToFeedbackId,
+            }).ToList(),
         }).ToList();
         return [new UserDataSlice(AgentConversations, shaped)];
     }

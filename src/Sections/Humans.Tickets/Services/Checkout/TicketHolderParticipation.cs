@@ -28,7 +28,7 @@ internal sealed class TicketHolderParticipation(
     }
 
     private static HashSet<Guid> HolderIds(IEnumerable<TicketCheckoutTicket> tickets) =>
-        tickets.Select(t => t.HolderUserId).OfType<Guid>().ToHashSet();
+        [.. tickets.Select(t => t.HolderUserId).OfType<Guid>()];
 
     /// <summary>
     /// After a ticket changed hands or state. A failure is logged and left to the reconcile job's sweep, so it never

@@ -23,7 +23,7 @@ public class AgentPromptAssemblerTests
             Teams:
             [
                 new TeamMembership("Volunteers", TeamMemberRole.Member),
-                new TeamMembership("Tech", TeamMemberRole.Coordinator)
+                new TeamMembership("Tech", TeamMemberRole.Coordinator),
             ],
             PendingConsentDocs: ["Privacy Policy", "Code of Conduct"],
             OpenTicketIds: [],
@@ -51,7 +51,7 @@ public class AgentPromptAssemblerTests
             Teams:
             [
                 new TeamMembership("Build", TeamMemberRole.Coordinator),
-                new TeamMembership("Cantina", TeamMemberRole.Member)
+                new TeamMembership("Cantina", TeamMemberRole.Member),
             ],
             PendingConsentDocs: [],
             OpenTicketIds: [],
@@ -140,7 +140,7 @@ public class AgentPromptAssemblerTests
             Teams:
             [
                 new TeamMembership("Zebra", TeamMemberRole.Member),
-                new TeamMembership("Apple", TeamMemberRole.Coordinator)
+                new TeamMembership("Apple", TeamMemberRole.Coordinator),
             ],
             PendingConsentDocs: [],
             OpenTicketIds: [],

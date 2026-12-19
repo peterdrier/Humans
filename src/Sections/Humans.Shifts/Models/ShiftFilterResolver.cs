@@ -32,7 +32,7 @@ internal static class ShiftFilterResolver
                 es.GateOpeningDate.PlusDays(es.StrikeEndOffset)),
             _ => (
                 es.GateOpeningDate.PlusDays(es.BuildStartOffset),
-                es.GateOpeningDate.PlusDays(es.StrikeEndOffset))
+                es.GateOpeningDate.PlusDays(es.StrikeEndOffset)),
         };
 
     internal static (LocalDate Start, LocalDate End)? ResolveExportRange(

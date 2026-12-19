@@ -21,17 +21,13 @@ internal sealed class ShiftWorkloadAdminController(IUserService userService, IWo
 
         return View(report with
         {
-            ByPerson = report.ByPerson
+            ByPerson = [.. report.ByPerson
                 .OrderByDescending(r => r.TotalHours)
-                .ThenBy(r => r.DisplayName, StringComparer.Ordinal)
-                .ToList(),
-            ByRota = report.ByRota
+                .ThenBy(r => r.DisplayName, StringComparer.Ordinal)],
+            ByRota = [.. report.ByRota
                 .OrderBy(r => r.TeamName, StringComparer.Ordinal)
-                .ThenBy(r => r.RotaName, StringComparer.Ordinal)
-                .ToList(),
-            ByDepartment = report.ByDepartment
-                .OrderBy(r => r.TeamName, StringComparer.Ordinal)
-                .ToList(),
+                .ThenBy(r => r.RotaName, StringComparer.Ordinal)],
+            ByDepartment = [.. report.ByDepartment.OrderBy(r => r.TeamName, StringComparer.Ordinal)],
         });
     }
 }

@@ -277,8 +277,8 @@ public class PersonSearchMatcherTests
                     new(Guid.NewGuid(), new LocalDate(2024, 7, 1), "Elsewhere 2024", "Gate crew"),
                     new(Guid.NewGuid(), new LocalDate(2026, 7, 1), "Unrelated event", "Kitchen crew"),
                     new(Guid.NewGuid(), new LocalDate(2025, 7, 1), "Elsewhere 2025", "Gate crew"),
-                ]
-            }
+                ],
+            },
         };
 
         var match = PersonSearchMatcher.Match(human, "elsewhere", PersonSearchFields.Bio);
@@ -317,8 +317,8 @@ public class PersonSearchMatcherTests
                     new(Guid.NewGuid(), ContactFieldType.Other, null, "handle-later", visibility, 2),
                     new(Guid.NewGuid(), ContactFieldType.Other, null, "handle-other-bucket", otherVisibility, 0),
                     new(Guid.NewGuid(), ContactFieldType.Other, null, "handle-first", visibility, 1),
-                ]
-            }
+                ],
+            },
         };
 
         var match = PersonSearchMatcher.Match(human, "handle", fields);

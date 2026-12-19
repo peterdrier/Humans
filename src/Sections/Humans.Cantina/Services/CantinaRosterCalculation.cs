@@ -93,7 +93,7 @@ internal static class CantinaRosterCalculation
             people.Add(new RosterPersonDto(
                 BurnerName: ResolveBurnerName(info),
                 ArrivesOn: arrivesOnByUser.GetValueOrDefault(id, daysList.Min()),
-                NoShift: weekDays.Where(day => !daysList.Contains(day)).ToList(),
+                NoShift: [.. weekDays.Where(day => !daysList.Contains(day))],
                 DietaryPreference: profile?.DietaryPreference,
                 Allergies: profile?.Allergies ?? [],
                 AllergyOtherText: profile?.AllergyOtherText,

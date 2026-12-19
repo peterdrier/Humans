@@ -17,38 +17,25 @@ namespace Humans.Calendar.Controllers;
 // Open by design: any authenticated member may edit any team's events; the audit log is the accountability.
 [Authorize]
 [Route("Calendar")]
-internal sealed class CalendarController : HumansControllerBase
+internal sealed class CalendarController(
+    IUserService userService,
+    ICalendarFeedTokenService feedTokens,
+    ICalendarQueries calendarRead,
+    ICalendarService calendar,
+    ITeamService teamService,
+    IClock clock,
+    IOrgTimeZone orgTimeZone,
+    Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> localizer,
+    ILogger<CalendarController> logger) : HumansControllerBase(userService)
 {
-    private readonly ICalendarQueries _calendarRead;
-    private readonly ICalendarService _calendar;
-    private readonly ITeamService _teams;
-    private readonly ICalendarFeedTokenService _feedTokens;
-    private readonly IClock _clock;
-    private readonly IOrgTimeZone _orgTimeZone;
-    private readonly ILogger<CalendarController> _logger;
-    private readonly Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> _localizer;
-
-    public CalendarController(
-        IUserService userService,
-        ICalendarFeedTokenService feedTokens,
-        ICalendarQueries calendarRead,
-        ICalendarService calendar,
-        ITeamService teams,
-        IClock clock,
-        IOrgTimeZone orgTimeZone,
-        Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> localizer,
-        ILogger<CalendarController> logger)
-        : base(userService)
-    {
-        _feedTokens = feedTokens;
-        _calendarRead = calendarRead;
-        _calendar = calendar;
-        _teams = teams;
-        _clock = clock;
-        _orgTimeZone = orgTimeZone;
-        _localizer = localizer;
-        _logger = logger;
-    }
+    private readonly ICalendarQueries _calendarRead = calendarRead;
+    private readonly ICalendarService _calendar = calendar;
+    private readonly ITeamService _teams = teamService;
+    private readonly ICalendarFeedTokenService _feedTokens = feedTokens;
+    private readonly IClock _clock = clock;
+    private readonly IOrgTimeZone _orgTimeZone = orgTimeZone;
+    private readonly ILogger<CalendarController> _logger = logger;
+    private readonly Microsoft.Extensions.Localization.IStringLocalizer<CalendarResource> _localizer = localizer;
 
     [HttpGet("")]
     public async Task<IActionResult> Index(
@@ -427,11 +414,10 @@ internal sealed class CalendarController : HumansControllerBase
 
     private async Task<IReadOnlyList<TeamInfo>> GetSelectableTeamsAsync()
     {
-        return (await _teams.GetTeamsAsync())
+        return [.. (await _teams.GetTeamsAsync())
             .Values
             .Where(CalendarService.CanOwnEvents)
-            .OrderBy(t => t.Name, StringComparer.CurrentCulture)
-            .ToList();
+            .OrderBy(t => t.Name, StringComparer.CurrentCulture)];
     }
 
     // A null member name means a form-level error: it belongs in the validation summary, not under a field.
@@ -446,10 +432,9 @@ internal sealed class CalendarController : HumansControllerBase
 
     /// <summary>All-day dates stay floating; timed items sort by their viewer-local date, then instant.</summary>
     private static IReadOnlyList<CalendarOccurrence> OrderForDisplay(
-        IEnumerable<CalendarOccurrence> occurrences, DateTimeZone viewerZone) => occurrences
+        IEnumerable<CalendarOccurrence> occurrences, DateTimeZone viewerZone) => [.. occurrences
         .OrderBy(o => o.StartDate ?? o.OccurrenceStartUtc!.Value.InZone(viewerZone).Date)
-        .ThenBy(o => o.OccurrenceStartUtc)
-        .ToList();
+        .ThenBy(o => o.OccurrenceStartUtc)];
 
     private DateTimeZone GetViewerZone() =>
         HttpContext.Session.GetUserTimeZone(_orgTimeZone.Zone.Id);

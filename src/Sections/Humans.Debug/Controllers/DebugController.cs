@@ -51,7 +51,7 @@ internal sealed class DebugController(
             "WARNING" => LogEventLevel.Warning,
             "ERROR" => LogEventLevel.Error,
             "FATAL" => LogEventLevel.Fatal,
-            _ => null
+            _ => null,
         };
 
         var events = logSink.GetEvents(count, minLogLevel);
@@ -69,10 +69,9 @@ internal sealed class DebugController(
 
         var vm = new HttpErrorsViewModel(
             TotalErrors: snapshot.TotalErrors,
-            LifetimeCounts: snapshot.LifetimeCounts
+            LifetimeCounts: [.. snapshot.LifetimeCounts
                 .OrderBy(kv => kv.Key)
-                .Select(kv => new HttpErrorCountRow(kv.Key, kv.Value))
-                .ToList(),
+                .Select(kv => new HttpErrorCountRow(kv.Key, kv.Value))],
             Entries: snapshot.Recent);
 
         return View(vm);
@@ -96,7 +95,7 @@ internal sealed class DebugController(
                 displayValue = e.Value switch
                 {
                     { Length: > 4 } v => v[..4] + "******",
-                    _ => "******"
+                    _ => "******",
                 };
             }
             else
@@ -115,7 +114,7 @@ internal sealed class DebugController(
                 {
                     ConfigurationImportance.Critical => "critical",
                     ConfigurationImportance.Recommended => "recommended",
-                    _ => "optional"
+                    _ => "optional",
                 },
             };
         }).ToList();
@@ -137,7 +136,7 @@ internal sealed class DebugController(
             appliedCount = status.AppliedCount,
             pendingCount = status.PendingCount,
             recentApplied = status.Applied.TakeLast(20).Reverse().ToList(),
-            sections = status.Sections
+            sections = status.Sections,
         });
     }
 
@@ -152,15 +151,15 @@ internal sealed class DebugController(
         var model = new DbStatsViewModel
         {
             TotalQueryCount = queryStatistics.TotalCount,
-            Entries = snapshot.Select(e => new DbStatEntryViewModel
+            Entries = [.. snapshot.Select(e => new DbStatEntryViewModel
             {
                 Operation = e.Operation,
                 Table = e.Table,
                 Count = e.Count,
                 AverageMs = Math.Round(e.AverageMilliseconds, 2),
                 MaxMs = Math.Round(e.MaxMilliseconds, 2),
-                TotalMs = Math.Round(e.TotalMilliseconds, 2)
-            }).ToList()
+                TotalMs = Math.Round(e.TotalMilliseconds, 2),
+            })],
         };
         return View(model);
     }
@@ -189,7 +188,7 @@ internal sealed class DebugController(
             TotalHits = cacheStatsProvider.TotalHits,
             TotalMisses = cacheStatsProvider.TotalMisses,
             TotalActiveEntries = cacheStatsProvider.TotalActiveEntries,
-            Entries = snapshot.Select(e =>
+            Entries = [.. snapshot.Select(e =>
             {
                 entryCounts.TryGetValue(e.KeyType, out var activeCount);
                 CacheKeys.Metadata.TryGetValue(e.KeyType, out var meta);
@@ -201,10 +200,10 @@ internal sealed class DebugController(
                     HitRatePercent = e.HitRatePercent,
                     ActiveEntries = activeCount,
                     Ttl = meta?.Ttl ?? "-",
-                    Type = meta?.Type.ToString() ?? "-"
+                    Type = meta?.Type.ToString() ?? "-",
                 };
-            }).ToList(),
-            DecoratorEntries = decoratorCacheStats
+            })],
+            DecoratorEntries = [.. decoratorCacheStats
                 .OrderBy(s => s.Name, StringComparer.Ordinal)
                 .Select(s => new DecoratorCacheStatEntryViewModel
                 {
@@ -216,8 +215,7 @@ internal sealed class DebugController(
                     BulkInvalidations = s.BulkInvalidations,
                     HitRatePercent = s.HitRatePercent,
                     IsWarmedUp = s.IsWarmedUp,
-                })
-                .ToList()
+                })],
         };
         return View(model);
     }
@@ -241,9 +239,8 @@ internal sealed class DebugController(
         var snapshot = clientStats.GetSnapshot();
 
         static IReadOnlyList<ClientStatRow> ToRows(IReadOnlyList<ClientStatCount> items, long total)
-            => items.Select(i => new ClientStatRow(
-                    i.Label, i.Count, total > 0 ? Math.Round(i.Count * 100.0 / total, 1) : 0))
-                .ToList();
+            => [.. items.Select(i => new ClientStatRow(
+                    i.Label, i.Count, total > 0 ? Math.Round(i.Count * 100.0 / total, 1) : 0))];
 
         var statusTotal = httpStatus.Total;
         var statusRows = httpStatus.GetCounts()
@@ -290,6 +287,6 @@ internal sealed class DebugController(
         >= 300 and < 400 => "Redirect",
         >= 400 and < 500 => "Client error",
         >= 500 => "Server error",
-        _ => "Other"
+        _ => "Other",
     };
 }

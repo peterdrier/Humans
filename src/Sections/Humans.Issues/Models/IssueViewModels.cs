@@ -52,7 +52,7 @@ internal enum IssueViewMode
     All,
     Open,    // Non-terminal: Triage, Open, InProgress — wider than the nav badge
     Mine,
-    Closed
+    Closed,
 }
 
 internal sealed class IssuePageViewModel

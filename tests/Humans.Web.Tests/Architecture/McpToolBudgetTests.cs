@@ -56,7 +56,7 @@ public sealed class McpToolBudgetTests
         yield return type;
         var next = type.IsGenericType ? type.GetGenericArguments()
             : type.Assembly == typeof(string).Assembly ? []
-            : type.GetProperties().Select(p => p.PropertyType).ToArray();
+            : [.. type.GetProperties().Select(p => p.PropertyType)];
         foreach (var t in next.SelectMany(n => Reachable(n, seen)))
             yield return t;
     }
@@ -69,6 +69,6 @@ public sealed class McpToolBudgetTests
     private static List<McpServerTool> Tools(IEnumerable<Type> types)
     {
         using var provider = new ServiceCollection().AddMcpServer().WithTools(types).Services.BuildServiceProvider();
-        return provider.GetServices<McpServerTool>().ToList();
+        return [.. provider.GetServices<McpServerTool>()];
     }
 }

@@ -41,10 +41,9 @@ internal static class DriveAccessClaims
             }
         }
 
-        return new ClaimLoad(claims
+        return new ClaimLoad([.. claims
             .GroupBy(c => c.FolderId, StringComparer.Ordinal)
-            .Select(g => new FolderClaim(g.Key, Union(g.Select(c => c.Claim).ToList()), [], partial))
-            .ToList(), partial);
+            .Select(g => new FolderClaim(g.Key, Union([.. g.Select(c => c.Claim)]), [], partial))], partial);
     }
 
     private static GoogleDriveAccessClaim Union(IReadOnlyList<GoogleDriveAccessClaim> claims)
@@ -57,9 +56,9 @@ internal static class DriveAccessClaims
         var memberLinks = claims
             .SelectMany(claim => claim.MemberTeamLinks ?? new Dictionary<Guid, IReadOnlyList<TeamLink>>())
             .GroupBy(entry => entry.Key)
-            .ToDictionary(group => group.Key, group => (IReadOnlyList<TeamLink>)group.SelectMany(entry => entry.Value).ToList());
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<TeamLink>)[.. group.SelectMany(entry => entry.Value)]);
 
-        return new GoogleDriveAccessClaim(access, claims.SelectMany(c => c.LinkedTeams ?? []).ToList(), memberLinks,
+        return new GoogleDriveAccessClaim(access, [.. claims.SelectMany(c => c.LinkedTeams ?? [])], memberLinks,
             claims.Select(c => c.ResourceName).FirstOrDefault(n => n is not null));
     }
 

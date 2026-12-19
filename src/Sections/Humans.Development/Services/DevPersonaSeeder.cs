@@ -82,7 +82,7 @@ internal sealed class DevPersonaSeeder(
 
         var isCoordinatorPersona = string.Equals(slug, "coordinator", StringComparison.OrdinalIgnoreCase);
         var roleName = isCoordinatorPersona ? null : RoleNameFromSlug(slug);
-        var roles = roleName is not null ? new[] { roleName } : Array.Empty<string>();
+        var roles = roleName is not null ? [roleName] : Array.Empty<string>();
 
         var errors = await accountProvisioning.CreateAccountAsync(id, displayName, now, lastSignInAt: now);
         if (errors.Count > 0)
@@ -124,7 +124,7 @@ internal sealed class DevPersonaSeeder(
                     CustomLabel: null,
                     Value: $"@dev_{slug}",
                     Visibility: ContactFieldVisibility.MyTeams,
-                    DisplayOrder: 1)
+                    DisplayOrder: 1),
             ]);
 
         await systemTeamSync.SyncMembershipForUserAsync(id, SystemTeamType.Volunteers);

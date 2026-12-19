@@ -185,7 +185,7 @@ public sealed class WorkgroupsEmailsTests
             .Where(m => m.ReturnType == typeof(EmailMessage))
             .SelectMany(m => Enum.GetValues<WorkgroupNoticeKind>().Select(kind =>
                 ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(p => SampleArgument(p, kind))])!).TemplateName))
-            .Distinct(StringComparer.Ordinal)
+            .Distinct(StringComparer.Ordinal),
     ];
 
     private static object SampleArgument(ParameterInfo parameter, WorkgroupNoticeKind kind)

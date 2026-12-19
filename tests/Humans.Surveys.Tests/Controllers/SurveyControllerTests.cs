@@ -51,7 +51,7 @@ public sealed class SurveyControllerTests
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
             ["Token"] = Token,
-            ["Culture"] = "en"
+            ["Culture"] = "en",
         };
         if (choice is not null) fields["Anonymity"] = choice;
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(SurveyStartViewModel));
@@ -149,12 +149,12 @@ public sealed class SurveyControllerTests
         {
             Name = parameter.Name!,
             ParameterType = parameter.ParameterType,
-            ParameterInfo = parameter
+            ParameterInfo = parameter,
         };
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = parameter
+            CacheToken = parameter,
         });
         var fields = new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase);
         if (posted is not null) fields["Anonymity"] = posted;
@@ -228,7 +228,7 @@ public sealed class SurveyControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = parameter
+            CacheToken = parameter,
         });
         var binding = await services.GetRequiredService<ParameterBinder>().BindModelAsync(sut.ControllerContext, binder,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),

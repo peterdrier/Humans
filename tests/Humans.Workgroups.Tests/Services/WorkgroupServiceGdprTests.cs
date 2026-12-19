@@ -39,7 +39,7 @@ public sealed class WorkgroupServiceGdprTests : WorkgroupsTestHarness
             WorkgroupService.WorkgroupLogEntries,
             WorkgroupService.WorkgroupMeetings,
             WorkgroupService.WorkgroupDocuments,
-            WorkgroupService.WorkgroupComments
+            WorkgroupService.WorkgroupComments,
         ]);
         slices.Should().OnlyContain(s => s.Data != null);
         comment.AuthorUserId.Should().Be(author);
@@ -49,7 +49,7 @@ public sealed class WorkgroupServiceGdprTests : WorkgroupsTestHarness
         {
             WriteIndented = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            Converters = { new JsonStringEnumConverter() }
+            Converters = { new JsonStringEnumConverter() },
         };
         var temporalFields = new (string Slice, string[] Instants, string? Date)[]
         {
@@ -58,7 +58,7 @@ public sealed class WorkgroupServiceGdprTests : WorkgroupsTestHarness
             (WorkgroupService.WorkgroupLogEntries, ["CreatedAt"], "OccurredOn"),
             (WorkgroupService.WorkgroupMeetings, ["StartUtc", "EndUtc", "CreatedAt"], null),
             (WorkgroupService.WorkgroupDocuments, ["CreatedAt", "UpdatedAt"], null),
-            (WorkgroupService.WorkgroupComments, ["CreatedAt"], null)
+            (WorkgroupService.WorkgroupComments, ["CreatedAt"], null),
         };
         using var assertions = new AssertionScope();
         foreach (var (sliceName, instants, date) in temporalFields)

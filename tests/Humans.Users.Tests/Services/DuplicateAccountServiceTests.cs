@@ -144,7 +144,7 @@ public sealed class DuplicateAccountServiceTests
             .Returns(Task.FromResult<IReadOnlyList<AuditEntry>>(
             [
                 new(Guid.NewGuid(), Now, UsersAuditActions.DuplicateAccountFlagged, null, null, nameof(User), low,
-                    null, null, null, null, null, high, nameof(User), "already flagged")
+                    null, null, null, null, null, high, nameof(User), "already flagged"),
             ]));
 
         var groups = await Sut.DetectDuplicatesAsync();

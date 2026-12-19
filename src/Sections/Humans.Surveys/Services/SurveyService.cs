@@ -112,7 +112,7 @@ internal sealed class SurveyService(
                 "record of what it asked — GDPR Art. 17(3)(b).",
             [SurveyInvitations] =
                 "Erased: AnonymizeResponsesForUserAsync deletes the person's invitation rows " +
-                "outright, so nothing of this section's record that they were asked survives."
+                "outright, so nothing of this section's record that they were asked survives.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -283,9 +283,9 @@ internal sealed class SurveyService(
         var invited = await repo.GetInvitedCountsBySurveyAsync(ct);
         var responses = await repo.GetResponseCountsBySurveyAsync(ct);
         var groupNames = await caller.GetNamesAsync(
-            rows.Select(row => row.Survey.OwnerId).OfType<Guid>().Distinct().ToList(), ct);
+            [.. rows.Select(row => row.Survey.OwnerId).OfType<Guid>().Distinct()], ct);
 
-        return rows.Select(row => new SurveyAdminSummary(
+        return [.. rows.Select(row => new SurveyAdminSummary(
             row.Survey.Id,
             row.Survey.Title.Resolve(row.Survey.DefaultCulture, row.Survey.DefaultCulture),
             row.Status,
@@ -298,7 +298,7 @@ internal sealed class SurveyService(
             row.Survey.OwnerId is { } groupId ? groupNames.GetValueOrDefault(groupId) ?? groupId.ToString() : null,
             row.Runs,
             row.Reads,
-            row.Survey.ShareResults == true)).ToList();
+            row.Survey.ShareResults == true))];
     }
 
     public async Task<IReadOnlyList<SurveyMadeForChoice>> GetMadeForChoicesAsync(
@@ -307,22 +307,20 @@ internal sealed class SurveyService(
         var ids = (await caller.GetGroupsAsync(SurveysPermissions.Run, ct)).ToList();
         if (current is { } currentId && !ids.Contains(currentId)) ids.Add(currentId);
         var groupNames = await caller.GetNamesAsync(ids, ct);
-        return ids
+        return [.. ids
             .Select(id => new SurveyMadeForChoice(id, groupNames.GetValueOrDefault(id) ?? id.ToString()))
-            .OrderBy(choice => choice.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .OrderBy(choice => choice.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     public async Task<IReadOnlyList<SurveyPendingApprovalItem>> GetPendingApprovalQueueAsync(CancellationToken ct = default)
     {
-        return (await repo.GetAllSummariesAsync(ct))
+        return [.. (await repo.GetAllSummariesAsync(ct))
             .Where(s => s.Status == SurveyStatus.PendingApproval)
             .Select(s => new SurveyPendingApprovalItem(
                 s.Id,
                 s.Title.Resolve(s.DefaultCulture, s.DefaultCulture),
                 s.CreatedByUserId,
-                s.SubmittedAt))
-            .ToList();
+                s.SubmittedAt))];
     }
 
     public async Task<SurveyOfficialLink?> GetOfficialLinkAsync(
@@ -463,7 +461,7 @@ internal sealed class SurveyService(
                 Status = s.Status.ToString(),
                 s.RejectionNote,
                 CreatedAt = s.CreatedAt.ToIso8601(),
-                QuestionCount = s.Questions.Count
+                QuestionCount = s.Questions.Count,
             })
             .ToList();
 
@@ -492,7 +490,7 @@ internal sealed class SurveyService(
                     EmailStatus = i.LatestEmailStatus?.ToString(),
                     ReminderSentAt = i.ReminderSentAt.ToIso8601(),
                     i.Started,
-                    i.Completed
+                    i.Completed,
                 };
             })
             .ToList();
@@ -501,7 +499,7 @@ internal sealed class SurveyService(
         [
             new UserDataSlice(SurveyResponses, shaped),
             new UserDataSlice(AuthoredSurveys, authored),
-            new UserDataSlice(SurveyInvitations, invited)
+            new UserDataSlice(SurveyInvitations, invited),
         ];
     }
 
@@ -908,7 +906,7 @@ internal sealed class SurveyService(
             if (pending.Count == 0) continue;
 
             var translated = await translation.TranslateAsync(
-                pending.Select(d => d[source]).ToList(), source, target, ct);
+                [.. pending.Select(d => d[source])], source, target, ct);
             for (var i = 0; i < pending.Count; i++)
             {
                 pending[i][target] = translated[i];

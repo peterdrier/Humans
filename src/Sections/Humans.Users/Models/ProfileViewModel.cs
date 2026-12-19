@@ -141,10 +141,10 @@ internal sealed class ProfileViewModel
     public IReadOnlyList<UserEmailDisplayViewModel> UserEmails { get; set; } = [];
 
     public IReadOnlyList<UserEmailDisplayViewModel> PublicUserEmails =>
-        UserEmails.Where(e => e.Visibility != ContactFieldVisibility.BoardOnly).ToList();
+        [.. UserEmails.Where(e => e.Visibility != ContactFieldVisibility.BoardOnly)];
 
     public IReadOnlyList<UserEmailDisplayViewModel> BoardOnlyUserEmails =>
-        UserEmails.Where(e => e.Visibility == ContactFieldVisibility.BoardOnly).ToList();
+        [.. UserEmails.Where(e => e.Visibility == ContactFieldVisibility.BoardOnly)];
 
     [BindNever]
     public IReadOnlyList<ContactFieldViewModel> ContactFields { get; set; } = [];
@@ -196,7 +196,7 @@ internal sealed class ContactFieldViewModel
         ContactFieldType.Telegram => "fa-brands fa-telegram",
         ContactFieldType.WhatsApp => "fa-brands fa-whatsapp",
         ContactFieldType.Discord => "fa-brands fa-discord",
-        _ => "fa-solid fa-address-card"
+        _ => "fa-solid fa-address-card",
     };
 
     /// <summary>Null when the field type is not linkable.</summary>
@@ -206,9 +206,9 @@ internal sealed class ContactFieldViewModel
         ContactFieldType.Email => $"mailto:{Value}",
 #pragma warning restore CS0618
         ContactFieldType.Phone => $"tel:{Value}",
-        ContactFieldType.WhatsApp => $"https://wa.me/{new string(Value.Where(char.IsDigit).ToArray())}",
+        ContactFieldType.WhatsApp => $"https://wa.me/{new string([.. Value.Where(char.IsDigit)])}",
         ContactFieldType.Telegram => Value.StartsWith('@') ? $"https://t.me/{Value[1..]}" : $"https://t.me/{Value}",
-        _ => null
+        _ => null,
     };
 
     /// <summary>Null for public fields, which get no badge.</summary>
@@ -217,7 +217,7 @@ internal sealed class ContactFieldViewModel
         ContactFieldVisibility.BoardOnly => "Users_Emails_Visibility_BoardOnly",
         ContactFieldVisibility.CoordinatorsAndBoard => "Users_Emails_Visibility_CoordinatorsBoard",
         ContactFieldVisibility.MyTeams => "Users_Emails_Visibility_MyTeams",
-        _ => null
+        _ => null,
     };
 }
 
@@ -317,7 +317,7 @@ internal sealed class UserEmailDisplayViewModel
         ContactFieldVisibility.BoardOnly => "Users_Emails_Visibility_BoardOnly",
         ContactFieldVisibility.CoordinatorsAndBoard => "Users_Emails_Visibility_CoordinatorsBoard",
         ContactFieldVisibility.MyTeams => "Users_Emails_Visibility_MyTeams",
-        _ => null
+        _ => null,
     };
 }
 
@@ -336,13 +336,13 @@ internal sealed class ProfileLanguageEditViewModel
 internal sealed class ProfileLanguageDisplayViewModel
 {
     public static IReadOnlyList<ProfileLanguageDisplayViewModel> FromLanguages(IEnumerable<ProfileLanguageInfo> languages) =>
-        languages.OrderByDescending(language => language.Proficiency)
+        [.. languages.OrderByDescending(language => language.Proficiency)
             .ThenBy(language => language.LanguageCode, StringComparer.OrdinalIgnoreCase)
             .Select(language => new ProfileLanguageDisplayViewModel
             {
                 LanguageName = LanguageCatalog.GetDisplayName(language.LanguageCode),
-                Proficiency = language.Proficiency
-            }).ToList();
+                Proficiency = language.Proficiency,
+            })];
 
     public string LanguageName { get; set; } = string.Empty;
     public LanguageProficiency Proficiency { get; set; }
@@ -352,7 +352,7 @@ internal sealed class ProfileLanguageDisplayViewModel
         LanguageProficiency.Native => "bg-success",
         LanguageProficiency.Fluent => "bg-primary",
         LanguageProficiency.Conversational => "bg-info text-dark",
-        _ => "bg-secondary"
+        _ => "bg-secondary",
     };
 }
 

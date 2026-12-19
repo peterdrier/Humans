@@ -384,7 +384,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             {
                 [googleId] = new(
                     new Dictionary<Guid, DrivePermissionLevel> { [memberId] = DrivePermissionLevel.Contributor },
-                    [new TeamLink("First", "first"), new TeamLink("Second", "second")])
+                    [new TeamLink("First", "first"), new TeamLink("Second", "second")]),
             });
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
@@ -392,8 +392,8 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
                 [memberId] = UserInfoFixtures.FromUser(new User { Id = memberId, DisplayName = "Second-team human", CreatedAt = Clock.GetCurrentInstant() }) with
                 {
                     UserEmails = [new UserEmailInfo(Guid.NewGuid(), email, true, false, null, null, null, null,
-                        Clock.GetCurrentInstant(), Clock.GetCurrentInstant())]
-                }
+                        Clock.GetCurrentInstant(), Clock.GetCurrentInstant())],
+                },
             });
 
         var diff = await _syncService.SyncSingleResourceAsync(resourceId, SyncAction.Execute);
@@ -425,7 +425,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             Name = name,
             DrivePermissionLevel = DrivePermissionLevel.Contributor,
             ProvisionedAt = Clock.GetCurrentInstant(),
-            IsActive = true
+            IsActive = true,
         });
         return id;
     }
@@ -449,7 +449,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             Url = url,
             ProvisionedAt = provisionedAt,
             LastSyncedAt = provisionedAt,
-            IsActive = isActive
+            IsActive = isActive,
         });
         return id;
     }

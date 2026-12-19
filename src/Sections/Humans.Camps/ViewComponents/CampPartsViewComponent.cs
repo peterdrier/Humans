@@ -15,7 +15,7 @@ public sealed class CampPartsViewComponent(
         {
             try
             {
-                parts.AddRange(contributor.Parts().ToList());
+                parts.AddRange([.. contributor.Parts()]);
             }
             catch (Exception ex)
             {

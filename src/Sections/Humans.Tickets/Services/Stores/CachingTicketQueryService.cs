@@ -56,7 +56,7 @@ internal sealed class CachingTicketQueryService
     public async Task<IReadOnlyList<TicketOrderInfo>> GetVendorTicketOrdersAsync(CancellationToken ct = default)
     {
         await _orders.EnsureWarmedForReadAsync(ct);
-        return _orders.AsReadOnlyDictionary.Values.ToList();
+        return [.. _orders.AsReadOnlyDictionary.Values];
     }
 
     public Task<IReadOnlyList<TicketOrderInfo>> GetCheckoutTicketOrdersAsync(CancellationToken ct = default) =>

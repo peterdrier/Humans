@@ -89,7 +89,7 @@ public partial class QueryMonitoringInterceptor(QueryStatistics statistics) : Db
             "INSERT" => ExtractInsertTable(trimmed),
             "UPDATE" => ExtractUpdateTable(trimmed),
             "DELETE" => ExtractFromClause(trimmed),
-            _ => null
+            _ => null,
         };
 
         if (table is null)

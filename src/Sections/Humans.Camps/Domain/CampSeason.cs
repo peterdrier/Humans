@@ -90,7 +90,7 @@ internal sealed class CampSeason
             SoundZone = SoundZone,
             ElectricalGrid = ElectricalGrid,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
     public void Approve(Guid reviewedByUserId, string? notes, Instant now)
@@ -125,7 +125,7 @@ internal sealed class CampSeason
 
     public void Withdraw(Instant now)
     {
-        if (Status != CampSeasonStatus.Pending && Status != CampSeasonStatus.Active)
+        if (Status is not CampSeasonStatus.Pending and not CampSeasonStatus.Active)
         {
             throw InvalidTransition("withdraw");
         }
@@ -136,7 +136,7 @@ internal sealed class CampSeason
 
     public CampSeasonStatus Reactivate(Instant now)
     {
-        if (Status != CampSeasonStatus.Full && Status != CampSeasonStatus.Withdrawn)
+        if (Status is not CampSeasonStatus.Full and not CampSeasonStatus.Withdrawn)
         {
             throw InvalidTransition("reactivate");
         }

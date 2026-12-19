@@ -29,18 +29,17 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         {
             // Owned JSON lists carry shadow ordinal keys, so a detached graph cannot be attached with Update().
             ctx.Entry(tracked).CurrentValues.SetValues(ticketing);
-            tracked.Waves = ticketing.Waves.Select(w => new TicketSalesWave { Name = w.Name, EndsOn = w.EndsOn, PriceMinor = w.PriceMinor }).ToList();
-            tracked.VipTotalsMinor = ticketing.VipTotalsMinor.ToList();
+            tracked.Waves = [.. ticketing.Waves.Select(w => new TicketSalesWave { Name = w.Name, EndsOn = w.EndsOn, PriceMinor = w.PriceMinor })];
+            tracked.VipTotalsMinor = [.. ticketing.VipTotalsMinor];
             tracked.DonationPurposes = ticketing.DonationPurposes?.ToList();
-            tracked.ChildTypes = ticketing.ChildTypes
-                .Select(c => new TicketChildType { Name = c.Name, UnderAge = c.UnderAge, PriceMinor = c.PriceMinor }).ToList();
-            tracked.PriceRules = ticketing.PriceRules.Select(r => new TicketPriceRule
+            tracked.ChildTypes = [.. ticketing.ChildTypes.Select(c => new TicketChildType { Name = c.Name, UnderAge = c.UnderAge, PriceMinor = c.PriceMinor })];
+            tracked.PriceRules = [.. ticketing.PriceRules.Select(r => new TicketPriceRule
             {
                 GrantProgramId = r.GrantProgramId,
                 Kind = r.Kind,
                 AmountMinor = r.AmountMinor,
                 Label = r.Label,
-            }).ToList();
+            })];
             tracked.Switches = ticketing.Switches is { } sw
                 ? new TicketingSwitches
                 {
@@ -74,9 +73,7 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         await using var ctx = await CreateDbContextAsync(ct);
         // Ticket lines live in a JSON column; the whole table fits in memory, so filter holders there.
         var orders = await ctx.TicketCheckoutOrders.AsNoTracking().ToListAsync(ct);
-        return orders
-            .Where(o => o.BuyerUserId == userId || o.Lines.Any(l => l.HolderUserId == userId))
-            .ToList();
+        return [.. orders.Where(o => o.BuyerUserId == userId || o.Lines.Any(l => l.HolderUserId == userId))];
     }
 
     public async Task<IReadOnlyList<TicketCheckoutOrder>> GetOpenOrdersAsync(CancellationToken ct = default) =>
@@ -94,7 +91,7 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         var tracked = await ctx.TicketCheckoutOrders.FirstAsync(o => o.Id == order.Id, ct);
         // Owned JSON lines carry shadow ordinal keys, so a detached graph cannot be attached with Update().
         ctx.Entry(tracked).CurrentValues.SetValues(order);
-        tracked.Lines = order.Lines.Select(CopyLine).ToList();
+        tracked.Lines = [.. order.Lines.Select(CopyLine)];
         await ctx.SaveChangesAsync(ct);
     }
 
@@ -181,8 +178,7 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         var tracked = await ctx.TicketResaleOffers.FirstAsync(o => o.Id == offer.Id, ct);
         // Owned JSON invites carry shadow ordinal keys, so a detached graph cannot be attached with Update().
         ctx.Entry(tracked).CurrentValues.SetValues(offer);
-        tracked.Invites = offer.Invites
-            .Select(i => new TicketResaleInvite { Email = i.Email, TokenHash = i.TokenHash, SentAt = i.SentAt }).ToList();
+        tracked.Invites = [.. offer.Invites.Select(i => new TicketResaleInvite { Email = i.Email, TokenHash = i.TokenHash, SentAt = i.SentAt })];
         await ctx.SaveChangesAsync(ct);
     }
 
@@ -275,7 +271,7 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
                      .Where(o => o.Invites.Count > 0
                                  && (o.HolderUserId == userId || o.Invites.Any(i => addresses.Contains(i.Email)))))
         {
-            offer.Invites = offer.HolderUserId == userId ? [] : offer.Invites.Where(i => !addresses.Contains(i.Email)).ToList();
+            offer.Invites = offer.HolderUserId == userId ? [] : [.. offer.Invites.Where(i => !addresses.Contains(i.Email))];
             ctx.TicketResaleOffers.Update(offer);
             changed++;
         }

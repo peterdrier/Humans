@@ -78,7 +78,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             ["Title"] = "Progress",
             ["Body"] = document ? string.Empty : "A real update",
             ["Kind"] = document ? "0" : nameof(WorkgroupLogKind.Update),
-            ["OccurredOn"] = "2026-06-02"
+            ["OccurredOn"] = "2026-06-02",
         };
         if (editing) fields["Id"] = (document ? draft.Id : entry.Id).ToString();
         if (missingField is not null) fields.Remove(missingField);
@@ -153,7 +153,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             ["TimeZoneId"] = "UTC",
             ["IsRecurring"] = "false",
             ["RecurrenceRule"] = "FREQ=WEEKLY",
-            ["IsPublic"] = "false"
+            ["IsPublic"] = "false",
         };
         if (missingField is not null) fields.Remove(missingField);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(MeetingFormViewModel));
@@ -212,7 +212,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             ["Deliverable"] = "Report",
             ["DeliverableKind"] = "0",
             ["Audience"] = "0",
-            ["IsSensitive"] = "false"
+            ["IsSensitive"] = "false",
         };
         if (missingField is not null) fields.Remove(missingField);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(WorkgroupFormViewModel));
@@ -497,12 +497,12 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         {
             Name = parameter.Name!,
             ParameterType = parameter.ParameterType,
-            ParameterInfo = parameter
+            ParameterInfo = parameter,
         };
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = parameter
+            CacheToken = parameter,
         });
         var values = new Dictionary<string, StringValues>(StringComparer.Ordinal);
         if (present) values[parameter.Name!] = "0";
@@ -514,7 +514,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         {
             nameof(WorkgroupsController.Done) => await controller.Done(workgroup.Slug, default),
             nameof(WorkgroupsController.RespondToCategory) => await controller.RespondToCategory(workgroup.Slug, document.Id, "Scope", default, "Response"),
-            _ => await controller.RespondToComment(workgroup.Slug, comment.Id, document.Id, default, "Response")
+            _ => await controller.RespondToComment(workgroup.Slug, comment.Id, document.Id, default, "Response"),
         };
 
         if (!asMember) result.Should().BeOfType<ForbidResult>();
@@ -737,13 +737,13 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var http = new DefaultHttpContext
         {
             RequestServices = provider,
-            User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "test")),
         };
 
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = http,
-            ActionDescriptor = new ControllerActionDescriptor { ActionName = "Test" }
+            ActionDescriptor = new ControllerActionDescriptor { ActionName = "Test" },
         };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         controller.Url = Substitute.For<IUrlHelper>();

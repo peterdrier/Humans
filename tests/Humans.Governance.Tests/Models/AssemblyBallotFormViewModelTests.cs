@@ -23,8 +23,8 @@ public class AssemblyBallotFormViewModelTests
             RankedOptions =
             [
                 new AssemblyRankedBallotOptionRow { OptionKey = "alpha", Selection = 1 },
-                new AssemblyRankedBallotOptionRow { OptionKey = "beta", Selection = 1 }
-            ]
+                new AssemblyRankedBallotOptionRow { OptionKey = "beta", Selection = 1 },
+            ],
         };
 
     private static AssemblyVoteDetail Detail(AssemblyBallotChoice stored) =>
@@ -52,7 +52,7 @@ public class AssemblyBallotFormViewModelTests
         var vm = new AssemblyVoteDetailViewModel
         {
             Vote = Detail(stored: AssemblyBallotChoice.Abstain),
-            SelectedChoice = AssemblyBallotChoice.Ranked
+            SelectedChoice = AssemblyBallotChoice.Ranked,
         };
 
         vm.ChoiceToShow.Should().Be(AssemblyBallotChoice.Ranked,

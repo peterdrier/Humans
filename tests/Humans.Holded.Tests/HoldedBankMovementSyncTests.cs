@@ -36,7 +36,7 @@ public sealed class HoldedBankMovementSyncTests
         _client.ListBankMovementsAsync(
                 "t1", Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>(),
                 Arg.Any<IReadOnlySet<string>?>())
-            .Returns(lines.ToList());
+            .Returns([.. lines]);
 
     [HumansTheory]
     [InlineData(BankSyncFailure.Transient)]

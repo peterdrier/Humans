@@ -19,5 +19,5 @@ internal enum EventModerationActionType
     /// <summary>
     /// A moderator pulled an approved event; the status change goes through <see cref="Event.Withdraw"/>.
     /// </summary>
-    Withdrawn = 4
+    Withdrawn = 4,
 }

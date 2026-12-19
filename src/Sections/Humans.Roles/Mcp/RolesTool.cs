@@ -62,7 +62,7 @@ internal record RoleMcpRow(Guid Id, string Name, string Owner, int Slots, int Op
 {
     public static RoleMcpRow From(RoleInfo role, OwnerView owner, bool canManage) => new(
         role.Id, role.Name, $"{owner.Owner.Kind}/{owner.Key}", role.SlotCount,
-        role.SlotCount - role.Holders.Count, role.Priorities.Select(p => p.ToString()).ToList(),
+        role.SlotCount - role.Holders.Count, [.. role.Priorities.Select(p => p.ToString())],
         role.Period.ToString(), canManage ? role.EstimatedHours : null, !role.IsPublic, role.IsCoordinator);
 }
 
@@ -86,7 +86,7 @@ internal sealed record RoleMcpView : RoleMcpRow
             CustomSlug = role.CustomSlug,
             Email = role.GoogleGroupEmail,
             Url = $"/Roles/{Uri.EscapeDataString(owner.Owner.Kind)}/{Uri.EscapeDataString(owner.Key)}/{Uri.EscapeDataString(role.CustomSlug ?? role.Slug)}",
-            Holders = role.Holders.Select(h => new RoleMcpHolder(h.UserId, people.GetValueOrDefault(h.UserId)?.BurnerName, h.Slot + 1)).ToList(),
+            Holders = [.. role.Holders.Select(h => new RoleMcpHolder(h.UserId, people.GetValueOrDefault(h.UserId)?.BurnerName, h.Slot + 1))],
         };
     }
 }

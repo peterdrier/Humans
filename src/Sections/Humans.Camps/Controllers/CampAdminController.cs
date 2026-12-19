@@ -246,14 +246,12 @@ internal sealed class CampAdminController(
             Event = data.Event,
             GroupEmail = data.GroupEmail,
             EventOptions = events,
-            Camps = data.Rows
+            Camps = [.. data.Rows
                 .OrderBy(r => r.CampName, StringComparer.OrdinalIgnoreCase)
                 .Select(r => new CampRoleDrillDownCampRowViewModel(
-                    r.CampName, r.CampSlug, r.Assignees
+                    r.CampName, r.CampSlug, [.. r.Assignees
                         .OrderBy(a => a.AssignedAt)
-                        .Select(a => a.UserId)
-                        .ToList()))
-                .ToList(),
+                        .Select(a => a.UserId)]))],
         };
         return View("RoleDrillDown", vm);
     }

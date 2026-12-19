@@ -82,7 +82,7 @@ internal sealed class ExpenseCaller(
             status == ExpenseReportStatus.Submitted,
         // The push is queued at approval, so there is nothing to re-queue before it.
         ExpenseReportOperation.RequeueHoldedPush => status == ExpenseReportStatus.Approved,
-        _ => false
+        _ => false,
     };
 
     private static bool SubmitterMay(ExpenseReportOperation op, ExpenseReportStatus status) => op switch
@@ -92,7 +92,7 @@ internal sealed class ExpenseCaller(
         // Approval queues the Holded push, so an Approved report is past withdrawing.
         ExpenseReportOperation.Withdraw =>
             status is ExpenseReportStatus.Submitted or ExpenseReportStatus.CoordinatorEndorsed,
-        _ => false
+        _ => false,
     };
 
     /// <summary>

@@ -102,7 +102,7 @@ public sealed class TicketQueryServiceHoldingsTests
         _ticketRepo.GetAttendeesVisibleToUserAsync(UserA, Arg.Any<CancellationToken>())
             .Returns([
                 attendeeMatchedAOrder1,
-                attendeeMatchedAOrder3
+                attendeeMatchedAOrder3,
             ]);
 
         var result = await _service.GetUserTicketHoldingsAsync(UserA);

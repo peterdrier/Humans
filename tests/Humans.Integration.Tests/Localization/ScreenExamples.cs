@@ -133,6 +133,6 @@ internal sealed class ScreenExamples(ScreenFixture f, ScreenScenarios s)
         "SurveyAdmin/Send" => Operator("admin", s.SurveyId),
         "SurveyAdmin/Results" => Participant("admin", s.SurveyId),
         "Survey/Public" or "Survey/PublicPage" or "Survey/PublicThankYou" => Participant("anonymous", "screen-poll"),
-        _ => null
+        _ => null,
     };
 }

@@ -91,7 +91,7 @@ internal sealed record ShiftSignupTeamProbe(
 internal enum ShiftSignupTeamProbeScope
 {
     Signup,
-    SignupBlock
+    SignupBlock,
 }
 
 

@@ -198,7 +198,7 @@ internal sealed class RideshareController(
         {
             RideshareAccessFailure.NotFound => NotFound(),
             RideshareAccessFailure.Forbidden => Forbid(),
-            _ => throw new InvalidOperationException($"Unexpected rideshare access failure {failure}.")
+            _ => throw new InvalidOperationException($"Unexpected rideshare access failure {failure}."),
         };
     }
 }

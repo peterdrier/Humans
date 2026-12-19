@@ -244,7 +244,7 @@ internal sealed class EmailProvisioningService(
                 'ä' => "ae",
                 'Ä' => "ae",
                 'ß' or 'ẞ' => "ss",
-                _ => null
+                _ => null,
             };
 
             if (mapped is not null)
@@ -265,7 +265,7 @@ internal sealed class EmailProvisioningService(
 
         foreach (var ch in ascii)
         {
-            if (ch > 127 || ch <= ' ' || ch == 0x7F)
+            if (ch is > (char)127 or <= ' ' or (char)0x7F)
                 return null;
         }
 

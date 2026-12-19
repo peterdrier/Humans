@@ -149,7 +149,7 @@ internal sealed class ConsentController(
             ChangesSummary = detail.ChangesSummary,
             HasAlreadyConsented = detail.HasAlreadyConsented,
             ConsentedByFullName = detail.UserFullName,
-            ConsentedAt = detail.ConsentedAt
+            ConsentedAt = detail.ConsentedAt,
         };
     }
 }

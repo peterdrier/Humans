@@ -26,7 +26,7 @@ public sealed class AuthorizationHandlerTests : PreapprovalsTestHarness
         if (user.GetUserId() is { } userId)
         {
             Caller.AsUser(userId);
-            GrantRoles(userId, user.FindAll(ClaimTypes.Role).Select(c => c.Value).ToArray());
+            GrantRoles(userId, [.. user.FindAll(ClaimTypes.Role).Select(c => c.Value)]);
         }
         else
             Caller.AsNobody();

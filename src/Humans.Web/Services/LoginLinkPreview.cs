@@ -22,7 +22,7 @@ public static class SignInLinkPreview
         "CityPlanning", "Consent", "Events", "Expenses", "Finance", "Gate",
         "Governance", "Guide", "Issues", "Legal", "Notifications", "Profile", "Rideshare",
         "Search", "Settings", "Shifts", "Store", "Survey", "Teams", "Tickets", "Tour",
-        "Welcome", "Workgroups"
+        "Welcome", "Workgroups",
     ];
 
     /// <summary>

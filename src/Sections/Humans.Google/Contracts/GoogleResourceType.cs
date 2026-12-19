@@ -11,5 +11,5 @@ public enum GoogleResourceType
     Group = 2,
 
     /// <summary>A single file in a Shared Drive (Sheets, Docs, ...).</summary>
-    DriveFile = 3
+    DriveFile = 3,
 }

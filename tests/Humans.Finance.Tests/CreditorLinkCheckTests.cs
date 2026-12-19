@@ -70,7 +70,7 @@ public sealed class CreditorLinkCheckTests
             CreatedAt = Now,
             UpdatedAt = Now,
         });
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(_bindings.ToList());
+        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns([.. _bindings]);
     }
 
     private void Contacts(params HoldedContactDto[] contacts) =>

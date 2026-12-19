@@ -262,7 +262,7 @@ public class SepaWithdrawTests
         };
         _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(rows);
         var file = new SepaPayoutFileVm(fileId, "f.xml", GeneratedAt, Actor,
-            rows.Select(row => new SepaTransferVm(row, "Member")).ToList(), null);
+            [.. rows.Select(row => new SepaTransferVm(row, "Member"))], null);
         file.IsCancelled.Should().Be(!booked);
         file.CanCancel.Should().BeFalse();
         file.SummaryTransferCount.Should().Be(2);

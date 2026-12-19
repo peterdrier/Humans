@@ -97,7 +97,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             "leave" => () => service.As(Caller, member).LeaveAsync(group.Id, null),
             "handover" => () => service.As(Caller, coordinator).LeaveAsync(group.Id, member),
             "appoint" => () => service.As(Caller, coordinator).AppointCoordinatorsAsync(group.Id, [member]),
-            _ => () => service.As(Caller, coordinator).SetCoordinatorsAsync(group.Id, [member])
+            _ => () => service.As(Caller, coordinator).SetCoordinatorsAsync(group.Id, [member]),
         };
 
         await mutate.Should().ThrowAsync<IOException>();
@@ -164,7 +164,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             "leave" => () => service.As(Caller, member).LeaveAsync(group.Id, null, ct: cancellation.Token),
             "handover" => () => service.As(Caller, coordinator).LeaveAsync(group.Id, member, ct: cancellation.Token),
             "appoint" => () => service.As(Caller, coordinator).AppointCoordinatorsAsync(group.Id, [member], ct: cancellation.Token),
-            _ => () => service.As(Caller, coordinator).SetCoordinatorsAsync(group.Id, [member], ct: cancellation.Token)
+            _ => () => service.As(Caller, coordinator).SetCoordinatorsAsync(group.Id, [member], ct: cancellation.Token),
         };
 
         await mutate.Should().NotThrowAsync();
@@ -218,7 +218,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             "leave" => () => service.As(Caller, member).LeaveAsync(group.Id, null),
             "handover" => () => service.As(Caller, coordinator).LeaveAsync(group.Id, member),
             "appoint" => () => service.As(Caller, coordinator).AppointCoordinatorsAsync(group.Id, [member]),
-            _ => () => service.As(Caller, coordinator).SetCoordinatorsAsync(group.Id, [member])
+            _ => () => service.As(Caller, coordinator).SetCoordinatorsAsync(group.Id, [member]),
         };
 
         (await mutate.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -245,7 +245,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var wanted = count switch
         {
             0 => (IReadOnlyList<Guid>)[],
-            _ => [coordinator, .. others]
+            _ => [coordinator, .. others],
         };
 
         var act = () => NewService().As(Caller, coordinator).SetCoordinatorsAsync(workgroup.Id, wanted);
@@ -570,7 +570,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         {
             "close" => await service.As(Caller, SeedUser("Secretary")).CloseAsync(workgroup.Id, "Quiet"),
             "withdraw" => await service.As(Caller, SeedUser("Secretary")).WithdrawAsync(workgroup.Id, "Withdrawn"),
-            _ => await service.As(Caller, coordinator).MarkDoneAsync(workgroup.Id, WorkgroupDormantReason.Delivered)
+            _ => await service.As(Caller, coordinator).MarkDoneAsync(workgroup.Id, WorkgroupDormantReason.Delivered),
         };
 
         result.Refusal.Should().BeNull();

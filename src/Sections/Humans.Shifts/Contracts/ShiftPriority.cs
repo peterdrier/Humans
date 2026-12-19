@@ -9,5 +9,5 @@ public enum ShiftPriority
     Important = 1,
 
     /// <summary>Weighted 6x in urgency scoring.</summary>
-    Essential = 2
+    Essential = 2,
 }

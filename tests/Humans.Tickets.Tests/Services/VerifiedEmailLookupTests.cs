@@ -12,7 +12,7 @@ public sealed class VerifiedEmailLookupTests
 {
     private static UserInfo UserWith(Guid id, params (string Email, bool Verified)[] emails) =>
         UserInfoFixtures.FromUser(new User { Id = id, DisplayName = id.ToString() },
-            emails.Select(e => new UserEmail { Id = Guid.NewGuid(), UserId = id, Email = e.Email, IsVerified = e.Verified }).ToList());
+            [.. emails.Select(e => new UserEmail { Id = Guid.NewGuid(), UserId = id, Email = e.Email, IsVerified = e.Verified })]);
 
     [HumansFact]
     public void Lookup_VerifiedEmail_MapsToOwner()

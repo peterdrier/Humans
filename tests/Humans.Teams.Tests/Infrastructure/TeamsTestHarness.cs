@@ -129,7 +129,7 @@ public abstract class TeamsTestHarness : IDisposable
             IsActive = isActive,
             RequiresApproval = requiresApproval,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.Teams.Add(team);
         return team;
@@ -149,7 +149,7 @@ public abstract class TeamsTestHarness : IDisposable
             UserId = userId,
             Role = role,
             JoinedAt = Clock.GetCurrentInstant(),
-            LeftAt = leftAt
+            LeftAt = leftAt,
         };
         TeamsDb.TeamMembers.Add(member);
         return member;
@@ -169,7 +169,7 @@ public abstract class TeamsTestHarness : IDisposable
             ValidFrom = validFrom,
             ValidTo = validTo,
             CreatedAt = Clock.GetCurrentInstant(),
-            CreatedByUserId = Guid.NewGuid()
+            CreatedByUserId = Guid.NewGuid(),
         };
         // Unlike the Db seeders above, this one saves: auth_role_assignments sits in its own
         // context, so a caller's Db.SaveChangesAsync() would never reach it.
@@ -189,7 +189,7 @@ public abstract class TeamsTestHarness : IDisposable
             TeamId = teamId,
             UserId = userId,
             Status = status,
-            RequestedAt = Clock.GetCurrentInstant()
+            RequestedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.TeamJoinRequests.Add(request);
         return request;

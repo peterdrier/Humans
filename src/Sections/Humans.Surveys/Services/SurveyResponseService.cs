@@ -513,7 +513,7 @@ internal sealed class SurveyResponseService(
 
             state.Answers[id.ToString()] = new SurveyWizardAnswer
             {
-                SelectedOptionValues = answer.SelectedOptionValues.ToList(),
+                SelectedOptionValues = [.. answer.SelectedOptionValues],
                 GridSelections = answer.GridSelections?.ToDictionary(
                     pair => pair.Key, pair => pair.Value.ToList(), StringComparer.Ordinal)
                     ?? new Dictionary<string, List<string>>(StringComparer.Ordinal),
@@ -662,7 +662,7 @@ internal sealed class SurveyResponseService(
         {
             state.Answers[answer.QuestionId.ToString()] = new SurveyWizardAnswer
             {
-                SelectedOptionValues = answer.SelectedOptionValues.ToList(),
+                SelectedOptionValues = [.. answer.SelectedOptionValues],
                 GridSelections = answer.GridSelections?.ToDictionary(
                         pair => pair.Key,
                         pair => pair.Value.ToList(),
@@ -715,7 +715,7 @@ internal sealed class SurveyResponseService(
         var visibleAnswers = normalizedAnswers.Where(a => effective.ContainsKey(a.QuestionId)).ToList();
         return new VisibleAnswerPreparation(
             visibleAnswers,
-            visibleAnswers.Where(a => invalidAnswers.Contains(a.QuestionId)).Select(a => a.QuestionId).ToList());
+            [.. visibleAnswers.Where(a => invalidAnswers.Contains(a.QuestionId)).Select(a => a.QuestionId)]);
     }
 
     private sealed record VisibleAnswerPreparation(
@@ -731,12 +731,12 @@ internal sealed class SurveyResponseService(
         SurveyWizardOutcome? Refusal = null);
 
     private static List<SurveyAnswer> MapAnswers(Guid responseId, IReadOnlyList<SurveyAnswerInput> answers)
-        => answers.Select(a => new SurveyAnswer
+        => [.. answers.Select(a => new SurveyAnswer
         {
             Id = Guid.NewGuid(),
             ResponseId = responseId,
             QuestionId = a.QuestionId,
-            SelectedOptionValues = a.SelectedOptionValues.ToList(),
+            SelectedOptionValues = [.. a.SelectedOptionValues],
             GridSelections = a.GridSelections?.ToDictionary(
                 kv => kv.Key,
                 kv => kv.Value.ToList(),
@@ -744,10 +744,10 @@ internal sealed class SurveyResponseService(
             TextValue = a.TextValue,
             RatingValue = a.RatingValue,
             RankedValue = a.RankedValue,
-        }).ToList();
+        })];
 
     private static IReadOnlyList<SurveyAnswerInput> MapDraftAnswers(SurveyResponse draft)
-        => draft.Answers
+        => [.. draft.Answers
             .Select(answer => new SurveyAnswerInput(
                 answer.QuestionId,
                 answer.SelectedOptionValues,
@@ -757,6 +757,5 @@ internal sealed class SurveyResponseService(
                     pair => pair.Key,
                     pair => (IReadOnlyList<string>)pair.Value,
                     StringComparer.Ordinal),
-                answer.RankedValue))
-            .ToList();
+                answer.RankedValue))];
 }

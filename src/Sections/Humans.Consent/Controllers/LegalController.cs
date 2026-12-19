@@ -49,8 +49,8 @@ internal sealed class LegalController(
                 ContentId = "legal-tabs-content",
                 ContentStyle = "",
                 EmptyMessage = localizer["Consent_Review_ContentNotAvailable"].Value,
-                UseLegalLanguageLabels = true
-            }
+                UseLegalLanguageLabels = true,
+            },
         };
 
         ViewData["Title"] = documentName;

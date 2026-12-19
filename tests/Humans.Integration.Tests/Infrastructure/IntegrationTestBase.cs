@@ -23,7 +23,7 @@ public abstract class IntegrationTestBase(HumansTestDatabase database) : IAsyncL
 
         Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
-            AllowAutoRedirect = false
+            AllowAutoRedirect = false,
         });
     }
 

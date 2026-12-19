@@ -29,7 +29,7 @@ public sealed class TableViewTests
     [HumansFact]
     public async Task ClientTable_Filtering_RendersNoMatchStatus()
     {
-        var table = TableModel.For(new[] { "Alpha" })
+        var table = TableModel.For(["Alpha"])
             .Column("Name", row => row, c => c.TextFilter()).Build();
 
         var rendered = await RenderAsync(table);
@@ -56,7 +56,7 @@ public sealed class TableViewTests
     [InlineData(true, "desc", "descending", " ▼")]
     public async Task ClientTable_InitialSort_RendersDirection(bool descending, string direction, string aria, string arrow)
     {
-        var table = TableModel.For(new[] { "Beta", "Alpha" })
+        var table = TableModel.For(["Beta", "Alpha"])
             .Column("Name", row => row, c => c.Sort("name"))
             .Column("Other", row => row)
             .Build("name", sortDesc: descending);
@@ -73,7 +73,7 @@ public sealed class TableViewTests
     [HumansFact]
     public async Task ClientTable_UnspecifiedOrder_ShowsNoDirection()
     {
-        var table = TableModel.For(new[] { "Beta", "Alpha" })
+        var table = TableModel.For(["Beta", "Alpha"])
             .Column("Name", row => row).Build();
 
         var rendered = await RenderAsync(table);

@@ -150,7 +150,7 @@ public class EmailOutboxProcessorTests : IDisposable
         var settings = Options.Create(new EmailSettings { SmtpHost = "smtp.example.com" });
         var transport = new SmtpEmailTransport(settings, NullLogger<SmtpEmailTransport>.Instance)
         {
-            CreateClient = () => smtp
+            CreateClient = () => smtp,
         };
         var processor = WithoutThrottle(new EmailOutboxProcessor(
             _repo, _outboxService, transport, _meters, _clock, settings,
@@ -543,7 +543,7 @@ public class EmailOutboxProcessorTests : IDisposable
             HtmlBody = "<p>Hello</p>",
             TemplateName = "test_template",
             Status = EmailOutboxStatus.Queued,
-            CreatedAt = _clock.GetCurrentInstant() - Duration.FromMinutes(10)
+            CreatedAt = _clock.GetCurrentInstant() - Duration.FromMinutes(10),
         };
 
         var repo = Substitute.For<IEmailOutboxRepository>();
@@ -575,7 +575,7 @@ public class EmailOutboxProcessorTests : IDisposable
         // day.
         var clock = new FakeClock(Instant.FromUtc(2026, 3, 14, 23, 59, 0))
         {
-            AutoAdvance = Duration.FromSeconds(40)
+            AutoAdvance = Duration.FromSeconds(40),
         };
         var outboxService = new EmailOutboxService(_repo, _settingsStore, _settings, clock, Substitute.For<IAuditLogService>(),
             Substitute.For<IUserService>(), new FakeCurrentUserContext());
@@ -591,7 +591,7 @@ public class EmailOutboxProcessorTests : IDisposable
             HtmlBody = "<p>Hi</p>",
             TemplateName = "test_template",
             Status = EmailOutboxStatus.Queued,
-            CreatedAt = Instant.FromUtc(2026, 3, 14, 23, 0, 0)
+            CreatedAt = Instant.FromUtc(2026, 3, 14, 23, 0, 0),
         };
         var message2 = new EmailOutboxMessage
         {
@@ -601,7 +601,7 @@ public class EmailOutboxProcessorTests : IDisposable
             HtmlBody = "<p>Hi</p>",
             TemplateName = "test_template",
             Status = EmailOutboxStatus.Queued,
-            CreatedAt = Instant.FromUtc(2026, 3, 14, 23, 0, 0)
+            CreatedAt = Instant.FromUtc(2026, 3, 14, 23, 0, 0),
         };
         await _dbContext.EmailOutboxMessages.AddRangeAsync(
             [message1, message2]);
@@ -699,7 +699,7 @@ public class EmailOutboxProcessorTests : IDisposable
             TemplateName = "test_template",
             ReplyTo = "reply@example.com",
             Status = status,
-            CreatedAt = _clock.GetCurrentInstant() - Duration.FromMinutes(10)
+            CreatedAt = _clock.GetCurrentInstant() - Duration.FromMinutes(10),
         };
 
         _dbContext.EmailOutboxMessages.Add(message);

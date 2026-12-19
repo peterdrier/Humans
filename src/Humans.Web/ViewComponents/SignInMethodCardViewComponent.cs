@@ -10,7 +10,7 @@ public sealed class SignInMethodCardViewComponent(SignInMethodCounter counter) :
 {
     public IViewComponentResult Invoke() =>
         View(new SignInMethodCardViewModel(
-            counter.Providers.OrderBy(p => p.Key, StringComparer.Ordinal).ToList(), counter.SignInLink));
+            [.. counter.Providers.OrderBy(p => p.Key, StringComparer.Ordinal)], counter.SignInLink));
 }
 
 public sealed record SignInMethodCardViewModel(IReadOnlyList<KeyValuePair<string, int>> Providers, int SignInLink)

@@ -28,8 +28,8 @@ internal sealed class NotificationInboxService(
             r.ReadAt is null && r.Notification.Class == NotificationClass.Actionable);
         var meters = needsWork ? await provider.GetMetersAsync(ct) : [];
         var visible = Match(candidates, meters);
-        return new(visible.Where(r => !r.IsRead).ToList(),
-            visible.Where(r => r.IsRead && r.Class == NotificationClass.Informational).ToList(),
+        return new([.. visible.Where(r => !r.IsRead)],
+            [.. visible.Where(r => r.IsRead && r.Class == NotificationClass.Informational)],
             meters, needsWork && provider.Incomplete);
     }
 
@@ -133,7 +133,7 @@ internal sealed class NotificationInboxService(
             nr.Notification.Source,
             CreatedAt = nr.Notification.CreatedAt.ToIso8601(),
             ReadAt = nr.ReadAt.ToIso8601(),
-            ResolvedAt = nr.Notification.ResolvedAt.ToIso8601()
+            ResolvedAt = nr.Notification.ResolvedAt.ToIso8601(),
         }).ToList();
 
         return [new UserDataSlice(Notifications, shaped)];
@@ -142,7 +142,7 @@ internal sealed class NotificationInboxService(
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [Notifications] = null
+            [Notifications] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

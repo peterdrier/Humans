@@ -80,7 +80,7 @@ public sealed class CampComplianceAccessHandlerTests
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(ClaimTypes.Name, "testuser@example.com"),
-            new(ClaimTypes.Role, role)
+            new(ClaimTypes.Role, role),
         };
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
     }

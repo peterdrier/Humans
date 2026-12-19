@@ -10,7 +10,7 @@ internal sealed class CampSeasonConfiguration : IEntityTypeConfiguration<CampSea
 {
     private static readonly JsonSerializerOptions JsonEnumOptions = new()
     {
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter() },
     };
 
     public void Configure(EntityTypeBuilder<CampSeason> builder)

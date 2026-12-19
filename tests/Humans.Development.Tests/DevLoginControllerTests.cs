@@ -216,7 +216,7 @@ public class DevLoginControllerTests
         return ctrl;
     }
 
-    private static readonly RoleCatalog Catalog = new RoleCatalog(new RoleDefinition[]
+    private static readonly RoleCatalog Catalog = new(new RoleDefinition[]
         {
             new(RoleNames.Admin, "Admin", "", ""),
             new(RoleNames.Board, "Board", "", ""),

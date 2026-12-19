@@ -128,7 +128,7 @@ public abstract class GrantsTestHarness : IDisposable
             Status = status,
             CreatedByUserId = SeedUser("Creator"),
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         foreach (var manager in managers)
             program.Managers.Add(new GrantProgramManager { ProgramId = program.Id, UserId = manager, AddedByUserId = program.CreatedByUserId, AddedAt = now });
@@ -152,7 +152,7 @@ public abstract class GrantsTestHarness : IDisposable
             IssuedByUserId = program.CreatedByUserId,
             NotifiedAt = now,
             RevokedAt = revoked ? now : null,
-            RevokedByUserId = revoked ? program.CreatedByUserId : null
+            RevokedByUserId = revoked ? program.CreatedByUserId : null,
         };
         Db.Grants.Add(grant);
         await Db.SaveChangesAsync();

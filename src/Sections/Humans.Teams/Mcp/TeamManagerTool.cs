@@ -89,8 +89,8 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
             IsPublicPage = team.IsPublicPage,
             ShowCoordinatorsOnPublicPage = team.ShowCoordinatorsOnPublicPage,
             CallsToAction = links is null
-                ? (team.CallsToAction ?? []).Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style }).ToList()
-                : links.Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style }).ToList(),
+                ? [.. (team.CallsToAction ?? []).Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style })]
+                : [.. links.Select(c => new CallToActionViewModel { Text = c.Text, Url = c.Url, Style = c.Style })],
         };
         Validate(model);
         foreach (var link in model.CallsToAction)
@@ -100,7 +100,7 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
                 throw new McpException("Each link needs text, URL and a valid style.");
         }
         var result = await teams.UpdateTeamPageContentAsync(team.Id, model.PageContent,
-            model.CallsToAction.Select(c => new TeamPageCallToActionInput(c.Text, c.Url, c.Style)).ToList(),
+            [.. model.CallsToAction.Select(c => new TeamPageCallToActionInput(c.Text, c.Url, c.Style))],
             model.IsPublicPage, model.ShowCoordinatorsOnPublicPage, ct);
         if (!result.Succeeded) throw new McpException(result.ErrorMessage ?? "Page update failed.");
         return new(team.Id, team.Name, team.Slug);

@@ -155,7 +155,7 @@ public class HiEventsPlatformTests
     [InlineData(2)]
     public async Task CreateOrder_NotOneCarrierProduct_Throws(int ticketProducts)
     {
-        _handler.Enqueue(HttpStatusCode.OK, Products(Enumerable.Range(1, ticketProducts).Select(i => ("TICKET", i)).Append(("GENERAL", 200)).ToArray()));
+        _handler.Enqueue(HttpStatusCode.OK, Products([.. Enumerable.Range(1, ticketProducts).Select(i => ("TICKET", i)), ("GENERAL", 200)]));
 
         var act = () => Platform().CreateOrderAsync(Request(
             new PlatformOrderLine(OrderLineKind.Ticket, "General", 22500, 0.10m, "Ana")));

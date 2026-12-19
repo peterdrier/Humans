@@ -107,7 +107,7 @@ internal static class CalendarGridLayout
         return new WeekLayout(
             WeekStart: weekStart,
             Banners: placed,
-            SingleDayOccurrencesByDow: singleDayByDow.Select(l => (IReadOnlyList<CalendarOccurrence>)l).ToList());
+            SingleDayOccurrencesByDow: [.. singleDayByDow.Select(l => (IReadOnlyList<CalendarOccurrence>)l)]);
     }
 }
 

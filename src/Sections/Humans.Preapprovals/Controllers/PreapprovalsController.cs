@@ -34,11 +34,11 @@ internal sealed class PreapprovalsController(
         return View(new MemberIndexViewModel
         {
             Today = today,
-            Grants = (await preapprovals.GetGrantsForUserAsync(CurrentUserId))
-                .OrderBy(g => g.ClaimBy).ThenBy(g => g.CreatedAt).ToList(),
-            OpenPrograms = (await preapprovals.GetProgramsAsync())
-                .Where(p => p.IsAcceptingApplications(today)).OrderBy(p => p.ClaimBy).ToList(),
-            CanManage = canManage
+            Grants = [.. (await preapprovals.GetGrantsForUserAsync(CurrentUserId))
+                .OrderBy(g => g.ClaimBy).ThenBy(g => g.CreatedAt)],
+            OpenPrograms = [.. (await preapprovals.GetProgramsAsync())
+                .Where(p => p.IsAcceptingApplications(today)).OrderBy(p => p.ClaimBy)],
+            CanManage = canManage,
         });
     }
 
@@ -79,8 +79,8 @@ internal sealed class PreapprovalsController(
         {
             Program = program,
             Today = Today,
-            MyGrants = (await preapprovals.GetGrantsForUserAsync(userId))
-                .Where(g => g.ProgramId == program.Id).OrderBy(g => g.CreatedAt).ToList(),
-            Form = form
+            MyGrants = [.. (await preapprovals.GetGrantsForUserAsync(userId))
+                .Where(g => g.ProgramId == program.Id).OrderBy(g => g.CreatedAt)],
+            Form = form,
         };
 }

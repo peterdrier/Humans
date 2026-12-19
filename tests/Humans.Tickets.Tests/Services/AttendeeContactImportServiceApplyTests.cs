@@ -46,7 +46,7 @@ public class AttendeeContactImportServiceApplyTests
                     TargetUserId: targetUserId,
                     UnverifiedEmailIdToDelete: null,
                     UnverifiedRowUserId: null,
-                    AmbiguousUserIds: null)
+                    AmbiguousUserIds: null),
             ],
             TotalUnmatched: 1);
 
@@ -116,7 +116,7 @@ public class AttendeeContactImportServiceApplyTests
                 new AttendeeImportDecision(
                     attendeeId, "fresh@x.com", "Fresh Face", "tkt_v",
                     AttendeeImportOutcome.CreateNewUser,
-                    null, null, null, null)
+                    null, null, null, null),
             ],
             1);
 
@@ -169,7 +169,7 @@ public class AttendeeContactImportServiceApplyTests
                     TargetUserId: null,
                     UnverifiedEmailIdToDelete: squatterEmailId,
                     UnverifiedRowUserId: squatterId,
-                    AmbiguousUserIds: null)
+                    AmbiguousUserIds: null),
             ],
             1);
 
@@ -217,7 +217,7 @@ public class AttendeeContactImportServiceApplyTests
             new AttendeeImportDecision(pickedId, "p@x.com", "P", "tkt_p",
                     AttendeeImportOutcome.CreateNewUser, null, null, null, null),
                 new AttendeeImportDecision(skippedId, "s@x.com", "S", "tkt_s",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                    AttendeeImportOutcome.CreateNewUser, null, null, null, null),
         ], 2);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { pickedId });
@@ -270,7 +270,7 @@ public class AttendeeContactImportServiceApplyTests
                 UnverifiedRowUserId: null,
                 AmbiguousUserIds: null,
                 AdditionalAttendeeIds: [extraId],
-                ObservedNames: ["Sara Smith"])
+                ObservedNames: ["Sara Smith"]),
         ], 2);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { leadId });
@@ -333,7 +333,7 @@ public class AttendeeContactImportServiceApplyTests
                 UnverifiedEmailIdToDelete: null,
                 UnverifiedRowUserId: null,
                 AmbiguousUserIds: null,
-                AdditionalAttendeeIds: [extraId])
+                AdditionalAttendeeIds: [extraId]),
         ], 2);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { leadId });
@@ -384,7 +384,7 @@ public class AttendeeContactImportServiceApplyTests
                 UnverifiedEmailIdToDelete: null,
                 UnverifiedRowUserId: null,
                 AmbiguousUserIds: null,
-                AdditionalAttendeeIds: [driftedId])
+                AdditionalAttendeeIds: [driftedId]),
         ], 2);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { leadId });
@@ -403,7 +403,7 @@ public class AttendeeContactImportServiceApplyTests
         var attendeeId = Guid.NewGuid();
         var plan = new AttendeeImportPlan([
             new AttendeeImportDecision(attendeeId, "old@example.invalid", "Old", "old-ticket",
-                AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                AttendeeImportOutcome.CreateNewUser, null, null, null, null),
         ], 1);
         harness.TicketRepo.GetSyncStateAsync(Arg.Any<CancellationToken>()).Returns((TicketSyncState?)null);
 
@@ -428,7 +428,7 @@ public class AttendeeContactImportServiceApplyTests
 
         var plan = new AttendeeImportPlan([
             new AttendeeImportDecision(goneId, "g@x.com", "G", "tkt_g",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                    AttendeeImportOutcome.CreateNewUser, null, null, null, null),
         ], 1);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { goneId });
@@ -474,7 +474,7 @@ public class AttendeeContactImportServiceApplyTests
             new AttendeeImportDecision(failId, "f@x.com", "F", "tkt_f",
                     AttendeeImportOutcome.CreateNewUser, null, null, null, null),
                 new AttendeeImportDecision(okId, "o@x.com", "O", "tkt_o",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                    AttendeeImportOutcome.CreateNewUser, null, null, null, null),
         ], 2);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { failId, okId });

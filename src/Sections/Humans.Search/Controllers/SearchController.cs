@@ -28,16 +28,14 @@ internal sealed class SearchController(
             {
                 Query = trimmed.Length < SearchService.MinQueryLength ? q : results.Query,
                 Filter = results.Filter,
-                Buckets = results.Buckets
+                Buckets = [.. results.Buckets
                     .OrderBy(b => b.Weight).ThenBy(b => b.Key, StringComparer.Ordinal)
                     .Select(b => b with
                     {
-                        Hits = b.Hits
+                        Hits = [.. b.Hits
                             .OrderByDescending(h => h.Score)
-                            .ThenBy(h => h.SortKey, StringComparer.OrdinalIgnoreCase)
-                            .ToList(),
-                    })
-                    .ToList(),
+                            .ThenBy(h => h.SortKey, StringComparer.OrdinalIgnoreCase)],
+                    })],
             });
         }
         catch (Exception ex)

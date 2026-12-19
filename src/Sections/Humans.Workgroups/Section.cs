@@ -108,8 +108,8 @@ public sealed class Section :
         new AdminTile("workgroups.queue", "Workgroups", QueueAsync,
             Policy: PolicyNames.BoardOrAdmin, Weight: 55)
         {
-            Tools = [RegisterLink with { Label = "View register" }]
-        }
+            Tools = [RegisterLink with { Label = "View register" }],
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> QueueAsync(IServiceProvider sp, CancellationToken ct)

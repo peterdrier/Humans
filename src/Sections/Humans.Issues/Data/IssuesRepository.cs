@@ -109,7 +109,7 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
             .ToListAsync(ct);
 
         // DisplayName left blank — the service stitches it.
-        return rows.Select(r => new DistinctReporterRow(r.UserId, string.Empty, r.Count)).ToList();
+        return [.. rows.Select(r => new DistinctReporterRow(r.UserId, string.Empty, r.Count))];
     }
 
     public async Task<IReadOnlyList<Issue>> GetForUserExportAsync(Guid userId, CancellationToken ct = default) =>

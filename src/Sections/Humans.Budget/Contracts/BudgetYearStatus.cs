@@ -9,5 +9,5 @@ public enum BudgetYearStatus
     Active = 1,
 
     /// <summary>Read-only.</summary>
-    Closed = 2
+    Closed = 2,
 }

@@ -6,5 +6,5 @@ internal enum LuggageSize
     Minimal,
     Moderate,
     Lots,
-    Huge
+    Huge,
 }

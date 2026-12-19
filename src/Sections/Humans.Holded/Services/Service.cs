@@ -51,9 +51,9 @@ internal sealed class Service(
         int accountNum, CancellationToken ct = default)
     {
         var lines = await repo.GetLedgerLinesByAccountNumAsync(accountNum, ct: ct);
-        return lines.Select(l => new HoldedLedgerLineInfo(
+        return [.. lines.Select(l => new HoldedLedgerLineInfo(
             l.EntryNumber, l.Line, l.AccountNum, l.Date, l.Type, l.Description, l.Debit, l.Credit,
-            l.EntryId, l.Checked)).ToList();
+            l.EntryId, l.Checked))];
     }
 
     public async Task<Instant?> GetLedgerSyncedAtAsync(CancellationToken ct = default) =>
@@ -62,10 +62,9 @@ internal sealed class Service(
             .Max(s => s.LastSyncAt);
 
     public async Task<IReadOnlyList<HoldedChartAccountInfo>> GetChartAsync(CancellationToken ct = default) =>
-        (await repo.GetAccountsAsync(ct))
+        [.. (await repo.GetAccountsAsync(ct))
             .Select(a => new HoldedChartAccountInfo(
-                a.Number, a.Name, PgcAccountNames.EnglishName(a.Number, a.Name), a.Archived, a.Balance))
-            .ToList();
+                a.Number, a.Name, PgcAccountNames.EnglishName(a.Number, a.Name), a.Archived, a.Balance))];
 
     public async Task<HoldedPurchaseDocMirror> GetPurchaseDocumentsAsync(CancellationToken ct = default)
     {
@@ -78,17 +77,16 @@ internal sealed class Service(
             state?.LastCount ?? 0,
             state?.StatusChangedAt,
             // Holded has no stable per-document page; its purchase list opens one from this fragment.
-            docs.Select(d => new HoldedPurchaseDocInfo(
+            [.. docs.Select(d => new HoldedPurchaseDocInfo(
                     d.Id, d.DocNumber, d.ContactName, d.ContactId, d.Description, d.Date, d.Total,
                     d.IsApproved, d.Notes, d.Tags, d.BookedAccountId, $"https://app.holded.com/expenses/list#open:purchase-{d.Id}",
-                    d.PaymentsPending))
-                .ToList());
+                    d.PaymentsPending))]);
     }
 
     public async Task<HoldedContactMirror> GetContactsAsync(CancellationToken ct = default)
     {
         var state = (await repo.GetSyncStatesAsync(ct)).FirstOrDefault(s => s.Kind == HoldedSyncKind.Contacts);
-        return new HoldedContactMirror(state?.LastSyncAt, (await repo.GetContactsAsync(ct))
+        return new HoldedContactMirror(state?.LastSyncAt, [.. (await repo.GetContactsAsync(ct))
             .Select(c => new HoldedContactDto
             {
                 Id = c.Id,
@@ -101,8 +99,7 @@ internal sealed class Service(
                 Iban = c.Iban,
                 TaxCode = c.TaxCode,
                 Address = c.Address,
-            })
-            .ToList());
+            })]);
     }
 
     public async Task<HoldedBankMovementMirror> GetBankMovementsAsync(
@@ -112,7 +109,7 @@ internal sealed class Service(
             .FirstOrDefault(s => s.Kind == HoldedSyncKind.BankMovements
                 && string.Equals(s.Scope, treasuryAccountId, StringComparison.Ordinal));
         var rows = await repo.GetBankMovementsAsync(treasuryAccountId, from, to, ct);
-        return new HoldedBankMovementMirror(state?.LastSyncAt, rows
+        return new HoldedBankMovementMirror(state?.LastSyncAt, [.. rows
             .Select(m => new HoldedBankMovementDto
             {
                 Id = m.Id,
@@ -121,8 +118,7 @@ internal sealed class Service(
                 Amount = m.Amount,
                 Description = m.Description,
                 Status = m.Status,
-            })
-            .ToList());
+            })]);
     }
 
     public async Task<HoldedSummary> GetSummaryAsync(CancellationToken ct = default)
@@ -158,7 +154,7 @@ internal sealed class Service(
     public async Task<IReadOnlyList<HoldedMonthlyCalls>> GetCallsByMonthAsync(CancellationToken ct = default)
     {
         await DrainCallLogAsync(ct);
-        return (await repo.GetApiCallsAsync(ct))
+        return [.. (await repo.GetApiCallsAsync(ct))
             .GroupBy(c =>
             {
                 var d = c.CalledAt.InZone(OrgZone).Date;
@@ -169,8 +165,7 @@ internal sealed class Service(
                 m.Key.Month,
                 m.Count(),
                 m.GroupBy(c => c.Endpoint, StringComparer.Ordinal)
-                    .ToDictionary(e => e.Key, e => e.Count(), StringComparer.Ordinal)))
-            .ToList();
+                    .ToDictionary(e => e.Key, e => e.Count(), StringComparer.Ordinal)))];
     }
 
     // The period is the org-zone month of the read: Holded reports the current month.
@@ -189,7 +184,7 @@ internal sealed class Service(
         var ledger = await TrySyncAsync("ledger", () => SyncLedgerAsync(full: false, ct), ct);
         var outcomes = new[] { docs, contacts, ledger };
         return new HoldedSyncNowResult(
-            outcomes.Where(o => o.Ran is null).Select(o => o.Name).ToList(),
+            [.. outcomes.Where(o => o.Ran is null).Select(o => o.Name)],
             outcomes.All(o => o.Ran == true));
     }
 
@@ -221,25 +216,24 @@ internal sealed class Service(
     {
         var rows = await GetAccountRowsAsync(ct);
         if (filter.Mismatched)
-            rows = rows.Where(r => !r.Archived && !r.Reconciled).ToList();
+            rows = [.. rows.Where(r => !r.Archived && !r.Reconciled)];
 
         var hiddenArchived = filter.ShowArchived ? 0 : rows.Count(r => r.Archived);
         var visible = rows.Where(r => filter.ShowArchived || !r.Archived).ToList();
         var hiddenEmpty = filter.ShowEmpty ? 0 : visible.Count(r => r.IsEmpty);
-        visible = visible.Where(r => filter.ShowEmpty || !r.IsEmpty).ToList();
+        visible = [.. visible.Where(r => filter.ShowEmpty || !r.IsEmpty)];
 
         var groups = visible
             .GroupBy(r => LeadingDigit(r.Number))
             .Select(g => new HoldedAccountGroup(
-                g.Key, GroupName(g.First().Number), g.ToList(),
+                g.Key, GroupName(g.First().Number), [.. g],
                 g.Sum(r => r.HoldedBalance), g.Sum(r => r.LocalBalance ?? 0m),
                 g.Sum(r => r.LocalLineCount), g.Count(r => !r.Reconciled),
-                g.GroupBy(r => PgcAccountNames.Subgroup(r.Number))
+                [.. g.GroupBy(r => PgcAccountNames.Subgroup(r.Number))
                     .Select(sg => new HoldedAccountSubgroup(
-                        sg.Key, PgcAccountNames.SubgroupName(sg.Key), sg.ToList(),
+                        sg.Key, PgcAccountNames.SubgroupName(sg.Key), [.. sg],
                         sg.Sum(r => r.HoldedBalance), sg.Sum(r => r.LocalBalance ?? 0m),
-                        sg.Sum(r => r.LocalLineCount), sg.Count(r => !r.Reconciled)))
-                    .ToList()))
+                        sg.Sum(r => r.LocalLineCount), sg.Count(r => !r.Reconciled)))]))
             .ToList();
 
         return new HoldedAccountsPage(filter, groups, hiddenArchived, hiddenEmpty);
@@ -260,7 +254,7 @@ internal sealed class Service(
 
         // Counterparties are the entry's other legs, on any account: only this account's entries are loaded.
         var byEntry = (await repo.GetLedgerLinesByEntryNumbersAsync(
-                lines.Select(l => l.EntryNumber).Distinct().ToList(), ct))
+                [.. lines.Select(l => l.EntryNumber).Distinct()], ct))
             .GroupBy(l => l.EntryNumber)
             .ToDictionary(g => g.Key, g => g.ToList());
         var accountsByNumber = accounts.ToDictionary(a => a.Number);
@@ -269,9 +263,7 @@ internal sealed class Service(
             MakeAccountRow(
                 number, account?.Name ?? "", holdedBalanceRaw, localBalanceRaw, lines.Count,
                 account is { } held && (held.Debit != 0m || held.Credit != 0m), account?.Archived ?? false),
-            lines
-                .Select(l => ToStatementLine(l, number, byEntry, accountsByNumber))
-                .ToList());
+            [.. lines.Select(l => ToStatementLine(l, number, byEntry, accountsByNumber))]);
     }
 
     public async Task<HoldedEntry?> GetEntryViewAsync(int entryNumber, CancellationToken ct = default)
@@ -284,13 +276,13 @@ internal sealed class Service(
         return new HoldedEntry(
             entryNumber,
             lines.Where(l => !string.IsNullOrEmpty(l.EntryId)).MinBy(l => l.Line)?.EntryId,
-            lines.Select(l =>
+            [.. lines.Select(l =>
             {
                 accountsByNumber.TryGetValue(l.AccountNum, out var account);
                 return new HoldedEntryLine(
                     l.Line, l.AccountNum, account?.Name, l.Type, l.Description,
                     ToAssociationPov(l.AccountNum, l.Debit - l.Credit), l.Checked);
-            }).ToList());
+            })]);
     }
 
     /// <summary>Every chart account plus any number that only appears on a cached line, archived included.</summary>
@@ -300,21 +292,24 @@ internal sealed class Service(
         var accounts = await repo.GetAccountsAsync(ct);
         var chartNumbers = accounts.Select(a => a.Number).ToHashSet();
 
-        return accounts
-            .Select(a =>
-            {
-                var hasLines = totals.TryGetValue(a.Number, out var t);
-                return MakeAccountRow(
-                    a.Number, a.Name, a.Balance,
-                    hasLines ? t!.Balance : null,
-                    hasLines ? t!.LineCount : 0,
-                    a.Debit != 0m || a.Credit != 0m,
-                    a.Archived);
-            })
-            .Concat(totals.Values
-                .Where(t => !chartNumbers.Contains(t.AccountNum))
-                .Select(t => MakeAccountRow(t.AccountNum, "", 0m, t.Balance, t.LineCount, false, false)))
-            .ToList();
+        return
+        [
+            .. accounts
+                        .Select(a =>
+                        {
+                            var hasLines = totals.TryGetValue(a.Number, out var t);
+                            return MakeAccountRow(
+                                a.Number, a.Name, a.Balance,
+                                hasLines ? t!.Balance : null,
+                                hasLines ? t!.LineCount : 0,
+                                a.Debit != 0m || a.Credit != 0m,
+                                a.Archived);
+                        })
+,
+            .. totals.Values
+                    .Where(t => !chartNumbers.Contains(t.AccountNum))
+                    .Select(t => MakeAccountRow(t.AccountNum, "", 0m, t.Balance, t.LineCount, false, false)),
+        ];
     }
 
     /// <summary>From the leading digit, not Holded's <c>group</c> field, which is Spanish free text we would have to
@@ -428,7 +423,7 @@ internal sealed class Service(
         ct.ThrowIfCancellationRequested();
         var accounts = await client.ListAccountingAccountsAsync(ct);
         ct.ThrowIfCancellationRequested();
-        await repo.UpsertAccountsAsync(accounts.Select(a => ToAccountEntity(a, now)).ToList(), now, ct);
+        await repo.UpsertAccountsAsync([.. accounts.Select(a => ToAccountEntity(a, now))], now, ct);
 
         try
         {
@@ -472,7 +467,7 @@ internal sealed class Service(
                 var fetched = await client.ListLedgerEntriesAsync(from, today, ct: ct);
                 ct.ThrowIfCancellationRequested();
                 await repo.ReplaceLedgerWindowAsync(
-                    ToWindowStart(from), now, accountNum: null, fetched.Select(l => ToEntity(l, now)).ToList(), now, ct);
+                    ToWindowStart(from), now, accountNum: null, [.. fetched.Select(l => ToEntity(l, now))], now, ct);
 
                 var mismatches = await ReconcileAccountsAsync(today, now, ct);
 
@@ -525,7 +520,7 @@ internal sealed class Service(
                 LedgerInception, now.InZone(OrgZone).Date, accountNum, ct);
             ct.ThrowIfCancellationRequested();
             await repo.ReplaceLedgerWindowAsync(
-                ToWindowStart(LedgerInception), now, accountNum, fetched.Select(l => ToEntity(l, now)).ToList(), now, ct);
+                ToWindowStart(LedgerInception), now, accountNum, [.. fetched.Select(l => ToEntity(l, now))], now, ct);
             await DrainCallLogAsync(CancellationToken.None);
             return true;
         }
@@ -824,7 +819,7 @@ internal sealed class Service(
             ct.ThrowIfCancellationRequested();
             await repo.ReplaceLedgerWindowAsync(
                 ToWindowStart(LedgerInception), now, account.Number,
-                fetched.Select(l => ToEntity(l, now)).ToList(), now, ct);
+                [.. fetched.Select(l => ToEntity(l, now))], now, ct);
 
             var local = fetched.Sum(l => l.Debit) - fetched.Sum(l => l.Credit);
             if (account.Balance != local)
@@ -842,7 +837,7 @@ internal sealed class Service(
         try
         {
             // Drained records must reach the mirror despite request cancellation.
-            await repo.AddApiCallsAsync(records.Select(r => new HoldedApiCall
+            await repo.AddApiCallsAsync([.. records.Select(r => new HoldedApiCall
             {
                 Id = Guid.NewGuid(),
                 CalledAt = r.CalledAt,
@@ -851,7 +846,7 @@ internal sealed class Service(
                 StatusCode = r.StatusCode,
                 RateLimitRemaining = r.RateLimitRemaining,
                 RateLimitWindow = r.RateLimitWindow,
-            }).ToList(), CancellationToken.None);
+            })], CancellationToken.None);
         }
         catch (OperationCanceledException ex)
         {

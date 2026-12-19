@@ -32,9 +32,9 @@ public class BackdoorSurveysControllerTests
                 HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
                 {
                     User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
-                        [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, _actor.ToString())], "key"))
-                }
-            }
+                        [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, _actor.ToString())], "key")),
+                },
+            },
         };
     }
 
@@ -359,6 +359,6 @@ public class BackdoorSurveysControllerTests
         options.Select(option => option.GetProperty("value").GetString()).Should().Equal("yes", "no", "maybe");
         options.SelectMany(option => option.EnumerateObject()).Select(property => property.Name).Should().NotContain("order");
         questions.SelectMany(question => question.EnumerateObject()).Select(property => property.Name)
-            .Should().NotContain(new[] { "pageNumber", "order" });
+            .Should().NotContain(["pageNumber", "order"]);
     }
 }

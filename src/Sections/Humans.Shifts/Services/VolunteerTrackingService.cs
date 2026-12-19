@@ -42,11 +42,10 @@ internal sealed class VolunteerTrackingService(
     {
         // EF can't translate List<int>.Contains over jsonb, so filter in memory.
         var all = await trackingRepo.GetAvailabilityForEventAsync(eventSettingsId, ct: ct);
-        return all
+        return [.. all
             .Where(g => g.AvailableDayOffsets.Contains(dayOffset))
             .Select(availability => new GeneralAvailabilitySnapshot(
-                availability.UserId))
-            .ToList();
+                availability.UserId))];
     }
 
     public async Task<bool> SetDayAvailabilityAsync(
@@ -269,9 +268,9 @@ internal sealed class VolunteerTrackingService(
         Guid eventSettingsId)
         => participations
             .Where(p => p.EventSettingsId == eventSettingsId)
-            .Where(p => p.Status == ParticipationStatus.NotAttending
-                     || p.Status == ParticipationStatus.Ticketed
-                     || p.Status == ParticipationStatus.Attended)
+            .Where(p => p.Status is ParticipationStatus.NotAttending
+                     or ParticipationStatus.Ticketed
+                     or ParticipationStatus.Attended)
             .ToDictionary(p => p.UserId, p => p.Status);
 
     private static Dictionary<Guid, Dictionary<int, VolunteerDaySignup>> BuildPerUserSignupMap(
@@ -285,10 +284,9 @@ internal sealed class VolunteerTrackingService(
                     dg => new VolunteerDaySignup(
                         dg.Any(x => x.Status == SignupStatus.Confirmed)
                             ? SignupStatus.Confirmed : SignupStatus.Pending,
-                        dg
+                        [.. dg
                             .Select(x => x.RotaName)
-                            .Distinct(StringComparer.Ordinal)
-                            .ToList())));
+                            .Distinct(StringComparer.Ordinal)])));
 
     private static List<VolunteerHeatmapRow> BuildMainCohortRows(
         BurnSettingsInfo es,
@@ -382,8 +380,8 @@ internal sealed class VolunteerTrackingService(
         var unbookedRows = new List<VolunteerCohortRow>();
         foreach (var participation in statusMap)
         {
-            if (participation.Value != ParticipationStatus.Ticketed
-                && participation.Value != ParticipationStatus.Attended)
+            if (participation.Value is not ParticipationStatus.Ticketed
+                and not ParticipationStatus.Attended)
             {
                 continue;
             }
@@ -457,9 +455,7 @@ internal sealed class VolunteerTrackingService(
             : null;
 
     private static List<DayOffSummary> BuildDayOffSummaries(VolunteerBuildStatus? buildStatus) =>
-        (buildStatus?.DayOffs ?? [])
-            .Select(dayOff => new DayOffSummary(dayOff.DayOffset, dayOff.Reason))
-            .ToList();
+        [.. (buildStatus?.DayOffs ?? []).Select(dayOff => new DayOffSummary(dayOff.DayOffset, dayOff.Reason))];
 
     public async Task<VolunteerBuildStripDto?> GetUserBuildStripAsync(
         Guid userId, CancellationToken ct = default)

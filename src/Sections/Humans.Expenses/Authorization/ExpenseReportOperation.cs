@@ -20,5 +20,5 @@ internal enum ExpenseReportOperation
     /// open.</summary>
     ViewLines,
     /// <summary>Admin or Finance Admin, inside their edit window (Draft, Submitted, CoordinatorEndorsed).</summary>
-    AddNoReceiptLine
+    AddNoReceiptLine,
 }

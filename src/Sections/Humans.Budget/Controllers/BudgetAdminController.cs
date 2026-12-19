@@ -536,7 +536,7 @@ internal sealed class BudgetAdminController(
 
     private async Task<FinanceOverviewViewModel> BuildFinanceOverviewAsync(BudgetYearDetail year, IReadOnlyList<BudgetYearSummarySnapshot> allYears)
     {
-        var summary = budgetService.ComputeBudgetSummaryWithAvailable(year.Groups.OrderBy(group => group.SortOrder).ToList());
+        var summary = budgetService.ComputeBudgetSummaryWithAvailable([.. year.Groups.OrderBy(group => group.SortOrder)]);
 
         var ticketingGroup = year.Groups.FirstOrDefault(g => g.IsTicketingGroup);
         if (ticketingGroup is not null)
@@ -564,11 +564,9 @@ internal sealed class BudgetAdminController(
             TotalIncome = summary.TotalIncome,
             TotalExpenses = summary.TotalExpenses,
             NetBalance = summary.NetBalance,
-            IncomeSlices = summary.IncomeSlices.OrderBy(slice => slice.BudgetCategoryId is null)
-                .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
-            ExpenseSlices = summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null)
-                .ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount).ToList(),
-            HoldedActualsByCategory = holdedActuals
+            IncomeSlices = [.. summary.IncomeSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
+            ExpenseSlices = [.. summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
+            HoldedActualsByCategory = holdedActuals,
         };
     }
 }

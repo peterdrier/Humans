@@ -19,7 +19,7 @@ internal sealed class UserCalendarViewComponent(
         {
             var user = await users.GetUserInfoAsync(userId);
             model.HasFeedToken = await tokens.GetAsync(user?.Id ?? userId) is not null;
-            model.Items = (await feed.GetFeedItemsAsync(user?.Id ?? userId)).OrderBy(i => i.Start).ToList();
+            model.Items = [.. (await feed.GetFeedItemsAsync(user?.Id ?? userId)).OrderBy(i => i.Start)];
         }
         catch (Exception ex)
         {

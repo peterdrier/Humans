@@ -5,17 +5,11 @@ namespace Humans.Surveys.Domain;
 /// <see cref="OptionValues"/>, or any option when that list is empty; the comment is stored as the choice
 /// answer's text.
 /// </summary>
-internal sealed class SurveyCommentSettings : IEquatable<SurveyCommentSettings>
+internal sealed class SurveyCommentSettings(LocalizedText prompt, IReadOnlyList<string> optionValues) : IEquatable<SurveyCommentSettings>
 {
-    public SurveyCommentSettings(LocalizedText prompt, IReadOnlyList<string> optionValues)
-    {
-        Prompt = prompt;
-        OptionValues = optionValues;
-    }
+    public LocalizedText Prompt { get; } = prompt;
 
-    public LocalizedText Prompt { get; }
-
-    public IReadOnlyList<string> OptionValues { get; }
+    public IReadOnlyList<string> OptionValues { get; } = optionValues;
 
     /// <summary>True when the comment box shows for <paramref name="selected"/>.</summary>
     public bool IsTriggeredBy(IReadOnlyCollection<string> selected)

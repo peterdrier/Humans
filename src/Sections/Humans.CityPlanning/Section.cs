@@ -86,7 +86,7 @@ public sealed class Section :
                 Of("Measure distances", ("Volunteer", Allowed), ("Barrio Lead", Allowed), ("Map Admin", Allowed)),
                 Of("Navigate to barrio placement", ("Volunteer", Denied), ("Barrio Lead", Limited), ("Map Admin", Allowed)),
                 Of("Navigate to container placement", ("Volunteer", Denied), ("Barrio Lead", Limited), ("Map Admin", Allowed)),
-            ]
+            ],
         },
         new()
         {
@@ -106,7 +106,7 @@ public sealed class Section :
                 Of("Configure settings (dates, zones, limit zone)", ("Barrio Lead", Denied), ("Map Admin", Allowed)),
                 Of("Manage containers", ("Barrio Lead", Denied), ("Map Admin", Allowed)),
                 Of("Export GeoJSON", ("Barrio Lead", Denied), ("Map Admin", Allowed)),
-            ]
+            ],
         },
         new()
         {
@@ -121,16 +121,16 @@ public sealed class Section :
                 Of("Place / move any container", ("Barrio Lead", Denied), ("Map Admin", Allowed)),
                 Of("Clear container placement", ("Barrio Lead", Allowed), ("Map Admin", Allowed)),
                 Of("Measure distances", ("Barrio Lead", Allowed), ("Map Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
             // The page also admits city-planning team members; they reach it from the member-side City page.
-            AdminLink<CityPlanningController>("Barrio map", nameof(CityPlanningController.Admin), "fa-solid fa-map", CampsPolicies.Manage)
-        ])
+            AdminLink<CityPlanningController>("Barrio map", nameof(CityPlanningController.Admin), "fa-solid fa-map", CampsPolicies.Manage),
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
@@ -164,7 +164,7 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("city-planning", "Settings_TabCityPlanning", typeof(CityPlanningSettingsTabViewComponent), PolicyNames.CityPlanningMapAdmin)
+        new SettingsTab("city-planning", "Settings_TabCityPlanning", typeof(CityPlanningSettingsTabViewComponent), PolicyNames.CityPlanningMapAdmin),
     ];
 
     internal const string EventIdsKey = "city-planning.event-ids";

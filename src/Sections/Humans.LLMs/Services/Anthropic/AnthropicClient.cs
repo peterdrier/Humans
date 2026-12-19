@@ -179,14 +179,13 @@ internal sealed class AnthropicClient : IAnthropicClient
             },
         },
         Messages = MapMessages(request.Messages),
-        Tools = request.Tools
+        Tools = [.. request.Tools
             .Select(t => (ToolUnion)new Tool
             {
                 Name = t.Name,
                 Description = t.Description,
                 InputSchema = InputSchema.FromRawUnchecked(ParseObject(t.JsonSchema)),
-            })
-            .ToList(),
+            })],
         ToolChoice = request.DisallowToolUse ? new ToolChoice(new ToolChoiceNone()) : null,
         OutputConfig = BuildOutputConfig(request),
     };

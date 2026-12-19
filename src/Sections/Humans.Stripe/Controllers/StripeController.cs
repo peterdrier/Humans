@@ -43,9 +43,8 @@ internal sealed class StripeController(
         ViewData["MatchCount"] = page.Rows.Count;
         return View(page with
         {
-            Rows = page.Rows.OrderByDescending(r => r.Created).ThenBy(r => r.Id, StringComparer.Ordinal)
-                .Take(TransactionDisplayCap).ToList(),
-            Types = page.Types.Order(StringComparer.Ordinal).ToList(),
+            Rows = [.. page.Rows.OrderByDescending(r => r.Created).ThenBy(r => r.Id, StringComparer.Ordinal).Take(TransactionDisplayCap)],
+            Types = [.. page.Types.Order(StringComparer.Ordinal)],
         });
     }
 
@@ -60,7 +59,7 @@ internal sealed class StripeController(
     public async Task<IActionResult> Payouts(string? account)
     {
         var page = await stripe.GetPayoutsPageAsync(account);
-        return View(page with { Rows = page.Rows.OrderByDescending(r => r.Created).ToList() });
+        return View(page with { Rows = [.. page.Rows.OrderByDescending(r => r.Created)] });
     }
 
     [HttpGet("Reserves")]

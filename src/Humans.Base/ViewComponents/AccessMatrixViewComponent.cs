@@ -31,7 +31,7 @@ public class AccessMatrixViewComponent(
             SectionName = accessMatrix?.SectionName ?? section,
             GuideMarkdown = guide,
             GlossaryMarkdown = glossary,
-            AccessMatrix = accessMatrix
+            AccessMatrix = accessMatrix,
         };
 
         return View(model);

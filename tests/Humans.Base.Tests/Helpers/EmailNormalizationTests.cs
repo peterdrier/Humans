@@ -117,7 +117,7 @@ public class EmailNormalizationTests
     {
         var byEmail = new Dictionary<string, int>(GmailAliasEmailComparer.Instance)
         {
-            ["us.er+tag@googlemail.com"] = 42
+            ["us.er+tag@googlemail.com"] = 42,
         };
 
         byEmail.TryGetValue("user@gmail.com", out var value).Should().BeTrue();

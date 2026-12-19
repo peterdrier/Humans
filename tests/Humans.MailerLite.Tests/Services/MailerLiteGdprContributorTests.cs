@@ -32,7 +32,7 @@ public class MailerLiteGdprContributorTests
             UserId = _userId,
             Email = address,
             IsVerified = true,
-            IsPrimary = string.Equals(address, primary, StringComparison.OrdinalIgnoreCase)
+            IsPrimary = string.Equals(address, primary, StringComparison.OrdinalIgnoreCase),
         }).ToList();
         if (primary is not null && rows.Count > 0 && !rows.Any(row => row.IsPrimary))
             rows.Add(new UserEmail
@@ -41,7 +41,7 @@ public class MailerLiteGdprContributorTests
                 UserId = _userId,
                 Email = primary,
                 IsVerified = true,
-                IsPrimary = true
+                IsPrimary = true,
             });
         var info = UserInfoFixtures.FromUser(new User { Id = _userId }, rows) with { IdentityEmailColumn = primary };
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
@@ -57,7 +57,7 @@ public class MailerLiteGdprContributorTests
         const string address = "survivor@example.com";
         Emails(address, address);
         var survivor = UserInfoFixtures.FromUser(new User { Id = survivorId }, [
-            new UserEmail { Id = Guid.NewGuid(), UserId = survivorId, Email = address, IsVerified = true }
+            new UserEmail { Id = Guid.NewGuid(), UserId = survivorId, Email = address, IsVerified = true },
         ]);
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(survivor);
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(
@@ -65,7 +65,7 @@ public class MailerLiteGdprContributorTests
             {
                 State = UserState.Merged,
                 MergedToUserId = survivorId,
-                IdentityEmailColumn = address
+                IdentityEmailColumn = address,
             });
 
         await EraseAsync();
@@ -80,12 +80,12 @@ public class MailerLiteGdprContributorTests
         const string survivor = "survivor@example.com";
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(
             UserInfoFixtures.FromUser(new User { Id = _userId }, [
-                new UserEmail { Id = Guid.NewGuid(), UserId = _userId, Email = owned, IsVerified = true }
+                new UserEmail { Id = Guid.NewGuid(), UserId = _userId, Email = owned, IsVerified = true },
             ]) with
             {
                 State = UserState.Merged,
                 MergedToUserId = Guid.NewGuid(),
-                IdentityEmailColumn = survivor
+                IdentityEmailColumn = survivor,
             });
 
         await EraseAsync();

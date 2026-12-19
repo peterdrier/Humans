@@ -25,7 +25,7 @@ internal enum ShiftManageAction
     [JsonStringEnumMemberName("add_shift")] AddShift,
     [JsonStringEnumMemberName("edit_shift")] EditShift,
     [JsonStringEnumMemberName("preview")] Preview,
-    [JsonStringEnumMemberName("generate")] Generate
+    [JsonStringEnumMemberName("generate")] Generate,
 }
 
 [McpServerToolType]
@@ -112,7 +112,7 @@ internal sealed class ShiftManagerTool(
                     Policy = input.Policy,
                     Period = input.Period,
                     IsVisibleToVolunteers = input.IsVisibleToVolunteers,
-                    CreatedAt = clock.GetCurrentInstant()
+                    CreatedAt = clock.GetCurrentInstant(),
                 }, tagIds);
             }
             else if (!await shifts.UpdateRotaAsync(input))
@@ -147,7 +147,7 @@ internal sealed class ShiftManagerTool(
             var preview = action == ShiftManageAction.Preview;
             var result = allDay
                 ? await shifts.CreateBuildStrikeShiftsAsync(new(plan.Rota.Id, department.Id,
-                    Enumerable.Range(day, last - day + 1).Select(d => new DayStaffingInput(d, minimum, maximum)).ToArray(), preview))
+                    [.. Enumerable.Range(day, last - day + 1).Select(d => new DayStaffingInput(d, minimum, maximum))], preview))
                 : await shifts.GenerateEventShiftsAsync(new(plan.Rota.Id, department.Id, day, last,
                     [new ShiftTimeSlotInput(time, duration)], minimum, maximum, preview));
             if (!result.Succeeded) throw new McpException(result.Message);
@@ -168,8 +168,8 @@ internal sealed class ShiftManagerTool(
     private async Task<Guid[]> TagIdsAsync(string[] tags, CancellationToken ct)
     {
         var known = await shifts.GetTagsAsync(ct: ct);
-        return tags.Select(tag => known.FirstOrDefault(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase))?.Id
-            ?? throw new McpException("Unknown tag. Read shifts for this team to list tags.")).Distinct().ToArray();
+        return [.. tags.Select(tag => known.FirstOrDefault(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase))?.Id
+            ?? throw new McpException("Unknown tag. Read shifts for this team to list tags.")).Distinct()];
     }
 
     private static int Offset(string text, BurnSettingsInfo burn)

@@ -75,11 +75,10 @@ public sealed class InMemoryLogSink(int warningCapacity = 1000, int errorCapacit
             ? _errors.AsEnumerable()
             : _warnings.Concat(_errors);
 
-        return source
+        return [.. source
             .Where(e => minLevel == null || e.Level >= minLevel)
             .OrderByDescending(e => e.Timestamp)
-            .Take(count)
-            .ToList();
+            .Take(count)];
     }
 
     /// <summary>

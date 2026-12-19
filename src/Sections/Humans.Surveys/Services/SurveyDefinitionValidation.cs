@@ -114,7 +114,7 @@ internal static class SurveyDefinitionValidation
             if (rows.Count == 0)
                 return new("Surveys_Validation_GridRows", $"Grid question {question.Id} must have at least one row.", question.Id);
 
-            if (question.Options.Count == 0 || question.Options.Count > 5)
+            if (question.Options.Count is 0 or > 5)
             {
                 return new("Surveys_Validation_GridColumns",
                     $"Grid question {question.Id} must have between one and five columns.", question.Id);

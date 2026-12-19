@@ -78,7 +78,7 @@ public sealed class ClientStatsTracker : IClientStatsTracker
         {
             Url = entry.Url.Truncate(MaxUrlLength),
             UserAgent = entry.UserAgent.Truncate(MaxUserAgentLength),
-            ClientLabel = label
+            ClientLabel = label,
         };
 
         lock (_errorsLock)
@@ -93,7 +93,7 @@ public sealed class ClientStatsTracker : IClientStatsTracker
         TotalErrors: _errorCounts.Values.Sum(),
         LifetimeCounts: _errorCounts.ToDictionary(kv => kv.Key, kv => kv.Value),
         // Queue enumeration is oldest-first; reverse for newest-first display.
-        Recent: _errors.Reverse().Take(count).ToList());
+        Recent: [.. _errors.Reverse().Take(count)]);
 
     public ClientStatsSnapshot GetSnapshot() => new(
         TotalPageViews: Interlocked.Read(ref _totalPageViews),
@@ -109,8 +109,7 @@ public sealed class ClientStatsTracker : IClientStatsTracker
 
 
     private static IReadOnlyList<ClientStatCount> Rank(ConcurrentDictionary<string, long> map)
-        => map.Select(kv => new ClientStatCount(kv.Key, kv.Value))
+        => [.. map.Select(kv => new ClientStatCount(kv.Key, kv.Value))
               .OrderByDescending(c => c.Count)
-              .ThenBy(c => c.Label, StringComparer.Ordinal)
-              .ToList();
+              .ThenBy(c => c.Label, StringComparer.Ordinal)];
 }

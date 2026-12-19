@@ -88,11 +88,10 @@ internal sealed record DayViewModel(string EventName, LocalDate Date, IReadOnlyL
         var requestOwners = snapshot.Requests.ToDictionary(r => r.Id, r => r.UserId);
         var rows = snapshot.TripsHappeningOn(date)
             .OrderBy(t => t.Direction).ThenBy(t => t.DepartureDate).ThenBy(t => t.MemberPlaceLabel, StringComparer.CurrentCultureIgnoreCase).ThenBy(t => t.CreatedAt)
-            .Select(t => new DayRosterRow(t, snapshot.Interests
+            .Select(t => new DayRosterRow(t, [.. snapshot.Interests
                 .Where(i => i.TripId == t.Id && i.Status == InterestStatus.Accepted)
                 .OrderBy(i => i.CreatedAt)
-                .Select(i => new RosterRider(RiderOf(i, requestOwners), i.Seats))
-                .ToList()))
+                .Select(i => new RosterRider(RiderOf(i, requestOwners), i.Seats))]))
             .ToList();
         return new DayViewModel(snapshot.EventName, date, rows);
     }

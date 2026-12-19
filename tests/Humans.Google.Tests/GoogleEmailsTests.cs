@@ -65,7 +65,7 @@ public sealed class GoogleEmailsTests
             ["Google_Email_GoogleAccessRemoval_SecondaryCleanup_Subject"] = "{0} lost access",
             ["Google_Email_GoogleGroupRemoval_LossOfAccess_Body"] = "<p>{0}</p><p>{1}</p><p>{2}</p>",
             ["Google_Email_GoogleDriveRemoval_LossOfAccess_Body"] = "<p>{0}</p><p>{1}</p>",
-            ["Google_Email_GoogleAccessRemoval_SecondaryCleanup_Body"] = "<p>{0}</p><p>{1}</p><p>{2}</p>"
+            ["Google_Email_GoogleAccessRemoval_SecondaryCleanup_Body"] = "<p>{0}</p><p>{1}</p><p>{2}</p>",
         });
 
         var group = emails.GoogleGroupRemovalLossOfAccess(Guid.NewGuid(), "a@x.com", "Alice", "Art", "art & design@nobodies.team", "en");
@@ -113,7 +113,7 @@ public sealed class GoogleEmailsTests
         .. typeof(GoogleEmails)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance)
             .Where(m => m.ReturnType == typeof(EmailMessage))
-            .Select(m => ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(SampleArgument)])!).TemplateName)
+            .Select(m => ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(SampleArgument)])!).TemplateName),
     ];
 
     private static object SampleArgument(ParameterInfo parameter)

@@ -38,7 +38,7 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
             Locale = locale,
             StartedAt = now,
             LastMessageAt = now,
-            MessageCount = 0
+            MessageCount = 0,
         };
         db.AgentConversations.Add(conv);
         await db.SaveChangesAsync(cancellationToken);
@@ -117,11 +117,10 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
         // The FetchedDocs value converter blocks SQL translation of the array Contains, so materialize and page in
         // memory: fine at this scale.
         var all = await ordered.ToListAsync(cancellationToken);
-        return all
+        return [.. all
             .Where(c => c.Messages.Any(m => m.HandedOffToFeedbackId != null
                 || m.FetchedDocs.Any(AgentToolNames.IsHandoffMarker)))
-            .Skip(skip).Take(take)
-            .ToList();
+            .Skip(skip).Take(take)];
     }
 
     public async Task<int> PurgeConversationsOlderThanAsync(Instant cutoff, CancellationToken cancellationToken)

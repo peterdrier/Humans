@@ -22,7 +22,7 @@ public class MailerLiteAudienceSyncServiceTests
         CreateGroup,
         BulkImport,
         Assign,
-        Unassign
+        Unassign,
     }
 
     private static readonly Instant SyncedAt = Instant.FromUtc(2026, 8, 21, 9, 0);

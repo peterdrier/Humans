@@ -370,7 +370,7 @@ public sealed class EmailOutboxServiceTests
         var testMessages = new[]
         {
             BuildOutboxMessage(day.AtMidnight().InUtc().ToInstant(), EmailOutboxStatus.Sent, "welcome"),
-            BuildOutboxMessage(day.AtMidnight().InUtc().ToInstant(), EmailOutboxStatus.Sent, "welcome")
+            BuildOutboxMessage(day.AtMidnight().InUtc().ToInstant(), EmailOutboxStatus.Sent, "welcome"),
         };
         testMessages[0].RecipientEmail = "bot@localhost";
         testMessages[1].RecipientEmail = "bot@ticketstub.local";
@@ -501,6 +501,6 @@ public sealed class EmailOutboxServiceTests
         HtmlBody = "<p>Body</p>",
         Status = EmailOutboxStatus.Queued,
         CreatedAt = createdAt,
-        UserId = userId
+        UserId = userId,
     };
 }

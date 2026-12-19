@@ -206,10 +206,10 @@ internal static class TicketReconBuilder
                 paidHere.Sum(o => o.TotalMinor),
                 paidHere.Sum(o => o.RefundedMinor),
                 paidHere.Sum(o => o.ChargedBackMinor)),
-            Totals(counted.Where(b => b.State == PlatformOrderState.Paid).ToList(), rows),
+            Totals([.. counted.Where(b => b.State == PlatformOrderState.Paid)], rows),
             paidHere.Sum(o => issued.GetValueOrDefault(o.Id)),
-            rows.OrderBy(r => r.CreatedAt).ToList(),
-            otherInstance.OrderBy(b => b.CreatedAt).ToList(),
+            [.. rows.OrderBy(r => r.CreatedAt)],
+            [.. otherInstance.OrderBy(b => b.CreatedAt)],
             null);
     }
 

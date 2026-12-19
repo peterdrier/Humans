@@ -98,7 +98,7 @@ internal static class CityPlanningGeoJsonValidation
             "Polygon" => coordinates.GetArrayLength() == 0 || IsPolygon(coordinates),
             "MultiPolygon" => IsArrayOf(coordinates, rings =>
                 rings.ValueKind == JsonValueKind.Array && (rings.GetArrayLength() == 0 || IsPolygon(rings))),
-            _ => false
+            _ => false,
         };
     }
 

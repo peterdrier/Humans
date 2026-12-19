@@ -866,7 +866,7 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var draft = RankedDraft(await CreateAssemblyAsync(), 1) with
         {
-            OfficialText = new Dictionary<string, string>(StringComparer.Ordinal)
+            OfficialText = new Dictionary<string, string>(StringComparer.Ordinal),
         };
 
         (await _fx.Service.FindDraftProblemAsync(draft)).Should().BeNull();

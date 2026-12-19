@@ -138,12 +138,12 @@ internal sealed class EventsApiController(
             id,
             campName,
             camp?.Slug,
-            events.OrderBy(e => e.StartAt).Select(e =>
+            [.. events.OrderBy(e => e.StartAt).Select(e =>
             {
                 var dayOffset = ComputeDayOffset(e.StartAt, gateOpeningDate, tz);
                 // Barrio detail returns this camp's events only — host is always the camp's own value.
                 return BuildEventDto(e, e.StartAt, dayOffset, campName, null);
-            }).ToList()));
+            })]));
     }
 
     [AllowAnonymous]

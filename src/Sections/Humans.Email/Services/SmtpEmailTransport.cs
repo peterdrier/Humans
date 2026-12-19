@@ -52,7 +52,7 @@ internal sealed class SmtpEmailTransport(IOptions<EmailSettings> settings, ILogg
 
             var bodyBuilder = new BodyBuilder
             {
-                HtmlBody = htmlBody
+                HtmlBody = htmlBody,
             };
             if (!string.IsNullOrEmpty(plainTextBody))
             {

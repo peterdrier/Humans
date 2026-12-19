@@ -57,7 +57,7 @@ internal sealed class EmailsViewModelBuilder(
 
         return new EmailsViewModel
         {
-            Emails = emails.Select(e => new EmailRowViewModel
+            Emails = [.. emails.Select(e => new EmailRowViewModel
             {
                 Id = e.Id,
                 Email = e.Email,
@@ -68,14 +68,14 @@ internal sealed class EmailsViewModelBuilder(
                 Provider = e.Provider,
                 HasOrphanProviderTag = RowHasOrphanProviderTag(e.Provider, e.ProviderKey),
                 IsTicketLinked = RowIsTicketLinked(e.Email),
-            }).ToList(),
-            ExternalLogins = userLogins.Select(l => new ExternalLoginRowViewModel
+            })],
+            ExternalLogins = [.. userLogins.Select(l => new ExternalLoginRowViewModel
             {
                 LoginProvider = l.Provider,
                 ProviderKeyHash = UserEmailService.ShortProviderKeyHash(l.ProviderKey),
                 ProviderDisplayName = null,
                 HasOrphanLogin = LoginHasOrphanRow(l.Provider, l.ProviderKey),
-            }).ToList(),
+            })],
             RawUserEmails = rawUserEmails,
             LinkedAccounts = linkedAccounts,
             CanAddEmail = !UserStateTransitions.IsTombstone(user) && (isAdminContext || canAdd),
@@ -139,7 +139,7 @@ internal sealed class EmailsViewModelBuilder(
             rowsByKey.TryAdd((r.Provider, r.ProviderKey), r);
         }
 
-        return logins.Select(l =>
+        return [.. logins.Select(l =>
         {
             rowsByKey.TryGetValue((l.LoginProvider, l.ProviderKey), out var row);
             // Row-backed and orphan logins share the service's sign-in safety rule.
@@ -156,6 +156,6 @@ internal sealed class EmailsViewModelBuilder(
                 LinkedAt = row?.CreatedAt,
                 CanUnlink = canUnlink,
             };
-        }).ToList();
+        })];
     }
 }

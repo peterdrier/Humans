@@ -82,7 +82,7 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
 
         if (existing is not null)
         {
-            existing.AvailableDayOffsets = dayOffsets.ToList();
+            existing.AvailableDayOffsets = [.. dayOffsets];
             existing.UpdatedAt = now;
         }
         else
@@ -92,7 +92,7 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 EventSettingsId = eventSettingsId,
-                AvailableDayOffsets = dayOffsets.ToList(),
+                AvailableDayOffsets = [.. dayOffsets],
                 CreatedAt = now,
                 UpdatedAt = now,
             });

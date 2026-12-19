@@ -4,5 +4,5 @@ internal enum TicketSyncStatus
 {
     Idle,
     Running,
-    Error
+    Error,
 }

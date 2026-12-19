@@ -50,7 +50,7 @@ public class MailerLiteAdminControllerTests
 
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actorUserId.ToString())
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actorUserId.ToString()),
                 ],
                 "test")),
         };
@@ -168,9 +168,7 @@ public class MailerLiteAdminControllerTests
         // Humans-side dependencies still succeed — 7 users sourced from MailerLite.
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyCollection<UserInfo>>(
-                Enumerable.Range(0, 7)
-                    .Select(_ => MakeUserInfoWithContactSource(ContactSource.MailerLite))
-                    .ToList()));
+                [.. Enumerable.Range(0, 7).Select(_ => MakeUserInfoWithContactSource(ContactSource.MailerLite))]));
         _prefs.GetCountAsync(
                 Arg.Any<MessageCategory>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(3);
@@ -198,17 +196,17 @@ public class MailerLiteAdminControllerTests
     {
         var timeout = new TaskCanceledException("MailerLite read timed out", null);
         _mlService.GetAccountSummaryAsync().Returns(new MailerLiteAccountSummary(1, 0, 0, 0, 0));
-        _mlService.ListGroupsAsync().Returns(Array.Empty<MailerLiteGroup>());
+        _mlService.ListGroupsAsync().Returns([]);
         if (boundary is MailerLiteIndexBoundary.Summary)
             _mlService.GetAccountSummaryAsync().ThrowsAsync(timeout);
         else if (boundary is MailerLiteIndexBoundary.Groups)
             _mlService.ListGroupsAsync().ThrowsAsync(timeout);
         else
             _importService.ComputeDriftAsync().ThrowsAsync(timeout);
-        _userService.GetAllUserInfosAsync().Returns(Array.Empty<UserInfo>());
+        _userService.GetAllUserInfosAsync().Returns([]);
         _prefs.GetCountAsync(MessageCategory.Marketing, false).Returns(7);
         _prefs.GetCountAsync(MessageCategory.Marketing, true).Returns(3);
-        _audienceSync.ComputeAllStatsAsync().Returns(Array.Empty<AudienceStats>());
+        _audienceSync.ComputeAllStatsAsync().Returns([]);
         var ctrl = BuildSut();
         Func<Task<IActionResult>> read = () => ctrl.Index();
 

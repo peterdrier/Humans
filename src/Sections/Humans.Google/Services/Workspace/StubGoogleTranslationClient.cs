@@ -9,6 +9,6 @@ internal sealed class StubGoogleTranslationClient(ILogger<StubGoogleTranslationC
     {
         logger.LogDebug(
             "[STUB] Translate {Count} segments {Source}→{Target}", texts.Count, sourceLanguage, targetLanguage);
-        return Task.FromResult<IReadOnlyList<string>>(texts.Select(t => $"[{targetLanguage}] {t}").ToList());
+        return Task.FromResult<IReadOnlyList<string>>([.. texts.Select(t => $"[{targetLanguage}] {t}")]);
     }
 }

@@ -12,8 +12,7 @@ internal sealed class FinanceSettingsTabViewComponent(FinanceOverviewService ove
         var (ledger, stripeAccounts, links) = await overview.GetStripeLinkSettingsAsync();
         var (pleoContact, pleoTreasury) = await pleo.GetSettingsAsync();
         return View(new FinanceSettingsViewModel(
-            ledger.OrderBy(a => a.Number).Select((a, i) => new FinanceStripeLinkRow(i, a.Number, a.Name, links.GetValueOrDefault(a.Number)))
-                .ToList(),
-            stripeAccounts.Order(StringComparer.Ordinal).ToList(), pleoContact, pleoTreasury));
+            [.. ledger.OrderBy(a => a.Number).Select((a, i) => new FinanceStripeLinkRow(i, a.Number, a.Name, links.GetValueOrDefault(a.Number)))],
+            [.. stripeAccounts.Order(StringComparer.Ordinal)], pleoContact, pleoTreasury));
     }
 }

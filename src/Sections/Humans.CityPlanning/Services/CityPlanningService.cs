@@ -270,7 +270,7 @@ internal sealed class CityPlanningService(
 
         var polygons = await repo.GetPolygonsByCampSeasonIdsAsync(seasonIds, cancellationToken);
 
-        return polygons
+        return [.. polygons
             .Select(p =>
             {
                 var data = displayData[p.CampSeasonId];
@@ -283,8 +283,7 @@ internal sealed class CityPlanningService(
                     p.AreaSqm,
                     data.SoundZone,
                     SpaceSizeToSqm(data.SpaceRequirement));
-            })
-            .ToList();
+            })];
     }
 
     public async Task<List<CampSeasonSummaryDto>> GetCampSeasonsWithoutCampPolygonAsync(
@@ -296,12 +295,11 @@ internal sealed class CityPlanningService(
         var polygonSeasonIds = await repo.GetCampSeasonIdsWithPolygonAsync(seasonIds, cancellationToken);
         var polygonSeasonIdSet = new HashSet<Guid>(polygonSeasonIds);
 
-        return displayData
+        return [.. displayData
             .Where(kvp => !polygonSeasonIdSet.Contains(kvp.Key))
             .Select(kvp => new CampSeasonSummaryDto(
                 kvp.Key, kvp.Value.Name, kvp.Value.CampSlug,
-                SpaceSizeToSqm(kvp.Value.SpaceRequirement), kvp.Value.SoundZone))
-            .ToList();
+                SpaceSizeToSqm(kvp.Value.SpaceRequirement), kvp.Value.SoundZone))];
     }
 
     private async Task<Dictionary<Guid, (string Name, string CampSlug, SoundZone? SoundZone, SpaceSize? SpaceRequirement, Guid CampId)>> BuildSeasonDisplayDataAsync(
@@ -328,7 +326,7 @@ internal sealed class CityPlanningService(
         SpaceSize.Sqm1800 => 1800,
         SpaceSize.Sqm2200 => 2200,
         SpaceSize.Sqm2800 => 2800,
-        _ => null
+        _ => null,
     };
 
     /// <summary>The schedule counts from <paramref name="evt"/>'s gate opening.</summary>
@@ -401,7 +399,7 @@ internal sealed class CityPlanningService(
         var userIds = rows.Select(r => r.ModifiedByUserId);
         var users = await userService.GetUserInfosAsync(userIds, cancellationToken);
 
-        return rows.Select(h =>
+        return [.. rows.Select(h =>
         {
             var displayName = users.TryGetValue(h.ModifiedByUserId, out var user) && !string.IsNullOrEmpty(user.BurnerName)
                 ? user.BurnerName
@@ -414,7 +412,7 @@ internal sealed class CityPlanningService(
                 h.AreaSqm,
                 h.Note,
                 h.GeoJson);
-        }).ToList();
+        })];
     }
 
     public Task<bool> IsCityPlanningTeamMemberAsync(
@@ -426,7 +424,7 @@ internal sealed class CityPlanningService(
         Guid userId, Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
         var camps = await campService.GetCampsForEventAsync(eventSettingsId, cancellationToken);
-        return camps.Where(camp => LeadSeasonOf(camp, userId, eventSettingsId) is not null).ToList();
+        return [.. camps.Where(camp => LeadSeasonOf(camp, userId, eventSettingsId) is not null)];
     }
 
     internal static CampSeasonInfo? LeadSeasonOf(CampInfo camp, Guid userId, Guid eventSettingsId) =>
@@ -550,8 +548,8 @@ internal sealed class CityPlanningService(
                     campSlug = data.CampSlug,
                     year = evt.Year,
                     eventName = evt.EventName,
-                    areaSqm = p.AreaSqm
-                }
+                    areaSqm = p.AreaSqm,
+                },
             };
         }).ToList();
 

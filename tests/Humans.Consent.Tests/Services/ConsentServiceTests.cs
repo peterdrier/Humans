@@ -40,10 +40,9 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => Teams.ToDictionary(kv => kv.Key, kv => kv.Value with
             {
-                Members = _memberships.Where(m => m.TeamId == kv.Key)
+                Members = [.. _memberships.Where(m => m.TeamId == kv.Key)
                     .Select(m => new TeamMemberInfo(
-                        Guid.NewGuid(), m.UserId, "Member", null, TeamMemberRole.Member, Clock.GetCurrentInstant()))
-                    .ToList()
+                        Guid.NewGuid(), m.UserId, "Member", null, TeamMemberRole.Member, Clock.GetCurrentInstant()))],
             }));
 
         _legalDocumentSyncService
@@ -67,7 +66,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             {
                 var teamIds = callInfo.ArgAt<IReadOnlyCollection<Guid>>(0);
                 if (teamIds.Count == 0)
-                    return (IReadOnlyList<ActiveRequiredLegalDocumentSnapshot>)[];
+                    return [];
 
                 var teamNamesById = Teams
                     .Where(kv => teamIds.Contains(kv.Key))
@@ -79,7 +78,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
                     .Include(d => d.Versions)
                     .ToListAsync();
 
-                return documents.Select(d => ToActiveRequiredDocumentSnapshot(d, teamNamesById)).ToList();
+                return [.. documents.Select(d => ToActiveRequiredDocumentSnapshot(d, teamNamesById))];
             });
 
         var consentRepository = new ConsentRepository(LegalDbFactory);
@@ -97,7 +96,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => ResolveUserInfosAsync(
-                call.ArgAt<IEnumerable<Guid>>(0).ToList(), call.ArgAt<CancellationToken>(1)));
+                [.. call.ArgAt<IEnumerable<Guid>>(0)], call.ArgAt<CancellationToken>(1)));
 
         var services = new ServiceCollection();
         services.AddKeyedScoped<IConsentManagement>(CachingConsentService.InnerServiceKey, (_, _) =>
@@ -169,7 +168,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             .Returns(new List<ActiveRequiredLegalDocumentSnapshot>
             {
                 Doc("Privacy", pendingVersion, oldVersion, currentVersion),
-                Doc("Statutes", futureOnly)
+                Doc("Statutes", futureOnly),
             });
 
         var rows = await _service.GetRequiredConsentRowsForUserAsync(
@@ -194,7 +193,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             {
                 Doc("Alpha Signed", signedVersion),
                 Doc("Beta Unsigned", unsignedB),
-                Doc("Aardvark Unsigned", unsignedA)
+                Doc("Aardvark Unsigned", unsignedA),
             });
         SeedConsentRecord(userId, signedVersion.Id);
         await SaveAllAsync(CancellationToken.None);
@@ -243,7 +242,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var sourceId = Guid.NewGuid();
         var info = WrapInUserInfo(userId, UserFixtures.Profile(
             createdAt: Clock.GetCurrentInstant()), burnerName: "Burner", firstName: "First", lastName: "Last") with
-        { MergedUserIds = [sourceId] };
+        { MergedUserIds = [sourceId], };
         foreach (var id in info.AllUserIds)
             _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(info);
         var versionId = Guid.NewGuid();
@@ -287,7 +286,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var requestedId = archivedId ? Guid.NewGuid() : userId;
         var info = WrapInUserInfo(userId, UserFixtures.Profile(
             createdAt: Clock.GetCurrentInstant()), burnerName: "Burner", firstName: "First", lastName: "Last") with
-        { MergedUserIds = archivedId ? [requestedId] : [] };
+        { MergedUserIds = archivedId ? [requestedId] : [], };
         _userService.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>()).Returns(info);
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(info);
         var versionId = Guid.NewGuid();
@@ -385,7 +384,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             IpAddress = "127.0.0.1",
             UserAgent = "Agent",
             ContentHash = "abc",
-            ExplicitConsent = true
+            ExplicitConsent = true,
         });
         await SaveAllAsync(CancellationToken.None);
 
@@ -444,14 +443,14 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             document.TeamId,
             teamNamesById.GetValueOrDefault(document.TeamId, string.Empty),
             document.LastSyncedAt,
-            document.Versions.Select(v => new LegalDocumentVersionSnapshot(
+            [.. document.Versions.Select(v => new LegalDocumentVersionSnapshot(
                 v.Id,
                 document.Name,
                 document.GracePeriodDays,
                 v.VersionNumber,
                 v.Content,
                 v.EffectiveFrom,
-                v.ChangesSummary)).ToList());
+                v.ChangesSummary))]);
 
     [HumansFact]
     public async Task SubmitConsentAsync_ReturnsDocumentName()
@@ -604,7 +603,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             IsActive = true,
             CurrentCommitSha = "test",
             CreatedAt = now,
-            LastSyncedAt = now
+            LastSyncedAt = now,
         });
         LegalDb.DocumentVersions.Add(new DocumentVersion
         {
@@ -614,7 +613,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             CommitSha = "old",
             EffectiveFrom = now - Duration.FromDays(30),
             Content = new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "old" },
-            CreatedAt = now
+            CreatedAt = now,
         });
         LegalDb.DocumentVersions.Add(new DocumentVersion
         {
@@ -624,7 +623,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             CommitSha = "new",
             EffectiveFrom = now - Duration.FromDays(1),
             Content = new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "new" },
-            CreatedAt = now
+            CreatedAt = now,
         });
         await SaveAllAsync(CancellationToken.None);
 
@@ -859,7 +858,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             IsActive = isActive,
             CurrentCommitSha = "test",
             CreatedAt = now,
-            LastSyncedAt = now
+            LastSyncedAt = now,
         });
         LegalDb.DocumentVersions.Add(new DocumentVersion
         {
@@ -869,7 +868,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             CommitSha = "abc123",
             Content = new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "text" },
             EffectiveFrom = effectiveFrom ?? now - Duration.FromDays(1),
-            CreatedAt = now
+            CreatedAt = now,
         });
         return versionId;
     }
@@ -885,7 +884,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             ConsentedAt = consentedAt ?? Clock.GetCurrentInstant(),
             IpAddress = "127.0.0.1",
             UserAgent = "test",
-            ContentHash = "testhash"
+            ContentHash = "testhash",
         });
     }
 
@@ -903,7 +902,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             IsActive = true,
             CurrentCommitSha = "abc123",
             CreatedAt = Clock.GetCurrentInstant(),
-            LastSyncedAt = Clock.GetCurrentInstant()
+            LastSyncedAt = Clock.GetCurrentInstant(),
         });
         LegalDb.DocumentVersions.Add(new DocumentVersion
         {
@@ -913,7 +912,7 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             CommitSha = "abc123",
             Content = content,
             EffectiveFrom = Clock.GetCurrentInstant() - Duration.FromDays(1),
-            CreatedAt = Clock.GetCurrentInstant()
+            CreatedAt = Clock.GetCurrentInstant(),
         });
         LegalDb.SaveChanges();
     }

@@ -319,7 +319,7 @@ internal enum CampMemberInsertOutcome
     /// <summary>Row already existed in Pending status (includes races won by a rival insert).</summary>
     AlreadyPending,
     /// <summary>Row already existed in Active status.</summary>
-    AlreadyActive
+    AlreadyActive,
 }
 
 internal sealed record CampMemberInsertResult(Guid MemberId, CampMemberInsertOutcome Outcome);

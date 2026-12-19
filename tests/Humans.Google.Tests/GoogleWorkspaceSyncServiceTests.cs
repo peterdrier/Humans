@@ -141,7 +141,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
             GoogleId = googleId,
             Url = url,
             Name = "Project",
-            IsActive = true
+            IsActive = true,
         };
         var team = new TeamInfo(
             TestTeamId, "Test Team", null, "test-team",
@@ -499,7 +499,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                     Visibility: null,
                     VerificationSentAt: null,
                     CreatedAt: default,
-                    UpdatedAt: default)
+                    UpdatedAt: default),
             ]);
 
         var driveResource = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId);
@@ -566,7 +566,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                         Type: "user",
                         Role: "writer",
                         EmailAddress: extraEmail,
-                        HasInheritedComponent: false)
+                        HasInheritedComponent: false),
                 ],
                 Error: null));
 
@@ -612,7 +612,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                     Visibility: null,
                     VerificationSentAt: null,
                     CreatedAt: default,
-                    UpdatedAt: default)
+                    UpdatedAt: default),
             ]);
 
         var driveResource = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId);
@@ -681,14 +681,14 @@ public sealed class GoogleWorkspaceSyncServiceTests
         _userService.GetUserInfoAsync(TestUserId).Returns(MakeUser(TestUserId, TestUserEmail) with
         {
             State = state,
-            DeletionRequestedAt = deletionPending ? Instant.FromUtc(2026, 5, 12, 10, 0) : null
+            DeletionRequestedAt = deletionPending ? Instant.FromUtc(2026, 5, 12, 10, 0) : null,
         });
         _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive).Returns(SyncMode.AddAndRemove);
         _teamService.GetTeamsAsync().Returns(ExpectedMemberTeam());
         _resourceRepository.GetActiveByTeamIdAsync(TestTeamId).Returns(
             [MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId),
              new TeamGoogleResource { Id = Guid.NewGuid(), TeamId = TestTeamId, ResourceType = GoogleResourceType.Group,
-                 GoogleId = "team@example.org", Name = "Group" }]);
+                 GoogleId = "team@example.org", Name = "Group", }]);
         _drivePermissions.CreatePermissionAsync(TestGoogleFolderId, TestUserEmail, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new DrivePermissionMutationResult(DrivePermissionCreateOutcome.Created, Error: null));
 
@@ -711,7 +711,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         _resourceRepository.GetActiveByTeamIdAsync(TestTeamId).Returns(
             [MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId),
              new TeamGoogleResource { Id = Guid.NewGuid(), TeamId = TestTeamId, ResourceType = GoogleResourceType.Group,
-                 GoogleId = "team@example.org", Name = "Group" }]);
+                 GoogleId = "team@example.org", Name = "Group", }]);
 
         var result = await _syncService.AddUserToTeamResourcesAsync(TestTeamId, TestUserId);
 
@@ -740,7 +740,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         _resourceRepository.GetActiveByTeamIdAsync(TestTeamId, Arg.Any<CancellationToken>())
             .Returns(groupOnly
                 ? [new TeamGoogleResource { Id = TestDriveFolderResourceId, TeamId = TestTeamId,
-                    ResourceType = GoogleResourceType.Group, GoogleId = "team@example.org", Name = "Group" }]
+                    ResourceType = GoogleResourceType.Group, GoogleId = "team@example.org", Name = "Group", }]
                 : [MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId)]);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         _drivePermissions.CreatePermissionAsync(TestGoogleFolderId, TestUserEmail,
@@ -814,7 +814,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                     Guid.NewGuid(), TestUserId, TestUserEmail,
                     IsVerified: true, Provider: null, ProviderKey: null,
                     IsPrimary: false, Visibility: null, VerificationSentAt: null,
-                    CreatedAt: default, UpdatedAt: default)
+                    CreatedAt: default, UpdatedAt: default),
             ]);
 
         var driveResource = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId);
@@ -881,7 +881,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                     Visibility: null,
                     VerificationSentAt: null,
                     CreatedAt: default,
-                    UpdatedAt: default)
+                    UpdatedAt: default),
             ]);
 
         var driveResource = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId);
@@ -948,7 +948,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                     Visibility: null,
                     VerificationSentAt: null,
                     CreatedAt: default,
-                    UpdatedAt: default)
+                    UpdatedAt: default),
             ]);
 
         var driveResource = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId);
@@ -1003,7 +1003,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                     Visibility: null,
                     VerificationSentAt: null,
                     CreatedAt: default,
-                    UpdatedAt: default)
+                    UpdatedAt: default),
             ]);
 
         var driveResource = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId);
@@ -1065,7 +1065,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                     Visibility: null,
                     VerificationSentAt: null,
                     CreatedAt: default,
-                    UpdatedAt: default)
+                    UpdatedAt: default),
             ]);
 
         var driveResource = MakeDriveFolderResource(TestDriveFolderResourceId, TestTeamId, TestGoogleFolderId);
@@ -1213,7 +1213,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                         Type: "user",
                         Role: "writer",
                         EmailAddress: canonicalEmail,
-                        HasInheritedComponent: false)
+                        HasInheritedComponent: false),
                 ],
                 Error: null));
 
@@ -1260,7 +1260,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                         Type: "user",
                         Role: "writer",
                         EmailAddress: extraEmail,
-                        HasInheritedComponent: hasInheritedComponent)
+                        HasInheritedComponent: hasInheritedComponent),
                 ],
                 Error: null));
 
@@ -1308,7 +1308,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                         Type: "user",
                         Role: "writer",
                         EmailAddress: "olduser@gmail.com",
-                        HasInheritedComponent: false)
+                        HasInheritedComponent: false),
                 ],
                 Error: null));
 
@@ -1318,7 +1318,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                 new UserEmailMatch(
                     "old.user+burn@googlemail.com", departed,
                     IsPrimary: true, IsVerified: true,
-                    UpdatedAt: SystemClock.Instance.GetCurrentInstant())
+                    UpdatedAt: SystemClock.Instance.GetCurrentInstant()),
             ]);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
@@ -1341,7 +1341,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
             TeamId = TestTeamId,
             ResourceType = GoogleResourceType.Group,
             GoogleId = "team@nobodies.team",
-            Name = "Group"
+            Name = "Group",
         };
         _resourceRepository.GetByIdAsync(resource.Id).Returns(resource);
         _teamService.GetTeamAsync(TestTeamId).Returns(ExpectedMemberTeam()[TestTeamId]);
@@ -1542,7 +1542,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         [TestTeamId] = new TeamInfo(TestTeamId, "Test Team", null, "test-team", true, false,
             SystemTeamType.None, false, false, false, false, Instant.MinValue,
             [new TeamMemberInfo(Guid.NewGuid(), TestUserId, "Alice Test", TestUserEmail,
-                TeamMemberRole.Member, Instant.MinValue)])
+                TeamMemberRole.Member, Instant.MinValue)]),
     };
 
     private static TeamGoogleResource MakeDriveFolderResource(Guid id, Guid teamId, string googleId) =>
@@ -1554,7 +1554,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
             GoogleId = googleId,
             Name = "Test Folder",
             DrivePermissionLevel = DrivePermissionLevel.Contributor,
-            IsActive = true
+            IsActive = true,
         };
 
     private static UserInfo MakeUser(Guid userId, string email) =>
@@ -1564,7 +1564,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
                 Id = userId,
                 UserName = $"user-{userId:N}",
                 DisplayName = "Alice Test",
-                Email = email
+                Email = email,
             },
             [new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = email,
                 IsVerified = true, }], [], null);
@@ -1609,7 +1609,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         var userId = Guid.NewGuid();
         var actor = Guid.NewGuid();
         _teamService.GetUserTeamMembershipsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<UserTeamMembershipInfo>());
+            .Returns([]);
 
         (await _syncService.As(Caller, actor).EnqueueUserSyncAsync(userId))
             .Should().Be(0);

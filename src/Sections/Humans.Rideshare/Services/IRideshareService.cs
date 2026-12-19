@@ -49,7 +49,7 @@ internal sealed record RideshareMutationResult(
 internal enum RideshareAccessFailure
 {
     NotFound,
-    Forbidden
+    Forbidden,
 }
 
 /// <summary>Expected input or state failure, localized only by the caller.</summary>

@@ -27,12 +27,11 @@ internal sealed class FreeCampingController(
             var freeCampers = visible.Where(entry => entry.Key != viewerId && entry.Value.CampId is null)
                 .Select(entry => entry.Key).ToList();
             var humans = await UserService.GetUserInfosAsync(freeCampers);
-            campers = humans.Values
+            campers = [.. humans.Values
                 .Where(human => !human.IsTombstone)
                 .OrderBy(human => human.BurnerName, StringComparer.CurrentCultureIgnoreCase)
                 .Select(human => human.Id)
-                .Distinct()
-                .ToList();
+                .Distinct()];
             canDeclare = (await camps.GetMyPlanAsync())?.EventSettingsId == resources.EventSettingsId;
         }
 

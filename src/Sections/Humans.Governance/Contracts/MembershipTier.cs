@@ -10,5 +10,5 @@ public enum MembershipTier
     Colaborador = 1,
 
     /// <summary>Votes in assemblies and elections. Application plus Board vote; 2-year term ending Dec 31 of an odd year.</summary>
-    Asociado = 2
+    Asociado = 2,
 }

@@ -26,7 +26,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
             .Include(r => r.Lines).ThenInclude(l => l.Attachment)
             .Where(r => r.SubmitterUserId == submitterUserId)
             .ToListAsync(ct);
-        return entities.Select(ExpenseReportMapper.ToDto).ToList();
+        return [.. entities.Select(ExpenseReportMapper.ToDto)];
     }
 
     public async Task<int> ReassignSubmitterAsync(
@@ -54,7 +54,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
             .Include(r => r.Lines).ThenInclude(l => l.Attachment)
             .Where(r => r.Status == status && r.BudgetCategoryId != null && categoryIds.Contains(r.BudgetCategoryId.Value))
             .ToListAsync(ct);
-        return entities.Select(ExpenseReportMapper.ToDto).ToList();
+        return [.. entities.Select(ExpenseReportMapper.ToDto)];
     }
 
     public async Task<IReadOnlyList<ExpenseReportDto>> GetForReviewQueueAsync(
@@ -66,7 +66,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
             .Where(r => r.Status != ExpenseReportStatus.Draft
                      && r.Status != ExpenseReportStatus.Withdrawn)
             .ToListAsync(ct);
-        return entities.Select(ExpenseReportMapper.ToDto).ToList();
+        return [.. entities.Select(ExpenseReportMapper.ToDto)];
     }
 
     public async Task<IReadOnlyList<ExpenseReportDto>> GetAllAsync(CancellationToken ct = default)
@@ -75,7 +75,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
         var entities = await ctx.ExpenseReports.AsNoTracking()
             .Include(r => r.Lines).ThenInclude(l => l.Attachment)
             .ToListAsync(ct);
-        return entities.Select(ExpenseReportMapper.ToDto).ToList();
+        return [.. entities.Select(ExpenseReportMapper.ToDto)];
     }
 
     public Task<Guid?> GetReportIdByAttachmentIdAsync(
@@ -383,7 +383,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
             Id = outboxEventId,
             ExpenseReportId = r.Id,
             EventType = HoldedExpenseOutboxEventType.CreateIncomingDoc,
-            OccurredAt = approvedAt
+            OccurredAt = approvedAt,
         });
 
         await ctx.SaveChangesAsync(ct);

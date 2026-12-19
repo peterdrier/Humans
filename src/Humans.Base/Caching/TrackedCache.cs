@@ -10,33 +10,24 @@ namespace Humans.Base.Caching;
 /// Implements <see cref="IHostedService"/>: warmOnStartup=true → StartAsync calls WarmAllAsync.
 /// Inherit for single-dict decorators, compose for multi-dict. Each instance surfaces as <see cref="ICacheStats"/>.
 /// </summary>
-public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey : notnull
+/// <param name="name">Stable identifier for /Debug/CacheStats.</param>
+/// <param name="warmOnStartup">When true, StartAsync triggers WarmAllAsync; load-all readers call EnsureWarmedAsync on demand.</param>
+/// <param name="logger">Surfaces startup-warmup failures at Warning before they're swallowed — see memory/architecture/no-startup-guards.md.</param>
+public class TrackedCache<TKey, TValue>(string name, bool warmOnStartup, ILogger logger) : IHostedService, ICacheStats where TKey : notnull
 {
     private readonly ConcurrentDictionary<TKey, TValue> _dict = new();
     private readonly Lock _mutationGate = new();
     private long _mutationGeneration;
-    private readonly bool _warmOnStartup;
-    private readonly TrackedLock _warmLock;
-    private readonly ILogger _logger;
+    private readonly bool _warmOnStartup = warmOnStartup;
+    private readonly TrackedLock _warmLock = new($"{name}.WarmLock");
+    private readonly ILogger _logger = logger;
     private volatile bool _warmedUp;
     private long _hits;
     private long _misses;
     private long _keyRemovals;
     private long _bulkInvalidations;
 
-    public string Name { get; }
-
-    /// <summary>Constructs a TrackedCache.</summary>
-    /// <param name="name">Stable identifier for /Debug/CacheStats.</param>
-    /// <param name="warmOnStartup">When true, StartAsync triggers WarmAllAsync; load-all readers call EnsureWarmedAsync on demand.</param>
-    /// <param name="logger">Surfaces startup-warmup failures at Warning before they're swallowed — see memory/architecture/no-startup-guards.md.</param>
-    public TrackedCache(string name, bool warmOnStartup, ILogger logger)
-    {
-        Name = name;
-        _warmOnStartup = warmOnStartup;
-        _logger = logger;
-        _warmLock = new TrackedLock($"{name}.WarmLock");
-    }
+    public string Name { get; } = name;
 
     public int Entries => _dict.Count;
     public long Hits => Interlocked.Read(ref _hits);
@@ -71,7 +62,10 @@ public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey
     /// concurrent mutation — used by cascading-eviction paths that need to
     /// walk one cache to decide what to invalidate in another.
     /// </summary>
+    // ConcurrentDictionary.ToArray copies under every lock; a spread reads Count, then copies, and can throw between.
+#pragma warning disable IDE0305
     public KeyValuePair<TKey, TValue>[] Snapshot() => _dict.ToArray();
+#pragma warning restore IDE0305
 
     /// <summary>
     /// Cache lookup. Increments <see cref="Hits"/> on success,

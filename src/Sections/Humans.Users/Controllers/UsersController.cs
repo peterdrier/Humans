@@ -56,12 +56,12 @@ internal sealed class UsersController(
         {
             CurrentMonth = currentMonth,
             CurrentMonthName = new LocalDate(2000, currentMonth, 1).ToMonthName(),
-            Birthdays = people.Select(u => new BirthdayEntryViewModel
+            Birthdays = [.. people.Select(u => new BirthdayEntryViewModel
             {
                 UserId = u.Id,
                 DayOfMonth = u.Profile!.BirthdayDay!.Value,
-                TeamNames = teamsByUser.GetValueOrDefault(u.Id, [])
-            }).ToList()
+                TeamNames = teamsByUser.GetValueOrDefault(u.Id, []),
+            })],
         });
     }
 
@@ -78,7 +78,7 @@ internal sealed class UsersController(
                 Latitude = u.Profile!.Latitude!.Value,
                 Longitude = u.Profile.Longitude!.Value,
                 City = u.Profile.City,
-                CountryCode = u.Profile.CountryCode
+                CountryCode = u.Profile.CountryCode,
             })
             .ToList();
 

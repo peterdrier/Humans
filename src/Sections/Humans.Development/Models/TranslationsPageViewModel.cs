@@ -53,7 +53,7 @@ internal static class TranslationsPageModelBuilder
             .. catalog.Sections
                 .Where(s => s.ResourceType is not null)
                 .OrderBy(s => s.Name, StringComparer.Ordinal)
-                .Select(s => new ResourceSetGallery(s.Name, TranslationsGalleryModelBuilder.Build(factory.Create(s.ResourceType!))))
+                .Select(s => new ResourceSetGallery(s.Name, TranslationsGalleryModelBuilder.Build(factory.Create(s.ResourceType!)))),
         ];
 
         var selected = string.Equals(set, AllName, StringComparison.OrdinalIgnoreCase)

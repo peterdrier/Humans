@@ -37,7 +37,7 @@ public class AuthorizationPillFilter(IAuthorizationPolicyProvider policies, Role
         // Action-level [Authorize] OVERRIDES controller-level (narrower restriction wins) — otherwise pill misleads with the union.
         var attributes = descriptor.MethodInfo.GetCustomAttributes<AuthorizeAttribute>(inherit: true).ToList();
         if (attributes.Count == 0)
-            attributes = descriptor.ControllerTypeInfo.GetCustomAttributes<AuthorizeAttribute>(inherit: true).ToList();
+            attributes = [.. descriptor.ControllerTypeInfo.GetCustomAttributes<AuthorizeAttribute>(inherit: true)];
 
         // Every admin role is too long a list to read.
         if (attributes.Any(a => string.Equals(a.Policy, PolicyNames.AnyAdminRole, StringComparison.Ordinal)))

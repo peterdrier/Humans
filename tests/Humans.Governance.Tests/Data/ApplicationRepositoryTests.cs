@@ -87,7 +87,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             ApplicationId = app.Id,
             BoardMemberUserId = Guid.NewGuid(),
             Vote = VoteChoice.Yay,
-            VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0)
+            VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0),
         });
         await _dbContext.SaveChangesAsync();
 
@@ -245,7 +245,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             MembershipTier = MembershipTier.Colaborador,
             Motivation = "m",
             SubmittedAt = Instant.FromUtc(2026, 3, 1, 12, 0),
-            UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0)
+            UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0),
         };
 
         await _repo.AddAsync(app);
@@ -281,7 +281,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             ApplicationId = app.Id,
             BoardMemberUserId = Guid.NewGuid(),
             Vote = VoteChoice.Yay,
-            VotedAt = app.SubmittedAt
+            VotedAt = app.SubmittedAt,
         });
         await _dbContext.SaveChangesAsync();
 
@@ -384,7 +384,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             BoardMemberUserId = erasedUserId,
             Vote = VoteChoice.Yay,
             Note = "private vote note",
-            VotedAt = clock.GetCurrentInstant()
+            VotedAt = clock.GetCurrentInstant(),
         });
         await _dbContext.SaveChangesAsync();
 
@@ -499,7 +499,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             MembershipTier = tier,
             Motivation = "m",
             SubmittedAt = submittedAt ?? Instant.FromUtc(2026, 3, 1, 12, 0),
-            UpdatedAt = submittedAt ?? Instant.FromUtc(2026, 3, 1, 12, 0)
+            UpdatedAt = submittedAt ?? Instant.FromUtc(2026, 3, 1, 12, 0),
         };
         _dbContext.Applications.Add(app);
         _dbContext.SaveChanges();

@@ -713,7 +713,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             var builder = new MergeFixtureBuilder(scope, sourceId, targetId);
-            var budgetYearId = builder.SeedBudgetYearNow($"BY-{Guid.NewGuid():N}".Substring(0, 6));
+            var budgetYearId = builder.SeedBudgetYearNow($"BY-{Guid.NewGuid():N}"[..6]);
             builder.WithSourceBudgetChange(budgetYearId, description);
             await builder.SaveAllAsync();
         }

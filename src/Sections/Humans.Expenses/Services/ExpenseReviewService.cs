@@ -142,10 +142,9 @@ internal sealed class ExpenseReviewService(
                 coordinatedTeamIds.Add(teamId);
         }
 
-        return categories
+        return [.. categories
             .Where(c => coordinatedTeamIds.Contains(c.TeamId!.Value))
-            .Select(c => c.Id)
-            .ToList();
+            .Select(c => c.Id)];
     }
 
     /// <summary>

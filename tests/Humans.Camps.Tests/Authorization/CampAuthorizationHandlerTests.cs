@@ -34,7 +34,7 @@ public sealed class CampAuthorizationHandlerTests
             .Returns(new List<CampInfo>
             {
                 CreateCampInfo("lead"),
-                CreateCampInfo("other")
+                CreateCampInfo("other"),
             });
 
     }
@@ -145,8 +145,8 @@ public sealed class CampAuthorizationHandlerTests
             {
                 "lead" => LeadCampId,
                 "other" => OtherCampId,
-                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
-            }
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+            },
         };
 
     private static CampInfo CreateCampInfo(string kind)
@@ -156,7 +156,7 @@ public sealed class CampAuthorizationHandlerTests
         {
             "lead" => LeadCampId,
             "other" => OtherCampId,
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
         return new CampInfo(
@@ -190,8 +190,8 @@ public sealed class CampAuthorizationHandlerTests
                     JoinedMemberCount: null)
                 {
                     LeadUserIds = isLeadCamp ? [UserId] : [],
-                    WorkshopLeadUserIds = isLeadCamp ? [WorkshopUserId] : []
-                }
+                    WorkshopLeadUserIds = isLeadCamp ? [WorkshopUserId] : [],
+                },
             ]);
     }
 
@@ -207,9 +207,9 @@ public sealed class CampAuthorizationHandlerTests
             "invalid-id" => new ClaimsPrincipal(new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier, "not-a-guid"),
-                new Claim(ClaimTypes.Name, "test@example.com")
+                new Claim(ClaimTypes.Name, "test@example.com"),
             ], "TestAuth")),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
     private static ClaimsPrincipal CreateUserWithRoles(params string[] roles)
@@ -217,7 +217,7 @@ public sealed class CampAuthorizationHandlerTests
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
-            new(ClaimTypes.Name, "admin@example.com")
+            new(ClaimTypes.Name, "admin@example.com"),
         };
         foreach (var role in roles)
         {
@@ -231,7 +231,7 @@ public sealed class CampAuthorizationHandlerTests
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
-            new(ClaimTypes.Name, "lead@example.com")
+            new(ClaimTypes.Name, "lead@example.com"),
         };
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
     }

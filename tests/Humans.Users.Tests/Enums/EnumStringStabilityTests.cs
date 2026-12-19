@@ -32,6 +32,6 @@ public class EnumStringStabilityTests
         },
         {
             typeof(ContactFieldVisibility), ["BoardOnly", "CoordinatorsAndBoard", "MyTeams", "AllActiveProfiles"]
-        }
+        },
     };
 }

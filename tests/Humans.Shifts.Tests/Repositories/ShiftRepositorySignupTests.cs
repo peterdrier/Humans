@@ -128,7 +128,7 @@ public class ShiftRepositorySignupTests : IDisposable
         ShiftId = shiftId,
         Status = status,
         CreatedAt = TestNow,
-        UpdatedAt = TestNow
+        UpdatedAt = TestNow,
     };
 
     private Guid SeedShiftWithRota(Guid esId, int dayOffset)
@@ -159,7 +159,7 @@ public class ShiftRepositorySignupTests : IDisposable
             TeamId = teamId,
             EventSettingsId = esId,
             Policy = SignupPolicy.Public,
-            Period = RotaPeriod.Event
+            Period = RotaPeriod.Event,
         });
 
         var shiftId = Guid.NewGuid();

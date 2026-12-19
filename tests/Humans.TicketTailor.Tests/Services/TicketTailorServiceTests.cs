@@ -47,7 +47,7 @@ public class TicketTailorServiceTests
             ticket_groups = new[]
             {
                 new { name = "Main tickets", max_quantity = 2000 },
-            }
+            },
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
@@ -104,7 +104,7 @@ public class TicketTailorServiceTests
             name = "Elsewhere 2026",
             total_issued_tickets = 10,
             ticket_types = new[] { new { quantity_total = 300 }, new { quantity_total = 200 } },
-            ticket_groups = Array.Empty<object>()
+            ticket_groups = Array.Empty<object>(),
         });
 
         var service = TicketTailorTestHost.CreateService(handler);

@@ -60,7 +60,7 @@ internal sealed class GoogleGroupSyncService(
         var claims = await LoadClaimsAsync(groupKey: null, ct, syncSource);
         var resourcesByGroup = await LoadActiveGroupResourcesByEmailAsync(ct);
         var expectedMembersByUserId = await GoogleSyncMemberHydration.LoadAsync(
-            claims.SelectMany(c => c.UserIds).Distinct().ToList(), userService, workspaceIdentities, ct);
+            [.. claims.SelectMany(c => c.UserIds).Distinct()], userService, workspaceIdentities, ct);
         var diffs = new List<ResourceSyncDiff>();
 
         foreach (var claim in claims)
@@ -142,7 +142,7 @@ internal sealed class GoogleGroupSyncService(
                 ResourceId = resource?.Id ?? Guid.Empty,
                 ResourceName = resource?.Name ?? claim.GroupKey,
                 ResourceType = GoogleResourceType.Group.ToString(),
-                Url = resource?.Url
+                Url = resource?.Url,
             };
         }
 
@@ -204,7 +204,7 @@ internal sealed class GoogleGroupSyncService(
             ResourceType = GoogleResourceType.Group.ToString(),
             GoogleId = lookup.GroupNumericId,
             Url = resource?.Url,
-            Members = plan.Members
+            Members = plan.Members,
         };
     }
 
@@ -648,7 +648,7 @@ internal sealed class GoogleGroupSyncService(
 
         // Cloud Identity answers 403, or 400 "precondition check failed", when the target has no Google account.
         // Both are a permanent target rejection.
-        if (statusCode != 403 && statusCode != 400)
+        if (statusCode is not 403 and not 400)
         {
             return (FormatGoogleError($"Google group add failed for {email}", error), false);
         }
@@ -778,7 +778,7 @@ internal sealed class GoogleGroupSyncService(
             Url = resource?.Url,
             ErrorMessage = error,
             OnlyKnownRejections = knownRejection,
-            Members = members ?? []
+            Members = members ?? [],
         };
 
     private static string FormatGoogleError(string prefix, GoogleClientError? error) =>
@@ -789,7 +789,7 @@ internal sealed class GoogleGroupSyncService(
     /// Both trigger auto-provision; a real permission problem fails CreateGroup the same way.
     /// </summary>
     private static bool IsGroupNotFound(GoogleClientError? error)
-        => error is { StatusCode: 404 } || error is { StatusCode: 403 };
+        => error is { StatusCode: 404 } or { StatusCode: 403 };
 
     private sealed record GroupMembershipPlan(
         List<MemberSyncStatus> Members,
@@ -814,15 +814,14 @@ internal sealed class GoogleGroupSyncService(
             }
         }
 
-        return claims
+        return [.. claims
             .GroupBy(c => c.GroupKey, StringComparer.OrdinalIgnoreCase)
             .Select(g => new GroupClaim(
                 g.Key,
                 g.Count(),
-                g.Select(c => c.SourceName).Distinct(StringComparer.Ordinal).ToArray(),
-                g.SelectMany(c => c.UserIds).Distinct().ToArray(),
-                syncSource))
-            .ToList();
+                [.. g.Select(c => c.SourceName).Distinct(StringComparer.Ordinal)],
+                [.. g.SelectMany(c => c.UserIds).Distinct()],
+                syncSource))];
     }
 
     private async Task<IReadOnlyDictionary<string, GoogleResourceSnapshot>> LoadActiveGroupResourcesByEmailAsync(CancellationToken ct)
@@ -831,7 +830,7 @@ internal sealed class GoogleGroupSyncService(
         if (counts.Count == 0)
             return new Dictionary<string, GoogleResourceSnapshot>(StringComparer.OrdinalIgnoreCase);
 
-        var byTeam = await teamResourceService.GetResourcesByTeamIdsAsync(counts.Keys.ToList(), ct);
+        var byTeam = await teamResourceService.GetResourcesByTeamIdsAsync([.. counts.Keys], ct);
         var teamIds = byTeam.Keys.ToList();
         var teamsById = new Dictionary<Guid, TeamInfo?>();
         foreach (var teamId in teamIds)

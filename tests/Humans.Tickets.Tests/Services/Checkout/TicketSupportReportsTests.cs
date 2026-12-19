@@ -25,7 +25,7 @@ public sealed class TicketSupportReportsTests
             State = state,
             PaidAt = state == TicketCheckoutOrderState.Paid ? paidAt ?? Instant.FromUtc(2027, 1, 10, 12, 0) : null,
             TotalMinor = lines.Sum(l => l.AmountMinor),
-            Lines = lines.ToList(),
+            Lines = [.. lines],
         };
 
     private static TicketCheckoutOrderLine Line(long amount = 22500) => new()

@@ -217,8 +217,7 @@ internal static class StatementRows
         var group = es ? "30.A · Actividad de explotación" : "Operating activities";
         void Add(string label, List<StatementSource> sources) => rows.Add(new(group, label, Sum(sources), sources));
         void Flow(string standard, string spain, CashActivity kind, int sign = 0) =>
-            Add(es ? spain : standard, flows.Where(f => f.Activity == kind && (sign == 0 || Math.Sign(f.Source.Amount) == sign))
-                .Select(f => f.Source).ToList());
+            Add(es ? spain : standard, [.. flows.Where(f => f.Activity == kind && (sign == 0 || Math.Sign(f.Source.Amount) == sign)).Select(f => f.Source)]);
 
         var operating = flows.Where(f => f.Activity == CashActivity.Operating).Sum(f => f.Source.Amount);
         if (es)

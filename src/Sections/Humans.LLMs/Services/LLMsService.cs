@@ -48,7 +48,7 @@ internal sealed class LLMsService(
                 var evt = chunk with
                 {
                     Final = chunk.Final is { } completed ? completed with { Model = request.Model } : null,
-                    Usage = chunk.Usage is { } usage ? usage with { Model = request.Model } : null
+                    Usage = chunk.Usage is { } usage ? usage with { Model = request.Model } : null,
                 };
                 latest = evt.Final ?? evt.Usage ?? latest;
                 if (evt.Final is not null)
@@ -127,7 +127,7 @@ internal sealed class LLMsService(
         return new LLMsDashboard(
             KeyConfigured: keyConfigured,
             Default: current,
-            Families: LLMModelCatalog.CurrentModels.ToList(),
+            Families: [.. LLMModelCatalog.CurrentModels],
             OutOfCredit: await IsOutOfCreditAsync(ct),
             Callers: callers,
             Days: days,

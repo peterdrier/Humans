@@ -61,7 +61,7 @@ public sealed class OnboardingShiftsListViewComponentTests
                 Arg.Is<ShiftBrowseQuery>(q => q.EventSettingsId == eventId && q.ViewerUserId == _viewer),
                 Arg.Any<CancellationToken>())
             .Returns(rows);
-        return _sut.InvokeAsync(eventId, _viewer, shown ?? rows.Select(u => u.Shift.Id).ToList());
+        return _sut.InvokeAsync(eventId, _viewer, shown ?? [.. rows.Select(u => u.Shift.Id)]);
     }
 
     [HumansFact]

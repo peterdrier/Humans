@@ -54,5 +54,5 @@ internal enum OutboxRequeue
 {
     Requeued,
     NotFound,
-    NotFailed
+    NotFailed,
 }

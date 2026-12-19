@@ -116,7 +116,7 @@ public sealed class IdentityColumnReadAnalyzer : DiagnosticAnalyzer
             ISimpleAssignmentOperation sa => ReferenceEquals(sa.Target, op),
             ICompoundAssignmentOperation ca => ReferenceEquals(ca.Target, op),
             ICoalesceAssignmentOperation coa => ReferenceEquals(coa.Target, op),
-            _ => false
+            _ => false,
         };
     }
 }

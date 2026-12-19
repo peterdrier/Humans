@@ -538,7 +538,7 @@ public class BackdoorFinanceControllerTests
         _finance.GetExpenseReconAsync(2026, Arg.Any<CancellationToken>()).Returns(new ExpenseReconReport(
             2026, Instant.FromUtc(2026, 10, 29, 2, 45), null, [2024, 2026, 2025],
             [line with { ExpenseReportId = Guid.NewGuid(), LineId = Guid.NewGuid(), Status = ExpenseReconLineStatus.Booked,
-                HoldedDocId = "booked", DuplicateEntryNumbers = [], ExcessAmount = 0m }, line],
+                HoldedDocId = "booked", DuplicateEntryNumbers = [], ExcessAmount = 0m, }, line],
             [orphan with { EntryNumber = 3, Date = orphan.Date.PlusDays(-1) }, orphan],
             [warning with { UserId = Guid.NewGuid(), MemberName = "Aardvark", LedgerBalance = -100m, Status = ExpenseReconMemberStatus.Balanced },
                 warning with { UserId = Guid.NewGuid(), MemberName = "Zed" }, warning],

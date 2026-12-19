@@ -90,8 +90,7 @@ internal sealed class FinanceOverviewService(
         var firstByYear = lines.Select(l => l.Date.InZone(OrgZone).Date)
             .GroupBy(day => day.Year).ToDictionary(g => g.Key, g => g.Min());
         // A posting proves the year exists. Offer its full range only once a sweep has covered December.
-        pastYears = firstByYear.Keys.Where(y => y < today.Year && new LocalDate(y, 12, 31) <= through)
-            .OrderDescending().ToList();
+        pastYears = [.. firstByYear.Keys.Where(y => y < today.Year && new LocalDate(y, 12, 31) <= through).OrderDescending()];
         if (start > end) return Unavailable("Choose a start date on or before the end date.");
         if (end > today) return Unavailable("Choose an end date no later than today. For planned spending, open the cash forecast.");
         if (noCurrentSweep) return Unavailable($"No ledger sweep has finished in {today.Year}. Choose an earlier period or check Holded sync.");
@@ -217,7 +216,7 @@ internal sealed class FinanceOverviewService(
             y, mirror.LastSyncAt, feedSyncedAt, feedUnavailable,
             feed is { Count: > 0 } ? feed.Min(m => m.Date) : null,
             SupplierRecon.Duplicates(docs, y),
-            docs.Where(d => d.IsProforma && d.Date.Year == y).ToList(),
+            [.. docs.Where(d => d.IsProforma && d.Date.Year == y)],
             bankLines);
     }
 
@@ -362,12 +361,11 @@ internal sealed class FinanceOverviewService(
     {
         decimal Balance(int num) => balances.GetValueOrDefault(num);
 
-        List<FinanceAccountLineVm> Accounts(Func<int, bool> match) => chart
+        List<FinanceAccountLineVm> Accounts(Func<int, bool> match) => [.. chart
             .Where(a => match(a.Number) && (!a.Archived || Balance(a.Number) != 0m))
             .Select(a => new FinanceAccountLineVm(a.Number, a.Name, Balance(a.Number),
                 sources?.GetValueOrDefault(a.Number),
-                a.Number == bankFeedAccount ? bankFeed : null))
-            .ToList();
+                a.Number == bankFeedAccount ? bankFeed : null))];
 
         var receivables = ReceivableGroups
             .Select(g => new FinanceAccountLineVm(
@@ -532,10 +530,9 @@ internal sealed class FinanceOverviewService(
 
     /// <summary>Sent to the bank, not booked and not withdrawn.</summary>
     internal static IReadOnlyList<FinanceSepaTransferVm> BuildSepaInProgress(
-        IReadOnlyList<SepaPayoutTransferRow> transfers) => transfers
+        IReadOnlyList<SepaPayoutTransferRow> transfers) => [.. transfers
         .Where(t => !t.IsBooked && !t.IsWithdrawn)
-        .Select(t => new FinanceSepaTransferVm(t.UserId, t.FileName, t.GeneratedAt, t.Amount))
-        .ToList();
+        .Select(t => new FinanceSepaTransferVm(t.UserId, t.FileName, t.GeneratedAt, t.Amount))];
 
     /// <summary>Ready to pay uses the same service-derived eligibility as the Creditors page and payout planning. An
     /// open transfer either has a Sabadell line paired to it (its own, or one debiting its whole file), so it can be

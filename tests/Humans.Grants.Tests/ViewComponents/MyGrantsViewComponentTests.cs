@@ -56,11 +56,11 @@ public sealed class MyGrantsViewComponentTests : GrantsTestHarness
         await SeedGrantAsync(await SeedProgramAsync(), holder);
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, SeedUser("Other").ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, SeedUser("Other").ToString())], "test")),
         };
         var component = new MyGrantsViewComponent(NewService(), Users, FixedOrgTimeZone.Madrid)
         {
-            ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = http } }
+            ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = http } },
         };
 
         var result = await component.InvokeAsync(holder, ProfileCardViewMode.Self);
@@ -73,11 +73,11 @@ public sealed class MyGrantsViewComponentTests : GrantsTestHarness
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, (viewerClaim ?? holder).ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, (viewerClaim ?? holder).ToString())], "test")),
         };
         var component = new MyGrantsViewComponent(NewService(), Users, FixedOrgTimeZone.Madrid)
         {
-            ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = http } }
+            ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = http } },
         };
 
         var result = await component.InvokeAsync(holder, ProfileCardViewMode.Self);

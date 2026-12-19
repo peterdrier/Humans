@@ -101,7 +101,7 @@ public sealed class CampaignRepositoryTests
         var count = await _repository.MarkGrantsRedeemedAsync(
             [
                 new DiscountCodeRedemption("MULTI", _clock.GetCurrentInstant()),
-                new DiscountCodeRedemption("MULTI", _clock.GetCurrentInstant())
+                new DiscountCodeRedemption("MULTI", _clock.GetCurrentInstant()),
             ]);
 
         count.Should().Be(2);
@@ -240,7 +240,7 @@ public sealed class CampaignRepositoryTests
             EmailBodyTemplate = "Body",
             Status = status,
             CreatedAt = createdAt ?? _clock.GetCurrentInstant(),
-            CreatedByUserId = Guid.NewGuid()
+            CreatedByUserId = Guid.NewGuid(),
         };
         _db.Campaigns.Add(campaign);
         await _db.SaveChangesAsync();
@@ -256,7 +256,7 @@ public sealed class CampaignRepositoryTests
             Id = Guid.NewGuid(),
             CampaignId = campaign.Id,
             Code = code,
-            ImportedAt = _clock.GetCurrentInstant()
+            ImportedAt = _clock.GetCurrentInstant(),
         };
         var grant = new CampaignGrant
         {
@@ -265,7 +265,7 @@ public sealed class CampaignRepositoryTests
             CampaignCodeId = codeRow.Id,
             UserId = userId ?? Guid.NewGuid(),
             AssignedAt = _clock.GetCurrentInstant(),
-            RedeemedAt = redeemedAt
+            RedeemedAt = redeemedAt,
         };
         _db.CampaignCodes.Add(codeRow);
         _db.CampaignGrants.Add(grant);
@@ -280,7 +280,7 @@ public sealed class CampaignRepositoryTests
         CampaignId = campaign.Id,
         Code = code,
         ImportOrder = importOrder,
-        ImportedAt = _clock.GetCurrentInstant()
+        ImportedAt = _clock.GetCurrentInstant(),
     };
 
     private async Task<CampaignGrant> ReloadGrantAsync(Guid grantId) =>

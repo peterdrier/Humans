@@ -68,8 +68,8 @@ public class ShiftBrowsePageBuilderRowTests
                 ShiftId = shiftId,
                 Status = SignupStatus.Confirmed,
                 CreatedAt = TestNow,
-                UpdatedAt = TestNow
-            }
+                UpdatedAt = TestNow,
+            },
         };
 
         var builder = new ShiftBrowsePageBuilder(_shiftManagement, _burnSettings, _teamService);

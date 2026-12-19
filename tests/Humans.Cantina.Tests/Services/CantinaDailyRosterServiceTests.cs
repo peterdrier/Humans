@@ -46,7 +46,7 @@ public class CantinaDailyRosterServiceTests
 
         _shiftMgmt.GetOnSiteUserIdsAsync(
                 Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>(Array.Empty<Guid>()));
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
 
         _service = new CantinaRosterService(_shiftMgmt, _burnSettings, _userRead, _dietary, clock, _audit);
     }
@@ -208,9 +208,9 @@ public class CantinaDailyRosterServiceTests
         rowA.DietaryPreference.Should().Be("Vegan");
         // Allergies must be an O(1) set so the matrix view can hit-test cells.
         rowA.Allergies.Should().BeAssignableTo<IReadOnlySet<string>>();
-        rowA.Allergies.Should().BeEquivalentTo(new[] { "Peanut", "Other" });
+        rowA.Allergies.Should().BeEquivalentTo(["Peanut", "Other"]);
         rowA.AllergyOtherText.Should().Be("MSG");
-        rowA.Intolerances.Should().BeEquivalentTo(new[] { "Lactose" });
+        rowA.Intolerances.Should().BeEquivalentTo(["Lactose"]);
 
         var rowC = result.People.Single(p => p.UserId == c);
         rowC.BurnerName.Should().Be("Cleo");

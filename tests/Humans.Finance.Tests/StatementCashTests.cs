@@ -80,8 +80,8 @@ public class StatementCashTests
     public void Classify_LoanRepayment_SplitsInterest(int direction)
     {
         Classify((57200001, -105.25m * direction), (52000000, 100m * direction), (52700000, 5.25m * direction))
-            .Should().BeEquivalentTo(new[] { (CashActivity.Financing, -100m * direction),
-                (CashActivity.InterestPaid, -5.25m * direction) });
+            .Should().BeEquivalentTo([ (CashActivity.Financing, -100m * direction),
+                (CashActivity.InterestPaid, -5.25m * direction) ]);
     }
 
     [HumansFact]
@@ -160,7 +160,7 @@ public class StatementCashTests
     }
 
     private static IReadOnlyList<(CashActivity Activity, decimal Amount)> Classify(
-        params (int Account, decimal Net)[] postings) => StatementCash.Classify(postings.Select((p, index) =>
+        params (int Account, decimal Net)[] postings) => StatementCash.Classify([.. postings.Select((p, index) =>
         new HoldedLedgerLineInfo(1, index, p.Account, Instant.FromUtc(2026, 6, 1, 0, 0), "entry", null,
-            Math.Max(0m, p.Net), Math.Max(0m, -p.Net))).ToList());
+            Math.Max(0m, p.Net), Math.Max(0m, -p.Net)))]);
 }

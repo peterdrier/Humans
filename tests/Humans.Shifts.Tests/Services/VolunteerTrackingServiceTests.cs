@@ -26,7 +26,7 @@ public class VolunteerTrackingServiceTests
     public enum TrackingWrite
     {
         Availability, ClearAvailability, AddAvailableDay, RemoveAvailableDay,
-        CampSetup, ClearCampSetup, DayOff, ClearDayOff, Reassign, MissingDayOff
+        CampSetup, ClearCampSetup, DayOff, ClearDayOff, Reassign, MissingDayOff,
     }
 
     [HumansTheory]
@@ -55,7 +55,7 @@ public class VolunteerTrackingServiceTests
                 EventSettingsId = es.Id,
                 AvailableDayOffsets = [-5],
                 CreatedAt = TestNow,
-                UpdatedAt = TestNow
+                UpdatedAt = TestNow,
             });
             seed.VolunteerBuildStatuses.Add(new VolunteerBuildStatus
             {
@@ -63,7 +63,7 @@ public class VolunteerTrackingServiceTests
                 UserId = userId,
                 EventSettingsId = es.Id,
                 BarrioSetupStartDate = es.GateOpeningDate.PlusDays(-2),
-                DayOffs = [new DayOffEntry(-4, null, targetId, TestNow), new DayOffEntry(-2, null, targetId, TestNow)]
+                DayOffs = [new DayOffEntry(-4, null, targetId, TestNow), new DayOffEntry(-2, null, targetId, TestNow)],
             });
             await seed.SaveChangesAsync();
         }
@@ -94,7 +94,7 @@ public class VolunteerTrackingServiceTests
             TrackingWrite.Reassign => () => service.ReassignAsync(userId, targetId, targetId, TestNow, CancellationToken.None),
             TrackingWrite.MissingDayOff => async () =>
                 (await service.ClearDayOffAsync(userId, -1, targetId)).Removed.Should().BeFalse(),
-            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
         if (operation == TrackingWrite.MissingDayOff) await mutate();
@@ -627,7 +627,7 @@ public class VolunteerTrackingServiceTests
             EventSettingsId = es.Id,
             DayOffs =
             [
-                new(-3, "doctor", Guid.NewGuid(), TestNow)
+                new(-3, "doctor", Guid.NewGuid(), TestNow),
             ],
         };
         var trackingRepo = new FakeVolunteerTrackingRepository(
@@ -669,15 +669,15 @@ public class VolunteerTrackingServiceTests
         var userId = Guid.NewGuid();
         // Harness default: GateOpening 2026-06-16, clock 2026-06-15 → todayOffset = -1.
         var sut = BuildSut(es,
-            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) },
-            availabilities: new[] { Availability(userId, es.Id, [-2, -1]) });
+            participations: [Participation(userId, ParticipationStatus.Ticketed, es.Id)],
+            availabilities: [Availability(userId, es.Id, [-2, -1])]);
 
         var strip = await sut.GetUserBuildStripAsync(userId);
 
         strip.Should().NotBeNull();
         // Declared flag set on exactly the declared days:
         strip.Row.Cells.Where(c => c.DeclaredAvailable).Select(c => c.DayOffset)
-            .Should().BeEquivalentTo(new[] { -2, -1 });
+            .Should().BeEquivalentTo([-2, -1]);
         // Precedence: -2 is before today → AvailableUnbooked; -1 is today/future → AvailableExpected.
         strip.Row.Cells.Single(c => c.DayOffset == -2).State.Should().Be(VolunteerCellState.AvailableUnbooked);
         strip.Row.Cells.Single(c => c.DayOffset == -1).State.Should().Be(VolunteerCellState.AvailableExpected);
@@ -689,8 +689,8 @@ public class VolunteerTrackingServiceTests
         var es = MakeEvent(buildStartOffset: -3);
         var userId = Guid.NewGuid();
         var sut = BuildSut(es,
-            signups: new[] { new EligibleBuildSignup(userId, -3, SignupStatus.Confirmed, "Cleanup") },
-            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) });
+            signups: [new EligibleBuildSignup(userId, -3, SignupStatus.Confirmed, "Cleanup")],
+            participations: [Participation(userId, ParticipationStatus.Ticketed, es.Id)]);
 
         var strip = await sut.GetUserBuildStripAsync(userId);
 
@@ -702,7 +702,7 @@ public class VolunteerTrackingServiceTests
     {
         var es = MakeEvent(buildStartOffset: -2);
         var userId = Guid.NewGuid();
-        var sut = BuildSut(es, participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) });
+        var sut = BuildSut(es, participations: [Participation(userId, ParticipationStatus.Ticketed, es.Id)]);
 
         var strip = await sut.GetUserBuildStripAsync(userId);
 
@@ -728,7 +728,7 @@ public class VolunteerTrackingServiceTests
             EventSettingsId = es.Id,
             DayOffs =
             [
-                new(-3, "doctor", Guid.NewGuid(), TestNow)
+                new(-3, "doctor", Guid.NewGuid(), TestNow),
             ],
         };
         var sut = BuildSut(es, signups: signups, participations: participations, buildStatuses: [bs]);
@@ -761,7 +761,7 @@ public class VolunteerTrackingServiceTests
             DayOffs =
             [
                 new(-9, "early", Guid.NewGuid(), TestNow), // before new span
-                new(-6, "soon", Guid.NewGuid(), TestNow) // inside new span
+                new(-6, "soon", Guid.NewGuid(), TestNow), // inside new span
             ],
         };
         var trackingRepo = new FakeVolunteerTrackingRepository([bs], []);
@@ -787,7 +787,7 @@ public class VolunteerTrackingServiceTests
             EventSettingsId = es.Id,
             DayOffs =
             [
-                new(-9, "early", Guid.NewGuid(), TestNow)
+                new(-9, "early", Guid.NewGuid(), TestNow),
             ],
         };
         var trackingRepo = new FakeVolunteerTrackingRepository(
@@ -924,7 +924,7 @@ public class VolunteerTrackingServiceTests
             Id = Guid.NewGuid(),
             UserId = userId,
             EventSettingsId = eventSettingsId,
-            AvailableDayOffsets = days.ToList(),
+            AvailableDayOffsets = [.. days],
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
         };
@@ -967,7 +967,7 @@ public class VolunteerTrackingServiceTests
                             Id = g.Key,
                             DisplayName = string.Empty,
                             PreferredLanguage = "en",
-                            CreatedAt = TestNow
+                            CreatedAt = TestNow,
                         },
                         userEmails: [],
                         externalLogins: [],
@@ -1010,8 +1010,8 @@ public class VolunteerTrackingServiceTests
         IReadOnlyList<VolunteerBuildStatus> buildStatuses,
         IReadOnlyList<GeneralAvailability> availabilities) : IVolunteerTrackingRepository
     {
-        public List<VolunteerBuildStatus> BuildStatuses { get; } = buildStatuses.ToList();
-        public List<GeneralAvailability> Availabilities { get; } = availabilities.ToList();
+        public List<VolunteerBuildStatus> BuildStatuses { get; } = [.. buildStatuses];
+        public List<GeneralAvailability> Availabilities { get; } = [.. availabilities];
 
         public List<(Guid UserId, Guid EventSettingsId, LocalDate? Date, string? Notes, Guid? SetByUserId, Instant? SetAt)> UpsertCalls { get; } =
             [];
@@ -1022,20 +1022,18 @@ public class VolunteerTrackingServiceTests
             IReadOnlyCollection<Guid>? userIds = null,
             CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<VolunteerBuildStatus>>(
-                BuildStatuses
+                [.. BuildStatuses
                     .Where(b => (eventSettingsId is null || b.EventSettingsId == eventSettingsId)
-                        && (userIds is null || userIds.Contains(b.UserId)))
-                    .ToList());
+                        && (userIds is null || userIds.Contains(b.UserId)))]);
 
         public Task<IReadOnlyList<GeneralAvailability>> GetAvailabilityForEventAsync(
             Guid eventSettingsId,
             IReadOnlyCollection<Guid>? userIds = null,
             CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<GeneralAvailability>>(
-                Availabilities
+                [.. Availabilities
                     .Where(a => a.EventSettingsId == eventSettingsId
-                        && (userIds is null || userIds.Contains(a.UserId)))
-                    .ToList());
+                        && (userIds is null || userIds.Contains(a.UserId)))]);
 
         public Task<int> DeleteVolunteerTrackingForUserAsync(Guid userId, CancellationToken ct = default)
         {
@@ -1049,10 +1047,9 @@ public class VolunteerTrackingServiceTests
             Guid? eventSettingsId = null,
             CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<GeneralAvailability>>(
-                Availabilities
+                [.. Availabilities
                     .Where(a => a.UserId == userId
-                        && (!eventSettingsId.HasValue || a.EventSettingsId == eventSettingsId.Value))
-                    .ToList());
+                        && (!eventSettingsId.HasValue || a.EventSettingsId == eventSettingsId.Value))]);
 
         public Task UpsertAvailabilityAsync(
             Guid userId,
@@ -1069,14 +1066,14 @@ public class VolunteerTrackingServiceTests
                     Id = Guid.NewGuid(),
                     UserId = userId,
                     EventSettingsId = eventSettingsId,
-                    AvailableDayOffsets = dayOffsets.ToList(),
+                    AvailableDayOffsets = [.. dayOffsets],
                     CreatedAt = now,
                     UpdatedAt = now,
                 });
             }
             else
             {
-                existing.AvailableDayOffsets = dayOffsets.ToList();
+                existing.AvailableDayOffsets = [.. dayOffsets];
                 existing.UpdatedAt = now;
             }
 

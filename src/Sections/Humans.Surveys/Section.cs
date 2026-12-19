@@ -98,8 +98,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             // so a Board gate would leave authors with a page they may use and no way to reach it.
             AdminLink<SurveyAdminController>("Surveys", nameof(SurveyAdminController.Index), "fa-solid fa-square-poll-vertical", PolicyNames.AppAccess),
             AdminLink<SurveyAdminController>("Approvals", nameof(SurveyAdminController.Queue), "fa-solid fa-square-poll-vertical", SurveysPolicies.Read,
-                pillCount: PillCounts.PendingApprovalQueueAsync)
-        ])
+                pillCount: PillCounts.PendingApprovalQueueAsync),
+        ]),
     ];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
@@ -121,7 +121,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             .GetUnansweredAsync(userId, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, ct);
         var localizer = services.GetRequiredService<IStringLocalizer<SurveysResource>>();
 
-        return surveys
+        return [.. surveys
             .Select(s => new ThingsToDoEntry(
                 $"survey-{s.SurveyId}",
                 localizer["Surveys_Todo_Title"].Value,
@@ -133,8 +133,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             {
                 Description = localizer["Surveys_Todo_Pending", s.Title].Value,
                 ActionText = localizer["Surveys_Todo_Action"].Value,
-            })
-            .ToList();
+            })];
     }
 }
 

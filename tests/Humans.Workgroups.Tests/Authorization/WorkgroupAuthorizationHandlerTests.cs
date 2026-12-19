@@ -36,7 +36,7 @@ public sealed class WorkgroupAuthorizationHandlerTests
     {
         Merged,
         Missing,
-        Stranger
+        Stranger,
     }
 
     [HumansTheory]
@@ -156,13 +156,13 @@ public sealed class WorkgroupAuthorizationHandlerTests
     {
         var workgroup = active ? ActiveWorkgroup() : DormantWorkgroup();
         if (string.Equals(actor, "Member", StringComparison.Ordinal))
-            workgroup = workgroup with { Members = workgroup.Members.Select(m => m with { Role = WorkgroupMemberRole.Member }).ToList() };
+            workgroup = workgroup with { Members = [.. workgroup.Members.Select(m => m with { Role = WorkgroupMemberRole.Member })] };
         var principal = actor switch
         {
             "Board" => SignedInWithRole(RoleNames.Board),
             "Admin" => SignedInWithRole(RoleNames.Admin),
             "Stranger" => SignedInAs(StrangerId),
-            _ => SignedInAs(MemberId)
+            _ => SignedInAs(MemberId),
         };
 
         (await EvaluateAsync(principal, workgroup, WorkgroupOperationRequirement.ManageMembership)).Should().Be(allowed);
@@ -198,6 +198,6 @@ public sealed class WorkgroupAuthorizationHandlerTests
     private static ClaimsPrincipal SignedInWithRole(string role) => new(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, role)
+            new Claim(ClaimTypes.Role, role),
         ], "TestAuth"));
 }

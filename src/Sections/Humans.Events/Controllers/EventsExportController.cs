@@ -63,18 +63,17 @@ internal sealed class EventsExportController(
                     LocationNote = e.LocationNote,
                     StartAt = ToLocalDateTime(occ, tz),
                     DurationMinutes = e.DurationMinutes,
-                    PriorityRank = e.PriorityRank
+                    PriorityRank = e.PriorityRank,
                 });
             }
         }
 
         if (maxSlots.HasValue && maxSlots.Value > 0)
         {
-            allOccurrences = allOccurrences
+            allOccurrences = [.. allOccurrences
                 .OrderBy(o => o.PriorityRank ?? int.MaxValue)
                 .ThenBy(o => o.StartAt)
-                .Take(maxSlots.Value)
-                .ToList();
+                .Take(maxSlots.Value)];
         }
 
         var dayGroups = allOccurrences
@@ -84,7 +83,7 @@ internal sealed class EventsExportController(
             .Select(g => new PrintGuideDayGroup
             {
                 DayLabel = g.Key.ToWeekdayDayMonth(),
-                Entries = g.OrderBy(e => e.StartAt).ToList()
+                Entries = [.. g.OrderBy(e => e.StartAt)],
             })
             .ToList();
 
@@ -92,7 +91,7 @@ internal sealed class EventsExportController(
         {
             EventName = eventSettings?.EventName ?? "Event Guide",
             TimeZoneId = eventSettings?.TimeZoneId,
-            DayGroups = dayGroups
+            DayGroups = dayGroups,
         };
 
         return View(model);

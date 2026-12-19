@@ -30,7 +30,7 @@ internal static class AdminHumanListViewModelBuilder
             SortDir = ascending ? "asc" : "desc",
             TotalCount = rows.Count,
             PageNumber = pageNumber,
-            PageSize = PageSize
+            PageSize = PageSize,
         };
     }
 

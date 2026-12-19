@@ -34,5 +34,5 @@ internal enum PreferenceUpdateOutcome
 {
     UserUnavailable,
     Success,
-    Locked
+    Locked,
 }

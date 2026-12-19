@@ -25,7 +25,7 @@ internal static class CantinaDailyMatrixCsvWriter
 
             var cols = new List<string>(capacity: 1 + diet.Count + allergyChips.Count + 2 + intoleranceChips.Count + 2)
             {
-                "Burner"
+                "Burner",
             };
             cols.AddRange(diet);
             cols.AddRange(allergyChips);

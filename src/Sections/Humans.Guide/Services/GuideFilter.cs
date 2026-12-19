@@ -26,7 +26,7 @@ internal static class GuideFilter
             GuideDocument.Volunteer => true,
             GuideDocument.Coordinator => IsCoordinatorVisible(segment.Privileges, context),
             GuideDocument.BoardAdmin => IsBoardAdminVisible(segment.Privileges, context),
-            _ => false
+            _ => false,
         };
 
     private static bool IsCoordinatorVisible(IReadOnlyList<string> paren, GuideRoleContext ctx)

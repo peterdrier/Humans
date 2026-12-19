@@ -123,7 +123,7 @@ internal sealed class FinanceController(
             {
                 mode = Enum.IsDefined(mode) ? mode : StatementMode.Standard,
                 report = Enum.IsDefined(report) ? report : StatementReport.Balance,
-                period
+                period,
             });
         }
         int? year = null;
@@ -198,11 +198,11 @@ internal sealed class FinanceController(
         var vms = rows
             .Select(r => new CreditorAccountRowVm(
                 r.SupplierAccountNum, r.Name, r.Balance is { } bal ? -bal : null,
-                r.Bindings.OrderBy(b => b.CreatedAt).Select(b => new CreditorBindingVm(
+                [.. r.Bindings.OrderBy(b => b.CreatedAt).Select(b => new CreditorBindingVm(
                     b.UserId,
                     names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString(),
                     b.Source.ToString(),
-                    b.SupplierAccountNum is { } stored && stored != r.SupplierAccountNum ? stored : null)).ToList(),
+                    b.SupplierAccountNum is { } stored && stored != r.SupplierAccountNum ? stored : null))],
                 r.IbanMasked,
                 r.OpenDocumentCount,
                 r.PendingPayoutFileName,
@@ -360,9 +360,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
                 g.First().FileName,
                 g.First().GeneratedAt,
                 g.First().GeneratedByUserId,
-                g.OrderBy(r => r.SupplierAccountNum)
-                 .Select(r => new SepaTransferVm(r, Name(r.UserId)))
-                 .ToList(),
+                [.. g.OrderBy(r => r.SupplierAccountNum).Select(r => new SepaTransferVm(r, Name(r.UserId)))],
                 g.First().BatchLine))
             .OrderByDescending(f => f.GeneratedAt)
             .ToList();
@@ -487,7 +485,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         var ordered = string.Equals(sortDir, "desc", StringComparison.Ordinal)
             ? rows.OrderByDescending(key)
             : rows.OrderBy(key);
-        return ordered.ThenBy(r => r.SupplierAccountNum).ToList();
+        return [.. ordered.ThenBy(r => r.SupplierAccountNum)];
     }
 
     [HttpGet("Creditors/{accountNum:int}")]
@@ -531,7 +529,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
             else
                 groups.Add([line]);
         }
-        return groups.Select(g => new CreditorStatementLineVm(g, StatementDescription(g, memberName))).ToList();
+        return [.. groups.Select(g => new CreditorStatementLineVm(g, StatementDescription(g, memberName)))];
     }
 
     private static bool IsPayment(CreditorLedgerLine line) =>

@@ -24,8 +24,7 @@ public sealed class UserPartsViewComponent(
         {
             try
             {
-                parts.AddRange(contributor.Parts()
-                    .Where(p => string.Equals(p.Slot, slot, StringComparison.Ordinal)).ToList());
+                parts.AddRange([.. contributor.Parts().Where(p => string.Equals(p.Slot, slot, StringComparison.Ordinal))]);
             }
             catch (Exception ex)
             {

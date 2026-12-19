@@ -26,10 +26,9 @@ internal sealed class GitHubMarkdownReader(IGitHubClient client, ILogger logger)
         {
             var contents = await client.Repository.Content.GetAllContentsByRef(
                 owner, repository, folderPath.TrimEnd('/'), branch).WaitAsync(ct);
-            return contents
+            return [.. contents
                 .Where(c => c.Type == ContentType.File && c.Name.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
-                .Select(c => c.Name[..^3])
-                .ToList();
+                .Select(c => c.Name[..^3])];
         }
         catch (NotFoundException)
         {

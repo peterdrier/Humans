@@ -84,7 +84,7 @@ internal sealed class EmailOutboxService(
             sentLast24H,
             failedCount,
             isPaused,
-            messages.Select(ToDto).ToList());
+            [.. messages.Select(ToDto)]);
     }
 
     public async Task<IReadOnlyList<EmailOutboxMessageDto>> GetMessagesForUserAsync(
@@ -92,7 +92,7 @@ internal sealed class EmailOutboxService(
     {
         var messages = await repo.GetForUserAsync(userId, cancellationToken);
         var readable = await BodyReadableByAsync(userId, cancellationToken);
-        return messages.Select(m => readable(m) ? ToDto(m) : ToDto(m) with { HtmlBody = null }).ToList();
+        return [.. messages.Select(m => readable(m) ? ToDto(m) : ToDto(m) with { HtmlBody = null })];
     }
 
     /// <summary>
@@ -159,9 +159,7 @@ internal sealed class EmailOutboxService(
             rows.Count,
             rows.Count == 0 ? null : rows.Min(r => r.Date),
             rows.Count == 0 ? null : rows.Max(r => r.Date),
-            rows.Take(50)
-                .Select(r => new DailyTemplateSendCountRow(r.Date, r.TemplateName, r.SentCount, r.FailedCount))
-                .ToList());
+            [.. rows.Take(50).Select(r => new DailyTemplateSendCountRow(r.Date, r.TemplateName, r.SentCount, r.FailedCount))]);
     }
 
     public async Task<int> BackfillDailySendCountsAsync(CancellationToken cancellationToken = default)
@@ -189,7 +187,7 @@ internal sealed class EmailOutboxService(
         var messages = await repo.GetSentSinceAsync(since, cancellationToken);
         var existingKeys = await repo.GetDailySendCountKeysAsync(cancellationToken);
 
-        return messages
+        return [.. messages
             .Where(m => !EmailTestAddress.IsTestAddress(m.RecipientEmail))
             .GroupBy(m => (m.SentAt!.Value.InUtc().Date, m.TemplateName))
             .Where(g => g.Key.Date != today && !existingKeys.Contains((g.Key.Date, g.Key.TemplateName)))
@@ -198,10 +196,9 @@ internal sealed class EmailOutboxService(
                 Date = g.Key.Date,
                 TemplateName = g.Key.TemplateName,
                 SentCount = g.Count(),
-                FailedCount = 0
+                FailedCount = 0,
             })
-            .OrderBy(r => r.Date).ThenBy(r => r.TemplateName, StringComparer.Ordinal)
-            .ToList();
+            .OrderBy(r => r.Date).ThenBy(r => r.TemplateName, StringComparer.Ordinal)];
     }
 
     /// <summary>Uncapped: the same history the member sees at <c>/Email/Outbox</c>.</summary>
@@ -227,11 +224,11 @@ internal sealed class EmailOutboxService(
             messages.AddRange(await repo.GetForUserAsync(id, ct));
 
         return [new UserDataSlice(EmailOutboxMergedAccounts,
-            Shape(messages.OrderByDescending(m => m.CreatedAt).ToList(), await BodyReadableByAsync(userId, ct)))];
+            Shape([.. messages.OrderByDescending(m => m.CreatedAt)], await BodyReadableByAsync(userId, ct)))];
     }
 
     private static List<object> Shape(IEnumerable<EmailOutboxMessage> messages, Func<EmailOutboxMessage, bool> readable) =>
-        messages.Select(object (m) => new
+        [.. messages.Select(object (m) => new
         {
             m.RecipientEmail,
             m.RecipientName,
@@ -240,15 +237,15 @@ internal sealed class EmailOutboxService(
             m.TemplateName,
             m.Status,
             CreatedAt = m.CreatedAt.ToIso8601(),
-            SentAt = m.SentAt.ToIso8601()
-        }).ToList();
+            SentAt = m.SentAt.ToIso8601(),
+        })];
 
     // Erasure runs per id across the whole chain, so archived ids' rows go too.
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [EmailOutbox] = null,
-            [EmailOutboxMergedAccounts] = null
+            [EmailOutboxMergedAccounts] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

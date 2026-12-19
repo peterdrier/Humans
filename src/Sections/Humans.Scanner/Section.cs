@@ -34,6 +34,6 @@ public sealed class Section : SectionBase, IIssueQueueOwner, ISectionAdminNav, I
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new("scanner.open", "Scanner", null, Weight: 10) { Tools = [ScannerLink] }
+        new("scanner.open", "Scanner", null, Weight: 10) { Tools = [ScannerLink] },
     ];
 }

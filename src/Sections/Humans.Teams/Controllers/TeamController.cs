@@ -37,22 +37,15 @@ internal sealed class TeamController(
 
         var viewModel = new TeamIndexViewModel
         {
-            MyTeams = directory.MyTeams
-                .OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            Departments = directory.Departments
+            MyTeams = [.. directory.MyTeams.OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)],
+            Departments = [.. directory.Departments
                 .OrderBy(
                     t => directory.IsAuthenticated ? t.SortKey : t.Name,
-                    StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            SystemTeams = directory.SystemTeams
-                .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            HiddenTeams = directory.HiddenTeams
-                .OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
+                    StringComparer.OrdinalIgnoreCase)],
+            SystemTeams = [.. directory.SystemTeams.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)],
+            HiddenTeams = [.. directory.HiddenTeams.OrderBy(t => t.SortKey, StringComparer.OrdinalIgnoreCase)],
             CanCreateTeam = directory.CanCreateTeam,
-            IsAuthenticated = directory.IsAuthenticated
+            IsAuthenticated = directory.IsAuthenticated,
         };
 
         return View(viewModel);
@@ -84,7 +77,7 @@ internal sealed class TeamController(
             .Select(member => new TeamMemberViewModel
             {
                 UserId = member.UserId,
-                IsCoordinator = member.Role == TeamMemberRole.Coordinator
+                IsCoordinator = member.Role == TeamMemberRole.Coordinator,
             })
             .ToList();
 
@@ -106,10 +99,8 @@ internal sealed class TeamController(
             PageContentUpdatedByUserId = team.PageContentUpdatedByUserId,
             IsAuthenticated = teamPage.IsAuthenticated,
             CanEditPageContent = teamPage.CanCurrentUserManage,
-            RoleDefinitions = teamPage.RoleDefinitions
-                .Select(role => TeamRoleDefinitionViewModel.FromSnapshot(role))
-                .ToList(),
-            Resources = teamPage.Resources.OrderBy(r => r.ProvisionedAt).Select(resource => new TeamResourceLinkViewModel
+            RoleDefinitions = [.. teamPage.RoleDefinitions.Select(role => TeamRoleDefinitionViewModel.FromSnapshot(role))],
+            Resources = [.. teamPage.Resources.OrderBy(r => r.ProvisionedAt).Select(resource => new TeamResourceLinkViewModel
             {
                 Name = resource.Name,
                 Url = resource.Url,
@@ -119,12 +110,12 @@ internal sealed class TeamController(
                     GoogleResourceType.DriveFile => "fa-solid fa-file",
                     GoogleResourceType.SharedDrive => "fa-solid fa-hard-drive",
                     GoogleResourceType.Group => "fa-solid fa-users",
-                    _ => "fa-solid fa-link"
-                }
-            }).ToList(),
+                    _ => "fa-solid fa-link",
+                },
+            })],
             Members = members,
             ParentTeam = team.ParentTeam,
-            ChildTeams = teamPage.ChildTeams.OrderBy(child => child.Name, StringComparer.Ordinal).ToList(),
+            ChildTeams = [.. teamPage.ChildTeams.OrderBy(child => child.Name, StringComparer.Ordinal)],
             IsCurrentUserMember = teamPage.IsCurrentUserMember,
             IsCurrentUserCoordinator = teamPage.IsCurrentUserCoordinator,
             CanCurrentUserJoin = teamPage.CanCurrentUserJoin,
@@ -169,7 +160,7 @@ internal sealed class TeamController(
                 nameof(SlotPriority.Critical) => 0,
                 nameof(SlotPriority.Important) => 1,
                 nameof(SlotPriority.NiceToHave) => 2,
-                _ => 3
+                _ => 3,
             })
             .ThenBy(slot => slot.TeamName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(slot => slot.RoleName, StringComparer.OrdinalIgnoreCase)
@@ -185,7 +176,7 @@ internal sealed class TeamController(
                 Priority = Enum.TryParse<SlotPriority>(slot.Priority, out var sp) ? sp : SlotPriority.None,
                 Period = Enum.TryParse<RolePeriod>(slot.Period, out var rp) ? rp : RolePeriod.Event,
                 IsFilled = slot.IsFilled,
-                AssignedUserId = slot.AssignedUserId
+                AssignedUserId = slot.AssignedUserId,
             }).ToList();
 
         return View(new RosterSummaryViewModel { Slots = slots, PriorityFilter = priority, StatusFilter = status, PeriodFilter = period });
@@ -205,16 +196,15 @@ internal sealed class TeamController(
                 IsCoordinator = m.Role == TeamMemberRole.Coordinator,
                 JoinedAt = m.JoinedAt,
                 CanLeave = m.CanLeave,
-                PendingRequestCount = m.PendingRequestCount
+                PendingRequestCount = m.PendingRequestCount,
             }).ToList();
 
         var viewModel = new MyTeamsViewModel
         {
             Memberships = membershipVMs,
-            PendingRequests = (await teamService.GetPendingRequestsForUserAsync(CurrentUserId))
+            PendingRequests = [.. (await teamService.GetPendingRequestsForUserAsync(CurrentUserId))
                 .Where(request => canSeeHiddenTeams
-                    || (teamsById.TryGetValue(request.TeamId, out var team) && !team.IsHidden))
-                .ToList()
+                    || (teamsById.TryGetValue(request.TeamId, out var team) && !team.IsHidden))],
         };
 
         return View(viewModel);
@@ -259,7 +249,7 @@ internal sealed class TeamController(
             TeamId = team.Id,
             TeamName = team.Name,
             TeamSlug = team.Slug,
-            RequiresApproval = team.RequiresApproval
+            RequiresApproval = team.RequiresApproval,
         };
 
         return View(viewModel);
@@ -390,7 +380,7 @@ internal sealed class TeamController(
             RoleSlotCount = summary.RoleSlotCount,
             CreatedAt = summary.CreatedAt,
             IsChildTeam = summary.ParentTeamId.HasValue,
-            IsHidden = summary.IsHidden
+            IsHidden = summary.IsHidden,
         }))
         {
             if (!team.IsChildTeam)
@@ -412,7 +402,7 @@ internal sealed class TeamController(
     {
         var model = new CreateTeamViewModel
         {
-            EligibleParents = await GetEligibleParentTeamsAsync(excludeTeamId: null)
+            EligibleParents = await GetEligibleParentTeamsAsync(excludeTeamId: null),
         };
         return View(model);
     }
@@ -491,7 +481,7 @@ internal sealed class TeamController(
             IsPromotedToDirectory = team.IsPromotedToDirectory,
             EarlyEntryEnabled = team.EarlyEntryEnabled,
             ParentTeamId = team.ParentTeamId,
-            EligibleParents = await GetEligibleParentTeamsAsync(excludeTeamId: id)
+            EligibleParents = await GetEligibleParentTeamsAsync(excludeTeamId: id),
         };
 
         return View(viewModel);
@@ -531,7 +521,7 @@ internal sealed class TeamController(
                 TeamUpdateConflict.SlugTaken => ("Name", "This team URL is already in use by another team."),
                 TeamUpdateConflict.CustomSlugTaken => ("CustomSlug", "This custom slug is already in use by another team."),
                 TeamUpdateConflict.GroupPrefixTaken => ("GoogleGroupPrefix", "This Google Group prefix is already in use by another team."),
-                _ => ("", result.ErrorMessage!)
+                _ => ("", result.ErrorMessage!),
             };
             logger.LogWarning("Failed to update team {TeamId}: {Reason}", id, reason);
             ModelState.AddModelError(field, reason);
@@ -612,8 +602,8 @@ internal sealed class TeamController(
                 GoogleResourceType.SharedDrive => "Shared Drive",
                 GoogleResourceType.Group => "Google Group",
                 GoogleResourceType.DriveFile => "Drive File",
-                _ => r.ResourceType.ToString()
-            }
+                _ => r.ResourceType.ToString(),
+            },
         });
         return Json(result);
     }
@@ -622,13 +612,12 @@ internal sealed class TeamController(
         Guid? excludeTeamId)
     {
         var allTeams = await teamService.GetTeamsAsync();
-        return allTeams.Values
+        return [.. allTeams.Values
             .Where(t => t.IsActive && !t.IsSystemTeam
                 && t.ParentTeamId is null
                 && t.Id != excludeTeamId)
             .OrderBy(t => t.Name, StringComparer.Ordinal)
-            .Select(t => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(t.Name, t.Id.ToString()))
-            .ToList();
+            .Select(t => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(t.Name, t.Id.ToString()))];
     }
 
     private async Task PopulateEligibleParentsAsync(TeamFormViewModelBase model, Guid? excludeTeamId)

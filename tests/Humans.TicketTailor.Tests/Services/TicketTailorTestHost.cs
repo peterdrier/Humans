@@ -15,7 +15,7 @@ internal static class TicketTailorTestHost
         var settings = Options.Create(new TicketVendorSettings
         {
             EventId = "ev_test",
-            ApiKey = apiKey
+            ApiKey = apiKey,
         });
 
         return new TicketTailorService(
@@ -39,7 +39,7 @@ internal sealed class RecordingHttpHandler : HttpMessageHandler
         var content = new TrackingHttpContent(JsonSerializer.Serialize(body));
         _responses.Enqueue(() => new HttpResponseMessage(status)
         {
-            Content = content
+            Content = content,
         });
         return content;
     }

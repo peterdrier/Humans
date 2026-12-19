@@ -155,18 +155,18 @@ public class CommunicationPreferencesControllerTests
         {
             Name = field,
             ParameterType = parameter.ParameterType,
-            ParameterInfo = parameter
+            ParameterInfo = parameter,
         };
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = parameter
+            CacheToken = parameter,
         });
 
         var values = new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
             ["category"] = "Marketing",
-            [field is "emailEnabled" ? "alertEnabled" : "emailEnabled"] = "true"
+            [field is "emailEnabled" ? "alertEnabled" : "emailEnabled"] = "true",
         };
         await services.GetRequiredService<ParameterBinder>().BindModelAsync(context, binder,
             new FormValueProvider(BindingSource.Form, new FormCollection(values), CultureInfo.InvariantCulture),

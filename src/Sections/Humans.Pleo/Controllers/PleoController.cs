@@ -20,8 +20,8 @@ internal sealed class PleoController(
         var s = await pleo.GetSummaryAsync();
         return View(s with
         {
-            ByAccount = s.ByAccount.OrderBy(a => a.Key, StringComparer.Ordinal).ToList(),
-            ByCardholder = s.ByCardholder.OrderByDescending(c => c.Spend).ToList(),
+            ByAccount = [.. s.ByAccount.OrderBy(a => a.Key, StringComparer.Ordinal)],
+            ByCardholder = [.. s.ByCardholder.OrderByDescending(c => c.Spend)],
         });
     }
 
@@ -50,10 +50,10 @@ internal sealed class PleoController(
             new PleoEntriesFilter(account, cardholder, family, noReceipt, unmapped));
         return View(page with
         {
-            Rows = page.Rows.OrderByDescending(r => r.PerformedAt).ThenBy(r => r.Id, StringComparer.Ordinal).ToList(),
-            Accounts = page.Accounts.OrderBy(a => a.Value, StringComparer.Ordinal).ToList(),
-            Cardholders = page.Cardholders.OrderBy(c => c.Label, StringComparer.Ordinal).ToList(),
-            Families = page.Families.Order(StringComparer.Ordinal).ToList(),
+            Rows = [.. page.Rows.OrderByDescending(r => r.PerformedAt).ThenBy(r => r.Id, StringComparer.Ordinal)],
+            Accounts = [.. page.Accounts.OrderBy(a => a.Value, StringComparer.Ordinal)],
+            Cardholders = [.. page.Cardholders.OrderBy(c => c.Label, StringComparer.Ordinal)],
+            Families = [.. page.Families.Order(StringComparer.Ordinal)],
         });
     }
 
@@ -82,10 +82,10 @@ internal sealed class PleoController(
         ViewData["AddName"] = name;
         ViewData["AddCode"] = holdedCode;
         return View(new PleoCategoriesPage(
-            Unlinked: page.Unlinked.OrderByDescending(u => u.Spend).ToList(),
-            Categories: page.Categories.OrderBy(c => c.Name, StringComparer.Ordinal).ToList(),
-            UnlinkedNames: page.UnlinkedNames.OrderBy(n => n.Label, StringComparer.Ordinal).ToList(),
-            ActiveAccounts: page.ActiveAccounts.OrderBy(a => a.Value, StringComparer.Ordinal).ToList()));
+            Unlinked: [.. page.Unlinked.OrderByDescending(u => u.Spend)],
+            Categories: [.. page.Categories.OrderBy(c => c.Name, StringComparer.Ordinal)],
+            UnlinkedNames: [.. page.UnlinkedNames.OrderBy(n => n.Label, StringComparer.Ordinal)],
+            ActiveAccounts: [.. page.ActiveAccounts.OrderBy(a => a.Value, StringComparer.Ordinal)]));
     }
 
     [HttpPost("Categories/Link")]

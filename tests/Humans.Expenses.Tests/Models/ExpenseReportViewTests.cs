@@ -179,7 +179,7 @@ public class ExpenseReportViewTests
         var resources = new ResourceManager(typeof(ExpensesResource));
         var text = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking));
         foreach (var key in new[] { "Expenses_IbanOnBehalf", "Expenses_IbanStoredForMember",
-                     missingMember ? "Expenses_IbanEnterForMemberNoRemove" : "Expenses_IbanEnterForMember" })
+                     missingMember ? "Expenses_IbanEnterForMemberNoRemove" : "Expenses_IbanEnterForMember", })
             text.Should().Contain(string.Format(CultureInfo.CurrentCulture,
                 resources.GetString(key, CultureInfo.CurrentUICulture)!, name));
         text.Should().NotContain(resources.GetString("Expenses_IbanPrivacy", CultureInfo.CurrentUICulture)!);
@@ -279,7 +279,7 @@ public class ExpenseReportViewTests
                     var value = input.GetValueOrDefault("value", "");
                     if (value.Length > 0)
                         value.Should().Be("12.34", $"{page}/{name} must render an HTML number in {language}");
-                    foreach (var posted in name is "MaxAmount" ? new[] { "12.34", "" } : new[] { "12.34" })
+                    foreach (var posted in name is "MaxAmount" ? new[] { "12.34", "" } : ["12.34"])
                     {
                         fields[name] = posted;
                         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(decimal?));

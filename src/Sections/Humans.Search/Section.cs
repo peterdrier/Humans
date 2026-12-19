@@ -22,6 +22,6 @@ public sealed class Section : SectionBase, ISectionNav
             Action: "Index",
             Weight: 0,
             IconCssClass: "fa-solid fa-magnifying-glass",
-            Visible: (_, user) => user.Identity?.IsAuthenticated == true)
+            Visible: (_, user) => user.Identity?.IsAuthenticated == true),
     ];
 }

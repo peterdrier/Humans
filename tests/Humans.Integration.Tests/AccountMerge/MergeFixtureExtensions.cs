@@ -98,7 +98,7 @@ public static class MergeFixtureExtensions
         var user = new User
         {
             Id = userId,
-            DisplayName = $"{displayNameTag} {userId:N}".Substring(0, Math.Min(40, displayNameTag.Length + 33)),
+            DisplayName = $"{displayNameTag} {userId:N}"[..Math.Min(40, displayNameTag.Length + 33)],
             // Identity's CreateAsync needs a unique Email/UserName; real addresses attach as UserEmail rows.
             Email = $"merge-{userId:N}@example.test",
             UserName = $"merge-{userId:N}@example.test",

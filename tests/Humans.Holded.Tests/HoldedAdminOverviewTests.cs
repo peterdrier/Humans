@@ -46,7 +46,7 @@ public sealed class HoldedAdminOverviewTests
         var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service);
         var page = (await controller.Accounts(empty: true)).Should().BeOfType<ViewResult>().Which.Model
             .Should().BeOfType<HoldedAccountsPage>().Which;
-        return page.Groups.SelectMany(group => group.Accounts).ToList();
+        return [.. page.Groups.SelectMany(group => group.Accounts)];
     }
 
     private static HoldedApiCall Call(Instant at, string endpoint) => new()

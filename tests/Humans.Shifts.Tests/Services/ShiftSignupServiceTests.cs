@@ -147,7 +147,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     public enum SignupWrite
     {
         SignUp, Approve, Refuse, Bail, Voluntell, VoluntellRange, NoShow, Remove,
-        SignUpRange, ApproveRange, RefuseRange, BailRange, BulkCancel, Merge
+        SignUpRange, ApproveRange, RefuseRange, BailRange, BulkCancel, Merge,
     }
 
     [HumansTheory]
@@ -211,7 +211,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             SignupWrite.BailRange => () => service.As(Caller, userId).BailRangeAsync(blockId),
             SignupWrite.BulkCancel => () => service.CancelActiveSignupsForUserAsync(userId, "Cancelled"),
             SignupWrite.Merge => () => service.ReassignAsync(userId, actorId, actorId, TestNow, CancellationToken.None),
-            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
         (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -227,13 +227,13 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             SignupWrite.Bail or SignupWrite.BailRange => SignupStatus.Bailed,
             SignupWrite.NoShow => SignupStatus.NoShow,
             SignupWrite.Remove or SignupWrite.BulkCancel => SignupStatus.Cancelled,
-            _ => SignupStatus.Confirmed
+            _ => SignupStatus.Confirmed,
         });
     }
 
     public enum ErasureSave
     {
-        ClearReasons = 1, CancelSignups = 2, DeleteProfile = 3, DeleteTracking = 4, DeleteTags = 5
+        ClearReasons = 1, CancelSignups = 2, DeleteProfile = 3, DeleteTracking = 4, DeleteTags = 5,
     }
 
     [HumansTheory]
@@ -302,7 +302,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Status = SignupStatus.Cancelled,
             CreatedAt = TestNow,
             UpdatedAt = TestNow + Duration.FromHours(1),
-            StatusReason = "Shift cancelled"
+            StatusReason = "Shift cancelled",
         });
         await ShiftsDb.SaveChangesAsync();
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
@@ -337,7 +337,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
                 Notes = "Setup plan",
                 SetByUserId = coordinator,
                 SetAt = TestNow,
-                DayOffs = [new DayOffEntry(-3, "Rest", coordinator, TestNow)]
+                DayOffs = [new DayOffEntry(-3, "Rest", coordinator, TestNow)],
             },
             new VolunteerBuildStatus { Id = Guid.NewGuid(), UserId = target, EventSettingsId = secondEvent.Id },
             new VolunteerBuildStatus { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), EventSettingsId = firstEvent.Id, Notes = "Other human" });
@@ -407,7 +407,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             TeamId = Guid.NewGuid(),
             Name = "Event rota",
             Policy = SignupPolicy.Public,
-            Period = RotaPeriod.Event
+            Period = RotaPeriod.Event,
         };
         var shift = new Shift
         {
@@ -416,7 +416,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             DayOffset = 1,
             IsAllDay = true,
             MinVolunteers = 0,
-            MaxVolunteers = sameUser ? 2 : 1
+            MaxVolunteers = sameUser ? 2 : 1,
         };
         var firstUserId = Guid.NewGuid();
         var secondUserId = sameUser ? firstUserId : Guid.NewGuid();
@@ -436,7 +436,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
                     SignupBlockId = blockId,
                     Status = SignupStatus.Pending,
                     CreatedAt = TestNow,
-                    UpdatedAt = TestNow
+                    UpdatedAt = TestNow,
                 });
             await seed.SaveChangesAsync();
         }
@@ -457,7 +457,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             "voluntell" => service.As(Caller, Guid.NewGuid()).VoluntellAsync(userId, shift.Id),
             "voluntell-range" => service.As(Caller, Guid.NewGuid()).VoluntellRangeAsync(userId, rota.Id, 1, 1),
             "approve" => service.As(Caller, Guid.NewGuid()).ApproveAsync(pendingId),
-            _ => service.As(Caller, Guid.NewGuid()).ApproveRangeAsync(blockId)
+            _ => service.As(Caller, Guid.NewGuid()).ApproveRangeAsync(blockId),
         };
         var first = EnrollAsync(NewService(firstDb), firstPath, firstUserId);
         Task<SignupResult> second;
@@ -777,7 +777,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         {
             "range" => await _service.SignUpRangeAsync(userId, rota.Id, 1, 1),
             "toggle" => (await _service.ToggleDayAsync(userId, shift.Id, es.Id, privileged: false)).Result,
-            _ => await _service.SignUpAsync(userId, shift.Id)
+            _ => await _service.SignUpAsync(userId, shift.Id),
         };
 
         result.Success.Should().BeFalse();
@@ -1078,7 +1078,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
                 "refuse" => await _service.As(Caller, userId).RefuseAsync(signup.Id, reason),
                 "bail" => await _service.BailAsync(signup.Id, userId, reason),
                 "remove" => await _service.As(Caller, userId).RemoveSignupAsync(signup.Id, reason),
-                _ => await _service.As(Caller, userId).RefuseRangeAsync(blockId, reason)
+                _ => await _service.As(Caller, userId).RefuseRangeAsync(blockId, reason),
             };
             success = result.Success;
             error = result.Error;
@@ -1433,7 +1433,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
                 {
                     0 => $"You were assigned to {rota.Name} on {Calendars[rota.EventSettingsId].GateOpeningDate.PlusDays(shift.DayOffset).ToWeekdayDayMonth()}",
                     1 => $"You were assigned to {rota.Name} (1 shift)",
-                    _ => $"You were assigned to {rota.Name} ({rangeCount} shifts)"
+                    _ => $"You were assigned to {rota.Name} ({rangeCount} shifts)",
                 });
                 args[5].Should().BeNull();
             }
@@ -1887,7 +1887,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Policy = SignupPolicy.Public,
             TeamId = buildRota.TeamId,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         otherRota.EventSettings = es; // nav property for in-memory provider
         ShiftsDb.Rotas.Add(otherRota);
@@ -1903,7 +1903,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             MaxVolunteers = 5,
             IsAllDay = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         conflictingShift.Rota = otherRota; // nav property for in-memory provider
         ShiftsDb.Shifts.Add(conflictingShift);
@@ -1984,7 +1984,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Policy = SignupPolicy.Public,
             TeamId = buildRota.TeamId,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         otherRota.EventSettings = es;
         ShiftsDb.Rotas.Add(otherRota);
@@ -2000,7 +2000,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             MaxVolunteers = 5,
             IsAllDay = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         crossRotaShift.Rota = otherRota;
         ShiftsDb.Shifts.Add(crossRotaShift);
@@ -2055,7 +2055,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Policy = SignupPolicy.Public,
             TeamId = buildRota.TeamId,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         otherRota.EventSettings = es;
         ShiftsDb.Rotas.Add(otherRota);
@@ -2071,7 +2071,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             MaxVolunteers = 5,
             IsAllDay = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         conflictingShift.Rota = otherRota;
         ShiftsDb.Shifts.Add(conflictingShift);
@@ -2690,7 +2690,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Members:
             [
                 new(Guid.NewGuid(), coordinatorUserId, string.Empty, null, TeamMemberRole.Coordinator,
-                    Instant.MinValue)
+                    Instant.MinValue),
             ]);
 
     [HumansFact]
@@ -2959,7 +2959,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             SystemTeamType = SystemTeamType.None,
             ParentTeamId = null,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(team);
 
@@ -2973,7 +2973,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Policy = policy,
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Rotas.Add(rota);
 
@@ -2996,7 +2996,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             MinVolunteers = 2,
             MaxVolunteers = 5,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         shift.Rota = rota;
         ShiftsDb.Shifts.Add(shift);
@@ -3017,7 +3017,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             MinVolunteers = 2,
             MaxVolunteers = 5,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         shift.Rota = rota;
         ShiftsDb.Shifts.Add(shift);
@@ -3033,7 +3033,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             ShiftId = shiftId,
             Status = status,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.ShiftSignups.Add(signup);
         return signup;

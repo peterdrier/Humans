@@ -305,8 +305,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
             .Select(e => new { e.Id, e.CampId, e.Title, e.StartAt, e.DurationMinutes, e.Status, e.IsRecurring, e.RecurrenceDays })
             .ToListAsync(ct);
 
-        return rows.Select(r => new CampEventOverlap(r.Id, r.CampId, r.Title, r.StartAt, r.DurationMinutes, r.Status, r.IsRecurring, r.RecurrenceDays))
-                   .ToList();
+        return [.. rows.Select(r => new CampEventOverlap(r.Id, r.CampId, r.Title, r.StartAt, r.DurationMinutes, r.Status, r.IsRecurring, r.RecurrenceDays))];
     }
 
     public async Task SaveModeratedEventAsync(Event guideEvent, EventModerationAction action, CancellationToken ct = default)
@@ -351,7 +350,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_event_favourites_UserId_GuideEventId_DayOffset"
+            ConstraintName: "IX_event_favourites_UserId_GuideEventId_DayOffset",
         })
         {
             // Another add stored the same target after the absence check.
@@ -393,7 +392,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 ExcludedCategorySlugs = excludedCategorySlugsJson,
-                UpdatedAt = updatedAt
+                UpdatedAt = updatedAt,
             });
         }
         else

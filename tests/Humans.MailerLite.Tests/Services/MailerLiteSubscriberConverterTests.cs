@@ -12,7 +12,7 @@ public class MailerLiteSubscriberConverterTests
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         PropertyNameCaseInsensitive = true,
-        Converters = { new MailerLiteSubscriberConverter() }
+        Converters = { new MailerLiteSubscriberConverter() },
     };
 
     [HumansFact]

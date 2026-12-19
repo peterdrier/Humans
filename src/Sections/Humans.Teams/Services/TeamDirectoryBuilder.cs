@@ -27,11 +27,10 @@ internal static class TeamDirectoryBuilder
             .Where(t => t.ParentTeamId is not null)
             .ToLookup(t => t.ParentTeamId!.Value);
 
-        return included
+        return [.. included
             .Where(t => t.ParentTeamId is null && (isAuthenticated || t.IsPublicPage))
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(t => ToNode(t, childrenByParent, isAuthenticated))
-            .ToList();
+            .Select(t => ToNode(t, childrenByParent, isAuthenticated))];
     }
 
     private static TeamTreeNode ToNode(TeamInfo team, ILookup<Guid, TeamInfo> childrenByParent, bool isAuthenticated) =>
@@ -41,8 +40,7 @@ internal static class TeamDirectoryBuilder
             team.Slug,
             team.Members.Count,
             isAuthenticated || (team.ParentTeamId is null ? team.IsPublicPage : team.IsPromotedToDirectory),
-            childrenByParent[team.Id]
+            [.. childrenByParent[team.Id]
                 .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(t => ToNode(t, childrenByParent, isAuthenticated))
-                .ToList());
+                .Select(t => ToNode(t, childrenByParent, isAuthenticated))]);
 }

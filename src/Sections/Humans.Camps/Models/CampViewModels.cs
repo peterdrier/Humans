@@ -102,7 +102,7 @@ internal enum CampMemberStatusSummaryView
     NoOpenSeason,
     None,
     Pending,
-    Active
+    Active,
 }
 
 internal sealed class CampSeasonDetailViewModel
@@ -223,7 +223,7 @@ internal sealed class CampMemberRowViewModel
         2 => "bg-success bg-opacity-25 text-success-emphasis border border-success-subtle",
         3 => "bg-success bg-opacity-50 text-dark border border-success",
         4 => "bg-success bg-opacity-75 text-white border border-success",
-        _ => "bg-success text-white"
+        _ => "bg-success text-white",
     };
 }
 

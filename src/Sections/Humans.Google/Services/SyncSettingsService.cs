@@ -11,13 +11,12 @@ internal sealed class SyncSettingsService(
     public async Task<IReadOnlyList<SyncServiceSettingsInfo>> GetAllAsync(CancellationToken ct = default)
     {
         var rows = await repository.GetAllAsync(ct);
-        return rows
+        return [.. rows
             .Select(settings => new SyncServiceSettingsInfo(
                 settings.ServiceType,
                 settings.SyncMode,
                 settings.UpdatedAt,
-                settings.UpdatedByUserId))
-            .ToList();
+                settings.UpdatedByUserId))];
     }
 
     public Task<SyncMode> GetModeAsync(SyncServiceType serviceType, CancellationToken ct = default)

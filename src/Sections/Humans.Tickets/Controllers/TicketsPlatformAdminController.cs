@@ -46,10 +46,10 @@ internal sealed class TicketsPlatformAdminController(
 
         ledger = ledger with
         {
-            Orders = ledger.Orders.OrderByDescending(order => order.CreatedAt).ToList(),
-            Stuck = ledger.Stuck.OrderByDescending(order => order.CreatedAt).ToList(),
-            UnsettledRefunds = ledger.UnsettledRefunds.OrderBy(refund => refund.CreatedAt).ToList(),
-            FailedRefunds = ledger.FailedRefunds.OrderBy(refund => refund.CreatedAt).ToList(),
+            Orders = [.. ledger.Orders.OrderByDescending(order => order.CreatedAt)],
+            Stuck = [.. ledger.Stuck.OrderByDescending(order => order.CreatedAt)],
+            UnsettledRefunds = [.. ledger.UnsettledRefunds.OrderBy(refund => refund.CreatedAt)],
+            FailedRefunds = [.. ledger.FailedRefunds.OrderBy(refund => refund.CreatedAt)],
         };
         return View("~/Views/Tickets/Admin/Platforms/Index.cshtml", new PlatformStatusViewModel(
             new PlatformsViewModel([ledger.Platform], await checkout.ListTicketingSettingsAsync(), await settings.GetAllEventSettingsAsync(), check),

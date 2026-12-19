@@ -267,7 +267,7 @@ public class TicketsSupportAdminControllerTests
     public enum SettingsField
     {
         None, EventSettingsId, PlatformKey, Mode, Capacity, TicketVatPercent, Resale,
-        PartnerTickets, Donations, MailingListOptIn, CompanionTickets, PriceRuleKind
+        PartnerTickets, Donations, MailingListOptIn, CompanionTickets, PriceRuleKind,
     }
 
     [HumansTheory]
@@ -310,7 +310,7 @@ public class TicketsSupportAdminControllerTests
         var http = new DefaultHttpContext
         {
             RequestServices = services,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "Test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "Test")),
         };
         controller.ControllerContext = new ControllerContext { HttpContext = http };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
@@ -331,7 +331,7 @@ public class TicketsSupportAdminControllerTests
             [rulePrefix + nameof(SalesEditForm.PriceRuleRow.GrantProgramId)] = grantId.ToString(),
             [rulePrefix + nameof(SalesEditForm.PriceRuleRow.Kind)] = nameof(TicketPriceRuleKind.Discount),
             [rulePrefix + nameof(SalesEditForm.PriceRuleRow.Amount)] = "12.34",
-            [rulePrefix + nameof(SalesEditForm.PriceRuleRow.Label)] = "Discount"
+            [rulePrefix + nameof(SalesEditForm.PriceRuleRow.Label)] = "Discount",
         };
         if (field != SettingsField.None)
         {

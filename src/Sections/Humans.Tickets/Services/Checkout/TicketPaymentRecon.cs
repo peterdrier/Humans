@@ -133,7 +133,7 @@ internal static class TicketPaymentReconBuilder
             payments.Sum(r => r.Entry.FeeMinor),
             payments.Sum(r => r.Order!.FeeMinor ?? 0),
             rows,
-            ledger.Payouts.OrderBy(p => p.CreatedAt).Select(p => new TicketPayoutRow(p, Check(p))).ToList(),
+            [.. ledger.Payouts.OrderBy(p => p.CreatedAt).Select(p => new TicketPayoutRow(p, Check(p)))],
             otherInstance,
             null);
     }
@@ -154,9 +154,9 @@ internal static class TicketPaymentReconBuilder
     }
 
     /// <summary>The orders whose payment came back: a delayed debit that failed shows as its payment and then this.</summary>
-    public static HashSet<Guid> Returned(PaymentLedger ledger) => ledger.Entries
+    public static HashSet<Guid> Returned(PaymentLedger ledger) => [.. ledger.Entries
         .Where(e => e is { Kind: PaymentLedgerEntryKind.Charge, AmountMinor: < 0, HumansOrderId: not null })
-        .Select(e => e.HumansOrderId!.Value).ToHashSet();
+        .Select(e => e.HumansOrderId!.Value)];
 
     private static Dictionary<Guid, TicketCheckoutOrder> Mine(IReadOnlyCollection<TicketCheckoutOrder> orders, string platformKey) =>
         orders.Where(o => string.Equals(o.PlatformKey, platformKey, StringComparison.Ordinal)).ToDictionary(o => o.Id);

@@ -34,7 +34,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
         {
             "publish" => WorkgroupDocumentStatus.Draft,
             "disposition" => WorkgroupDocumentStatus.Delivered,
-            _ => WorkgroupDocumentStatus.Published
+            _ => WorkgroupDocumentStatus.Published,
         };
         var document = await AddDocumentAsync(group.Id, status, categories: ["Scope"],
             opensAt: now - Duration.FromDays(1), closesAt: now - Duration.FromHours(1));
@@ -49,7 +49,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
                 new WorkgroupCommentWindow(now, now + Duration.FromDays(1), ["Timeline"])),
             "close" => () => service.As(Caller, actor).CloseCommentsAsync(document.Id),
             "deliver" => () => service.As(Caller, actor).DeliverDocumentAsync(document.Id),
-            _ => () => service.As(Caller, actor).RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, "Agreed")
+            _ => () => service.As(Caller, actor).RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, "Agreed"),
         };
 
         await mutate.Should().ThrowAsync<IOException>();
@@ -141,7 +141,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
             "close" => () => service.As(Caller, actor).CloseCommentsAsync(document.Id, cancellation.Token),
             "deliver" => () => service.As(Caller, actor).DeliverDocumentAsync(document.Id, cancellation.Token),
             "comment" => () => service.As(Caller, actor).RespondToCommentAsync(comment.Id, WorkgroupCommentDisposition.Accepted, "Agreed", cancellation.Token),
-            _ => () => service.As(Caller, actor).RespondToCategoryAsync(document.Id, "Scope", WorkgroupCommentDisposition.Accepted, "Agreed", cancellation.Token)
+            _ => () => service.As(Caller, actor).RespondToCategoryAsync(document.Id, "Scope", WorkgroupCommentDisposition.Accepted, "Agreed", cancellation.Token),
         };
 
         await mutate.Should().NotThrowAsync();

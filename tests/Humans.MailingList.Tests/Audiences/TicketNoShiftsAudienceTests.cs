@@ -112,7 +112,7 @@ public class TicketNoShiftsAudienceTests
     }
 
     private static IReadOnlyList<TicketOrderInfo> OrdersForTicketHolders(IEnumerable<Guid> userIds) =>
-        userIds.Select(userId => new TicketOrderInfo(
+        [.. userIds.Select(userId => new TicketOrderInfo(
             Id: Guid.NewGuid(),
             BuyerEmail: null,
             TotalAmount: 0m,
@@ -127,7 +127,7 @@ public class TicketNoShiftsAudienceTests
                 AttendeeEmail: null,
                 TicketTypeName: null,
                 Status: TicketAttendeeStatus.Valid,
-                MatchedUserId: userId)])).ToList();
+                MatchedUserId: userId)]))];
 
     private static ShiftUserSummary ViewWithShift() =>
         ShiftFixtures.UserSummary(

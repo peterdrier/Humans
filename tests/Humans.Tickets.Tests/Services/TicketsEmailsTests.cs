@@ -189,7 +189,7 @@ public sealed class TicketsEmailsTests
             .Where(m => m.ReturnType == typeof(EmailMessage))
             .SelectMany(m => new[] { true, false }.Select(flag =>
                 ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(p => SampleArgument(p, flag))])!).TemplateName))
-            .Distinct(StringComparer.Ordinal)
+            .Distinct(StringComparer.Ordinal),
     ];
 
     private static object SampleArgument(ParameterInfo parameter, bool flag)

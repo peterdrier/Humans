@@ -41,7 +41,7 @@ public class ProfileAdminControllerTests
             _userEmails);
 
         var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, _adminUserId.ToString())
+            new Claim(ClaimTypes.NameIdentifier, _adminUserId.ToString()),
         ], authenticationType: "TestAuth");
         var principal = new ClaimsPrincipal(identity);
 

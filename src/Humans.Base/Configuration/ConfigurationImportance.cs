@@ -12,5 +12,5 @@ public enum ConfigurationImportance
     Recommended,
 
     /// <summary>Nice-to-have; app works fine without it.</summary>
-    Optional
+    Optional,
 }

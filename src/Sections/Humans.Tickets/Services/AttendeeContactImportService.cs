@@ -288,7 +288,7 @@ internal sealed class AttendeeContactImportService(
                 TargetUserId: null,
                 UnverifiedEmailIdToDelete: null,
                 UnverifiedRowUserId: null,
-                AmbiguousUserIds: existingRows.Select(r => r.UserId).Distinct().ToList(),
+                AmbiguousUserIds: [.. existingRows.Select(r => r.UserId).Distinct()],
                 AdditionalAttendeeIds: addl,
                 ObservedNames: names);
         }

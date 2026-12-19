@@ -21,7 +21,7 @@ public static class CultureCodeExtensions
             ["it"] = "Italiano",
             ["pt"] = "Portugu\u00eas",
             ["ca"] = "Catal\u00e0",
-            ["nl"] = "Nederlands"
+            ["nl"] = "Nederlands",
         };
 
     public static bool IsSupportedCultureCode(this string? cultureCode)

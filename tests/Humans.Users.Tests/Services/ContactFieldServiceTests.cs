@@ -61,7 +61,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             Value = "+34 612345678",
             Visibility = ContactFieldVisibility.BoardOnly,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.ContactFields.Add(existing);
         await Db.SaveChangesAsync();
@@ -89,7 +89,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             Value = "+34 611111111",
             Visibility = ContactFieldVisibility.AllActiveProfiles,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.ContactFields.Add(field);
         await Db.SaveChangesAsync();
@@ -440,7 +440,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         var fields = new List<ContactFieldEditDto>
         {
             new(null, ContactFieldType.Phone, null, "+34 612345678", ContactFieldVisibility.AllActiveProfiles, 0),
-            new(null, ContactFieldType.Signal, null, "+1234567890", ContactFieldVisibility.MyTeams, 1)
+            new(null, ContactFieldType.Signal, null, "+1234567890", ContactFieldVisibility.MyTeams, 1),
         };
 
         await _service.SaveContactFieldsAsync(profile.UserId, fields);
@@ -479,14 +479,14 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             Visibility = ContactFieldVisibility.AllActiveProfiles,
             DisplayOrder = 0,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.ContactFields.Add(existingField);
         await Db.SaveChangesAsync();
 
         var fields = new List<ContactFieldEditDto>
         {
-            new(existingField.Id, ContactFieldType.Phone, null, "+34 698765432", ContactFieldVisibility.BoardOnly, 0)
+            new(existingField.Id, ContactFieldType.Phone, null, "+34 698765432", ContactFieldVisibility.BoardOnly, 0),
         };
 
         await _service.SaveContactFieldsAsync(profile.UserId, fields);
@@ -510,7 +510,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             Visibility = ContactFieldVisibility.AllActiveProfiles,
             DisplayOrder = 0,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.ContactFields.Add(existingField);
         await Db.SaveChangesAsync();
@@ -536,7 +536,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             Value = "legacy@example.org",
             Visibility = ContactFieldVisibility.BoardOnly,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.ContactFields.Add(legacy);
         await Db.SaveChangesAsync();
@@ -566,7 +566,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
                 Value = "legacy@example.org",
                 Visibility = ContactFieldVisibility.BoardOnly,
                 CreatedAt = Clock.GetCurrentInstant(),
-                UpdatedAt = Clock.GetCurrentInstant()
+                UpdatedAt = Clock.GetCurrentInstant(),
             },
             new ContactField
             {
@@ -576,7 +576,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
                 Value = "signal-handle",
                 Visibility = ContactFieldVisibility.MyTeams,
                 CreatedAt = Clock.GetCurrentInstant(),
-                UpdatedAt = Clock.GetCurrentInstant()
+                UpdatedAt = Clock.GetCurrentInstant(),
             });
         await Db.SaveChangesAsync();
         StubUserInfo(userId, profile);
@@ -608,7 +608,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             Value = "legacy@example.org",
             Visibility = ContactFieldVisibility.BoardOnly,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         var phone = new ContactField
         {
@@ -618,7 +618,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             Value = "old-number",
             Visibility = ContactFieldVisibility.MyTeams,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         var foreign = new ContactField
         {
@@ -628,13 +628,13 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             Value = "other@example.org",
             Visibility = ContactFieldVisibility.BoardOnly,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         await Db.ContactFields.AddRangeAsync(legacy, phone, foreign);
         await Db.SaveChangesAsync();
         var fields = new List<ContactFieldEditDto>
         {
-            new(phone.Id, ContactFieldType.Phone, null, "+34 698765432", ContactFieldVisibility.MyTeams, 0)
+            new(phone.Id, ContactFieldType.Phone, null, "+34 698765432", ContactFieldVisibility.MyTeams, 0),
         };
         if (staleEditor)
             fields.Add(new(legacy.Id, ContactFieldType.Phone, null, "+34 612345678", ContactFieldVisibility.AllActiveProfiles, 1));
@@ -662,7 +662,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         var profile = await CreateProfileAsync(Guid.NewGuid());
         var fields = new List<ContactFieldEditDto>
         {
-            new(null, ContactFieldType.Telegram, null, "@my_telegram_handle", ContactFieldVisibility.AllActiveProfiles, 0)
+            new(null, ContactFieldType.Telegram, null, "@my_telegram_handle", ContactFieldVisibility.AllActiveProfiles, 0),
         };
 
         await _service.SaveContactFieldsAsync(profile.UserId, fields);
@@ -708,7 +708,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.Profiles.Add(profile);
         await Db.SaveChangesAsync();
@@ -732,7 +732,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
                 Visibility = ContactFieldVisibility.AllActiveProfiles,
                 DisplayOrder = 0,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             },
             new()
             {
@@ -743,7 +743,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
                 Visibility = ContactFieldVisibility.MyTeams,
                 DisplayOrder = 1,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             },
             new()
             {
@@ -754,7 +754,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
                 Visibility = ContactFieldVisibility.CoordinatorsAndBoard,
                 DisplayOrder = 2,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             },
             new()
             {
@@ -765,8 +765,8 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
                 Visibility = ContactFieldVisibility.BoardOnly,
                 DisplayOrder = 3,
                 CreatedAt = now,
-                UpdatedAt = now
-            }
+                UpdatedAt = now,
+            },
         };
 
         Db.ContactFields.AddRange(fields);

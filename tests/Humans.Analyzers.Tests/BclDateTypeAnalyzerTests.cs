@@ -19,11 +19,10 @@ public sealed class BclDateTypeAnalyzerTests
     {
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new BclDateTypeAnalyzer(), "Humans.Events", source, referencedSource: NodaStub);
-        return diagnostics
+        return [.. diagnostics
             .Where(d => string.Equals(d.Id, BclDateTypeAnalyzer.DiagnosticId, StringComparison.Ordinal))
             .Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Split('\'')[1])
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+            .Order(StringComparer.Ordinal)];
     }
 
     [HumansFact]

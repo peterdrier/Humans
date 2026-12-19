@@ -302,7 +302,7 @@ public sealed class EventParticipationServiceTests : IDisposable
     {
         var deleted = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 3, 1))
             with
-        { Status = EventSettingsStatus.Deleted };
+        { Status = EventSettingsStatus.Deleted, };
         var first = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 5, 1));
         var second = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 8, 1));
 

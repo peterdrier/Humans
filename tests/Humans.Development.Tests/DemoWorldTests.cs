@@ -99,7 +99,7 @@ public class DemoWorldTests
         var parent = new Story("parent")
         {
             Tell = world => TellAsync(world, "parent:row"),
-            Retire = world => RetireAsync(world, "parent:row")
+            Retire = world => RetireAsync(world, "parent:row"),
         };
         var child = new Story("child", "parent")
         {
@@ -118,7 +118,7 @@ public class DemoWorldTests
                     if (markedRetired) await world.MarkRetiredAsync(key, default);
                 }
                 throw new IOException("Retirement interrupted.");
-            }
+            },
         };
         var runner = new DemoWorldRunner([child, parent], [], repository, Clock,
             NullLogger<DemoWorldRunner>.Instance);

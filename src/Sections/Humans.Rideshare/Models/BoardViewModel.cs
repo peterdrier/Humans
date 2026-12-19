@@ -30,10 +30,10 @@ internal sealed record BoardViewModel(
             direction,
             snapshot.Settings,
             currentUserId,
-            joinableTrips
-                .OrderBy(t => t.DepartureDate).ThenBy(t => t.MemberPlaceLabel, StringComparer.CurrentCultureIgnoreCase).ThenBy(t => t.CreatedAt).ToList(),
-            snapshot.ActiveRequests(date, direction)
-                .OrderBy(r => r.PickupPlaceLabel, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.CreatedAt).ToList(),
+            [.. joinableTrips
+                .OrderBy(t => t.DepartureDate).ThenBy(t => t.MemberPlaceLabel, StringComparer.CurrentCultureIgnoreCase).ThenBy(t => t.CreatedAt)],
+            [.. snapshot.ActiveRequests(date, direction)
+                .OrderBy(r => r.PickupPlaceLabel, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.CreatedAt)],
             mine);
     }
 

@@ -48,7 +48,7 @@ internal sealed class TeamsMetricsService : PolledGaugeService
         {
             TeamsActive = teamsActive,
             TeamsInactive = teamsInactive,
-            TeamJoinRequestsPending = teamJoinRequestsPending
+            TeamJoinRequestsPending = teamJoinRequestsPending,
         };
     }
 

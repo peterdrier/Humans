@@ -86,10 +86,9 @@ internal sealed class SurveyAudience(
                 : readersWhoCoordinate.SelectMany(reader => coordinated[reader]).Distinct().Count(),
             RecipientLanguages: languages);
 
-        static HashSet<Guid> Coordinators(TeamInfo team) => team.Members
+        static HashSet<Guid> Coordinators(TeamInfo team) => [.. team.Members
             .Where(member => member.Role == TeamMemberRole.Coordinator)
-            .Select(member => member.UserId)
-            .ToHashSet();
+            .Select(member => member.UserId)];
     }
 
     private static string DescribeAudience(SurveyEditInput survey, int teamCount) => survey.AudienceType switch
@@ -193,10 +192,9 @@ internal sealed class SurveyAudience(
     private async Task<List<Guid>> ActiveMemberIdsAsync(CancellationToken ct)
     {
         var users = await userService.GetAllUserInfosAsync(ct);
-        return users
+        return [.. users
             .Where(u => u.State == UserState.Active && !u.IsFake && !u.IsDeletionPending)
-            .Select(u => u.Id)
-            .ToList();
+            .Select(u => u.Id)];
     }
 
     /// <summary>The account half of Asociado eligibility; the tier half is Governance's

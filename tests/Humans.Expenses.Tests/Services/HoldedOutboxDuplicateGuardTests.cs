@@ -31,7 +31,7 @@ public class HoldedOutboxDuplicateGuardTests
     {
         Accepted,
         TransientFailure,
-        PermanentFailure
+        PermanentFailure,
     }
 
     private static readonly Instant Now = Instant.FromUtc(2026, 5, 10, 12, 0);

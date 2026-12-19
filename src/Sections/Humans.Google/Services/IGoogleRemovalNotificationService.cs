@@ -27,5 +27,5 @@ internal enum SyncRemovalReason
     Reconciliation = 0,
 
     /// <summary>The recipient still gets a Variant 2 email naming the old address.</summary>
-    EmailRotation = 1
+    EmailRotation = 1,
 }

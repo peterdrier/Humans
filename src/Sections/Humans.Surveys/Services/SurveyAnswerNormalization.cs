@@ -119,7 +119,7 @@ internal static class SurveyAnswerNormalization
                 .ToList();
             if (mode == GridSelectionMode.Single && valid.Count > 1)
             {
-                valid = valid.Take(1).ToList();
+                valid = [.. valid.Take(1)];
             }
 
             if (valid.Count > 0) result[rowValue] = valid;

@@ -86,7 +86,7 @@ internal enum DrivePermissionCreateOutcome
     AlreadyExists,
 
     /// <summary><see cref="DrivePermissionMutationResult.Error"/> is populated.</summary>
-    Failed
+    Failed,
 }
 
 internal sealed record DrivePermissionDeleteResult(
@@ -101,7 +101,7 @@ internal enum DrivePermissionDeleteOutcome
     InheritedPermission,
 
     /// <summary><see cref="DrivePermissionDeleteResult.Error"/> is populated.</summary>
-    Failed
+    Failed,
 }
 
 /// <summary>Exactly one of <see cref="File"/> or <see cref="Error"/> is non-null.</summary>

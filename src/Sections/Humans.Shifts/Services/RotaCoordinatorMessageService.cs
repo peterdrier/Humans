@@ -51,7 +51,7 @@ internal sealed class RotaCoordinatorMessageService(
 
         var groups = new[]
         {
-            new RotaSignupGroup(rota.Id, rota.Name, eventSettings, signups)
+            new RotaSignupGroup(rota.Id, rota.Name, eventSettings, signups),
         };
 
         var summary = await DispatchToRecipientsAsync(
@@ -232,11 +232,10 @@ internal sealed class RotaCoordinatorMessageService(
     }
 
     private static IReadOnlyList<ActiveSignup> GetActiveSignups(ShiftAdminRota row) =>
-        row.Shifts
+        [.. row.Shifts
             .SelectMany(shift => shift.Signups
                 .Where(signup => signup.Status is SignupStatus.Pending or SignupStatus.Confirmed)
-                .Select(signup => new ActiveSignup(signup.UserId, shift.Shift)))
-            .ToList();
+                .Select(signup => new ActiveSignup(signup.UserId, shift.Shift)))];
 
     /// <summary>
     /// Shared by the per-rota and team paths: dedupes signups by live user across rotas, resolves starts in each rota's own

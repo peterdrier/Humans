@@ -99,7 +99,7 @@ internal sealed class PreapprovalNotices(
                         info.ProgramName, info.Label ?? "", info.MaxAmount.ToEuro(), info.ClaimBy.ToDate(),
                         previousAmount?.ToEuro() ?? detail ?? "");
                     await notifications.SendAsync(source, notificationClass, priority, title,
-                        group.Select(person => person.Id).ToList(), body.Trim(),
+                        [.. group.Select(person => person.Id)], body.Trim(),
                         actionUrl: actionUrl, sourceKey: sourceKey, cancellationToken: ct);
                 }
                 catch (Exception ex) when (!propagateFailures && (ex is not OperationCanceledException || !ct.IsCancellationRequested))

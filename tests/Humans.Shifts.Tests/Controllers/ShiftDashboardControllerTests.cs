@@ -44,8 +44,8 @@ public class ShiftDashboardControllerTests
                 Subgroup("Power", false, 3, 2),
                 Subgroup("Zero", false, 0, 0),
                 Subgroup("Plumbing", false, 3, 0),
-                Subgroup("Direct", true, 3, 3)
-            ])
+                Subgroup("Direct", true, 3, 3),
+            ]),
         ]);
         var recent = Instant.FromUtc(2026, 7, 1, 12, 0);
         var older = recent.Minus(Duration.FromDays(20));
@@ -59,7 +59,7 @@ public class ShiftDashboardControllerTests
                 Activity("Recent child", [new(Guid.NewGuid(), recent)]),
                 Activity("Old child", [new(Guid.NewGuid(), recent), new(Guid.NewGuid(), older)])),
             Activity("Z Never", [new(Guid.NewGuid(), null)]),
-            Activity("A Empty", [])
+            Activity("A Empty", []),
         };
         _management.GetCoordinatorActivityAsync(settings.Id, null, null, Arg.Any<CancellationToken>())
             .Returns(activity);
@@ -71,30 +71,30 @@ public class ShiftDashboardControllerTests
         _management.GetCoverageHeatmapAsync(settings.Id, null, null, Arg.Any<CancellationToken>())
             .Returns(new CoverageHeatmap([], []));
         _management.GetShiftDurationBreakdownAsync(settings.Id, null, null, Arg.Any<CancellationToken>())
-            .Returns(new[]
-            {
+            .Returns(
+            [
                 new ShiftDurationBreakdownRow(false, 4, 10, 2),
                 new ShiftDurationBreakdownRow(false, 2, 3, 1),
-                new ShiftDurationBreakdownRow(true, 0, 5, 4)
-            });
+                new ShiftDurationBreakdownRow(true, 0, 5, 4),
+            ]);
 
         var result = Assert.IsType<ViewResult>(await Controller().Index(
             null, null, null, null, null, null, null));
         var model = Assert.IsType<ShiftDashboardViewModel>(result.Model);
-        Assert.Equal(new[] { "Empty", "Zero", "Filled" },
+        Assert.Equal(["Empty", "Zero", "Filled"],
             model.Overview!.Departments.Select(d => d.DepartmentName), StringComparer.Ordinal);
-        Assert.Equal(new[] { "Direct", "Plumbing", "Zero", "Power" },
+        Assert.Equal(["Direct", "Plumbing", "Zero", "Power"],
             model.Overview.Departments[0].Subgroups.Select(s => s.Name), StringComparer.Ordinal);
-        Assert.Equal(new[] { "Filled", "Zero", "Empty" }, original.Departments.Select(d => d.DepartmentName), StringComparer.Ordinal);
-        Assert.Equal(new[] { "A Empty", "Z Never", "Parent", "Recent" },
+        Assert.Equal(["Filled", "Zero", "Empty"], original.Departments.Select(d => d.DepartmentName), StringComparer.Ordinal);
+        Assert.Equal(["A Empty", "Z Never", "Parent", "Recent"],
             model.CoordinatorActivity.Select(r => r.TeamName), StringComparer.Ordinal);
-        Assert.Equal(new[] { (true, 0), (false, 2), (false, 4) },
+        Assert.Equal([(true, 0), (false, 2), (false, 4)],
             model.ShiftDurationBreakdown.Select(r => (r.IsAllDay, r.DurationHours)));
         var parent = model.CoordinatorActivity[2];
-        Assert.Equal(new[] { "Old child", "Recent child" }, parent.Subgroups.Select(r => r.TeamName), StringComparer.Ordinal);
-        Assert.Equal(new[] { older, recent }, parent.Subgroups[0].Coordinators.Select(c => c.LastSignInAt!.Value));
+        Assert.Equal(["Old child", "Recent child"], parent.Subgroups.Select(r => r.TeamName), StringComparer.Ordinal);
+        Assert.Equal([older, recent], parent.Subgroups[0].Coordinators.Select(c => c.LastSignInAt!.Value));
         Assert.Equal(activity[1].AggregatePendingCount, parent.AggregatePendingCount);
-        Assert.Equal(new[] { "Recent", "Parent", "Z Never", "A Empty" },
+        Assert.Equal(["Recent", "Parent", "Z Never", "A Empty"],
             activity.Select(r => r.TeamName), StringComparer.Ordinal);
     }
 
@@ -105,6 +105,6 @@ public class ShiftDashboardControllerTests
             Substitute.For<IShiftRowView>(), _signups, Substitute.For<IVolunteerTrackingManagement>()),
         NullLogger<ShiftDashboardController>.Instance)
     {
-        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
     };
 }

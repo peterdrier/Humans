@@ -17,7 +17,7 @@ public sealed class FreeCampingControllerTests
         var users = Substitute.For<IUserService>();
         var active = new FreeCampingResources(Guid.NewGuid(), "Active event", true, null, null, null);
         var past = new FreeCampingResources(Guid.NewGuid(), "Past event", false, "https://example.com", null, null);
-        camps.GetFreeCampingAsync().Returns(new[] { past, active });
+        camps.GetFreeCampingAsync().Returns([past, active]);
         var controller = Build(camps, users, new ClaimsPrincipal());
 
         var result = await controller.Index();
@@ -38,18 +38,18 @@ public sealed class FreeCampingControllerTests
         var viewer = Guid.NewGuid();
         var free = Guid.NewGuid();
         var named = Guid.NewGuid();
-        camps.GetFreeCampingAsync().Returns(new[] { active });
+        camps.GetFreeCampingAsync().Returns([active]);
         camps.GetVisibleCampingAsync(active.EventSettingsId).Returns(new Dictionary<Guid, CampingInfo>
         {
             [viewer] = new(null, null, []),
             [free] = new(null, null, []),
-            [named] = new(Guid.NewGuid(), "Named camp", [])
+            [named] = new(Guid.NewGuid(), "Named camp", []),
         });
         users.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.SequenceEqual(new[] { free })))
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [free] = UserInfo.Create(new User { Id = free, BurnerName = "Free camper", Email = "free@example.com" },
-                    [], [], null)
+                    [], [], null),
             });
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, viewer.ToString())], "test");
         var controller = Build(camps, users, new ClaimsPrincipal(identity));
@@ -63,6 +63,6 @@ public sealed class FreeCampingControllerTests
     private static FreeCampingController Build(ICampManagement camps, IUserService users, ClaimsPrincipal viewer) =>
         new(camps, users, Substitute.For<IStringLocalizer<CampsResource>>())
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = viewer } }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = viewer } },
         };
 }

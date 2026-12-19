@@ -4,5 +4,5 @@ public enum PerformanceSpaceStatus
 {
     Yes = 0,
     No = 1,
-    WorkingOnIt = 2
+    WorkingOnIt = 2,
 }

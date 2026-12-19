@@ -19,7 +19,7 @@ public sealed class SystemRoleTests
             ValidFrom = Instant.FromUtc(2024, 1, 1, 0, 0),
             ValidTo = Instant.FromUtc(2024, 12, 31, 23, 59),
             CreatedAt = Instant.FromUtc(2024, 1, 1, 0, 0),
-            CreatedByUserId = Guid.NewGuid()
+            CreatedByUserId = Guid.NewGuid(),
         };
 
         assignment.IsActive(now).Should().BeTrue();
@@ -37,7 +37,7 @@ public sealed class SystemRoleTests
             ValidFrom = Instant.FromUtc(2024, 1, 1, 0, 0),
             ValidTo = Instant.FromUtc(2024, 12, 31, 23, 59),
             CreatedAt = Instant.FromUtc(2023, 12, 1, 0, 0),
-            CreatedByUserId = Guid.NewGuid()
+            CreatedByUserId = Guid.NewGuid(),
         };
 
         assignment.IsActive(now).Should().BeFalse();
@@ -55,7 +55,7 @@ public sealed class SystemRoleTests
             ValidFrom = Instant.FromUtc(2024, 1, 1, 0, 0),
             ValidTo = Instant.FromUtc(2024, 12, 31, 23, 59),
             CreatedAt = Instant.FromUtc(2024, 1, 1, 0, 0),
-            CreatedByUserId = Guid.NewGuid()
+            CreatedByUserId = Guid.NewGuid(),
         };
 
         assignment.IsActive(now).Should().BeFalse();
@@ -73,7 +73,7 @@ public sealed class SystemRoleTests
             ValidFrom = Instant.FromUtc(2024, 1, 1, 0, 0),
             ValidTo = null, // No expiration
             CreatedAt = Instant.FromUtc(2024, 1, 1, 0, 0),
-            CreatedByUserId = Guid.NewGuid()
+            CreatedByUserId = Guid.NewGuid(),
         };
 
         assignment.IsActive(now).Should().BeTrue();
@@ -91,7 +91,7 @@ public sealed class SystemRoleTests
             ValidFrom = validFrom,
             ValidTo = null,
             CreatedAt = validFrom,
-            CreatedByUserId = Guid.NewGuid()
+            CreatedByUserId = Guid.NewGuid(),
         };
 
         assignment.IsActive(validFrom).Should().BeTrue();
@@ -109,7 +109,7 @@ public sealed class SystemRoleTests
             ValidFrom = Instant.FromUtc(2024, 1, 1, 0, 0),
             ValidTo = validTo,
             CreatedAt = Instant.FromUtc(2024, 1, 1, 0, 0),
-            CreatedByUserId = Guid.NewGuid()
+            CreatedByUserId = Guid.NewGuid(),
         };
 
         assignment.IsActive(validTo).Should().BeFalse();
@@ -135,7 +135,7 @@ public sealed class SystemRoleTests
             ValidFrom = validFrom,
             ValidTo = validTo,
             CreatedAt = validFrom,
-            CreatedByUserId = Guid.NewGuid()
+            CreatedByUserId = Guid.NewGuid(),
         };
         assignment.IsActive(now).Should().Be(expected);
     }

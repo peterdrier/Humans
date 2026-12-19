@@ -49,11 +49,10 @@ internal sealed class ExpensePageBuilder(
             if (led is not null)
                 accountLedger = led with
                 {
-                    Lines = led.Lines
+                    Lines = [.. led.Lines
                         .OrderByDescending(l => l.Date)
                         .ThenByDescending(l => l.EntryNumber)
-                        .ThenBy(l => l.Line)
-                        .ToList()
+                        .ThenBy(l => l.Line)],
                 };
         }
 

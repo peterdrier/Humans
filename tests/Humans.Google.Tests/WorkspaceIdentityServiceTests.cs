@@ -36,7 +36,7 @@ public sealed class WorkspaceIdentityServiceTests
             .Returns(ci => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(ci.Arg<IEnumerable<Guid>>()
                 .Where(_infos.ContainsKey).ToDictionary(id => id, id => _infos[id])));
         _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(_infos.Values.Distinct().ToList()));
+            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>([.. _infos.Values.Distinct()]));
         _sut = WorkspaceIdentityFakes.Create(_users, _repo, _audit);
     }
 
@@ -89,7 +89,7 @@ public sealed class WorkspaceIdentityServiceTests
             new Addr("aaa@example.org"),
             new Addr("alice@example.org", Primary: hasPrimary),
             new Addr("unverified@nobodies.team", Verified: false));
-        _infos[info.Id] = info with { UserEmails = info.UserEmails.Reverse().ToArray() };
+        _infos[info.Id] = info with { UserEmails = [.. info.UserEmails.Reverse()] };
 
         (await _sut.GetWorkspaceIdentityAsync(info.Id)).Should()
             .Be(new WorkspaceIdentity(hasPrimary ? "alice@example.org" : "aaa@example.org", GoogleEmailStatus.Unknown));
@@ -327,7 +327,7 @@ public sealed class WorkspaceIdentityServiceTests
         {
             Email = "alice+burn@example.org",
             Status = "Unknown",
-            DriveEmail = "alice@example.org"
+            DriveEmail = "alice@example.org",
         });
     }
 

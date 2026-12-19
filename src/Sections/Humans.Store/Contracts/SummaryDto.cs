@@ -13,8 +13,7 @@ internal sealed record SummaryDto(
 
     public decimal OrderTotalDueEur => ByCounterparty.Sum(r => r.TotalDueEur);
 
-    public IReadOnlyList<OrderSummaryDto> CampOrders { get; } = ByCounterparty
-        .Where(r => r.CounterpartyType == OrderCounterpartyType.Camp).ToList();
+    public IReadOnlyList<OrderSummaryDto> CampOrders { get; } = [.. ByCounterparty.Where(r => r.CounterpartyType == OrderCounterpartyType.Camp)];
 
     public decimal CampTotalDueEur => CampOrders.Sum(r => r.TotalDueEur);
     public decimal CampPaymentsTotalEur => CampOrders.Sum(r => r.PaymentsTotalEur);

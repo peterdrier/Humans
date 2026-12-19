@@ -13,5 +13,5 @@ public enum ConsentCheckStatus
     Cleared = 1,
 
     /// <summary>Clears <see cref="ConsentReviewInfo.IsApproved"/>.</summary>
-    Flagged = 2
+    Flagged = 2,
 }

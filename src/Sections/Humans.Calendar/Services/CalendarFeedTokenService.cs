@@ -60,7 +60,7 @@ internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditL
                     StartUtc = e.StartUtc.ToIso8601(),
                     StartDate = e.StartDate.ToInvariantDate(),
                     CreatedAt = e.CreatedAt.ToIso8601(),
-                    DeletedAt = e.DeletedAt.ToIso8601()
+                    DeletedAt = e.DeletedAt.ToIso8601(),
                 })
                 .ToList(),
             OccurrenceEdits = events
@@ -72,9 +72,9 @@ internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditL
                     OriginalStartUtc = p.Edit.OriginalOccurrenceStartUtc.ToIso8601(),
                     OriginalDate = p.Edit.OriginalOccurrenceDate.ToInvariantDate(),
                     p.Edit.IsCancelled,
-                    CreatedAt = p.Edit.CreatedAt.ToIso8601()
+                    CreatedAt = p.Edit.CreatedAt.ToIso8601(),
                 })
-                .ToList()
+                .ToList(),
         })];
     }
 
@@ -87,7 +87,7 @@ internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditL
             [CalendarFeedToken] = null,
             [CalendarEventsCreated] =
                 "Retained: a calendar entry is a team's schedule that other people rely on, not the creator's " +
-                "personal data (Peter, 2026-09-20). After erasure the creator shows as a deleted user."
+                "personal data (Peter, 2026-09-20). After erasure the creator shows as a deleted user.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

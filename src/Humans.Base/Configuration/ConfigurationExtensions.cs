@@ -52,7 +52,7 @@ public static class ConfigurationExtensions
             IsSensitive = isSensitive,
             Importance = importance,
             IsSet = isSet,
-            Value = isSet ? rawValue : defaultValue?.ToString()
+            Value = isSet ? rawValue : defaultValue?.ToString(),
         });
 
         return value!;
@@ -76,7 +76,7 @@ public static class ConfigurationExtensions
             IsSensitive = isSensitive,
             Importance = importance,
             IsSet = isSet,
-            Value = value
+            Value = value,
         });
 
         return value;

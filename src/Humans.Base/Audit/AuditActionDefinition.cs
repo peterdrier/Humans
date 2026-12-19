@@ -36,7 +36,7 @@ public enum AuditKept
     Forever,
 
     /// <summary>The temporary log: deleted once older than the app-wide retention period, or when the person it names is erased.</summary>
-    RetentionPeriod
+    RetentionPeriod,
 }
 
 /// <summary>
@@ -59,10 +59,9 @@ public abstract class AuditActionContributor : IAuditActionContributor
 
     protected AuditActionContributor()
     {
-        Actions = GetType()
+        Actions = [.. GetType()
             .GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(f => f.GetValue(null))
-            .OfType<AuditActionDefinition>()
-            .ToList();
+            .OfType<AuditActionDefinition>()];
     }
 }

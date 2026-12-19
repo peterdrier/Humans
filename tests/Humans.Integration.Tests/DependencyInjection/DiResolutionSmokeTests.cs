@@ -12,7 +12,7 @@ public class DiResolutionSmokeTests(HumansTestDatabase database) : IntegrationTe
 {
     private static readonly HashSet<Type> RuntimeBootstrappedServiceTypes =
     [
-        typeof(IImmediateOutboxProcessor)
+        typeof(IImmediateOutboxProcessor),
     ];
 
     [HumansFact(Timeout = 60000)]

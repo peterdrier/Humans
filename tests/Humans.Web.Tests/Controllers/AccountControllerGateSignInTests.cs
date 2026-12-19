@@ -83,7 +83,7 @@ public class AccountControllerGateSignInTests
         _controller.ControllerContext = new ControllerContext
         {
             // RemoteIpAddress is null here, so every attempt shares the "unknown" throttle bucket.
-            HttpContext = new DefaultHttpContext()
+            HttpContext = new DefaultHttpContext(),
         };
     }
 

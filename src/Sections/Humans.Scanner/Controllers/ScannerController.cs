@@ -54,8 +54,7 @@ internal sealed class ScannerController(
         if (hit.MatchedUserId is { } userId)
         {
             ee = await earlyEntry.GetForUserAsync(userId);
-            pendingConsents = (await consents.GetPendingDocumentNamesAsync(userId))
-                .Order(StringComparer.Ordinal).ToList();
+            pendingConsents = [.. (await consents.GetPendingDocumentNamesAsync(userId)).Order(StringComparer.Ordinal)];
 
             var burn = settingsService.GetActiveEventSettings();
             burnTz = burn?.TimeZone;
@@ -116,6 +115,6 @@ internal sealed class ScannerController(
                 });
             });
 
-        return shiftItems.Concat(offered).OrderBy(i => i.Start).ToList();
+        return [.. shiftItems.Concat(offered).OrderBy(i => i.Start)];
     }
 }

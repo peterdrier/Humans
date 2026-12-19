@@ -44,7 +44,7 @@ public static class RatchetTestRunner
     public static string StripTrailingComment(string line)
     {
         var idx = line.IndexOf(" #", StringComparison.Ordinal);
-        return idx < 0 ? line : line.Substring(0, idx).TrimEnd();
+        return idx < 0 ? line : line[..idx].TrimEnd();
     }
 
     /// <summary>Failure messages keep each violation's <c> # …</c> suffix; the diff ignores it.</summary>

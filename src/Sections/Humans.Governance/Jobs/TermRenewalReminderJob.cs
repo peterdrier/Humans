@@ -95,7 +95,7 @@ internal sealed class TermRenewalReminderJob(
                         application.MembershipTier.ToString(),
                         application.TermExpiresAt!.Value,
                         language) with
-                    { DeliveryId = application.Id },
+                    { DeliveryId = application.Id, },
                         CancellationToken.None);
 
                     await applicationDecisionService.MarkRenewalReminderSentAsync(

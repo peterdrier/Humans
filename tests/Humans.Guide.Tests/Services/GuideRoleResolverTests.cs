@@ -19,7 +19,7 @@ public class GuideRoleResolverTests
     {
         SurvivorCoordinates,
         SurvivorLeadsCamp,
-        AccountMissing
+        AccountMissing,
     }
 
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 4, 21, 12, 0));
@@ -71,7 +71,7 @@ public class GuideRoleResolverTests
         IsHidden: false,
         IsPromotedToDirectory: false,
         CreatedAt: _clock.GetCurrentInstant(),
-        Members: members.ToList());
+        Members: [.. members]);
 
     private TeamMemberInfo Member(Guid userId, TeamMemberRole role) => new(
         TeamMemberId: Guid.NewGuid(),

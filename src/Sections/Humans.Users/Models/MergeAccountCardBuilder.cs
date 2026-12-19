@@ -49,17 +49,14 @@ internal sealed class MergeAccountCardBuilder(
         {
             Summary = summary,
             IsSignedIn = isSignedIn,
-            Roles = (await roleAssignments.GetActiveForUserAsync(userId, ct))
+            Roles = [.. (await roleAssignments.GetActiveForUserAsync(userId, ct))
                 .Select(r => r.RoleName)
                 .Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal)
-                .ToList(),
+                .Order(StringComparer.Ordinal)],
             ShiftsAhead = signups.Count(s => s.IsActive && s.AbsoluteEnd > now),
             ShiftsWorked = signups.Count(s => s.Status == SignupStatus.Confirmed && s.AbsoluteEnd <= now),
             Tickets = (await ticketService.GetUserTicketHoldingsAsync(userId, ct)).Tickets.Count,
-            SignIns = info.AllVerifiedEmails
-                .Select(e => googleAddresses.Contains(e) ? $"{e} (Google)" : e)
-                .ToList(),
+            SignIns = [.. info.AllVerifiedEmails.Select(e => googleAddresses.Contains(e) ? $"{e} (Google)" : e)],
             Created = info.CreatedAt,
             LastSignIn = info.LastSignInAt,
         };

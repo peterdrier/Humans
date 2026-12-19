@@ -142,7 +142,7 @@ internal sealed class AuditLogService(
             a.Action,
             a.SubjectType,
             OccurredAt = a.OccurredAt.ToIso8601(),
-            Role = RoleOf(a)
+            Role = RoleOf(a),
         }).ToList();
         var temporary = entries.Where(e => e.Kept == AuditKept.RetentionPeriod).Select(a => new
         {
@@ -150,7 +150,7 @@ internal sealed class AuditLogService(
             a.SubjectType,
             Description = IsActor(a) ? null : a.Description,
             OccurredAt = a.OccurredAt.ToIso8601(),
-            Role = RoleOf(a)
+            Role = RoleOf(a),
         }).ToList();
 
         return [new UserDataSlice(Audit, permanent), new UserDataSlice(AuditTemporary, temporary)];
@@ -166,7 +166,7 @@ internal sealed class AuditLogService(
                 "identifier captured when that action happened (an email an admin verified, a " +
                 "name on a merge), and is kept under the same basis — redacting it would " +
                 "destroy the evidence value the retention exists for.",
-            [AuditTemporary] = null
+            [AuditTemporary] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -188,7 +188,7 @@ internal sealed class AuditLogService(
         if (rows.FirstOrDefault(r => r.Action.Kept != AuditKept.RetentionPeriod) is { } forever)
             throw new InvalidOperationException($"{forever.Action.Name} is kept forever; imports go to the temporary side only.");
 
-        var imported = await repo.GetTemporaryIdsAsync(rows.Select(r => r.Id).ToList(), ct);
+        var imported = await repo.GetTemporaryIdsAsync([.. rows.Select(r => r.Id)], ct);
         var pending = rows
             .Where(r => !imported.Contains(r.Id))
             .Select(r => new AuditLogEntrySnapshot(r.Id, r.Action.Name, r.SubjectType, r.SubjectId, r.Description,

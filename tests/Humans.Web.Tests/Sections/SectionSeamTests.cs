@@ -39,7 +39,7 @@ public class SectionSeamTests
         var composed = AdminNavComposition.Compose(
         [
             new Nav(new AdminNavGroup("Issues", [Item("Existing")])),
-            new Nav(new AdminNavGroup("Issues", [Item("Contributed")]))
+            new Nav(new AdminNavGroup("Issues", [Item("Contributed")])),
         ]);
 
         composed.Should().ContainSingle();
@@ -52,7 +52,7 @@ public class SectionSeamTests
         var composed = AdminNavComposition.Compose(
         [
             new Nav(new AdminNavGroup("Users", [Item("a")])),
-            new Nav(new AdminNavGroup("budget", [Item("b")]), new AdminNavGroup("Agent", [Item("c")]))
+            new Nav(new AdminNavGroup("budget", [Item("b")]), new AdminNavGroup("Agent", [Item("c")])),
         ]);
 
         composed.Select(g => g.Label).Should().Equal("Agent", "budget", "Users");
@@ -65,7 +65,7 @@ public class SectionSeamTests
         var composed = AdminNavComposition.Compose(
         [
             new Nav(new AdminNavGroup("Cantina", [Item("existing")])),
-            new Nav(new AdminNavGroup("Cantina", [Item("second"), Item("first", weight: -1)]))
+            new Nav(new AdminNavGroup("Cantina", [Item("second"), Item("first", weight: -1)])),
         ]);
 
         composed.Single().Items.Select(i => i.Label).Should().Equal("first", "existing", "second");
@@ -75,11 +75,11 @@ public class SectionSeamTests
     [
         new Nav(new AdminNavGroup("Barrios", [
             new AdminNavItem("Overview", "CampAdmin", "Index", null, null, "icon", null),
-            new AdminNavItem("Roles",    "CampAdmin", "Roles", null, null, "icon", null)
+            new AdminNavItem("Roles",    "CampAdmin", "Roles", null, null, "icon", null),
         ])),
         new Nav(new AdminNavGroup("Governance", [
-            new AdminNavItem("Voting", "GovernanceBoardVoting", "BoardVoting", null, null, "icon", null)
-        ]))
+            new AdminNavItem("Voting", "GovernanceBoardVoting", "BoardVoting", null, null, "icon", null),
+        ])),
     ]);
 
     [HumansFact]
@@ -117,7 +117,7 @@ public class SectionSeamTests
         var tree = AdminNavComposition.Compose(
         [
             new Nav(new AdminNavGroup("Box Office", [new AdminNavItem("Box Office", "Platform", "Index", new { key = "boxoffice" }, null, "icon", null)])),
-            new Nav(new AdminNavGroup("pretix", [new AdminNavItem("pretix", "Platform", "Index", new { key = "pretix" }, null, "icon", null)]))
+            new Nav(new AdminNavGroup("pretix", [new AdminNavItem("pretix", "Platform", "Index", new { key = "pretix" }, null, "icon", null)])),
         ]);
 
         AdminNavComposition.Locate(tree, "Platform", "Index", parent: null,
@@ -187,7 +187,7 @@ public class SectionSeamTests
         [
             new MemberNavItem("Shown", Policy: "allowed"),
             new MemberNavItem("Denied", Policy: "denied"),
-            new MemberNavItem("Invisible", Visible: (_, _) => false)
+            new MemberNavItem("Invisible", Visible: (_, _) => false),
         ]));
 
         model.Single().Children!.Select(c => c.Label).Should().Equal("Shown");
@@ -216,7 +216,7 @@ public class SectionSeamTests
             new MemberNavItem("last", Weight: 10),
             new MemberNavItem("first", Weight: -1),
             new MemberNavItem("middle-a"),
-            new MemberNavItem("middle-b")
+            new MemberNavItem("middle-b"),
         ]));
 
         model.Single().Children!.Select(c => c.Label)
@@ -247,9 +247,9 @@ public class SectionSeamTests
             {
                 ViewContext = new ViewContext
                 {
-                    HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) }
-                }
-            }
+                    HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) },
+                },
+            },
         };
 
         var result = await sut.InvokeAsync() as ViewViewComponentResult;

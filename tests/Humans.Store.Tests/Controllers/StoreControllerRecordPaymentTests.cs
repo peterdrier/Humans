@@ -230,7 +230,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(RoleNames.Admin);
         Product[] products = [
             new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Tent" },
-            new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Blanket" }
+            new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Blanket" },
         ];
         _repo.GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns(products);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns(products);
@@ -445,7 +445,7 @@ public sealed class StoreControllerRecordPaymentTests
             {
                 "record" => await controller.RecordPayment(_order.Id, PaymentMethod.Refund, "10", "refund-ref", null, null, null),
                 "payment-delete" => await controller.DeletePayment(_order.Id, payment.Id),
-                _ => await controller.Delete(_order.Id)
+                _ => await controller.Delete(_order.Id),
             };
         };
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);

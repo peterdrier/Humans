@@ -11,7 +11,7 @@ internal static class ShiftUrgencyRanking
     {
         [ShiftPriority.Normal] = 1,
         [ShiftPriority.Important] = 3,
-        [ShiftPriority.Essential] = 6
+        [ShiftPriority.Essential] = 6,
     };
 
     internal static double CalculateScore(
@@ -57,7 +57,7 @@ internal static class ShiftUrgencyRanking
         }
 
         if (reserved.Count >= limit)
-            return reserved.OrderByDescending(u => u.UrgencyScore).Take(limit).ToList();
+            return [.. reserved.OrderByDescending(u => u.UrgencyScore).Take(limit)];
 
         var result = new List<UrgentShiftInfo>(reserved);
         foreach (var shift in rankedShifts)
@@ -67,6 +67,6 @@ internal static class ShiftUrgencyRanking
                 result.Add(shift);
         }
 
-        return result.OrderByDescending(u => u.UrgencyScore).ToList();
+        return [.. result.OrderByDescending(u => u.UrgencyScore)];
     }
 }

@@ -106,7 +106,7 @@ internal sealed record SepaPayoutFileVm(
         }
     }
 
-    public bool CanCancel => Service.CancelFileRefusal(Transfers.Select(transfer => transfer.Row).ToList()) is null;
+    public bool CanCancel => Service.CancelFileRefusal([.. Transfers.Select(transfer => transfer.Row)]) is null;
 }
 
 /// <summary>

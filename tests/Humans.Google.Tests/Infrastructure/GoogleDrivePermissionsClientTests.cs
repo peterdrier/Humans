@@ -172,7 +172,7 @@ public sealed class GoogleDrivePermissionsClientTests
             var response = responseForPath?.Invoke(request.RequestUri.AbsolutePath) ?? (responseJson, status);
             return new HttpResponseMessage(response.Item2)
             {
-                Content = new StringContent(response.Item1, Encoding.UTF8, "application/json")
+                Content = new StringContent(response.Item1, Encoding.UTF8, "application/json"),
             };
         }
     }

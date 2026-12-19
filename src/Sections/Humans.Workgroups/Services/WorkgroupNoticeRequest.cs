@@ -12,7 +12,7 @@ internal enum WorkgroupNoticeKind
     CoordinatorsChanged,
     DormancyInquiry,
     Delivered,
-    DispositionRecorded
+    DispositionRecorded,
 }
 
 /// <summary>

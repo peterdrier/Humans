@@ -23,7 +23,7 @@ internal sealed class MailerLiteAdminController(
     ICommunicationPreferenceService prefs,
     ILogger<MailerLiteAdminController> logger) : HumansControllerBase(users)
 {
-    private readonly IReadOnlyList<IMailerLiteAudience> _audiences = audiences.ToList();
+    private readonly IReadOnlyList<IMailerLiteAudience> _audiences = [.. audiences];
     private readonly IUserService _users = users;
 
     [HttpGet("")]

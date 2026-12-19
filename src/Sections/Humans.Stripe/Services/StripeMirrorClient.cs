@@ -96,8 +96,8 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
         var balance = await RetryOnRateLimitAsync(() => new BalanceService(client).GetAsync(Request(), ct), ct);
 
         return new StripeAccountFetch(
-            listed.Select(t => ToTransaction(account.Id, t, payoutOf.GetValueOrDefault(t.Id))).ToList(),
-            payouts.Select(p => new StripePayout
+            [.. listed.Select(t => ToTransaction(account.Id, t, payoutOf.GetValueOrDefault(t.Id)))],
+            [.. payouts.Select(p => new StripePayout
             {
                 Id = p.Id,
                 AccountId = account.Id,
@@ -112,7 +112,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
                 FailureCode = p.FailureCode,
                 FailureMessage = p.FailureMessage?.Truncate(1000),
                 StatementDescriptor = p.StatementDescriptor,
-            }).ToList(),
+            })],
             ToBalances(account.Id, balance));
     }
 
@@ -288,7 +288,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
                 else row.Pending += minors;
             }
         }
-        return rows.Values.ToList();
+        return [.. rows.Values];
     }
 }
 

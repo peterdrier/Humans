@@ -493,11 +493,10 @@ internal sealed class SurveyAdminController(
             Cultures = others
                 .Select(c => (c, texts.Count(text => SurveyTexts.Text(text.Text, c).Length == 0)))
                 .ToList(),
-            Fields = texts
+            Fields = [.. texts
                 .Select(text => new SurveyTranslateField(text.Key, text.Kind, text.QuestionNumber,
                     SurveyTexts.Text(text.Text, source),
-                    posted?.GetValueOrDefault(text.Key) ?? SurveyTexts.Text(text.Text, target)))
-                .ToList(),
+                    posted?.GetValueOrDefault(text.Key) ?? SurveyTexts.Text(text.Text, target)))],
         };
     }
 
@@ -603,7 +602,7 @@ internal sealed class SurveyAdminController(
             AudienceTeamName = audienceTeamName,
             AudienceLoggedInSince = detail.Editable.AudienceLoggedInSince?.InZone(OrgZone).Date,
             NewRecipientCount = newRecipientCount,
-            Invitations = statuses.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList(),
+            Invitations = [.. statuses.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)],
             IsAsociadoVote = detail.Editable.IsAsociadoVote,
             CanManage = SurveysRoles.ManagesEverySurvey(User),
         };
@@ -728,10 +727,9 @@ internal sealed class SurveyAdminController(
     private async Task<IReadOnlyList<TeamInfo>> LoadTeamsAsync()
     {
         var teams = await teamService.GetTeamsAsync();
-        return teams.Values
+        return [.. teams.Values
             .Where(t => t.IsActive)
-            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     private async Task PrepareBuilderForRenderAsync(

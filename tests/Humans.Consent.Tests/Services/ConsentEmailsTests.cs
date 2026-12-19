@@ -94,7 +94,7 @@ public sealed class ConsentEmailsTests
         .. typeof(ConsentEmails)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance)
             .Where(m => m.ReturnType == typeof(EmailMessage))
-            .Select(m => ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(SampleArgument)])!).TemplateName)
+            .Select(m => ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(SampleArgument)])!).TemplateName),
     ];
 
     private static object SampleArgument(ParameterInfo parameter)

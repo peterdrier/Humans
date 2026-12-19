@@ -81,7 +81,7 @@ internal static class SweepRouteCatalog
                 "BudgetAdmin" or "Holded" or "Pleo" or "Stripe" => "finance-admin",
                 "AdminLegalDocuments" or "GovernanceBoardVoting" => "board",
                 "Preapprovals" => "volunteer",
-                _ => audience == Audience.Public ? "volunteer" : "admin"
+                _ => audience == Audience.Public ? "volunteer" : "admin",
             };
             var candidate = new RouteCandidate(url, audience, action.ControllerName, action.ActionName, actor);
             crawlable.TryAdd(url, candidate); // first action wins when several map to the same URL

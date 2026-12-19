@@ -5,5 +5,5 @@ public enum TicketPaymentStatus
     Paid,
     Pending,
     Refunded,
-    Cancelled
+    Cancelled,
 }

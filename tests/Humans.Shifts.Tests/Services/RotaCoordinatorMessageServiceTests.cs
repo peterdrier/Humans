@@ -91,7 +91,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         recipient = account switch
         {
             RecipientAccount.Deleted => recipient with { State = UserState.Deleted },
-            _ => recipient with { State = UserState.Merged }
+            _ => recipient with { State = UserState.Merged },
         };
         _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(recipientId)))
             .Returns(new Dictionary<Guid, UserInfo> { [recipientId] = recipient });
@@ -158,7 +158,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         {
             [archivedId] = survivor,
             [survivorId] = survivor,
-            [deletedId] = MakeUserInfoWithEmail(deletedId, "deleted@example.org", "Deleted") with { State = UserState.Deleted }
+            [deletedId] = MakeUserInfoWithEmail(deletedId, "deleted@example.org", "Deleted") with { State = UserState.Deleted },
         });
 
         var preview = await CreateSut().GetTeamRotasRecipientPreviewAsync(teamId, TeamRotasAudienceFilter.Default);
@@ -311,7 +311,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         AddSignups(rota, [
             MakeSignup(userA, shift1),
             MakeSignup(userA, shift2),
-            MakeSignup(userB, shift1)
+            MakeSignup(userB, shift1),
         ]);
 
         StubUsers(sender, userA, userB);
@@ -350,7 +350,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         AddSignups(rota, [
             MakeSignup(userA, lateShift),  // userA: late + early (should sort)
             MakeSignup(userA, earlyShift),
-            MakeSignup(userB, midShift) // userB: only midShift
+            MakeSignup(userB, midShift), // userB: only midShift
         ]);
 
         StubUsers(sender, userA, userB);
@@ -449,7 +449,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         AddSignups(rota, [
             MakeSignup(withEmail, shift),
-            MakeSignup(noEmail, shift)
+            MakeSignup(noEmail, shift),
         ]);
 
         // sender + withEmail have addresses; noEmail's UserInfo has an empty email.
@@ -490,7 +490,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         AddSignups(rota, [
             MakeSignup(userA, shift),
-            MakeSignup(userB, shift)
+            MakeSignup(userB, shift),
         ]);
 
         StubUsers(sender, userA, userB);
@@ -537,7 +537,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         AddSignups(rota, [
             MakeSignup(userA, shift),
-            MakeSignup(userB, shift)
+            MakeSignup(userB, shift),
         ]);
 
         StubUsers(sender, userA, userB);
@@ -1179,6 +1179,6 @@ public sealed class RotaCoordinatorMessageServiceTests
         .. message.HtmlBody
             .Split("<li>")
             .Skip(1)
-            .Select(part => part[..part.IndexOf("</li>", StringComparison.Ordinal)])
+            .Select(part => part[..part.IndexOf("</li>", StringComparison.Ordinal)]),
     ];
 }

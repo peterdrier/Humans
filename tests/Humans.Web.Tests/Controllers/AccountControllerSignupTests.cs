@@ -154,7 +154,7 @@ public sealed class AccountControllerSignupTests
             Substitute.For<Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
         controller.Url.Content(Arg.Any<string>()).Returns(call => call.Arg<string>());
         return controller;

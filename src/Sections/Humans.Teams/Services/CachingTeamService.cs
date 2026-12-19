@@ -125,9 +125,7 @@ internal sealed class CachingTeamService(
     public long Version => Generation;
 
     public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
-        (await GetTeamSnapshotsAsync(ct)).Values
-            .Select(s => new OwnerNode(s.Team.Id, s.Team.ParentTeamId, s.Team.IsActive, s.Team.IsSystemTeam))
-            .ToList();
+        [.. (await GetTeamSnapshotsAsync(ct)).Values.Select(s => new OwnerNode(s.Team.Id, s.Team.ParentTeamId, s.Team.IsActive, s.Team.IsSystemTeam))];
 
     /// <summary>
     /// Temporary, until the old roles retire: holders of a team's old management role hold everything on it. Moved
@@ -135,11 +133,10 @@ internal sealed class CachingTeamService(
     /// tree and skips system and inactive teams.
     /// </summary>
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
-        (await GetTeamsByIdAsync(ct)).Values
+        [.. (await GetTeamsByIdAsync(ct)).Values
             .Where(t => t.ManagementRoleHolderUserIds is { Count: > 0 })
             .SelectMany(t => t.ManagementRoleHolderUserIds!
-                .Select(userId => new Holding(userId, new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, [], "Old team role")))
-            .ToList();
+                .Select(userId => new Holding(userId, new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, [], "Old team role")))];
 
     /// <summary>System teams take no roles: their membership is computed, so a role could outlive it.</summary>
     public async Task<string?> EnsureMemberAsync(Guid ownerId, Guid userId, Guid actorUserId, CancellationToken ct = default)
@@ -160,9 +157,7 @@ internal sealed class CachingTeamService(
     }
 
     public async Task<IReadOnlyList<RoleOwnerInfo>> ListAsync(CancellationToken ct = default) =>
-        (await GetTeamSnapshotsAsync(ct)).Values
-            .Select(s => new RoleOwnerInfo(s.Team.Id, s.Team.Slug, s.Team.Name, s.Team.IsHidden, $"/Teams/{s.Team.Slug}"))
-            .ToList();
+        [.. (await GetTeamSnapshotsAsync(ct)).Values.Select(s => new RoleOwnerInfo(s.Team.Id, s.Team.Slug, s.Team.Name, s.Team.IsHidden, $"/Teams/{s.Team.Slug}"))];
 
     public async Task<IReadOnlyList<TeamSearchHit>> SearchAsync(
         string query, int max,
@@ -184,15 +179,14 @@ internal sealed class CachingTeamService(
         }
 
         var trimmed = query.Trim();
-        return teamsById.Values
+        return [.. teamsById.Values
             .Where(t => t.IsActive && !t.IsHidden
                 && t.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase))
             .Select(t => new TeamSearchHit(t.Id, t.Name, t.Name.NameMatchScore(trimmed)))
             .OrderByDescending(hit => hit.Score)
             .ThenBy(hit => hit.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.TeamId)
-            .Take(max)
-            .ToList();
+            .Take(max)];
     }
 
     /// <inheritdoc />
@@ -221,7 +215,7 @@ internal sealed class CachingTeamService(
             {
                 IsActive = team.Team.IsActive,
                 IsHidden = team.Team.IsHidden,
-                SystemTeamType = team.Team.SystemTeamType
+                SystemTeamType = team.Team.SystemTeamType,
             });
         }
 
@@ -460,7 +454,7 @@ internal sealed class CachingTeamService(
             if (team.ManagementRoleHolderUserIds?.Contains(userId) == true)
                 result.Add(team.Id);
         }
-        return result.ToList();
+        return [.. result];
     }
 
     public Task EnqueueGoogleResyncForUserTeamsAsync(
@@ -635,7 +629,7 @@ internal sealed class CachingTeamService(
                 "worked on what — Ley Orgánica 1/2002 Art. 14, GDPR Art. 17(3)(b). Every still-" +
                 "active membership is ended immediately.",
             [TeamService.TeamJoinRequests] = null,
-            [TeamService.TeamEarlyEntry] = null
+            [TeamService.TeamEarlyEntry] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

@@ -21,13 +21,13 @@ internal sealed class ProfileEditorService(
         "image/webp",
         "image/heic",
         "image/heif",
-        "image/avif"
+        "image/avif",
     };
     private static readonly Dictionary<string, string> HeifExtensionToContentType = new(StringComparer.OrdinalIgnoreCase)
     {
         [".heic"] = "image/heic",
         [".heif"] = "image/heif",
-        [".avif"] = "image/avif"
+        [".avif"] = "image/avif",
     };
 
     // Serializes each user's save so picture metadata and file writes stay ordered.

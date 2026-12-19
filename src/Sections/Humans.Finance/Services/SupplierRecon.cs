@@ -42,13 +42,12 @@ internal static partial class SupplierRecon
     /// <c>Pleo-</c> one from the Pleo wallet: neither is supplier work on the bank.</summary>
     internal static List<SupplierDocVm> SupplierDocs(
         IReadOnlyList<HoldedPurchaseDocInfo> docs, IReadOnlySet<string> memberContactIds) =>
-        docs.Where(d => d.ContactId is null || !memberContactIds.Contains(d.ContactId))
+        [.. docs.Where(d => d.ContactId is null || !memberContactIds.Contains(d.ContactId))
             .Where(d => !d.DocNumber.StartsWith(PleoBooking.NumberPrefix, StringComparison.Ordinal))
             .Where(d => d.Description?.StartsWith(ExpenseRecon.DescriptionMarker, StringComparison.Ordinal) != true)
             .Select(d => new SupplierDocVm(
                 d.Id, d.DocNumber, d.ContactName, d.ContactId, d.Date, d.Total, d.PaymentsPending, d.IsApproved,
-                IsProforma(d.DocNumber, d.Description, d.Notes), d.Description, d.HoldedUrl))
-            .ToList();
+                IsProforma(d.DocNumber, d.Description, d.Notes), d.Description, d.HoldedUrl))];
 
     /// <summary>Same total, related supplier, and dated within <see cref="DuplicateWindowDays"/> unless one is a quote.
     /// Pairs chain into groups; a group shows when any of its documents is dated in <paramref name="year"/>.</summary>
@@ -95,10 +94,9 @@ internal static partial class SupplierRecon
     }
 
     private static List<string> NameWords(string? name) =>
-        NonWord().Replace(Fold(name).Replace(".", "", StringComparison.Ordinal), " ")
+        [.. NonWord().Replace(Fold(name).Replace(".", "", StringComparison.Ordinal), " ")
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Where(w => !LegalForms.Contains(w))
-            .ToList();
+            .Where(w => !LegalForms.Contains(w))];
 
     /// <summary>A quote, proforma or estimate, by its number, description or notes, in Spanish or English.</summary>
     internal static bool IsProforma(params string?[] texts) =>

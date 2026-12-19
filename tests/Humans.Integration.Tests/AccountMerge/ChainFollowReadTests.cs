@@ -58,7 +58,7 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             var builder = new MergeFixtureBuilder(scope, sourceId, targetId);
-            versionId = builder.SeedDocumentVersionNow($"ChainFollowDoc-{Guid.NewGuid():N}".Substring(0, 24));
+            versionId = builder.SeedDocumentVersionNow($"ChainFollowDoc-{Guid.NewGuid():N}"[..24]);
             builder.WithSourceConsentRecord(versionId);
             await builder.SaveAllAsync();
         }
@@ -89,7 +89,7 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             var builder = new MergeFixtureBuilder(scope, sourceId, targetId);
-            var budgetYearId = builder.SeedBudgetYearNow($"BY-{Guid.NewGuid():N}".Substring(0, 6));
+            var budgetYearId = builder.SeedBudgetYearNow($"BY-{Guid.NewGuid():N}"[..6]);
             builder.WithSourceBudgetChange(budgetYearId, description);
             await builder.SaveAllAsync();
         }

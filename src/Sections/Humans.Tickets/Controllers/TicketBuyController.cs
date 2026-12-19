@@ -85,7 +85,7 @@ internal sealed class TicketBuyController(
     }
 
     private static BuyPage ForDisplay(BuyPage page) =>
-        page with { Orders = page.Orders.OrderByDescending(order => order.CreatedAt).ToList() };
+        page with { Orders = [.. page.Orders.OrderByDescending(order => order.CreatedAt)] };
 
     [HttpPost("")]
     [ValidateAntiForgeryToken]
@@ -126,7 +126,7 @@ internal sealed class TicketBuyController(
             settingsId, forSelf, vipTotalMinor, donationMinor, donationPurpose,
             returnBase, CultureInfo.CurrentUICulture.Name)
         {
-            Children = (childNames ?? []).Select((name, i) => new ChildEntry(name, childTypes?.ElementAtOrDefault(i))).ToList(),
+            Children = [.. (childNames ?? []).Select((name, i) => new ChildEntry(name, childTypes?.ElementAtOrDefault(i)))],
             OtherEmails = otherEmails ?? [],
             AcceptTerms = acceptTerms,
             TermsFolder = termsFolder,
@@ -218,7 +218,7 @@ internal sealed class TicketBuyController(
             return NotFound();
         return View("~/Views/Tickets/Buy/Order.cshtml", order with
         {
-            Tickets = order.Tickets.OrderBy(ticket => ticket.Kind).ThenBy(ticket => ticket.IssuedAt).ToList(),
+            Tickets = [.. order.Tickets.OrderBy(ticket => ticket.Kind).ThenBy(ticket => ticket.IssuedAt)],
         });
     }
 

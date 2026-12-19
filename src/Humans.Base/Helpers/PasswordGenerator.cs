@@ -11,8 +11,6 @@ public static class PasswordGenerator
     /// </summary>
     public static string GenerateTemporary()
     {
-        return new string(Enumerable.Range(0, 16)
-            .Select(_ => Characters[RandomNumberGenerator.GetInt32(Characters.Length)])
-            .ToArray());
+        return new string([.. Enumerable.Range(0, 16).Select(_ => Characters[RandomNumberGenerator.GetInt32(Characters.Length)])]);
     }
 }

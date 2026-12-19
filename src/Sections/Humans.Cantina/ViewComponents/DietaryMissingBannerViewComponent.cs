@@ -10,21 +10,14 @@ namespace Humans.Cantina.ViewComponents;
 /// <c>src/Sections/Humans.Cantina/Docs/features/dietary-nudge.md</c>.
 /// </summary>
 // Public: MVC only discovers public view components.
-public sealed class DietaryMissingBannerViewComponent : ViewComponent
+public sealed class DietaryMissingBannerViewComponent(
+    IShiftService shiftMgmt,
+    ICantinaService cantina,
+    ILogger<DietaryMissingBannerViewComponent> logger) : ViewComponent
 {
-    private readonly IShiftService _shiftMgmt;
-    private readonly ICantinaService _cantina;
-    private readonly ILogger<DietaryMissingBannerViewComponent> _logger;
-
-    public DietaryMissingBannerViewComponent(
-        IShiftService shiftMgmt,
-        ICantinaService cantina,
-        ILogger<DietaryMissingBannerViewComponent> logger)
-    {
-        _shiftMgmt = shiftMgmt;
-        _cantina = cantina;
-        _logger = logger;
-    }
+    private readonly IShiftService _shiftMgmt = shiftMgmt;
+    private readonly ICantinaService _cantina = cantina;
+    private readonly ILogger<DietaryMissingBannerViewComponent> _logger = logger;
 
     public async Task<IViewComponentResult> InvokeAsync(Guid userId)
     {

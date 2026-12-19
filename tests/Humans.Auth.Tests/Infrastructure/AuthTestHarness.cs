@@ -46,7 +46,7 @@ public abstract class AuthTestHarness : IDisposable
             BurnerName = displayName,
             UserName = $"test-{id ?? Guid.NewGuid()}@test.com",
             Email = $"test-{id ?? Guid.NewGuid()}@test.com",
-            PreferredLanguage = "en"
+            PreferredLanguage = "en",
         };
         _users[user.Id] = UserInfo.Create(user, [], [], profile: null);
         return user;
@@ -67,7 +67,7 @@ public abstract class AuthTestHarness : IDisposable
             ValidFrom = validFrom,
             ValidTo = validTo,
             CreatedAt = Clock.GetCurrentInstant(),
-            CreatedByUserId = createdByUserId ?? Guid.NewGuid()
+            CreatedByUserId = createdByUserId ?? Guid.NewGuid(),
         };
         AuthDb.SystemRoles.Add(assignment);
         AuthDb.SaveChanges();
@@ -94,7 +94,7 @@ public abstract class AuthTestHarness : IDisposable
                     .ToDictionary(id => id, id => _users[id])));
 
         svc.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(_users.Values.ToList()));
+            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>([.. _users.Values]));
 
         return svc;
     }

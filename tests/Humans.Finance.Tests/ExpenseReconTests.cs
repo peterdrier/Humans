@@ -71,7 +71,7 @@ public class ExpenseReconTests
         int? year = null) =>
         ExpenseRecon.Build(year, SyncedAt, lines, accounts ?? Accounts,
             ledger.GroupBy(l => l.AccountNum)
-                .ToDictionary(g => g.Key, g => (IReadOnlyList<HoldedLedgerLineInfo>)g.ToList()),
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<HoldedLedgerLineInfo>)[.. g]),
             transfers, id => id == Alice ? "Alice" : "Bob", FixedOrgTimeZone.Madrid.Zone);
 
     [HumansFact]

@@ -255,7 +255,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
                 Ranking = ranking,
                 Revision = 1,
                 CastAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             };
             ctx.AssemblyBallots.Add(ballot);
         }
@@ -274,7 +274,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             Revision = ballot.Revision,
             Choice = choice,
             Ranking = ranking,
-            RecordedAt = now
+            RecordedAt = now,
         });
 
         await ctx.SaveChangesAsync(ct);

@@ -64,7 +64,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
     [
         AdminGroup([
             AdminLink<CronController>("Cron", nameof(CronController.Index), "fa-solid fa-clock-rotate-left", PolicyNames.BoardOrAdmin),
-        ])
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry) =>

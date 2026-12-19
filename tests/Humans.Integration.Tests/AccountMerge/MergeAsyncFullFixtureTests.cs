@@ -44,7 +44,7 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
         await using (var seedScope = Factory.Services.CreateAsyncScope())
         {
             var builder = new MergeFixtureBuilder(seedScope, sourceId, targetId);
-            sourceOnlyTeamId = builder.SeedTeamNow($"SrcOnly-{runTag}".Substring(0, 12));
+            sourceOnlyTeamId = builder.SeedTeamNow($"SrcOnly-{runTag}"[..12]);
             builder.WithSourceTeamMember(sourceOnlyTeamId);
             await builder.SaveAllAsync();
         }

@@ -73,13 +73,13 @@ public class ProfileEmailsControllerGridTests
             _logger,
             localizer,
             _sharedLocalizer,
-            Array.Empty<IUserEmailLock>(),
+            [],
             _authorizationService,
             _signInManager,
             Options.Create(new GoogleWorkspaceOptions()));
 
         var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, _userId.ToString())
+            new Claim(ClaimTypes.NameIdentifier, _userId.ToString()),
         ], authenticationType: "TestAuth");
         var principal = new ClaimsPrincipal(identity);
 
@@ -213,7 +213,7 @@ public class ProfileEmailsControllerGridTests
             "AdminDeleteEmail" => await _controller.AdminDeleteEmail(targetId, emailId),
             "AdminClearPrimary" => await _controller.AdminClearPrimary(targetId, emailId),
             "AdminUnlink" => await _controller.AdminUnlink(targetId, emailId),
-            _ => throw new ArgumentOutOfRangeException(nameof(action))
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
 
         result.Should().BeOfType<RedirectToActionResult>();
@@ -245,7 +245,7 @@ public class ProfileEmailsControllerGridTests
             (true, true) => await _controller.AdminSetPrimary(targetId, emailId),
             (true, false) => await _controller.AdminSetVisibility(targetId, emailId, null),
             (false, true) => await _controller.SetPrimary(emailId),
-            (false, false) => await _controller.SetEmailVisibility(emailId, null)
+            (false, false) => await _controller.SetEmailVisibility(emailId, null),
         };
 
         result.Should().BeOfType<RedirectToActionResult>();
@@ -616,7 +616,7 @@ public class ProfileEmailsControllerGridTests
                 "delete" => await _controller.DeleteEmail(row),
                 "admin-delete" => await _controller.AdminDeleteEmail(_userId, row),
                 "unlink" => await _controller.Unlink(row),
-                _ => await _controller.AdminUnlink(_userId, row)
+                _ => await _controller.AdminUnlink(_userId, row),
             };
         };
 

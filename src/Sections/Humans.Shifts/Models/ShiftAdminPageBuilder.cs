@@ -49,7 +49,7 @@ internal sealed class ShiftAdminPageBuilder(
             ShiftListEmail = rotas.Count > 0 && listOwner is not null
                 ? ShiftGoogleGroupSource.ListEmail(listOwner, request.EventSettings.Year)
                 : null,
-            Rotas = rotas.ToList(),
+            Rotas = [.. rotas],
             PendingSignups = staffing.PendingSignups,
             TotalSlots = staffing.TotalSlots,
             ConfirmedCount = staffing.ConfirmedCount,
@@ -57,12 +57,12 @@ internal sealed class ShiftAdminPageBuilder(
             CanApproveSignups = request.CanApprove,
             VolunteerProfiles = profileDict,
             Users = userLookup,
-            StaffingData = staffingSnapshot.StaffingData.ToList(),
-            StaffingHours = staffingSnapshot.StaffingHours.ToList(),
+            StaffingData = [.. staffingSnapshot.StaffingData],
+            StaffingHours = [.. staffingSnapshot.StaffingHours],
             Now = request.Now,
             AllDepartments = allDepartments,
-            AllTags = allTags.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList(),
-            IncompleteOnboardingFilter = request.IncompleteOnboarding
+            AllTags = [.. allTags.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)],
+            IncompleteOnboardingFilter = request.IncompleteOnboarding,
         };
     }
 
@@ -90,7 +90,7 @@ internal sealed class ShiftAdminPageBuilder(
         }
 
         if (incompleteOnboarding)
-            pendingSignups = (await FilterToIncompleteOnboardingAsync(pendingSignups, ct)).ToList();
+            pendingSignups = [.. (await FilterToIncompleteOnboardingAsync(pendingSignups, ct))];
 
         return (pendingSignups, totalSlots, confirmedCount);
     }
@@ -105,7 +105,7 @@ internal sealed class ShiftAdminPageBuilder(
             userIds,
             SystemTeamIds.Volunteers, ct);
 
-        return signups.Where(s => !withConsents.Contains(s.UserId)).ToList();
+        return [.. signups.Where(s => !withConsents.Contains(s.UserId))];
     }
 
     private async Task<Dictionary<Guid, VolunteerBadgesViewModel>> LoadProfilesAsync(
@@ -132,22 +132,20 @@ internal sealed class ShiftAdminPageBuilder(
 
     private async Task<List<DepartmentOption>> LoadTransferDepartmentsAsync(TeamInfo currentDepartment, CancellationToken ct)
     {
-        return (await teamService.GetTeamsAsync(ct)).Values
+        return [.. (await teamService.GetTeamsAsync(ct)).Values
             .Where(t => t.ParentTeamId is null
                         && t.SystemTeamType == SystemTeamType.None
                         && t.Id != currentDepartment.Id)
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(t => new DepartmentOption { TeamId = t.Id, Name = t.Name })
-            .ToList();
+            .Select(t => new DepartmentOption { TeamId = t.Id, Name = t.Name })];
     }
 
     private static IReadOnlyList<Guid> GetRelevantUserIds(
         IReadOnlyList<ShiftAdminRota> rotas,
         IReadOnlyList<ShiftAdminPendingSignup> pendingSignups) =>
-        rotas.SelectMany(r => r.Shifts)
+        [.. rotas.SelectMany(r => r.Shifts)
             .SelectMany(s => s.Signups)
             .Select(su => su.UserId)
             .Concat(pendingSignups.Select(p => p.UserId))
-            .Distinct()
-            .ToList();
+            .Distinct()];
 }

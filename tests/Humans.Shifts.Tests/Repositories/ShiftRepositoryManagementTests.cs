@@ -82,7 +82,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
             ShiftId = shift.Id,
             Status = SignupStatus.Confirmed,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         });
         await _shiftsDbContext.SaveChangesAsync();
         var day = calendar.GateOpeningDate.PlusDays(2);
@@ -212,7 +212,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            ShiftTagId = tagA.Id
+            ShiftTagId = tagA.Id,
         });
         await _shiftsDbContext.SaveChangesAsync();
 
@@ -314,7 +314,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     {
         Id = Guid.NewGuid(),
         CreatedAt = TestNow,
-        UpdatedAt = TestNow
+        UpdatedAt = TestNow,
     };
 
     private async Task<(EventSettings es, Rota rota)> SeedRotaAsync(RotaPeriod period)
@@ -332,7 +332,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
             Policy = SignupPolicy.Public,
             Period = period,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         _shiftsDbContext.Rotas.Add(rota);
         await _shiftsDbContext.SaveChangesAsync();
@@ -351,6 +351,6 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         MinVolunteers = 1,
         MaxVolunteers = 5,
         CreatedAt = TestNow,
-        UpdatedAt = TestNow
+        UpdatedAt = TestNow,
     };
 }

@@ -128,7 +128,7 @@ internal static class WordingCheckParser
             RankedUnavailableOptionValues = null,
             Comment = comment,
         };
-        return survey with { Questions = survey.Questions.Select(q => q.Id == questionId ? replaced : q).ToList() };
+        return survey with { Questions = [.. survey.Questions.Select(q => q.Id == questionId ? replaced : q)] };
     }
 
     /// <summary>True when the survey would save with this rewrite, by the same rules every save runs.</summary>

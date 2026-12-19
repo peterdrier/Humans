@@ -95,7 +95,7 @@ public static class LanguageCatalog
             ["uz"] = "Uzbek",
             ["vi"] = "Vietnamese",
             ["zh"] = "Chinese",
-            ["zu"] = "Zulu"
+            ["zu"] = "Zulu",
         };
 
     /// <summary>

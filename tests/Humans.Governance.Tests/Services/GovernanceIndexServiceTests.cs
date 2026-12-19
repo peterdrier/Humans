@@ -57,7 +57,7 @@ public sealed class GovernanceIndexServiceTests
             Body = body,
             GoogleGroupPrefix = prefix,
             Files = [new GovernanceBodyFile { Id = Guid.NewGuid(), Body = body, GoogleId = "f", Name = "Folder",
-                ResourceType = GoogleResourceType.DriveFolder, PermissionLevel = DrivePermissionLevel.Viewer }],
+                ResourceType = GoogleResourceType.DriveFolder, PermissionLevel = DrivePermissionLevel.Viewer, }],
         });
 
     [HumansTheory]
@@ -266,7 +266,7 @@ public sealed class GovernanceIndexServiceTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
-                }
+                },
             },
         };
 }

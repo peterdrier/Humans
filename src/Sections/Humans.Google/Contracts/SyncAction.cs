@@ -4,5 +4,5 @@ namespace Humans.Google.Contracts;
 public enum SyncAction
 {
     Preview = 0,
-    Execute = 1
+    Execute = 1,
 }

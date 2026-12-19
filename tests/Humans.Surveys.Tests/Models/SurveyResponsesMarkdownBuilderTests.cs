@@ -11,7 +11,7 @@ public sealed class SurveyResponsesMarkdownBuilderTests
     private static readonly Instant Submitted = Instant.FromUtc(2026, 6, 4, 9, 30);
 
     private static SurveyExportQuestion Choice(Guid id, string prompt, params (string Value, string Label)[] opts) =>
-        new(id, prompt, SurveyQuestionType.MultiChoice, opts.Select(o => new SurveyExportOption(o.Value, o.Label)).ToList());
+        new(id, prompt, SurveyQuestionType.MultiChoice, [.. opts.Select(o => new SurveyExportOption(o.Value, o.Label))]);
 
     private static SurveyExportQuestion Text(Guid id, string prompt) =>
         new(id, prompt, SurveyQuestionType.ShortText, []);

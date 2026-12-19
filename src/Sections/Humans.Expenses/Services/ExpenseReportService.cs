@@ -75,7 +75,7 @@ internal sealed class ExpenseReportService(
                 ActionUrl = $"/Expenses/{report.Id}",
                 Audience = resources.GetString("Expenses_Work_Submitter", CultureInfo.CurrentUICulture)!,
                 Priority = 5,
-                PromptKeys = [(prompt.Source, prompt.SourceKey)]
+                PromptKeys = [(prompt.Source, prompt.SourceKey)],
             });
         }
         return meters;
@@ -168,7 +168,7 @@ internal sealed class ExpenseReportService(
                 PayeeIban = "",
                 Total = 0m,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             };
             attemptedId = report.Id;
             await repo.AddDraftAsync(report, ct);
@@ -334,7 +334,7 @@ internal sealed class ExpenseReportService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [ExpenseReports] = FiscalRetention,
-            [ExpenseAuditLog] = FiscalRetention
+            [ExpenseAuditLog] = FiscalRetention,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -358,7 +358,7 @@ internal sealed class ExpenseReportService(
     private static readonly HashSet<string> AllowedExtensions =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ".pdf", ".jpg", ".jpeg", ".png", ".heic"
+            ".pdf", ".jpg", ".jpeg", ".png", ".heic",
         };
 
     public async Task<ExpenseReportDto?> GetReportOwningAttachmentAsync(
@@ -415,7 +415,7 @@ internal sealed class ExpenseReportService(
 
     private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "application/pdf", "image/jpeg", "image/jpg", "image/png", "image/heic"
+        "application/pdf", "image/jpeg", "image/jpg", "image/png", "image/heic",
     };
 
     internal static (string? Extension, ExpenseError? Refusal) ValidateAttachmentUpload(
@@ -477,7 +477,7 @@ internal sealed class ExpenseReportService(
             SizeBytes = content.Length,
             // The uploader, not the owner: an admin filing on a member's behalf uploads.
             UploadedByUserId = actorUserId,
-            UploadedAt = clock.GetCurrentInstant()
+            UploadedAt = clock.GetCurrentInstant(),
         };
         ExpenseAttachment? replacedAttachment;
         try
@@ -956,10 +956,9 @@ internal sealed class ExpenseReportService(
                 ct: ct));
         }
 
-        auditEntries = auditEntries
+        auditEntries = [.. auditEntries
             .DistinctBy(e => e.Id)
-            .OrderByDescending(e => e.OccurredAt)
-            .ToList();
+            .OrderByDescending(e => e.OccurredAt)];
 
         var shapedReports = allReports
             .OrderBy(r => r.CreatedAt)
@@ -997,8 +996,8 @@ internal sealed class ExpenseReportService(
                             l.Attachment.OriginalFileName,
                             l.Attachment.ContentType,
                             l.Attachment.SizeBytes,
-                        }
-                }).ToList()
+                        },
+                }).ToList(),
             }).ToList();
 
         var shapedAudit = auditEntries
@@ -1008,7 +1007,7 @@ internal sealed class ExpenseReportService(
                 e.SubjectType,
                 e.SubjectId,
                 Description = IbanFormatter.MaskAllIn(e.Description),
-                OccurredAt = e.OccurredAt.ToIso8601()
+                OccurredAt = e.OccurredAt.ToIso8601(),
             }).ToList();
 
         return
@@ -1050,7 +1049,7 @@ internal sealed class ExpenseReportService(
             Amount = amount,
             LineType = lineType,
             ParentLineId = parentLineId,
-            NoReceiptReason = noReceiptReason
+            NoReceiptReason = noReceiptReason,
         };
         try
         {
@@ -1208,7 +1207,7 @@ internal sealed class ExpenseReportService(
             ExpenseReportId = reportId,
             Description = description,
             Amount = amount,
-            NoReceiptReason = isNoReceipt ? noReceiptReason!.Trim() : null
+            NoReceiptReason = isNoReceipt ? noReceiptReason!.Trim() : null,
         };
         var ok = await repo.UpdateLineAsync(reportId, line, ct);
         if (!ok) throw new InvalidOperationException("Failed to update line.");
@@ -1311,7 +1310,7 @@ internal sealed class ExpenseReportService(
             BudgetYearId = booking.BudgetYearId,
             PreapprovalGrantId = preapprovalGrantId,
             Note = note,
-            UpdatedAt = clock.GetCurrentInstant()
+            UpdatedAt = clock.GetCurrentInstant(),
         };
 
         // Dropping a holding grant completes its prompt after the report commits. Revocation stays terminal.

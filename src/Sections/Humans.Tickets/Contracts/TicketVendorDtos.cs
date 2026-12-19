@@ -17,5 +17,5 @@ public record DiscountCodeSpec(
 public enum DiscountType
 {
     Percentage,
-    Fixed
+    Fixed,
 }

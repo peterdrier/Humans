@@ -8,7 +8,7 @@ namespace Humans.Finance.Tests;
 internal static class TestContacts
 {
     public static HoldedContactMirror Synced(IEnumerable<HoldedContactDto> contacts) =>
-        new(Instant.FromUtc(2026, 1, 1, 0, 0), contacts.ToList());
+        new(Instant.FromUtc(2026, 1, 1, 0, 0), [.. contacts]);
 
     /// <summary>An <see cref="IHoldedService"/> whose contact mirror has never synced; tests stub their own.</summary>
     public static IHoldedService Holded()

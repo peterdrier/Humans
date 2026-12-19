@@ -6,5 +6,5 @@ public enum CreditorContactSource
     Auto,
 
     /// <summary>Bound by a finance admin to an existing Holded creditor account.</summary>
-    Manual
+    Manual,
 }

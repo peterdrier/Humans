@@ -7,5 +7,5 @@ internal enum SyncMode
     /// <summary>Automated jobs only add missing members.</summary>
     AddOnly = 1,
     /// <summary>Automated jobs add missing and remove extra members.</summary>
-    AddAndRemove = 2
+    AddAndRemove = 2,
 }

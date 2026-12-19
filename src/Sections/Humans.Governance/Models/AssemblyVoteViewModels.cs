@@ -88,11 +88,10 @@ internal sealed class AssemblyBallotFormViewModel
     {
         if (Choice != AssemblyBallotChoice.Ranked) return null;
 
-        return RankedOptions
+        return [.. RankedOptions
             .Where(r => r.Selection is > 0 && !string.IsNullOrWhiteSpace(r.OptionKey))
             .OrderBy(r => r.Selection)
-            .Select(r => r.OptionKey)
-            .ToList();
+            .Select(r => r.OptionKey)];
     }
 }
 
@@ -174,7 +173,7 @@ internal sealed class AssemblyVoteDraftFormViewModel
             AgendaItemType.Election => (AssemblyVoteKind.RankedChoice, RequiredMajority.Simple),
             AgendaItemType.Motion => (AssemblyVoteKind.YesNo, RequiredMajority.Simple),
             AgendaItemType.BylawAmendment => (AssemblyVoteKind.YesNo, RequiredMajority.TwoThirds),
-            _ => (Kind, RequiredMajority)
+            _ => (Kind, RequiredMajority),
         };
 
         return new AssemblyVoteDraft(
@@ -188,11 +187,10 @@ internal sealed class AssemblyVoteDraftFormViewModel
             BallotDisclosure,
             AssemblyDate,
             ClosesAt.InZoneLeniently(orgZone).ToInstant(),
-            Options
+            [.. Options
                 .Where(row => !row.IsBlank)
                 .Select((row, order) => new AssemblyVoteDraftOption(
-                    row.Key ?? string.Empty, order, row.Label, row.UserId, string.IsNullOrWhiteSpace(row.Url) ? null : row.Url))
-                .ToList(),
+                    row.Key ?? string.Empty, order, row.Label, row.UserId, string.IsNullOrWhiteSpace(row.Url) ? null : row.Url))],
             GeneralAssemblyId,
             AgendaOrder,
             Seats);
@@ -214,23 +212,22 @@ internal sealed class AssemblyVoteDraftFormViewModel
             BallotDisclosure = draft.BallotDisclosure,
             AssemblyDate = draft.AssemblyDate,
             ClosesAt = draft.ClosesAt.InZone(orgZone).LocalDateTime,
-            Options = draft.Options
+            Options = [.. draft.Options
                 .OrderBy(o => o.Order)
                 .Select(o => new AssemblyVoteDraftOptionFormRow
                 {
                     Key = o.Key,
                     Label = new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase),
                     UserId = o.UserId,
-                    Url = o.Url
-                })
-                .ToList(),
+                    Url = o.Url,
+                })],
             GeneralAssemblyId = draft.GeneralAssemblyId,
             AgendaOrder = draft.AgendaOrder,
             ItemType = draft.GeneralAssemblyId is null ? null
                 : draft.Kind == AssemblyVoteKind.RankedChoice ? AgendaItemType.Election
                 : draft.RequiredMajority == RequiredMajority.TwoThirds ? AgendaItemType.BylawAmendment
                 : AgendaItemType.Motion,
-            Seats = draft.Seats
+            Seats = draft.Seats,
         };
     }
 }
@@ -245,7 +242,7 @@ internal enum AgendaItemType
     Motion,
 
     /// <summary>YesNo, two thirds.</summary>
-    BylawAmendment
+    BylawAmendment,
 }
 
 /// <summary>

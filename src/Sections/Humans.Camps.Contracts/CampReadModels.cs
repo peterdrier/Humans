@@ -141,10 +141,10 @@ public sealed record CampSeasonInfo(
     public bool IsPublic => Status is CampSeasonStatus.Active or CampSeasonStatus.Full;
 
     public IReadOnlyList<CampSeasonMemberInfo> ActiveMembers =>
-        Members.Where(member => member.Status == CampMemberStatus.Active).ToList();
+        [.. Members.Where(member => member.Status == CampMemberStatus.Active)];
 
     public IReadOnlyList<CampSeasonMemberInfo> PendingMembers =>
-        Members.Where(member => member.Status == CampMemberStatus.Pending).ToList();
+        [.. Members.Where(member => member.Status == CampMemberStatus.Pending)];
 
     public CampMembershipState GetMembershipState(Guid userId)
     {
@@ -193,7 +193,7 @@ public enum CampMemberStatusSummary
     /// <summary>The open season has no row for this human.</summary>
     None,
     Pending,
-    Active
+    Active,
 }
 
 public record CampSeasonData(

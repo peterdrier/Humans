@@ -90,7 +90,7 @@ public sealed class ConsentComplianceTests
             .Returns([unsigned, signed]);
         _signed[signed] = new HashSet<Guid>
         {
-            Require(SystemTeamIds.Volunteers, Now - Duration.FromDays(daysSinceEffective))
+            Require(SystemTeamIds.Volunteers, Now - Duration.FromDays(daysSinceEffective)),
         };
 
         var result = await _sut.GetUsersPastConsentDeadlineAsync(
@@ -106,7 +106,7 @@ public sealed class ConsentComplianceTests
         var teamId = Guid.NewGuid();
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
         {
-            [teamId] = Team(teamId, SystemTeamType.None, userId, TeamMemberRole.Coordinator)
+            [teamId] = Team(teamId, SystemTeamType.None, userId, TeamMemberRole.Coordinator),
         });
         var volunteers = Require(SystemTeamIds.Volunteers);
         var coordinators = Require(SystemTeamIds.Coordinators);

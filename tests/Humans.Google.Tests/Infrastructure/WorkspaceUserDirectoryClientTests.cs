@@ -58,7 +58,7 @@ public sealed class WorkspaceUserDirectoryClientTests
         using var handler = new ResponseHandler(JsonSerializer.Serialize(new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["primaryEmail"] = "new@nobodies.team",
-            [timestamp] = "unreadable-timestamp"
+            [timestamp] = "unreadable-timestamp",
         }));
         using var directory = CreateDirectory(handler);
         var client = CreateClient(directory);

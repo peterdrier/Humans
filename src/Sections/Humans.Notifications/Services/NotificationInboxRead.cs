@@ -8,10 +8,10 @@ internal sealed class NotificationInboxRead(INotificationInboxService inbox) : I
     {
         var result = await inbox.GetInboxAsync(ct);
         return new NotificationInboxSnapshot(
-            result.Unread.Select(n => new UnreadNotificationDto(
-                n.CreatedAt, n.Source, n.Title, n.ActionUrl, n.Priority, n.Class, true)).ToList(),
-            result.Meters.Select(m => new NotificationMeterDto(m.Title, m.Count, m.ActionUrl)
-            { Priority = m.Priority }).ToList())
+            [.. result.Unread.Select(n => new UnreadNotificationDto(
+                n.CreatedAt, n.Source, n.Title, n.ActionUrl, n.Priority, n.Class, true))],
+            [.. result.Meters.Select(m => new NotificationMeterDto(m.Title, m.Count, m.ActionUrl)
+            { Priority = m.Priority })])
         { Incomplete = result.Incomplete };
     }
 }

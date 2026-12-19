@@ -115,8 +115,8 @@ internal static class UserSetMembershipCalculator
         var shiftOnly = volunteers.Count(p => p.SignedUp && !p.OnTeam);
         return new UserSetMembership(current?.Settings.EventName, Summarize("All accounts", people),
             roster, contacts, open, groups, Breakdowns(volunteers, tiers, current is not null, now),
-            volunteers.GroupBy(p => p.User.PreferredLanguage, StringComparer.Ordinal)
-                .Select(g => new RosterSlice(g.Key, g.Count())).OrderByDescending(l => l.Count).ToList(),
+            [.. volunteers.GroupBy(p => p.User.PreferredLanguage, StringComparer.Ordinal)
+                .Select(g => new RosterSlice(g.Key, g.Count())).OrderByDescending(l => l.Count)],
             shiftOnly, barrios.Count, barrios.Count(members => members.Any(m => confirmedIds.Contains(m.UserId))),
             today, Daily(people.Select(p => p.User.CreatedAt), start), Daily(orders.Select(o => o.PurchasedAt), start));
     }

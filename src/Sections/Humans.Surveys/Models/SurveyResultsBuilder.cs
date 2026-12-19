@@ -25,7 +25,7 @@ internal static class SurveyResultsBuilder
             Scope = scoped.Scope,
             SelectedResponseCount = scoped.SelectedResponseCount,
             Questions = BuildQuestions(view.Questions),
-            Respondents = view.IdentifiedRespondents
+            Respondents = [.. view.IdentifiedRespondents
                 .OrderBy(respondent => respondent.SubmittedAt)
                 .ThenBy(respondent => respondent.ResponseId)
                 .Select(r => new SurveyResultsRespondentViewModel
@@ -33,7 +33,7 @@ internal static class SurveyResultsBuilder
                     UserId = r.UserId,
                     SubmittedAt = r.SubmittedAt is { } submittedAt ? submittedAt.ToDateTime(zone) : "—",
                     Answers = r.Answers,
-                }).ToList(),
+                })],
             IsEmbargoed = scoped.IsEmbargoed,
             RankedQuestions = scoped.RankedQuestions ?? new Dictionary<Guid, RankedQuestionResult>(),
             IsAsociadoVote = scoped.IsAsociadoVote,
@@ -57,7 +57,7 @@ internal static class SurveyResultsBuilder
                 QuestionId = q.QuestionId,
                 Prompt = q.Prompt,
                 Type = q.Type,
-                OptionCounts = q.OptionCounts.OrderBy(option => option.Order).ToList(),
+                OptionCounts = [.. q.OptionCounts.OrderBy(option => option.Order)],
                 Grid = q.Grid,
                 RatingDistribution = q.RatingDistribution,
                 RatingAverage = q.RatingAverage is { } avg ? avg.ToString("0.0", CultureInfo.CurrentUICulture) : null,

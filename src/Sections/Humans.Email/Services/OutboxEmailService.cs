@@ -42,7 +42,7 @@ internal sealed class OutboxEmailService(
         string? unsubscribeUrl = null;
         var headers = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["Feedback-ID"] = BuildFeedbackId(message, category)
+            ["Feedback-ID"] = BuildFeedbackId(message, category),
         };
         if (optOutEligible && userId.HasValue)
         {
@@ -105,7 +105,7 @@ internal sealed class OutboxEmailService(
             ExtraHeaders = extraHeadersJson,
             Urgent = message.Urgent,
             Status = EmailOutboxStatus.Queued,
-            CreatedAt = clock.GetCurrentInstant()
+            CreatedAt = clock.GetCurrentInstant(),
         };
 
         if (!await outboxRepo.AddAsync(entity, cancellationToken, idempotent: message.DeliveryId.HasValue))

@@ -11,7 +11,7 @@ public enum IssueStatus
     InProgress,
     Resolved,
     WontFix,
-    Duplicate
+    Duplicate,
 }
 
 public static class IssueStatusExtensions

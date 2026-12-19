@@ -24,7 +24,7 @@ public class ApplicationTests
             UserId = Guid.NewGuid(),
             Motivation = "I want to join",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
 
         application.Status.Should().Be(ApplicationStatus.Submitted);
@@ -82,7 +82,7 @@ public class ApplicationTests
             UserId = Guid.NewGuid(),
             Motivation = "Test",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
 
         application.MembershipTier.Should().Be(MembershipTier.Volunteer);
@@ -122,7 +122,7 @@ public class ApplicationTests
             UserId = Guid.NewGuid(),
             Motivation = "I want to join",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
     }
 }

@@ -109,14 +109,14 @@ public sealed class ShiftsControllerSettingsTests
             ["FirstCrewStartOffset"] = "-28",
             ["SetupWeekStartOffset"] = "-20",
             ["PreEventWeekStartOffset"] = "-10",
-            ["FinishingWeekendStartOffset"] = "-3"
+            ["FinishingWeekendStartOffset"] = "-3",
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(EventSettingsViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(EventSettingsViewModel)
+            CacheToken = typeof(EventSettingsViewModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),

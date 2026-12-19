@@ -39,7 +39,7 @@ public class UserEmailServiceTests
             IsVerified = true,
             IsPrimary = true,
             Provider = "Google",
-            ProviderKey = "linked-key"
+            ProviderKey = "linked-key",
         };
         var other = new UserEmail
         {
@@ -48,13 +48,13 @@ public class UserEmailServiceTests
             Email = "other@example.com",
             IsVerified = true,
             Provider = overlap == RemovalOverlap.UnlinkThenUnlink ? "GitHub" : null,
-            ProviderKey = overlap == RemovalOverlap.UnlinkThenUnlink ? "other-key" : null
+            ProviderKey = overlap == RemovalOverlap.UnlinkThenUnlink ? "other-key" : null,
         };
         var rows = new List<UserEmail> { linked, other };
         _repository.GetUserEmailForUserAsync(Arg.Any<Guid>(), userId, Arg.Any<CancellationToken>())
             .Returns(call => rows.SingleOrDefault(row => row.Id == call.ArgAt<Guid>(0)));
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyList<UserEmail>>(rows.ToList()));
+            .Returns(_ => Task.FromResult<IReadOnlyList<UserEmail>>([.. rows]));
         _repository.RemoveUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             rows.Remove(call.Arg<UserEmail>());
@@ -426,7 +426,7 @@ public class UserEmailServiceTests
     private void StubAllUserInfosFromRows(IReadOnlyList<UserEmail> rows)
     {
         var infos = rows.GroupBy(r => r.UserId)
-            .Select(g => BuildStubUserInfo(g.Key, g.ToList()))
+            .Select(g => BuildStubUserInfo(g.Key, [.. g]))
             .ToList();
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(infos);
@@ -443,13 +443,13 @@ public class UserEmailServiceTests
             new()
             {
                 Id = targetId, UserId = userId, Email = "target@example.com",
-                IsVerified = true, IsPrimary = false
+                IsVerified = true, IsPrimary = false,
             },
             new()
             {
                 Id = otherId, UserId = userId, Email = "other@example.com",
-                IsVerified = true, IsPrimary = true
-            }
+                IsVerified = true, IsPrimary = true,
+            },
         };
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(emails);
@@ -471,8 +471,8 @@ public class UserEmailServiceTests
             new()
             {
                 Id = targetId, UserId = userId, Email = "unverified@example.com",
-                IsVerified = false, IsPrimary = false
-            }
+                IsVerified = false, IsPrimary = false,
+            },
         };
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns(emails);
@@ -976,7 +976,7 @@ public class UserEmailServiceTests
         var rows = new List<UserEmail>
         {
             row,
-            new() { Id = Guid.NewGuid(), UserId = userId, Email = "other@example.com", IsVerified = true }
+            new() { Id = Guid.NewGuid(), UserId = userId, Email = "other@example.com", IsVerified = true },
         };
         _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
@@ -1272,7 +1272,7 @@ public class UserEmailServiceTests
             "visibility" => UsersAuditActions.UserEmailVisibilityChanged,
             "delete" => UsersAuditActions.UserEmailDeleted,
             "verified" => UsersAuditActions.UserEmailAdded,
-            _ => UsersAuditActions.OrphanUserEmailDeleted
+            _ => UsersAuditActions.OrphanUserEmailDeleted,
         };
         _auditLogService.ReceivedCalls().Should().ContainSingle();
         await _auditLogService.Received(1).LogAsync(action,
@@ -1570,7 +1570,7 @@ public class UserEmailServiceTests
             Email = "linked@example.com",
             IsVerified = true,
             Provider = "Google",
-            ProviderKey = "key"
+            ProviderKey = "key",
         };
         _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>())
             .Returns([linked, new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "other@example.com", IsVerified = true }]);
@@ -1632,7 +1632,7 @@ public class UserEmailServiceTests
         var row = new UserEmail { Id = rowId, UserId = userId, Email = "pending@example.com" };
         _repository.GetUserEmailForUserAsync(rowId, userId, Arg.Any<CancellationToken>()).Returns(row);
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<UserEmail>());
+            .Returns([]);
         _userService.UpdateUserEmailAsync(userId, rowId, Arg.Any<UserEmailUpdateCommand>(), Arg.Any<CancellationToken>())
             .Returns(new UpdateEmailResult(false, "Users_Profile_InvalidVerificationLink"));
 

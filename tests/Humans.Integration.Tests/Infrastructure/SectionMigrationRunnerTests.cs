@@ -347,12 +347,11 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
     }
 
     private static List<string> SectionTables(DbContext db) =>
-        db.Model.GetEntityTypes()
+        [.. db.Model.GetEntityTypes()
             .Select(e => e.GetTableName())
             .OfType<string>()
             .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToList();
+            .Order(StringComparer.Ordinal)];
 
     private Task<string> CreateDatabaseAsync(string name) =>
         database.CreateEmptyDatabaseAsync(name, CancellationToken.None);

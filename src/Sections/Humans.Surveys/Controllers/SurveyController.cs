@@ -418,9 +418,7 @@ internal sealed class SurveyController(
                     .GroupBy(row => row.RowValue, StringComparer.Ordinal)
                     .ToDictionary(
                         group => group.Key,
-                        group => (IReadOnlyList<string>)group
-                            .SelectMany(row => row.SelectedColumnValues)
-                            .ToList(),
+                        group => (IReadOnlyList<string>)[.. group.SelectMany(row => row.SelectedColumnValues)],
                         StringComparer.Ordinal),
                 ToRankedAnswer(a.RankedOptions)))
             .ToList();
@@ -482,7 +480,7 @@ internal sealed class SurveyController(
             .Where(item => item.Rank is not null && !string.IsNullOrWhiteSpace(item.Row.OptionValue))
             .GroupBy(item => item.Rank!.Value)
             .OrderBy(group => group.Key)
-            .Select(group => (IReadOnlyList<string>)group.Select(item => item.Row.OptionValue).ToList())
+            .Select(group => (IReadOnlyList<string>)[.. group.Select(item => item.Row.OptionValue)])
             .ToList();
         var rejected = rows
             .Where(row => string.Equals(row.Selection, "reject", StringComparison.Ordinal)

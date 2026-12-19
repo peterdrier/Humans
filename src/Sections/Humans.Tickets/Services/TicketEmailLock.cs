@@ -12,13 +12,16 @@ internal sealed class TicketEmailLock(ITicketService tickets) : IUserEmailLock
     public async Task<IReadOnlyCollection<string>> GetLockedAddressesAsync(Guid userId, CancellationToken ct = default)
     {
         var orders = (await tickets.GetTicketOrdersAsync(ct)).Where(o => !o.IsCheckout).ToList();
-        return orders
-            .Where(o => o.MatchedUserId == userId && !string.IsNullOrWhiteSpace(o.BuyerEmail))
-            .Select(o => o.BuyerEmail!)
-            .Concat(orders
-                .SelectMany(o => o.Attendees)
-                .Where(a => a.MatchedUserId == userId && !string.IsNullOrWhiteSpace(a.AttendeeEmail))
-                .Select(a => a.AttendeeEmail!))
-            .ToList();
+        return
+        [
+            .. orders
+                        .Where(o => o.MatchedUserId == userId && !string.IsNullOrWhiteSpace(o.BuyerEmail))
+                        .Select(o => o.BuyerEmail!)
+,
+            .. orders
+                    .SelectMany(o => o.Attendees)
+                    .Where(a => a.MatchedUserId == userId && !string.IsNullOrWhiteSpace(a.AttendeeEmail))
+                    .Select(a => a.AttendeeEmail!),
+        ];
     }
 }

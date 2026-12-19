@@ -81,7 +81,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         CancellationToken ct = default)
     {
         if (campSeasonIds.Count == 0)
-            return Array.Empty<Order>();
+            return [];
 
         await using var ctx = await CreateDbContextAsync(ct);
         return await ctx.Orders.AsNoTracking()
@@ -104,7 +104,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         CancellationToken ct = default)
     {
         if (teamIds.Count == 0)
-            return Array.Empty<Order>();
+            return [];
 
         await using var ctx = await CreateDbContextAsync(ct);
         return await OrdersOf(ctx.Orders.AsNoTracking(), key)
@@ -213,7 +213,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         CancellationToken ct = default)
     {
         if (orderIds.Count == 0)
-            return Array.Empty<Invoice>();
+            return [];
 
         await using var ctx = await CreateDbContextAsync(ct);
         return await ctx.Invoices.AsNoTracking()

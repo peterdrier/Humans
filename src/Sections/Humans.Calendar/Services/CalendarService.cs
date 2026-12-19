@@ -33,7 +33,7 @@ internal sealed class CalendarService(
     public async Task<IReadOnlyList<CalendarEventInfo>> GetAllEventInfosAsync(CancellationToken ct = default)
     {
         var events = await repo.GetAllAsync(ct);
-        return events.Select(CalendarOccurrenceExpander.ToInfo).ToList();
+        return [.. events.Select(CalendarOccurrenceExpander.ToInfo)];
     }
 
     public async Task<CalendarEventInfo?> GetEventInfoAsync(Guid id, CancellationToken ct = default)
@@ -295,7 +295,7 @@ internal sealed class CalendarService(
             {
                 var contributed = await contributor.GetPublicItemsForWindowAsync(from, to, ct);
                 var occurrences = contributed.SelectMany(item => item.RecurrenceRule is null
-                    ? new[] { ToOccurrence(item, item.Start, item.End, recurring: false) }
+                    ? [ToOccurrence(item, item.Start, item.End, recurring: false)]
                     : CalendarRecurrence.Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
                         .Select(o => ToOccurrence(item, o.Start, o.End, recurring: true))).ToList();
                 items.AddRange(occurrences);

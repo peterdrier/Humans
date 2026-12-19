@@ -234,7 +234,7 @@ public class ShiftsControllerToggleDayTests
             ShiftId = shiftId,
             Status = status,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
 
     private void StubToggleOutcome(ToggleDaySignupOutcome outcome) =>

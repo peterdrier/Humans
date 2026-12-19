@@ -16,9 +16,7 @@ internal static class ShiftsManagerPolicy
     {
         var owners = (await permissions.GetOwnersAsync(ShiftsPermissions.Manage, ct)).ToHashSet();
         if (owners.Count == 0) return [];
-        return (await teams.GetTeamsAsync(ct)).Values
-            .Where(t => t.SystemTeamType == SystemTeamType.None && owners.Contains(TeamOwner.Of(t.Id)))
-            .ToArray();
+        return [.. (await teams.GetTeamsAsync(ct)).Values.Where(t => t.SystemTeamType == SystemTeamType.None && owners.Contains(TeamOwner.Of(t.Id)))];
     }
 }
 

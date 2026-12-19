@@ -51,7 +51,7 @@ internal sealed class GovernanceVotesAdminController(
             {
                 AssemblyVoteActionResult.ChainLocked => ChainLockedMessage,
                 AssemblyVoteActionResult.WrongState => AgendaLockedMessage,
-                _ => await voteService.FindDraftProblemAsync(draft) ?? NotSaved
+                _ => await voteService.FindDraftProblemAsync(draft) ?? NotSaved,
             });
             return await FormAsync(CreateView, model);
         }
@@ -122,7 +122,7 @@ internal sealed class GovernanceVotesAdminController(
             AssemblyVoteActionResult.Ok => Success("Draft deleted.", assemblyId),
             AssemblyVoteActionResult.NotFound => NotFound(),
             AssemblyVoteActionResult.WrongState => Error("Only a draft can be deleted.", assemblyId),
-            _ => Error("That delete was rejected.", assemblyId)
+            _ => Error("That delete was rejected.", assemblyId),
         };
     }
 
@@ -139,7 +139,7 @@ internal sealed class GovernanceVotesAdminController(
             "One linked member stands under two different keys in this assembly's ranked items. The count treats the same key as the same person, so give them one key everywhere.",
         AssemblyVoteActionResult.KeyForTwoCandidates =>
             "One key is linked to two different members in this assembly's ranked items. The count treats the same key as the same person, so give each member their own key.",
-        _ => "That draft could not be opened. An election needs a candidate, the closing time must be in the future, and the electorate cannot be empty."
+        _ => "That draft could not be opened. An election needs a candidate, the closing time must be in the future, and the electorate cannot be empty.",
     };
 
     [HttpPost("{voteId:guid}/Stop")]
@@ -153,7 +153,7 @@ internal sealed class GovernanceVotesAdminController(
             AssemblyVoteActionResult.Ok => Success("Vote closed.", assemblyId),
             AssemblyVoteActionResult.NotFound => NotFound(),
             AssemblyVoteActionResult.WrongState => Error("Only an open vote can be stopped.", assemblyId),
-            _ => Error("That vote could not be stopped.", assemblyId)
+            _ => Error("That vote could not be stopped.", assemblyId),
         };
     }
 
@@ -171,7 +171,7 @@ internal sealed class GovernanceVotesAdminController(
             AssemblyVoteActionResult.Ok => Success("Vote cancelled.", assemblyId),
             AssemblyVoteActionResult.NotFound => NotFound(),
             AssemblyVoteActionResult.WrongState => Error("Only an open vote can be cancelled.", assemblyId),
-            _ => Error("A cancellation reason is required.", assemblyId)
+            _ => Error("A cancellation reason is required.", assemblyId),
         };
     }
 
@@ -202,7 +202,7 @@ internal sealed class GovernanceVotesAdminController(
             AssemblyId = vote?.GeneralAssemblyId,
             Result = result,
             Elections = elections,
-            Options = vote?.Options ?? []
+            Options = vote?.Options ?? [],
         });
     }
 

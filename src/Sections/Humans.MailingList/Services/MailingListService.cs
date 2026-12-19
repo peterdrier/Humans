@@ -5,10 +5,10 @@ namespace Humans.MailingList.Services;
 
 internal sealed class MailingListService(IEnumerable<AudienceBase> audiences) : IMailingListService
 {
-    private readonly IReadOnlyList<AudienceBase> _audiences = audiences.ToList();
+    private readonly IReadOnlyList<AudienceBase> _audiences = [.. audiences];
 
     public IReadOnlyList<MailingListAudience> GetAudiences() =>
-        _audiences.Select(a => new MailingListAudience(a.Key, a.DisplayName)).ToList();
+        [.. _audiences.Select(a => new MailingListAudience(a.Key, a.DisplayName))];
 
     public Task<IReadOnlySet<Guid>> GetMemberUserIdsAsync(string audienceKey, CancellationToken ct = default)
     {

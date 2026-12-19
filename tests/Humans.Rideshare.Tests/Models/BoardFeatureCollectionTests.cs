@@ -136,14 +136,14 @@ public sealed class BoardFeatureCollectionTests
     }
 
     private static List<JsonElement> Features(string json) =>
-        JsonDocument.Parse(json).RootElement.GetProperty("features").EnumerateArray().ToList();
+        [.. JsonDocument.Parse(json).RootElement.GetProperty("features").EnumerateArray()];
 
     /// <summary>A Point's single coordinate or a LineString's list, each as (longitude, latitude).</summary>
     private static (double Lng, double Lat)[] Coordinates(JsonElement geometry)
     {
         var coords = geometry.GetProperty("coordinates");
         var pairs = coords[0].ValueKind == JsonValueKind.Array ? coords.EnumerateArray() : new[] { coords }.AsEnumerable();
-        return pairs.Select(p => (p[0].GetDouble(), p[1].GetDouble())).ToArray();
+        return [.. pairs.Select(p => (p[0].GetDouble(), p[1].GetDouble()))];
     }
 
     private static TripView Trip(

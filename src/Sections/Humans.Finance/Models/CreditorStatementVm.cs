@@ -25,10 +25,9 @@ internal sealed record CreditorStatementVm(
     {
         var users = recon.Members.Where(m => m.SupplierAccountNum == supplierAccountNum).Select(m => m.UserId).ToHashSet();
         var matched = recon.Lines.Where(l => users.Contains(l.CreditorUserId)).Select(l => l.ExpenseReportId).ToHashSet();
-        return queue
+        return [.. queue
             .Where(r => r.HoldedSupplierAccountNum == supplierAccountNum || matched.Contains(r.Id))
-            .OrderByDescending(r => r.ApprovedAt ?? r.SubmittedAt ?? r.CreatedAt)
-            .ToList();
+            .OrderByDescending(r => r.ApprovedAt ?? r.SubmittedAt ?? r.CreatedAt)];
     }
 }
 

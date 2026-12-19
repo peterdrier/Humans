@@ -254,10 +254,9 @@ public abstract class RideshareTestHarness : IDisposable
 
     /// <summary>Every point list handed to the route provider, in call order.</summary>
     private protected IReadOnlyList<IReadOnlyList<GeoPoint>> RoutedPointLists() =>
-        RouteProvider.ReceivedCalls()
+        [.. RouteProvider.ReceivedCalls()
             .Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IRouteProvider.GetRouteGeoJsonAsync), StringComparison.Ordinal))
-            .Select(c => (IReadOnlyList<GeoPoint>)c.GetArguments()[0]!)
-            .ToList();
+            .Select(c => (IReadOnlyList<GeoPoint>)c.GetArguments()[0]!)];
 
     private static UserInfo UserInfoFor(Guid id, string burnerName) => new(
         id, burnerName, "en", Instant.FromUtc(2026, 1, 1, 0, 0),

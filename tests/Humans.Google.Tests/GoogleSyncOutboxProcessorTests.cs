@@ -106,10 +106,10 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         using var shutdown = new CancellationTokenSource();
         var first = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
         var repository = Substitute.For<IGoogleSyncOutboxRepository>();
-        repository.GetProcessingBatchAsync(100, 10, shutdown.Token).Returns(new[] { first });
+        repository.GetProcessingBatchAsync(100, 10, shutdown.Token).Returns([first]);
         var vendorFailure = new global::Google.GoogleApiException("drive", "vendor refused")
         {
-            Error = new global::Google.Apis.Requests.RequestError { Code = permanent ? 403 : 503 }
+            Error = new global::Google.Apis.Requests.RequestError { Code = permanent ? 403 : 503 },
         };
         _googleSyncService.AddUserToTeamResourcesAsync(first.TeamId, first.UserId, shutdown.Token,
                 Arg.Any<GoogleSyncSource>())
@@ -201,7 +201,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         var next = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
         var error = new global::Google.GoogleApiException("drive", "vendor refused")
         {
-            Error = new global::Google.Apis.Requests.RequestError { Code = (int)status }
+            Error = new global::Google.Apis.Requests.RequestError { Code = (int)status },
         };
         _googleSyncService.AddUserToTeamResourcesAsync(first.TeamId, first.UserId,
                 shutdown.Token, Arg.Any<GoogleSyncSource>())
@@ -437,7 +437,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
             UserId = Guid.NewGuid(),
             OccurredAt = _clock.GetCurrentInstant(),
             RetryCount = retryCount,
-            DeduplicationKey = deduplicationKey ?? $"{Guid.NewGuid()}:{eventType}"
+            DeduplicationKey = deduplicationKey ?? $"{Guid.NewGuid()}:{eventType}",
         };
 
         _dbContext.GoogleSyncOutboxEvents.Add(outboxEvent);

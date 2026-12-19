@@ -14,12 +14,11 @@ internal static class CantinaRosterAssembler
         if (people.Count <= 1)
             return people;
 
-        return people
+        return [.. people
             .OrderBy(p => p.ArrivesOn)
             .ThenByDescending(HasAnyAllergyOrIntolerance)
             .ThenBy(p => DietaryPriority(p.DietaryPreference))
-            .ThenBy(p => p.BurnerName, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+            .ThenBy(p => p.BurnerName, StringComparer.CurrentCultureIgnoreCase)];
     }
 
     public static bool HasAnyAllergyOrIntolerance(RosterPersonDto p)

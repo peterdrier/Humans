@@ -4,5 +4,5 @@ namespace Humans.Rideshare.Domain;
 internal enum TripStatus
 {
     Active,
-    Cancelled
+    Cancelled,
 }

@@ -38,13 +38,13 @@ public sealed class LowIncomeAdminControllerTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test")),
         };
         var service = new LowIncomeService(_grants, new FakeCurrentUserContext().AsUser(_actor), _users, _roles);
         return new LowIncomeAdminController(service, _users, _logger)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
     }
 

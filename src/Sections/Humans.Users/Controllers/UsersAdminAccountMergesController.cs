@@ -50,7 +50,7 @@ internal sealed class UsersAdminAccountMergesController(
             {
                 AccountA = Card(infoA),
                 AccountB = Card(infoB),
-                AlreadyMerged = MergedIntoEachOther(pickedA, pickedB)
+                AlreadyMerged = MergedIntoEachOther(pickedA, pickedB),
             });
         }
 
@@ -65,7 +65,7 @@ internal sealed class UsersAdminAccountMergesController(
                 SharedEmail = g.SharedEmail,
                 AccountA = Card(a0),
                 AccountB = Card(a1),
-                AlreadyMerged = MergedIntoEachOther(a0.UserId, a1.UserId)
+                AlreadyMerged = MergedIntoEachOther(a0.UserId, a1.UserId),
             });
         }
 
@@ -77,7 +77,7 @@ internal sealed class UsersAdminAccountMergesController(
         return View(new AccountMergeQueueViewModel
         {
             Rows = rows,
-            Recent = merges
+            Recent = [.. merges
                 .Where(e => e.TargetId.HasValue)
                 .OrderByDescending(e => e.OccurredAt)
                 .Select(e => new RecentMergeRow(
@@ -87,8 +87,7 @@ internal sealed class UsersAdminAccountMergesController(
                     // The account holder is one of the two accounts.
                     By: e.ActorUserId == e.SubjectId || e.ActorUserId == e.TargetId ? null : e.ActorUserId,
                     Failed: string.Equals(e.Action.Name, UsersAuditActions.AccountMergeFailed.Name, StringComparison.Ordinal),
-                    e.Description))
-                .ToList()
+                    e.Description))],
         });
     }
 
@@ -116,7 +115,7 @@ internal sealed class UsersAdminAccountMergesController(
         MembershipStatus = user.IsSuspended ? "Suspended" : user.State == UserState.Active ? "Active" : "Pending",
         LastSignIn = user.LastSignInAt,
         MemberSince = user.CreatedAt,
-        HasProfile = user.Profile is not null
+        HasProfile = user.Profile is not null,
     };
 
     private static ProfileSummaryViewModel Card(DuplicateAccountInfo account) => new()
@@ -127,6 +126,6 @@ internal sealed class UsersAdminAccountMergesController(
         LastSignIn = account.LastSignIn,
         MemberSince = account.CreatedAt,
         Teams = account.Teams,
-        HasProfile = account.HasProfile
+        HasProfile = account.HasProfile,
     };
 }

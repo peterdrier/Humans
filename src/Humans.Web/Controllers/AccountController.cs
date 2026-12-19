@@ -258,7 +258,7 @@ public class AccountController(
         {
             (burnerName, nameof(burnerName), "CompleteSignup_BurnerNameLabel"),
             (firstName, nameof(firstName), "CompleteSignup_FirstNameLabel"),
-            (lastName, nameof(lastName), "CompleteSignup_LastNameLabel")
+            (lastName, nameof(lastName), "CompleteSignup_LastNameLabel"),
         })
         {
             if (value?.Trim().Length > 256)

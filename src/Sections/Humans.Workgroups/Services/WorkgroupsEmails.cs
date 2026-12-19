@@ -41,7 +41,7 @@ internal sealed class WorkgroupsEmails(
                 WorkgroupNoticeKind.Refused or WorkgroupNoticeKind.Withdrawn => [greeting, nameHtml, ReasonLine(), url],
                 WorkgroupNoticeKind.DormancyInquiry or WorkgroupNoticeKind.Delivered or WorkgroupNoticeKind.DispositionRecorded =>
                     [greeting, nameHtml, detail, url],
-                _ => [greeting, nameHtml, url]
+                _ => [greeting, nameHtml, url],
             };
             var body = localizer[$"{resourcePrefix}_Body", bodyArguments];
 

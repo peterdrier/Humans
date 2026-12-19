@@ -186,7 +186,7 @@ public sealed class OnboardingServiceTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(UserInfoStubs.MakeUserInfo(userId, UserFixtures.Profile(), burnerName: "Member")
                 with
-            { PreferredLanguage = "es" });
+            { PreferredLanguage = "es", });
 
         (await BuildSut().RejectSignupAsync(userId, reason)).Success.Should().BeTrue();
 
@@ -210,7 +210,7 @@ public sealed class OnboardingServiceTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(UserInfoStubs.MakeUserInfo(userId, UserFixtures.Profile(), burnerName: "Member")
                 with
-            { PreferredLanguage = "es" });
+            { PreferredLanguage = "es", });
 
         _caller.AsUser(reviewerId);
         var result = await BuildSut().RejectSignupAsync(userId, reason);
@@ -336,7 +336,7 @@ public sealed class OnboardingServiceTests
         var userId = Guid.NewGuid();
         var info = UserInfoStubs.MakeUserInfo(userId, UserFixtures.Profile(), burnerName: "Burner")
             with
-        { DeletionRequestedAt = deletionPending ? Instant.FromUnixTimeSeconds(1) : null };
+        { DeletionRequestedAt = deletionPending ? Instant.FromUnixTimeSeconds(1) : null, };
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(info));
         Review(userId, isApproved: approved);

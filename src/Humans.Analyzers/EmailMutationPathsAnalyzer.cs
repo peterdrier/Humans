@@ -46,7 +46,7 @@ public sealed class EmailMutationPathsAnalyzer : DiagnosticAnalyzer
             "The repository primitive is the atomic apply step. UserEmailService owns OAuth " +
             "policy and audit writes; UserService owns storage mutation and invariant repair.");
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [ServiceCallerRule, RepositoryCallerRule
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [ServiceCallerRule, RepositoryCallerRule,
     ];
 
     private const string ServiceInterface = "Humans.Users.Contracts.IUserEmailService";

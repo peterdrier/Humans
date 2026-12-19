@@ -93,7 +93,7 @@ public class TeamResourcesControllerTests
             "permission" => await controller.UpdatePermissionLevel(_team.Slug, resourceId, DrivePermissionLevel.Viewer),
             "restriction" => await controller.ToggleRestrictInheritedAccess(_team.Slug, resourceId, false),
             "unlink" => await controller.UnlinkResource(_team.Slug, resourceId),
-            _ => await controller.SyncResource(_team.Slug, resourceId)
+            _ => await controller.SyncResource(_team.Slug, resourceId),
         };
 
         if (string.Equals(scenario, "denied", StringComparison.Ordinal)) Assert.IsType<ForbidResult>(result);
@@ -242,12 +242,12 @@ public class TeamResourcesControllerTests
             {
                 Name = "restrict",
                 ParameterType = parameter.ParameterType,
-                ParameterInfo = parameter
+                ParameterInfo = parameter,
             };
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             await services.GetRequiredService<ParameterBinder>().BindModelAsync(controller.ControllerContext, binder,
                 new FormValueProvider(BindingSource.Form, new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal)), CultureInfo.InvariantCulture),
@@ -285,7 +285,7 @@ public class TeamResourcesControllerTests
             "permission" => controller.UpdatePermissionLevel(slug, resourceId, DrivePermissionLevel.Viewer),
             "restriction" => controller.ToggleRestrictInheritedAccess(slug, resourceId, true),
             "unlink" => controller.UnlinkResource(slug, resourceId),
-            _ => controller.SyncResource(slug, resourceId)
+            _ => controller.SyncResource(slug, resourceId),
         };
     }
 
@@ -313,7 +313,7 @@ public class TeamResourcesControllerTests
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
     }
 

@@ -81,8 +81,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<MailerLiteAdminController>("MailerLite", nameof(MailerLiteAdminController.Index), "fa-solid fa-paper-plane", PolicyNames.AdminOnly)
-        ])
+            AdminLink<MailerLiteAdminController>("MailerLite", nameof(MailerLiteAdminController.Index), "fa-solid fa-paper-plane", PolicyNames.AdminOnly),
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)

@@ -76,7 +76,7 @@ internal sealed class WorkloadService(
     private static List<WorkloadByRotaRow> BuildByRota(
         IReadOnlyList<EventShift> entries,
         IReadOnlyDictionary<Guid, TeamInfo> teamLookup) =>
-        entries
+        [.. entries
             .GroupBy(e => e.Rota.Id)
             .Select(g =>
             {
@@ -92,8 +92,7 @@ internal sealed class WorkloadService(
                     PendingSignupCount: totals.Pending,
                     PlannedHours: totals.PlannedHours,
                     FilledHours: totals.FilledHours);
-            })
-            .ToList();
+            })];
 
     private static List<WorkloadByDepartmentRow> BuildByDepartment(
         IReadOnlyList<EventShift> entries,
@@ -140,7 +139,7 @@ internal sealed class WorkloadService(
                     FilledHours: role.FilledHours);
         }
 
-        return rows.Values.ToList();
+        return [.. rows.Values];
     }
 
     private async Task<List<WorkloadByPersonRow>> BuildByPersonAsync(
@@ -195,7 +194,7 @@ internal sealed class WorkloadService(
 
         var users = await userService.GetUserInfosAsync(perUser.Keys, ct);
 
-        return perUser
+        return [.. perUser
             .Select(kvp =>
             {
                 var name = users.TryGetValue(kvp.Key, out var user)
@@ -210,8 +209,7 @@ internal sealed class WorkloadService(
                     BuildHours: kvp.Value.Build,
                     EventHours: kvp.Value.Event,
                     StrikeHours: kvp.Value.Strike);
-            })
-            .ToList();
+            })];
     }
 
     private sealed record RolePersonHours(decimal YearRound, decimal Build, decimal Event, decimal Strike);
@@ -232,12 +230,12 @@ internal sealed class WorkloadService(
             .SelectMany(t => t.RoleDefinitions ?? [])
             .Select(r => new TeamRoleHours(r.TeamId, r.TeamName, r.TeamSlug, r.SlotCount, r.EstimatedHours,
                 (RolePeriod)(int)r.Period,
-                r.Assignments.Select(a => a.AssignedUserId).OfType<Guid>().ToList()));
+                [.. r.Assignments.Select(a => a.AssignedUserId).OfType<Guid>()]));
         var moved = roles
             .Where(r => string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal)
                         && allTeams.TryGetValue(r.Owner.Id, out var team) && team.IsActive)
             .Select(r => new TeamRoleHours(r.Owner.Id, allTeams[r.Owner.Id].Name, allTeams[r.Owner.Id].Slug,
-                r.SlotCount, r.EstimatedHours, r.Period, r.Holders.Select(h => h.UserId).ToList()));
+                r.SlotCount, r.EstimatedHours, r.Period, [.. r.Holders.Select(h => h.UserId)]));
         return [.. old, .. moved];
     }
 

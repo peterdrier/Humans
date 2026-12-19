@@ -204,6 +204,6 @@ public class CampSeasonTests
             SoundZone = SoundZone.Green,
             ElectricalGrid = ElectricalGrid.Yellow,
             CreatedAt = Now,
-            UpdatedAt = Now
+            UpdatedAt = Now,
         };
 }

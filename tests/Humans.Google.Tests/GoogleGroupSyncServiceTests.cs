@@ -64,7 +64,7 @@ public sealed class GoogleGroupSyncServiceTests
         using var shutdown = new CancellationTokenSource();
         const string groupKey = "team@nobodies.team";
         var userId = Guid.NewGuid();
-        var service = CreateService(new StaticSource(groupKey, mutation == DetachedMutation.Add ? new[] { userId } : []));
+        var service = CreateService(new StaticSource(groupKey, mutation == DetachedMutation.Add ? [userId] : []));
         var resource = StageResource(groupKey);
         StubUsers((userId, "Alice", "alice@nobodies.team"));
         StubGroup(groupKey, "group-1", mutation == DetachedMutation.Remove
@@ -246,7 +246,7 @@ public sealed class GoogleGroupSyncServiceTests
         StubGroup("team@nobodies.team", "group-1",
             new GroupMembership("old@nobodies.team", "groups/group-1/memberships/old"));
         _userEmailService.MatchByEmailsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<UserEmailMatch>());
+            .Returns([]);
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
@@ -769,7 +769,7 @@ public sealed class GoogleGroupSyncServiceTests
             new GoogleSyncLogView(GoogleSyncLogAction.AccessGranted, _clock.GetCurrentInstant(),
                 "Google rejected alice@external.test for group membership (group team@nobodies.team)",
                 resource.Name, "alice@external.test", "MEMBER", GoogleSyncSource.ScheduledSync, Success: false,
-                ErrorMessage: "Google rejected alice@external.test for group membership", UserId: known)
+                ErrorMessage: "Google rejected alice@external.test for group membership", UserId: known),
         ]);
         _membershipClient.CreateMembershipAsync("group-1", Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
@@ -839,7 +839,7 @@ public sealed class GoogleGroupSyncServiceTests
             new GoogleSyncLogView(GoogleSyncLogAction.AccessGranted, _clock.GetCurrentInstant(),
                 "Google rejected alice@external.test for group membership (group team@nobodies.team)",
                 resource.Name, "alice@external.test", "MEMBER", GoogleSyncSource.ScheduledSync, Success: false,
-                ErrorMessage: "Google rejected alice@external.test for group membership", UserId: userId)
+                ErrorMessage: "Google rejected alice@external.test for group membership", UserId: userId),
         ]);
         _membershipClient.CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
@@ -869,7 +869,7 @@ public sealed class GoogleGroupSyncServiceTests
                 "Google rejected alice@external.test for group membership (HTTP 400): Invalid Input: memberKey (group team@nobodies.team)",
                 resource.Name, "alice@external.test", "MEMBER", GoogleSyncSource.SystemTeamSync, Success: false,
                 ErrorMessage: "Google rejected alice@external.test for group membership (HTTP 400): Invalid Input: memberKey",
-                UserId: userId)
+                UserId: userId),
         ]);
 
         var result = await service.ReconcileAllAsync(SyncAction.Execute, CancellationToken.None,
@@ -1125,7 +1125,7 @@ public sealed class GoogleGroupSyncServiceTests
                 Arg.Any<CancellationToken>())
             .Returns(new List<UserEmailMatch>
             {
-                new("old@nobodies.team", departed, true, true, _clock.GetCurrentInstant())
+                new("old@nobodies.team", departed, true, true, _clock.GetCurrentInstant()),
             });
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns((GoogleClientError?)null);
@@ -1163,7 +1163,7 @@ public sealed class GoogleGroupSyncServiceTests
             .Returns(new List<UserEmailMatch>
             {
                 new("old@nobodies.team", unverifiedSquatter, false, false, _clock.GetCurrentInstant()),
-                new("old@nobodies.team", verifiedOwner, true, true, _clock.GetCurrentInstant())
+                new("old@nobodies.team", verifiedOwner, true, true, _clock.GetCurrentInstant()),
             });
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns((GoogleClientError?)null);
@@ -1198,7 +1198,7 @@ public sealed class GoogleGroupSyncServiceTests
         _userEmailService.MatchByEmailsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns(new List<UserEmailMatch>
             {
-                new("rejected@nobodies.team", userId, true, true, _clock.GetCurrentInstant())
+                new("rejected@nobodies.team", userId, true, true, _clock.GetCurrentInstant()),
             });
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/rejected", Arg.Any<CancellationToken>())
             .Returns((GoogleClientError?)null);
@@ -1229,7 +1229,7 @@ public sealed class GoogleGroupSyncServiceTests
                 Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns(new List<UserEmailMatch>
             {
-                new("old.user+burn@googlemail.com", departed, true, true, _clock.GetCurrentInstant())
+                new("old.user+burn@googlemail.com", departed, true, true, _clock.GetCurrentInstant()),
             });
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns((GoogleClientError?)null);
@@ -1306,7 +1306,7 @@ public sealed class GoogleGroupSyncServiceTests
                 Id = u.UserId,
                 BurnerName = u.DisplayName,
                 DisplayName = u.DisplayName,
-                CreatedAt = _clock.GetCurrentInstant()
+                CreatedAt = _clock.GetCurrentInstant(),
             };
             _usersByUserId[u.UserId].UserEmails.Add(new UserEmail
             {
@@ -1315,7 +1315,7 @@ public sealed class GoogleGroupSyncServiceTests
                 Email = u.Email,
                 IsVerified = true,
                 CreatedAt = _clock.GetCurrentInstant(),
-                UpdatedAt = _clock.GetCurrentInstant()
+                UpdatedAt = _clock.GetCurrentInstant(),
             });
         }
 
@@ -1375,7 +1375,7 @@ public sealed class GoogleGroupSyncServiceTests
             GoogleId = "group-1",
             Name = "Team Group",
             Url = includeGroupUrl ? $"https://groups.google.com/a/{parts[1]}/g/{parts[0]}" : null,
-            IsActive = true
+            IsActive = true,
         };
 
         _teamResourceService.GetActiveResourceCountsByTeamAsync(Arg.Any<CancellationToken>())
@@ -1387,8 +1387,8 @@ public sealed class GoogleGroupSyncServiceTests
             {
                 [teamId] =
                 [
-                    ToSnapshot(resource)
-                ]
+                    ToSnapshot(resource),
+                ],
             });
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(MakeTeamInfo(teamId, "Team", "team", googleGroupPrefix: parts[0]));
@@ -1409,14 +1409,14 @@ public sealed class GoogleGroupSyncServiceTests
             GoogleId = "group-2",
             Name = "Duplicate Team Group",
             Url = $"https://groups.google.com/a/{parts[1]}/g/{parts[0]}",
-            IsActive = true
+            IsActive = true,
         };
 
         _teamResourceService.GetActiveResourceCountsByTeamAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, int>
             {
                 [first.TeamId] = 1,
-                [secondTeamId] = 1
+                [secondTeamId] = 1,
             });
         _teamResourceService.GetResourcesByTeamIdsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(first.TeamId) && ids.Contains(secondTeamId)),
@@ -1424,7 +1424,7 @@ public sealed class GoogleGroupSyncServiceTests
             .Returns(new Dictionary<Guid, IReadOnlyList<GoogleResourceSnapshot>>
             {
                 [first.TeamId] = [ToSnapshot(first)],
-                [secondTeamId] = [ToSnapshot(second)]
+                [secondTeamId] = [ToSnapshot(second)],
             });
         _teamService.GetTeamAsync(secondTeamId, Arg.Any<CancellationToken>())
             .Returns(MakeTeamInfo(secondTeamId, "Duplicate Team", "duplicate-team", googleGroupPrefix: parts[0]));
@@ -1451,7 +1451,7 @@ public sealed class GoogleGroupSyncServiceTests
 
             return Task.FromResult(new Dictionary<string, Guid[]>(StringComparer.OrdinalIgnoreCase)
             {
-                [key] = userIds
+                [key] = userIds,
             });
         }
     }

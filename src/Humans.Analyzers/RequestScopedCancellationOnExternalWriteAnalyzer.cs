@@ -160,7 +160,7 @@ public sealed class RequestScopedCancellationOnExternalWriteAnalyzer : Diagnosti
                     CancellationTokenTypeName,
                     StringComparison.Ordinal) &&
                 SymbolEqualityComparer.Default.Equals(parameter.Parameter.ContainingSymbol, action),
-            _ => false
+            _ => false,
         };
     }
 

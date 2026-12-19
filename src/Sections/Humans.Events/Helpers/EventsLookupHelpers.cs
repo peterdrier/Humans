@@ -20,7 +20,7 @@ internal static class EventsLookupHelpers
             {
                 DayOffset = offset,
                 Label = date.ToWeekdayDayMonth(),
-                Date = date
+                Date = date,
             });
         }
         return days;

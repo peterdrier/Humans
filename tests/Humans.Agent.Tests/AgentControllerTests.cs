@@ -97,7 +97,7 @@ public class AgentControllerTests
         {
             var skip = call.ArgAt<int>(3);
             if (skip < 0) throw new ArgumentOutOfRangeException(nameof(page), "Negative paging offset.");
-            return rows.Skip(skip).Take(call.ArgAt<int>(2)).ToArray();
+            return [.. rows.Skip(skip).Take(call.ArgAt<int>(2))];
         });
         var controller = MakeController(agent, enabled: true);
         ((ClaimsIdentity)controller.User.Identity!).AddClaim(new Claim(ClaimTypes.Role, RoleNames.Admin));

@@ -11,5 +11,5 @@ public enum CampVibe
     Lecture = 6,
     LiveMusic = 7,
     Wellness = 8,
-    Workshop = 9
+    Workshop = 9,
 }

@@ -66,9 +66,9 @@ public sealed class GoogleRemovalNotificationServiceTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, [.. user.UserEmails]) }));
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(user, user.UserEmails.ToList()));
+            .Returns(UserInfoFixtures.FromUser(user, [.. user.UserEmails]));
 
         await _service.NotifyRemovalAsync(
             "old@nobodies.team",
@@ -106,7 +106,7 @@ public sealed class GoogleRemovalNotificationServiceTests
             ("old@nobodies.team", verified: true, designated: false),
             ("new@nobodies.team", verified: true, designated: true));
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(user, user.UserEmails.ToList()));
+            .Returns(UserInfoFixtures.FromUser(user, [.. user.UserEmails]));
 
         _userEmailService.FindByAddressAsync("old@nobodies.team", false, true, Arg.Any<CancellationToken>())
             .Returns([UserEmailFixtures.Row(userId, "old@nobodies.team")]);
@@ -114,7 +114,7 @@ public sealed class GoogleRemovalNotificationServiceTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, [.. user.UserEmails]) }));
 
         await _service.NotifyRemovalAsync(
             "old@nobodies.team",
@@ -159,7 +159,7 @@ public sealed class GoogleRemovalNotificationServiceTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, [.. user.UserEmails]) }));
 
         await _service.NotifyRemovalAsync(
             "primary@nobodies.team",
@@ -203,7 +203,7 @@ public sealed class GoogleRemovalNotificationServiceTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, [.. user.UserEmails]) }));
 
         await _service.NotifyRemovalAsync(
             "only@nobodies.team",
@@ -239,7 +239,7 @@ public sealed class GoogleRemovalNotificationServiceTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, [.. user.UserEmails]) }));
 
         await _service.NotifyRemovalAsync(
             "dee@nobodies.team",
@@ -284,7 +284,7 @@ public sealed class GoogleRemovalNotificationServiceTests
             DisplayName = displayName,
             UserName = $"user-{userId:N}",
             Email = emails.Length > 0 ? emails[0].Email : "fallback@example.com",
-            PreferredLanguage = preferredLanguage
+            PreferredLanguage = preferredLanguage,
         };
 
         foreach (var (email, verified, _) in emails)

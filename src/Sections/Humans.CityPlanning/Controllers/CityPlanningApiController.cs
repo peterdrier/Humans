@@ -49,7 +49,7 @@ internal sealed class CityPlanningApiController(
             limitZoneGeoJson = settings.LimitZoneGeoJson,
             officialZonesGeoJson = settings.OfficialZonesGeoJson,
             campPolygons,
-            campSeasonsWithoutPolygon = seasonsWithout
+            campSeasonsWithoutPolygon = seasonsWithout,
         });
     }
 

@@ -26,7 +26,7 @@ public class HoldedMatcherTests
             new HoldedMatchEntry(CatA, "acc-1", "comms"),
             new HoldedMatchEntry(CatB, "acc-2", "staff"),
         };
-        var r = HoldedMatcher.Match("acc-1", new[] { "staff" }, map, new HashSet<string>(StringComparer.Ordinal));
+        var r = HoldedMatcher.Match("acc-1", ["staff"], map, new HashSet<string>(StringComparer.Ordinal));
         r.CategoryId.Should().Be(CatA);
     }
 
@@ -34,7 +34,7 @@ public class HoldedMatcherTests
     public void Match_UnmappedAccount_UsesTag()
     {
         var map = new[] { new HoldedMatchEntry(CatB, "acc-2", "staff") };
-        var r = HoldedMatcher.Match("acc-generic", new[] { "Staff" }, map, new HashSet<string>(StringComparer.Ordinal));
+        var r = HoldedMatcher.Match("acc-generic", ["Staff"], map, new HashSet<string>(StringComparer.Ordinal));
         r.CategoryId.Should().Be(CatB);
     }
 
@@ -42,7 +42,7 @@ public class HoldedMatcherTests
     public void Match_NothingResolves_LeavesUnmatched()
     {
         var map = new[] { new HoldedMatchEntry(CatB, "acc-2", "staff") };
-        var r = HoldedMatcher.Match("acc-generic", new[] { "unknown" }, map, new HashSet<string>(StringComparer.Ordinal));
+        var r = HoldedMatcher.Match("acc-generic", ["unknown"], map, new HashSet<string>(StringComparer.Ordinal));
         r.CategoryId.Should().BeNull();
         r.IsManaged.Should().BeFalse();
     }

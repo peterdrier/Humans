@@ -7,5 +7,5 @@ public enum ExpenditureType
     CapEx = 0,
 
     /// <summary>Recurring costs.</summary>
-    OpEx = 1
+    OpEx = 1,
 }

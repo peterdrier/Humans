@@ -93,7 +93,7 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         using var shutdown = new CancellationTokenSource();
         var first = Guid.NewGuid();
         var next = Guid.NewGuid();
-        _userService.GetAccountsDueForAnonymizationAsync(Now, shutdown.Token).Returns(new[] { first, next });
+        _userService.GetAccountsDueForAnonymizationAsync(Now, shutdown.Token).Returns([first, next]);
         var failure = new IOException("Erasure failed");
         GivenUser(first);
         _gdprService.EraseForUserAsync(first, shutdown.Token)

@@ -18,9 +18,9 @@ internal sealed class WorkgroupProblems(
             return [];
 
         var register = await workgroups.GetRegisterAsync(ct);
-        return register.Where(w => w.Status == WorkgroupStatus.Active && !w.Coordinators().Any())
+        return [.. register.Where(w => w.Status == WorkgroupStatus.Active && !w.Coordinators().Any())
             .Select(w => new Problem($"workgroups/no-coordinator/{w.Id}", "Workgroups", TileSeverity.Warning,
                 $"{w.Name} has no coordinator.", w.CurrentMembers().Any() ? "Set coordinators" : "Review group",
-                $"/Workgroups/{w.Slug}")).ToList();
+                $"/Workgroups/{w.Slug}"))];
     }
 }

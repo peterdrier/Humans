@@ -17,7 +17,7 @@ internal sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
 
     private static readonly JsonSerializerOptions JsonEnumOptions = new()
     {
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter() },
     };
 
     public void Configure(EntityTypeBuilder<Team> builder)
@@ -159,7 +159,7 @@ internal sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
                 IsHidden = false,
                 IsSensitive = false,
                 IsPromotedToDirectory = false,
-                EarlyEntryEnabled = false
+                EarlyEntryEnabled = false,
             },
             new
             {
@@ -185,7 +185,7 @@ internal sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
                 IsHidden = false,
                 IsSensitive = false,
                 IsPromotedToDirectory = false,
-                EarlyEntryEnabled = false
+                EarlyEntryEnabled = false,
             },
             new
             {
@@ -211,7 +211,7 @@ internal sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
                 IsHidden = false,
                 IsSensitive = false,
                 IsPromotedToDirectory = false,
-                EarlyEntryEnabled = false
+                EarlyEntryEnabled = false,
             },
             new
             {
@@ -237,7 +237,7 @@ internal sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
                 IsHidden = false,
                 IsSensitive = false,
                 IsPromotedToDirectory = false,
-                EarlyEntryEnabled = false
+                EarlyEntryEnabled = false,
             },
             new
             {
@@ -263,7 +263,7 @@ internal sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
                 IsHidden = false,
                 IsSensitive = false,
                 IsPromotedToDirectory = false,
-                EarlyEntryEnabled = false
+                EarlyEntryEnabled = false,
             },
             new
             {
@@ -289,7 +289,7 @@ internal sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
                 IsHidden = false,
                 IsSensitive = false,
                 IsPromotedToDirectory = false,
-                EarlyEntryEnabled = false
+                EarlyEntryEnabled = false,
             });
     }
 }

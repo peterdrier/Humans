@@ -40,7 +40,7 @@ internal sealed class TicketsSupportAdminController(
                     .OrderBy(ticket => ticket.IssuedAt).ToLookup(t => t.OrderId);
                 hits.AddRange((await checkout.GetOrdersForSettingsAsync(ticketing.Id))
                     .Where(o => TicketSupportReports.Matches(o, tickets[o.Id], query))
-                    .Select(o => new OrderSearchHit(o, tickets[o.Id].ToList(), eventName)));
+                    .Select(o => new OrderSearchHit(o, [.. tickets[o.Id]], eventName)));
             }
         }
         var newest = hits.OrderByDescending(h => h.Order.CreatedAt).Take(TicketSupportReports.MaxHits).ToList();
@@ -96,7 +96,7 @@ internal sealed class TicketsSupportAdminController(
         var progress = await checkout.GetCancellationProgressAsync(id);
         if (ticketing is null || progress is null)
             return NotFound();
-        progress = progress with { RefundsSince = progress.RefundsSince.OrderBy(row => row.State).ToList() };
+        progress = progress with { RefundsSince = [.. progress.RefundsSince.OrderBy(row => row.State)] };
         return View("~/Views/Tickets/Admin/Sales/Cancel.cshtml", new CancelViewModel(
             id, await EventNameAsync(ticketing), ticketing.PlatformKey, progress));
     }
@@ -185,10 +185,10 @@ internal sealed class TicketsSupportAdminController(
             evt?.TimeZone ?? DateTimeZone.Utc);
         report = report with
         {
-            ByPrice = report.ByPrice.OrderByDescending(row => row.Count).ThenBy(row => row.Label, StringComparer.Ordinal).ToList(),
-            DonationsByPurpose = report.DonationsByPurpose.OrderBy(row => row.Purpose, StringComparer.Ordinal).ToList(),
-            RefundsByState = report.RefundsByState.OrderBy(row => row.State).ToList(),
-            ResaleByState = report.ResaleByState.OrderBy(row => row.State).ToList(),
+            ByPrice = [.. report.ByPrice.OrderByDescending(row => row.Count).ThenBy(row => row.Label, StringComparer.Ordinal)],
+            DonationsByPurpose = [.. report.DonationsByPurpose.OrderBy(row => row.Purpose, StringComparer.Ordinal)],
+            RefundsByState = [.. report.RefundsByState.OrderBy(row => row.State)],
+            ResaleByState = [.. report.ResaleByState.OrderBy(row => row.State)],
         };
         return View("~/Views/Tickets/Admin/Sales/Report.cshtml",
             new ReportViewModel(id, evt?.EventName ?? ticketing.EventSettingsId.ToString(), ticketing.Capacity, report));

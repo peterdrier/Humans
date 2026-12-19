@@ -4,24 +4,16 @@ using Humans.Shifts.Data;
 
 namespace Humans.Shifts.Services;
 
-internal sealed class ShiftViewService : IShiftRowView
+internal sealed class ShiftViewService(
+    IShiftManagementRepository management,
+    IVolunteerTrackingRepository tracking,
+    EventCalendarResolver calendarResolver,
+    IShiftRotaRows rotaRows) : IShiftRowView
 {
-    private readonly IShiftManagementRepository _management;
-    private readonly IVolunteerTrackingRepository _tracking;
-    private readonly EventCalendarResolver _calendarResolver;
-    private readonly IShiftRotaRows _rotaRows;
-
-    public ShiftViewService(
-        IShiftManagementRepository management,
-        IVolunteerTrackingRepository tracking,
-        EventCalendarResolver calendarResolver,
-        IShiftRotaRows rotaRows)
-    {
-        _management = management;
-        _tracking = tracking;
-        _calendarResolver = calendarResolver;
-        _rotaRows = rotaRows;
-    }
+    private readonly IShiftManagementRepository _management = management;
+    private readonly IVolunteerTrackingRepository _tracking = tracking;
+    private readonly EventCalendarResolver _calendarResolver = calendarResolver;
+    private readonly IShiftRotaRows _rotaRows = rotaRows;
 
     public async ValueTask<ShiftUserView> GetUserAsync(Guid userId, CancellationToken ct = default) =>
         (await GetUsersAsync([userId], ct).ConfigureAwait(false))[userId];
@@ -32,7 +24,7 @@ internal sealed class ShiftViewService : IShiftRowView
     public async ValueTask<IReadOnlyDictionary<Guid, ShiftUserView>> GetUsersAsync(
         IEnumerable<Guid> userIds, CancellationToken ct = default)
     {
-        var ids = (userIds as IReadOnlyCollection<Guid>) ?? userIds.Distinct().ToList();
+        var ids = (userIds as IReadOnlyCollection<Guid>) ?? [.. userIds.Distinct()];
         if (ids.Count == 0)
             return new Dictionary<Guid, ShiftUserView>();
 
@@ -44,7 +36,7 @@ internal sealed class ShiftViewService : IShiftRowView
         var tagPrefs = await _management.GetVolunteerTagPreferencesForUsersAsync(ids, ct).ConfigureAwait(false);
         var tagPrefsByUser = tagPrefs
             .GroupBy(t => t.UserId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<VolunteerTagPreference>)g.ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<VolunteerTagPreference>)[.. g]);
 
         Dictionary<Guid, GeneralAvailability> availabilityByUser = [];
         Dictionary<Guid, IReadOnlyList<ShiftUserSignup>> signupsByUser = [];
@@ -64,7 +56,7 @@ internal sealed class ShiftViewService : IShiftRowView
                     .Where(signup => wanted.Contains(signup.UserId))
                     .Select(signup => new ShiftUserSignup(signup, s.Shift, r.Rota))))
                 .GroupBy(s => s.Signup.UserId)
-                .ToDictionary(g => g.Key, g => (IReadOnlyList<ShiftUserSignup>)g.ToList());
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<ShiftUserSignup>)[.. g]);
 
             calendar = activeEvent;
         }

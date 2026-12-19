@@ -62,7 +62,7 @@ public sealed class ProfileCardViewComponent(
             .Select(t => new
             {
                 TeamInfo = t,
-                Membership = t.Members.FirstOrDefault(m => m.UserId == userId)
+                Membership = t.Members.FirstOrDefault(m => m.UserId == userId),
             })
             .Where(tm => tm.Membership is not null)
             .OrderBy(tm => tm.TeamInfo.Name, StringComparer.Ordinal)
@@ -71,7 +71,7 @@ public sealed class ProfileCardViewComponent(
                 TeamName = GetDisplayName(tm.TeamInfo, teamsById, viewMode != ProfileCardViewMode.Public),
                 TeamSlug = tm.TeamInfo.Slug,
                 IsCoordinator = tm.Membership!.Role == TeamMemberRole.Coordinator,
-                IsSystemTeam = tm.TeamInfo.IsSystemTeam
+                IsSystemTeam = tm.TeamInfo.IsSystemTeam,
             })
             .ToList();
 
@@ -93,28 +93,28 @@ public sealed class ProfileCardViewComponent(
             EmergencyContactRelationship = canViewLegalName ? profile?.EmergencyContactRelationship : null,
             ViewMode = viewMode,
             CanViewLegalName = canViewLegalName,
-            UserEmails = visibleEmails.OrderBy(e => e.Email, StringComparer.OrdinalIgnoreCase).Select(e => new UserEmailDisplayViewModel
+            UserEmails = [.. visibleEmails.OrderBy(e => e.Email, StringComparer.OrdinalIgnoreCase).Select(e => new UserEmailDisplayViewModel
             {
                 Email = e.Email,
                 IsPrimary = e.IsPrimary,
-                Visibility = e.Visibility
-            }).ToList(),
-            ContactFields = contactFields.OrderBy(cf => cf.DisplayOrder).Select(cf => new ContactFieldViewModel
+                Visibility = e.Visibility,
+            })],
+            ContactFields = [.. contactFields.OrderBy(cf => cf.DisplayOrder).Select(cf => new ContactFieldViewModel
             {
                 Id = cf.Id,
                 FieldType = cf.FieldType,
                 Label = cf.Label,
                 Value = cf.Value,
-                Visibility = cf.Visibility
-            }).ToList(),
-            VolunteerHistory = (profile?.VolunteerHistory ?? [])
+                Visibility = cf.Visibility,
+            })],
+            VolunteerHistory = [.. (profile?.VolunteerHistory ?? [])
                 .OrderByDescending(cv => cv.Date)
                 .Select(cv => new VolunteerHistoryEntryViewModel
                 {
                     Date = cv.Date,
                     EventName = cv.EventName,
-                    Description = cv.Description
-                }).ToList(),
+                    Description = cv.Description,
+                })],
             Teams = displayableTeams,
             Languages = ProfileLanguageDisplayViewModel.FromLanguages(profile?.Languages ?? []),
             PreferredLanguage = info.PreferredLanguage,

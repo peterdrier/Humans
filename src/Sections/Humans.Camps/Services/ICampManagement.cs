@@ -184,14 +184,14 @@ internal enum CampMemberRequestNoticeLevel
 {
     Success,
     Info,
-    Error
+    Error,
 }
 
 internal enum AddCampMemberOutcome
 {
     Added,
     InvalidUser,
-    NoActiveSeason
+    NoActiveSeason,
 }
 
 internal sealed record CampEditData(

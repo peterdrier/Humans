@@ -14,7 +14,7 @@ internal sealed class CampAuthorizationHandler(ICampService campService, IUserSe
             CampInfo campInfo => campInfo.Id,
             Camp campEntity => campEntity.Id,
             Guid id => id,
-            _ => (Guid?)null
+            _ => (Guid?)null,
         };
 
         if (campId is null)
@@ -47,7 +47,7 @@ internal sealed class CampAuthorizationHandler(ICampService campService, IUserSe
                 camp?.IsLead(userId) == true,
             nameof(CampOperationRequirement.SubmitEvent) =>
                 camp?.IsEventManager(userId) == true,
-            _ => false
+            _ => false,
         };
 
         if (allowed)

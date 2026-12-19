@@ -4,5 +4,5 @@ namespace Humans.Surveys.Contracts;
 public enum SurveyInputMethod
 {
     UserSpecificLink = 0,
-    Slug = 1
+    Slug = 1,
 }

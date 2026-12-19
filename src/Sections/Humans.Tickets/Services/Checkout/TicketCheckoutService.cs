@@ -60,7 +60,7 @@ internal sealed partial class TicketCheckoutService(
     /// <summary>Long enough to pay with a bank redirect; Stripe accepts 30 minutes to 24 hours.</summary>
     internal static readonly Duration CheckoutLifetime = Duration.FromHours(1);
 
-    private readonly IReadOnlyList<ITicketingPlatform> _platforms = platforms.ToList();
+    private readonly IReadOnlyList<ITicketingPlatform> _platforms = [.. platforms];
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_ ./-]*$", RegexOptions.None, 1000)]
     private static partial Regex TermsFolderPattern();
@@ -131,13 +131,13 @@ internal sealed partial class TicketCheckoutService(
             SalesCloseAt = save.SalesCloseAt,
             Capacity = save.Capacity,
             TicketVatRate = save.TicketVatRate,
-            Waves = save.Waves.OrderBy(w => w.EndsOn).ToList(),
-            VipTotalsMinor = save.VipTotalsMinor.Distinct().Order().ToList(),
-            PriceRules = save.PriceRules.ToList(),
-            ChildTypes = save.ChildTypes
+            Waves = [.. save.Waves.OrderBy(w => w.EndsOn)],
+            VipTotalsMinor = [.. save.VipTotalsMinor.Distinct().Order()],
+            PriceRules = [.. save.PriceRules],
+            ChildTypes = [.. save.ChildTypes
                 .Select(c => new TicketChildType { Name = c.Name.Trim(), UnderAge = c.UnderAge, PriceMinor = c.PriceMinor })
-                .OrderBy(c => c.UnderAge).ToList(),
-            DonationPurposes = save.DonationPurposes.Select(p => p.Trim()).ToList(),
+                .OrderBy(c => c.UnderAge)],
+            DonationPurposes = [.. save.DonationPurposes.Select(p => p.Trim())],
             ResaleOpenedAt = save.Switches.Resale == ResaleScheme.Off ? null : existing?.ResaleOpenedAt,
             Switches = save.Switches,
             TermsFolder = save.TermsFolder,
@@ -258,7 +258,7 @@ internal sealed partial class TicketCheckoutService(
         context.PublicPrice,
         directedRefusal ?? context.Unavailable ?? (context.Ticketing.TermsFolder is not null && rules is null ? "Tickets_Buy_TermsUnavailable" : null),
         context.AlreadyHoldsTicket, context.Buyer?.FullName ?? string.Empty,
-        context.UserOrders.Where(o => o.TicketingSettingsId == context.Ticketing.Id).ToList())
+        [.. context.UserOrders.Where(o => o.TicketingSettingsId == context.Ticketing.Id)])
     {
         GateOpeningDate = context.Event.GateOpeningDate,
         Terms = rules,
@@ -451,7 +451,7 @@ internal sealed partial class TicketCheckoutService(
                 order.BuyerEmail,
                 order.Currency,
                 order.Culture,
-                order.Lines.Select(l => new PlatformOrderLine(l.Kind, PaymentPageLabel(l), l.AmountMinor, l.VatRate, l.HolderName)).ToList(),
+                [.. order.Lines.Select(l => new PlatformOrderLine(l.Kind, PaymentPageLabel(l), l.AmountMinor, l.VatRate, l.HolderName))],
                 order.ExpiresAt,
                 new Uri(returnUrlBase, order.Id.ToString())), ct);
 
@@ -507,8 +507,8 @@ internal sealed partial class TicketCheckoutService(
         return new BuyOrder(order.Id, order.Reference, order.State, order.IsOpen, isBuyer,
             isBuyer ? order.TotalMinor : 0, isBuyer ? order.TicketTotalMinor : 0, isBuyer ? order.RefundedMinor : 0,
             isBuyer ? order.PaymentUrl : null,
-            order.Lines.Where(line => isBuyer || line.HolderUserId == viewerId).ToList(),
-            tickets.Where(ticket => isBuyer || ticket.HolderUserId == viewerId).ToList());
+            [.. order.Lines.Where(line => isBuyer || line.HolderUserId == viewerId)],
+            [.. tickets.Where(ticket => isBuyer || ticket.HolderUserId == viewerId)]);
     }
 
     public async Task PlatformOrderChangedAsync(string platformKey, string platformOrderId, CancellationToken ct = default)
@@ -622,7 +622,7 @@ internal sealed partial class TicketCheckoutService(
             ids.UnionWith((await repository.GetRefundsForSettingsAsync(ticketing.Id, ct))
                 .Where(r => r.State is RefundState.Pending or RefundState.ManualRequired)
                 .Select(r => r.OrderId));
-        return ids.ToList();
+        return [.. ids];
     }
 
     [ExternalWrite]
@@ -1326,9 +1326,9 @@ internal sealed partial class TicketCheckoutService(
                 .Where(c => c.Id == t.Id || (c.ParentTicketId == t.Id && c.State == TicketCheckoutTicketState.Valid))
                 .Select(c => c.Barcode)
                 .ToList());
-        var admitted = await gateAdmissions.GetAdmittedAsync(offeredCodes.Values.SelectMany(c => c).ToList(), ct);
+        var admitted = await gateAdmissions.GetAdmittedAsync([.. offeredCodes.Values.SelectMany(c => c)], ct);
         return new Stock(sold + pending, resaleOpen,
-            offers.Where(o => !(offeredCodes.TryGetValue(o.TicketId, out var codes) && codes.Any(admitted.Contains))).ToList());
+            [.. offers.Where(o => !(offeredCodes.TryGetValue(o.TicketId, out var codes) && codes.Any(admitted.Contains)))]);
     }
 
     private static TicketCheckoutOrderLine TicketLine(
@@ -2552,7 +2552,7 @@ internal sealed partial class TicketCheckoutService(
         if (!CanAskCompanion(ticket, ticketing, await repository.GetTicketsForSettingsAsync(ticket.TicketingSettingsId, ct), requests))
             return new("Tickets_Companion_NotAllowed");
         note = note.Trim();
-        if (note.Length == 0 || note.Length > MaxCompanionNoteLength)
+        if (note.Length is 0 or > MaxCompanionNoteLength)
             return new("Tickets_Companion_NoteRequired");
         var now = clock.GetCurrentInstant();
         var (companion, problem) = await FindOtherAsync(companionEmail.Trim(), holderUserId, ticket.TicketingSettingsId, now, ct);
@@ -2880,10 +2880,10 @@ internal sealed partial class TicketCheckoutService(
 
         private Instant Since => ticketing.CancelledAt ?? now;
 
-        private List<TicketCheckoutOrder> Paid => orders.Where(o => o.State == TicketCheckoutOrderState.Paid).ToList();
+        private List<TicketCheckoutOrder> Paid => [.. orders.Where(o => o.State == TicketCheckoutOrderState.Paid)];
 
         public long Refundable(TicketCheckoutOrder order) =>
-            new OrderDetail(order, refunds[order.Id].ToList(), [], tickets[order.Id].ToList()).RefundableMinor;
+            new OrderDetail(order, [.. refunds[order.Id]], [], [.. tickets[order.Id]]).RefundableMinor;
 
         /// <summary>
         /// The cancellation's own refund of an order has a fixed id, so a refund the team makes meanwhile never stands in for
@@ -2910,10 +2910,9 @@ internal sealed partial class TicketCheckoutService(
         /// Paid orders not yet emailed (donation only orders too), with a ticket still working, or with money still owed
         /// that the cancellation has not asked for.
         /// </summary>
-        public IReadOnlyList<TicketCheckoutOrder> ToDo => Paid
+        public IReadOnlyList<TicketCheckoutOrder> ToDo => [.. Paid
             .Where(o => o.CancellationEmailedAt is null || tickets[o.Id].Any(t => t.IsHeld) || (Refundable(o) > 0 && !HasCancelRefund(o)))
-            .OrderBy(o => o.PaidAt)
-            .ToList();
+            .OrderBy(o => o.PaidAt)];
 
         public CancellationProgress Progress
         {
@@ -2933,8 +2932,7 @@ internal sealed partial class TicketCheckoutService(
                     InFlightMinor: paid.Sum(o => refunds[o.Id].Where(r => r.State is RefundState.Pending or RefundState.ManualRequired).Sum(r => r.AmountMinor)),
                     StillRefundableMinor: paid.Sum(Refundable),
                     DonationsMinor: paid.Sum(o => o.TotalMinor - o.TicketTotalMinor),
-                    RefundsSince: since.GroupBy(r => r.State)
-                        .Select(g => new RefundStateRow(g.Key, g.Count(), g.Sum(r => r.AmountMinor))).ToList());
+                    RefundsSince: [.. since.GroupBy(r => r.State).Select(g => new RefundStateRow(g.Key, g.Count(), g.Sum(r => r.AmountMinor)))]);
             }
         }
     }

@@ -29,13 +29,13 @@ public sealed class AdminAgentControllerTests
         var context = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         var controller = new AdminAgentController(settings, Substitute.For<IAgentService>(),
             Substitute.For<IAgentAdminStatusService>(), Substitute.For<IAgentPreloadCorpusBuilder>(), users)
         {
             ControllerContext = new ControllerContext { HttpContext = context },
-            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.Settings(new AdminAgentSettingsViewModel());
@@ -66,13 +66,13 @@ public sealed class AdminAgentControllerTests
         var http = new DefaultHttpContext
         {
             RequestServices = services,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         var controller = new AdminAgentController(settings, Substitute.For<IAgentService>(),
             Substitute.For<IAgentAdminStatusService>(), Substitute.For<IAgentPreloadCorpusBuilder>(), users)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
@@ -80,14 +80,14 @@ public sealed class AdminAgentControllerTests
             ["DailyMessageCap"] = zeroChoices ? "0" : "40",
             ["HourlyMessageCap"] = zeroChoices ? "0" : "20",
             ["DailyTokenCap"] = zeroChoices ? "0" : "60000",
-            ["RetentionDays"] = zeroChoices ? "0" : "60"
+            ["RetentionDays"] = zeroChoices ? "0" : "60",
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(AdminAgentSettingsViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(AdminAgentSettingsViewModel)
+            CacheToken = typeof(AdminAgentSettingsViewModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -130,7 +130,7 @@ public sealed class AdminAgentControllerTests
             Substitute.For<IAgentAdminStatusService>(), preload, Substitute.For<IUserService>())
         {
             ControllerContext = new ControllerContext { HttpContext = context },
-            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(context, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.ReloadCommunityFaq();

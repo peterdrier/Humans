@@ -37,10 +37,9 @@ internal sealed class BackdoorOAuthController(
         return View(new BackdoorAuthorizeViewModel(
             client.ClientName,
             new Uri(request.RedirectUri!).Host,
-            Request.Query
+            [.. Request.Query
                 .Where(p => !FormFields.Contains(p.Key))
-                .Select(p => new KeyValuePair<string, string>(p.Key, p.Value.ToString()))
-                .ToList()));
+                .Select(p => new KeyValuePair<string, string>(p.Key, p.Value.ToString()))]));
     }
 
     [HttpPost("")]

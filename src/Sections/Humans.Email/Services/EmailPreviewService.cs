@@ -53,14 +53,13 @@ internal sealed class EmailPreviewService(
         {
             var (name, email) = Personas[culture];
 
-            previews[culture] = contributorList
+            previews[culture] = [.. contributorList
                 .SelectMany(c => c.Samples(new EmailPreviewPersona(culture, name, email)))
                 .OrderBy(item => item.Id, StringComparer.Ordinal)
                 .Select(item => item with
                 {
-                    Message = item.Message with { HtmlBody = bodyComposer.Compose(item.Message.HtmlBody).HtmlBody }
-                })
-                .ToList();
+                    Message = item.Message with { HtmlBody = bodyComposer.Compose(item.Message.HtmlBody).HtmlBody },
+                })];
         }
 
         return previews;

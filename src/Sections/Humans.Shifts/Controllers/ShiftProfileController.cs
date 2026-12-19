@@ -86,11 +86,9 @@ internal sealed class ShiftProfileController(
     {
         await PopulateCatalogAsync(model);
         var summary = await shiftView.GetUserAsync(userId);
-        model.EditableShiftTagIds = summary.TagPreferences.Select(t => t.ShiftTagId).ToList();
+        model.EditableShiftTagIds = [.. summary.TagPreferences.Select(t => t.ShiftTagId)];
     }
 
     private async Task PopulateCatalogAsync(ShiftInfoViewModel model) =>
-        model.AllShiftTags = (await shiftProfiles.GetTagsAsync())
-            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        model.AllShiftTags = [.. (await shiftProfiles.GetTagsAsync()).OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)];
 }

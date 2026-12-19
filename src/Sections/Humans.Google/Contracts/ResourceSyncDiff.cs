@@ -24,7 +24,7 @@ public enum MemberSyncState
     /// Drive only: member holds a direct role above what the sources claim (e.g. raised by
     /// hand). AddAndRemove lowers it to the expected role; Preview lists it beforehand.
     /// </summary>
-    Downgrade
+    Downgrade,
 }
 
 public class ResourceSyncDiff
@@ -45,12 +45,12 @@ public class ResourceSyncDiff
 
     public List<MemberSyncStatus> Members { get; init; } = [];
 
-    public List<string> MembersToAdd => Members
+    public List<string> MembersToAdd => [.. Members
         .Where(m => m.State == MemberSyncState.Missing)
-        .Select(m => m.Email).ToList();
-    public List<string> MembersToRemove => Members
+        .Select(m => m.Email)];
+    public List<string> MembersToRemove => [.. Members
         .Where(m => m.State == MemberSyncState.Extra)
-        .Select(m => m.Email).ToList();
+        .Select(m => m.Email)];
     public bool IsInSync => !Members.Any(m => m.State is MemberSyncState.Missing or MemberSyncState.Extra or MemberSyncState.WrongRole or MemberSyncState.Downgrade) && ErrorMessage is null;
 }
 

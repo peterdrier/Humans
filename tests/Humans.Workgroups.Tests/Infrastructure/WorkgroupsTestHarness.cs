@@ -54,7 +54,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
                 return new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(dict);
             });
         Users.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(_users.Values.ToList()));
+            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>([.. _users.Values]));
 
         Roles = Substitute.For<ISystemRoleService>();
         Roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -174,7 +174,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
                 ? now
                 : null,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         workgroup.Members.Add(new WorkgroupMember
         {
@@ -182,7 +182,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             WorkgroupId = workgroup.Id,
             UserId = coordinator,
             Role = WorkgroupMemberRole.Coordinator,
-            JoinedAt = now
+            JoinedAt = now,
         });
 
         Db.Workgroups.Add(workgroup);
@@ -202,7 +202,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             Role = role,
             JoinedAt = joinedAt ?? Clock.GetCurrentInstant(),
             LeftAt = leftAt,
-            IsPending = isPending ? true : null
+            IsPending = isPending ? true : null,
         });
         await Db.SaveChangesAsync();
     }
@@ -223,7 +223,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             OccurredOn = occurredOn ?? now.InUtc().Date,
             AuthorUserId = authorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         Db.LogEntries.Add(entry);
         await Db.SaveChangesAsync();
@@ -245,7 +245,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             RecurrenceTimezone = weeklyIn,
             DeletedAt = deletedAt,
             CreatedAt = startUtc,
-            UpdatedAt = startUtc
+            UpdatedAt = startUtc,
         };
         Db.Meetings.Add(meeting);
         await Db.SaveChangesAsync();
@@ -277,7 +277,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             DeliveredAt = deliveredAt,
             Disposition = disposition,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         Db.Documents.Add(document);
         await Db.SaveChangesAsync();
@@ -299,7 +299,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             AuthorUserId = authorUserId,
             Body = "Comment body",
             Disposition = disposition,
-            CreatedAt = createdAt ?? Clock.GetCurrentInstant()
+            CreatedAt = createdAt ?? Clock.GetCurrentInstant(),
         };
         Db.Comments.Add(comment);
         await Db.SaveChangesAsync();

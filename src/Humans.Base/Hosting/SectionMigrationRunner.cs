@@ -82,13 +82,13 @@ internal static class SectionMigrationRunner
                     contextName, baselineId);
                 await beforeSchemaChange(ct);
                 await RecordBaselineAsAppliedAsync(db, baselineId, ct);
-                applied = (await db.Database.GetAppliedMigrationsAsync(ct)).ToList();
+                applied = [.. (await db.Database.GetAppliedMigrationsAsync(ct))];
                 historyTableExists = true;
             }
 
             var pending = historyTableExists
                 ? (await db.Database.GetPendingMigrationsAsync(ct)).ToList()
-                : db.Database.GetMigrations().ToList();
+                : [.. db.Database.GetMigrations()];
 
             // Warning only when something will change, so it survives production's log filtering; a boot with
             // nothing pending logged one warning per section and buried the real ones.

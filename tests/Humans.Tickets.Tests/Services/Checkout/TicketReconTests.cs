@@ -39,9 +39,12 @@ public sealed class TicketReconTests
             TotalMinor = total,
             RefundedMinor = refunded,
             CreatedAt = createdAt ?? Mid,
-            Lines = Enumerable.Range(0, tickets).Select(_ => new TicketCheckoutOrderLine { Kind = OrderLineKind.Ticket, AmountMinor = total / tickets })
-                .Append(new TicketCheckoutOrderLine { Kind = OrderLineKind.Donation })
-                .ToList(),
+            Lines =
+            [
+                .. Enumerable.Range(0, tickets).Select(_ => new TicketCheckoutOrderLine { Kind = OrderLineKind.Ticket, AmountMinor = total / tickets })
+,
+                new TicketCheckoutOrderLine { Kind = OrderLineKind.Donation },
+            ],
         };
         _orders.Add(order);
         if (atPlatform)

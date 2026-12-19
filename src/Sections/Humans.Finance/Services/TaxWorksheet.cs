@@ -20,7 +20,7 @@ internal static class TaxWorksheet
         new("303", "27", "IVA devengado · Output VAT", output),
         new("303", "45", "IVA a deducir · Input VAT before eligibility checks", input),
         new("303", "46", "Régimen general · Book VAT before adjustments", output - input),
-        new("111", "28", "Retenciones · Paid withholding candidates", withheld)
+        new("111", "28", "Retenciones · Paid withholding candidates", withheld),
     ];
 
     internal static TaxFormsVm Build(TaxFormsVm period, IReadOnlyList<HoldedLedgerLineInfo> journal,
@@ -113,7 +113,7 @@ internal static class TaxWorksheet
                     Part.Withholding => "111 · Retenciones",
                     Part.PendingWithholding => "Unresolved withholding · verify before including",
                     Part.PendingVat => "Unresolved VAT · verify before including",
-                    _ => "Excluded movements"
+                    _ => "Excluded movements",
                 };
                 return new TaxBreakdown(heading, g.Key.Boxes, g.Key.Label,
                     postings.All(p => p.Basis.HasValue) ? postings.Sum(p => p.Basis) : null,
@@ -127,7 +127,7 @@ internal static class TaxWorksheet
             Warnings = warnings,
             Boxes = Boxes(Total(q => q.Output), Total(q => q.Input), Total(q => q.Retained)),
             Breakdown = detail,
-            Quarters = quarters
+            Quarters = quarters,
         };
     }
 

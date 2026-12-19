@@ -41,6 +41,6 @@ public class EnumStringStabilityTests
             // (SurveyInvitationConfiguration), and the Email outbox's own Status
             // (EmailOutboxMessageConfiguration). A rename strands the old string in all three.
             typeof(EmailOutboxStatus), ["Queued", "Sent", "Failed"]
-        }
+        },
     };
 }

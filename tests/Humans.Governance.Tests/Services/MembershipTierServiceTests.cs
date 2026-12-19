@@ -182,11 +182,11 @@ public sealed class MembershipTierServiceTests : IDisposable
 
         var downgrades = await _sut.ExpireAsync(MembershipTier.Asociado, Today);
 
-        downgrades.Should().BeEquivalentTo(new[]
-        {
+        downgrades.Should().BeEquivalentTo(
+        [
             (lapsed, MembershipTier.Volunteer),
             (fallsBack, MembershipTier.Colaborador),
-        });
+        ]);
         (await RowAsync(lapsed))!.Tier.Should().Be(MembershipTier.Volunteer);
         (await RowAsync(inTerm))!.Tier.Should().Be(MembershipTier.Asociado);
         var fallback = await RowAsync(fallsBack);

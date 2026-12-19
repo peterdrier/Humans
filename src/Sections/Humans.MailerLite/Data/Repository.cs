@@ -11,10 +11,9 @@ internal sealed class Repository(
 {
     // The daily job and an admin's click can hit the same key at once, and a bare read-then-insert would write
     // it twice. Single server, so an app-level lock is the whole answer.
-    private static readonly TrackedLock[] UpsertLocks = Enumerable
+    private static readonly TrackedLock[] UpsertLocks = [.. Enumerable
         .Range(0, 8)
-        .Select(i => new TrackedLock($"MailerLite.SyncStateUpsert[{i}]"))
-        .ToArray();
+        .Select(i => new TrackedLock($"MailerLite.SyncStateUpsert[{i}]"))];
 
     private static TrackedLock UpsertLockFor(string key) =>
         UpsertLocks[(uint)StringComparer.Ordinal.GetHashCode(key) % (uint)UpsertLocks.Length];

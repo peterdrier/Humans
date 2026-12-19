@@ -158,7 +158,7 @@ public sealed class ServiceProviderValidationTests
             ["GitHub:AccessToken"] = "stub",
             ["GoogleMaps:ApiKey"] = "stub",
             ["TicketVendor:EventId"] = "stub-event",
-            ["TicketVendor:Provider"] = "stub"
+            ["TicketVendor:Provider"] = "stub",
         };
 
         var builder = new ConfigurationBuilder();

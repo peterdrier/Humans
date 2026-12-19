@@ -73,8 +73,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
             AdminLink<HoldedController>("Summary", nameof(HoldedController.Index), "fa-solid fa-book", FinancePolicies.Read),
             AdminLink<HoldedController>("Accounts", nameof(HoldedController.Accounts), "fa-solid fa-list-ol", FinancePolicies.Read),
             AdminLink<HoldedController>("Purchases", nameof(HoldedController.Purchases), "fa-solid fa-file-invoice", FinancePolicies.Read),
-            AdminLink<HoldedController>("API calls", nameof(HoldedController.Calls), "fa-solid fa-tower-broadcast", FinancePolicies.Read)
-        ])
+            AdminLink<HoldedController>("API calls", nameof(HoldedController.Calls), "fa-solid fa-tower-broadcast", FinancePolicies.Read),
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)

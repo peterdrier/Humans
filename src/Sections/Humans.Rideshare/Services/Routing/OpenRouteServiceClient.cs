@@ -58,7 +58,7 @@ internal sealed class OpenRouteServiceClient(
             // ORS expects lower-case "coordinates"; JsonContent's default web options camel-case it.
             request.Content = JsonContent.Create(new
             {
-                Coordinates = points.Select(p => new[] { p.Longitude, p.Latitude }).ToArray()
+                Coordinates = points.Select(p => new[] { p.Longitude, p.Latitude }).ToArray(),
             });
 
             using var response = await httpClient.SendAsync(request, ct);

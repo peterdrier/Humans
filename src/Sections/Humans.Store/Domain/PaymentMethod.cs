@@ -12,5 +12,5 @@ internal enum PaymentMethod
     Refund = 4,
     /// <summary>A shortfall the association gives up on, recorded by a FinanceAdmin with a reason. Positive: it closes
     /// the balance like a payment, but no money moved; it goes on the invoice as a discount.</summary>
-    WriteOff = 5
+    WriteOff = 5,
 }

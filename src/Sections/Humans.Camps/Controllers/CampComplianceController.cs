@@ -38,21 +38,17 @@ internal sealed class CampComplianceController(
         {
             Event = matrix.Event,
             EventOptions = events,
-            Roles = columns
-                .Select(column => new CampComplianceRoleColumn(column.Role.Name, column.Role.MinimumRequired))
-                .ToList(),
-            Rows = matrix.Rows
+            Roles = [.. columns.Select(column => new CampComplianceRoleColumn(column.Role.Name, column.Role.MinimumRequired))],
+            Rows = [.. matrix.Rows
                 .OrderBy(r => r.CampName, StringComparer.OrdinalIgnoreCase)
                 .Select(r => new CampComplianceRow(
                     r.CampName,
                     r.CampSlug,
                     r.JoinedMemberCount,
                     r.TargetMemberCount,
-                    columns
+                    [.. columns
                         .Select(column => new CampComplianceRoleCell(
-                            r.AssigneeUserIdsByRole[column.Index], column.Role.MinimumRequired))
-                        .ToList()))
-                .ToList(),
+                            r.AssigneeUserIdsByRole[column.Index], column.Role.MinimumRequired))]))],
         });
     }
 }

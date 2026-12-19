@@ -66,7 +66,7 @@ internal sealed class CityPlanningController(
             PlacementState = settings.PlacementState,
             IsMapAdmin = isMapAdmin,
             UserCampSeasonId = userSeasonId?.ToString() ?? string.Empty,
-            SeasonsWithoutCampPolygon = seasonsWithout.ToList(),
+            SeasonsWithoutCampPolygon = [.. seasonsWithout],
             PlacementSchedule = (settings.PlacementOpensOn, settings.PlacementClosesOn, settings.PlacementChangeableUntilOn),
         });
     }
@@ -346,15 +346,12 @@ internal sealed class CityPlanningController(
             EventName = settings.EventName,
             IsContainerPlacementOpen = settings.IsContainerPlacementOpen,
             IsActiveEvent = (await cityPlanningService.GetSettingsAsync())?.EventSettingsId == eventId,
-            BarrioGroups = overview
+            BarrioGroups = [.. overview
                 .OrderBy(g => g.CampName, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g with
                 {
-                    Containers = g.Containers
-                        .OrderBy(c => c.Container.Name, StringComparer.OrdinalIgnoreCase)
-                        .ToList()
-                })
-                .ToList()
+                    Containers = [.. g.Containers.OrderBy(c => c.Container.Name, StringComparer.OrdinalIgnoreCase)],
+                })],
         };
 
         return View(vm);

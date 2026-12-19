@@ -76,7 +76,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             await SeedUserAsync(userId, "Target");
             var target = (await _userService.GetRawUserInfoAsync(userId))!
                 with
-            { State = state.Value };
+            { State = state.Value, };
             _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(target);
         }
 
@@ -408,7 +408,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
 
         items.Should().HaveCount(2);
         total.Should().Be(2);
-        items.Select(ra => ra.UserId).Should().BeEquivalentTo(new[] { user1, user2 });
+        items.Select(ra => ra.UserId).Should().BeEquivalentTo([user1, user2]);
     }
 
     [HumansFact]
@@ -757,7 +757,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             ValidTo = validTo,
             CreatedAt = validFrom,
             CreatedByUserId = createdByUserId ?? Guid.NewGuid(),
-            Notes = notes
+            Notes = notes,
         };
 
         AuthDb.SystemRoles.Add(assignment);

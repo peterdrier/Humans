@@ -243,7 +243,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
             new(59999999, "Below expenses", null, false, 0m),
             expense,
             new(62900008, "Archived expense", null, true, 0m),
-            new(70000000, "Income", null, false, 0m)
+            new(70000000, "Income", null, false, 0m),
         ]));
 
         (await NewService().ListExpenseAccountsAsync()).Should().Equal(expense);

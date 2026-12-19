@@ -143,7 +143,7 @@ public class AgentFeatureSpecReaderTests
                 .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                             && !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                             && !p.Contains($"{Path.DirectorySeparatorChar}.git{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-                .Select(p => Path.GetRelativePath(root, p).Replace('\\', '/'))
+                .Select(p => Path.GetRelativePath(root, p).Replace('\\', '/')),
         ];
     }
 

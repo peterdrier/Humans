@@ -27,7 +27,7 @@ public class AuditLogViewComponentTests
         var viewContext = new ViewContext
         {
             HttpContext = new DefaultHttpContext(),
-            ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+            ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
         };
         component.ViewComponentContext = new ViewComponentContext { ViewContext = viewContext };
         return component;

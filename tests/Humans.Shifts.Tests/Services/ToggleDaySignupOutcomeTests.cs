@@ -13,7 +13,7 @@ public sealed class ToggleDaySignupOutcomeTests
         var signups = new[]
         {
             SignupStatus.Pending, SignupStatus.Confirmed, SignupStatus.Bailed,
-            SignupStatus.Refused, SignupStatus.Cancelled, SignupStatus.NoShow
+            SignupStatus.Refused, SignupStatus.Cancelled, SignupStatus.NoShow,
         }.Select(status => new ShiftSignup { Id = Guid.NewGuid(), Status = status }).ToList();
 
         var outcome = new ToggleDaySignupOutcome(SignupResult.Ok(Guid.NewGuid()), true, false, signups);

@@ -36,8 +36,8 @@ internal sealed class ContainersCaller(
     /// <summary>The camps the caller leads in the event.</summary>
     public async Task<IReadOnlySet<Guid>> GetLeadCampIdsAsync(Guid eventSettingsId, CancellationToken ct = default) =>
         await GetUserIdAsync(ct) is { } userId
-            ? (await camps.GetCampsForEventAsync(eventSettingsId, ct))
-                .Where(camp => LeadsFor(camp, userId, eventSettingsId)).Select(camp => camp.Id).ToHashSet()
+            ? [.. (await camps.GetCampsForEventAsync(eventSettingsId, ct))
+                .Where(camp => LeadsFor(camp, userId, eventSettingsId)).Select(camp => camp.Id)]
             : new HashSet<Guid>();
 
     /// <summary>Camps Admin, Admin or the city-planning team: every camp's containers.</summary>

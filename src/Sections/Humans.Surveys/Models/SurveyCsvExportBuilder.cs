@@ -24,7 +24,7 @@ internal static class SurveyCsvExportBuilder
                 header.Add(questionHeader);
                 if (q.CommentPrompt is not null) header.Add(UniqueHeader($"{questionHeader} (comment)", used));
             }
-            csv.WriteRow(header.ToArray());
+            csv.WriteRow([.. header]);
 
             foreach (var row in export.Rows)
             {
@@ -45,7 +45,7 @@ internal static class SurveyCsvExportBuilder
                     cells.AddRange(SurveyResponsesMarkdownBuilder.Cells(q, byQuestion.GetValueOrDefault(q.QuestionId)));
                 }
 
-                csv.WriteRow(cells.ToArray());
+                csv.WriteRow([.. cells]);
             }
         });
     }

@@ -14,7 +14,7 @@ public class CalendarEventExceptionTests
         var ex = new CalendarEventException
         {
             OriginalOccurrenceStartUtc = When,
-            IsCancelled = false
+            IsCancelled = false,
         };
 
         var errors = ex.Validate();
@@ -28,7 +28,7 @@ public class CalendarEventExceptionTests
         var ex = new CalendarEventException
         {
             OriginalOccurrenceStartUtc = When,
-            IsCancelled = true
+            IsCancelled = true,
         };
 
         var errors = ex.Validate();
@@ -43,7 +43,7 @@ public class CalendarEventExceptionTests
         {
             OriginalOccurrenceStartUtc = When,
             IsCancelled = false,
-            OverrideTitle = "Moved!"
+            OverrideTitle = "Moved!",
         };
 
         var errors = ex.Validate();

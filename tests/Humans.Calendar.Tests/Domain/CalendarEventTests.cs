@@ -22,7 +22,7 @@ public class CalendarEventTests
             OwningTeamId = Guid.NewGuid(),
             CreatedByUserId = Guid.NewGuid(),
             CreatedAt = Jan1,
-            UpdatedAt = Jan1
+            UpdatedAt = Jan1,
         };
 
         var errors = ev.Validate();
@@ -44,7 +44,7 @@ public class CalendarEventTests
             OwningTeamId = Guid.NewGuid(),
             CreatedByUserId = Guid.NewGuid(),
             CreatedAt = Jan1,
-            UpdatedAt = Jan1
+            UpdatedAt = Jan1,
         };
 
         var errors = ev.Validate();
@@ -67,7 +67,7 @@ public class CalendarEventTests
             OwningTeamId = Guid.NewGuid(),
             CreatedByUserId = Guid.NewGuid(),
             CreatedAt = Jan1,
-            UpdatedAt = Jan1
+            UpdatedAt = Jan1,
         };
 
         var errors = ev.Validate();
@@ -90,7 +90,7 @@ public class CalendarEventTests
             OwningTeamId = Guid.NewGuid(),
             CreatedByUserId = Guid.NewGuid(),
             CreatedAt = Jan1,
-            UpdatedAt = Jan1
+            UpdatedAt = Jan1,
         };
 
         var errors = ev.Validate();
@@ -111,7 +111,7 @@ public class CalendarEventTests
             OwningTeamId = Guid.NewGuid(),
             CreatedByUserId = Guid.NewGuid(),
             CreatedAt = Jan1,
-            UpdatedAt = Jan1
+            UpdatedAt = Jan1,
         };
 
         var errors = ev.Validate();

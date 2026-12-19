@@ -190,7 +190,7 @@ internal sealed class TeamPageService(
         if (!string.IsNullOrEmpty(period))
             filtered = filtered.Where(s => string.Equals(s.Period, period, StringComparison.OrdinalIgnoreCase));
 
-        return filtered.ToList();
+        return [.. filtered];
     }
 
     public async Task<TeamPageDetailResult?> GetTeamPageDetailAsync(
@@ -328,10 +328,9 @@ internal sealed class TeamPageService(
             return new TeamPageDetailResult(
                 Team: MapTeamSummary(team, parent?.IsHidden == true ? null : parent),
                 Members: coordinators,
-                ChildTeams: EnumerateChildren(team, teamsById)
+                ChildTeams: [.. EnumerateChildren(team, teamsById)
                     .Where(c => c.IsActive && c.IsPublicPage && !c.IsHidden)
-                    .Select(MapTeamLink)
-                    .ToList(),
+                    .Select(MapTeamLink)],
                 RoleDefinitions: [],
                 Resources: [],
                 IsAuthenticated: false,
@@ -368,13 +367,10 @@ internal sealed class TeamPageService(
 
         return new TeamPageDetailResult(
             Team: MapTeamSummary(team, parent?.IsHidden == true && !canSeeHiddenTeams ? null : parent),
-            Members: team.Members
-                .Select(MapTeamPageMemberSummary)
-                .ToList(),
-            ChildTeams: EnumerateChildren(team, teamsById)
+            Members: [.. team.Members.Select(MapTeamPageMemberSummary)],
+            ChildTeams: [.. EnumerateChildren(team, teamsById)
                 .Where(c => c.IsActive && (!c.IsHidden || canSeeHiddenTeams))
-                .Select(MapTeamLink)
-                .ToList(),
+                .Select(MapTeamLink)],
             RoleDefinitions: team.RoleDefinitions ?? [],
             Resources: [],
             IsAuthenticated: true,
@@ -417,7 +413,7 @@ internal sealed class TeamPageService(
             team.CreatedAt,
             team.ShowCoordinatorsOnPublicPage,
             team.PageContent,
-            (team.CallsToAction ?? []).Where(c => TeamService.IsSafeCallToActionUrl(c.Url)).ToList(),
+            [.. (team.CallsToAction ?? []).Where(c => TeamService.IsSafeCallToActionUrl(c.Url))],
             team.PageContentUpdatedAt,
             team.PageContentUpdatedByUserId,
             parent is null ? null : MapTeamLink(parent));

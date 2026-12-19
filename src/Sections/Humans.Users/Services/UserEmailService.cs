@@ -370,7 +370,7 @@ internal sealed class UserEmailService(
 
         var verifiedCount = info.UserEmails.Count(e => e.IsVerified);
 
-        return info.UserEmails.Select(e => new UserEmailEditDto(
+        return [.. info.UserEmails.Select(e => new UserEmailEditDto(
             e.Id,
             e.Email,
             e.IsVerified,
@@ -381,7 +381,7 @@ internal sealed class UserEmailService(
             IsPendingVerification: !e.IsVerified && e.VerificationSentAt.HasValue,
             CanUnlink: !string.IsNullOrEmpty(e.Provider) && !string.IsNullOrEmpty(e.ProviderKey)
                 && UserEmailService.CanUnlink(verifiedCount, e.IsVerified)
-        )).ToList();
+        ))];
     }
 
     public async Task<(bool CanAdd, int MinutesUntilResend, Guid? PendingEmailId)>
@@ -412,13 +412,12 @@ internal sealed class UserEmailService(
 
         var allowed = ContactFieldVisibilityRules.GetAllowedVisibilities(accessLevel);
 
-        return info.UserEmails
+        return [.. info.UserEmails
             .Where(e => e.IsVerified && e.Visibility != null && allowed.Contains(e.Visibility.Value))
             .Select(e => new UserEmailDto(
                 e.Email,
                 e.IsPrimary,
-                e.Visibility))
-            .ToList();
+                e.Visibility))];
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetNotificationTargetEmailsAsync(
@@ -451,14 +450,13 @@ internal sealed class UserEmailService(
         // separate alternate-address pass.
         email = email.Trim();
         var infos = await userService.GetAllUserInfosAsync(cancellationToken);
-        return infos
+        return [.. infos
             .SelectMany(i => i.UserEmails
                 .Where(e => (!verifiedOnly || e.IsVerified) &&
                             (aliased
                                 ? EmailNormalization.EmailsMatch(e.Email, email)
                                 : string.Equals(e.Email, email, StringComparison.OrdinalIgnoreCase)))
-                .Select(e => ToSnapshot(i.Id, e)))
-            .ToList();
+                .Select(e => ToSnapshot(i.Id, e)))];
     }
 
     public async Task<IReadOnlyList<UserEmailRowSnapshot>> GetEntitiesByUserIdAsync(
@@ -468,7 +466,7 @@ internal sealed class UserEmailService(
         // would hand a tombstone's caller the survivor's rows stamped with the archived id.
         var info = await userService.GetRawUserInfoAsync(userId, cancellationToken);
         if (info is null) return [];
-        return info.UserEmails.Select(e => ToSnapshot(userId, e)).ToList();
+        return [.. info.UserEmails.Select(e => ToSnapshot(userId, e))];
     }
 
     private static UserEmailRowSnapshot ToSnapshot(Guid userId, UserEmailInfo email) =>
@@ -502,10 +500,9 @@ internal sealed class UserEmailService(
         IReadOnlyCollection<string> emails, CancellationToken cancellationToken = default)
     {
         var rows = await repository.GetUserEmailsByEmailsAsync(emails, cancellationToken);
-        return rows
+        return [.. rows
             .Select(r => new UserEmailMatch(
-                r.Email, r.UserId, r.IsPrimary, r.IsVerified, r.UpdatedAt))
-            .ToList();
+                r.Email, r.UserId, r.IsPrimary, r.IsVerified, r.UpdatedAt))];
     }
     public async Task<IReadOnlyList<UserEmailFlagViolation>> GetEmailFlagViolationsAsync(
         CancellationToken cancellationToken = default)
@@ -541,10 +538,9 @@ internal sealed class UserEmailService(
             .Select(u => u.Id)
             .ToHashSet();
 
-        return allEmails
+        return [.. allEmails
             .Where(e => !liveUserIds.Contains(e.UserId))
-            .Select(e => new UserEmailOrphan(e.UserId, e.Id, e.Email))
-            .ToList();
+            .Select(e => new UserEmailOrphan(e.UserId, e.Id, e.Email))];
     }
 
     // Lazy: Google's identity service reads IUserService.

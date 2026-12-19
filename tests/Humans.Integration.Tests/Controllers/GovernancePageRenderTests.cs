@@ -62,7 +62,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
     [
         "Governance_", "Governance_Create_", "Governance_Application_", "Governance_BoardVoting_",
         "Governance_ApplicationDetail_", "Governance_AdminAppDetail_", "Governance_AdminApplicationDetail_", "Governance_AdminApplications_",
-        "Governance_MyApplications_"
+        "Governance_MyApplications_",
     ];
 
     private static void AssertRenderedCleanly(string html, string what)

@@ -41,7 +41,7 @@ internal sealed class GrantsEmails(
                     localizer["Grants_Email_Revoked_Subject", program],
                     localizer["Grants_Email_Revoked_Body", greeting, programHtml, entitles, reason, url],
                     "grant_revoked"),
-                _ => throw new InvalidOperationException($"Notice does not support kind {request.Kind}")
+                _ => throw new InvalidOperationException($"Notice does not support kind {request.Kind}"),
             };
 
             return new EmailMessage(request.RecipientEmail, request.RecipientName, request.RecipientUserId, subject, body,

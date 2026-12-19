@@ -79,7 +79,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             Name = draft.Name,
             Status = BudgetYearStatus.Draft,
             CreatedAt = draft.Now,
-            UpdatedAt = draft.Now
+            UpdatedAt = draft.Now,
         };
 
         ctx.BudgetYears.Add(budgetYear);
@@ -93,7 +93,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             IsRestricted = false,
             IsDepartmentGroup = true,
             CreatedAt = draft.Now,
-            UpdatedAt = draft.Now
+            UpdatedAt = draft.Now,
         };
         ctx.BudgetGroups.Add(departmentGroup);
 
@@ -110,7 +110,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
                 TeamId = team.Id,
                 SortOrder = deptSortOrder++,
                 CreatedAt = draft.Now,
-                UpdatedAt = draft.Now
+                UpdatedAt = draft.Now,
             });
         }
 
@@ -123,7 +123,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             IsRestricted = false,
             IsTicketingGroup = true,
             CreatedAt = draft.Now,
-            UpdatedAt = draft.Now
+            UpdatedAt = draft.Now,
         };
         ctx.BudgetGroups.Add(ticketingGroup);
 
@@ -132,7 +132,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             Id = Guid.NewGuid(),
             BudgetGroupId = ticketingGroup.Id,
             CreatedAt = draft.Now,
-            UpdatedAt = draft.Now
+            UpdatedAt = draft.Now,
         });
 
         AddDefaultTicketingCategories(ctx, ticketingGroup.Id, draft.Now);
@@ -304,7 +304,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
                 TeamId = team.Id,
                 SortOrder = ++maxSortOrder,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             };
             ctx.BudgetCategories.Add(category);
 
@@ -344,7 +344,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             IsRestricted = false,
             IsTicketingGroup = true,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ctx.BudgetGroups.Add(ticketingGroup);
 
@@ -353,7 +353,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             Id = Guid.NewGuid(),
             BudgetGroupId = ticketingGroup.Id,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         });
 
         AddDefaultTicketingCategories(ctx, ticketingGroup.Id, now);
@@ -394,7 +394,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             IsRestricted = isRestricted,
             IsDepartmentGroup = false,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ctx.BudgetGroups.Add(group);
 
@@ -522,7 +522,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             TeamId = teamId,
             SortOrder = maxSortOrder + 1,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ctx.BudgetCategories.Add(category);
 
@@ -651,7 +651,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             VatRate = draft.VatRate,
             SortOrder = maxSortOrder + 1,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ctx.BudgetLineItems.Add(lineItem);
 
@@ -889,7 +889,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         }
 
         lineItemsChanged += ZeroDroppedActualWeeks(
-            weeklyActuals.Select(w => w.Monday).ToHashSet(), revenueCategory, feesCategory, now);
+            [.. weeklyActuals.Select(w => w.Monday)], revenueCategory, feesCategory, now);
 
         // Refresh the learned parameters BEFORE materializing projected weeks, so projections never lag one sync behind.
         if (weeklyActuals.Count > 0 && ticketingGroup.TicketingProjection is not null)
@@ -959,7 +959,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         foreach (var (name, sortOrder) in new[]
         {
             (Name: TicketRevenueCategoryName, SortOrder: 0),
-            (Name: ProcessingFeesCategoryName, SortOrder: 1)
+            (Name: ProcessingFeesCategoryName, SortOrder: 1),
         })
         {
             ctx.BudgetCategories.Add(new BudgetCategory
@@ -971,7 +971,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
                 ExpenditureType = ExpenditureType.OpEx,
                 SortOrder = sortOrder,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             });
         }
     }
@@ -1167,7 +1167,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             Notes = notes,
             SortOrder = maxSort + 1,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         ctx.BudgetLineItems.Add(lineItem);

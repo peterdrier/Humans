@@ -259,13 +259,13 @@ internal sealed class SurveyBuilderViewModel
     private IReadOnlyList<QuestionInput> ToQuestionInputsInPageOrder()
     {
         var nextOrderByPage = new Dictionary<int, int>();
-        return Questions.Select(question =>
+        return [.. Questions.Select(question =>
         {
             var page = question.PageNumber <= 0 ? 1 : question.PageNumber;
             var order = nextOrderByPage.GetValueOrDefault(page);
             nextOrderByPage[page] = order + 1;
             return question.ToInput(order);
-        }).ToList();
+        })];
     }
 
     public static SurveyBuilderViewModel FromDetail(SurveyDetail detail, IReadOnlyList<TeamInfo> teams, DateTimeZone zone)
@@ -292,7 +292,7 @@ internal sealed class SurveyBuilderViewModel
             PublicSlug = e.PublicSlug,
             MadeForId = e.MadeForId,
             ShareResults = e.ShareResults,
-            Questions = e.Questions.Select(SurveyQuestionBuilderViewModel.FromInput).ToList(),
+            Questions = [.. e.Questions.Select(SurveyQuestionBuilderViewModel.FromInput)],
             Teams = teams,
         };
     }
@@ -352,7 +352,7 @@ internal sealed class SurveyQuestionBuilderViewModel
         new LocalizedText(RatingMinLabel),
         new LocalizedText(RatingMaxLabel),
         ToShowIf(),
-        Options.Select((o, i) => o.ToInput(i)).ToList(),
+        [.. Options.Select((o, i) => o.ToInput(i))],
         Type == SurveyQuestionType.Grid ? GridSelectionMode : null,
         Type == SurveyQuestionType.Grid ? GridRows.Select(r => r.ToInput()).ToList() : null,
         Type == SurveyQuestionType.Information
@@ -367,7 +367,7 @@ internal sealed class SurveyQuestionBuilderViewModel
         Comment: CommentEnabled
             ? new SurveyCommentSettings(
                 new LocalizedText(CommentPrompt),
-                CommentOptionValues.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.Ordinal).ToList())
+                [.. CommentOptionValues.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.Ordinal)])
             : null);
 
     public static SurveyQuestionBuilderViewModel FromInput(QuestionInput q) => new()
@@ -384,7 +384,7 @@ internal sealed class SurveyQuestionBuilderViewModel
         RatingMaxLabel = SurveyBuilderViewModel.ToDict(q.RatingMaxLabel),
         ShowIfCombine = q.ShowIf?.Combine ?? BranchCombine.All,
         ShowIfClauses = q.ShowIf?.Clauses.Select(SurveyBranchClauseBuilderViewModel.FromClause).ToList() ?? [],
-        Options = q.Options.Select(SurveyOptionBuilderViewModel.FromInput).ToList(),
+        Options = [.. q.Options.Select(SurveyOptionBuilderViewModel.FromInput)],
         GridSelectionMode = q.GridSelectionMode ?? Humans.Surveys.Contracts.GridSelectionMode.Single,
         GridRows = q.GridRows?.Select(SurveyGridRowBuilderViewModel.FromInput).ToList() ?? [],
         InformationImages = q.InformationImages?
@@ -449,14 +449,14 @@ internal sealed class SurveyBranchClauseBuilderViewModel
     {
         QuestionId = QuestionId!.Value,
         Operator = Operator,
-        OptionValues = OptionValues.Where(v => !string.IsNullOrWhiteSpace(v)).ToList(),
+        OptionValues = [.. OptionValues.Where(v => !string.IsNullOrWhiteSpace(v))],
     };
 
     public static SurveyBranchClauseBuilderViewModel FromClause(BranchClause c) => new()
     {
         QuestionId = c.QuestionId,
         Operator = c.Operator,
-        OptionValues = c.OptionValues.ToList(),
+        OptionValues = [.. c.OptionValues],
     };
 }
 

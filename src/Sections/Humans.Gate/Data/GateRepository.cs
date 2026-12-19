@@ -160,5 +160,5 @@ internal sealed class GateRepository(IDbContextFactory<GateDbContext> factory) :
 
     private static bool IsDuplicateAdmit(DbUpdateException ex) =>
         ex.InnerException is PostgresException
-        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_gate_scan_events_admit_dedupe_key" };
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_gate_scan_events_admit_dedupe_key", };
 }

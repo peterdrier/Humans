@@ -9,5 +9,5 @@ public enum ProfileCardViewMode
 {
     Self,
     Public,
-    Admin
+    Admin,
 }

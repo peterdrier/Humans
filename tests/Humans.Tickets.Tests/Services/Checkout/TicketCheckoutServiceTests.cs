@@ -1834,7 +1834,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
                     Reason = "Returned",
                     State = RefundState.Pending,
                     PlatformRefundId = id,
-                    CreatedAt = Now
+                    CreatedAt = Now,
                 };
                 _repo.Refunds.Add((refund.Id, refund));
             }

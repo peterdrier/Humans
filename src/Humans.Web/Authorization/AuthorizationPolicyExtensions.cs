@@ -51,7 +51,7 @@ public static class AuthorizationPolicyExtensions
         // from the sections' ISectionRoles so a new role joins without a Shell edit; sidebar items filter per item.
         services.AddOptions<AuthorizationOptions>().Configure<RoleCatalog>((options, catalog) =>
             options.AddPolicy(PolicyNames.AnyAdminRole, policy =>
-                policy.RequireRole(catalog.Roles.Where(r => r.OpensAdminShell).Select(r => r.Name).ToArray())));
+                policy.RequireRole([.. catalog.Roles.Where(r => r.OpensAdminShell).Select(r => r.Name)])));
 
         // Sections register their own policies. Configure<AuthorizationOptions> is additive,
         // so cross-section policies keep registering above.

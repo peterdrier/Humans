@@ -31,7 +31,7 @@ internal sealed class MyDataController(
         {
             IsDeletionPending = user.IsDeletionPending,
             DeletionScheduledFor = user.EffectiveDeletionDate,
-            SignedDocuments = history
+            SignedDocuments = history,
         };
 
         ViewData["DpoEmail"] = configuration.GetOptionalSetting(configRegistry, "Email:DpoAddress", "Email", importance: ConfigurationImportance.Recommended);

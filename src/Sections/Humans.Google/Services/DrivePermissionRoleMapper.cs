@@ -12,7 +12,7 @@ internal static class DrivePermissionRoleMapper
         "writer" => DrivePermissionLevel.Contributor,
         "fileOrganizer" => DrivePermissionLevel.ContentManager,
         "organizer" => DrivePermissionLevel.Manager,
-        _ => null
+        _ => null,
     };
 
     internal static bool IsAnyUserPermission(DrivePermission permission) =>

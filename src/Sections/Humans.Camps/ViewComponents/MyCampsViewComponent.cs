@@ -44,7 +44,7 @@ internal sealed class MyCampsViewComponent(ICampManagement campService, ILogger<
                             {
                                 CampSlug = camp.Slug,
                                 CampName = season.Name,
-                                Status = member.Status
+                                Status = member.Status,
                             })))
                     .OrderBy(m => m.CampName, StringComparer.OrdinalIgnoreCase)
                     .ToList();
@@ -53,7 +53,7 @@ internal sealed class MyCampsViewComponent(ICampManagement campService, ILogger<
                     {
                         EventSettingsId = campEvent.EventSettingsId,
                         EventName = campEvent.EventName,
-                        Memberships = memberships
+                        Memberships = memberships,
                     });
             }
 

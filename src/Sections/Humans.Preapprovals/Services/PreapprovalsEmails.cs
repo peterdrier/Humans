@@ -56,7 +56,7 @@ internal sealed class PreapprovalsEmails(
                 PreapprovalNoticeKind.DeadlineChanged => (
                     localizer["Preapprovals_Email_DeadlineChanged_Subject", program, date],
                     localizer["Preapprovals_Email_DeadlineChanged_Body", greeting, programHtml, label, amount, date, url]),
-                _ => throw new InvalidOperationException($"Notice does not support kind {request.Kind}")
+                _ => throw new InvalidOperationException($"Notice does not support kind {request.Kind}"),
             };
 
             var templateName = $"preapproval_{JsonNamingPolicy.SnakeCaseLower.ConvertName(request.Kind.ToString())}";

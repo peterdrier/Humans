@@ -269,7 +269,7 @@ public class DriveActivityMonitorServiceTests
             .Returns((string?)null);
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns([
-                BuildUserInfoWithNullEmail(new UserExternalLoginInfo("Google", "99"))
+                BuildUserInfoWithNullEmail(new UserExternalLoginInfo("Google", "99")),
             ]);
 
         var count = await _service.CheckForAnomalousActivityAsync();
@@ -303,7 +303,7 @@ public class DriveActivityMonitorServiceTests
             .Returns([
                 BuildUserInfo(
                     "userinfo@example.com",
-                    new UserExternalLoginInfo("Google", "42"))
+                    new UserExternalLoginInfo("Google", "42")),
             ]);
 
         var count = await _service.CheckForAnomalousActivityAsync();
@@ -371,7 +371,7 @@ public class DriveActivityMonitorServiceTests
                     new UserExternalLoginInfo("Google", "42")),
                 BuildUserInfo(
                     "second@example.com",
-                    new UserExternalLoginInfo("Google", "42"))
+                    new UserExternalLoginInfo("Google", "42")),
             ]);
 
         var count = await _service.CheckForAnomalousActivityAsync();
@@ -683,7 +683,7 @@ public class DriveActivityMonitorServiceTests
                 new DriveActivityActor(
                     KnownUserPersonName: actorPersonName,
                     IsAdministrator: false,
-                    IsSystem: false)
+                    IsSystem: false),
             ],
             PermissionChange: new DriveActivityPermissionChange(
                 AddedPermissions:
@@ -693,7 +693,7 @@ public class DriveActivityMonitorServiceTests
                         UserPersonName: targetUser,
                         GroupEmail: null,
                         DomainName: null,
-                        IsAnyone: false)
+                        IsAnyone: false),
                 ],
                 RemovedPermissions: []));
 

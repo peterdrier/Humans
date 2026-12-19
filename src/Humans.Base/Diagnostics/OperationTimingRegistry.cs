@@ -28,9 +28,7 @@ public sealed class OperationTimingRegistry
     {
         lock (_timingsLock)
         {
-            return _timings
-                .Select(kvp => kvp.Value.ToSnapshot(kvp.Key))
-                .ToList();
+            return [.. _timings.Select(kvp => kvp.Value.ToSnapshot(kvp.Key))];
         }
     }
 

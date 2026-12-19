@@ -716,7 +716,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 AcceptingMembers = YesNoMaybe.Maybe,
                 KidsWelcome = YesNoMaybe.Yes,
                 SoundZone = SoundZone.Red,
-                Vibes = [CampVibe.LiveMusic]
+                Vibes = [CampVibe.LiveMusic],
             },
             historicalNames: null,
             eventSettingsId: Event2026.Id)).Value!;
@@ -736,7 +736,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 AcceptingMembers = YesNoMaybe.Yes,
                 KidsWelcome = YesNoMaybe.No,
                 SoundZone = SoundZone.Green,
-                Vibes = [CampVibe.ChillOut]
+                Vibes = [CampVibe.ChillOut],
             },
             historicalNames: null,
             eventSettingsId: Event2026.Id)).Value!;
@@ -750,7 +750,7 @@ public sealed class CampServiceTests : CampsTestHarness
             CampId = zebraCamp.Id,
             StoragePath = "uploads/camps/zebra.jpg",
             SortOrder = 1,
-            UploadedAt = Clock.GetCurrentInstant()
+            UploadedAt = Clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
@@ -758,7 +758,7 @@ public sealed class CampServiceTests : CampsTestHarness
             .Select(camp => new
             {
                 Camp = camp,
-                Season = camp.Seasons.Single(season => season.Year == 2026)
+                Season = camp.Seasons.Single(season => season.Year == 2026),
             })
             .OrderBy(row => row.Season.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -795,7 +795,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 MemberCount = 42,
                 SpaceRequirement = SpaceSize.Sqm800,
                 SoundZone = SoundZone.Blue,
-                ElectricalGrid = ElectricalGrid.Red
+                ElectricalGrid = ElectricalGrid.Red,
             },
             historicalNames: null,
             eventSettingsId: Event2026.Id)).Value!;
@@ -813,7 +813,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 MemberCount = 10,
                 SpaceRequirement = SpaceSize.Sqm300,
                 SoundZone = SoundZone.Green,
-                ElectricalGrid = ElectricalGrid.Yellow
+                ElectricalGrid = ElectricalGrid.Yellow,
             },
             historicalNames: null,
             eventSettingsId: Event2026.Id)).Value!;
@@ -825,7 +825,7 @@ public sealed class CampServiceTests : CampsTestHarness
             .Select(camp => new
             {
                 Camp = camp,
-                Season = camp.Seasons.Single(season => season.Year == 2026)
+                Season = camp.Seasons.Single(season => season.Year == 2026),
             })
             .OrderBy(row => row.Season.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -878,7 +878,7 @@ public sealed class CampServiceTests : CampsTestHarness
             CampId = camp.Id,
             StoragePath = "uploads/camps/fallback.jpg",
             SortOrder = 1,
-            UploadedAt = Clock.GetCurrentInstant()
+            UploadedAt = Clock.GetCurrentInstant(),
         });
 
         await SaveAllAsync();
@@ -998,7 +998,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 "Open" => CampsDb.CampEventSettings.AsNoTracking().Single(r => r.EventSettingsId == e2027.Id).RegistrationOpen,
                 "Close" => !CampsDb.CampEventSettings.AsNoTracking().Single(r => r.EventSettingsId == e2026.Id).RegistrationOpen,
                 "LockDate" => CampsDb.CampSeasons.AsNoTracking().Single().NameLockDate == lockDate,
-                _ => false
+                _ => false,
             });
 
         switch (action)
@@ -1014,7 +1014,7 @@ public sealed class CampServiceTests : CampsTestHarness
             "Open" => CampsAuditActions.CampRegistrationOpened,
             "Close" => CampsAuditActions.CampRegistrationClosed,
             "LockDate" => CampsAuditActions.CampNameLockDateChanged,
-            _ => throw new ArgumentOutOfRangeException(nameof(action))
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
         var arguments = AuditLog.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         arguments[0].Should().Be(expectedAction);
@@ -1022,7 +1022,7 @@ public sealed class CampServiceTests : CampsTestHarness
         {
             "Open" => (nameof(CampEventSettings), e2027.Id, e2027.EventName),
             "Close" => (nameof(CampEventSettings), e2026.Id, e2026.EventName),
-            _ => (nameof(CampSettings), (await CampsDb.CampSettings.AsNoTracking().SingleAsync()).Id, "2026")
+            _ => (nameof(CampSettings), (await CampsDb.CampSettings.AsNoTracking().SingleAsync()).Id, "2026"),
         };
         arguments[1].Should().Be(entityType);
         arguments[2].Should().Be(entityId);
@@ -1065,11 +1065,11 @@ public sealed class CampServiceTests : CampsTestHarness
         await _service.As(Caller, Guid.NewGuid()).CloseSeasonAsync(e2026.Id);
 
         (await _service.GetSettingsAsync()).OpenSeasons.Should().Equal(2027);
-        (await _service.GetRegistrationByEventAsync()).Should().BeEquivalentTo(new[]
-        {
+        (await _service.GetRegistrationByEventAsync()).Should().BeEquivalentTo(
+        [
             new CampEventRegistration(e2027.Id, e2027.EventName, 2027, true) { GateOpeningDate = e2027.GateOpeningDate },
-            new CampEventRegistration(e2026.Id, e2026.EventName, 2026, false) { GateOpeningDate = e2026.GateOpeningDate }
-        });
+            new CampEventRegistration(e2026.Id, e2026.EventName, 2026, false) { GateOpeningDate = e2026.GateOpeningDate },
+        ]);
     }
 
     [HumansFact]
@@ -1444,7 +1444,7 @@ public sealed class CampServiceTests : CampsTestHarness
         {
             "approve" => $"Your request to join {name} was approved",
             "reject" => $"Your request to join {name} was not approved",
-            _ => $"The {season.Year} season for {name} is no longer open"
+            _ => $"The {season.Year} season for {name} is no longer open",
         });
         args[5].Should().Be(string.Equals(action, "close", StringComparison.Ordinal)
             ? "Your pending request to join this camp won't be reviewed because the season was withdrawn or rejected."
@@ -1485,7 +1485,7 @@ public sealed class CampServiceTests : CampsTestHarness
         {
             "approve" => $"Se aprobó tu solicitud para unirte a {name}",
             "reject" => $"No se aprobó tu solicitud para unirte a {name}",
-            _ => $"Your request to join {name} was approved"
+            _ => $"Your request to join {name} was approved",
         });
         if (!rejected)
         {
@@ -1832,7 +1832,7 @@ public sealed class CampServiceTests : CampsTestHarness
             CampId = camp.Id,
             Year = 2026,
             EventSettingsId = Event2026.Id,
-            Status = CampSeasonStatus.Full
+            Status = CampSeasonStatus.Full,
         };
         var future = new CampSeason
         {
@@ -1840,13 +1840,13 @@ public sealed class CampServiceTests : CampsTestHarness
             CampId = camp.Id,
             Year = 2027,
             EventSettingsId = Event2027.Id,
-            Status = CampSeasonStatus.Full
+            Status = CampSeasonStatus.Full,
         };
         CampsDb.Camps.Add(camp);
         await CampsDb.CampSeasons.AddRangeAsync([
             new CampSeason
             {
-                Id = Guid.NewGuid(), CampId = camp.Id, Year = 2025, EventSettingsId = Event2025.Id, Status = CampSeasonStatus.Active
+                Id = Guid.NewGuid(), CampId = camp.Id, Year = 2025, EventSettingsId = Event2025.Id, Status = CampSeasonStatus.Active,
             },
             future]);
         if (hasActiveEventSeason) CampsDb.CampSeasons.Add(current);
@@ -2364,7 +2364,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 .Returns(new ValueTask<UserInfo?>(UserInfo.Create(new User
                 {
                     Id = userId,
-                    PreferredLanguage = userId == englishId ? "en" : "es"
+                    PreferredLanguage = userId == englishId ? "en" : "es",
                 }, [], [], null)));
         }
         if (lookupFailure)
@@ -2748,7 +2748,7 @@ public sealed class CampServiceTests : CampsTestHarness
             Id = Guid.NewGuid(),
             CampId = camp.Id,
             StoragePath = "uploads/camps/test/photo.jpg",
-            UploadedAt = Clock.GetCurrentInstant()
+            UploadedAt = Clock.GetCurrentInstant(),
         };
         CampsDb.CampImages.Add(image);
         await SaveAllAsync();
@@ -3087,8 +3087,8 @@ public sealed class CampServiceTests : CampsTestHarness
                     memberUserId,
                     CampMemberStatus.Active,
                     requestedAt,
-                    HasEarlyEntry: false)
-            ]
+                    HasEarlyEntry: false),
+            ],
         };
         var pendingFutureSeason = MakeCampSeasonInfo(campId, 2027, CampSeasonStatus.Pending);
         var campInfo = new CampInfo(
@@ -3150,7 +3150,7 @@ public sealed class CampServiceTests : CampsTestHarness
         _userService.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(UserInfo.Create(
                 new User { Id = userId }, [], [], null) with
-            { MergedUserIds = [archivedId] }));
+            { MergedUserIds = [archivedId], }));
         var otherUserId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var now = Clock.GetCurrentInstant();
@@ -3429,7 +3429,7 @@ public sealed class CampServiceTests : CampsTestHarness
             EventSettingsId = EventId(2026),
             UserId = camper,
             Choice = CampingChoice.Free,
-            Visibility = CampingVisibility.Everyone
+            Visibility = CampingVisibility.Everyone,
         };
         CampService.FilterPlans(EventId(2026), null, false, false, [plan], [], [MakeTicket(camper)])
             .Should().BeEmpty();
@@ -3449,7 +3449,7 @@ public sealed class CampServiceTests : CampsTestHarness
             EventSettingsId = eventId,
             UserId = user,
             Choice = CampingChoice.Free,
-            Visibility = visibility
+            Visibility = visibility,
         };
         var shared = MakeFreePlan(peer, CampingVisibility.Group);
         var unrestricted = MakeFreePlan(open, CampingVisibility.Everyone);
@@ -3478,7 +3478,7 @@ public sealed class CampServiceTests : CampsTestHarness
             EventSettingsId = EventId(2026),
             UserId = camper,
             Choice = CampingChoice.Free,
-            Visibility = CampingVisibility.Group
+            Visibility = CampingVisibility.Group,
         };
 
         CampService.FilterPlans(EventId(2026), viewer, false, false, [mine, shared], [],
@@ -3498,7 +3498,7 @@ public sealed class CampServiceTests : CampsTestHarness
             UserId = camper,
             Choice = CampingChoice.Named,
             CampMemberId = member.Id,
-            Visibility = CampingVisibility.Group
+            Visibility = CampingVisibility.Group,
         };
         var pending = new CampSeasonMemberInfo(Guid.NewGuid(), viewer, CampMemberStatus.Pending, default, false);
         var active = pending with { Status = CampMemberStatus.Active };
@@ -3517,13 +3517,13 @@ public sealed class CampServiceTests : CampsTestHarness
         var camper = Guid.NewGuid();
         var season = MakeCampWithMember(2026, camper, CampMemberStatus.Active, []).Seasons.Single()
             with
-        { LeadUserIds = [lead] };
+        { LeadUserIds = [lead], };
         var plan = new CampingPlan
         {
             EventSettingsId = EventId(2026),
             UserId = camper,
             Choice = CampingChoice.Named,
-            CampMemberId = season.Members.Single().Id
+            CampMemberId = season.Members.Single().Id,
         };
         CampService.FilterPlans(EventId(2026), lead, false, false, [plan], [season], [MakeTicket(camper)])
             .Should().ContainSingle();
@@ -3545,7 +3545,7 @@ public sealed class CampServiceTests : CampsTestHarness
             UserId = camper,
             Choice = CampingChoice.Named,
             CampMemberId = season.Members.Single().Id,
-            Visibility = CampingVisibility.Everyone
+            Visibility = CampingVisibility.Everyone,
         };
         CampService.FilterPlans(EventId(2026), viewer, false, false, [plan], [season], [MakeTicket(camper)])
             .Should().BeEmpty();
@@ -3569,9 +3569,9 @@ public sealed class CampServiceTests : CampsTestHarness
                 new CampSeasonMemberInfo(
                     Guid.NewGuid(), userId, status, requestedAt, HasEarlyEntry: false)
                 {
-                    Roles = roles.Select((name, index) => (name, index)).ToList()
-                }
-            ]
+                    Roles = roles.Select((name, index) => (name, index)).ToList(),
+                },
+            ],
         };
         return new CampInfo(
             campId, "resolve-camp", "camp@example.com", "+34600000010",
@@ -3631,7 +3631,7 @@ public sealed class CampServiceTests : CampsTestHarness
         {
             CampsDb.CampSettings.Add(new CampSettings
             {
-                Id = Guid.Parse("00000000-0000-0000-0010-000000000001")
+                Id = Guid.Parse("00000000-0000-0000-0010-000000000001"),
             });
             await SaveAllAsync();
         }
@@ -3649,7 +3649,7 @@ public sealed class CampServiceTests : CampsTestHarness
             Id = userId,
             UserName = $"{displayName.Replace(" ", string.Empty, StringComparison.Ordinal)}@example.com",
             Email = $"{displayName.Replace(" ", string.Empty, StringComparison.Ordinal)}@example.com",
-            DisplayName = displayName
+            DisplayName = displayName,
         });
 
         await SaveAllAsync();
@@ -3671,7 +3671,7 @@ public sealed class CampServiceTests : CampsTestHarness
         {
             Id = Guid.NewGuid(),
             Name = $"{specialRole} Test",
-            Slug = $"{specialRole.ToString().ToLowerInvariant()}-test-{Guid.NewGuid():N}".Substring(0, 30),
+            Slug = $"{specialRole.ToString().ToLowerInvariant()}-test-{Guid.NewGuid():N}"[..30],
             SlotCount = 2,
             MinimumRequired = 0,
             SortOrder = 0,
@@ -3689,8 +3689,8 @@ public sealed class CampServiceTests : CampsTestHarness
         var def = new CampRoleDefinition
         {
             Id = Guid.NewGuid(),
-            Name = $"Regular {Guid.NewGuid():N}".Substring(0, 20),
-            Slug = $"regular-{Guid.NewGuid():N}".Substring(0, 20),
+            Name = $"Regular {Guid.NewGuid():N}"[..20],
+            Slug = $"regular-{Guid.NewGuid():N}"[..20],
             SlotCount = 2,
             MinimumRequired = 0,
             SortOrder = 100,

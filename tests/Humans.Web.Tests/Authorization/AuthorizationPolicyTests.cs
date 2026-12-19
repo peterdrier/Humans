@@ -221,7 +221,7 @@ public class AuthorizationPolicyTests : IDisposable
         PolicyNames.AnyAdminRole,
         PolicyNames.BoardOnly,
         PolicyNames.ScannerAccess,
-        PolicyNames.GateAdmit
+        PolicyNames.GateAdmit,
     ];
 
     [HumansTheory]
@@ -623,7 +623,7 @@ public class AuthorizationPolicyTests : IDisposable
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
-            new(ClaimTypes.Name, "testuser@example.com")
+            new(ClaimTypes.Name, "testuser@example.com"),
         };
         foreach (var role in roles)
         {
@@ -639,7 +639,7 @@ public class AuthorizationPolicyTests : IDisposable
         {
             new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
             new(ClaimTypes.Name, "testuser@example.com"),
-            new(claimType, claimValue)
+            new(claimType, claimValue),
         };
         var identity = new ClaimsIdentity(claims, "TestAuth");
         return new ClaimsPrincipal(identity);

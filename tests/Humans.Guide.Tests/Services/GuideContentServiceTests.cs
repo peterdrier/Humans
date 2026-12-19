@@ -87,7 +87,7 @@ public class GuideContentServiceTests
             GuideRefreshFailure.Io => new IOException("GitHub stream failed"),
             GuideRefreshFailure.Timeout => new TimeoutException("GitHub timed out"),
             GuideRefreshFailure.Cancelled => new TaskCanceledException("GitHub request timed out"),
-            _ => new InvalidOperationException("Unexpected fetch failure")
+            _ => new InvalidOperationException("Unexpected fetch failure"),
         };
         source.FailFor = stem => string.Equals(stem, "Profiles", StringComparison.Ordinal) ? failure : null;
 

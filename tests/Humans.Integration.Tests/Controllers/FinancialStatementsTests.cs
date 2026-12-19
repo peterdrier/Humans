@@ -48,14 +48,14 @@ public class FinancialStatementsTests(HumansTestDatabase database) : Integration
             new(9, 1, 62900130, june, "expense", null, 450m, 0m),
             new(9, 2, 57200001, june, "expense", null, 0m, 450m),
             new(10, 1, 21700000, june, "equipment", null, 180m, 0m),
-            new(10, 2, 57200001, june, "equipment", null, 0m, 180m)
+            new(10, 2, 57200001, june, "equipment", null, 0m, 180m),
         ];
         ledger.GetLedgerSyncedAtAsync().Returns(sync);
         var balances = journal.GroupBy(l => l.AccountNum).ToDictionary(g => g.Key, g => g.Sum(l => l.Debit - l.Credit));
         ledger.GetAccountBalancesAsync().Returns(balances);
-        ledger.GetChartAsync().Returns(balances.Select(a => new HoldedChartAccountInfo(a.Key, "Test", null, false, a.Value)).ToList());
+        ledger.GetChartAsync().Returns([.. balances.Select(a => new HoldedChartAccountInfo(a.Key, "Test", null, false, a.Value))]);
         foreach (var number in balances.Keys)
-            ledger.GetLedgerLinesAsync(number).Returns(journal.Where(l => l.AccountNum == number).ToList());
+            ledger.GetLedgerLinesAsync(number).Returns([.. journal.Where(l => l.AccountNum == number)]);
 
         await using var host = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
@@ -73,7 +73,7 @@ public class FinancialStatementsTests(HumansTestDatabase database) : Integration
             ("Standard", "NetAssets", "Closing net assets", "140"),
             ("Spain", "Balance", "Total activo", "140"),
             ("Spain", "Income", "J · Variación total", "40"),
-            ("Spain", "Cash", "Efectivo final", "140")
+            ("Spain", "Cash", "Efectivo final", "140"),
         })
         {
             var html = await client.GetStringAsync($"{Route}?mode={mode}&report={report}&from=2026-01-01&to=2026-01-05");

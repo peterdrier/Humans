@@ -75,7 +75,7 @@ public sealed class CalendarRepositoryTests : IDisposable
             OverrideStartUtc = null,
             OverrideEndUtc = null,
             OverrideStartDate = ev.StartDate,
-            OverrideEndDateExclusive = ev.StartDate
+            OverrideEndDateExclusive = ev.StartDate,
         };
         var rejectRange = await service.OverrideOccurrenceAsync(ev.Id, null, invalid, originalDate: ev.StartDate);
         rejectRange.Should().BeFalse();

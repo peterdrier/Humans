@@ -25,7 +25,7 @@ internal static class AdminHumanListAssembler
         var predicate = FilterPredicate(statusFilter, googleRejectedUserIds ?? new HashSet<Guid>());
         var rows = predicate is null ? candidates : candidates.Where(predicate);
 
-        return rows.Select(u =>
+        return [.. rows.Select(u =>
         {
             var email = notificationEmailsByUserId.TryGetValue(u.Id, out var primary)
                 ? primary
@@ -38,7 +38,7 @@ internal static class AdminHumanListAssembler
                 u.CreatedAt,
                 u.LastSignInAt,
                 u.State);
-        }).ToList();
+        })];
     }
 
     private static Func<UserInfo, bool>? FilterPredicate(string? statusFilter, IReadOnlySet<Guid> googleRejected) =>

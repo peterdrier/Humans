@@ -6,7 +6,7 @@ public static partial class SlugHelper
 {
     private static readonly HashSet<string> ReservedCampSlugs = new(StringComparer.OrdinalIgnoreCase)
     {
-        "register", "admin"
+        "register", "admin",
     };
 
     public static string GenerateSlug(string name)

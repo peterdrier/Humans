@@ -81,7 +81,7 @@ public class AttendeeContactImportServiceSquatterTests
             new AttendeeImportDecision(
                     attendeeId, "victim@x.com", "Victim", "tkt_v",
                     AttendeeImportOutcome.DeleteUnverifiedThenCreate,
-                    null, squatterRowId, squatterUserId, null)
+                    null, squatterRowId, squatterUserId, null),
         ], 1);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { attendeeId });

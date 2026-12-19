@@ -7,5 +7,5 @@ internal enum AssemblyVoteKind
     YesNo = 0,
 
     /// <summary>Authored options ranked by preference, counted by instant-runoff.</summary>
-    RankedChoice = 1
+    RankedChoice = 1,
 }

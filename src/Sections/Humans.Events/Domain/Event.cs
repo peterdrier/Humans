@@ -166,7 +166,7 @@ internal sealed class Event
             EventModerationActionType.Approved => EventStatus.Approved,
             EventModerationActionType.Rejected => EventStatus.Rejected,
             EventModerationActionType.ResubmitRequested => EventStatus.ResubmitRequested,
-            _ => throw new ArgumentOutOfRangeException(nameof(actionType))
+            _ => throw new ArgumentOutOfRangeException(nameof(actionType)),
         };
         LastUpdatedAt = clock.GetCurrentInstant();
     }

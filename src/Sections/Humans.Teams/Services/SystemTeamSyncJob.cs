@@ -127,7 +127,7 @@ internal sealed class SystemTeamSyncJob(
             .Concat(shouldBeMember.Select(member => (Member: member, Role: TeamMemberRole.Member)))
             .ToList();
         var changedMemberIds = (await teamService.ApplyMemberRoleChangesAsync(
-            plannedChanges.Select(change => (change.Member.TeamMemberId, change.Role)).ToList(), cancellationToken))
+            [.. plannedChanges.Select(change => (change.Member.TeamMemberId, change.Role))], cancellationToken))
             .ToHashSet();
 
         foreach (var change in plannedChanges.Where(change => changedMemberIds.Contains(change.Member.TeamMemberId)))
@@ -185,7 +185,7 @@ internal sealed class SystemTeamSyncJob(
         var eligibleSet = await ConsentService.GetConsentedUsersForTeamAsync(
             candidateIds, SystemTeamIds.Volunteers, cancellationToken);
 
-        await SyncTeamMembershipAsync(team, eligibleSet.ToList(), cancellationToken, step: step);
+        await SyncTeamMembershipAsync(team, [.. eligibleSet], cancellationToken, step: step);
         report?.Steps.Add(step);
     }
 
@@ -212,7 +212,7 @@ internal sealed class SystemTeamSyncJob(
         var eligibleSet = await ConsentService.GetConsentedUsersForTeamAsync(
             leadUserIds, SystemTeamIds.Coordinators, cancellationToken);
 
-        await SyncTeamMembershipAsync(team, eligibleSet.ToList(), cancellationToken, step: step);
+        await SyncTeamMembershipAsync(team, [.. eligibleSet], cancellationToken, step: step);
         report?.Steps.Add(step);
     }
 
@@ -230,7 +230,7 @@ internal sealed class SystemTeamSyncJob(
             SystemTeamType.Volunteers => SyncVolunteersMembershipForUserAsync(userId, cancellationToken),
             SystemTeamType.Coordinators => SyncCoordinatorsMembershipForUserAsync(userId, cancellationToken),
             SystemTeamType.BarrioLeads => SyncBarrioLeadsMembershipForUserAsync(userId, cancellationToken),
-            _ => throw new ArgumentOutOfRangeException(nameof(teamType), teamType, "System team does not support per-user sync.")
+            _ => throw new ArgumentOutOfRangeException(nameof(teamType), teamType, "System team does not support per-user sync."),
         };
     }
 
@@ -327,7 +327,7 @@ internal sealed class SystemTeamSyncJob(
         (await teamService.GetTeamsAsync(cancellationToken)).Values
             .Where(t => t.SystemTeamType == teamType)
             .Select(t => new SystemTeamMembershipSnapshot(
-                t.Id, t.Name, t.Slug, t.IsHidden, t.Members.Select(m => m.UserId).ToList()))
+                t.Id, t.Name, t.Slug, t.IsHidden, [.. t.Members.Select(m => m.UserId)]))
             .FirstOrDefault();
 
     private async Task SyncTeamMembershipAsync(SystemTeamMembershipSnapshot team, List<Guid> eligibleUserIds,

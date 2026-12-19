@@ -204,7 +204,7 @@ internal sealed class ShiftsDemoStory(
         var count = rng.Next(8, 13);
         var offsets = isAllDay
             ? days.OrderBy(_ => rng.Next()).Take(Math.Min(count, days.Count)).ToList()
-            : Enumerable.Range(0, count).Select(_ => days[rng.Next(days.Count)]).ToList();
+            : [.. Enumerable.Range(0, count).Select(_ => days[rng.Next(days.Count)])];
 
         foreach (var dayOffset in offsets)
         {

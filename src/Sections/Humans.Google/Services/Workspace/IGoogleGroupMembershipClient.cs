@@ -50,5 +50,5 @@ internal enum GroupMembershipMutationOutcome
     AlreadyExists,
 
     /// <summary><see cref="GroupMembershipMutationResult.Error"/> is populated.</summary>
-    Failed
+    Failed,
 }

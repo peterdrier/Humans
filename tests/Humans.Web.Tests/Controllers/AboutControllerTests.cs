@@ -58,7 +58,7 @@ public class AboutControllerTests
             new("Zebra", "First", "", ""),
             new("Empty", "No holders", "", ""),
             new("Alpha", "Last", "", ""),
-            new(RoleNames.Board, "Stewards", "", "")
+            new(RoleNames.Board, "Stewards", "", ""),
         });
         var amy = new User { Id = Guid.NewGuid(), BurnerName = "amy" };
         var zoe = new User { Id = Guid.NewGuid(), BurnerName = "Zoe" };
@@ -72,7 +72,7 @@ public class AboutControllerTests
         IReadOnlyList<SystemRoleSummarySnapshot> assignments =
         [
             Assignment(zoe, "Alpha"), Assignment(amy, RoleNames.Admin), Assignment(zoe, RoleNames.Board),
-            Assignment(amy, "Zebra"), Assignment(amy, RoleNames.Board)
+            Assignment(amy, "Zebra"), Assignment(amy, RoleNames.Board),
         ];
         var roles = Substitute.For<ISystemRoleService>();
         roles.GetFilteredAsync(null, true, 1, 500, Arg.Any<Instant>(), Arg.Any<CancellationToken>())
@@ -96,7 +96,7 @@ public class AboutControllerTests
         var controller = new AboutController(Substitute.For<IUserService>(), roles,
             new RoleCatalog(Array.Empty<ISectionRoles>()), SystemClock.Instance, NullLogger<AboutController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
 
         var view = Assert.IsType<ViewResult>(await controller.Staff());

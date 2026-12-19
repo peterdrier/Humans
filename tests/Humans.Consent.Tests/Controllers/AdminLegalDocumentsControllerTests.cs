@@ -21,7 +21,7 @@ public sealed class AdminLegalDocumentsControllerTests
         Edit,
         Archive,
         Sync,
-        UpdateVersionSummary
+        UpdateVersionSummary,
     }
 
     [HumansTheory]
@@ -38,7 +38,7 @@ public sealed class AdminLegalDocumentsControllerTests
             .Returns((VersionSummaryUpdateResult)outcome);
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
@@ -48,7 +48,7 @@ public sealed class AdminLegalDocumentsControllerTests
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
 
         var result = await controller.UpdateVersionSummary(documentId, versionId, "Summary");

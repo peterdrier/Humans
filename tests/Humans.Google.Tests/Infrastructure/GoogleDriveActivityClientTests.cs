@@ -67,13 +67,13 @@ public sealed class GoogleDriveActivityClientTests
             DirectoryPersonFailure.Forbidden or DirectoryPersonFailure.NotFound or DirectoryPersonFailure.ServiceUnavailable => new global::Google.GoogleApiException("directory", "Directory refused")
             {
                 Error = new global::Google.Apis.Requests.RequestError
-                { Code = failureKind switch { DirectoryPersonFailure.Forbidden => 403, DirectoryPersonFailure.NotFound => 404, _ => 503 }, Message = "Directory refused" }
+                { Code = failureKind switch { DirectoryPersonFailure.Forbidden => 403, DirectoryPersonFailure.NotFound => 404, _ => 503 }, Message = "Directory refused" },
             },
             DirectoryPersonFailure.Http => new HttpRequestException("Connection reset"),
             DirectoryPersonFailure.Io => new IOException("Response stream failed"),
             DirectoryPersonFailure.Timeout => new TimeoutException("Directory timed out"),
             DirectoryPersonFailure.Cancelled => new TaskCanceledException("Directory request cancelled"),
-            _ => new InvalidOperationException("Unexpected directory failure")
+            _ => new InvalidOperationException("Unexpected directory failure"),
         };
         using var handler = new SequenceHandler { Failure = failure };
         var factory = Substitute.For<global::Google.Apis.Http.IHttpClientFactory>();

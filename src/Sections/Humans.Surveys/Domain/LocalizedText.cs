@@ -1,12 +1,9 @@
 namespace Humans.Surveys.Domain;
 
 /// <summary>Culture code → text, persisted as a single jsonb column.</summary>
-internal sealed class LocalizedText : IEquatable<LocalizedText>
+internal sealed class LocalizedText(IDictionary<string, string> values) : IEquatable<LocalizedText>
 {
-    private readonly Dictionary<string, string> _values;
-
-    public LocalizedText(IDictionary<string, string> values)
-        => _values = new Dictionary<string, string>(values, StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _values = new(values, StringComparer.OrdinalIgnoreCase);
 
     public static LocalizedText Empty { get; } = new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
 

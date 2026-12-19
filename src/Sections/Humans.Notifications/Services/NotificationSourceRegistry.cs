@@ -28,7 +28,7 @@ internal sealed class NotificationSourceRegistry
             throw new InvalidOperationException(
                 $"Notification source names are declared more than once: {string.Join(", ", duplicates)}.");
 
-        RetiredNames = sources.Where(s => s.Retired).Select(s => s.Name).ToList();
+        RetiredNames = [.. sources.Where(s => s.Retired).Select(s => s.Name)];
     }
 
     public IReadOnlyList<string> RetiredNames { get; }

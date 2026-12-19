@@ -25,7 +25,7 @@ internal sealed class UserGrantsViewComponent(
         var all = await grants.GetGrantsForUserAsync(userId);
         if (all.Count == 0) return Content(string.Empty);
 
-        return View(new GrantsCardViewModel(all.OrderByDescending(g => g.IssuedAt).ToList(), grants.Today, await LinkableProgramsAsync(all)));
+        return View(new GrantsCardViewModel([.. all.OrderByDescending(g => g.IssuedAt)], grants.Today, await LinkableProgramsAsync(all)));
     }
 
     private async Task<IReadOnlySet<Guid>> LinkableProgramsAsync(IReadOnlyList<GrantInfo> all)

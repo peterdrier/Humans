@@ -76,7 +76,7 @@ internal static partial class ExpenseRecon
                 l.ExpenseReportId, l.LineId, l.CreditorUserId, memberName(l.CreditorUserId), l.Description,
                 l.BookedAmount, l.DocumentDate.InZone(zone).Date, l.SyncState.ToString(), status, l.HoldedDocId,
                 hit?.Line.AccountNum, hit?.Line.EntryNumber, hit is null ? null : DateOf(hit.Line, zone),
-                extra.Select(x => x.Line.EntryNumber).ToList(), extra.Sum(x => x.Amount));
+                [.. extra.Select(x => x.Line.EntryNumber)], extra.Sum(x => x.Amount));
         }).ToList();
 
         var boundAccounts = accountByUser.Values.ToHashSet();
@@ -183,7 +183,7 @@ internal static partial class ExpenseRecon
         DateTimeZone zone)
     {
         var transfersByAccount = transfers.Where(t => !t.IsWithdrawn).ToLookup(t => t.SupplierAccountNum);
-        return lines.GroupBy(l => l.CreditorUserId).Select(g =>
+        return [.. lines.GroupBy(l => l.CreditorUserId).Select(g =>
             {
                 var missing = g.Count(l => l.Status == ExpenseReconLineStatus.Missing);
                 if (!accountByUser.TryGetValue(g.Key, out var account))
@@ -238,10 +238,8 @@ internal static partial class ExpenseRecon
                     UnmatchedTransfers: unmatchedTransfers,
                     OtherMovements: other,
                     Status: status,
-                    OpenTransfers: transfersByAccount[account].Where(t => !t.IsBooked)
-                        .Select(ToTransfer).ToList());
-            })
-            .ToList();
+                    OpenTransfers: [.. transfersByAccount[account].Where(t => !t.IsBooked).Select(ToTransfer)]);
+            })];
     }
 
     private static ExpenseReconOpenTransfer ToTransfer(SepaPayoutTransferRow t) =>

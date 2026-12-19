@@ -124,7 +124,7 @@ public sealed class SearchControllerTests
         var http = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
         var controller = new SearchController(_search, _users, _logger)
         {
-            ControllerContext = new ControllerContext { HttpContext = http }
+            ControllerContext = new ControllerContext { HttpContext = http },
         };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         return controller;

@@ -13,5 +13,5 @@ internal enum AssemblyBallotChoice
     /// <summary>Present but neither for nor against; counts toward turnout only.</summary>
     Abstain = 2,
 
-    Ranked = 3
+    Ranked = 3,
 }

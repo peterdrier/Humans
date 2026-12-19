@@ -48,7 +48,7 @@ internal sealed record TransferBookedLine(TransferRow Row, TransferOutcome Outco
 internal sealed record TransferPlan(
     int Year, YearMonth? LastClosedMonth, IReadOnlyList<TransferRow> Rows, string? Unavailable)
 {
-    public IReadOnlyList<TransferRow> Ready { get; } = Rows.Where(r => r.IsReady).ToList();
+    public IReadOnlyList<TransferRow> Ready { get; } = [.. Rows.Where(r => r.IsReady)];
     public decimal ReadyAmount => Ready.Sum(r => r.Amount);
     public int BlockedCount => Rows.Count - Ready.Count;
     public decimal BlockedAmount => Rows.Where(r => !r.IsReady).Sum(r => r.Amount);
@@ -320,10 +320,10 @@ internal sealed partial class StoreTransferBooking(
     /// an entry booked on an account a product has since moved off is still seen.</summary>
     private async Task<IReadOnlyList<int>> AccountsToReadAsync(
         IReadOnlyDictionary<Guid, int?> catalog, CancellationToken ct) =>
-        catalog.Values.OfType<int>()
+        [.. catalog.Values.OfType<int>()
             .Concat((await holded.GetChartAsync(ct)).Select(a => a.Number)
                 .Where(n => n is >= TransferBlockStart and <= TransferBlockEnd))
-            .Distinct().Order().ToList();
+            .Distinct().Order()];
 
     private async Task<(IReadOnlyList<BookedLine> Lines, string? Unavailable)> BookedAsync(
         IReadOnlyList<int> accounts, CancellationToken ct)

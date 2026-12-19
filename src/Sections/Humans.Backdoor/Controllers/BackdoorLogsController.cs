@@ -30,7 +30,7 @@ internal sealed class BackdoorLogsController(InMemoryLogSink logSink) : Controll
                 "WARNING" => LogEventLevel.Warning,
                 "ERROR" => LogEventLevel.Error,
                 "FATAL" => LogEventLevel.Fatal,
-                _ => null
+                _ => null,
             };
 
             if (!minLogLevel.HasValue)

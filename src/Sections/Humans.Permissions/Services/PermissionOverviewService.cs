@@ -107,10 +107,9 @@ internal sealed class PermissionOverviewService(
         {
             var keys = string.Equals(roleName, RoleNames.Admin, StringComparison.Ordinal)
                 ? allKeys
-                : allPermissions
+                : [.. allPermissions
                     .Where(p => p.AdminRoles.Contains(roleName, StringComparer.Ordinal))
-                    .Select(p => p.Key)
-                    .ToList();
+                    .Select(p => p.Key)];
             if (keys.Count == 0)
                 continue;
 
@@ -218,10 +217,9 @@ internal sealed class PermissionOverviewService(
         Guid rootId, Dictionary<Guid, OwnerNode> tree, Dictionary<Guid, string> names)
     {
         var rootSet = new HashSet<Guid> { rootId };
-        return tree.Values
+        return [.. tree.Values
             .Where(n => n.IsActive && n.Id != rootId && PermissionService.SelfOrAncestorIn(n, tree, rootSet))
-            .Select(n => new OwnerSummary(n.Id, FormatOwnerName(n, tree, names)))
-            .ToList();
+            .Select(n => new OwnerSummary(n.Id, FormatOwnerName(n, tree, names)))];
     }
 
     private static string FormatOwnerName(

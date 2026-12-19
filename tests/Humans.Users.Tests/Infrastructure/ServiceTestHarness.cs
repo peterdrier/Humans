@@ -90,7 +90,7 @@ public abstract class ServiceTestHarness : IDisposable
             Id = userId,
             UserName = $"test-{userId}@test.com",
             Email = $"test-{userId}@test.com",
-            PreferredLanguage = "en"
+            PreferredLanguage = "en",
         };
         LegacyDisplayNameProperty.SetValue(user, displayName);
         Db.Users.Add(user);
@@ -118,7 +118,7 @@ public abstract class ServiceTestHarness : IDisposable
             IsActive = isActive,
             RequiresApproval = requiresApproval,
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.Teams.Add(team);
         return team;
@@ -138,7 +138,7 @@ public abstract class ServiceTestHarness : IDisposable
             UserId = userId,
             Role = role,
             JoinedAt = Clock.GetCurrentInstant(),
-            LeftAt = leftAt
+            LeftAt = leftAt,
         };
         TeamsDb.TeamMembers.Add(member);
         return member;
@@ -155,7 +155,7 @@ public abstract class ServiceTestHarness : IDisposable
             TeamId = teamId,
             UserId = userId,
             Status = status,
-            RequestedAt = Clock.GetCurrentInstant()
+            RequestedAt = Clock.GetCurrentInstant(),
         };
         TeamsDb.TeamJoinRequests.Add(request);
         return request;

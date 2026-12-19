@@ -64,7 +64,7 @@ public enum ShiftBrowseQueryFlags
     None = 0,
     IncludeAdminOnly = 1,
     IncludeSignups = 2,
-    IncludeHidden = 4
+    IncludeHidden = 4,
 }
 
 public sealed record ShiftBrowseQuery(

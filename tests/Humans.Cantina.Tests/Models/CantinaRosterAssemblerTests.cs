@@ -24,11 +24,11 @@ public class CantinaRosterAssemblerTests
         new(
             BurnerName: burnerName,
             ArrivesOn: arrivesOn,
-            NoShift: Array.Empty<LocalDate>(),
+            NoShift: [],
             DietaryPreference: dietary,
-            Allergies: allergies ?? Array.Empty<string>(),
+            Allergies: allergies ?? [],
             AllergyOtherText: allergyOther,
-            Intolerances: intolerances ?? Array.Empty<string>(),
+            Intolerances: intolerances ?? [],
             IntoleranceOtherText: intoleranceOther);
 
     [HumansFact]
@@ -48,9 +48,9 @@ public class CantinaRosterAssemblerTests
         var input = new List<RosterPersonDto>
         {
             P("Alice", GateOpening, dietary: "Vegan"),
-            P("Bob", GateOpening, dietary: "Omnivore", allergies: new[] { "Peanut" }),
+            P("Bob", GateOpening, dietary: "Omnivore", allergies: ["Peanut"]),
             P("Charlie", GateOpening.PlusDays(1), dietary: "Omnivore"),
-            P("Donna", GateOpening.PlusDays(1), dietary: "Vegetarian")
+            P("Donna", GateOpening.PlusDays(1), dietary: "Vegetarian"),
         };
 
         var sorted = CantinaRosterAssembler.SortForDisplay(input);
@@ -66,7 +66,7 @@ public class CantinaRosterAssemblerTests
         var input = new List<RosterPersonDto>
         {
             P("Zane", GateOpening, dietary: "Omnivore"),
-            P("Anne", GateOpening, dietary: "Omnivore")
+            P("Anne", GateOpening, dietary: "Omnivore"),
         };
 
         var sorted = CantinaRosterAssembler.SortForDisplay(input);
@@ -83,7 +83,7 @@ public class CantinaRosterAssemblerTests
         var input = new List<RosterPersonDto>
         {
             P("Aaron", GateOpening, dietary: null),
-            P("Bertha", GateOpening, dietary: "Omnivore")
+            P("Bertha", GateOpening, dietary: "Omnivore"),
         };
 
         var sorted = CantinaRosterAssembler.SortForDisplay(input);
@@ -98,7 +98,7 @@ public class CantinaRosterAssemblerTests
         var input = new List<RosterPersonDto>
         {
             P("Bob", GateOpening),
-            P("alice", GateOpening)
+            P("alice", GateOpening),
         };
 
         var sorted = CantinaRosterAssembler.SortForDisplay(input);
@@ -109,7 +109,7 @@ public class CantinaRosterAssemblerTests
     [HumansFact]
     public void SortForDisplay_EmptyInput_ReturnsEmpty()
     {
-        var sorted = CantinaRosterAssembler.SortForDisplay(Array.Empty<RosterPersonDto>());
+        var sorted = CantinaRosterAssembler.SortForDisplay([]);
         sorted.Should().BeEmpty();
     }
 
@@ -117,7 +117,7 @@ public class CantinaRosterAssemblerTests
     public void SortForDisplay_SingleItem_ReturnsAsIs()
     {
         var only = P("Solo", GateOpening, dietary: "Vegan");
-        var sorted = CantinaRosterAssembler.SortForDisplay(new[] { only });
+        var sorted = CantinaRosterAssembler.SortForDisplay([only]);
         sorted.Should().HaveCount(1);
         sorted[0].BurnerName.Should().Be("Solo");
     }
@@ -125,9 +125,9 @@ public class CantinaRosterAssemblerTests
     [HumansFact]
     public void HasAnyAllergyOrIntolerance_ChipOrText_IsTrue()
     {
-        CantinaRosterAssembler.HasAnyAllergyOrIntolerance(P("A", GateOpening, allergies: new[] { "Peanut" }))
+        CantinaRosterAssembler.HasAnyAllergyOrIntolerance(P("A", GateOpening, allergies: ["Peanut"]))
             .Should().BeTrue();
-        CantinaRosterAssembler.HasAnyAllergyOrIntolerance(P("B", GateOpening, intolerances: new[] { "Lactose" }))
+        CantinaRosterAssembler.HasAnyAllergyOrIntolerance(P("B", GateOpening, intolerances: ["Lactose"]))
             .Should().BeTrue();
         CantinaRosterAssembler.HasAnyAllergyOrIntolerance(P("C", GateOpening, allergyOther: "MSG"))
             .Should().BeTrue();
@@ -174,7 +174,7 @@ public class CantinaRosterAssemblerTests
     [HumansFact]
     public void WithSortedPeople_Daily_AlphabeticalByBurnerName()
     {
-        var input = Matrix(new[] { Person("Charlie"), Person("Alice"), Person("Bob") });
+        var input = Matrix([Person("Charlie"), Person("Alice"), Person("Bob")]);
 
         var sorted = CantinaRosterAssembler.WithSortedPeople(input);
 
@@ -187,7 +187,7 @@ public class CantinaRosterAssemblerTests
     public void WithSortedPeople_DailyMixedCase_IgnoresCase()
     {
         // Cultural collation, not Ordinal: "alice" sorts before "Bob".
-        var input = Matrix(new[] { Person("Bob"), Person("alice") });
+        var input = Matrix([Person("Bob"), Person("alice")]);
 
         var sorted = CantinaRosterAssembler.WithSortedPeople(input);
 
@@ -197,10 +197,10 @@ public class CantinaRosterAssemblerTests
     [HumansFact]
     public void WithSortedPeople_DailyEmptyOrSingle_ReturnsAsIs()
     {
-        var empty = Matrix(Array.Empty<DailyPersonRowDto>());
+        var empty = Matrix([]);
         CantinaRosterAssembler.WithSortedPeople(empty).People.Should().BeEmpty();
 
-        var single = Matrix(new[] { Person("Solo") });
+        var single = Matrix([Person("Solo")]);
         CantinaRosterAssembler.WithSortedPeople(single).People.Should().HaveCount(1);
     }
 }

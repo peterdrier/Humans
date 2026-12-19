@@ -21,13 +21,13 @@ public class EarlyEntryServiceTests
     {
         var alice = Guid.NewGuid();
         var bob = Guid.NewGuid();
-        var sut = new EarlyEntryService(new[]
-        {
+        var sut = new EarlyEntryService(
+        [
             ProviderReturning(
                 new EarlyEntryGrant(alice, new LocalDate(2026, 7, 7), "Camp: Flags"),
                 new EarlyEntryGrant(bob, new LocalDate(2026, 7, 3), "Camp: Flags")),
             ProviderReturning(new EarlyEntryGrant(alice, new LocalDate(2026, 7, 1), "Shift: Power")),
-        });
+        ]);
 
         var roster = await sut.GetRosterAsync();
 
@@ -46,11 +46,11 @@ public class EarlyEntryServiceTests
     public async Task GetForUserAsync_SameLabelTwice_IsOneSource()
     {
         var userId = Guid.NewGuid();
-        var sut = new EarlyEntryService(new[]
-        {
+        var sut = new EarlyEntryService(
+        [
             ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "Camp: Flags")),
             ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 5), "Camp: Flags")),
-        });
+        ]);
 
         var roster = await sut.GetRosterAsync();
         var mine = await sut.GetForUserAsync(userId);
@@ -69,11 +69,11 @@ public class EarlyEntryServiceTests
     public async Task GetRosterAsync_LabelsDifferByCase_AreTwoSources()
     {
         var userId = Guid.NewGuid();
-        var sut = new EarlyEntryService(new[]
-        {
+        var sut = new EarlyEntryService(
+        [
             ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "Camp: Flags")),
             ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "camp: flags")),
-        });
+        ]);
 
         var roster = await sut.GetRosterAsync();
 
@@ -88,11 +88,11 @@ public class EarlyEntryServiceTests
         var campGrant = new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "Camp: Flags");
         var shiftGrant = new EarlyEntryGrant(userId, new LocalDate(2026, 7, 1), "Shift: Power");
 
-        var sut = new EarlyEntryService(new[]
-        {
+        var sut = new EarlyEntryService(
+        [
             ProviderReturning(campGrant),
             ProviderReturning(shiftGrant),
-        });
+        ]);
 
         var found = await sut.GetForUserAsync(userId);
         found.Should().NotBeNull();

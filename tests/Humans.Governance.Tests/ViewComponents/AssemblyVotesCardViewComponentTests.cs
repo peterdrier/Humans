@@ -45,8 +45,8 @@ public sealed class AssemblyVotesCardViewComponentTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { User = User } }
-            }
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { User = User } },
+            },
         };
         return await component.InvokeAsync();
     }
@@ -118,7 +118,7 @@ public sealed class AssemblyVotesCardViewComponentTests
         _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns(
         [
             standalone,
-            standalone with { Id = Guid.NewGuid(), Title = "Agenda item", GeneralAssemblyId = Agenda.Id }
+            standalone with { Id = Guid.NewGuid(), Title = "Agenda item", GeneralAssemblyId = Agenda.Id },
         ]);
         using var services = new ServiceCollection()
             .AddSingleton(_votes)

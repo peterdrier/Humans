@@ -4,5 +4,5 @@ public enum TicketAttendeeStatus
 {
     Valid,
     Void,
-    CheckedIn
+    CheckedIn,
 }

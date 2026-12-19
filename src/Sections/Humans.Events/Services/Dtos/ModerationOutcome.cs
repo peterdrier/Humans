@@ -5,5 +5,5 @@ internal enum ModerationOutcome
 {
     Applied,
     ReasonRequired,
-    NotPending
+    NotPending,
 }

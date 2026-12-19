@@ -6,5 +6,5 @@ internal enum ApplicationTrigger
 
     Reject,
 
-    Withdraw
+    Withdraw,
 }

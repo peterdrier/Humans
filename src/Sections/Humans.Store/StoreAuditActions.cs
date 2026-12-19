@@ -64,7 +64,7 @@ internal sealed class StoreAuditActions : AuditActionContributor
     [
         StoreOrderCreated, StoreLineAdded, StoreLineRemoved, StoreCounterpartyEdited, StoreProductPriceChanged,
         StoreInvoiceIssued, StoreInvoiceSent, StorePaymentRecorded, StorePaymentSettled, StorePaymentFailed,
-        StorePaymentExpired
+        StorePaymentExpired,
     ];
 
     /// <summary>

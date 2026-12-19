@@ -202,7 +202,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
     {
         var approvedStatuses = new[]
         {
-            CampSeasonStatus.Active, CampSeasonStatus.Full, CampSeasonStatus.Withdrawn
+            CampSeasonStatus.Active, CampSeasonStatus.Full, CampSeasonStatus.Withdrawn,
         };
         await using var ctx = await CreateDbContextAsync(ct);
         return await ctx.CampSeasons
@@ -494,7 +494,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             CampSeasonId = campSeasonId,
             UserId = userId,
             Status = CampMemberStatus.Pending,
-            RequestedAt = requestedAt
+            RequestedAt = requestedAt,
         };
         ctx.CampMembers.Add(member);
         try
@@ -790,7 +790,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             return (true, membership);
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_camp_role_assignments_unique" })
+        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_camp_role_assignments_unique", })
         {
             // Unique-index race on (CampSeasonId, CampRoleDefinitionId, CampMemberId) —
             // caller treats false as "already holds role".

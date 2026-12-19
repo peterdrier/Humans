@@ -33,7 +33,7 @@ public sealed class DatabaseIsolationTests(HumansTestDatabase database) : Integr
             {
                 Id = Guid.NewGuid(),
                 Name = $"Isolation probe {caseNumber}",
-                Slug = SharedSlug
+                Slug = SharedSlug,
             });
             await db.SaveChangesAsync();
 

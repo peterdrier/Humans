@@ -363,7 +363,7 @@ public sealed class ServicePlacementTests
             Year = TestEvents.Event.Year,
             PlacementImageStoragePath = "uploads/containers/original.jpg",
             CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         });
         repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new Container { Id = id, CampId = CampId, Name = "Container" });
         repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>())
@@ -566,7 +566,7 @@ public sealed class ServicePlacementTests
         using var json = System.Text.Json.JsonDocument.Parse(geoJson!);
         json.RootElement.GetProperty("features").EnumerateArray()
             .Select(feature => feature.GetProperty("properties").GetProperty("containerId").GetGuid())
-            .Should().BeEquivalentTo(isAdmin ? new[] { mine.Id, theirs.Id } : new[] { mine.Id });
+            .Should().BeEquivalentTo(isAdmin ? new[] { mine.Id, theirs.Id } : [mine.Id]);
     }
 
     [HumansFact]

@@ -34,9 +34,9 @@ internal sealed class TicketsOnsiteAdminController(
             .OrderByDescending(r => r.CheckedInAt)
             .Select(r => r with
             {
-                CampNames = r.CampNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
-                TeamNames = r.TeamNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
-                RoleNames = r.RoleNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList()
+                CampNames = [.. r.CampNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)],
+                TeamNames = [.. r.TeamNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)],
+                RoleNames = [.. r.RoleNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)],
             })
             .ToList();
 
@@ -45,9 +45,9 @@ internal sealed class TicketsOnsiteAdminController(
             CampFilter: camp,
             TeamFilter: team,
             RoleFilter: role,
-            AvailableCamps: result.AvailableCamps.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
-            AvailableTeams: result.AvailableTeams.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
-            AvailableRoles: result.AvailableRoles.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
+            AvailableCamps: [.. result.AvailableCamps.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)],
+            AvailableTeams: [.. result.AvailableTeams.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)],
+            AvailableRoles: [.. result.AvailableRoles.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)],
             Rows: rows);
 
         return View("~/Views/Tickets/Admin/Onsite.cshtml", vm);

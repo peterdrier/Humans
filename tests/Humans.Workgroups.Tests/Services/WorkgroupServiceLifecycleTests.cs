@@ -39,7 +39,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
             [firstAlias] = survivor,
             [secondAlias] = survivor,
             [survivorId] = survivor,
-            [otherId] = other
+            [otherId] = other,
         };
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
@@ -120,7 +120,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         {
             "register" or "refer" or "refuse" => WorkgroupStatus.Applied,
             "reactivate" => WorkgroupStatus.Dormant,
-            _ => WorkgroupStatus.Active
+            _ => WorkgroupStatus.Active,
         };
         var group = await SeedWorkgroupAsync(status: status);
         group.DriveFolderId = "group-folder";
@@ -146,7 +146,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
             "scope" => () => service.As(Caller, actor).EditRegisterAsync(group.Id,
                 new WorkgroupRegisterEdit(group.Name, group.Purpose, "Changed deliverable",
                     group.DeliverableKind, group.Audience, group.TargetDate, group.DiscordChannelUrl)),
-            _ => () => service.As(Caller, actor).SetBudgetAsync(group.Id, new WorkgroupBudgetSave(200m, null))
+            _ => () => service.As(Caller, actor).SetBudgetAsync(group.Id, new WorkgroupBudgetSave(200m, null)),
         };
 
         await mutate.Should().ThrowAsync<IOException>();
@@ -248,7 +248,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
         {
             "refer" or "refuse" => WorkgroupStatus.Applied,
             "reactivate" => WorkgroupStatus.Dormant,
-            _ => WorkgroupStatus.Active
+            _ => WorkgroupStatus.Active,
         };
         var group = await SeedWorkgroupAsync(status: status);
         group.HoldedAccountNumber = 62900160;
@@ -292,7 +292,7 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
             "close" => () => service.As(Caller, actor).CloseAsync(group.Id, "Quiet", cancellation.Token),
             "done" => () => service.As(Caller, actor).MarkDoneAsync(group.Id, WorkgroupDormantReason.Delivered, cancellation.Token),
             "reactivate" => () => service.As(Caller, actor).ReactivateAsync(group.Id, cancellation.Token),
-            _ => () => service.As(Caller, actor).RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, "Accepted", cancellation.Token)
+            _ => () => service.As(Caller, actor).RecordDispositionAsync(document.Id, WorkgroupDisposition.Accepted, "Accepted", cancellation.Token),
         };
 
         await mutate.Should().NotThrowAsync();

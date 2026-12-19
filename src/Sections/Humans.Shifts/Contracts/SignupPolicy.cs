@@ -5,5 +5,5 @@ public enum SignupPolicy
 {
     Public = 0,
 
-    RequireApproval = 1
+    RequireApproval = 1,
 }

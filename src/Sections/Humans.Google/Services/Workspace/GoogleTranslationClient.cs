@@ -65,8 +65,8 @@ internal sealed class GoogleTranslationClient(
             throw new InvalidOperationException(
                 $"Translation returned {translations.Count} segments for {expectedCount} inputs.");
         }
-        return translations.Select(t => t?.TranslatedText
-            ?? throw new InvalidOperationException("Translation returned a segment without translated text.")).ToList();
+        return [.. translations.Select(t => t?.TranslatedText
+            ?? throw new InvalidOperationException("Translation returned a segment without translated text."))];
     }
 
     [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]

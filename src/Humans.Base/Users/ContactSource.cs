@@ -7,5 +7,5 @@ public enum ContactSource
 
     MailerLite = 1,
 
-    TicketTailor = 2
+    TicketTailor = 2,
 }

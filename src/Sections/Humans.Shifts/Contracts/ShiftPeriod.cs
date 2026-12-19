@@ -10,5 +10,5 @@ public enum ShiftPeriod
     Event = 1,
 
     /// <summary>After event end (DayOffset &gt; EventEndOffset).</summary>
-    Strike = 2
+    Strike = 2,
 }

@@ -70,12 +70,12 @@ internal enum AdminLegalDocumentInitialSyncStatus
     NoGitHubFolderPath,
     AlreadyCurrent,
     Synced,
-    Failed
+    Failed,
 }
 
 internal enum VersionSummaryUpdateResult
 {
     NotFound,
     Updated,
-    TooLong
+    TooLong,
 }

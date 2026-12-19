@@ -28,7 +28,7 @@ internal sealed class EventGuideSettingsTabViewComponent(
             return View(new GuideSettingsViewModel
             {
                 AvailableEventSettings = eventSettingsOptions,
-                MaxPrintSlots = 100
+                MaxPrintSlots = 100,
             });
         }
 
@@ -43,7 +43,7 @@ internal sealed class EventGuideSettingsTabViewComponent(
             GuidePublishAt = ToLocalDateTime(existing.GuidePublishAt, tz),
             MaxPrintSlots = existing.MaxPrintSlots,
             AvailableEventSettings = eventSettingsOptions,
-            TimeZoneId = eventSettings?.TimeZoneId
+            TimeZoneId = eventSettings?.TimeZoneId,
         });
     }
 }

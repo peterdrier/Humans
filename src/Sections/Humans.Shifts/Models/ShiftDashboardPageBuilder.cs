@@ -47,11 +47,10 @@ internal sealed class ShiftDashboardPageBuilder(
 
         return new ShiftDashboardViewModel
         {
-            Shifts = shifts.ToList(),
-            Departments = deptTuples
+            Shifts = [.. shifts],
+            Departments = [.. deptTuples
                 .OrderBy(d => d.TeamName, StringComparer.Ordinal)
-                .Select(d => new DepartmentOption { TeamId = d.TeamId, Name = d.TeamName })
-                .ToList(),
+                .Select(d => new DepartmentOption { TeamId = d.TeamId, Name = d.TeamName })],
             SelectedDepartmentId = request.DepartmentId,
             SelectedRotaId = request.RotaId,
             SelectedStartDate = request.StartDate,
@@ -61,55 +60,50 @@ internal sealed class ShiftDashboardPageBuilder(
             FilterStartDate = request.FilterStartDate,
             FilterEndDate = request.FilterEndDate,
             EventSettings = es,
-            StaffingData = staffing.StaffingData.ToList(),
-            StaffingHours = staffing.StaffingHours.ToList(),
+            StaffingData = [.. staffing.StaffingData],
+            StaffingHours = [.. staffing.StaffingHours],
             Overview = overview with
             {
-                Departments = overview.Departments
+                Departments = [.. overview.Departments
                     .OrderBy(r => r.TotalSlots == 0 ? 0 : 100.0 * r.FilledSlots / r.TotalSlots)
                     .ThenBy(r => r.DepartmentName, StringComparer.Ordinal)
                     .Select(r => r with
                     {
-                        Subgroups = r.Subgroups
+                        Subgroups = [.. r.Subgroups
                             .OrderByDescending(s => s.IsDirect)
                             .ThenBy(s => s.TotalSlots == 0 ? 0 : 100.0 * s.FilledSlots / s.TotalSlots)
-                            .ThenBy(s => s.Name, StringComparer.Ordinal)
-                            .ToList()
-                    })
-                    .ToList()
+                            .ThenBy(s => s.Name, StringComparer.Ordinal)],
+                    })],
             },
             CoordinatorActivity = OrderCoordinatorRows(coordinatorActivity),
             Trends = trends,
-            DailyDepartmentStaffing = dailyDeptStaffing.Select(day => day with
+            DailyDepartmentStaffing = [.. dailyDeptStaffing.Select(day => day with
             {
-                Departments = day.Departments.OrderBy(d => d.DepartmentName, StringComparer.Ordinal).ToList()
-            }).ToList(),
-            ShiftDurationBreakdown = shiftDurationBreakdown
+                Departments = [.. day.Departments.OrderBy(d => d.DepartmentName, StringComparer.Ordinal)],
+            })],
+            ShiftDurationBreakdown = [.. shiftDurationBreakdown
                 .OrderByDescending(r => r.IsAllDay)
-                .ThenBy(r => r.DurationHours)
-                .ToList(),
+                .ThenBy(r => r.DurationHours)],
             CoverageHeatmap = coverageHeatmap with
             {
-                Rotas = coverageHeatmap.Rotas
+                Rotas = [.. coverageHeatmap.Rotas
                     .OrderBy(r => r.DepartmentName, StringComparer.OrdinalIgnoreCase)
-                    .ThenBy(r => r.RotaName, StringComparer.OrdinalIgnoreCase)
-                    .ToList()
+                    .ThenBy(r => r.RotaName, StringComparer.OrdinalIgnoreCase)],
             },
             TrendWindow = request.TrendWindow,
-            Countdown = BuildCountdown(es)
+            Countdown = BuildCountdown(es),
         };
     }
 
     private static IReadOnlyList<CoordinatorActivityRow> OrderCoordinatorRows(
-        IReadOnlyList<CoordinatorActivityRow> rows) => rows
+        IReadOnlyList<CoordinatorActivityRow> rows) => [.. rows
         .OrderBy(SubtreeOldestLogin)
         .ThenBy(r => r.TeamName, StringComparer.Ordinal)
         .Select(r => r with
         {
-            Coordinators = r.Coordinators.OrderBy(c => c.LastSignInAt ?? Instant.MinValue).ToList(),
-            Subgroups = OrderCoordinatorRows(r.Subgroups)
-        })
-        .ToList();
+            Coordinators = [.. r.Coordinators.OrderBy(c => c.LastSignInAt ?? Instant.MinValue)],
+            Subgroups = OrderCoordinatorRows(r.Subgroups),
+        })];
 
     private static Instant SubtreeOldestLogin(CoordinatorActivityRow row)
     {

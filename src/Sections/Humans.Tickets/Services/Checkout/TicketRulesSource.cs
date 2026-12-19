@@ -112,7 +112,7 @@ internal partial class GitHubTicketRulesSource : ITicketRulesSource
         // Everything is read at that commit, so the text always matches the version recorded.
         var files = await _client.Repository.Content.GetAllContentsByRef(
             _settings.Owner, _settings.Repository, folder, version).WaitAsync(ct);
-        var (rulesFiles, problem) = RulesFiles(files.Where(f => f.Type == ContentType.File).Select(f => f.Path).ToList());
+        var (rulesFiles, problem) = RulesFiles([.. files.Where(f => f.Type == ContentType.File).Select(f => f.Path)]);
         if (rulesFiles is null)
             return TicketRulesRead.Failed(problem!);
 

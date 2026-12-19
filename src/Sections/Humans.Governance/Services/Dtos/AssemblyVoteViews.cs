@@ -167,7 +167,7 @@ internal enum AssemblyVoteActionResult
     /// Voting on an assembly's agenda cannot open before the agenda is announced: the opening
     /// email links to the agenda page, which members cannot see until then.
     /// </summary>
-    NotAnnounced = 9
+    NotAnnounced = 9,
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>
@@ -186,5 +186,5 @@ internal enum BallotSubmissionOutcome
     VoteNotOpen = 3,
 
     /// <summary>The ballot itself was malformed — duplicate ranks, unknown option keys, wrong kind.</summary>
-    InvalidBallot = 4
+    InvalidBallot = 4,
 }

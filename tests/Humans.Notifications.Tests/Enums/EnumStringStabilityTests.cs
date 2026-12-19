@@ -32,6 +32,6 @@ public class EnumStringStabilityTests
         },
         {
             typeof(NotificationPriority), ["Normal", "High", "Critical"]
-        }
+        },
     };
 }

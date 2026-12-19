@@ -16,22 +16,16 @@ namespace Humans.Cantina.Controllers;
 /// </summary>
 [Authorize(Policy = CantinaPolicies.Read)]
 [Route("Cantina")]
-internal sealed class CantinaController : HumansControllerBase
+internal sealed class CantinaController(
+    ICantinaRosterService rosterService,
+    ILogger<CantinaController> logger,
+    IUserService userService) : HumansControllerBase(userService)
 {
     /// <summary>TempData key on the reveal POST, ViewData key on the page that renders the details.</summary>
     internal const string HealthRevealedKey = "CantinaHealthRevealed";
 
-    private readonly ICantinaRosterService _roster;
-    private readonly ILogger<CantinaController> _logger;
-
-    public CantinaController(
-        ICantinaRosterService roster,
-        ILogger<CantinaController> logger,
-        IUserService userService) : base(userService)
-    {
-        _roster = roster;
-        _logger = logger;
-    }
+    private readonly ICantinaRosterService _roster = rosterService;
+    private readonly ILogger<CantinaController> _logger = logger;
 
     [HttpGet("Roster")]
     public async Task<IActionResult> Roster(int? weekStartOffset = null)

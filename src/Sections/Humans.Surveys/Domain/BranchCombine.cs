@@ -4,5 +4,5 @@ namespace Humans.Surveys.Domain;
 internal enum BranchCombine
 {
     All = 0,
-    Any = 1
+    Any = 1,
 }

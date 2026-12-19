@@ -275,9 +275,7 @@ internal static class RankedChoiceCounter
             throw new ArgumentException("Candidate values must be unique.", nameof(authoredCandidates));
         }
 
-        return authoredCandidates
-            .Where(candidate => activeCandidates is null || activeCandidates.Contains(candidate))
-            .ToList();
+        return [.. authoredCandidates.Where(candidate => activeCandidates is null || activeCandidates.Contains(candidate))];
     }
 
     private static Dictionary<string, int> BuildPreferences(

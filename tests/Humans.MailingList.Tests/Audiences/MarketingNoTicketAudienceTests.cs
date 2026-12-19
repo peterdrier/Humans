@@ -63,7 +63,7 @@ public class MarketingNoTicketAudienceTests
     }
 
     private static IReadOnlyList<TicketOrderInfo> OrdersForTicketHolders(IEnumerable<Guid> userIds) =>
-        userIds.Select(userId => new TicketOrderInfo(
+        [.. userIds.Select(userId => new TicketOrderInfo(
             Id: Guid.NewGuid(),
             BuyerEmail: null,
             TotalAmount: 0m,
@@ -78,7 +78,7 @@ public class MarketingNoTicketAudienceTests
                 AttendeeEmail: null,
                 TicketTypeName: null,
                 Status: TicketAttendeeStatus.Valid,
-                MatchedUserId: userId)])).ToList();
+                MatchedUserId: userId)]))];
 
     private static UserInfo User(Guid userId) =>
         UserFixtures.MakeUserInfo(userId);

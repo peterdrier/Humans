@@ -89,7 +89,7 @@ public class DebugControllerTests
     [HumansFact]
     public void CacheStats_AfterReset_ShowsLiveEntries()
     {
-        _cache.GetSnapshot().Returns(Array.Empty<CacheStatEntry>());
+        _cache.GetSnapshot().Returns([]);
         _cache.GetActiveEntryCounts().Returns(new Dictionary<string, int>(StringComparer.Ordinal) { ["Guide"] = 2 });
         _cache.TotalActiveEntries.Returns(2);
 

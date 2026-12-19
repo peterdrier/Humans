@@ -9,5 +9,5 @@ public enum ResponseAnonymity
 {
     Identified = 0,
     CompletionTracked = 1,
-    Anonymous = 2
+    Anonymous = 2,
 }

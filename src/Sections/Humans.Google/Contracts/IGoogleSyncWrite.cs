@@ -42,7 +42,7 @@ public enum GoogleResourceGrantOutcome
     /// <summary>Google accepted at least one Drive grant and none failed.</summary>
     Accepted,
     /// <summary>A grant failed or the user has no eligible address.</summary>
-    Failed
+    Failed,
 }
 
 /// <summary>

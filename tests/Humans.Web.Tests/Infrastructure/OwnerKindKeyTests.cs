@@ -26,6 +26,6 @@ public sealed class OwnerKindKeyTests
     private static async Task<List<string>> KindsAsync()
     {
         await using var factory = new NoDatabaseFactory();
-        return factory.Services.GetServices<IOwnerKind>().Select(k => k.Kind).ToList();
+        return [.. factory.Services.GetServices<IOwnerKind>().Select(k => k.Kind)];
     }
 }

@@ -76,7 +76,7 @@ internal sealed class Service(
             CampSeasonId = campSeasonId,
             TeamId = null,
             Year = season.Year,
-            EventSettingsId = season.EventSettingsId
+            EventSettingsId = season.EventSettingsId,
         };
         return await SaveNewOrderAsync(order, actorUserId,
             "Created store order", ct);
@@ -103,7 +103,7 @@ internal sealed class Service(
             CampSeasonId = null,
             TeamId = teamId,
             Year = key.Year,
-            EventSettingsId = key.EventSettingsId
+            EventSettingsId = key.EventSettingsId,
         };
         return await SaveNewOrderAsync(order, actorUserId,
             $"Created store order for team '{team.Name}' ({key.Year})", ct);
@@ -172,7 +172,7 @@ internal sealed class Service(
             VatRateSnapshot = product.VatRatePercent,
             DepositAmountSnapshot = product.DepositAmountEur,
             AddedAt = clock.GetCurrentInstant(),
-            AddedByUserId = actorUserId
+            AddedByUserId = actorUserId,
         };
         await repo.AddLineAsync(line, ct);
 
@@ -532,14 +532,14 @@ internal sealed class Service(
 
         HashSet<Guid> orderingFor = allCounterparties
             ? []
-            : (await permissions.GetOwnersAsync(StorePermissions.TeamOrders, ct)).Select(o => o.Id).ToHashSet();
+            : [.. (await permissions.GetOwnersAsync(StorePermissions.TeamOrders, ct)).Select(o => o.Id)];
         var teams = (await teamService.GetTeamsAsync(ct)).Values
             .Where(t => t.ParentTeamId is null && (allCounterparties || orderingFor.Contains(t.Id)))
             .ToList();
         var campOrders = await repo.GetOrdersForCampSeasonsAsync(
-            campSeasons.Select(s => s.Id).ToList(), ct);
+            [.. campSeasons.Select(s => s.Id)], ct);
         var teamOrders = await repo.GetOrdersForTeamsAsync(
-            teams.Select(t => t.Id).ToList(), key, ct);
+            [.. teams.Select(t => t.Id)], key, ct);
         var productIds = campOrders.Concat(teamOrders)
             .SelectMany(o => o.Lines).Select(l => l.ProductId).Distinct().ToList();
         var productNames = await LoadProductNamesAsync(productIds, ct);
@@ -752,9 +752,9 @@ internal sealed class Service(
         var (seasonsForYear, products, departmentIds, teamNames, _) = context;
 
         var campOrders = seasonsForYear.Count == 0
-            ? Array.Empty<Order>()
+            ? []
             : await repo.GetOrdersForCampSeasonsAsync(
-                seasonsForYear.Keys.ToList(), ct);
+                [.. seasonsForYear.Keys], ct);
 
         var campOrdersInYear = campOrders
             .Where(o => o.CampSeasonId is { } sid && seasonsForYear.ContainsKey(sid))
@@ -826,7 +826,7 @@ internal sealed class Service(
     {
         var context = await LoadYearContextAsync(year, ct);
         var orders = await repo.GetOrdersForYearAsync(
-            year, context.SeasonsForYear.Keys.ToList(), ct);
+            year, [.. context.SeasonsForYear.Keys], ct);
         return (orders, context);
     }
 
@@ -837,13 +837,13 @@ internal sealed class Service(
 
         // By id, not year: a line may point at a product deactivated or re-homed since, and the export still needs its name.
         var products = (await repo.GetProductsByIdsAsync(
-                orders.SelectMany(o => o.Lines).Select(l => l.ProductId).Distinct().ToList(), ct))
+                [.. orders.SelectMany(o => o.Lines).Select(l => l.ProductId).Distinct()], ct))
             .ToDictionary(p => p.Id);
         var invoiceNumbers = (await repo.GetInvoicesForOrdersAsync(
-                orders.Where(o => o.IssuedInvoiceId is not null).Select(o => o.Id).ToList(), ct))
+                [.. orders.Where(o => o.IssuedInvoiceId is not null).Select(o => o.Id)], ct))
             .ToDictionary(i => i.OrderId, i => i.HoldedDocNumber);
 
-        return orders.SelectMany(o =>
+        return [.. orders.SelectMany(o =>
         {
             var (counterpartyType, label) = CounterpartyOf(o, context);
             var totalsByLine = totalsByOrder[o.Id].Lines.ToDictionary(t => t.LineId);
@@ -878,7 +878,7 @@ internal sealed class Service(
                     t.DepositEur,
                     l.AddedAt);
             });
-        }).ToList();
+        })];
     }
 
     public async Task<IReadOnlyList<AccountingPaymentDto>> GetPaymentsAsync(int year, CancellationToken ct = default)
@@ -886,7 +886,7 @@ internal sealed class Service(
         // Team orders never carry payments; the Paid filter below is what selects.
         var (orders, context) = await LoadYearOrdersForAccountingAsync(year, ct);
 
-        return orders.SelectMany(o =>
+        return [.. orders.SelectMany(o =>
         {
             var (counterpartyType, label) = CounterpartyOf(o, context);
             return o.Payments.Where(p => p.Status == PaymentStatus.Paid)
@@ -901,7 +901,7 @@ internal sealed class Service(
                     p.StripePaymentIntentId,
                     p.ExternalRef,
                     p.ReceivedAt));
-        }).ToList();
+        })];
     }
 
     /// <summary>Every order of the year with its counterparty label and totals, selected and priced as the accounting reads are.</summary>
@@ -1043,13 +1043,12 @@ internal sealed class Service(
         var stripePis = sessions.Where(s => s.PaymentIntentId is not null)
             .Select(s => s.PaymentIntentId!).ToHashSet(StringComparer.Ordinal);
         var orphans = stripeQueried
-            ? recorded
+            ? [.. recorded
                 .Where(p => !stripePis.Contains(p.PaymentIntentId))
                 .Select(p => new StripeOrphanPayment(
                     p.PaymentIntentId, p.OrderId,
                     orders.TryGetValue(p.OrderId, out var oo) ? oo.CounterpartyDisplayName : null,
-                    p.AmountEur, p.ReceivedAt))
-                .ToList()
+                    p.AmountEur, p.ReceivedAt))]
             : new List<StripeOrphanPayment>();
 
         return new StripeReconciliationReport(

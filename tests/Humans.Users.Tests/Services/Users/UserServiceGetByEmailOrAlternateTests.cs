@@ -45,7 +45,7 @@ public sealed class UserServiceGetByEmailOrAlternateTests : ServiceTestHarness
         _repo.GetUserEmailsByAddressAsync("alice@example.com", null, Arg.Any<CancellationToken>())
             .Returns(
             [
-                new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "alice@example.com", IsVerified = true }
+                new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "alice@example.com", IsVerified = true },
             ]);
 
         var result = await _service.GetByEmailOrAlternateAsync(
@@ -65,7 +65,7 @@ public sealed class UserServiceGetByEmailOrAlternateTests : ServiceTestHarness
         _repo.GetUserEmailsByAddressAsync("a.b@gmail.com", "a.b@googlemail.com", Arg.Any<CancellationToken>())
             .Returns(
             [
-                new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "a.b@googlemail.com", IsVerified = true }
+                new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "a.b@googlemail.com", IsVerified = true },
             ]);
 
         var result = await _service.GetByEmailOrAlternateAsync(
@@ -86,7 +86,7 @@ public sealed class UserServiceGetByEmailOrAlternateTests : ServiceTestHarness
         _repo.GetUserEmailsByAddressAsync("alice@example.com", null, Arg.Any<CancellationToken>())
             .Returns(
             [
-                new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "alice@example.com", IsVerified = false }
+                new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "alice@example.com", IsVerified = false },
             ]);
 
         var result = await _service.GetByEmailOrAlternateAsync(

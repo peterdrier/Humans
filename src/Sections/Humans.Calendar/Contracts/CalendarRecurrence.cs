@@ -28,9 +28,8 @@ public static class CalendarRecurrence
             RecurrenceRule: recurring ? rule : null, RecurrenceTimezone: recurring ? timeZoneId : null,
             RecurrenceUntilUtc: null, CreatedAt: start, UpdatedAt: start,
             Exceptions: []);
-        return CalendarOccurrenceExpander
+        return [.. CalendarOccurrenceExpander
             .Expand([info], from, to, new Dictionary<Guid, string>())
-            .Select(o => new Interval(o.OccurrenceStartUtc!.Value, o.OccurrenceEndUtc!.Value))
-            .ToList();
+            .Select(o => new Interval(o.OccurrenceStartUtc!.Value, o.OccurrenceEndUtc!.Value))];
     }
 }

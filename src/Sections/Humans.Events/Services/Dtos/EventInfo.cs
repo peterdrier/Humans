@@ -82,9 +82,7 @@ internal sealed record EventInfo(
         PriorityRank: e.PriorityRank,
         Status: e.Status,
         SubmittedAt: e.SubmittedAt,
-        ModerationHistory: e.EventModerationActions
-            .Select(a => new EventModerationHistoryInfo(a.ActorUserId, a.Action, a.Reason, a.CreatedAt))
-            .ToList())
+        ModerationHistory: [.. e.EventModerationActions.Select(a => new EventModerationHistoryInfo(a.ActorUserId, a.Action, a.Reason, a.CreatedAt))])
     { EventSettingsId = e.EventSettingsId };
 
     public bool CanEdit => Event.IsEditableBySubmitter(Status, CampId is not null);
@@ -128,7 +126,7 @@ internal enum AddFavouriteOutcome
     Added,
     AlreadyExists,
     EventUnavailable,
-    InvalidDay
+    InvalidDay,
 }
 
 /// <summary>

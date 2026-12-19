@@ -34,7 +34,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => GetTeamInfosAsync());
 
-        _roleService.GetRolesAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<RoleInfo>());
+        _roleService.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([]);
 
         _service = new WorkloadService(rows, _teamService, _roleService, NewDbBackedUserService(), NewCalendarResolver());
     }
@@ -327,7 +327,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             TeamWithRoles(oldTeam.Id, "OldTeam", "oldteam",
                 Role(oldTeam.Id, "OldTeam", "oldteam", RolePeriod.YearRound, estimatedHours: 40, slotCount: 1, alice.Id))
             with
-            { IsActive = false });
+            { IsActive = false, });
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
@@ -440,7 +440,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     private static RoleInfo MovedRole(
         Guid teamId, Humans.Roles.Contracts.RolePeriod period, int? estimatedHours, int slotCount, params Guid[] holders) =>
         new(Guid.NewGuid(), TeamOwner.Of(teamId), "Role", "role", null, null, slotCount, [], 0, period, estimatedHours,
-            IsPublic: true, IsCoordinator: false, [], holders.Select((h, i) => new RoleHolder(h, i)).ToList());
+            IsPublic: true, IsCoordinator: false, [], [.. holders.Select((h, i) => new RoleHolder(h, i))]);
 
     private void StubTeams(params TeamInfo[] teams) =>
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())

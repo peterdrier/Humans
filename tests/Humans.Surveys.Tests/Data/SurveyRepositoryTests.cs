@@ -69,7 +69,7 @@ public sealed class SurveyRepositoryTests : IDisposable
         Status = status,
         CreatedByUserId = Guid.NewGuid(),
         CreatedAt = Now,
-        UpdatedAt = Now
+        UpdatedAt = Now,
     };
 
     private static SurveyInvitation Invitation(
@@ -81,6 +81,6 @@ public sealed class SurveyRepositoryTests : IDisposable
             SentAt = sentAt,
             ReminderSentAt = reminderSentAt,
             Completed = completed,
-            CreatedAt = Now
+            CreatedAt = Now,
         };
 }

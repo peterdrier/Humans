@@ -10,5 +10,5 @@ public enum ContactFieldVisibility
     /// <summary>Members who share at least one team with the owner.</summary>
     MyTeams = 2,
 
-    AllActiveProfiles = 3
+    AllActiveProfiles = 3,
 }

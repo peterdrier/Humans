@@ -122,9 +122,9 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
     }
 
     private static List<string> RenderedIds(string html) =>
-        System.Text.RegularExpressions.Regex.Matches(html, "name=\"selectedIds\" value=\"(?<id>[a-f0-9-]+)\"",
+        [.. System.Text.RegularExpressions.Regex.Matches(html, "name=\"selectedIds\" value=\"(?<id>[a-f0-9-]+)\"",
             System.Text.RegularExpressions.RegexOptions.NonBacktracking | System.Text.RegularExpressions.RegexOptions.ExplicitCapture)
-            .Select(match => match.Groups["id"].Value).ToList();
+            .Select(match => match.Groups["id"].Value)];
 
     [HumansFact(Timeout = 120000)]
     public async Task MarkAllRead_AllRenderedItems_ClearsBell()

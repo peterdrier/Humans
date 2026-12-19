@@ -14,30 +14,20 @@ namespace Humans.Cantina.Services;
 /// <summary>
 /// <c>MedicalConditions</c> is never read here: the cantina plans around food, not medical history.
 /// </summary>
-internal sealed class CantinaRosterService : ICantinaRosterService
+internal sealed class CantinaRosterService(
+    IShiftService shiftMgmt,
+    ISettingsService settingsService,
+    IUserService userRead,
+    ICantinaService dietary,
+    IClock clock,
+    IAuditLogService audit) : ICantinaRosterService
 {
-    private readonly IShiftService _shiftMgmt;
-    private readonly ISettingsService _settingsService;
-    private readonly IUserService _userRead;
-    private readonly ICantinaService _dietary;
-    private readonly IClock _clock;
-    private readonly IAuditLogService _audit;
-
-    public CantinaRosterService(
-        IShiftService shiftMgmt,
-        ISettingsService settingsService,
-        IUserService userRead,
-        ICantinaService dietary,
-        IClock clock,
-        IAuditLogService audit)
-    {
-        _shiftMgmt = shiftMgmt;
-        _settingsService = settingsService;
-        _userRead = userRead;
-        _dietary = dietary;
-        _clock = clock;
-        _audit = audit;
-    }
+    private readonly IShiftService _shiftMgmt = shiftMgmt;
+    private readonly ISettingsService _settingsService = settingsService;
+    private readonly IUserService _userRead = userRead;
+    private readonly ICantinaService _dietary = dietary;
+    private readonly IClock _clock = clock;
+    private readonly IAuditLogService _audit = audit;
 
     public async Task<WeeklyRosterDto> GetWeeklyRosterAsync(int? weekStartOffset = null, RosterDisclosure? disclosure = null, CancellationToken ct = default)
     {
@@ -120,7 +110,7 @@ internal sealed class CantinaRosterService : ICantinaRosterService
             .Select(id => dietById[id]).ToList();
 
         var weekDays = weekStartDate is null
-            ? Array.Empty<LocalDate>()
+            ? []
             : Enumerable.Range(0, DaysPerWeek)
                 .Select(i => weekStartDate.Value.PlusDays(i)).ToArray();
 
@@ -217,7 +207,7 @@ internal sealed class CantinaRosterService : ICantinaRosterService
         var onSiteByOffset = new Dictionary<int, IReadOnlyList<Guid>>();
 
         var shiftUserIds = burn is null
-            ? Array.Empty<Guid>()
+            ? []
             : await GetOnSiteUserIdsAsync(burn.Id, dayOffset, onSiteByOffset, ct).ConfigureAwait(false);
 
         // Arrival-day feeding: anyone whose first confirmed shift is day N+1 arrives today. A day with zero shifts can
@@ -284,7 +274,7 @@ internal sealed class CantinaRosterService : ICantinaRosterService
         {
             var dayOffset = weekStartOffset + i;
             var userIds = burn is null
-                ? Array.Empty<Guid>()
+                ? []
                 : await GetOnSiteUserIdsAsync(burn.Id, dayOffset, onSiteByOffset, ct).ConfigureAwait(false);
             perDay.Add((dayOffset, userIds));
         }

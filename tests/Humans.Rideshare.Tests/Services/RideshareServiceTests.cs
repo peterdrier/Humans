@@ -36,7 +36,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         ExpressInterestRequest,
         AcceptInterest,
         DeclineInterest,
-        WithdrawInterest
+        WithdrawInterest,
     }
 
     [HumansTheory]
@@ -67,7 +67,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             MissingMutationTarget.AcceptInterest => service.As(Caller, actor).AcceptInterestAsync(missing),
             MissingMutationTarget.DeclineInterest => service.As(Caller, actor).DeclineInterestAsync(missing),
             MissingMutationTarget.WithdrawInterest => service.As(Caller, actor).WithdrawInterestAsync(missing),
-            _ => throw new ArgumentOutOfRangeException(nameof(target))
+            _ => throw new ArgumentOutOfRangeException(nameof(target)),
         });
 
         result.AccessFailure.Should().Be(RideshareAccessFailure.NotFound);
@@ -1057,7 +1057,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             TripId = trip.Id,
             Trip = trip,
             FromUserId = string.Equals(action, "received", StringComparison.Ordinal) ? actor : archived,
-            Seats = 1
+            Seats = 1,
         };
         var notices = NewService();
 
@@ -1274,7 +1274,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         {
             "express" => await service.As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, null, cancellation.Token),
             "accept" => await service.As(Caller, driver).AcceptInterestAsync(interestId!.Value, cancellation.Token),
-            _ => await service.As(Caller, driver).DeclineInterestAsync(interestId!.Value, cancellation.Token)
+            _ => await service.As(Caller, driver).DeclineInterestAsync(interestId!.Value, cancellation.Token),
         };
 
         result.Refusal.Should().BeNull();
@@ -1285,7 +1285,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         {
             "accept" => InterestStatus.Accepted,
             "decline" => InterestStatus.Declined,
-            _ => InterestStatus.Pending
+            _ => InterestStatus.Pending,
         });
         await Notifications.Received(1).SendAsync(
             Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),

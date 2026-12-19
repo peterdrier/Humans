@@ -49,7 +49,7 @@ public sealed class EmailControllerPauseSettingsRedirectTests
         PauseSending,
         ResumeSending,
         RetryOutboxMessage,
-        DiscardOutboxMessage
+        DiscardOutboxMessage,
     }
 
     [HumansFact]

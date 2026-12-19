@@ -10,5 +10,5 @@ internal enum BallotDisclosure
     BoardOnly = 0,
 
     /// <summary>Roster members additionally see the per-member choices on the results page.</summary>
-    RosterSeesNames = 1
+    RosterSeesNames = 1,
 }

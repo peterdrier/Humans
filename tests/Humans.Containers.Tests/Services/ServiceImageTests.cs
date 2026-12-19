@@ -59,7 +59,7 @@ public sealed class ServiceImageTests
         new(Stream.Null, "image/jpeg", $"{kind}-sketch.jpg", 1024);
 
     private static IReadOnlyList<ContainerImageUpload> FakeImages(int count) =>
-        Enumerable.Range(0, count).Select(i => FakeImage($"img{i}")).ToList();
+        [.. Enumerable.Range(0, count).Select(i => FakeImage($"img{i}"))];
 
     private async Task<Container> SeedContainerAsync(string? legacyImagePath = null, int galleryImages = 0)
     {
@@ -346,7 +346,7 @@ public sealed class ServiceImageTests
             });
 
         var act = () => _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
-            NewImages: FakeImages(2), RemoveImageIds: before!.Images.Select(i => i.Id).ToList()));
+            NewImages: FakeImages(2), RemoveImageIds: [.. before!.Images.Select(i => i.Id)]));
 
         await act.Should().ThrowAsync<IOException>();
         (await _sut.GetByIdAsync(container.Id)).Should().BeEquivalentTo(before);
@@ -482,7 +482,7 @@ public sealed class ServiceImageTests
         _fileStorage.DeleteAsync(paths[1], Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("File locked"));
 
         var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
-            NewImages: FakeImages(1), RemoveImageIds: before.Images.Select(i => i.Id).ToList()))).Value!;
+            NewImages: FakeImages(1), RemoveImageIds: [.. before.Images.Select(i => i.Id)]))).Value!;
 
         updated.Name.Should().Be("Changed");
         updated.Images.Should().ContainSingle();
@@ -583,10 +583,10 @@ public sealed class ServiceImageTests
             });
             await seed.SaveChangesAsync();
         }
-        var files = images.Select(image => image.StoragePath).Concat(new[]
-        {
+        var files = images.Select(image => image.StoragePath).Concat(
+        [
             container.ImageStoragePath!, "uploads/containers/placement-2025.jpg", "uploads/containers/placement-2026.jpg", "uploads/containers/other.jpg",
-        }).ToHashSet(StringComparer.Ordinal);
+        ]).ToHashSet(StringComparer.Ordinal);
         var originalFiles = files.ToList();
         var uploads = new List<string>();
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -687,7 +687,7 @@ public sealed class ServiceImageTests
                 Year = 2026,
                 PlacementImageStoragePath = placementPath,
                 CreatedAt = StartTime,
-                UpdatedAt = StartTime
+                UpdatedAt = StartTime,
             });
             await db.SaveChangesAsync();
         }
@@ -741,7 +741,7 @@ public sealed class ServiceImageTests
                     Year = year,
                     PlacementImageStoragePath = $"uploads/containers/{container.Id}/placement-{year}.jpg",
                     CreatedAt = StartTime,
-                    UpdatedAt = StartTime
+                    UpdatedAt = StartTime,
                 });
             db.ContainerPlacements.Add(new ContainerPlacement
             {
@@ -749,7 +749,7 @@ public sealed class ServiceImageTests
                 Year = 2026,
                 PlacementImageStoragePath = $"uploads/containers/{other.Id}/placement.jpg",
                 CreatedAt = StartTime,
-                UpdatedAt = StartTime
+                UpdatedAt = StartTime,
             });
             await db.SaveChangesAsync();
         }

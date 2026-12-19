@@ -36,7 +36,7 @@ internal sealed record OrderAccess(
         OrderPaymentContext payment => new(payment.Order.CampSeasonId, payment.Order.TeamId, payment.Order.State,
             PaymentMethod: payment.Method),
         OrderLineContext line => new(line.Order.CampSeasonId, line.Order.TeamId, line.Order.State, line.ProductOrderableUntil),
-        _ => null
+        _ => null,
     };
 }
 

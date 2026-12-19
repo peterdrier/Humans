@@ -89,11 +89,11 @@ internal sealed class HoldedWrite(
             var idByNum = (await repo.GetAccountsAsync(ct)).ToDictionary(a => a.Number, a => a.HoldedId);
             input = input with
             {
-                Lines = input.Lines.Select(l => l.AccountNum is not { } num ? l : l with
+                Lines = [.. input.Lines.Select(l => l.AccountNum is not { } num ? l : l with
                 {
                     AccountId = idByNum.GetValueOrDefault(num) ?? throw new HoldedPermanentException(
                         $"Account {num} is not in the chart mirror; sync the chart first."),
-                }).ToList(),
+                })],
             };
         }
 

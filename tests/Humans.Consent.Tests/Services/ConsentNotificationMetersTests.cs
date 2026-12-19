@@ -90,7 +90,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     [HumansFact]
     public async Task NothingPending_ShowsNoMeter()
     {
-        _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<UserInfo>());
+        _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns([]);
 
         var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Admin, RoleNames.Board));
 
@@ -108,7 +108,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     }
 
     private static IReadOnlyCollection<UserInfo> NeedsConsentReview(int count) =>
-        Enumerable.Range(0, count).Select(_ => UserInfo.Create(
+        [.. Enumerable.Range(0, count).Select(_ => UserInfo.Create(
             user: new User
             {
                 Id = Guid.NewGuid(),
@@ -121,5 +121,5 @@ public sealed class ConsentNotificationMetersTests : IDisposable
             },
             userEmails: [],
             externalLogins: [],
-            profile: UserFixtures.Profile())).ToList();
+            profile: UserFixtures.Profile()))];
 }

@@ -90,7 +90,7 @@ public sealed class BclDateTypeAnalyzer : DiagnosticAnalyzer
         {
             PropertyDeclarationSyntax p => p.ExpressionBody?.Expression,
             MethodDeclarationSyntax m => m.ExpressionBody?.Expression,
-            _ => null
+            _ => null,
         };
         if (body is null || UsesNodaTime(body, context.SemanticModel, context.CancellationToken))
             return;
@@ -174,7 +174,7 @@ public sealed class BclDateTypeAnalyzer : DiagnosticAnalyzer
         {
             IMethodSymbol m => m.OverriddenMethod,
             IPropertySymbol p => p.OverriddenProperty,
-            _ => null
+            _ => null,
         };
         if (overridden is not null && IsOutsideHumans(overridden))
             return true;
@@ -211,7 +211,7 @@ public sealed class BclDateTypeAnalyzer : DiagnosticAnalyzer
         {
             PropertyDeclarationSyntax p => p.ExpressionBody is not null,
             MethodDeclarationSyntax m => m.ExpressionBody is not null,
-            _ => false
+            _ => false,
         });
 
     private static bool UsesNodaTime(ExpressionSyntax body, SemanticModel model, CancellationToken cancellationToken) =>

@@ -25,7 +25,7 @@ public class GuideControllerTests
     private GuideController CreateController() => new(_content, _roles,
         new StringLocalizer<GuideResource>(_localizers), new StringLocalizer<SharedResource>(_localizers))
     {
-        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
     };
 
     [HumansFact]

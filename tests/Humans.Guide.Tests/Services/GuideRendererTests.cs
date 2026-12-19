@@ -13,7 +13,7 @@ public class GuideRendererTests
         Owner = "nobodies-collective",
         Repository = "Humans",
         Branch = "main",
-        FolderPath = "docs/guide"
+        FolderPath = "docs/guide",
     };
 
     private static GuideRenderer CreateRenderer() => new(

@@ -27,7 +27,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         _userEmailService.AddVerifiedEmailAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(Guid.NewGuid(), true, false));
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(_allInfos.ToArray()));
+            .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>([.. _allInfos]));
     }
 
     private EmailProblemsService Sut => new(
@@ -111,7 +111,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var liveId = Guid.NewGuid();
         AddInfo(MakeInfo(liveId, emails:
         [
-            Email(liveId, "live@x.com", isVerified: true) // real ZeroIsPrimary problem
+            Email(liveId, "live@x.com", isVerified: true), // real ZeroIsPrimary problem
         ]));
 
         var mergedId = Guid.NewGuid();
@@ -219,7 +219,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         AddInfo(MakeInfo(userId, emails:
         [
             Email(userId, "a@x.com", isVerified: true, isPrimary: true),
-            Email(userId, "b@x.com", isVerified: true, isPrimary: true)
+            Email(userId, "b@x.com", isVerified: true, isPrimary: true),
         ]));
         SetOrphans();
         SetGhosts();
@@ -237,7 +237,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         AddInfo(MakeInfo(userId, emails:
         [
             Email(userId, "a@x.com", isVerified: true),
-            Email(userId, "b@x.com", isVerified: true)
+            Email(userId, "b@x.com", isVerified: true),
         ]));
         SetOrphans();
         SetGhosts();
@@ -254,7 +254,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, emails:
         [
-            Email(userId, "a@x.com", isVerified: false)
+            Email(userId, "a@x.com", isVerified: false),
         ]));
         SetOrphans();
         SetGhosts();
@@ -318,7 +318,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, identityEmailColumn: "legacy@x.com", emails:
         [
-            Email(userId, "other@x.com", isVerified: true, isPrimary: true)
+            Email(userId, "other@x.com", isVerified: true, isPrimary: true),
         ]));
         SetOrphans();
         SetGhosts();
@@ -337,7 +337,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, identityEmailColumn: "match@x.com", emails:
         [
-            Email(userId, "match@x.com", isVerified: true, isPrimary: true)
+            Email(userId, "match@x.com", isVerified: true, isPrimary: true),
         ]));
         SetOrphans();
         SetGhosts();
@@ -368,7 +368,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, identityEmailColumn: "legacy@x.com", emails:
         [
-            Email(userId, "legacy@x.com", isVerified: false)
+            Email(userId, "legacy@x.com", isVerified: false),
         ]));
         SetOrphans();
         SetGhosts();
@@ -402,7 +402,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, identityEmailColumn: "match@x.com", emails:
         [
-            Email(userId, "match@x.com", isVerified: true, isPrimary: true)
+            Email(userId, "match@x.com", isVerified: true, isPrimary: true),
         ]));
 
         var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
@@ -429,7 +429,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, hasProfile: false, identityEmailColumn: "import@x.com", emails:
         [
-            Email(userId, "import@x.com", isVerified: true)
+            Email(userId, "import@x.com", isVerified: true),
         ]));
         SetOrphans();
         SetGhosts();
@@ -462,7 +462,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, hasProfile: false, identityEmailColumn: "import@x.com", emails:
         [
-            Email(userId, "import@x.com", isVerified: true)
+            Email(userId, "import@x.com", isVerified: true),
         ]));
 
         var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
@@ -565,7 +565,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, identityEmailColumn: "Legacy@gmail.com", emails:
         [
-            Email(userId, "legacy@googlemail.com", isVerified: true, isPrimary: true)
+            Email(userId, "legacy@googlemail.com", isVerified: true, isPrimary: true),
         ]));
         SetOrphans();
         SetGhosts();
@@ -582,7 +582,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         var merged = MakeInfo(userId, identityEmailColumn: $"{userId:N}@merged.local", emails:
         [
-            Email(userId, "real@x.com", isVerified: true, isPrimary: true)
+            Email(userId, "real@x.com", isVerified: true, isPrimary: true),
         ]);
         AddInfo(merged with { State = UserState.Merged });
 

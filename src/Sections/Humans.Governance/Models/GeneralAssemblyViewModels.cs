@@ -42,7 +42,7 @@ internal sealed class GeneralAssemblyFormViewModel
             AssemblyId = assemblyId,
             StartsAt = draft.StartsAt.InZone(orgZone).LocalDateTime,
             Location = draft.Location,
-            Intro = new Dictionary<string, string>(draft.Intro, StringComparer.OrdinalIgnoreCase)
+            Intro = new Dictionary<string, string>(draft.Intro, StringComparer.OrdinalIgnoreCase),
         };
     }
 }
@@ -80,7 +80,7 @@ internal enum AssemblyItemOutcome
     Tied = 3,
     Elected = 4,
     NobodyElected = 5,
-    Cancelled = 6
+    Cancelled = 6,
 }
 
 /// <summary>
@@ -111,7 +111,7 @@ internal sealed record AssemblyItemResult(
                 {
                     AssemblyVoteVerdict.Passed => AssemblyItemOutcome.Passed,
                     AssemblyVoteVerdict.Failed => AssemblyItemOutcome.NotPassed,
-                    _ => AssemblyItemOutcome.Tied
+                    _ => AssemblyItemOutcome.Tied,
                 });
             case AssemblyVoteMethod.InstantRunoff:
                 return official.WinnerKey is { } winner ? With(AssemblyItemOutcome.Elected, [Label(winner)])

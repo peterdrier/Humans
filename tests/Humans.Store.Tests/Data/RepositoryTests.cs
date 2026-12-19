@@ -31,7 +31,7 @@ public sealed class RepositoryTests
             OrderableUntil = new LocalDate(2026, 6, 1),
             IsActive = true,
             CreatedAt = Instant.FromUtc(2026, 3, 1, 12, 0),
-            UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0)
+            UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0),
         };
 
         await _repo.AddProductAsync(product);
@@ -109,7 +109,7 @@ public sealed class RepositoryTests
             Id = orderId,
             CampSeasonId = Guid.NewGuid(),
             CreatedAt = Instant.FromUtc(2026, 3, 1, 12, 0),
-            UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0)
+            UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0),
         };
 
         await _repo.AddOrderAsync(order);
@@ -242,7 +242,7 @@ public sealed class RepositoryTests
             OrderableUntil = new LocalDate(year, 12, 31),
             IsActive = isActive,
             CreatedAt = Instant.FromUtc(year, 1, 1, 0, 0),
-            UpdatedAt = Instant.FromUtc(year, 1, 1, 0, 0)
+            UpdatedAt = Instant.FromUtc(year, 1, 1, 0, 0),
         };
     }
 }

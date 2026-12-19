@@ -79,10 +79,9 @@ internal sealed class TaskTestKit
     public TaskService Service { get; }
 
     /// <summary>The messages <see cref="Email"/> was asked to send, in order.</summary>
-    public IReadOnlyList<EmailMessage> SentEmails => Email.ReceivedCalls()
+    public IReadOnlyList<EmailMessage> SentEmails => [.. Email.ReceivedCalls()
         .Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IEmailService.SendAsync), StringComparison.Ordinal))
-        .Select(c => (EmailMessage)c.GetArguments()[0]!)
-        .ToList();
+        .Select(c => (EmailMessage)c.GetArguments()[0]!)];
 
     /// <summary>Gives the person an email address and language, which <see cref="TaskTestKit"/> does not by default.</summary>
     public void GiveEmail(Guid userId, string address, string language = "en", string name = "Sam") =>

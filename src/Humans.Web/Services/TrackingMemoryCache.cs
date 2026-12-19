@@ -46,9 +46,7 @@ public sealed class TrackingMemoryCache(MemoryCache inner) : IMemoryCache, ICach
 
     public IReadOnlyList<CacheStatEntry> GetSnapshot()
     {
-        return _stats.Values
-            .OrderByDescending(e => e.Hits + e.Misses)
-            .ToList();
+        return [.. _stats.Values.OrderByDescending(e => e.Hits + e.Misses)];
     }
 
     public void Reset()

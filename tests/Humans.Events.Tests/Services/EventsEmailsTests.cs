@@ -105,7 +105,7 @@ public sealed class EventsEmailsTests
             .GetMethods(BindingFlags.Public | BindingFlags.Instance)
             .Where(m => m.ReturnType == typeof(EmailMessage))
             .SelectMany(m => LifecycleStatuses.Select(status =>
-                ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(p => SampleArgument(p, status))])!).TemplateName))
+                ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(p => SampleArgument(p, status))])!).TemplateName)),
     ];
 
     private static readonly EventStatus[] LifecycleStatuses =

@@ -46,8 +46,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<EarlyEntryRosterController>("Early entry", nameof(EarlyEntryRosterController.Index), "fa-solid fa-door-open", EarlyEntryPolicies.Roster)
-        ])
+            AdminLink<EarlyEntryRosterController>("Early entry", nameof(EarlyEntryRosterController.Index), "fa-solid fa-door-open", EarlyEntryPolicies.Roster),
+        ]),
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() =>

@@ -165,12 +165,12 @@ public class ShiftAdminControllerTests
             {
                 Name = parameter.Name!,
                 ParameterType = parameter.ParameterType,
-                ParameterInfo = parameter
+                ParameterInfo = parameter,
             };
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             await services.GetRequiredService<ParameterBinder>().BindModelAsync(controller.ControllerContext, binder,
                 new FormValueProvider(BindingSource.Form, new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal)), CultureInfo.InvariantCulture),
@@ -277,7 +277,7 @@ public class ShiftAdminControllerTests
             ["Days[0].MaxVolunteers"] = maximum.ToString(CultureInfo.InvariantCulture),
             ["Days[1].DayOffset"] = lastDay.ToString(CultureInfo.InvariantCulture),
             ["Days[1].MinVolunteers"] = minimum.ToString(CultureInfo.InvariantCulture),
-            ["Days[1].MaxVolunteers"] = maximum.ToString(CultureInfo.InvariantCulture)
+            ["Days[1].MaxVolunteers"] = maximum.ToString(CultureInfo.InvariantCulture),
         } : new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase)
         {
             ["StartDayOffset"] = start.ToString(CultureInfo.InvariantCulture),
@@ -287,7 +287,7 @@ public class ShiftAdminControllerTests
             ["TimeSlots[0].StartTime"] = "00:00",
             ["TimeSlots[0].DurationHours"] = duration.ToString(CultureInfo.InvariantCulture),
             ["TimeSlots[1].StartTime"] = zero ? "01:00" : "09:30",
-            ["TimeSlots[1].DurationHours"] = duration.ToString(CultureInfo.InvariantCulture)
+            ["TimeSlots[1].DurationHours"] = duration.ToString(CultureInfo.InvariantCulture),
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var formType = staffing ? typeof(StaffingGridModel) : typeof(GenerateEventShiftsModel);
@@ -295,7 +295,7 @@ public class ShiftAdminControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = formType
+            CacheToken = formType,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -362,7 +362,7 @@ public class ShiftAdminControllerTests
             "GenerateShifts" => await ctrl.GenerateShifts(Slug, rota.Id, new GenerateEventShiftsModel()),
             "CreateShift" => await ctrl.CreateShift(Slug, new CreateShiftModel { RotaId = rota.Id, StartTime = "09:00" }),
             "MoveRota" => await ctrl.MoveRota(Slug, rota.Id, new MoveRotaModel { TargetTeamId = Guid.NewGuid() }),
-            _ => throw new ArgumentOutOfRangeException(nameof(action))
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
 
         (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
@@ -404,7 +404,7 @@ public class ShiftAdminControllerTests
             "MoveRota" => await ctrl.MoveRota(Slug, rota.Id, new MoveRotaModel { TargetTeamId = Guid.NewGuid() }),
             "DeleteRota" => await ctrl.DeleteRota(Slug, rota.Id),
             "BailRange" => await ctrl.BailRange(Slug, signupBlockId, null),
-            _ => throw new ArgumentOutOfRangeException(nameof(action))
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
 
         result.Should().BeOfType<RedirectToActionResult>();
@@ -417,7 +417,7 @@ public class ShiftAdminControllerTests
         {
             "BailRange" => "Shifts_BailRange_NotAuthorized",
             "DeleteRota" => "Shifts_Delete_ConfirmedSignups",
-            _ => reason
+            _ => reason,
         });
     }
 
@@ -528,7 +528,7 @@ public class ShiftAdminControllerTests
             ["Name"] = "Changed rota",
             ["Priority"] = priority.ToString(),
             ["Policy"] = policy.ToString(),
-            ["Period"] = period.ToString()
+            ["Period"] = period.ToString(),
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var formType = edit ? typeof(EditRotaModel) : typeof(CreateRotaModel);
@@ -536,7 +536,7 @@ public class ShiftAdminControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = formType
+            CacheToken = formType,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -646,7 +646,7 @@ public class ShiftAdminControllerTests
             ["StartTime"] = start,
             ["DurationHours"] = duration.ToString(CultureInfo.InvariantCulture),
             ["MinVolunteers"] = minimum.ToString(CultureInfo.InvariantCulture),
-            ["MaxVolunteers"] = maximum.ToString(CultureInfo.InvariantCulture)
+            ["MaxVolunteers"] = maximum.ToString(CultureInfo.InvariantCulture),
         };
         if (!zeroChoices) fields["AdminOnly"] = "true";
         if (omitted.Length > 0) fields.Remove(omitted);
@@ -655,7 +655,7 @@ public class ShiftAdminControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = formType
+            CacheToken = formType,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -759,15 +759,15 @@ public class ShiftAdminControllerTests
         _shiftMgmt.GetRotaAsync(rota.Id, Arg.Any<CancellationToken>()).Returns(ToInfo(rota));
         _rotaRows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>())
             .Returns([new ShiftAdminRota(ToInfo(rota), [new ShiftAdminShift(ToShiftInfo(MakeShift(rota)),
-                new[] { archivedId, survivorId, deletedId }.Select(id => new ShiftAdminSignup(Guid.NewGuid(), id, null,
-                    SignupStatus.Confirmed, Instant.MinValue)).ToList())])]);
+                [.. new[] { archivedId, survivorId, deletedId }.Select(id => new ShiftAdminSignup(Guid.NewGuid(), id, null,
+                    SignupStatus.Confirmed, Instant.MinValue))])])]);
         var survivor = MakeUserInfo(survivorId) with { BurnerName = "Human", IdentityEmailColumn = "human@example.org" };
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [archivedId] = survivor,
                 [survivorId] = survivor,
-                [deletedId] = MakeUserInfo(deletedId) with { BurnerName = "Deleted", State = UserState.Deleted }
+                [deletedId] = MakeUserInfo(deletedId) with { BurnerName = "Deleted", State = UserState.Deleted },
             });
         var controller = BuildSut();
 

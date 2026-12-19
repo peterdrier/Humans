@@ -163,7 +163,7 @@ public sealed class ShiftAdminPageBuilderTests
 
     private void StubRotas(params ShiftAdminRota[] rotas) =>
         _shiftManagement.GetRotasByDepartmentAsync(Department.Id, Event.Id)
-            .Returns(rotas.ToList());
+            .Returns([.. rotas]);
 
     [HumansFact]
     public async Task BuildAsync_SubTeamPage_ShowsParentShiftList()

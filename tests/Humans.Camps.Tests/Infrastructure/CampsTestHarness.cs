@@ -103,7 +103,7 @@ public abstract class CampsTestHarness : IDisposable
             Id = userId,
             UserName = $"test-{userId}@test.com",
             Email = $"test-{userId}@test.com",
-            PreferredLanguage = "en"
+            PreferredLanguage = "en",
         };
         LegacyDisplayNameProperty.SetValue(user, displayName);
         Db.Users.Add(user);

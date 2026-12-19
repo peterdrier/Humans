@@ -27,10 +27,9 @@ internal sealed class IssuesController(
     ILogger<IssuesController> logger) : HumansControllerBase(users)
 {
     // Roles from claims, not UserManager.GetRolesAsync, which misses CampAdmin etc.
-    private List<string> ClaimsRoles() => User.Claims
+    private List<string> ClaimsRoles() => [.. User.Claims
         .Where(c => string.Equals(c.Type, ClaimTypes.Role, StringComparison.Ordinal))
-        .Select(c => c.Value)
-        .ToList();
+        .Select(c => c.Value)];
 
     [HttpGet("")]
     public async Task<IActionResult> Index(
@@ -49,8 +48,8 @@ internal sealed class IssuesController(
         var statuses = viewMode switch
         {
             IssueViewMode.Open => Enum.GetValues<IssueStatus>().Where(s => !s.IsTerminal()).ToArray(),
-            IssueViewMode.Closed => Enum.GetValues<IssueStatus>().Where(s => s.IsTerminal()).ToArray(),
-            _ => null
+            IssueViewMode.Closed => [.. Enum.GetValues<IssueStatus>().Where(s => s.IsTerminal())],
+            _ => null,
         };
 
         // Non-admin: reporter filter forced to self (Mine button). Admin dropdown is independent.
@@ -71,7 +70,7 @@ internal sealed class IssuesController(
 
         var allowedSections = isAdmin
             ? routing.AllKnownSections
-            : routing.SectionsForRoles(ClaimsRoles()).ToList();
+            : [.. routing.SectionsForRoles(ClaimsRoles())];
 
         var sectionOptions = allowedSections
             .Select(s => new SectionOption { Section = s, Label = AreaLabelMap.LabelFor(s, localizer, routing) })
@@ -82,15 +81,14 @@ internal sealed class IssuesController(
         if (isAdmin)
         {
             var distinct = await issues.GetDistinctReportersAsync();
-            reporterOptions = distinct
+            reporterOptions = [.. distinct
                 .OrderBy(r => r.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .Select(r => new ReporterDropdownItem
                 {
                     UserId = r.UserId,
                     DisplayName = r.DisplayName,
-                    Count = r.Count
-                })
-                .ToList();
+                    Count = r.Count,
+                })];
         }
 
         var vm = new IssuePageViewModel
@@ -106,7 +104,7 @@ internal sealed class IssuesController(
             SectionOptions = sectionOptions,
             Reporters = reporterOptions,
             OpenCount = matches.Count(r => !r.Status.IsTerminal()),
-            TotalCount = matches.Count
+            TotalCount = matches.Count,
         };
 
         return View(vm);
@@ -118,7 +116,7 @@ internal sealed class IssuesController(
         var model = new SubmitIssueViewModel
         {
             Section = section,
-            Category = IssueCategory.Bug
+            Category = IssueCategory.Bug,
         };
         return View(model);
     }
@@ -220,10 +218,9 @@ internal sealed class IssuesController(
 
     private async Task PopulateAssigneeOptionsAsync(IssueDetailViewModel vm)
     {
-        vm.AssigneeOptions = (await issues.GetAssignableUsersAsync(vm.Id))
+        vm.AssigneeOptions = [.. (await issues.GetAssignableUsersAsync(vm.Id))
             .OrderBy(person => person.BurnerName, StringComparer.OrdinalIgnoreCase)
-            .Select(person => new AssigneeOption { Id = person.Id, DisplayName = person.BurnerName })
-            .ToList();
+            .Select(person => new AssigneeOption { Id = person.Id, DisplayName = person.BurnerName })];
     }
 
     [HttpPost("{id}/Comments")]
@@ -372,7 +369,7 @@ internal sealed class IssuesController(
             ResolvedByUserId = i.ResolvedByUserId,
             IsHandler = isHandler,
             IsReporter = isReporter,
-            Thread = thread.Select(e => e switch
+            Thread = [.. thread.Select(e => e switch
             {
                 IssueCommentEvent c => new IssueThreadEventViewModel
                 {
@@ -380,17 +377,17 @@ internal sealed class IssuesController(
                     At = c.At,
                     ActorUserId = c.ActorUserId,
                     Content = c.Content,
-                    ActorIsReporter = c.ActorIsReporter
+                    ActorIsReporter = c.ActorIsReporter,
                 },
                 IssueAuditEvent a => new IssueThreadEventViewModel
                 {
                     Type = "audit",
                     At = a.At,
                     ActorUserId = a.ActorUserId,
-                    Description = a.Description
+                    Description = a.Description,
                 },
-                _ => throw new NotSupportedException($"Unknown thread event type {e.GetType().Name}")
-            }).ToList()
+                _ => throw new NotSupportedException($"Unknown thread event type {e.GetType().Name}"),
+            })],
         };
     }
 }

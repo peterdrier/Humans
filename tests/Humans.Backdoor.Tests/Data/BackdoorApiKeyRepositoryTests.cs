@@ -105,6 +105,6 @@ public sealed class BackdoorApiKeyRepositoryTests : IDisposable
         DisplayPrefix = suffix,
         Label = suffix,
         CreatedAt = Instant.FromUtc(2026, 9, 21, 5, 0),
-        CreatedByUserId = Guid.NewGuid()
+        CreatedByUserId = Guid.NewGuid(),
     };
 }

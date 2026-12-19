@@ -82,7 +82,7 @@ public class CampsSearchResultViewComponentTests
         return new CampInfo(
             campId, slug, "camp@example.org", string.Empty,
             IsSwissCamp: false, TimesAtNowhere: 0,
-            Seasons: seasons.Select(s => new CampSeasonInfo(
+            Seasons: [.. seasons.Select(s => new CampSeasonInfo(
                 Guid.NewGuid(), campId, s.Year, null, s.Name,
                 BlurbShort: string.Empty, Languages: string.Empty, Vibes: [],
                 Status: CampSeasonStatus.Active,
@@ -92,6 +92,6 @@ public class CampsSearchResultViewComponentTests
                 EeSlotCount: 0, EeGrantedCount: null, JoinedMemberCount: null)
             {
                 EventSettingsId = EventIdFor(s.Year),
-            }).ToList());
+            })]);
     }
 }

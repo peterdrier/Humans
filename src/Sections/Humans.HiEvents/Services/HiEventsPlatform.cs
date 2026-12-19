@@ -390,8 +390,8 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 line.AmountMinor, line.FeeMinor, humansOrderId, line.Description));
         }
 
-        return new PaymentLedger(entries, stripe.Payouts.Select(p => new PaymentPayout(
-            p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount)).ToList());
+        return new PaymentLedger(entries, [.. stripe.Payouts.Select(p => new PaymentPayout(
+            p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount))]);
     }
 
     private async Task<Guid?> HumansOrderOfAsync(IReadOnlyDictionary<string, string> metadata, CancellationToken ct)
@@ -446,7 +446,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
             // Orders sharing a created_at second may change places between pages; one skipped shows here.
             if (orders.Count != meta.Total)
                 throw new HttpRequestException($"Hi.Events listed {orders.Count} distinct orders of the {meta.Total} it counts; read again.");
-            return orders.Values.ToList();
+            return [.. orders.Values];
         }
         throw new HttpRequestException($"Hi.Events orders hit the {PageSafetyCap}-page safety cap.");
     }
@@ -536,7 +536,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     }
 
     private static List<HiEventsProduct> CarriersOf(IReadOnlyList<HiEventsProduct> products, string productType) =>
-        products.Where(p => string.Equals(p.ProductType, productType, StringComparison.Ordinal)).ToList();
+        [.. products.Where(p => string.Equals(p.ProductType, productType, StringComparison.Ordinal))];
 
     private static bool IsVisibleCarrier(HiEventsProduct product) =>
         product.ProductType is "TICKET" or "GENERAL" && product.IsHidden != true;

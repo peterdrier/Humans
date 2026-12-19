@@ -276,7 +276,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             GoogleId = "google-1",
             ResourceType = GoogleResourceType.DriveFolder,
             IsActive = true,
-            ProvisionedAt = Clock.GetCurrentInstant()
+            ProvisionedAt = Clock.GetCurrentInstant(),
         });
         GoogleDb.GoogleResources.Add(new TeamGoogleResource
         {
@@ -286,7 +286,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             GoogleId = "google-2",
             ResourceType = GoogleResourceType.Group,
             IsActive = true,
-            ProvisionedAt = Clock.GetCurrentInstant()
+            ProvisionedAt = Clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
@@ -328,7 +328,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             Url = $"https://example.com/{name}",
             ResourceType = type,
             IsActive = isActive,
-            ProvisionedAt = Clock.GetCurrentInstant()
+            ProvisionedAt = Clock.GetCurrentInstant(),
         });
         return id;
     }

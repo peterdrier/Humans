@@ -44,7 +44,7 @@ internal static class ShiftStaffingAggregation
                 foreach (var sg in subteamGroups)
                 {
                     var sTeamId = sg.Key;
-                    var sAgg = AggregateShifts(sg.ToList(), es);
+                    var sAgg = AggregateShifts([.. sg], es);
                     subgroups.Add(new SubgroupStaffingRow(
                         NameOf(sTeamId), SlugOf(sTeamId), IsDirect: false,
                         sAgg.TotalSlots, sAgg.FilledSlots, sAgg.Remaining,

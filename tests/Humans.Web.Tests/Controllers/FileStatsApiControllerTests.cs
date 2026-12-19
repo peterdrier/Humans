@@ -56,6 +56,6 @@ public class FileStatsApiControllerTests
     {
         var result = await _sut.Get(asOfDate);
         var json = JsonSerializer.Serialize(result.Should().BeOfType<OkObjectResult>().Subject.Value);
-        return JsonDocument.Parse(json).RootElement.EnumerateArray().ToList();
+        return [.. JsonDocument.Parse(json).RootElement.EnumerateArray()];
     }
 }

@@ -42,7 +42,7 @@ public class UsersAdminAccountMergesControllerTests
             NullLogger<UsersAdminAccountMergesController>.Instance);
 
         var identity = new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, _adminUserId.ToString())
+            new Claim(ClaimTypes.NameIdentifier, _adminUserId.ToString()),
         ], authenticationType: "TestAuth");
         var principal = new ClaimsPrincipal(identity);
 
@@ -88,7 +88,7 @@ public class UsersAdminAccountMergesControllerTests
         var kept = Guid.NewGuid();
         var mergedAway = Guid.NewGuid();
         _userService.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>()).Returns(
-            new[] { pickedA, pickedB }.Select(id => UserInfoFixtures.FromUser(new User { Id = id })).ToList());
+            [.. new[] { pickedA, pickedB }.Select(id => UserInfoFixtures.FromUser(new User { Id = id }))]);
         _duplicateService.DetectDuplicatesAsync(Arg.Any<CancellationToken>()).Returns([]);
         var at = NodaTime.Instant.FromUtc(2026, 11, 20, 12, 0);
         AuditEntry Entry(AuditActionDefinition action, Guid actor, NodaTime.Instant when) => new(

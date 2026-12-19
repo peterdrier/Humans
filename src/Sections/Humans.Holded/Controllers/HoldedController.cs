@@ -20,7 +20,7 @@ internal sealed class HoldedController(
     public async Task<IActionResult> Index()
     {
         var summary = await admin.GetSummaryAsync();
-        return View(summary with { SyncStates = summary.SyncStates.OrderBy(s => s.Kind, StringComparer.Ordinal).ToList() });
+        return View(summary with { SyncStates = [.. summary.SyncStates.OrderBy(s => s.Kind, StringComparer.Ordinal)] });
     }
 
     [HttpGet("Accounts")]
@@ -30,15 +30,12 @@ internal sealed class HoldedController(
         var page = await admin.GetAccountsPageAsync(new HoldedAccountsFilter(archived, empty, mismatched));
         return View(page with
         {
-            Groups = page.Groups.OrderBy(group => group.Digit)
+            Groups = [.. page.Groups.OrderBy(group => group.Digit)
                 .Select(group => group with
                 {
-                    Accounts = group.Accounts.OrderBy(account => account.Number).ToList(),
-                    Subgroups = group.Subgroups.OrderBy(sub => sub.Number)
-                        .Select(sub => sub with { Accounts = sub.Accounts.OrderBy(account => account.Number).ToList() })
-                        .ToList()
-                })
-                .ToList()
+                    Accounts = [.. group.Accounts.OrderBy(account => account.Number)],
+                    Subgroups = [.. group.Subgroups.OrderBy(sub => sub.Number).Select(sub => sub with { Accounts = [.. sub.Accounts.OrderBy(account => account.Number)] })],
+                })],
         });
     }
 
@@ -48,7 +45,7 @@ internal sealed class HoldedController(
         var mirror = await holded.GetPurchaseDocumentsAsync();
         return View(mirror with
         {
-            Docs = mirror.Docs.OrderByDescending(d => d.Date).ThenBy(d => d.DocNumber, StringComparer.Ordinal).ToList()
+            Docs = [.. mirror.Docs.OrderByDescending(d => d.Date).ThenBy(d => d.DocNumber, StringComparer.Ordinal)],
         });
     }
 

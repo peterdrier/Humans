@@ -78,7 +78,7 @@ internal sealed class CachingSystemRoleService
             .Min();
 
         foreach (var person in active.GroupBy(item => item.UserId))
-            publish(person.Key, new HeldRoles(person.Select(item => new SystemRoleSnapshot(item.RoleName, item.ValidTo)).ToList()));
+            publish(person.Key, new HeldRoles([.. person.Select(item => new SystemRoleSnapshot(item.RoleName, item.ValidTo))]));
     }
 
     public Task<(IReadOnlyList<SystemRoleSummarySnapshot> Items, int TotalCount)> GetFilteredAsync(
@@ -120,7 +120,7 @@ internal sealed class CachingSystemRoleService
     public async Task<IReadOnlyList<Guid>> GetUserIdsWithActiveAssignmentsAsync(CancellationToken cancellationToken = default)
     {
         await HeldAsync(cancellationToken);
-        return AsReadOnlyDictionary.Keys.ToList();
+        return [.. AsReadOnlyDictionary.Keys];
     }
 
     public Task<int> RevokeAllActiveAsync(Guid userId, CancellationToken ct = default) =>
@@ -129,7 +129,7 @@ internal sealed class CachingSystemRoleService
     public async Task<IReadOnlyList<Guid>> GetActiveUserIdsInRoleAsync(string roleName, CancellationToken ct = default)
     {
         await HeldAsync(ct);
-        return AsReadOnlyDictionary.Where(pair => pair.Value.Has(roleName)).Select(pair => pair.Key).ToList();
+        return [.. AsReadOnlyDictionary.Where(pair => pair.Value.Has(roleName)).Select(pair => pair.Key)];
     }
 
     public async Task<IReadOnlyList<SystemRoleSnapshot>> GetActiveForUserAsync(Guid userId, CancellationToken ct = default) =>
@@ -164,13 +164,12 @@ internal sealed class CachingSystemRoleService
             return [];
 
         await HeldAsync(ct);
-        return AsReadOnlyDictionary
+        return [.. AsReadOnlyDictionary
             .SelectMany(pair => pair.Value.Roles
                 .Where(role => keysByRole.ContainsKey(role.RoleName))
                 .Select(role => new Holding(
                     pair.Key, Owner: null, IsCoordinator: false, keysByRole[role.RoleName],
-                    $"System role: {role.RoleName}")))
-            .ToList();
+                    $"System role: {role.RoleName}")))];
     }
 
     /// <summary>Rows carry canonical role names, so callers pass a role's current name.</summary>

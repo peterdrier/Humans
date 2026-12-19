@@ -55,7 +55,7 @@ internal sealed class PreapprovalService(
             GrantStatus.Open when Today > grant.Program.ClaimBy =>
                 $"claim deadline {grant.Program.ClaimBy.ToInvariantDate()} has passed",
             GrantStatus.Open => null,
-            _ => $"pre-approval is {grant.Status}"
+            _ => $"pre-approval is {grant.Status}",
         };
         if (reason is not null)
             return new(Refusal: $"Pre-approval {grantId} cannot be claimed: {reason}.");
@@ -180,7 +180,7 @@ internal sealed class PreapprovalService(
                     Audience = string.Format(CultureInfo.CurrentUICulture, resources.GetString("Preapprovals_Work_Manager", CultureInfo.CurrentUICulture)!, program.Name),
                     Priority = 3,
                     PromptKeys = applications.Select(g => (PreapprovalsNotificationSources.PreapprovalApplicationReceived.Name,
-                        PreapprovalNotices.RequestSourceKey(g.Id))).ToList()
+                        PreapprovalNotices.RequestSourceKey(g.Id))).ToList(),
                 });
             var grants = program.Grants.Where(g => viewer.AllUserIds.Contains(g.BeneficiaryUserId) && g.IsClaimable(Today)).ToList();
             if (grants.Count > 0)
@@ -192,14 +192,14 @@ internal sealed class PreapprovalService(
                     Audience = resources.GetString("Preapprovals_Mine", CultureInfo.CurrentUICulture)!,
                     Priority = grants.Any(g => g.DaysLeft(Today) <= 3) ? 5 : 3,
                     PromptKeys = grants.Select(g => (PreapprovalsNotificationSources.PreapprovalFileBy.Name,
-                        PreapprovalNotices.FileBySourceKey(g.Id))).ToList()
+                        PreapprovalNotices.FileBySourceKey(g.Id))).ToList(),
                 });
         }
         return meters;
     }
 
     public async Task<IReadOnlyList<ProgramInfo>> GetProgramsAsync(CancellationToken ct = default) =>
-        (await repository.GetProgramsAsync(ct)).Select(ToInfo).ToList();
+        [.. (await repository.GetProgramsAsync(ct)).Select(ToInfo)];
 
     public async Task<ProgramInfo?> GetProgramAsync(Guid programId, CancellationToken ct = default)
     {
@@ -208,14 +208,12 @@ internal sealed class PreapprovalService(
     }
 
     public async Task<IReadOnlyList<GrantInfo>> GetGrantsForUserAsync(Guid userId, CancellationToken ct = default) =>
-        (await repository.GetGrantsForUsersAsync(await AllIdsAsync(userId, ct), ct)).Select(ToInfo).ToList();
+        [.. (await repository.GetGrantsForUsersAsync(await AllIdsAsync(userId, ct), ct)).Select(ToInfo)];
 
     public async Task<IReadOnlyList<GrantOption>> GetGrantsAsync(CancellationToken ct)
     {
         var today = Today;
-        return (await repository.GetProgramsAsync(ct))
-            .SelectMany(p => p.Grants.Select(g => ToOption(g, p, today)))
-            .ToList();
+        return [.. (await repository.GetProgramsAsync(ct)).SelectMany(p => p.Grants.Select(g => ToOption(g, p, today)))];
     }
 
     public async Task<bool> HasAnythingForUserAsync(Guid userId, CancellationToken ct = default)
@@ -229,13 +227,13 @@ internal sealed class PreapprovalService(
     public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
         await repository.ManagesAnyProgramAsync(await AllIdsAsync(userId, ct), ct);
 
-    private static List<Guid> ManagerIds(PreapprovalProgram program) => program.Managers.Select(m => m.UserId).ToList();
+    private static List<Guid> ManagerIds(PreapprovalProgram program) => [.. program.Managers.Select(m => m.UserId)];
 
     internal static ProgramInfo ToInfo(PreapprovalProgram p) => new(
         p.Id, p.Name, p.Description, p.Kind, p.PerPersonAmount, p.TotalCeiling, p.HoldedAccountNumber,
         p.AcceptsApplications, p.ClaimBy, p.Status,
         ManagerIds(p),
-        p.Grants.Select(g => ToInfo(g, p)).ToList());
+        [.. p.Grants.Select(g => ToInfo(g, p))]);
 
     internal static GrantInfo ToInfo(PreapprovalGrant g) => ToInfo(g, g.Program);
 
@@ -245,13 +243,13 @@ internal sealed class PreapprovalService(
         p.ClaimBy, g.CreatedAt, g.UpdatedAt);
 
     internal static GrantOption ToOption(PreapprovalGrant g, PreapprovalProgram p, LocalDate today) => new(
-        g.Id, g.BeneficiaryUserId, p.Managers.Select(m => m.UserId).ToList(), p.Name, g.Label, g.MaxAmount,
+        g.Id, g.BeneficiaryUserId, [.. p.Managers.Select(m => m.UserId)], p.Name, g.Label, g.MaxAmount,
         p.HoldedAccountNumber, p.HoldedAccountId, p.ClaimBy, g.Status,
         g.Status == GrantStatus.Open && today <= p.ClaimBy)
     {
         CorrectionPrompt = g.Status == GrantStatus.Revoked && g.ExpenseReportId is { } reportId
             ? (reportId, PreapprovalsNotificationSources.PreapprovalGrantDecided.Name, PreapprovalNotices.CorrectionSourceKey(g.Id, reportId))
-            : null
+            : null,
     };
 
     /// <summary>So a grant under a since-merged id is still theirs.</summary>
@@ -299,7 +297,7 @@ internal sealed class PreapprovalService(
             Status = save.Status,
             CreatedByUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         foreach (var userId in managerIds)
             program.Managers.Add(new ProgramManager
@@ -358,7 +356,7 @@ internal sealed class PreapprovalService(
         var added = wanted.Except(current).ToList();
         var removed = current.Except(wanted).ToList();
         await repository.UpdateProgramAsync(program,
-            added.Select(id => new ProgramManager { UserId = id, AddedByUserId = actorUserId, AddedAt = now }).ToList(),
+            [.. added.Select(id => new ProgramManager { UserId = id, AddedByUserId = actorUserId, AddedAt = now })],
             removed, ct);
         // The complete edit committed; finish audit and deadline notices independently of the browser.
         ct = CancellationToken.None;
@@ -391,7 +389,7 @@ internal sealed class PreapprovalService(
             if (person is null) return null;
             managers.Add(person.Id);
         }
-        return managers.Distinct().ToList();
+        return [.. managers.Distinct()];
     }
 
     /// <summary>
@@ -519,7 +517,7 @@ internal sealed class PreapprovalService(
         var grants = ids.Select(id => NewGrant(program, id, each, null, GrantStatus.Open, now)).ToList();
         await PersistIssuedGrantsAsync(program, grants, actorUserId,
             grant => $"Issued {Euros(grant.MaxAmount)} under \"{program.Name}\" to {grant.BeneficiaryUserId} (batch of {grants.Count}); claim by {program.ClaimBy.ToInvariantDate()}.", ct);
-        return new(grants.Select(g => g.Id).ToList());
+        return new([.. grants.Select(g => g.Id)]);
     }
 
     private async Task PersistIssuedGrantsAsync(
@@ -766,7 +764,7 @@ internal sealed class PreapprovalService(
             MaxAmount = amount,
             Status = status,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
     private static string LabelSuffix(PreapprovalGrant grant) =>
@@ -800,7 +798,7 @@ internal sealed class PreapprovalService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [Preapprovals] = FiscalRetention,
-            [PreapprovalDecisions] = FiscalRetention
+            [PreapprovalDecisions] = FiscalRetention,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -818,7 +816,7 @@ internal sealed class PreapprovalService(
             g.RequestedAmount,
             DecidedAt = g.DecidedAt.ToIso8601(),
             g.ExpenseReportId,
-            CreatedAt = g.CreatedAt.ToIso8601()
+            CreatedAt = g.CreatedAt.ToIso8601(),
         }).ToList();
 
         var decisions = new
@@ -831,8 +829,8 @@ internal sealed class PreapprovalService(
                 Program = g.Program.Name,
                 g.MaxAmount,
                 Status = g.Status.ToString(),
-                DecidedAt = g.DecidedAt.ToIso8601()
-            }).ToList()
+                DecidedAt = g.DecidedAt.ToIso8601(),
+            }).ToList(),
         };
         var hasDecisions = decisions.ProgramsCreated.Count + decisions.ManagerOf.Count
             + decisions.ManagersAdded.Count + decisions.GrantsDecided.Count > 0;
@@ -840,7 +838,7 @@ internal sealed class PreapprovalService(
         return
         [
             new UserDataSlice(Preapprovals, grants),
-            new UserDataSlice(PreapprovalDecisions, hasDecisions ? decisions : null)
+            new UserDataSlice(PreapprovalDecisions, hasDecisions ? decisions : null),
         ];
     }
 

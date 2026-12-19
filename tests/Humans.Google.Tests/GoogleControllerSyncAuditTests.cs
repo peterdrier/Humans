@@ -130,7 +130,7 @@ public sealed class GoogleControllerSyncAuditTests
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [first] = UserInfo.Create(new User { Id = first, BurnerName = "aaron" }, [], [], null),
-                [second] = UserInfo.Create(new User { Id = second, BurnerName = "Zara" }, [], [], null)
+                [second] = UserInfo.Create(new User { Id = second, BurnerName = "Zara" }, [], [], null),
             });
 
         var result = (await BuildSut().EmailFlagViolations(emails))
@@ -153,6 +153,6 @@ public sealed class GoogleControllerSyncAuditTests
         _syncLog,
         NullLogger<GoogleController>.Instance)
     {
-        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
     };
 }

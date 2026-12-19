@@ -9,6 +9,6 @@ internal static class IssuePresentation
         IssueCategory.Bug => "🐛",
         IssueCategory.Feature => "✨",
         IssueCategory.Question => "❓",
-        _ => string.Empty
+        _ => string.Empty,
     };
 }

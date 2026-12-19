@@ -44,11 +44,11 @@ public class CatalogAccountsTests
     {
         var choices = await _catalog.GetAccountChoicesAsync();
 
-        choices.Income.Should().BeEquivalentTo(new[]
-        {
+        choices.Income.Should().BeEquivalentTo(
+        [
             new AccountChoice(70500000, "Prestaciones de servicios"),
             new AccountChoice(75900008, "Gas cylinders"),
-        });
+        ]);
         choices.Cost.Select(c => c.Number).Should().Equal(62900001);
         choices.TeamUsage.Select(c => c.Number).Should().Equal(62990001);
         choices.Income.Single(c => c.Number == 75900008).Label.Should().Be("75900008 · Gas cylinders");

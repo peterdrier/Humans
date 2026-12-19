@@ -43,7 +43,7 @@ internal sealed class TeamResourcesController(
             TeamSlug = team.Slug,
             CanManage = canManage,
             ServiceAccountEmail = serviceAccountEmail,
-            Resources = resources.OrderBy(r => r.ProvisionedAt).ToList()
+            Resources = [.. resources.OrderBy(r => r.ProvisionedAt)],
         };
 
         return View(viewModel);

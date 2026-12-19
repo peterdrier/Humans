@@ -16,5 +16,5 @@ internal enum AssemblyVoteStatus
     Closed = 2,
 
     /// <summary>Abandoned with a reason; ballots retained, no result computed.</summary>
-    Cancelled = 3
+    Cancelled = 3,
 }

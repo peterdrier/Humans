@@ -75,7 +75,7 @@ public sealed class ExpensesTransitionTests : PreapprovalsTestHarness
             {
                 "claim" or "restamp" => await service.ClaimAsync(grant.Id, Report, person, CancellationToken.None, afterCommit: afterCommit.Add),
                 "release" => await service.ReleaseAsync(grant.Id, Report, person, CancellationToken.None, afterCommit: afterCommit.Add),
-                _ => await service.ConsumeAsync(grant.Id, Report, person, CancellationToken.None, afterCommit: afterCommit.Add)
+                _ => await service.ConsumeAsync(grant.Id, Report, person, CancellationToken.None, afterCommit: afterCommit.Add),
             };
             result.Refusal.Should().BeNull();
             AuditLog.ReceivedCalls().Should().BeEmpty();

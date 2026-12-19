@@ -183,7 +183,7 @@ internal interface IShiftManagementRepository : IRepository
 internal enum EntityMutationMode
 {
     Add,
-    Update
+    Update,
 }
 
 [Flags]
@@ -195,7 +195,7 @@ internal enum RotaReadShape
     ShiftSignups = 4,
     Tags = 8,
     ShiftsWithSignups = Shifts | ShiftSignups,
-    View = EventSettings | Shifts | ShiftSignups | Tags
+    View = EventSettings | Shifts | ShiftSignups | Tags,
 }
 
 [Flags]
@@ -205,7 +205,7 @@ internal enum ShiftReadShape
     Rota = 1,
     EventSettings = 2,
     ShiftSignups = 4,
-    Context = Rota | EventSettings | ShiftSignups
+    Context = Rota | EventSettings | ShiftSignups,
 }
 
 [Flags]
@@ -213,7 +213,7 @@ internal enum ShiftEventQueryFlags
 {
     None = 0,
     ExcludeAdminOnly = 1,
-    ExcludeHiddenRotas = 2
+    ExcludeHiddenRotas = 2,
 }
 
 internal sealed record ShiftEventQuery(
@@ -233,11 +233,11 @@ internal sealed record EligibleBuildSignup(
 internal enum ShiftSignupBlockMutationScope
 {
     PendingOnly,
-    PendingAndConfirmed
+    PendingAndConfirmed,
 }
 
 internal enum ShiftDayUserStatusScope
 {
     ConfirmedOnly,
-    PendingOrConfirmed
+    PendingOrConfirmed,
 }

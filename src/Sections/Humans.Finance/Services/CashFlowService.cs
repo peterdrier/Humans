@@ -85,7 +85,7 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                     Net = periodNet,
                     RunningNet = runningNet,
                     FundsExhausted = isExhausted,
-                    Categories = categories
+                    Categories = categories,
                 });
             }
         }
@@ -104,14 +104,14 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                 IncomeTotal = unscheduledIncome,
                 ExpenseTotal = unscheduledExpense,
                 Net = unscheduledIncome + unscheduledExpense,
-                Categories = unscheduledCategories
-            }
+                Categories = unscheduledCategories,
+            },
         };
     }
 
     /// <summary>Income owes its VAT portion ("VAT Liability", negative); an expense reclaims it ("VAT Credits").</summary>
     internal static IReadOnlyList<CashFlowEntry> ComputeVatEntries(IReadOnlyList<BudgetGroupDetail> groups) =>
-        groups
+        [.. groups
             .SelectMany(g => g.Categories)
             .SelectMany(c => c.LineItems)
             .Where(li => li.VatRate > 0 && li.ExpectedDate.HasValue)
@@ -121,25 +121,23 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                 return li.Amount > 0
                     ? new CashFlowEntry("VAT", "VAT Liability", -vatAmount, VatCalculation.ComputeSettlementDate(li.ExpectedDate!.Value))
                     : new CashFlowEntry("VAT", "VAT Credits", vatAmount, VatCalculation.ComputeSettlementDate(li.ExpectedDate!.Value));
-            })
-            .ToList();
+            })];
 
     private static List<CashFlowCategoryRow> BuildCategoryRows(List<CashFlowEntry> items)
     {
-        return items
+        return [.. items
             .GroupBy(x => new { x.CategoryName, x.GroupName })
             .Select(cg => new CashFlowCategoryRow
             {
                 CategoryName = cg.Key.CategoryName,
                 GroupName = cg.Key.GroupName,
-                Amount = cg.Sum(x => x.Amount)
-            })
-            .ToList();
+                Amount = cg.Sum(x => x.Amount),
+            })];
     }
 
     private static List<CashFlowPeriodGroup> GroupByPeriod(List<CashFlowEntry> items, bool isWeekly)
     {
-        return items
+        return [.. items
             .GroupBy(x =>
             {
                 var date = x.Date!.Value;
@@ -152,8 +150,7 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
                     ? $"{g.Key.ToWeekdayDayMonth()} - {g.Key.PlusDays(6).ToDate()}"
                     : g.Key.ToYearMonth().ToMonthYear(),
                 g.Key,
-                g.ToList()))
-            .ToList();
+                [.. g]))];
     }
 
     internal sealed record CashFlowEntry(string GroupName, string CategoryName, decimal Amount, LocalDate? Date);

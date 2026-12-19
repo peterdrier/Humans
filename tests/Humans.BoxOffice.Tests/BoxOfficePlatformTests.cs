@@ -77,7 +77,7 @@ public sealed class BoxOfficePlatformTests
         using var headers = new HttpResponseMessage();
         var responses = bodies.Select(b => new StripeResponse(HttpStatusCode.OK, headers.Headers, b)).ToArray();
         _http.MakeRequestAsync(Arg.Do<StripeRequest>(_requests.Add), Arg.Any<CancellationToken>())
-            .Returns(responses[0], responses.Skip(1).ToArray());
+            .Returns(responses[0], [.. responses.Skip(1)]);
     }
 
     private static string Session(string status, string paymentStatus, string charge = "null", string intent = "succeeded") => $$$"""

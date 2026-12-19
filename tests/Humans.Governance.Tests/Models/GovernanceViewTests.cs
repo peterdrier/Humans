@@ -110,7 +110,7 @@ public sealed class GovernanceViewTests
             new AssemblyElections(election, null));
         results = results with
         {
-            Vote = results.Vote with { Options = [new("ana", "Ana", 0, member), new("ben", "Ben", 1)] }
+            Vote = results.Vote with { Options = [new("ana", "Ana", 0, member), new("ben", "Ben", 1)] },
         };
 
         var html = await RenderAsync("/Views/Governance/Votes/Results.cshtml", results, users);

@@ -12,5 +12,5 @@ public enum ExpenseLineType
     Mileage,
     PerDiem,
     Invoice,
-    NoReceipt
+    NoReceipt,
 }

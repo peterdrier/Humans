@@ -92,7 +92,7 @@ public sealed class ConsentControllerTests
         Assert.IsType<RedirectToActionResult>(await controller.Submit(new ConsentSubmitModel
         {
             DocumentVersionId = versionId,
-            ExplicitConsent = true
+            ExplicitConsent = true,
         }));
         Assert.Equal("Consent_SubmitError", controller.TempData[Base.Constants.TempDataKeys.ErrorMessage]);
         await _onboardingService.DidNotReceiveWithAnyArgs().ConsentSignedAsync(default);
@@ -236,9 +236,9 @@ public sealed class ConsentControllerTests
                 new("Z-complete-team", [Document("Completed-document", true)]),
                 new("B-pending-team", [Document("Other-document", false)]),
                 new("A-pending-team", [Document("0-signed-document", true),
-                    Document("Zulu-pending-document", false), Document("Alpha-pending-document", false)])
-            ], Enumerable.Range(0, 11).Select(i => new ConsentDashboardHistoryItem(
-                Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"History{i:D2}"), "v1", stamp)).ToList()));
+                    Document("Zulu-pending-document", false), Document("Alpha-pending-document", false)]),
+            ], [.. Enumerable.Range(0, 11).Select(i => new ConsentDashboardHistoryItem(
+                Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"History{i:D2}"), "v1", stamp))]));
 
         var result = Assert.IsType<ViewResult>(await BuildSut(userId).Index());
         var html = await RenderIndexAsync(Assert.IsType<ConsentDashboard>(result.Model));

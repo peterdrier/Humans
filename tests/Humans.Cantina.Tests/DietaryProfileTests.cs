@@ -132,7 +132,7 @@ public class DietaryProfileTests
         {
             "preference" => Answers(id, preference: new string('x', 201)),
             "allergy" => Answers(id, allergies: [DietaryOptions.OtherOption], allergyOther: new string('x', 501)),
-            _ => Answers(id, intolerances: [DietaryOptions.OtherOption], intoleranceOther: new string('x', 501))
+            _ => Answers(id, intolerances: [DietaryOptions.OtherOption], intoleranceOther: new string('x', 501)),
         };
 
         var error = await _sut.SaveAsync(id, answers);

@@ -93,13 +93,12 @@ internal static class AssemblyVoteCounting
             .Select(b => b.Ranking ?? [])
             .ToList();
 
-        return options
+        return [.. options
             .Select(key =>
             {
                 var votesFor = rankings.Count(r => r.Contains(key, StringComparer.Ordinal));
                 return new CandidateSupport(key, votesFor, rankings.Count - votesFor);
-            })
-            .ToList();
+            })];
     }
 
     private static int Place(IReadOnlyList<string> ranking, string key)
@@ -181,13 +180,12 @@ internal static class AssemblyVoteCounting
 
     /// <summary>Every pair one candidate wins outright; a level pair is nobody's win.</summary>
     private static List<PairWin> Wins(IReadOnlyList<PairCount> pairs, List<string> candidates) =>
-        pairs
+        [.. pairs
             .Where(p => candidates.Contains(p.First) && candidates.Contains(p.Second))
             .Where(p => p.PreferFirst != p.PreferSecond)
             .Select(p => p.PreferFirst > p.PreferSecond
                 ? new PairWin(p.First, p.Second, p.PreferFirst, p.PreferSecond)
-                : new PairWin(p.Second, p.First, p.PreferSecond, p.PreferFirst))
-            .ToList();
+                : new PairWin(p.Second, p.First, p.PreferSecond, p.PreferFirst))];
 
     /// <summary>
     /// One seat: sort the wins by margin then winning votes (<paramref name="tieBreak"/> orders
@@ -318,15 +316,13 @@ internal static class AssemblyVoteCounting
             branches = next;
         }
 
-        return new AssemblyElection(null, branches
+        return new AssemblyElection(null, [.. branches
             .Select(b => new ElectionBranch(
                 b.Assumed,
-                b.Excluded
+                [.. b.Excluded
                     .Select(e => e with { Keys = [.. e.Keys.Where(k => item.Options.Contains(k, StringComparer.Ordinal))] })
-                    .Where(e => e.Keys.Count > 0)
-                    .ToList(),
-                Outcome(item, Keys(b.Excluded))))
-            .ToList());
+                    .Where(e => e.Keys.Count > 0)],
+                Outcome(item, Keys(b.Excluded))))]);
     }
 
     private static HashSet<string> Keys(IEnumerable<ChainExclusion> exclusions) =>

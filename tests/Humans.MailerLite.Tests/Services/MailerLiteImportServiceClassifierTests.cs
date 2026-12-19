@@ -421,7 +421,7 @@ internal sealed class ClassifierHarness
                 {
                     if (VerifiedOwners.TryGetValue(email, out var owners))
                         return Task.FromResult<IReadOnlyList<UserEmailRowSnapshot>>(
-                            owners.Select(o => UserEmailFixtures.Row(o, email)).ToList());
+                            [.. owners.Select(o => UserEmailFixtures.Row(o, email))]);
                     if (VerifiedMatches.TryGetValue(email, out var uid))
                         return Task.FromResult<IReadOnlyList<UserEmailRowSnapshot>>([UserEmailFixtures.Row(uid, email)]);
                     return Task.FromResult<IReadOnlyList<UserEmailRowSnapshot>>([]);

@@ -42,6 +42,6 @@ public class EnumStringStabilityTests
         },
         {
             typeof(DrivePermissionLevel), ["None", "Viewer", "Commenter", "Contributor", "ContentManager", "Manager"]
-        }
+        },
     };
 }

@@ -42,7 +42,7 @@ internal sealed class LLMsServiceFake : ILLMsService
             yield return token with
             {
                 Final = token.Final is { } final ? final with { Model = request.Model ?? DefaultModel } : null,
-                Usage = token.Usage is { } usage ? usage with { Model = request.Model ?? DefaultModel } : null
+                Usage = token.Usage is { } usage ? usage with { Model = request.Model ?? DefaultModel } : null,
             };
             await Task.Yield();
         }

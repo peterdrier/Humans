@@ -4,5 +4,5 @@ public enum AdultPlayspacePolicy
 {
     Yes = 0,
     No = 1,
-    NightOnly = 2
+    NightOnly = 2,
 }

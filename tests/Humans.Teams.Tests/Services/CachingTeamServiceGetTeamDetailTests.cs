@@ -35,8 +35,8 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             {
                 var teams = await _innerTeamService.GetTeamsAsync(call.Arg<CancellationToken>());
                 return (IReadOnlyDictionary<Guid, TeamReadSnapshot>)teams.ToDictionary(pair => pair.Key, pair => new TeamReadSnapshot(
-                    pair.Value, pair.Value.Members.Select(member => new TeamMemberReference(
-                        member.TeamMemberId, member.UserId, member.Role, member.JoinedAt)).ToList()));
+                    pair.Value, [.. pair.Value.Members.Select(member => new TeamMemberReference(
+                        member.TeamMemberId, member.UserId, member.Role, member.JoinedAt))]));
             });
         _innerTeamService.ResolveTeamMembersAsync(
                 Arg.Any<IReadOnlyDictionary<Guid, TeamReadSnapshot>>(), Arg.Any<CancellationToken>())
@@ -109,7 +109,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         [
             new CallToAction { Text = "Unsafe", Url = "javascript:alert(1)" },
             new CallToAction { Text = "Obfuscated", Url = "java\tscript:alert(1)" },
-            new CallToAction { Text = "Join", Url = "/join" }
+            new CallToAction { Text = "Join", Url = "/join" },
         ];
         SeedTeams(team);
 
@@ -141,7 +141,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             TeamId = team.Id,
             UserId = memberId,
             Role = TeamMemberRole.Member,
-            JoinedAt = Instant.FromUtc(2026, 1, 1, 0, 0)
+            JoinedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         });
         SeedTeams(team);
 
@@ -224,7 +224,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         rootPage.Should().NotBeNull();
         childPage.Should().NotBeNull();
         var privileged = role is RoleNames.Admin or RoleNames.Board or TeamsRoles.TeamsAdmin;
-        rootPage.ChildTeams.Select(team => team.Id).Should().Equal(privileged ? new[] { hiddenChild.Id } : []);
+        rootPage.ChildTeams.Select(team => team.Id).Should().Equal(privileged ? [hiddenChild.Id] : []);
         var parentId = childPage.Team.ParentTeam?.Id;
         parentId.Should().Be(privileged ? hiddenParent.Id : null);
         childPage.Team.DisplayName.Should().Be(privileged ? "PrivateParent - VisibleChild" : "VisibleChild");
@@ -264,7 +264,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                 TeamId = child.Id,
                 UserId = memberId,
                 Role = child == zeta ? TeamMemberRole.Coordinator : TeamMemberRole.Member,
-                JoinedAt = child.CreatedAt
+                JoinedAt = child.CreatedAt,
             });
         SeedTeams(parent, zeta, alpha);
 
@@ -314,7 +314,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         teams[privateRoleChild.Id] = teams[privateRoleChild.Id] with
         {
             RoleDefinitions = [Definition("Private", 0, visible: false) with
-                { TeamId = privateRoleChild.Id, TeamName = privateRoleChild.Name, TeamSlug = privateRoleChild.Slug }],
+                { TeamId = privateRoleChild.Id, TeamName = privateRoleChild.Name, TeamSlug = privateRoleChild.Slug, }],
         };
         _innerTeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
 
@@ -332,7 +332,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         var childIdsByParent = teams
             .Where(t => t.ParentTeamId.HasValue)
             .GroupBy(t => t.ParentTeamId!.Value)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)g.Select(t => t.Id).ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)[.. g.Select(t => t.Id)]);
         var infos = teams.ToDictionary(
             t => t.Id,
             t => new TeamInfo(
@@ -348,7 +348,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                 t.IsHidden,
                 t.IsPromotedToDirectory,
                 t.CreatedAt,
-                t.Members
+                [.. t.Members
                     .Where(m => m.LeftAt is null)
                     .Select(m => new TeamMemberInfo(
                         m.Id,
@@ -356,8 +356,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                         string.Empty,
                         null,
                         m.Role,
-                        m.JoinedAt))
-                    .ToList(),
+                        m.JoinedAt))],
                 ParentTeamId: t.ParentTeamId,
                 GoogleGroupPrefix: t.GoogleGroupPrefix,
                 HasBudget: t.HasBudget,
@@ -384,7 +383,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             IsPublicPage = isPublicPage,
             IsHidden = isHidden,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0)
+            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         };
     }
 

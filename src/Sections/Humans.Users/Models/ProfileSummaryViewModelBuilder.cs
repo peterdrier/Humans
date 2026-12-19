@@ -27,8 +27,8 @@ internal static class ProfileSummaryViewModelBuilder
             City = profile.City,
             CountryCode = profile.CountryCode,
             IsSuspended = info.IsSuspended,
-            Teams = orderedMemberships.Where(m => !m.IsHidden).Select(m => m.TeamName).ToList(),
-            HiddenTeams = orderedMemberships.Where(m => m.IsHidden).Select(m => m.TeamName).ToList(),
+            Teams = [.. orderedMemberships.Where(m => !m.IsHidden).Select(m => m.TeamName)],
+            HiddenTeams = [.. orderedMemberships.Where(m => m.IsHidden).Select(m => m.TeamName)],
             Languages = ProfileLanguageDisplayViewModel.FromLanguages(profile.Languages),
             CampName = camping?.CampName,
             IsFreeCamping = camping is { CampId: null },
@@ -36,7 +36,7 @@ internal static class ProfileSummaryViewModelBuilder
                 .OrderBy(role => role.SortOrder)
                 .ThenBy(role => role.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(role => role.Name)
-                .ToList() ?? []
+                .ToList() ?? [],
         };
     }
 }

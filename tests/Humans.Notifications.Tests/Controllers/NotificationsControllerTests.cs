@@ -21,7 +21,7 @@ public sealed class NotificationsControllerTests
         };
         return new NotificationsController(_inbox, NotificationTestFixtures.StubUsers())
         {
-            ControllerContext = new() { HttpContext = context }
+            ControllerContext = new() { HttpContext = context },
         };
     }
 

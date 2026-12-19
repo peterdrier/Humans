@@ -211,7 +211,7 @@ public class AgentPreloadAugmentorTests
             AccessMatrixFeature.Of("Join things", ("Volunteer", AccessLevel.Allowed), ("Coordinator", AccessLevel.Allowed), ("Admin", AccessLevel.Allowed)),
             AccessMatrixFeature.Of("Edit things", ("Volunteer", AccessLevel.Limited), ("Coordinator", AccessLevel.Allowed), ("Admin", AccessLevel.Allowed)),
             AccessMatrixFeature.Of("Delete things", ("Volunteer", AccessLevel.Denied), ("Coordinator", AccessLevel.Denied), ("Admin", AccessLevel.Denied)),
-        ]
+        ],
     };
 
     [HumansFact]

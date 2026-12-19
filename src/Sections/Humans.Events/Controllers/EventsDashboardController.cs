@@ -39,7 +39,7 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
             ApprovedCount = statusCounts.GetValueOrDefault(EventStatus.Approved),
             RejectedCount = statusCounts.GetValueOrDefault(EventStatus.Rejected),
             ResubmitRequestedCount = statusCounts.GetValueOrDefault(EventStatus.ResubmitRequested),
-            WithdrawnCount = statusCounts.GetValueOrDefault(EventStatus.Withdrawn)
+            WithdrawnCount = statusCounts.GetValueOrDefault(EventStatus.Withdrawn),
         };
 
         var approvedEvents = allEvents.Where(e => e.Status == EventStatus.Approved).ToList();
@@ -62,17 +62,17 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
                 }
             }
 
-            model.CoverageByDay = dayCounts
+            model.CoverageByDay = [.. dayCounts
                 .OrderBy(kv => kv.Key)
                 .Select(kv => new DayCoverageRow
                 {
                     DayLabel = gateOpeningDate.Value.PlusDays(kv.Key).ToWeekdayDayMonth(),
-                    ApprovedCount = kv.Value
-                }).ToList();
+                    ApprovedCount = kv.Value,
+                })];
         }
 
         var categories = await guide.GetActiveCategoriesAsync();
-        model.CoverageByCategory = categories.OrderBy(c => c.DisplayOrder).Select(cat =>
+        model.CoverageByCategory = [.. categories.OrderBy(c => c.DisplayOrder).Select(cat =>
         {
             var catEvents = allEvents.Where(e => e.CategoryId == cat.Id).ToList();
             return new CategoryCoverageRow
@@ -81,13 +81,13 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
                 SubmittedCount = catEvents.Count,
                 ApprovedCount = catEvents.Count(e => e.Status == EventStatus.Approved),
                 PendingCount = catEvents.Count(e => e.Status == EventStatus.Pending),
-                RejectedCount = catEvents.Count(e => e.Status == EventStatus.Rejected)
+                RejectedCount = catEvents.Count(e => e.Status == EventStatus.Rejected),
             };
-        }).ToList();
+        })];
 
         var campEvents = allEvents.Where(e => e.CampId.HasValue).ToList();
         var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
-        model.TopCamps = campEvents
+        model.TopCamps = [.. campEvents
             .GroupBy(e => e.CampId!.Value)
             .Select(g =>
             {
@@ -97,12 +97,11 @@ internal sealed class EventsDashboardController(IEventManagement guide, ISetting
                     CampName = ResolveCampName(camp) ?? "Unknown",
                     SubmittedCount = g.Count(),
                     ApprovedCount = g.Count(e => e.Status == EventStatus.Approved),
-                    PendingCount = g.Count(e => e.Status == EventStatus.Pending)
+                    PendingCount = g.Count(e => e.Status == EventStatus.Pending),
                 };
             })
             .OrderByDescending(c => c.SubmittedCount)
-            .Take(20)
-            .ToList();
+            .Take(20)];
 
         return View(model);
     }

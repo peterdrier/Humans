@@ -194,7 +194,7 @@ internal sealed class DevLoginController(
             new("barrio-1-lead", "Barrio 1 Lead"),
             new("barrio-2-lead", "Barrio 2 Lead"),
             new("coordinator", "Coordinator"),
-            new("city-planning", "City Planning Team")
+            new("city-planning", "City Planning Team"),
         };
 
         foreach (var role in catalog.Roles.OrderBy(r => r.Name, StringComparer.Ordinal))

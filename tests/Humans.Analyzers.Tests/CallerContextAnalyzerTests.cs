@@ -77,7 +77,7 @@ public class CallerContextAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new CallerContextAnalyzer(), "Humans.Things", source, Referenced,
             additionalFile: baseline is null ? null : (CallerContextAnalyzer.BaselineFileName, baseline));
-        return diagnostics.Select(d => d.Id).ToArray();
+        return [.. diagnostics.Select(d => d.Id)];
     }
 
     private static string Controller(string body) => $$"""

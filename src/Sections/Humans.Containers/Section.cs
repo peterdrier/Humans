@@ -34,8 +34,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionBackfills
     [
         AdminGroup([
             AdminLink<InventoryController>("Inventory", nameof(InventoryController.Index), "fa-solid fa-boxes-stacked",
-                PolicyNames.CityPlanningMapAdmin)
-        ])
+                PolicyNames.CityPlanningMapAdmin),
+        ]),
     ];
 
     internal const string EventIdsKey = "containers.event-ids";

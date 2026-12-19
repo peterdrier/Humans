@@ -29,7 +29,7 @@ public sealed class EmailOutboxDashboardTests
             Substitute.For<IUserService>(), outbox, NullLogger<EmailController>.Instance,
             Options.Create(new EmailSettings { OutboxBatchSize = 37 }))
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
 
         var result = await controller.EmailOutbox();

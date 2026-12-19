@@ -481,7 +481,7 @@ public class AuditLogServiceTests : IDisposable
             SubjectId = Guid.NewGuid(),
             Description = "line moved",
             OccurredAt = now,
-            ActorUserId = userId
+            ActorUserId = userId,
         });
         _dbContext.TemporaryAuditLogEntries.Add(new TemporaryAuditLogEntry
         {
@@ -490,7 +490,7 @@ public class AuditLogServiceTests : IDisposable
             SubjectType = "User",
             SubjectId = userId,
             Description = "about you",
-            OccurredAt = now - Duration.FromHours(1)
+            OccurredAt = now - Duration.FromHours(1),
         });
         await _dbContext.SaveChangesAsync();
 
@@ -510,7 +510,7 @@ public class AuditLogServiceTests : IDisposable
             (Action: TestActions.RoleAssigned.Name, Role: "Actor"),
             (Action: TestActions.VolunteerApproved.Name, Role: "Subject"),
             (Action: TestActions.TeamMemberAdded.Name, Role: "Target"),
-            (Action: TestActions.MemberSuspended.Name, Role: "Actor")
+            (Action: TestActions.MemberSuspended.Name, Role: "Actor"),
         ]);
     }
 
@@ -527,7 +527,7 @@ public class AuditLogServiceTests : IDisposable
             Description = $"Test {action.Name}",
             OccurredAt = occurredAt,
             ActorUserId = actorUserId,
-            TargetId = targetId
+            TargetId = targetId,
         };
         _dbContext.AuditLogEntries.Add(entry);
         return entry;

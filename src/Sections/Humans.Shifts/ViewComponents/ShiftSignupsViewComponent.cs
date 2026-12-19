@@ -21,7 +21,7 @@ internal sealed class ShiftSignupsViewComponent(
         var model = new ShiftSignupsViewModel
         {
             ViewMode = viewMode,
-            UserId = userId
+            UserId = userId,
         };
 
         try

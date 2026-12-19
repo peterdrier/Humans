@@ -30,8 +30,8 @@ internal sealed class ConsentReviewQueueController(
 
         var viewModel = new ConsentReviewQueueIndexViewModel
         {
-            PendingReviews = data.Pending.Select(u => MapToItem(u, data)).ToList(),
-            FlaggedReviews = data.Flagged.Select(u => MapToItem(u, data)).ToList()
+            PendingReviews = [.. data.Pending.Select(u => MapToItem(u, data))],
+            FlaggedReviews = [.. data.Flagged.Select(u => MapToItem(u, data))],
         };
 
         return View(viewModel);
@@ -65,7 +65,7 @@ internal sealed class ConsentReviewQueueController(
             ConsentCheckNotes = profile.ConsentCheckNotes,
             ProfileCreatedAt = profile.CreatedAt,
             ConsentCount = consentCount,
-            RequiredConsentCount = requiredConsentCount
+            RequiredConsentCount = requiredConsentCount,
         };
 
         return View(viewModel);
@@ -84,7 +84,7 @@ internal sealed class ConsentReviewQueueController(
             {
                 "AlreadyRejected" => localizer["Consent_Queue_AlreadyRejected"].Value,
                 "ReviewTextTooLong" => ReviewTextTooLongMessage,
-                _ => sharedLocalizer["Common_Error"].Value
+                _ => sharedLocalizer["Common_Error"].Value,
             });
             return RedirectToAction(nameof(Index));
         }
@@ -162,7 +162,7 @@ internal sealed class ConsentReviewQueueController(
         {
             "AlreadyRejected" => localizer["Consent_Queue_AlreadyRejected"].Value,
             "ReviewTextTooLong" => ReviewTextTooLongMessage,
-            _ => sharedLocalizer["Common_Error"].Value
+            _ => sharedLocalizer["Common_Error"].Value,
         });
     }
 
@@ -176,7 +176,7 @@ internal sealed class ConsentReviewQueueController(
             Email = info.Email ?? string.Empty,
             ProfileCreatedAt = info.Profile!.CreatedAt,
             ConsentCount = progress?.SignedCount ?? 0,
-            RequiredConsentCount = progress?.RequiredCount ?? 0
+            RequiredConsentCount = progress?.RequiredCount ?? 0,
         };
     }
 }

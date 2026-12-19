@@ -18,7 +18,7 @@ public class ShiftSignupTests
         ShiftId = Guid.NewGuid(),
         Status = SignupStatus.Pending,
         CreatedAt = Now,
-        UpdatedAt = Now
+        UpdatedAt = Now,
     };
 
     private static ShiftSignup CreateConfirmedSignup() => new()
@@ -28,7 +28,7 @@ public class ShiftSignupTests
         ShiftId = Guid.NewGuid(),
         Status = SignupStatus.Confirmed,
         CreatedAt = Now,
-        UpdatedAt = Now
+        UpdatedAt = Now,
     };
 
     [HumansFact]

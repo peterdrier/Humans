@@ -73,8 +73,8 @@ public sealed class Section :
         AdminGroup([
             // The finance-admin door to the review queue, so it keeps the admin policy. Members reach the same page
             // from /Expenses.
-            AdminLink<ExpensesController>("Review", nameof(ExpensesController.Review), "fa-solid fa-magnifying-glass-dollar", FinancePolicies.Manage)
-        ])
+            AdminLink<ExpensesController>("Review", nameof(ExpensesController.Review), "fa-solid fa-magnifying-glass-dollar", FinancePolicies.Manage),
+        ]),
     ];
 
 

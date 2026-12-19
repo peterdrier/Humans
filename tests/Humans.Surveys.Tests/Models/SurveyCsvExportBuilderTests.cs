@@ -31,7 +31,7 @@ public sealed class SurveyCsvExportBuilderTests
         var export = new SurveyResponseExport(Guid.NewGuid(), "T", "en", questions,
             [new SurveyExportRow(Guid.NewGuid(), ResponseAnonymity.Identified, SurveyInputMethod.Slug,
                 "en", Submitted, userId, "Sparkle",
-                questions.Select((q, i) => new SurveyExportAnswer(q.QuestionId, [], [], $"Answer {i}", null)).ToList())]);
+                [.. questions.Select((q, i) => new SurveyExportAnswer(q.QuestionId, [], [], $"Answer {i}", null))])]);
         using var csv = CsvReader.FromText(
             Encoding.UTF8.GetString(SurveyCsvExportBuilder.Build(export)).TrimStart('﻿'), HumansCsv.ReadConfig());
 
@@ -45,7 +45,7 @@ public sealed class SurveyCsvExportBuilderTests
 
     private static SurveyExportQuestion Choice(Guid id, string prompt, params (string Value, string Label)[] opts) =>
         new(id, prompt, SurveyQuestionType.MultiChoice,
-            opts.Select(o => new SurveyExportOption(o.Value, o.Label)).ToList());
+            [.. opts.Select(o => new SurveyExportOption(o.Value, o.Label))]);
 
     private static SurveyExportQuestion Text(Guid id, string prompt) =>
         new(id, prompt, SurveyQuestionType.ShortText, []);

@@ -306,7 +306,7 @@ internal sealed class BackdoorApiKeyService(
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [BackdoorApiKeys] = null
+            [BackdoorApiKeys] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

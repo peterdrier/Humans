@@ -24,7 +24,7 @@ public sealed class GoogleCredentiallessProductionTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
             {
-                [HostDefaults.EnvironmentKey] = Environments.Production
+                [HostDefaults.EnvironmentKey] = Environments.Production,
             })
             .Build();
         var services = new ServiceCollection();

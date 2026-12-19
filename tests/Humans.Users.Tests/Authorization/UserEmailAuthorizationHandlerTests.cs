@@ -107,7 +107,7 @@ public sealed class UserEmailAuthorizationHandlerTests
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
-            new(ClaimTypes.Name, "test@example.com")
+            new(ClaimTypes.Name, "test@example.com"),
         };
         foreach (var role in roles)
         {

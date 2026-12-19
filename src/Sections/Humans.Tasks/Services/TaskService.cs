@@ -59,21 +59,21 @@ internal sealed class TaskService(
     {
         var access = await GetAccessAsync(ct);
         if (access is null || access.UserId != viewerId || !access.IsActive) return [];
-        return (await GetTasksAsync(ct)).Where(access.Manages)
+        return [.. (await GetTasksAsync(ct)).Where(access.Manages)
             .Select(task => new NotificationMeter
             {
                 Title = localizer["Tasks_Todo_Requests_Action"],
                 Count = task.WaitingRequests.Count(),
                 ActionUrl = $"/Tasks/{task.Id}",
                 Audience = localizer["Tasks_Work_Manager", task.TeamName],
-                Priority = 3
-            }).Where(meter => meter.Count > 0).ToList();
+                Priority = 3,
+            }).Where(meter => meter.Count > 0)];
     }
 
     public async Task<IReadOnlyList<TaskInfo>> GetTasksAsync(CancellationToken ct = default)
     {
         var visible = await VisibleAsync(ct);
-        return (await AllAsync(ct)).Where(visible).ToList();
+        return [.. (await AllAsync(ct)).Where(visible)];
     }
 
     public async Task<TasksAccess?> GetAccessAsync(CancellationToken ct = default)
@@ -102,18 +102,17 @@ internal sealed class TaskService(
     private async Task<IReadOnlyList<TaskInfo>> AllAsync(CancellationToken ct)
     {
         var snapshot = await LoadAsync(ct);
-        return snapshot.Tasks.Values.Select(t => ToInfo(t, snapshot)).ToList();
+        return [.. snapshot.Tasks.Values.Select(t => ToInfo(t, snapshot))];
     }
 
     public IReadOnlyList<TaskInfo> Listed(IEnumerable<TaskInfo> all, TaskListScope? scope = null)
     {
         scope ??= new TaskListScope();
         var activeEventId = settings.GetActiveEventSettings()?.Id;
-        return all
+        return [.. all
             .Where(t => (scope.IncludeFinished || !t.IsFinished)
                 && (scope.AnyEvent
-                    || (scope.EventId is { } eventId ? t.EventId == eventId : t.EventId is null || t.EventId == activeEventId)))
-            .ToList();
+                    || (scope.EventId is { } eventId ? t.EventId == eventId : t.EventId is null || t.EventId == activeEventId)))];
     }
 
     public async Task<TaskInfo?> GetTaskAsync(Guid taskId, CancellationToken ct = default) =>
@@ -647,15 +646,13 @@ internal sealed class TaskService(
             task.NeedsApproval,
             task.ApprovalReason,
             task.IsHidden,
-            task.Assignments
+            [.. task.Assignments
                 .OrderBy(a => a.CreatedAt)
-                .Select(a => new TaskAssignmentInfo(a.UserId, a.State == TaskAssignmentState.Confirmed, a.CreatedAt))
-                .ToList(),
-            task.Dependencies
+                .Select(a => new TaskAssignmentInfo(a.UserId, a.State == TaskAssignmentState.Confirmed, a.CreatedAt))],
+            [.. task.Dependencies
                 .Select(d => snapshot.Tasks.GetValueOrDefault(d.DependsOnTaskItemId))
                 .OfType<TaskItem>()
-                .Select(o => new TaskLinkInfo(o.Id, o.Title, o.Status))
-                .ToList());
+                .Select(o => new TaskLinkInfo(o.Id, o.Title, o.Status))]);
     }
 
     private static TaskDateInfo? DateInfo(LocalDate? fixedDate, int? offset, EventSettingsInfo? taskEvent) =>

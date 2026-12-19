@@ -21,7 +21,7 @@ public class ConfigurationHealthCheck(ConfigurationRegistry registry) : IHealthC
                 $"Missing required configuration: {string.Join(", ", missingKeys)}",
                 data: new Dictionary<string, object>(StringComparer.Ordinal)
                 {
-                    ["missingKeys"] = missingKeys
+                    ["missingKeys"] = missingKeys,
                 }));
         }
 

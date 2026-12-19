@@ -95,14 +95,14 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
             DisplayName = "Alice",
             UserName = $"user-{userId:N}",
             Email = primaryEmail,
-            PreferredLanguage = "es"
+            PreferredLanguage = "es",
         };
         user.UserEmails.Add(new UserEmail
         {
             Id = Guid.NewGuid(),
             UserId = userId,
             Email = removedEmail,
-            IsVerified = true
+            IsVerified = true,
         });
         user.UserEmails.Add(new UserEmail
         {
@@ -118,9 +118,9 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, [.. user.UserEmails]) }));
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(user, user.UserEmails.ToList()));
+            .Returns(UserInfoFixtures.FromUser(user, [.. user.UserEmails]));
 
         await _syncService.ReconcileOneAsync(TestGroupEmail, SyncAction.Execute);
 
@@ -174,8 +174,8 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
                         TestGroupName,
                         GoogleResourceType.Group,
                         TestGroupUrl,
-                        IsActive: true)
-                ]
+                        IsActive: true),
+                ],
             });
         _teamService.GetTeamAsync(TestTeamId, Arg.Any<CancellationToken>())
             .Returns(new TeamInfo(
@@ -208,7 +208,7 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
 
             return Task.FromResult(new Dictionary<string, Guid[]>(StringComparer.OrdinalIgnoreCase)
             {
-                [key] = []
+                [key] = [],
             });
         }
     }

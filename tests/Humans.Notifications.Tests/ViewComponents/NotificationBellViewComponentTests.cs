@@ -24,10 +24,10 @@ public sealed class NotificationBellViewComponentTests
                 {
                     HttpContext = new DefaultHttpContext
                     {
-                        User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity("test"))
-                    }
-                }
-            }
+                        User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity("test")),
+                    },
+                },
+            },
         };
         var result = (await component.InvokeAsync()).Should().BeOfType<ViewViewComponentResult>().Subject;
         result.ViewData!.Model.Should().Be(new NotificationBadgeViewModel(0, true));

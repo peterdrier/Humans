@@ -63,7 +63,7 @@ internal sealed class CachingCampService(
         {
             if (camp.Seasons.Any(s => s.Year == year))
             {
-                result.Add(camp with { Seasons = camp.Seasons.Where(s => s.Year == year).ToList() });
+                result.Add(camp with { Seasons = [.. camp.Seasons.Where(s => s.Year == year)] });
             }
         }
         return result;
@@ -153,7 +153,7 @@ internal sealed class CachingCampService(
             return
             [
                 new CampSearchHit(
-                    camp.Id, byIdSeason?.Name ?? camp.Slug, StringSearchExtensions.ExactNameScore)
+                    camp.Id, byIdSeason?.Name ?? camp.Slug, StringSearchExtensions.ExactNameScore),
             ];
         }
 
@@ -172,12 +172,11 @@ internal sealed class CachingCampService(
                 hits.Add(new CampSearchHit(camp.Id, season.Name, season.Name.NameMatchScore(trimmed)));
         }
 
-        return hits
+        return [.. hits
             .OrderByDescending(hit => hit.Score)
             .ThenBy(hit => hit.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.CampId)
-            .Take(max)
-            .ToList();
+            .Take(max)];
     }
 
     public async Task<CampSeasonInfo?> GetCampSeasonByIdAsync(
@@ -201,7 +200,7 @@ internal sealed class CachingCampService(
         GetCampSeasonsForComplianceAsync(Guid eventSettingsId, CancellationToken ct = default)
     {
         var camps = await GetCampsForEventAsync(eventSettingsId, ct);
-        return camps
+        return [.. camps
             .SelectMany(camp => camp.Seasons
                 .Select(season => (
                     CampId: camp.Id,
@@ -210,8 +209,7 @@ internal sealed class CachingCampService(
                     CampSeasonId: season.Id,
                     season.Status,
                     TargetMemberCount: season.MemberCount,
-                    season.JoinedMemberCount)))
-            .ToList();
+                    season.JoinedMemberCount)))];
     }
 
     public Task<CampWriteResult<Camp>> CreateCampAsync(

@@ -96,7 +96,7 @@ public sealed class AssemblyVoteFlowTests
         {
             VoteId = _c,
             Choice = AssemblyBallotChoice.Yes,
-            Flow = true
+            Flow = true,
         });
 
         result.Should().BeOfType<RedirectToActionResult>()
@@ -115,7 +115,7 @@ public sealed class AssemblyVoteFlowTests
             VoteId = _b,
             Choice = AssemblyBallotChoice.Ranked,
             Flow = true,
-            RankedOptions = [new() { OptionKey = "ana", Selection = 1 }, new() { OptionKey = "ben", Selection = 1 }]
+            RankedOptions = [new() { OptionKey = "ana", Selection = 1 }, new() { OptionKey = "ben", Selection = 1 }],
         });
 
         var screen = result.Should().BeOfType<ViewResult>().Which.Model
@@ -137,7 +137,7 @@ public sealed class AssemblyVoteFlowTests
         _votes.GetAssembliesAsync(Arg.Any<CancellationToken>()).Returns(
         [
             new GeneralAssemblyListItem(later, ClosesAt + Duration.FromDays(30), "Online", null, "", null, 1, null, 0, 0),
-            new GeneralAssemblyListItem(_assemblyId, ClosesAt, "Online", null, "", null, 2, null, 0, 0)
+            new GeneralAssemblyListItem(_assemblyId, ClosesAt, "Online", null, "", null, 2, null, 0, 0),
         ]);
 
         var result = await Controller().Index();
@@ -147,12 +147,12 @@ public sealed class AssemblyVoteFlowTests
     }
 
     private AssemblyVoteSteps Steps(params AssemblyVoteListItem[] mine) =>
-        AssemblyVoteSteps.For(Agenda(mine.Select(m => m.Id).ToArray()), mine);
+        AssemblyVoteSteps.For(Agenda([.. mine.Select(m => m.Id)]), mine);
 
     private void Arrange(params AssemblyVoteListItem[] mine)
     {
         _votes.GetAgendaAsync(_assemblyId, Arg.Any<bool>(), Arg.Any<CancellationToken>())
-            .Returns(Agenda(mine.Select(m => m.Id).ToArray()));
+            .Returns(Agenda([.. mine.Select(m => m.Id)]));
         _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns(mine);
     }
 
@@ -180,13 +180,13 @@ public sealed class AssemblyVoteFlowTests
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _userId.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _userId.ToString())], "test")),
         };
         return new GovernanceVotesController(Substitute.For<IUserService>(), _votes, localizer,
             NullLogger<GovernanceVotesController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
     }
 }

@@ -5,5 +5,5 @@ public enum IssueCategory
 {
     Bug,
     Feature,
-    Question
+    Question,
 }

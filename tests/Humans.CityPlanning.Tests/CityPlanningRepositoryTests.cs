@@ -191,7 +191,7 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
         {
             Year = 2026,
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         });
         await CityPlanningDb.SaveChangesAsync();
 
@@ -221,7 +221,7 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         {
             Year = 2026,
             PlacementOverride = true,
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         });
         await CityPlanningDb.SaveChangesAsync();
 

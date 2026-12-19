@@ -70,8 +70,8 @@ internal static class FormatGalleryModelBuilder
             SampleUtc: SampleInstant.ToIso8601(),
             SampleLocal: local.ToInvariantTimestamp(),
             SampleZone: SampleZone.Id,
-            CultureSensitive: formatters.Where(c => !string.Equals(c.EsOutput, c.EnOutput, StringComparison.Ordinal)).ToList(),
-            CultureStable: formatters.Where(c => string.Equals(c.EsOutput, c.EnOutput, StringComparison.Ordinal)).ToList(),
+            CultureSensitive: [.. formatters.Where(c => !string.Equals(c.EsOutput, c.EnOutput, StringComparison.Ordinal))],
+            CultureStable: [.. formatters.Where(c => string.Equals(c.EsOutput, c.EnOutput, StringComparison.Ordinal))],
             Patterns: BuildPatternCards(samples));
     }
 
@@ -140,18 +140,16 @@ internal static class FormatGalleryModelBuilder
     // Two formatters that produce identical text in BOTH shown cultures are redundancy
     // candidates — flag each with the other's name so they can be eyeballed.
     private static List<FormatterCard> WithCollisions(List<FormatterCard> cards) =>
-        cards
+        [.. cards
             .Select(c => c with
             {
-                SameOutputAs = cards
+                SameOutputAs = [.. cards
                     .Where(o => !string.Equals(o.Name, c.Name, StringComparison.Ordinal)
                         && string.Equals(o.EsOutput, c.EsOutput, StringComparison.Ordinal)
                         && string.Equals(o.EnOutput, c.EnOutput, StringComparison.Ordinal))
                     .Select(o => o.Name)
-                    .OrderBy(n => n, StringComparer.Ordinal)
-                    .ToList(),
-            })
-            .ToList();
+                    .OrderBy(n => n, StringComparer.Ordinal)],
+            })];
 
     private static bool IsNullableValueParam(MethodInfo method)
     {

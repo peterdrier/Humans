@@ -77,11 +77,11 @@ public sealed class RoleCatalogTests
     [HumansFact]
     public void Roles_KeepContributionOrder()
     {
-        var catalog = new RoleCatalog(new ISectionRoles[]
-        {
+        var catalog = new RoleCatalog(
+        [
             new Contributor(Role("ZAdmin", "Z Admin")),
             new Contributor(Role("AAdmin", "A Admin"), Role("MAdmin", "M Admin")),
-        });
+        ]);
 
         catalog.Roles.Select(r => r.Name).Should().Equal("ZAdmin", "AAdmin", "MAdmin");
         catalog.Contains("MAdmin").Should().BeTrue();

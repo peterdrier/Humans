@@ -102,7 +102,7 @@ internal sealed class CampContactService(
                         NotificationClass.Informational,
                         NotificationPriority.Normal,
                         title,
-                        group.Select(recipient => recipient.UserId).ToList(),
+                        [.. group.Select(recipient => recipient.UserId)],
                         actionUrl: campDetailsUrl,
                         actionLabel: NoticeResources.GetString("Camps_Notification_ViewCamp", culture));
                 }

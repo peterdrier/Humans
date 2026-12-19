@@ -70,8 +70,8 @@ public class ShiftsSearchResultViewComponentTests
     {
         ViewComponentContext = new ViewComponentContext
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() }
-        }
+            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
+        },
     };
 
     private static RotaInfo Rota(Guid rotaId, Guid teamId, string name) => new(

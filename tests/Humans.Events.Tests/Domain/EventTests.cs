@@ -338,7 +338,7 @@ public sealed class EventTests
             PriorityRank = 1,
             Status = status,
             SubmittedAt = Instant.MinValue,
-            LastUpdatedAt = Instant.MinValue
+            LastUpdatedAt = Instant.MinValue,
         };
     }
 }

@@ -23,9 +23,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         DiscountCodeSpec spec, CancellationToken ct = default)
     {
         var prefix = spec.DiscountType == DiscountType.Percentage ? "PCT" : "FIX";
-        IReadOnlyList<string> codes = Enumerable.Range(1, spec.Count)
-            .Select(i => string.Create(CultureInfo.InvariantCulture, $"DEMO-{prefix}-{i:0000}"))
-            .ToList();
+        IReadOnlyList<string> codes = [.. Enumerable.Range(1, spec.Count).Select(i => string.Create(CultureInfo.InvariantCulture, $"DEMO-{prefix}-{i:0000}"))];
         return Task.FromResult(codes);
     }
 }

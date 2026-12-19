@@ -160,7 +160,7 @@ internal sealed class AgentAdminStatusService(
         var today = utcNow.Date;
         var hour = utcNow.Hour;
 
-        return rows
+        return [.. rows
             .TakeWhile(r => r.CreatedAt >= since)
             .GroupBy(r => r.UserId)
             .OrderByDescending(group => group.Count())
@@ -175,7 +175,6 @@ internal sealed class AgentAdminStatusService(
                     MessageCount: group.Count(),
                     MessagesTodayRemaining: dailyRemaining,
                     MessagesThisHourRemaining: hourlyRemaining);
-            })
-            .ToList();
+            })];
     }
 }

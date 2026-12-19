@@ -61,7 +61,7 @@ internal sealed class UsersMetricsService : PolledGaugeService
             SuspendedCount = suspendedCount,
             PendingCount = pendingCount,
             InactiveCount = userInfos.Count - activeCount - suspendedCount - pendingCount,
-            PendingDeletions = userInfos.Count(u => u.DeletionScheduledFor != null)
+            PendingDeletions = userInfos.Count(u => u.DeletionScheduledFor != null),
         };
     }
 

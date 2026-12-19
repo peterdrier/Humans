@@ -564,7 +564,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
             Total = 100m,
             CreatedAt = Instant.MinValue,
             UpdatedAt = Instant.MinValue,
-            Lines = []
+            Lines = [],
         };
     }
 
@@ -585,7 +585,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
-            new(ClaimTypes.Name, "user@example.com")
+            new(ClaimTypes.Name, "user@example.com"),
         };
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
     }
@@ -596,7 +596,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         {
             new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
             new(ClaimTypes.Name, "admin@example.com"),
-            new(ClaimTypes.Role, role)
+            new(ClaimTypes.Role, role),
         };
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
     }
@@ -607,7 +607,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(ClaimTypes.Name, "admin@example.com"),
-            new(ClaimTypes.Role, role)
+            new(ClaimTypes.Role, role),
         };
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
     }

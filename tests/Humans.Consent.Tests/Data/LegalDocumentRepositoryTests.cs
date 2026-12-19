@@ -57,7 +57,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
             CurrentCommitSha = "seed",
             GitHubFolderPath = $"{name.ToLowerInvariant()}/",
             CreatedAt = _clock.GetCurrentInstant(),
-            LastSyncedAt = _clock.GetCurrentInstant()
+            LastSyncedAt = _clock.GetCurrentInstant(),
         };
         _dbContext.LegalDocuments.Add(document);
         await _dbContext.SaveChangesAsync();
@@ -77,7 +77,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
             CommitSha = Guid.NewGuid().ToString("N"),
             Content = new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "x" },
             EffectiveFrom = effectiveFrom,
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
         _dbContext.DocumentVersions.Add(version);
         await _dbContext.SaveChangesAsync();
@@ -119,7 +119,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
             IsActive = true,
             GracePeriodDays = 0,
             CurrentCommitSha = "x",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         });
         await _dbContext.SaveChangesAsync();
 
@@ -168,7 +168,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
             IsActive = true,
             GracePeriodDays = 5,
             CurrentCommitSha = string.Empty,
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         var saved = await _repo.AddAsync(doc);
@@ -213,7 +213,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
             CommitSha = "newsha",
             Content = new Dictionary<string, string>(StringComparer.Ordinal) { ["es"] = "x" },
             EffectiveFrom = now,
-            CreatedAt = now
+            CreatedAt = now,
         };
 
         var ok = await _repo.AddVersionAsync(doc.Id, newVersion, "newsha", now);

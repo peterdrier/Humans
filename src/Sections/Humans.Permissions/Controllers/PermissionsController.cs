@@ -37,9 +37,9 @@ internal sealed class PermissionsController(
             : [];
 
         var viewModel = new PermissionsAdminViewModel(
-            Catalog: overview.Catalog.OrderBy(c => c.Key, StringComparer.Ordinal).ToList(),
+            Catalog: [.. overview.Catalog.OrderBy(c => c.Key, StringComparer.Ordinal)],
             Grants: filteredGrants,
-            Owners: overview.Owners.OrderBy(o => o.OwnerName, StringComparer.OrdinalIgnoreCase).ToList(),
+            Owners: [.. overview.Owners.OrderBy(o => o.OwnerName, StringComparer.OrdinalIgnoreCase)],
             GlobalHolderCount: overview.Grants.Where(g => g.IsGlobal).Select(g => g.UserId).Distinct().Count(),
             ScopedGrantCount: overview.Grants.Count(g => !g.IsGlobal),
             OwnersWithHoldingsCount: overview.Grants

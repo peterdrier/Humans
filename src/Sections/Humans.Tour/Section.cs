@@ -13,7 +13,7 @@ public sealed class Section : SectionBase, ISectionMemberDashboard, ISectionNav
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
     [
-        new ChromeComponent(ChromeSlots.MemberDashboard, typeof(TourCardViewComponent), Weight: 100)
+        new ChromeComponent(ChromeSlots.MemberDashboard, typeof(TourCardViewComponent), Weight: 100),
     ];
 
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
@@ -23,6 +23,6 @@ public sealed class Section : SectionBase, ISectionMemberDashboard, ISectionNav
             Controller: "Tour",
             Action: "Index",
             Weight: 1000,
-            Visible: (_, user) => user.Identity?.IsAuthenticated != true)
+            Visible: (_, user) => user.Identity?.IsAuthenticated != true),
     ];
 }

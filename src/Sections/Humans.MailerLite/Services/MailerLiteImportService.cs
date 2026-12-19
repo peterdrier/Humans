@@ -103,7 +103,7 @@ internal sealed class MailerLiteImportService(
             {
                 decisions.Add(new SubscriberDecision(s.Email, s.Status,
                     SubscriberOutcome.AmbiguousEmailMatches, null, null,
-                    rows.Select(r => r.UserId).Distinct().ToList()));
+                    [.. rows.Select(r => r.UserId).Distinct()]));
                 continue;
             }
             var row = rows.SingleOrDefault();

@@ -4,7 +4,7 @@ public enum AccessLevel
 {
     Allowed,
     Limited,
-    Denied
+    Denied,
 }
 
 /// <summary>

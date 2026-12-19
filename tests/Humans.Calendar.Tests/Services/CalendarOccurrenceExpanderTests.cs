@@ -59,7 +59,7 @@ public sealed class CalendarOccurrenceExpanderTests
         var expected = start.Plus(Duration.FromDays(1));
         var info = BuildInfo(start: start, end: start.Plus(duration), recurrenceRule: "FREQ=DAILY;COUNT=2")
             with
-        { RecurrenceTimezone = "Europe/Madrid" };
+        { RecurrenceTimezone = "Europe/Madrid", };
         var from = expected.Minus(Duration.FromMinutes(autumnOverlap ? 30 : 15));
         var to = expected.Plus(Duration.FromMinutes(30));
 
@@ -81,7 +81,7 @@ public sealed class CalendarOccurrenceExpanderTests
         var lastStart = Instant.FromUtc(2026, 6, 3, 10, 0);
         var info = BuildInfo(start: start, end: start.Plus(Duration.FromHours(3)), recurrenceRule: rule)
             with
-        { RecurrenceUntilUtc = lastStart };
+        { RecurrenceUntilUtc = lastStart, };
         var from = lastStart.Plus(Duration.FromHours(1));
         var to = lastStart.Plus(Duration.FromHours(4));
 
@@ -108,7 +108,7 @@ public sealed class CalendarOccurrenceExpanderTests
             RecurrenceUntilUtc = until.EndsWith('Z')
                 ? Instant.FromUtc(9999, 12, 31, 23, 59, 59)
                 : new LocalDateTime(9999, 12, 31, 23, 59, 59)
-                    .InZoneLeniently(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant()
+                    .InZoneLeniently(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant(),
         };
         var to = start.Plus(Duration.FromDays(1));
 
@@ -345,7 +345,7 @@ public sealed class CalendarOccurrenceExpanderTests
         var start = Instant.FromUtc(2026, 6, 1, 20, 30); // 22:30 Madrid
         var info = BuildInfo(start: start, end: start.Plus(Duration.FromHours(1)), recurrenceRule: rule)
             with
-        { RecurrenceTimezone = "Europe/Madrid" };
+        { RecurrenceTimezone = "Europe/Madrid", };
         var results = CalendarOccurrenceExpander.Expand([info], Instant.FromUtc(2026, 6, 1, 0, 0),
             Instant.FromUtc(2026, 6, 10, 0, 0), new Dictionary<Guid, string>());
         results.Should().HaveCount(5);

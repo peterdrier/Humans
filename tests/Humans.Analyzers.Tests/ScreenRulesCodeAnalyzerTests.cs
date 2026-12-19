@@ -58,7 +58,7 @@ public class ScreenRulesCodeAnalyzerTests
             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(new ScreenRulesCodeAnalyzer(), "Humans.Shifts", source);
-        return diagnostics.Where(d => string.Equals(d.Id, rule.Id, StringComparison.Ordinal)).ToList();
+        return [.. diagnostics.Where(d => string.Equals(d.Id, rule.Id, StringComparison.Ordinal))];
     }
 
     private static int Line(Diagnostic diagnostic) => diagnostic.Location.GetMappedLineSpan().StartLinePosition.Line;

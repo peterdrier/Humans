@@ -111,9 +111,7 @@ public class AboutController(
                 var index = ReleaseIndex(g.First());
                 var row = new LogoMuseumRow(g.Key.Family, g.Key.Model, g.Key.Version,
                     index >= 0 && LocalDatePattern.Iso.Parse(releases[index].Released) is { Success: true } released ? released.Value : null,
-                    g.OrderBy(e => Array.IndexOf(EffortOrder, e.Effort?.ToLowerInvariant()))
-                        .ThenBy(e => e.Date, StringComparer.Ordinal)
-                        .ToList());
+                    [.. g.OrderBy(e => Array.IndexOf(EffortOrder, e.Effort?.ToLowerInvariant())).ThenBy(e => e.Date, StringComparer.Ordinal)]);
                 return (Row: row, Index: index < 0 ? int.MaxValue : index);
             })
             .OrderBy(x => x.Row.Released ?? LocalDate.MaxIsoValue)
@@ -187,7 +185,7 @@ public class AboutController(
                         DisplayTitle = roleDef.Title,
                         RoleName = roleDef.Name,
                         Icon = roleDef.Icon,
-                        Holders = holders
+                        Holders = holders,
                     });
                 }
             }

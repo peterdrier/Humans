@@ -88,7 +88,7 @@ public sealed class NoDatabaseFactory : WebApplicationFactory<Program>
             services.RemoveAll<IHostedService>();
             // Key storage is the system DbContext; antiforgery and auth cookies need a provider that works without it.
             services.AddDataProtection().UseEphemeralDataProtectionProvider();
-            Registrations = services.ToList();
+            Registrations = [.. services];
         });
     }
 }

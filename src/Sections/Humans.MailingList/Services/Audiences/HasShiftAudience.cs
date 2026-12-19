@@ -17,7 +17,7 @@ internal sealed class HasShiftAudience(
         ShiftPeriod.Build => ("has-shift-setup", "Volunteers with a setup shift"),
         ShiftPeriod.Event => ("has-shift-event", "Volunteers with an event shift"),
         ShiftPeriod.Strike => ("has-shift-strike", "Volunteers with a strike shift"),
-        _ => throw new ArgumentOutOfRangeException(nameof(period), period, null)
+        _ => throw new ArgumentOutOfRangeException(nameof(period), period, null),
     };
 
     public override string Key => _labels.Key;

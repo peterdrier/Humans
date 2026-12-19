@@ -29,9 +29,7 @@ internal sealed class TicketGateLookup(ITicketCheckoutRepository repository, ICl
 
         var tickets = await repository.GetTicketsForSettingsAsync(ticketing.Id, ct);
         var byId = tickets.ToDictionary(t => t.Id);
-        return tickets
-            .Select(t => ToGateInfo(t, t.ParentTicketId is { } parentId ? byId.GetValueOrDefault(parentId) : null, ticketing))
-            .ToList();
+        return [.. tickets.Select(t => ToGateInfo(t, t.ParentTicketId is { } parentId ? byId.GetValueOrDefault(parentId) : null, ticketing))];
     }
 
     private IssuedTicketInfo ToGateInfo(TicketCheckoutTicket ticket, TicketCheckoutTicket? parent, TicketingSettings ticketing)

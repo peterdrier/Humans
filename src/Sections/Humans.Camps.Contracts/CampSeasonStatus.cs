@@ -7,5 +7,5 @@ public enum CampSeasonStatus
     Full = 2,
     // 3 reserved (retired Inactive); do not reuse
     Rejected = 4,
-    Withdrawn = 5
+    Withdrawn = 5,
 }

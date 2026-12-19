@@ -87,13 +87,13 @@ public sealed class TeamMessageControllerTests
             [_teamId] = new(_teamId, "Infrastructure", null, "infra", true, false, SystemTeamType.None,
                 false, false, false, false, Instant.MinValue,
                 [new TeamMemberInfo(Guid.NewGuid(), _viewerId, "Coordinator", null, TeamMemberRole.Coordinator, Instant.MinValue)],
-                GoogleGroupPrefix: "infra")
+                GoogleGroupPrefix: "infra"),
         });
         _resources.GetResourcesByTeamIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, IReadOnlyList<GoogleResourceSnapshot>>
             {
                 [_teamId] = [new(Guid.NewGuid(), _teamId, "123", "Infrastructure", GoogleResourceType.Group,
-                    "https://groups.google.com/a/nobodies.team/g/infra", Instant.MinValue, Instant.MinValue, IsActive: true)]
+                    "https://groups.google.com/a/nobodies.team/g/infra", Instant.MinValue, Instant.MinValue, IsActive: true)],
             });
         _emailMessages.FacilitatedMessage(
                 Arg.Any<Guid?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
@@ -118,7 +118,7 @@ public sealed class TeamMessageControllerTests
         _controller.Url = Substitute.For<IUrlHelper>();
         var fields = new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Message"] = "Hello"
+            ["Message"] = "Hello",
         };
         if (includeContact is { } choice) fields["IncludeContactInfo"] = choice ? "true" : "false";
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(TeamSendMessageViewModel));

@@ -9,5 +9,5 @@ internal enum ApplicationStatus
 
     Rejected = 3,
 
-    Withdrawn = 4
+    Withdrawn = 4,
 }

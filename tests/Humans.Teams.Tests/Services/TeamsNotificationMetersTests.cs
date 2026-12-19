@@ -97,8 +97,8 @@ public sealed class TeamsNotificationMetersTests : IDisposable
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
         foreach (var team in teams.Values)
             _teams.GetPendingRequestsForTeamAsync(team.Id, Arg.Any<CancellationToken>()).Returns(
-                Enumerable.Range(0, team.PendingRequestCount).Select(_ => new TeamJoinRequestSnapshot(
-                    Guid.NewGuid(), team.Id, team.Name, Guid.NewGuid(), null, Instant.MinValue, team.Slug)).ToList());
+                [.. Enumerable.Range(0, team.PendingRequestCount).Select(_ => new TeamJoinRequestSnapshot(
+                    Guid.NewGuid(), team.Id, team.Name, Guid.NewGuid(), null, Instant.MinValue, team.Slug))]);
     }
 
     private Guid Viewer(string role)

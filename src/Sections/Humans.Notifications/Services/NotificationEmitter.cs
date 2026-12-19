@@ -54,13 +54,13 @@ internal sealed class NotificationEmitter(
             return;
         }
 
-        recipientUserIds = recipientUserIds.Distinct().ToArray();
+        recipientUserIds = [.. recipientUserIds.Distinct()];
         var people = await users.GetUserInfosAsync(recipientUserIds, cancellationToken);
         var available = people.Values.Where(person => !person.IsTombstone).ToArray();
         if (available.Length < recipientUserIds.Count)
             logger.LogWarning("Skipping {Count} unavailable notification recipient(s) for source {Source}",
                 recipientUserIds.Count - available.Length, source.Name);
-        recipientUserIds = available.Select(person => person.Id).Distinct().ToArray();
+        recipientUserIds = [.. available.Select(person => person.Id).Distinct()];
         if (recipientUserIds.Count == 0) return;
 
         var now = clock.GetCurrentInstant();

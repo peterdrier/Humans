@@ -104,7 +104,7 @@ public sealed class TeamResourceGoogleClientTests
         var client = new TeamResourceGoogleClient(
             Options.Create(new GoogleWorkspaceSettings
             {
-                ServiceAccountKeyPath = Path.Combine(Path.GetTempPath(), $"missing-google-key-{Guid.NewGuid():N}.json")
+                ServiceAccountKeyPath = Path.Combine(Path.GetTempPath(), $"missing-google-key-{Guid.NewGuid():N}.json"),
             }), NullLogger<TeamResourceGoogleClient>.Instance, Substitute.For<IGoogleDrivePermissionsClient>());
         async Task LookupAsync()
         {
@@ -208,7 +208,7 @@ public sealed class TeamResourceGoogleClientTests
                 && message.RequestUri!.AbsolutePath.EndsWith("/groups:lookup", StringComparison.Ordinal))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    Content = new StringContent("{\"name\":\"groups/12345\"}", Encoding.UTF8, "application/json")
+                    Content = new StringContent("{\"name\":\"groups/12345\"}", Encoding.UTF8, "application/json"),
                 });
             throw new HttpRequestException("Connection reset by peer.", new IOException("Connection reset by peer."));
         }
@@ -228,7 +228,7 @@ public sealed class TeamResourceGoogleClientTests
                     : JsonSerializer.Serialize(new { name = resourceName, groupKey = new { id = resolvedEmail }, displayName = "Crew" });
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
+                Content = new StringContent(json, Encoding.UTF8, "application/json"),
             });
         }
     }

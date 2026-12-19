@@ -252,7 +252,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         // keys need.
         using (var seedClient = Factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
-            AllowAutoRedirect = false
+            AllowAutoRedirect = false,
         }))
         {
             // The lead persona's camp and season are only seeded into an active event.

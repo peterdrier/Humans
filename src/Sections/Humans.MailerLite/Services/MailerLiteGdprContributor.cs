@@ -22,7 +22,7 @@ internal sealed class MailerLiteGdprContributor(
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [MailerLiteSubscriber] = null
+            [MailerLiteSubscriber] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

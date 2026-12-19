@@ -276,7 +276,7 @@ internal sealed class GoogleController(
         var viewModel = new SyncTabContentViewModel
         {
             Result = result,
-            ResourceType = resourceType.ToString()
+            ResourceType = resourceType.ToString(),
         };
 
         return PartialView("_SyncTabContent", viewModel);
@@ -365,7 +365,7 @@ internal sealed class GoogleController(
 
         var model = result with
         {
-            Accounts = result.Accounts.OrderBy(a => a.PrimaryEmail, StringComparer.OrdinalIgnoreCase).ToList()
+            Accounts = [.. result.Accounts.OrderBy(a => a.PrimaryEmail, StringComparer.OrdinalIgnoreCase)],
         };
 
         // TempData is single-use: the recovery credentials show once, then are gone.
@@ -453,7 +453,7 @@ internal sealed class GoogleController(
             {
                 Email = email,
                 TempPassword = result.TemporaryPassword!,
-                BackupCode = null
+                BackupCode = null,
             });
             SetSuccess($"Password reset for {email}. Deliver the new password securely.");
         }
@@ -479,7 +479,7 @@ internal sealed class GoogleController(
             {
                 Email = result.Email ?? email,
                 TempPassword = result.TempPassword,
-                BackupCode = result.BackupCode
+                BackupCode = result.BackupCode,
             });
             if (!string.IsNullOrEmpty(result.BackupCode))
                 SetSuccess(result.Message ?? $"Recovery credentials issued for {email}. Deliver them securely.");

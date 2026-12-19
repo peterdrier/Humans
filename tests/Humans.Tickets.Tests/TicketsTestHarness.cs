@@ -43,7 +43,7 @@ public abstract class TicketsTestHarness : IDisposable
             Id = userId,
             UserName = $"test-{userId}@test.com",
             Email = $"test-{userId}@test.com",
-            PreferredLanguage = "en"
+            PreferredLanguage = "en",
         };
         LegacyDisplayNameProperty.SetValue(user, displayName);
         Db.Users.Add(user);
@@ -81,13 +81,13 @@ public abstract class TicketsTestHarness : IDisposable
 
         userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(
-                Db.Users.Select(UserInfoFor).ToList()));
+                [.. Db.Users.Select(UserInfoFor)]));
 
         return userService;
     }
 
     private UserInfo UserInfoFor(User user) =>
-        UserInfoFixtures.FromUser(user, Db.UserEmails.Where(e => e.UserId == user.Id).ToList());
+        UserInfoFixtures.FromUser(user, [.. Db.UserEmails.Where(e => e.UserId == user.Id)]);
 
     public void Dispose()
     {

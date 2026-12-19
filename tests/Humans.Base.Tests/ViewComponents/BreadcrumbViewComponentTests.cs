@@ -18,9 +18,9 @@ public class BreadcrumbViewComponentTests
             {
                 ViewContext = new ViewContext
                 {
-                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
-                }
-            }
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
+                },
+            },
         };
         var result = sut.Invoke(trail is null ? null : new HtmlString(trail)) as ViewViewComponentResult;
         var model = (BreadcrumbViewModel)result!.ViewData!.Model!;

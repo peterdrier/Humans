@@ -11,5 +11,5 @@ public enum SlotPriority
     Important = 2,
 
     /// <summary>Helpful but not essential.</summary>
-    NiceToHave = 3
+    NiceToHave = 3,
 }

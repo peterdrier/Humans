@@ -64,7 +64,7 @@ internal sealed class WorkgroupService(
             AppliedByUserId = actorUserId,
             AppliedAt = now,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ApplyFields(workgroup, application.Name, application.Purpose, application.Deliverable,
             application.DeliverableKind, application.Audience, application.TargetDate,
@@ -105,7 +105,7 @@ internal sealed class WorkgroupService(
             Body = Trimmed(question),
             AuthorUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         }, ct);
         ct = CancellationToken.None;
 
@@ -328,7 +328,7 @@ internal sealed class WorkgroupService(
             WorkgroupId = workgroup.Id,
             CreatedByUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ApplyMeetingFields(meeting, save);
         await repository.AddMeetingAsync(meeting, ct);
@@ -401,7 +401,7 @@ internal sealed class WorkgroupService(
             MeetingId = meetingLink.Value,
             AuthorUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         await repository.AddLogEntryAsync(entry, ct);
 
@@ -579,9 +579,7 @@ internal sealed class WorkgroupService(
     {
         try
         {
-            return (await holded.GetChartAsync(ct))
-                .Where(a => a.Number is >= 60000000 and <= 69999999 && !a.Archived)
-                .ToList();
+            return [.. (await holded.GetChartAsync(ct)).Where(a => a.Number is >= 60000000 and <= 69999999 && !a.Archived)];
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -672,7 +670,7 @@ internal sealed class WorkgroupService(
                     Status = w.Status.ToString(),
                     w.Purpose,
                     AppliedAt = w.AppliedAt.ToIso8601(),
-                    RegisteredAt = w.RegisteredAt.ToIso8601()
+                    RegisteredAt = w.RegisteredAt.ToIso8601(),
                 })
                 .ToList()),
             new UserDataSlice(WorkgroupMemberships, rows.Memberships
@@ -682,7 +680,7 @@ internal sealed class WorkgroupService(
                     Role = m.Role.ToString(),
                     Pending = m.IsPending == true,
                     JoinedAt = m.JoinedAt.ToIso8601(),
-                    LeftAt = m.LeftAt.ToIso8601()
+                    LeftAt = m.LeftAt.ToIso8601(),
                 })
                 .ToList()),
             new UserDataSlice(WorkgroupLogEntries, rows.LogEntries
@@ -693,7 +691,7 @@ internal sealed class WorkgroupService(
                     OccurredOn = e.OccurredOn.ToInvariantDate(),
                     e.Title,
                     e.Body,
-                    CreatedAt = e.CreatedAt.ToIso8601()
+                    CreatedAt = e.CreatedAt.ToIso8601(),
                 })
                 .ToList()),
             new UserDataSlice(WorkgroupMeetings, rows.Meetings
@@ -709,7 +707,7 @@ internal sealed class WorkgroupService(
                     m.Location,
                     m.IsPublic,
                     m.Minutes,
-                    CreatedAt = m.CreatedAt.ToIso8601()
+                    CreatedAt = m.CreatedAt.ToIso8601(),
                 })
                 .ToList()),
             new UserDataSlice(WorkgroupDocuments, rows.Documents
@@ -723,7 +721,7 @@ internal sealed class WorkgroupService(
                     Edited = d.UpdatedByUserId == userId,
                     DispositionRecorded = d.DispositionByUserId == userId,
                     CreatedAt = d.CreatedAt.ToIso8601(),
-                    UpdatedAt = d.UpdatedAt.ToIso8601()
+                    UpdatedAt = d.UpdatedAt.ToIso8601(),
                 })
                 .ToList()),
             new UserDataSlice(WorkgroupComments, rows.Comments
@@ -743,9 +741,9 @@ internal sealed class WorkgroupService(
                     c.Response,
                     Hidden = c.HiddenAt is not null,
                     c.HiddenReason,
-                    CreatedAt = c.CreatedAt.ToIso8601()
+                    CreatedAt = c.CreatedAt.ToIso8601(),
                 })
-                .ToList())
+                .ToList()),
         ];
     }
 
@@ -772,7 +770,7 @@ internal sealed class WorkgroupService(
             CreatedByUserId = actorUserId,
             UpdatedByUserId = actorUserId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         await repository.AddDocumentAsync(document, ct);
         return new(document.Id);
@@ -925,7 +923,7 @@ internal sealed class WorkgroupService(
             AuthorUserId = actorUserId,
             Body = body.Trim(),
             Disposition = WorkgroupCommentDisposition.Pending,
-            CreatedAt = now
+            CreatedAt = now,
         };
         await repository.AddCommentAsync(comment, ct);
         return new(comment.Id);
@@ -1147,7 +1145,7 @@ internal sealed class WorkgroupService(
             AuthorUserId = authorUserId,
             DocumentId = documentId,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
     internal static string? Trimmed(string? value) =>
@@ -1295,7 +1293,7 @@ internal sealed class WorkgroupService(
         var promotedName = promoted is null ? null : await NameOfAsync(promoted.UserId, ct);
         var entries = new List<WorkgroupLogEntry>
         {
-            SystemEntry(workgroup.Id, WorkgroupLogKind.MemberLeft, now, leavingName)
+            SystemEntry(workgroup.Id, WorkgroupLogKind.MemberLeft, now, leavingName),
         };
         if (promoted is not null)
             entries.Add(SystemEntry(workgroup.Id, WorkgroupLogKind.CoordinatorChanged, now, promotedName));
@@ -1390,7 +1388,7 @@ internal sealed class WorkgroupService(
             UserId = userId,
             Role = role,
             JoinedAt = now,
-            IsPending = isPending ? true : null
+            IsPending = isPending ? true : null,
         };
 
     private async Task<string> NameOfAsync(Guid userId, CancellationToken ct)
@@ -1525,7 +1523,7 @@ internal sealed class WorkgroupService(
     public async Task<IReadOnlyList<WorkgroupInfo>> GetRegisterAsync(CancellationToken ct = default)
     {
         var graph = await repository.GetGraphAsync(ct);
-        return graph.Workgroups.Select(ToInfo).ToList();
+        return [.. graph.Workgroups.Select(ToInfo)];
     }
 
     public async Task<WorkgroupInfo?> GetBySlugAsync(string slug, CancellationToken ct = default) =>
@@ -1540,7 +1538,7 @@ internal sealed class WorkgroupService(
     public async Task<IReadOnlyList<WorkgroupInfo>> GetForMemberAsync(Guid userId, CancellationToken ct = default)
     {
         var register = await GetRegisterAsync(ct);
-        return register.Where(w => w.IsMember(userId)).ToList();
+        return [.. register.Where(w => w.IsMember(userId))];
     }
 
     public static WorkgroupInfo ToInfo(Workgroup w) => new(
@@ -1560,24 +1558,18 @@ internal sealed class WorkgroupService(
         w.AppliedAt,
         w.RegisteredAt,
         w.EndedAt,
-        w.Members
-            .Select(m => new WorkgroupMemberInfo(m.UserId, m.Role, m.JoinedAt, m.LeftAt, m.IsPending == true))
-            .ToList(),
+        [.. w.Members.Select(m => new WorkgroupMemberInfo(m.UserId, m.Role, m.JoinedAt, m.LeftAt, m.IsPending == true))],
         // Soft-deleted meetings are gone outside the repository; the log keeps the history.
-        w.Meetings
+        [.. w.Meetings
             .Where(m => m.DeletedAt is null)
             .Select(m => new WorkgroupMeetingInfo(
                 m.Id, m.Title, m.StartUtc, m.EndUtc, m.Location, SafeHttpLink(m.LocationUrl), m.IsPublic,
                 m.Minutes, m.CreatedByUserId, m.Description,
-                m.RecurrenceRule, m.RecurrenceTimezone))
-            .ToList(),
-        w.LogEntries
+                m.RecurrenceRule, m.RecurrenceTimezone))],
+        [.. w.LogEntries
             .Select(e => new WorkgroupLogEntryInfo(
-                e.Id, e.Kind, e.OccurredOn, e.Title, e.Body, e.AuthorUserId, e.CreatedAt, e.MeetingId))
-            .ToList(),
-        w.Documents
-            .Select(ToInfo)
-            .ToList(),
+                e.Id, e.Kind, e.OccurredOn, e.Title, e.Body, e.AuthorUserId, e.CreatedAt, e.MeetingId))],
+        [.. w.Documents.Select(ToInfo)],
         w.BudgetAmount,
         w.HoldedAccountNumber,
         w.HoldedAccountId,
@@ -1590,7 +1582,7 @@ internal sealed class WorkgroupService(
         d.Kind,
         d.Body,
         d.Status,
-        d.CommentCategories.ToList(),
+        [.. d.CommentCategories],
         d.CommentsOpenAt,
         d.CommentsCloseAt,
         d.DeliveredAt,
@@ -1600,12 +1592,11 @@ internal sealed class WorkgroupService(
         d.UpdatedByUserId,
         d.CreatedAt,
         d.UpdatedAt,
-        d.Comments
+        [.. d.Comments
             .Select(c => new WorkgroupCommentInfo(
                 c.Id, c.Category, c.AuthorUserId, c.Body, c.CreatedAt,
                 c.Disposition, c.Response, c.HiddenAt,
-                c.HiddenReason))
-            .ToList());
+                c.HiddenReason))]);
 
     // Also guards stored legacy links when projecting them into an href.
     internal static string? SafeHttpLink(string? url)
@@ -1873,7 +1864,7 @@ internal sealed class WorkgroupService(
             AppliedAt = bootstrap.RegisteredAt,
             RegisteredAt = bootstrap.RegisteredAt,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ApplyFields(workgroup, application.Name, application.Purpose, application.Deliverable,
             application.DeliverableKind, application.Audience, application.TargetDate,

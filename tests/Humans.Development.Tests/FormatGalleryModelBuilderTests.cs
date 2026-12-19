@@ -11,7 +11,7 @@ namespace Humans.Development.Tests;
 public class FormatGalleryModelBuilderTests
 {
     private static IReadOnlyList<FormatterCard> AllFormatters(FormatGalleryViewModel vm) =>
-        vm.CultureSensitive.Concat(vm.CultureStable).ToList();
+        [.. vm.CultureSensitive, .. vm.CultureStable];
 
     [HumansFact]
     public void Build_Overloads_ShareOneCard()

@@ -142,7 +142,7 @@ public sealed class LocalizationCoverageSweep(
 
         var findings = isPublic
             ? runs.Where(r => !RenderedTextScanner.HasMarker(r) && !allowList.Allows(r)).Distinct(StringComparer.Ordinal).ToList()
-            : runs.Where(RenderedTextScanner.HasMarker).Distinct(StringComparer.Ordinal).ToList();
+            : [.. runs.Where(RenderedTextScanner.HasMarker).Distinct(StringComparer.Ordinal)];
 
         return RouteScanResult.Scanned(route, status, findings);
     }

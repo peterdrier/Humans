@@ -49,8 +49,8 @@ internal static class ShiftSignupSummaryBucketer
         }
 
         return new ShiftSignupSummaryBuckets(
-            upcoming.OrderBy(r => r.Signup.AbsoluteStart).ToList(),
-            pending.OrderBy(r => r.Signup.AbsoluteStart).ToList(),
-            past.OrderByDescending(r => r.Signup.AbsoluteStart).ToList());
+            [.. upcoming.OrderBy(r => r.Signup.AbsoluteStart)],
+            [.. pending.OrderBy(r => r.Signup.AbsoluteStart)],
+            [.. past.OrderByDescending(r => r.Signup.AbsoluteStart)]);
     }
 }

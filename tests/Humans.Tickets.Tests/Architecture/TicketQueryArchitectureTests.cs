@@ -60,15 +60,14 @@ public class TicketQueryArchitectureTests
     }
 
     private static IEnumerable<object> FanoutTargets<T>(IServiceCollection services, IServiceProvider sp) =>
-        services
+        [.. services
             .Where(d => d.ServiceType == typeof(T) && !d.IsKeyedService && d.ImplementationFactory is not null)
             .Select(d =>
             {
                 try { return d.ImplementationFactory!(sp); }
                 catch (InvalidOperationException) { return null; } // another fan-out member's unregistered deps
             })
-            .OfType<object>()
-            .ToList();
+            .OfType<object>()];
 
     /// <summary>
     /// <see cref="ITicketManagement"/> and <see cref="ITicketService"/> resolve to one singleton from the

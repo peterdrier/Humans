@@ -309,9 +309,9 @@ public class MembershipRequiredFilterTests
         {
             "ProfileEmails" => typeof(ProfileEmailsController).GetMethods()
                 .Where(m => m.Name.StartsWith("Admin", StringComparison.Ordinal)).ToList(),
-            _ => typeof(ProfileViewController).GetMethods()
+            _ => [.. typeof(ProfileViewController).GetMethods()
                 .Where(m => m.DeclaringType == typeof(ProfileViewController)
-                    && !m.IsDefined(typeof(AllowAnonymousAttribute), true)).ToList(),
+                    && !m.IsDefined(typeof(AllowAnonymousAttribute), true))],
         };
         Assert.NotEmpty(actions);
 

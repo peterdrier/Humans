@@ -44,9 +44,8 @@ public sealed class InMemoryFileStorage : IFileStorage
     public Task<IReadOnlyList<StoredFileInfo>> ListAsync(string prefix, CancellationToken ct = default)
     {
         var directory = prefix.TrimEnd('/') + "/";
-        return Task.FromResult<IReadOnlyList<StoredFileInfo>>(Files
+        return Task.FromResult<IReadOnlyList<StoredFileInfo>>([.. Files
             .Where(f => f.Key.StartsWith(directory, StringComparison.Ordinal))
-            .Select(f => new StoredFileInfo(f.Key, f.Value.Length, NodaTime.Instant.MinValue))
-            .ToList());
+            .Select(f => new StoredFileInfo(f.Key, f.Value.Length, NodaTime.Instant.MinValue))]);
     }
 }

@@ -83,7 +83,7 @@ internal sealed class RoleRepository(
             .ToListAsync(ct);
         db.RoleAssignments.RemoveRange(rows);
         await db.SaveChangesAsync(ct);
-        return rows.Select(a => a.RoleId).ToList();
+        return [.. rows.Select(a => a.RoleId)];
     }
 
     public async Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default)

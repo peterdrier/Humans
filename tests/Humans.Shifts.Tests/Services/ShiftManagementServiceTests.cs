@@ -104,7 +104,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             MinVolunteers = 2,
             MaxVolunteers = 5,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
         await SaveAllAsync();
@@ -131,7 +131,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         {
             new(-3, 2, 5),
             new(-2, 2, 5),
-            new(-1, 2, 5)
+            new(-1, 2, 5),
         };
 
         var result = await _service.CreateBuildStrikeShiftsAsync(new ConfigureBuildStrikeStaffingInput(
@@ -284,7 +284,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         {
             new(-3, 1, 3),
             new(-2, 4, 8),
-            new(-1, 2, 6)
+            new(-1, 2, 6),
         };
 
         var result = await _service.CreateBuildStrikeShiftsAsync(new ConfigureBuildStrikeStaffingInput(
@@ -315,7 +315,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         var staffing = new List<DayStaffingInput>
         {
-            new(0, 2, 5)
+            new(0, 2, 5),
         };
 
         var result = await _service.CreateBuildStrikeShiftsAsync(new ConfigureBuildStrikeStaffingInput(
@@ -337,7 +337,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var timeSlots = new List<ShiftTimeSlotInput>
         {
             new(new LocalTime(8, 0), 4),
-            new(new LocalTime(14, 0), 4)
+            new(new LocalTime(14, 0), 4),
         };
 
         var result = await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(
@@ -371,7 +371,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         var timeSlots = new List<ShiftTimeSlotInput>
         {
-            new(new LocalTime(8, 0), 4)
+            new(new LocalTime(8, 0), 4),
         };
 
         var result = await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(
@@ -568,7 +568,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId = parentTeamId,
             IsPromotedToDirectory = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         var promotedSubTeam = new Team
         {
@@ -579,7 +579,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId = parentTeamId,
             IsPromotedToDirectory = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(unpromotedSubTeam);
         TeamsDb.Teams.Add(promotedSubTeam);
@@ -595,7 +595,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         var promotedRota = new Rota
         {
@@ -608,7 +608,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         ShiftsDb.Rotas.Add(unpromotedRota);
         ShiftsDb.Rotas.Add(promotedRota);
@@ -624,7 +624,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         results.Select(r => r.Shift.RotaId).Should().BeEquivalentTo([
             parentRota.Id,
-            unpromotedRota.Id
+            unpromotedRota.Id,
         ]);
     }
 
@@ -646,7 +646,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId = parentTeamId,
             IsPromotedToDirectory = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(promotedSubTeam);
 
@@ -661,7 +661,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         ShiftsDb.Rotas.Add(promotedRota);
 
@@ -694,7 +694,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId = parentTeamId,
             IsPromotedToDirectory = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         var promotedSubTeam = new Team
         {
@@ -705,7 +705,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId = parentTeamId,
             IsPromotedToDirectory = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(unpromotedSubTeam);
         TeamsDb.Teams.Add(promotedSubTeam);
@@ -721,7 +721,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         var promotedRota = new Rota
         {
@@ -734,7 +734,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         ShiftsDb.Rotas.Add(unpromotedRota);
         ShiftsDb.Rotas.Add(promotedRota);
@@ -748,7 +748,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         results.Select(r => r.Shift.RotaId).Should().BeEquivalentTo([
             parentRota.Id,
-            unpromotedRota.Id
+            unpromotedRota.Id,
         ]);
     }
 
@@ -764,7 +764,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             MinVolunteers = 2,
             MaxVolunteers = 5,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
         return shift;
@@ -779,7 +779,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             UserId = user.Id,
             Status = status,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.ShiftSignups.Add(signup);
     }
@@ -893,7 +893,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             SystemTeamType = SystemTeamType.None,
             ParentTeamId = null,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(team);
 
@@ -907,7 +907,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Policy = SignupPolicy.Public,
             Period = period,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Rotas.Add(rota);
 
@@ -933,7 +933,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             MaxVolunteers = 1,
             AdminOnly = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         }).ToList();
         ShiftsDb.Shifts.AddRange(shifts);
 
@@ -948,7 +948,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
                 ShiftId = shifts[i].Id,
                 Status = SignupStatus.Confirmed,
                 CreatedAt = TestNow,
-                UpdatedAt = TestNow
+                UpdatedAt = TestNow,
             });
         }
 
@@ -1099,7 +1099,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             UserId = user1.Id,
             Status = SignupStatus.Pending,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         var pending2 = new ShiftSignup
         {
@@ -1108,7 +1108,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             UserId = user2.Id,
             Status = SignupStatus.Pending,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         await ShiftsDb.ShiftSignups.AddRangeAsync(pending1, pending2);
         await SaveAllAsync();

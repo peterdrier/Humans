@@ -18,5 +18,5 @@ public enum ContactFieldType
     Discord = 5,
 
     /// <summary>Requires a custom label.</summary>
-    Other = 99
+    Other = 99,
 }

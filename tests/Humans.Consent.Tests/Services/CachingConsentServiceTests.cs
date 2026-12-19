@@ -222,8 +222,8 @@ public sealed class CachingConsentServiceTests
 
         var after = await ReadBothAsync();
 
-        after[survivorId].Should().BeEquivalentTo(new[] { survivorVersion, archivedVersion });
-        after[archivedId].Should().BeEquivalentTo(new[] { survivorVersion, archivedVersion });
+        after[survivorId].Should().BeEquivalentTo([survivorVersion, archivedVersion]);
+        after[archivedId].Should().BeEquivalentTo([survivorVersion, archivedVersion]);
         _inner.ClearReceivedCalls();
         await ReadBothAsync();
         await _inner.DidNotReceive().GetConsentedVersionIdsAsync(
@@ -242,7 +242,7 @@ public sealed class CachingConsentServiceTests
         var versionId = Guid.NewGuid();
         var user = UserInfo.Create(new User { Id = userId }, [], [], null)
             with
-        { MergedUserIds = [Guid.NewGuid()] };
+        { MergedUserIds = [Guid.NewGuid()], };
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(user);
         _inner.GetConsentMapForUsersAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(user.AllUserIds.ToDictionary(id => id, _ => (IReadOnlySet<Guid>)new HashSet<Guid>()));
@@ -317,7 +317,7 @@ public sealed class CachingConsentServiceTests
         var versionId = Guid.NewGuid();
         var user = UserInfo.Create(new User { Id = userId }, [], [], null)
             with
-        { MergedUserIds = sourceIds };
+        { MergedUserIds = sourceIds, };
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(user);
         _inner.GetConsentMapForUsersAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(user.AllUserIds.ToDictionary(id => id, _ => (IReadOnlySet<Guid>)new HashSet<Guid>()));

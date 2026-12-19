@@ -460,8 +460,8 @@ internal sealed partial class PretixPlatform(
                 line.AmountMinor, line.FeeMinor, humansOrderId, line.Description));
         }
 
-        return new PaymentLedger(entries, account.Payouts.Select(p => new PaymentPayout(
-            p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount)).ToList());
+        return new PaymentLedger(entries, [.. account.Payouts.Select(p => new PaymentPayout(
+            p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount))]);
     }
 
     private async Task<Guid?> HumansOrderOfAsync(
@@ -511,7 +511,7 @@ internal sealed partial class PretixPlatform(
         var orders = await ReadAllPagesAsync<PretixOrder>(
             $"{EventPath(platformEventRef)}orders/?created_since={Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(from))}"
             + $"&created_before={Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(to))}&ordering=datetime", ct);
-        return orders.Select(order => Summarize(platformEventRef, order, ticketItems)).ToList();
+        return [.. orders.Select(order => Summarize(platformEventRef, order, ticketItems))];
     }
 
     private const int PageSafetyCap = 500;

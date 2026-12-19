@@ -165,7 +165,7 @@ public class BudgetSummaryViewTests
             vatTable.Should().NotBeNull();
             vatTable.QuerySelector("td[data-phone=primary]")!.TextContent.Trim().Should().Be("VAT on Line");
             vatTable.QuerySelectorAll("td[data-phone=key]").Select(cell => cell.TextContent.Trim())
-                .Should().Contain(new[] { "+" + 2.14m.ToEuro(), "21%", "VAT Credit" });
+                .Should().Contain(["+" + 2.14m.ToEuro(), "21%", "VAT Credit"]);
         }
     }
 

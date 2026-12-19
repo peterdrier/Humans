@@ -71,7 +71,7 @@ internal sealed class BackdoorIssuesController(
             CreatedAt = i.CreatedAt.ToDateTimeUtc(),
             UpdatedAt = i.UpdatedAt.ToDateTimeUtc(),
             ResolvedAt = i.ResolvedAt?.ToDateTimeUtc(),
-            i.CommentCount
+            i.CommentCount,
         }));
     }
 
@@ -143,7 +143,7 @@ internal sealed class BackdoorIssuesController(
             c.ActorUserId,
             ActorName = c.ActorDisplayName,
             c.ActorIsReporter,
-            c.Content
+            c.Content,
         });
 
         return Ok(comments);
@@ -169,7 +169,7 @@ internal sealed class BackdoorIssuesController(
             {
                 comment.Id,
                 comment.Content,
-                CreatedAt = comment.CreatedAt.ToDateTimeUtc()
+                CreatedAt = comment.CreatedAt.ToDateTimeUtc(),
             });
         }
         catch (Exception ex)
@@ -248,7 +248,7 @@ internal sealed class BackdoorIssuesController(
                 CreatedAt = i.CreatedAt.ToDateTimeUtc(),
                 UpdatedAt = i.UpdatedAt.ToDateTimeUtc(),
                 ResolvedAt = i.ResolvedAt?.ToDateTimeUtc(),
-                i.CommentCount
+                i.CommentCount,
             },
             thread = thread.Select(e => e switch
             {
@@ -259,7 +259,7 @@ internal sealed class BackdoorIssuesController(
                     actorUserId = c.ActorUserId,
                     actorName = c.ActorDisplayName,
                     actorIsReporter = c.ActorIsReporter,
-                    content = c.Content
+                    content = c.Content,
                 },
                 IssueAuditEvent a => new
                 {
@@ -268,10 +268,10 @@ internal sealed class BackdoorIssuesController(
                     actorUserId = a.ActorUserId,
                     actorName = a.ActorDisplayName,
                     action = a.Action,
-                    description = a.Description
+                    description = a.Description,
                 },
-                _ => throw new NotSupportedException()
-            })
+                _ => throw new NotSupportedException(),
+            }),
         };
 
     private async Task<IReadOnlyDictionary<Guid, UserInfo>> GetIssueDisplayUsersAsync(IssueDetail issue)

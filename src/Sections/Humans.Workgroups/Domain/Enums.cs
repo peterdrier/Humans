@@ -17,7 +17,7 @@ internal enum WorkgroupStatus
     Withdrawn,
 
     /// <summary>Ended. Roster and documents stay readable; the Drive folder goes read-only.</summary>
-    Dormant
+    Dormant,
 }
 
 internal enum WorkgroupDormantReason
@@ -28,7 +28,7 @@ internal enum WorkgroupDormantReason
     Abandoned,
 
     /// <summary>Closed by the Secretary for silence; never a member's own ending.</summary>
-    Quiet
+    Quiet,
 }
 
 /// <summary>The artefact a group promises to deliver (the guidance's deliverable sentence).</summary>
@@ -43,21 +43,21 @@ internal enum WorkgroupDeliverableKind
     DepartmentRegistration,
     Consultation,
     Event,
-    Other
+    Other,
 }
 
 internal enum WorkgroupAudience
 {
     Board,
     Assembly,
-    Community
+    Community,
 }
 
 /// <summary>Not a permission level: every member may edit. Only membership decisions are the coordinators'.</summary>
 internal enum WorkgroupMemberRole
 {
     Member,
-    Coordinator
+    Coordinator,
 }
 
 /// <summary>
@@ -93,7 +93,7 @@ internal enum WorkgroupLogKind
     Disclosure,
     StatusRequested,
     Note,
-    MeetingNotes
+    MeetingNotes,
 }
 
 /// <summary>What a document is. An <see cref="AnnualReport"/> published in a year satisfies clause 5.</summary>
@@ -101,7 +101,7 @@ internal enum WorkgroupDocumentKind
 {
     Deliverable,
     AnnualReport,
-    Other
+    Other,
 }
 
 /// <summary>Document life. <see cref="Delivered"/> freezes the body.</summary>
@@ -109,7 +109,7 @@ internal enum WorkgroupDocumentStatus
 {
     Draft,
     Published,
-    Delivered
+    Delivered,
 }
 
 internal enum WorkgroupDisposition
@@ -117,7 +117,7 @@ internal enum WorkgroupDisposition
     Accepted,
     Declined,
     Deferred,
-    Noted
+    Noted,
 }
 
 internal enum WorkgroupCommentDisposition
@@ -126,5 +126,5 @@ internal enum WorkgroupCommentDisposition
     Accepted,
     Rejected,
     Incorporated,
-    Noted
+    Noted,
 }

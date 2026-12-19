@@ -23,15 +23,13 @@ internal static class PreapprovalGrantQueries
         GrantStatus.Consumed => "Expenses_Validation_PreapprovalUsed",
         GrantStatus.Applied => "Expenses_Validation_PreapprovalNotGranted",
         GrantStatus.Declined => "Expenses_Validation_PreapprovalDeclined",
-        _ => grant.ClaimableToday ? "Expenses_Validation_PreapprovalNotHeld" : "Expenses_Validation_PreapprovalDeadlinePassed"
+        _ => grant.ClaimableToday ? "Expenses_Validation_PreapprovalNotHeld" : "Expenses_Validation_PreapprovalDeadlinePassed",
     };
 
     /// <summary>The grants this person may file an expense against today.</summary>
     internal static async Task<IReadOnlyList<GrantOption>> ListClaimableAsync(
         IPreapprovalService preapprovals, Guid personId, CancellationToken ct = default) =>
-        (await preapprovals.GetGrantsAsync(ct))
-            .Where(g => g.ClaimableToday && g.HolderUserId == personId)
-            .ToList();
+        [.. (await preapprovals.GetGrantsAsync(ct)).Where(g => g.ClaimableToday && g.HolderUserId == personId)];
 
     /// <summary>
     /// Every grant, in any state, of the programs this person is a named manager of. Admin, Board and FinanceAdmin

@@ -66,12 +66,11 @@ internal static class SurveyTexts
                     ? new SurveyCommentSettings(
                         At($"{q}.comment", SurveyTextKind.CommentPrompt, comment.Prompt, number), comment.OptionValues)
                     : null,
-                Options = question.Options
+                Options = [.. question.Options
                     .Select(option => option with
                     {
                         Label = At($"{q}.option.{option.Value}", SurveyTextKind.Option, option.Label, number),
-                    })
-                    .ToList(),
+                    })],
                 GridRows = question.GridRows?
                     .Select(row => row with
                     {

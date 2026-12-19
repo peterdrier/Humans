@@ -169,8 +169,8 @@ public sealed class Section :
                 Of("Create teams", ("Volunteer", Denied), ("Coordinator", Denied), ("Board", Denied), ("TeamsAdmin", Allowed)),
                 Of("Delete teams", ("Volunteer", Denied), ("Coordinator", Denied), ("Board", Denied), ("TeamsAdmin", Denied)),
                 Of("Google resource sync", ("Volunteer", Denied), ("Coordinator", Denied), ("Board", Denied), ("TeamsAdmin", Limited)),
-            ]
-        }
+            ],
+        },
     ];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;

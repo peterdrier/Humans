@@ -121,7 +121,7 @@ public sealed class SalesEditFormTests
                 NumericField.Wave => save!.Waves.Single().PriceMinor,
                 NumericField.Vip => save!.VipTotalsMinor.Single(),
                 NumericField.Rule => save!.PriceRules.Single().AmountMinor,
-                _ => save!.ChildTypes.Single().PriceMinor
+                _ => save!.ChildTypes.Single().PriceMinor,
             };
             minor.Should().Be(1230L);
         }

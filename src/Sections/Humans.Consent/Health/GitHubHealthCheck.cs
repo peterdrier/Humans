@@ -39,7 +39,7 @@ internal sealed class GitHubHealthCheck(IOptions<GitHubSettings> settings, ILogg
             var data = new Dictionary<string, object>(StringComparer.Ordinal)
             {
                 ["repository"] = $"{_settings.Owner}/{_settings.Repository}",
-                ["authenticated"] = !string.IsNullOrEmpty(_settings.AccessToken)
+                ["authenticated"] = !string.IsNullOrEmpty(_settings.AccessToken),
             };
 
             if (rateLimit is not null)

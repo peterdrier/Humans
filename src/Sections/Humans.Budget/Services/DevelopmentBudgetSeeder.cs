@@ -26,7 +26,7 @@ internal sealed class DevelopmentBudgetSeeder(
                 new("Dry goods and staples", -21230.47m, "Bulk pantry order for crew meals and volunteer kitchen stock.", new LocalDate(2026, 4, 16), 10),
                 new("Cold storage rental", -17483.92m, "Walk-in refrigeration for perishables across build and event week.", new LocalDate(2026, 5, 8), 21),
                 new("Fresh produce top-up", -11551.87m, "Mid-season restock for the final kitchen push.", new LocalDate(2026, 6, 19), 10),
-                new("Water station consumables", -4932.96m, "Cups, filtration cartridges, and cleaning supplies.", new LocalDate(2026, 7, 6), 21)
+                new("Water station consumables", -4932.96m, "Cups, filtration cartridges, and cleaning supplies.", new LocalDate(2026, 7, 6), 21),
             ]),
         new(
             Slug: "demo-site-ops",
@@ -39,7 +39,7 @@ internal sealed class DevelopmentBudgetSeeder(
                 new("Perimeter fencing rental", -32470.13m, "Event perimeter, backstage zoning, and access control fencing.", new LocalDate(2026, 4, 24), 21),
                 new("Portable lighting towers", -26850.30m, "Night-safe lighting coverage for work zones and public paths.", new LocalDate(2026, 5, 15), 21),
                 new("Wayfinding and safety signage", -14986.21m, "Directional signs, hazard boards, and reflective markers.", new LocalDate(2026, 6, 3), 21),
-                new("Tooling and repairs", -7805.32m, "Consumables and small repairs during build week.", new LocalDate(2026, 7, 2), 21)
+                new("Tooling and repairs", -7805.32m, "Consumables and small repairs during build week.", new LocalDate(2026, 7, 2), 21),
             ]),
         new(
             Slug: "demo-welfare",
@@ -52,7 +52,7 @@ internal sealed class DevelopmentBudgetSeeder(
                 new("Shade structures and soft seating", -16547.28m, "Quiet-zone shade, beanbags, and recovery seating.", new LocalDate(2026, 4, 29), 21),
                 new("First aid replenishment", -8866.84m, "Restock of trauma packs, consumables, and sunscreen.", new LocalDate(2026, 5, 28), 21),
                 new("Hydration support", -6119.37m, "Electrolytes, coolers, and water transport backup.", new LocalDate(2026, 6, 17), 10),
-                new("Volunteer wellbeing budget", -5682.27m, "Hot-weather extras and crew decompression supplies.", new LocalDate(2026, 7, 9), 21)
+                new("Volunteer wellbeing budget", -5682.27m, "Hot-weather extras and crew decompression supplies.", new LocalDate(2026, 7, 9), 21),
             ]),
         new(
             Slug: "demo-build-crew",
@@ -65,8 +65,8 @@ internal sealed class DevelopmentBudgetSeeder(
                 new("Timber and structural hardware", -29972.43m, "Primary materials for shade, shelving, and public-facing structures.", new LocalDate(2026, 4, 11), 21),
                 new("Power distro cabling", -16547.28m, "Cables, connectors, and protective runs for key install areas.", new LocalDate(2026, 5, 20), 21),
                 new("Workshop consumables", -10303.02m, "Blades, fixings, abrasives, and adhesives.", new LocalDate(2026, 6, 14), 21),
-                new("Strike and recovery transport", -7649.21m, "Shared van hire and late-stage teardown extras.", new LocalDate(2026, 7, 13), 21)
-            ])
+                new("Strike and recovery transport", -7649.21m, "Shared van hire and late-stage teardown extras.", new LocalDate(2026, 7, 13), 21),
+            ]),
     ];
 
     private static readonly BudgetCategorySeed[] SharedServicesCategories =
@@ -79,7 +79,7 @@ internal sealed class DevelopmentBudgetSeeder(
             [
                 new("Event insurance", -19357.21m, "Public liability and equipment cover for the season.", new LocalDate(2026, 3, 21), 0),
                 new("Local permits and filings", -10240.58m, "Permit processing, translations, and administrative fees.", new LocalDate(2026, 4, 5), 0),
-                new("Site compliance documentation", -7368.22m, "Occupancy plan, signage review, and external checks.", new LocalDate(2026, 5, 6), 21)
+                new("Site compliance documentation", -7368.22m, "Occupancy plan, signage review, and external checks.", new LocalDate(2026, 5, 6), 21),
             ]),
         new(
             Name: "Sanctuary & Welfare Reserve",
@@ -89,7 +89,7 @@ internal sealed class DevelopmentBudgetSeeder(
             [
                 new("Accessibility reserve", -11239.66m, "Last-minute accessibility rentals and support.", new LocalDate(2026, 5, 12), 21),
                 new("Quiet space fit-out", -8898.06m, "Soft furnishings, blackout materials, and care supplies.", new LocalDate(2026, 6, 8), 21),
-                new("De-escalation training", -4870.52m, "Short-format crew support and safeguarding refreshers.", new LocalDate(2026, 6, 21), 0)
+                new("De-escalation training", -4870.52m, "Short-format crew support and safeguarding refreshers.", new LocalDate(2026, 6, 21), 0),
             ]),
         new(
             Name: "Infrastructure Upgrades",
@@ -99,8 +99,8 @@ internal sealed class DevelopmentBudgetSeeder(
             [
                 new("Battery bank expansion", -28224.04m, "Additional storage for overnight critical loads.", new LocalDate(2026, 3, 29), 21),
                 new("Storage and workshop racks", -14236.90m, "Safer storage layout for tools and spares.", new LocalDate(2026, 4, 18), 21),
-                new("Weatherproof staging fixes", -21730.01m, "Reinforcement and replacement of high-wear materials.", new LocalDate(2026, 6, 2), 21)
-            ])
+                new("Weatherproof staging fixes", -21730.01m, "Reinforcement and replacement of high-wear materials.", new LocalDate(2026, 6, 2), 21),
+            ]),
     ];
 
     private static readonly BudgetCategorySeed[] TicketingCategories =
@@ -113,7 +113,7 @@ internal sealed class DevelopmentBudgetSeeder(
             [
                 new("Early release wave", 115147.45m, "Initial launch burst including supporter allocation.", new LocalDate(2026, 1, 18), 10),
                 new("Main sale weekend", 152994.85m, "Primary public sales window after line-up announcement.", new LocalDate(2026, 3, 7), 10),
-                new("Final release", 173739.94m, "Late-phase sales including partner holds conversion.", new LocalDate(2026, 5, 29), 10)
+                new("Final release", 173739.94m, "Late-phase sales including partner holds conversion.", new LocalDate(2026, 5, 29), 10),
             ]),
         new(
             Name: "Processing Fees",
@@ -123,8 +123,8 @@ internal sealed class DevelopmentBudgetSeeder(
             [
                 new("Stripe variable fees", -9303.94m, "Percentage fees across card payments.", new LocalDate(2026, 1, 18), 21),
                 new("TicketTailor application fees", -13393.93m, "Vendor fees net of waived organizer promos.", new LocalDate(2026, 3, 7), 21),
-                new("Refund handling and chargebacks", -1966.94m, "Refund costs and disputed payment handling.", new LocalDate(2026, 6, 11), 0)
-            ])
+                new("Refund handling and chargebacks", -1966.94m, "Refund costs and disputed payment handling.", new LocalDate(2026, 6, 11), 0),
+            ]),
     ];
 
     public async Task<string> SeedAsync(CancellationToken cancellationToken = default)

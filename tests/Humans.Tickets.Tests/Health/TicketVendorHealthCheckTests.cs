@@ -23,7 +23,7 @@ public class TicketVendorHealthCheckTests
         var sut = new TicketVendorHealthCheck(vendor, Options.Create(new TicketVendorSettings
         {
             EventId = "event",
-            ApiKey = "configured"
+            ApiKey = "configured",
         }), logger);
 
         var probe = await sut.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);

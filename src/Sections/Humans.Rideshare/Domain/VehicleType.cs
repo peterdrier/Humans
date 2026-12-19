@@ -5,5 +5,5 @@ internal enum VehicleType
 {
     Car,
     Van,
-    Other
+    Other,
 }

@@ -13,7 +13,7 @@ internal static class StatusBadgeExtensions
             nameof(UserState.Bare) => "bg-warning text-dark",
             nameof(UserState.Suspended) or nameof(UserState.AdminSuspended) or nameof(UserState.Rejected) => "bg-danger",
             nameof(UserState.DeletePending) or "Delete Pending" => "bg-dark",
-            _ => "bg-secondary"
+            _ => "bg-secondary",
         };
     }
 }

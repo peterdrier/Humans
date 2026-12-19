@@ -8,5 +8,5 @@ public enum LanguageProficiency
 
     Fluent = 2,
 
-    Native = 3
+    Native = 3,
 }

@@ -17,7 +17,7 @@ public class GdprExportSerializerTests
             new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 ["Profile"] = new { Name = "Nobody", Status = DayOfWeek.Monday, Missing = (string?)null },
-                ["ContactFields"] = Array.Empty<object>()
+                ["ContactFields"] = Array.Empty<object>(),
             });
 
         var bytes = GdprExportSerializer.Serialize(export);

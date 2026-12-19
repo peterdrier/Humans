@@ -281,7 +281,7 @@ public sealed class StoreCampsToolTests
                 new CampSeasonInfo(
                     seasonId, campId, 2026, null, name, string.Empty, string.Empty, [],
                     CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-                    0, null, null, null, 0, null, null)
+                    0, null, null, null, 0, null, null),
             ]);
     }
 }

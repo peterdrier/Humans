@@ -8,5 +8,5 @@ public enum CampMemberStatus
     Active = 1,
 
     /// <summary>Soft-delete tombstone kept for audit; a re-request creates a new row.</summary>
-    Removed = 2
+    Removed = 2,
 }

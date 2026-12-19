@@ -19,9 +19,7 @@ public class QueryStatistics
     /// <summary>Ordered by count, descending.</summary>
     public IReadOnlyList<QueryStatEntry> GetSnapshot()
     {
-        return _entries.Values
-            .OrderByDescending(e => e.Count)
-            .ToList();
+        return [.. _entries.Values.OrderByDescending(e => e.Count)];
     }
 
     public void Reset()

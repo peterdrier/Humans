@@ -7,5 +7,5 @@ public enum NotificationPriority
 
     High = 1,
 
-    Critical = 2
+    Critical = 2,
 }

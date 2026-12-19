@@ -17,7 +17,7 @@ public static class VatCalculation
             >= 1 and <= 3 => new LocalDate(expectedDate.Year, 3, 31),
             >= 4 and <= 6 => new LocalDate(expectedDate.Year, 6, 30),
             >= 7 and <= 9 => new LocalDate(expectedDate.Year, 9, 30),
-            _ => new LocalDate(expectedDate.Year, 12, 31)
+            _ => new LocalDate(expectedDate.Year, 12, 31),
         };
         return quarterEnd.PlusDays(45);
     }

@@ -69,12 +69,11 @@ internal sealed class UserService(
             .Where(e => e.IsVerified)
             .Select(e => e.Email)
             .Append(user.IdentityEmailColumn);
-        return addresses
+        return [.. addresses
             .Where(ErasedAddressFingerprint.IsRecordable)
             .Select(a => ErasedAddressFingerprint.Normalize(a!))
             .Distinct(StringComparer.Ordinal)
-            .Select(ErasedAddressFingerprint.Compute)
-            .ToList();
+            .Select(ErasedAddressFingerprint.Compute)];
     }
 
     public Task<IReadOnlyList<Guid>> GetAccountsDueForAnonymizationAsync(
@@ -191,7 +190,7 @@ internal sealed class UserService(
                 "erased list, with no link to the account, so imports and sign-ups never bring the person back " +
                 "(legitimate interest, Art. 6(1)(f)). An Admin removes one on request.",
             [VolunteerHistory] = null,
-            [Languages] = null
+            [Languages] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -316,7 +315,7 @@ internal sealed class UserService(
 
         var withEmail = await repo.GetUserIdsWithEmailsAsync(loginUserIds, ct);
         var withEmailSet = withEmail.ToHashSet();
-        return loginUserIds.Where(id => !withEmailSet.Contains(id)).ToList();
+        return [.. loginUserIds.Where(id => !withEmailSet.Contains(id))];
     }
 
     public Task<IReadOnlyDictionary<Guid, IReadOnlyList<(string Provider, string ProviderKey)>>>
@@ -339,7 +338,7 @@ internal sealed class UserService(
         {
             return [
                 new UserDataSlice(Account, null),
-                new UserDataSlice(Profile, null)
+                new UserDataSlice(Profile, null),
             ];
         }
 
@@ -370,7 +369,7 @@ internal sealed class UserService(
             DeletionScheduledFor = user.DeletionScheduledFor.ToIso8601(),
             DeletionEligibleAfter = user.DeletionEligibleAfter.ToIso8601(),
             CreatedAt = user.CreatedAt.ToIso8601(),
-            LastSignInAt = user.LastSignInAt.ToIso8601()
+            LastSignInAt = user.LastSignInAt.ToIso8601(),
         };
 
         var profile = await repo.GetByUserIdReadOnlyAsync(userId, ct);
@@ -410,7 +409,7 @@ internal sealed class UserService(
             .Select(p => new
             {
                 p.UserId,
-                Profile = ShapeProfileForExport(allUsers[p.UserId], p)
+                Profile = ShapeProfileForExport(allUsers[p.UserId], p),
             }).ToList());
 
         var contactFieldSlice = new UserDataSlice(ContactFields, contactFields.Select(cf => new
@@ -418,7 +417,7 @@ internal sealed class UserService(
             cf.FieldType,
             Label = cf.DisplayLabel,
             cf.Value,
-            cf.Visibility
+            cf.Visibility,
         }).ToList());
 
         var userEmailsSlice = new UserDataSlice(UserEmails, userEmails.Select(e => new
@@ -431,7 +430,7 @@ internal sealed class UserService(
             VerificationSentAt = e.VerificationSentAt.ToIso8601(),
             CreatedAt = e.CreatedAt.ToIso8601(),
             UpdatedAt = e.UpdatedAt.ToIso8601(),
-            e.Visibility
+            e.Visibility,
         }).ToList());
 
         var volunteerHistorySlice = new UserDataSlice(VolunteerHistory, volunteerHistory.Select(vh => new
@@ -439,13 +438,13 @@ internal sealed class UserService(
             Date = vh.Date.ToInvariantDate(),
             vh.EventName,
             vh.Description,
-            CreatedAt = vh.CreatedAt.ToIso8601()
+            CreatedAt = vh.CreatedAt.ToIso8601(),
         }).ToList());
 
         var languagesSlice = new UserDataSlice(Languages, profileLanguages.Select(pl => new
         {
             pl.LanguageCode,
-            pl.Proficiency
+            pl.Proficiency,
         }).ToList());
 
         return
@@ -456,7 +455,7 @@ internal sealed class UserService(
             contactFieldSlice,
             userEmailsSlice,
             volunteerHistorySlice,
-            languagesSlice
+            languagesSlice,
         ];
     }
 
@@ -487,7 +486,7 @@ internal sealed class UserService(
             profile.MedicalConditions,
             profile.HasCustomProfilePicture,
             CreatedAt = profile.CreatedAt.ToIso8601(),
-            UpdatedAt = profile.UpdatedAt.ToIso8601()
+            UpdatedAt = profile.UpdatedAt.ToIso8601(),
         };
 
     /// <summary>The address belongs to an erased account; only an Admin can take it off the list.</summary>
@@ -734,10 +733,9 @@ internal sealed class UserService(
             await repo.UpdateUserEmailsAsync(changed, ct);
     }
 
-    private static readonly TrackedLock[] ProfileStubLocks = Enumerable
+    private static readonly TrackedLock[] ProfileStubLocks = [.. Enumerable
         .Range(0, 32)
-        .Select(i => new TrackedLock($"UserService.ProfileStub[{i}]"))
-        .ToArray();
+        .Select(i => new TrackedLock($"UserService.ProfileStub[{i}]"))];
 
     private static TrackedLock ProfileStubLockFor(Guid userId) =>
         ProfileStubLocks[(uint)userId.GetHashCode() % (uint)ProfileStubLocks.Length];
@@ -1096,8 +1094,8 @@ internal sealed class UserService(
         if (profile is not null)
         {
             contactFields = await repo.GetContactFieldsByUserIdAsync(userId, ct);
-            languages = profile.Languages.ToList();
-            volunteerHistory = profile.VolunteerHistory.ToList();
+            languages = [.. profile.Languages];
+            volunteerHistory = [.. profile.VolunteerHistory];
         }
 
         var info = UserInfoFactory.Create(
@@ -1117,7 +1115,7 @@ internal sealed class UserService(
         var allEmails = await repo.GetAllUserEmailsAsync(ct);
         var emailsByUser = allEmails
             .GroupBy(e => e.UserId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<UserEmail>)g.ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<UserEmail>)[.. g]);
 
         var loginsByUser = await repo.GetExternalLoginsByUserIdsAsync(userIds, ct);
 
@@ -1127,9 +1125,9 @@ internal sealed class UserService(
         var allContactFields = await repo.GetAllContactFieldsAsync(ct);
         var contactFieldsByUser = allContactFields
             .GroupBy(c => c.UserId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<ContactField>)g.ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<ContactField>)[.. g]);
 
-        return users.Select(user =>
+        return [.. users.Select(user =>
         {
             var emails = emailsByUser.TryGetValue(user.Id, out var es) ? es : [];
             var logins = loginsByUser.TryGetValue(user.Id, out var ls) ? ls : [];
@@ -1140,14 +1138,14 @@ internal sealed class UserService(
             if (profile is not null)
             {
                 contactFields = contactFieldsByUser.TryGetValue(user.Id, out var cf) ? cf : [];
-                languages = profile.Languages.ToList();
-                volunteerHistory = profile.VolunteerHistory.ToList();
+                languages = [.. profile.Languages];
+                volunteerHistory = [.. profile.VolunteerHistory];
             }
 
             return UserInfoFactory.Create(
                 user, emails, logins,
                 profile, contactFields, languages, volunteerHistory);
-        }).ToList();
+        })];
     }
 
     public async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> GetUserInfosAsync(

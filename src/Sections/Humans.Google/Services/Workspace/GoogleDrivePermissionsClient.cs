@@ -105,7 +105,7 @@ internal sealed class GoogleDrivePermissionsClient(
             {
                 Type = "user",
                 Role = role,
-                EmailAddress = userEmail
+                EmailAddress = userEmail,
             };
 
             var request = drive.Permissions.Create(permission, fileId);
@@ -257,7 +257,7 @@ internal sealed class GoogleDrivePermissionsClient(
         {
             var metadata = new SdkFile
             {
-                InheritedPermissionsDisabled = disabled
+                InheritedPermissionsDisabled = disabled,
             };
             var request = drive.Files.Update(metadata, fileId);
             request.SupportsAllDrives = true;
@@ -321,7 +321,7 @@ internal sealed class GoogleDrivePermissionsClient(
             {
                 Name = name,
                 MimeType = "application/vnd.google-apps.folder",
-                Parents = [parentFolderId]
+                Parents = [parentFolderId],
             };
 
             var request = drive.Files.Create(metadata);
@@ -436,7 +436,7 @@ internal sealed class GoogleDrivePermissionsClient(
             InheritedRoles = p.PermissionDetails?
                 .Where(d => d.Inherited == true)
                 .Select(d => d.Role)
-                .ToArray() ?? []
+                .ToArray() ?? [],
         };
     }
 
@@ -453,7 +453,7 @@ internal sealed class GoogleDrivePermissionsClient(
         _driveService = new DriveService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,
-            ApplicationName = "Humans"
+            ApplicationName = "Humans",
         });
 
         return _driveService;

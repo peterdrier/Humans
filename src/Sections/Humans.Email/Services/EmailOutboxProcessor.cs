@@ -59,7 +59,7 @@ internal sealed class EmailOutboxProcessor(
         }
 
         await outboxRepo.MarkPickedUpAsync(
-            messages.Select(m => m.Id).ToList(), now, cancellationToken);
+            [.. messages.Select(m => m.Id)], now, cancellationToken);
 
         foreach (var message in messages)
         {

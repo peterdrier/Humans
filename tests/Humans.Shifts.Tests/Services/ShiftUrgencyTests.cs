@@ -154,7 +154,7 @@ public class ShiftUrgencyTests
         var ranked = new List<UrgentShiftInfo>
         {
             MakeUrgentShift(dayOffset: 1, score: 5, remaining: 3),
-            MakeUrgentShift(dayOffset: 8, score: 9, remaining: 3)
+            MakeUrgentShift(dayOffset: 8, score: 9, remaining: 3),
         };
 
         var result = ShiftUrgencyRanking.ApplyPeriodDiverseLimit(ranked, 2);
@@ -168,7 +168,7 @@ public class ShiftUrgencyTests
         var ranked = new List<UrgentShiftInfo>
         {
             MakeUrgentShift(dayOffset: -1, score: 50, remaining: 5),
-            MakeUrgentShift(dayOffset: 1, score: 30, remaining: 3)
+            MakeUrgentShift(dayOffset: 1, score: 30, remaining: 3),
         };
 
         var result = ShiftUrgencyRanking.ApplyPeriodDiverseLimit(ranked, 5);
@@ -185,7 +185,7 @@ public class ShiftUrgencyTests
             MakeUrgentShift(dayOffset: -2, score: 90, remaining: 8),
             MakeUrgentShift(dayOffset: -1, score: 80, remaining: 6),
             MakeUrgentShift(dayOffset: 1, score: 25, remaining: 3),
-            MakeUrgentShift(dayOffset: 4, score: 10, remaining: 2)
+            MakeUrgentShift(dayOffset: 4, score: 10, remaining: 2),
         };
 
         var result = ShiftUrgencyRanking.ApplyPeriodDiverseLimit(ranked, 3);
@@ -207,7 +207,7 @@ public class ShiftUrgencyTests
             Duration = Duration.FromHours(durationHours),
             DayOffset = 0,
             StartTime = new LocalTime(8, 0),
-            Rota = rota
+            Rota = rota,
         };
     }
 

@@ -25,10 +25,9 @@ public abstract class NotificationSourceContributor : INotificationSourceContrib
 
     protected NotificationSourceContributor()
     {
-        Sources = GetType()
+        Sources = [.. GetType()
             .GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(f => f.GetValue(null))
-            .OfType<NotificationSourceDefinition>()
-            .ToList();
+            .OfType<NotificationSourceDefinition>()];
     }
 }

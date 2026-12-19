@@ -25,7 +25,7 @@ internal sealed class LegalDocumentSyncRunner(
         {
             (_, 0) => $"Legal document sync failed for {syncFailures} document(s).",
             (0, var batches) => $"{batches} legal document notification batch step(s) failed.",
-            var (sync, batches) => $"Legal document sync failed for {sync} document(s), and {batches} notification batch step(s) failed."
+            var (sync, batches) => $"Legal document sync failed for {sync} document(s), and {batches} notification batch step(s) failed.",
         },
         failures);
 
@@ -125,7 +125,7 @@ internal sealed class LegalDocumentSyncRunner(
         var recipients = userDocuments.Keys
             .Where(id => users.TryGetValue(id, out var user) && user.IsActive)
             .GroupBy(id => users[id].Id).ToList();
-        var consented = await consents.GetConsentMapForUsersAsync(recipients.Select(group => group.Key).ToList(), cancellationToken);
+        var consented = await consents.GetConsentMapForUsersAsync([.. recipients.Select(group => group.Key)], cancellationToken);
         var notificationCount = 0;
         foreach (var recipient in recipients)
         {

@@ -52,7 +52,7 @@ public class NotificationRepositoryTests : IDisposable
 
         await _repo.AddRangeAsync([
             CreateNotification(u1),
-            CreateNotification(u2)
+            CreateNotification(u2),
         ]);
 
         (await _dbContext.Notifications.AsNoTracking().CountAsync()).Should().Be(2);

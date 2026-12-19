@@ -43,7 +43,7 @@ internal static class McpMarkdown
     {
         var text = new StringBuilder();
         Row(text, columns);
-        Row(text, columns.Select(_ => "---").ToList());
+        Row(text, [.. columns.Select(_ => "---")]);
         foreach (var row in rows)
             Row(text, row);
         return text.ToString().TrimEnd('\n');

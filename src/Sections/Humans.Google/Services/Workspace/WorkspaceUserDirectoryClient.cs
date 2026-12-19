@@ -29,7 +29,7 @@ internal sealed class WorkspaceUserDirectoryClient(
         _directoryService = new DirectoryService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,
-            ApplicationName = "Humans"
+            ApplicationName = "Humans",
         });
 
         return _directoryService;
@@ -109,11 +109,11 @@ internal sealed class WorkspaceUserDirectoryClient(
             Name = new UserName
             {
                 GivenName = firstName,
-                FamilyName = lastName
+                FamilyName = lastName,
             },
             Password = temporaryPassword,
             ChangePasswordAtNextLogin = true,
-            OrgUnitPath = "/"
+            OrgUnitPath = "/",
         };
 
         if (!string.IsNullOrEmpty(recoveryEmail) &&
@@ -149,7 +149,7 @@ internal sealed class WorkspaceUserDirectoryClient(
         var update = new User
         {
             Password = newPassword,
-            ChangePasswordAtNextLogin = true
+            ChangePasswordAtNextLogin = true,
         };
         await service.Users.Update(update, primaryEmail).ExecuteAsync(ct);
     }

@@ -36,7 +36,7 @@ internal static class ShiftSignupBucketer
                 Signup = signup,
                 DepartmentName = teamNames.GetValueOrDefault(signup.Rota.TeamId, Resources.GetString("Shifts_Signup_UnknownTeam", CultureInfo.CurrentUICulture)!),
                 AbsoluteStart = signup.Shift.GetAbsoluteStart(eventSettings),
-                AbsoluteEnd = signup.Shift.GetAbsoluteEnd(eventSettings)
+                AbsoluteEnd = signup.Shift.GetAbsoluteEnd(eventSettings),
             };
 
             switch (signup.Status)
@@ -54,8 +54,8 @@ internal static class ShiftSignupBucketer
         }
 
         return new ShiftSignupBuckets(
-            upcoming.OrderBy(s => s.AbsoluteStart).ToList(),
-            pending.OrderBy(s => s.AbsoluteStart).ToList(),
-            past.OrderByDescending(s => s.AbsoluteStart).ToList());
+            [.. upcoming.OrderBy(s => s.AbsoluteStart)],
+            [.. pending.OrderBy(s => s.AbsoluteStart)],
+            [.. past.OrderByDescending(s => s.AbsoluteStart)]);
     }
 }

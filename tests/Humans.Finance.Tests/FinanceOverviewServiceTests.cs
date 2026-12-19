@@ -213,9 +213,9 @@ public class FinanceOverviewServiceTests
             {
                 ViewContext = new ViewContext
                 {
-                    HttpContext = new DefaultHttpContext()
-                }
-            }
+                    HttpContext = new DefaultHttpContext(),
+                },
+            },
         };
 
         var result = await component.InvokeAsync();
@@ -276,7 +276,7 @@ public class FinanceOverviewServiceTests
         var open = FinanceOverviewService.BuildSepaInProgress(
             [Transfer(1m, 2), Transfer(2m, 1), Transfer(3m, 0, booked: now), Transfer(4m, 0, withdrawn: now)]);
 
-        open.Select(t => t.Amount).Should().BeEquivalentTo(new[] { 2m, 1m });
+        open.Select(t => t.Amount).Should().BeEquivalentTo([2m, 1m]);
     }
 
     [HumansFact]
@@ -385,7 +385,7 @@ public class FinanceOverviewServiceTests
                 [Category($"Category {sortOrder}", -100m)]);
         }).ToList();
         var year = new BudgetYearDetail(yearId, "2026", "2026", BudgetYearStatus.Active, false,
-            groups.AsEnumerable().Reverse().ToList());
+            [.. groups.AsEnumerable().Reverse()]);
         var actuals = groups.Select(group => new CategoryActualRow(
             group.Categories[0].Id, group.SortOrder == 3 ? 150m : 125m, [])).ToList();
 
@@ -414,9 +414,9 @@ public class FinanceOverviewServiceTests
         _holded.GetLedgerSyncedAtAsync().Returns(sync);
         var balances = lines.GroupBy(l => l.AccountNum).ToDictionary(g => g.Key, g => g.Sum(l => l.Debit - l.Credit));
         _holded.GetAccountBalancesAsync().Returns(balances);
-        _holded.GetLedgerLinesAsync(Arg.Any<int>()).Returns(c => lines.Where(l => l.AccountNum == c.Arg<int>()).ToList());
-        _holded.GetChartAsync().Returns(balances.Select(a =>
-            new HoldedChartAccountInfo(a.Key, "Ledger account", null, a.Value == 0m, a.Value)).ToList());
+        _holded.GetLedgerLinesAsync(Arg.Any<int>()).Returns(c => [.. lines.Where(l => l.AccountNum == c.Arg<int>())]);
+        _holded.GetChartAsync().Returns([.. balances.Select(a =>
+            new HoldedChartAccountInfo(a.Key, "Ledger account", null, a.Value == 0m, a.Value))]);
         return ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>(),
             Instant.FromUtc(2027, 6, 30, 12, 0));
     }

@@ -199,7 +199,7 @@ internal sealed class ProfileController(
 
     private static IReadOnlyList<ContactFieldEditDto> BuildContactFields(ProfileViewModel model)
     {
-        return model.EditableContactFields
+        return [.. model.EditableContactFields
             .Where(cf => !string.IsNullOrWhiteSpace(cf.Value))
             .Select((cf, index) => new ContactFieldEditDto(
                 cf.Id,
@@ -208,8 +208,7 @@ internal sealed class ProfileController(
                 cf.Value,
                 cf.Visibility,
                 index
-            ))
-            .ToList();
+            ))];
     }
 
     private async Task<(byte[]? Data, string? ContentType, string? FileName)> ReadProfilePictureUploadAsync(ProfileViewModel model)

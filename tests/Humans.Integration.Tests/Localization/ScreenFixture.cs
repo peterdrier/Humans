@@ -40,8 +40,8 @@ internal sealed record ScreenFixture(
             guide.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns("# Synthetic reference");
             guide.ListMarkdownPathsAsync(Arg.Any<CancellationToken>())
-                .Returns(((IReadOnlyList<string>)Array.Empty<string>(), true));
-            guide.ListMarkdownStemsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<string>());
+                .Returns(((IReadOnlyList<string>)[], true));
+            guide.ListMarkdownStemsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
             services.RemoveAll<IGuideContentSource>();
             services.AddSingleton(guide);
         });
@@ -56,7 +56,7 @@ internal sealed record ScreenFixture(
 
         return new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
         {
-            BaseAddress = address
+            BaseAddress = address,
         };
     }
 

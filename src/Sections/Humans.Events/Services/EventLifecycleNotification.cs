@@ -21,6 +21,6 @@ internal sealed record EventLifecycleNotification(
         EventStatus.Rejected => "event_rejected",
         EventStatus.ResubmitRequested => "event_resubmit_requested",
         _ => throw new InvalidOperationException(
-            $"EventLifecycleNotification does not support status {NewStatus}")
+            $"EventLifecycleNotification does not support status {NewStatus}"),
     };
 }

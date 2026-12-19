@@ -27,7 +27,7 @@ internal sealed class WorkgroupDriveAccessSource(
             {
                 WorkgroupStatus.Active => DrivePermissionLevel.ContentManager,
                 WorkgroupStatus.Dormant => DrivePermissionLevel.Viewer,
-                _ => DrivePermissionLevel.None
+                _ => DrivePermissionLevel.None,
             };
             // Keep claiming retired folders so reconciliation removes their direct grants.
             var access = level == DrivePermissionLevel.None

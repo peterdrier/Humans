@@ -65,9 +65,9 @@ public sealed class GoogleSyncLogServiceGdprTests
     {
         var survivor = new User { Id = survivorId, PreferredLanguage = "en" };
         var info = UserInfoFixtures.FromUser(survivor, [
-            new UserEmail { Id = Guid.NewGuid(), UserId = survivorId, Email = "survivor@nobodies.team", IsVerified = true }
+            new UserEmail { Id = Guid.NewGuid(), UserId = survivorId, Email = "survivor@nobodies.team", IsVerified = true },
         ]) with
-        { MergedUserIds = mergedUserIds };
+        { MergedUserIds = mergedUserIds, };
         _userService.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(info));
     }
@@ -117,7 +117,7 @@ public sealed class GoogleSyncLogServiceGdprTests
             new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "second@nobodies.team", IsVerified = true },
             new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "SECOND@NOBODIES.TEAM", IsVerified = true },
             new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "unverified@nobodies.team" },
-            new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "personal@example.com", IsVerified = true }
+            new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "personal@example.com", IsVerified = true },
         ]);
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(info);
         var admin = Substitute.For<IGoogleAdminService>();
@@ -173,7 +173,7 @@ public sealed class GoogleSyncLogServiceGdprTests
                 OccurredAt = Instant.FromUtc(2026, 4, 21, 12, 0),
                 Description = "Sync: revoked access", UserEmail = "alice@example.com",
                 Role = "reader", Source = GoogleSyncSource.ScheduledSync,
-                Success = false, ErrorMessage = "Permission denied"
+                Success = false, ErrorMessage = "Permission denied",
             }]);
         _teamResources.GetResourceNamesByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [resourceId] = "Shared folder" });

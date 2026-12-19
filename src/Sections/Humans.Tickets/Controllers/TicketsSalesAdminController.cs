@@ -82,8 +82,7 @@ internal sealed class TicketsSalesAdminController(
         var ticketing = await checkout.GetTicketingSettingsAsync(id);
         if (ticketing is null)
             return NotFound();
-        IReadOnlyList<TicketCheckoutOrder> orders = (await checkout.GetOrdersForSettingsAsync(id))
-            .OrderByDescending(order => order.CreatedAt).ToList();
+        IReadOnlyList<TicketCheckoutOrder> orders = [.. (await checkout.GetOrdersForSettingsAsync(id)).OrderByDescending(order => order.CreatedAt)];
         var eventName = (await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId))?.EventName
             ?? ticketing.EventSettingsId.ToString();
         return View("~/Views/Tickets/Admin/Sales/Orders.cshtml", (ticketing, eventName, orders));
@@ -100,8 +99,8 @@ internal sealed class TicketsSalesAdminController(
             return NotFound();
         return View("~/Views/Tickets/Admin/Sales/Order.cshtml", detail with
         {
-            Tickets = detail.Tickets.OrderBy(ticket => ticket.Kind).ThenBy(ticket => ticket.IssuedAt).ToList(),
-            Refunds = detail.Refunds.OrderBy(refund => refund.CreatedAt).ToList(),
+            Tickets = [.. detail.Tickets.OrderBy(ticket => ticket.Kind).ThenBy(ticket => ticket.IssuedAt)],
+            Refunds = [.. detail.Refunds.OrderBy(refund => refund.CreatedAt)],
         });
     }
 
@@ -181,7 +180,7 @@ internal sealed class TicketsSalesAdminController(
         value is not null && LocalDatePattern.Iso.Parse(value) is { Success: true } parsed ? parsed.Value : null;
 
     private IReadOnlyList<PlatformInfo> PlatformsForDisplay =>
-        reconService.Platforms.OrderBy(platform => platform.Key, StringComparer.Ordinal).ToList();
+        [.. reconService.Platforms.OrderBy(platform => platform.Key, StringComparer.Ordinal)];
 
     private async Task<PlatformsViewModel> PlatformsModelAsync() =>
         new(PlatformsForDisplay, await checkout.ListTicketingSettingsAsync(), await settings.GetAllEventSettingsAsync(), null);
@@ -412,7 +411,7 @@ internal sealed class SalesEditForm
         minor = 0;
         if (!decimal.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var eur)) return false;
         var rounded = Math.Round(eur, 2, MidpointRounding.AwayFromZero);
-        if (rounded < long.MinValue / 100m || rounded > long.MaxValue / 100m) return false;
+        if (rounded is < (long.MinValue / 100m) or > (long.MaxValue / 100m)) return false;
         minor = (long)(rounded * 100m);
         return true;
     }

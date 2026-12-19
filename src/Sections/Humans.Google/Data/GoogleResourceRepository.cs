@@ -67,7 +67,7 @@ internal sealed class GoogleResourceRepository(IDbContextFactory<GoogleIntegrati
         }
         foreach (var group in rows.GroupBy(r => r.TeamId))
         {
-            result[group.Key] = group.ToList();
+            result[group.Key] = [.. group];
         }
         return result;
     }

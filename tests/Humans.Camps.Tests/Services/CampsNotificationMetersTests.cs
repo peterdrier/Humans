@@ -20,7 +20,7 @@ public sealed class CampsNotificationMetersTests : IDisposable
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026])
         {
             ActiveEventSettingsId = CurrentEventId,
-            Events = [new(CurrentEventId, "Current event", 2026, true)]
+            Events = [new(CurrentEventId, "Current event", 2026, true)],
         });
         _sut = new CampsNotificationMeters(_camps, _localization.GetRequiredService<IStringLocalizer<CampsResource>>());
     }
@@ -69,7 +69,7 @@ public sealed class CampsNotificationMetersTests : IDisposable
         {
             ActiveEventSettingsId = CurrentEventId,
             Events = [new(CurrentEventId, "Active", 2026, activeRegistrationOpen),
-                new(otherOpenId, "Open", 2026, true), new(closedId, "Closed", 2026, false)]
+                new(otherOpenId, "Open", 2026, true), new(closedId, "Closed", 2026, false)],
         });
         _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>()).Returns([CampWithPendingRequest(leadId)]);
         _camps.GetCampsForEventAsync(otherOpenId, Arg.Any<CancellationToken>())
@@ -102,8 +102,8 @@ public sealed class CampsNotificationMetersTests : IDisposable
                 {
                     EventSettingsId = eventSettingsId ?? CurrentEventId,
                     LeadUserIds = [leadUserId],
-                    Members = [pendingMember]
-                }
+                    Members = [pendingMember],
+                },
             ]);
     }
 }

@@ -81,7 +81,7 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
         Calendars[eventSettings.Id].EarlyEntryCapacity = new Dictionary<int, int>
         {
             [-3] = 2,
-            [-2] = 1
+            [-2] = 1,
         };
 
         var existingShift = SeedAllDayShift(rota, -3);
@@ -103,7 +103,7 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
         {
             [-3] = 2,
             [-2] = 2,
-            [-1] = 1
+            [-1] = 1,
         };
 
         SeedAllDayShift(rota, -3);
@@ -147,7 +147,7 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
             Slug = "build-department",
             SystemTeamType = SystemTeamType.None,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(team);
 
@@ -162,7 +162,7 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
             Period = RotaPeriod.Build,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = eventSettings
+            EventSettings = eventSettings,
         };
         ShiftsDb.Rotas.Add(rota);
 
@@ -184,7 +184,7 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
             MaxVolunteers = 5,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            Rota = rota
+            Rota = rota,
         };
 
         ShiftsDb.Shifts.Add(shift);
@@ -200,7 +200,7 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
             ShiftId = shiftId,
             Status = status,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         });
     }
 }

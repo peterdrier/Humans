@@ -72,9 +72,7 @@ internal sealed class CachingEventService(
     public async Task<IReadOnlyList<EventCategoryView>> GetActiveCategoriesAsync(CancellationToken ct = default)
     {
         using var gate = await AcquireLoadedAsync(ct);
-        return _categories
-            .Where(c => c.IsActive)
-            .ToList();
+        return [.. _categories.Where(c => c.IsActive)];
     }
 
     // Management counts stay fresh rather than using the warmup snapshot.
@@ -136,9 +134,7 @@ internal sealed class CachingEventService(
     public async Task<IReadOnlyList<EventVenueView>> GetActiveVenuesAsync(CancellationToken ct = default)
     {
         using var gate = await AcquireLoadedAsync(ct);
-        return _venues
-            .Where(v => v.IsActive)
-            .ToList();
+        return [.. _venues.Where(v => v.IsActive)];
     }
 
     // The inner method includes .Events for management counts.
@@ -308,14 +304,13 @@ internal sealed class CachingEventService(
                 : [];
         }
 
-        return _eventCache.Values
+        return [.. _eventCache.Values
             .Where(e => MatchesQuery(e, trimmed))
             .Select(e => new EventSearchHit(e.Id, e.Title, ScoreEventMatch(e, trimmed)))
             .OrderByDescending(hit => hit.Score)
             .ThenBy(hit => hit.Title, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.EventId)
-            .Take(max)
-            .ToList();
+            .Take(max)];
     }
 
     /// <summary>

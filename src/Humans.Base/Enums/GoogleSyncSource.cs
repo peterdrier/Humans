@@ -11,5 +11,5 @@ public enum GoogleSyncSource
     ManualSync,
     ScheduledSync,
     Suspension,
-    SystemTeamSync
+    SystemTeamSync,
 }

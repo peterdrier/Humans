@@ -200,7 +200,7 @@ public class ExpenseRepositoryTests
             ContentType = "application/pdf",
             SizeBytes = 100,
             UploadedByUserId = Guid.NewGuid(),
-            UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
+            UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0),
         };
         await _sut.ReplaceLineAttachmentAsync(report.Id, proofId, proofAttachment);
 
@@ -655,7 +655,7 @@ public class ExpenseRepositoryTests
             BudgetYearId = Guid.NewGuid(),
             Status = status,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
     }
 
@@ -667,7 +667,7 @@ public class ExpenseRepositoryTests
         ContentType = "application/pdf",
         SizeBytes = 100,
         UploadedByUserId = Guid.NewGuid(),
-        UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
+        UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0),
     };
 
     private static HoldedExpenseOutboxEvent NewOutbox(
@@ -688,6 +688,6 @@ public class ExpenseRepositoryTests
             FailedPermanently = failedPermanently,
             NextRetryAt = nextRetryAt,
             RetryCount = retryCount,
-            LastError = lastError
+            LastError = lastError,
         };
 }

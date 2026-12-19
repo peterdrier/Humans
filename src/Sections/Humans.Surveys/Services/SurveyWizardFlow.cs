@@ -35,7 +35,7 @@ internal static class SurveyWizardFlow
 {
     /// <summary>Distinct page numbers present in the graph, ascending.</summary>
     public static IReadOnlyList<int> OrderedPages(IReadOnlyList<QuestionInput> questions)
-        => questions.Select(q => q.PageNumber).Distinct().OrderBy(p => p).ToList();
+        => [.. questions.Select(q => q.PageNumber).Distinct().OrderBy(p => p)];
 
     /// <summary>
     /// Questions on <paramref name="page"/> whose <c>ShowIf</c> is satisfied by <paramref name="answers"/>,
@@ -53,10 +53,9 @@ internal static class SurveyWizardFlow
                 .Select(q => (q.Id!.Value, q.ShowIf)),
             answers);
 
-        return questions
+        return [.. questions
             .Where(q => q.PageNumber == page && SurveyBranchingEvaluator.IsVisible(q.ShowIf, effective))
-            .OrderBy(q => q.Order)
-            .ToList();
+            .OrderBy(q => q.Order)];
     }
 
     /// <summary>The first page (ascending) that has at least one visible question, or null if none.</summary>
@@ -82,12 +81,11 @@ internal static class SurveyWizardFlow
     /// </summary>
     public static IReadOnlyList<Guid> RequiredUnanswered(
         IReadOnlyList<QuestionInput> visibleQuestions, IReadOnlyDictionary<Guid, AnswerState> answers)
-        => visibleQuestions
+        => [.. visibleQuestions
             .Where(q => q.Type != SurveyQuestionType.Information
                 && q.Id is { } id && q.IsRequired
                 && !(answers.TryGetValue(id, out var a) && IsAnswered(q, a)))
-            .Select(q => q.Id!.Value)
-            .ToList();
+            .Select(q => q.Id!.Value)];
 
     private static bool IsAnswered(QuestionInput question, AnswerState answer)
     {
@@ -136,7 +134,7 @@ internal static class SurveyWizardFlow
         {
             result[answer.QuestionId.ToString()] = new SurveyWizardAnswer
             {
-                SelectedOptionValues = answer.SelectedOptionValues.ToList(),
+                SelectedOptionValues = [.. answer.SelectedOptionValues],
                 TextValue = answer.TextValue,
                 RatingValue = answer.RatingValue,
                 GridSelections = answer.GridSelections?.ToDictionary(
@@ -172,7 +170,7 @@ internal static class SurveyWizardFlow
     }
 
     public static IReadOnlyList<SurveyAnswerInput> ToAnswerInputs(IReadOnlyDictionary<string, SurveyWizardAnswer> answers)
-        => answers
+        => [.. answers
             .Where(kv => Guid.TryParse(kv.Key, out _))
             .Select(kv => new SurveyAnswerInput(
                 Guid.Parse(kv.Key),
@@ -185,6 +183,5 @@ internal static class SurveyWizardFlow
                         pair => pair.Key,
                         pair => (IReadOnlyList<string>)pair.Value,
                         StringComparer.Ordinal),
-                kv.Value.RankedValue))
-            .ToList();
+                kv.Value.RankedValue))];
 }

@@ -29,7 +29,7 @@ internal static class GuideFiles
         "Store",
         "CityPlanning",
         "Google",
-        "Admin"
+        "Admin",
     ];
 
     /// <summary>The "Common questions" sidebar group; order mirrors docs/guide/README.md.</summary>
@@ -39,7 +39,7 @@ internal static class GuideFiles
         "TwoStepVerification",
         "AiHelper",
         "SigningIn",
-        "YourData"
+        "YourData",
     ];
 
     private static readonly HashSet<string> AllStems = new(

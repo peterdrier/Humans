@@ -39,10 +39,10 @@ public class ShiftBrowsePageBuilderDayFilterTests
 
     private ShiftBrowsePageBuilder CreateBuilder()
     {
-        _shiftManagement.GetTagsAsync(ct: Arg.Any<CancellationToken>()).Returns(Array.Empty<ShiftTagSummary>());
+        _shiftManagement.GetTagsAsync(ct: Arg.Any<CancellationToken>()).Returns([]);
         _shiftManagement.GetDepartmentCoveragePiesAsync(
                 Arg.Any<Guid>(), Arg.Any<LocalDate?>(), Arg.Any<LocalDate?>(), ct: Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<DepartmentCoveragePie>());
+            .Returns([]);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         return new ShiftBrowsePageBuilder(_shiftManagement, _burnSettings, _teamService);
     }
@@ -99,7 +99,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
             Period = period,
         });
 
-        model.FilterPeriods.Should().Equal(valid ? new[] { "Strike" } : []);
+        model.FilterPeriods.Should().Equal(valid ? ["Strike"] : []);
     }
 
     [HumansFact]

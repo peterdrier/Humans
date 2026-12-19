@@ -54,7 +54,7 @@ public sealed class TasksThingsToDoTests
     private async Task<IReadOnlyList<ThingsToDoEntry>> EntriesAsync(Guid? userId, params Guid[] managedTeams)
     {
         _permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns(managedTeams.Select(t => new Owner(TeamOwner.Kind, t)).ToList());
+            .Returns([.. managedTeams.Select(t => new Owner(TeamOwner.Kind, t))]);
         if (userId is { } signedIn)
             _kit.SignIn(signedIn, managedTeams);
         using var services = new ServiceCollection()
@@ -66,7 +66,7 @@ public sealed class TasksThingsToDoTests
                 : new FakeCurrentUserContext().AsNobody())
             .BuildServiceProvider();
 
-        return (await ((ISectionThingsToDo)new Section()).EntriesAsync(services)).ToList();
+        return [.. (await ((ISectionThingsToDo)new Section()).EntriesAsync(services))];
     }
 
     private async Task<Guid> RequestAsync(Guid team, string title, bool hidden = false)

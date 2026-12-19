@@ -260,7 +260,7 @@ internal sealed class TeamRoleDefinitionViewModel
                 Priority = priority,
                 IsFilled = assignment is not null,
                 AssignedUserId = assignment?.AssignedUserId,
-                TeamMemberId = assignment?.TeamMemberId
+                TeamMemberId = assignment?.TeamMemberId,
             });
         }
 
@@ -276,7 +276,7 @@ internal sealed class TeamRoleDefinitionViewModel
             IsPublic = d.IsPublic,
             IsManagement = d.IsManagement,
             Period = d.Period,
-            AssignedUserIds = assignedUserIds
+            AssignedUserIds = assignedUserIds,
         };
     }
 }

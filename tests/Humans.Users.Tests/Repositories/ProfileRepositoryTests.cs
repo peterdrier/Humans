@@ -78,7 +78,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
                 EventName = "Keep me",
                 Description = "Old desc",
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             },
             new VolunteerHistoryEntry
             {
@@ -88,7 +88,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
                 EventName = "Remove me",
                 Description = null,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             });
         await _dbContext.SaveChangesAsync();
 

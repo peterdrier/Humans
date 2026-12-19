@@ -184,7 +184,7 @@ internal sealed class EmailConfirmationService(
         var addresses = new List<string> { confirmedNow };
         foreach (var userId in userIds)
             addresses.AddRange((await userService.GetRawUserInfoAsync(userId, ct))?.AllVerifiedEmails ?? []);
-        return addresses.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return [.. addresses.Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
     // The merge has committed: a mail fault must not read as a failed merge.

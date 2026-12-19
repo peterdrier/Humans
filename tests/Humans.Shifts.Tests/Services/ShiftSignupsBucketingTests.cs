@@ -59,8 +59,8 @@ public class ShiftSignupsBucketingTests
                 DayOffset = 1,
                 StartTime = new LocalTime(8, 0),
                 Duration = Duration.FromHours(4),
-                Rota = new Rota { TeamId = summary.TeamId }
-            }
+                Rota = new Rota { TeamId = summary.TeamId },
+            },
         };
         IReadOnlyDictionary<Guid, string> noTeams = new Dictionary<Guid, string>();
 
@@ -191,7 +191,7 @@ public class ShiftSignupsBucketingTests
         var viewContext = new ViewContext
         {
             HttpContext = httpContext,
-            ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+            ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
         };
         component.ViewComponentContext = new ViewComponentContext { ViewContext = viewContext };
 

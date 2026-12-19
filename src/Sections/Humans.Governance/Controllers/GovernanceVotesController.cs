@@ -46,7 +46,7 @@ internal sealed class GovernanceVotesController(
         return View(DetailsView, new AssemblyVoteDetailViewModel
         {
             Vote = vote,
-            RankedOptions = rankedOptions
+            RankedOptions = rankedOptions,
         });
     }
 
@@ -123,7 +123,7 @@ internal sealed class GovernanceVotesController(
             BallotSubmissionOutcome.NotFound => NotFound(),
             BallotSubmissionOutcome.NotOnRoster => Forbid(),
             BallotSubmissionOutcome.VoteNotOpen => await NotOpenAsync(voteId, CurrentUserId, model.Flow),
-            _ => await RefuseAsync(voteId, CurrentUserId, model)
+            _ => await RefuseAsync(voteId, CurrentUserId, model),
         };
     }
 
@@ -194,7 +194,7 @@ internal sealed class GovernanceVotesController(
             Agenda = voting.Agenda,
             Steps = voting.Steps,
             Ballot = ballot,
-            Recorded = recorded is { } id && voting.Steps.Find(id) is { HasBallot: true } done ? done : null
+            Recorded = recorded is { } id && voting.Steps.Find(id) is { HasBallot: true } done ? done : null,
         });
     }
 
@@ -269,7 +269,7 @@ internal sealed class GovernanceVotesController(
         {
             Vote = vote,
             RankedOptions = rows,
-            SelectedChoice = model.Choice
+            SelectedChoice = model.Choice,
         };
         return model.Flow && vote.GeneralAssemblyId is { } assemblyId
             ? await ItemViewAsync(assemblyId, voteId, userId, entered)
@@ -287,15 +287,14 @@ internal sealed class GovernanceVotesController(
             }
         }
 
-        return vote.Options
+        return [.. vote.Options
             .OrderBy(o => o.Order)
             .Select(o => new AssemblyRankedBallotOptionRow
             {
                 OptionKey = o.Key,
                 Label = o.Label,
-                Selection = ranks.TryGetValue(o.Key, out var rank) ? rank : null
-            })
-            .ToList();
+                Selection = ranks.TryGetValue(o.Key, out var rank) ? rank : null,
+            })];
     }
 
     /// <summary>In the downloader's culture, with authored option labels rather than storage keys.</summary>

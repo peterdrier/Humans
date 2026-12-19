@@ -86,7 +86,7 @@ internal sealed class WorkgroupsController(
             CanManageMembers = (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.ManageMembership)).Succeeded,
             CanSeeBudget = canAdminister,
             ExpenseAccounts = accounts,
-            OrganisationZone = await OrganisationZoneAsync()
+            OrganisationZone = await OrganisationZoneAsync(),
         });
     }
 
@@ -168,7 +168,7 @@ internal sealed class WorkgroupsController(
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Coordinators(string slug, Guid?[] coordinatorUserIds) =>
         ActAsync(slug,
-            id => workgroups.SetCoordinatorsAsync(id, coordinatorUserIds.OfType<Guid>().ToArray()),
+            id => workgroups.SetCoordinatorsAsync(id, [.. coordinatorUserIds.OfType<Guid>()]),
             "Workgroups_CoordinatorsSaved");
 
     [HttpGet("{slug}/Meetings/Create")]
@@ -291,7 +291,7 @@ internal sealed class WorkgroupsController(
             CurrentUserId = CurrentUserId,
             IsMember = isMember,
             CanAdminister = canAdminister,
-            CanDoMemberWork = await MayDoMemberWorkAsync(workgroup)
+            CanDoMemberWork = await MayDoMemberWorkAsync(workgroup),
         });
     }
 
@@ -422,9 +422,7 @@ internal sealed class WorkgroupsController(
         w => w.Documents.Any(d => d.Id == documentId && d.Comments.Any(c => c.Id == commentId));
 
     private static IReadOnlyList<string> SplitCategories(string? categories) =>
-        (categories ?? string.Empty)
-            .Split([',', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToList();
+        [.. (categories ?? string.Empty).Split([',', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
     private async Task<IReadOnlyDictionary<Guid, UserInfo>> PeopleAsync(
         WorkgroupInfo workgroup)

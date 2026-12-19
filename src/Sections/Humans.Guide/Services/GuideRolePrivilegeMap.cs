@@ -47,9 +47,8 @@ internal sealed class GuideRolePrivilegeMap(RoleCatalog catalog)
             return [];
         }
 
-        return paren.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+        return [.. paren.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Select(token => TryResolve(token, out var role) ? role : null)
-            .OfType<string>()
-            .ToList();
+            .OfType<string>()];
     }
 }

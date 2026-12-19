@@ -137,7 +137,7 @@ public class HumanViewComponentTests
         var component = new HumanViewComponent(users, Substitute.For<IUrlHelperFactory>(),
             Substitute.For<IStringLocalizer<SharedResource>>())
         {
-            ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() } }
+            ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() } },
         };
 
         var result = raw

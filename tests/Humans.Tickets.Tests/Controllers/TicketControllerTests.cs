@@ -26,7 +26,7 @@ public class TicketControllerTests
         ParticipationBackfill,
         ExportAttendees,
         ExportOrders,
-        ExportDonations
+        ExportDonations,
     }
 
     [HumansFact]
@@ -110,7 +110,7 @@ public class TicketControllerTests
             [
                 new() { TicketTypeName = "Early", FaceValue = 80m },
                 new() { TicketTypeName = "VIP", FaceValue = 420m },
-                new() { TicketTypeName = "Full", FaceValue = 200m }
+                new() { TicketTypeName = "Full", FaceValue = 200m },
             ],
             ByDiscountCampaign =
             [
@@ -118,8 +118,8 @@ public class TicketControllerTests
                 new() { CampaignTitle = "Zeta", CodesGranted = 1, TotalDiscount = 10m },
                 new() { CampaignTitle = "alpha", CodesGranted = 2, TotalDiscount = 10m, CreatedAt = earlier },
                 new() { CampaignTitle = "alpha", CodesGranted = 1, TotalDiscount = 10m, CreatedAt = later },
-                new() { CampaignTitle = "Largest", CodesGranted = 1, TotalDiscount = 80m }
-            ]
+                new() { CampaignTitle = "Largest", CodesGranted = 1, TotalDiscount = 80m },
+            ],
         };
         var queries = Substitute.For<ITicketManagement>();
         queries.GetSalesAggregatesAsync(Arg.Any<CancellationToken>()).Returns(aggregates);
@@ -129,14 +129,14 @@ public class TicketControllerTests
             [
                 new() { CampaignTitle = "Older", CreatedAt = earlier },
                 new() { CampaignTitle = "Newest", CreatedAt = later },
-            ]
+            ],
         });
         var dashboard = new TicketDashboardPageBuilder(queries);
         var controller = new TicketController(queries,
             Substitute.For<IUserParticipationBackfillService>(), dashboard, Substitute.For<IUserService>(),
             NullLogger<TicketController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
 
         var result = await controller.SalesAggregates();
@@ -173,7 +173,7 @@ public class TicketControllerTests
             Substitute.For<IUserParticipationBackfillService>(), dashboard, Substitute.For<IUserService>(),
             NullLogger<TicketController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
 
         var result = await controller.WhoHasntBought(null);
@@ -200,13 +200,13 @@ public class TicketControllerTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "Test"))
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "Test")),
         };
         var controller = new TicketController(queries,
             backfill, dashboard, users, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         controller.ModelState.SetModelValue(nameof(ParticipationBackfillViewModel.CsvData), "input", "input");
         controller.ModelState[nameof(ParticipationBackfillViewModel.CsvData)]!.ValidationState =

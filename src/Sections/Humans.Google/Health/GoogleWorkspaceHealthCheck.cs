@@ -31,7 +31,7 @@ internal sealed class GoogleWorkspaceHealthCheck(
             using var cloudIdentityService = new CloudIdentityService(new BaseClientService.Initializer
             {
                 HttpClientInitializer = credential,
-                ApplicationName = "Humans Health Check"
+                ApplicationName = "Humans Health Check",
             });
 
             var request = cloudIdentityService.Groups.List();

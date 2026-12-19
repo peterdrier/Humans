@@ -31,7 +31,7 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
             .Returns(_ =>
             {
                 _accountExists = true;
-                return Array.Empty<string>();
+                return [];
             });
         _signIn.HasPasswordAsync(SystemUserIds.GateTerminal).Returns(_ => _password is not null);
         _signIn.SetPasswordAsync(SystemUserIds.GateTerminal, Arg.Any<string>()).Returns(_ =>

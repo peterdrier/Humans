@@ -424,7 +424,7 @@ internal sealed partial class TeamResourceService(
     public async Task<IReadOnlyList<GoogleResourceSnapshot>> GetTeamResourcesAsync(Guid teamId, CancellationToken ct = default)
     {
         var resources = await repository.GetActiveByTeamIdAsync(teamId, ct);
-        return resources.Select(ToSnapshot).ToList();
+        return [.. resources.Select(ToSnapshot)];
     }
 
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<GoogleResourceSnapshot>>> GetResourcesByTeamIdsAsync(
@@ -434,7 +434,7 @@ internal sealed partial class TeamResourceService(
         var resourcesByTeam = await repository.GetActiveByTeamIdsAsync(teamIds, ct);
         return resourcesByTeam.ToDictionary(
             kvp => kvp.Key,
-            kvp => (IReadOnlyList<GoogleResourceSnapshot>)kvp.Value.Select(ToSnapshot).ToList());
+            kvp => (IReadOnlyList<GoogleResourceSnapshot>)[.. kvp.Value.Select(ToSnapshot)]);
     }
 
     public async Task<IReadOnlyDictionary<Guid, TeamResourceSummary>> GetTeamResourceSummariesAsync(
@@ -469,7 +469,7 @@ internal sealed partial class TeamResourceService(
     public async Task<IReadOnlyList<GoogleResourceSnapshot>> GetActiveDriveFoldersAsync(CancellationToken ct = default)
     {
         var resources = await repository.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, ct);
-        return resources.Select(ToSnapshot).ToList();
+        return [.. resources.Select(ToSnapshot)];
     }
 
     public Task<int> GetResourceCountAsync(CancellationToken ct = default)

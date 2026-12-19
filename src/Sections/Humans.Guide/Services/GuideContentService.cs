@@ -114,7 +114,7 @@ internal sealed class GuideContentService(
         {
             cache.Set(CacheKey(stem), document, new MemoryCacheEntryOptions
             {
-                SlidingExpiration = ttl
+                SlidingExpiration = ttl,
             });
         }
 

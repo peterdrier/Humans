@@ -22,7 +22,7 @@ internal sealed class EventsEmails(
                 EventStatus.Rejected => "Events_Email_Rejected",
                 EventStatus.ResubmitRequested => "Events_Email_ResubmitRequested",
                 _ => throw new ArgumentOutOfRangeException(nameof(request),
-                    $"EventLifecycleNotification does not support status {request.NewStatus}")
+                    $"EventLifecycleNotification does not support status {request.NewStatus}"),
             };
 
             var body = localizer[key + "_Body", WebUtility.HtmlEncode(request.UserName),

@@ -45,7 +45,7 @@ internal sealed class EventSettingsViewModel : IValidatableObject
                     nameof(FirstCrewStartOffset),
                     nameof(SetupWeekStartOffset),
                     nameof(PreEventWeekStartOffset),
-                    nameof(FinishingWeekendStartOffset)
+                    nameof(FinishingWeekendStartOffset),
                 ]);
         }
     }
@@ -246,7 +246,7 @@ internal sealed class ShiftDisplayItem
         ShiftPeriod.Build => localizer["Shifts_SetUp"].Value,
         ShiftPeriod.Event => localizer["Shifts_Event"].Value,
         ShiftPeriod.Strike => localizer["Shifts_Strike"].Value,
-        _ => string.Empty
+        _ => string.Empty,
     };
 
     public ShiftInfo Shift { get; set; } = null!;
@@ -345,8 +345,8 @@ internal sealed class ShiftInfoViewModel
 
     internal static readonly string[] ToggleQuirkOptions = ["Sober Shift", "Work In Shade", "Quiet Work", "Physical Work OK", "No Heights"];
 
-    private static readonly string[] StoredSkillOptions = SkillOptions.Where(s => !string.Equals(s, "Other", StringComparison.Ordinal)).ToArray();
-    private static readonly string[] StoredLanguageOptions = LanguageOptions.Where(l => !string.Equals(l, "Other", StringComparison.Ordinal)).ToArray();
+    private static readonly string[] StoredSkillOptions = [.. SkillOptions.Where(s => !string.Equals(s, "Other", StringComparison.Ordinal))];
+    private static readonly string[] StoredLanguageOptions = [.. LanguageOptions.Where(l => !string.Equals(l, "Other", StringComparison.Ordinal))];
 
     internal static readonly Dictionary<string, string> SkillEmoji = new(StringComparer.Ordinal)
     {
@@ -359,7 +359,7 @@ internal sealed class ShiftInfoViewModel
         ["Driving"] = "\U0001f697",
         ["Construction"] = "\U0001f528",
         ["Art"] = "\U0001f3a8",
-        ["Other"] = "\u2728"
+        ["Other"] = "\u2728",
     };
 
     internal static readonly Dictionary<string, string> LanguageEmoji = new(StringComparer.Ordinal)
@@ -371,7 +371,7 @@ internal sealed class ShiftInfoViewModel
         ["Italian"] = "IT",
         ["Portuguese"] = "PT",
         ["Catalan"] = "CA",
-        ["Other"] = "\U0001f30d"
+        ["Other"] = "\U0001f30d",
     };
 
     internal static readonly Dictionary<string, string> TimePreferenceEmoji = new(StringComparer.Ordinal)
@@ -379,7 +379,7 @@ internal sealed class ShiftInfoViewModel
         ["Early Bird"] = "\U0001f305",
         ["Night Owl"] = "\U0001f319",
         ["All Day"] = "\u2600\ufe0f",
-        ["No Preference"] = "\U0001f937"
+        ["No Preference"] = "\U0001f937",
     };
 
     internal static ShiftInfoViewModel FromProfile(ShiftVolunteerProfileInfo? profile)
@@ -390,12 +390,12 @@ internal sealed class ShiftInfoViewModel
 
         var viewModel = new ShiftInfoViewModel
         {
-            SelectedSkills = skills.Where(s => !s.StartsWith("Other:", StringComparison.Ordinal)).ToList(),
-            SkillOtherText = skills.FirstOrDefault(s => s.StartsWith("Other:", StringComparison.Ordinal))?.Substring(6).Trim(),
+            SelectedSkills = [.. skills.Where(s => !s.StartsWith("Other:", StringComparison.Ordinal))],
+            SkillOtherText = skills.FirstOrDefault(s => s.StartsWith("Other:", StringComparison.Ordinal))?[6..].Trim(),
             SelectedQuirks = ExtractToggleQuirks(quirks),
             TimePreference = ExtractTimePreference(quirks),
-            SelectedLanguages = languages.Where(l => !l.StartsWith("Other:", StringComparison.Ordinal)).ToList(),
-            LanguageOtherText = languages.FirstOrDefault(l => l.StartsWith("Other:", StringComparison.Ordinal))?.Substring(6).Trim(),
+            SelectedLanguages = [.. languages.Where(l => !l.StartsWith("Other:", StringComparison.Ordinal))],
+            LanguageOtherText = languages.FirstOrDefault(l => l.StartsWith("Other:", StringComparison.Ordinal))?[6..].Trim(),
         };
 
         if (viewModel.SkillOtherText is not null && !viewModel.SelectedSkills.Contains("Other", StringComparer.Ordinal))
@@ -410,7 +410,7 @@ internal sealed class ShiftInfoViewModel
         => quirks.FirstOrDefault(q => TimePreferenceOptions.Contains(q, StringComparer.Ordinal));
 
     internal static List<string> ExtractToggleQuirks(IReadOnlyList<string> quirks)
-        => quirks.Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal)).ToList();
+        => [.. quirks.Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal))];
 
     internal static List<string> MergeQuirks(string? timePreference, List<string> toggleQuirks)
     {
@@ -421,10 +421,9 @@ internal sealed class ShiftInfoViewModel
     }
 
     internal static List<string> ExtractUnknownQuirks(IReadOnlyList<string> quirks)
-        => quirks
+        => [.. quirks
             .Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal) &&
-                !ToggleQuirkOptions.Contains(q, StringComparer.Ordinal))
-            .ToList();
+                !ToggleQuirkOptions.Contains(q, StringComparer.Ordinal))];
 
     internal static List<string> MergeSkills(List<string>? selectedSkills, string? skillOtherText, IReadOnlyList<string>? existingSkills)
         => MergeSelections(selectedSkills, skillOtherText, existingSkills, StoredSkillOptions);
@@ -446,7 +445,7 @@ internal sealed class ShiftInfoViewModel
         result.AddRange((existing ?? []).Where(value =>
             !value.StartsWith("Other:", StringComparison.Ordinal) &&
             !storedOptions.Contains(value, StringComparer.Ordinal)));
-        return result.Distinct(StringComparer.Ordinal).ToList();
+        return [.. result.Distinct(StringComparer.Ordinal)];
     }
 
     internal static List<string> MergePersistedQuirks(
@@ -456,7 +455,7 @@ internal sealed class ShiftInfoViewModel
     {
         var result = MergeQuirks(timePreference, selectedQuirks ?? []);
         result.AddRange(ExtractUnknownQuirks(existingQuirks ?? []));
-        return result.Distinct(StringComparer.Ordinal).ToList();
+        return [.. result.Distinct(StringComparer.Ordinal)];
     }
 }
 
@@ -506,7 +505,7 @@ internal sealed class VolunteerSearchResult
 internal enum ShiftSignupInteraction
 {
     FormPost,
-    InstantToggle
+    InstantToggle,
 }
 
 /// <summary>

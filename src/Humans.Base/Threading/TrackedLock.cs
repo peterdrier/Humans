@@ -11,36 +11,26 @@ namespace Humans.Base.Threading;
 /// The logger is passed at acquire time (not construction) so instances can be stored
 /// in static fields without a DI dependency.
 /// </remarks>
-public sealed class TrackedLock
+/// <param name="name">Human-readable name used in log messages and exception text.</param>
+/// <param name="timeout">Maximum time to wait before throwing <see cref="TimeoutException"/>. Defaults to 60 seconds.</param>
+/// <param name="debugThreshold">Wait ≥ this logs at Debug. Defaults to 1 second.</param>
+/// <param name="informationThreshold">Wait ≥ this logs at Information. Defaults to 5 seconds.</param>
+/// <param name="warningThreshold">Wait ≥ this logs at Warning. Defaults to 15 seconds.</param>
+public sealed class TrackedLock(
+    string name,
+    TimeSpan? timeout = null,
+    TimeSpan? debugThreshold = null,
+    TimeSpan? informationThreshold = null,
+    TimeSpan? warningThreshold = null)
 {
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 
-    private readonly TimeSpan _debugThreshold;
-    private readonly TimeSpan _informationThreshold;
-    private readonly TimeSpan _warningThreshold;
-    private readonly TimeSpan _timeout;
+    private readonly TimeSpan _debugThreshold = debugThreshold ?? TimeSpan.FromSeconds(1);
+    private readonly TimeSpan _informationThreshold = informationThreshold ?? TimeSpan.FromSeconds(5);
+    private readonly TimeSpan _warningThreshold = warningThreshold ?? TimeSpan.FromSeconds(15);
+    private readonly TimeSpan _timeout = timeout ?? TimeSpan.FromSeconds(60);
 
-    public string Name { get; }
-
-    /// <summary>Creates a named lock with optional timeout and log-threshold overrides.</summary>
-    /// <param name="name">Human-readable name used in log messages and exception text.</param>
-    /// <param name="timeout">Maximum time to wait before throwing <see cref="TimeoutException"/>. Defaults to 60 seconds.</param>
-    /// <param name="debugThreshold">Wait ≥ this logs at Debug. Defaults to 1 second.</param>
-    /// <param name="informationThreshold">Wait ≥ this logs at Information. Defaults to 5 seconds.</param>
-    /// <param name="warningThreshold">Wait ≥ this logs at Warning. Defaults to 15 seconds.</param>
-    public TrackedLock(
-        string name,
-        TimeSpan? timeout = null,
-        TimeSpan? debugThreshold = null,
-        TimeSpan? informationThreshold = null,
-        TimeSpan? warningThreshold = null)
-    {
-        Name = name;
-        _timeout = timeout ?? TimeSpan.FromSeconds(60);
-        _debugThreshold = debugThreshold ?? TimeSpan.FromSeconds(1);
-        _informationThreshold = informationThreshold ?? TimeSpan.FromSeconds(5);
-        _warningThreshold = warningThreshold ?? TimeSpan.FromSeconds(15);
-    }
+    public string Name { get; } = name;
 
     /// <summary>
     /// Acquires the lock asynchronously. Returns a <see cref="Releaser"/> that releases

@@ -22,6 +22,21 @@ Runs during `dotnet build`:
 
 <!-- /freshness:auto -->
 
+## Enforced C# syntax style
+
+`.editorconfig` raises these to `warning`, so the build fails on them. One style, so every session writes and reads the same code:
+
+| Rule | Style |
+|---|---|
+| `MA0007` | A multiline list ends with a comma |
+| `IDE0300`–`IDE0305` | Collections are collection expressions: `[a, b]`, `[]`, `[.. items]` |
+| `IDE0090` | `new()` where the declaration already names the type |
+| `IDE0078` | Several comparisons of one value are one pattern: `x is A or B` |
+| `IDE0057` | A slice is a range (`text[1..]`), not `Substring` |
+| `IDE0290` | A constructor that only stores its parameters is a primary constructor |
+
+Each has a fixer: `dotnet format style Humans.slnx --diagnostics <id> --severity warn` (`dotnet format analyzers` for `MA0007`). Migrations are `generated_code` and exempt.
+
 ## Test attribute policy: HumansFact / HumansTheory
 
 Test projects ban xUnit's bare `[Fact]` and `[Theory]` via

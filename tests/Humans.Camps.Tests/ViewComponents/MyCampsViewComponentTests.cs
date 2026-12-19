@@ -70,7 +70,7 @@ public sealed class MyCampsViewComponentTests
 
     private static HttpContext SignedIn(Guid userId) => new DefaultHttpContext
     {
-        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
     };
 
     private static MyCampsViewComponent Build(ICampManagement camps, HttpContext httpContext) =>
@@ -78,7 +78,7 @@ public sealed class MyCampsViewComponentTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = httpContext }
-            }
+                ViewContext = new ViewContext { HttpContext = httpContext },
+            },
         };
 }

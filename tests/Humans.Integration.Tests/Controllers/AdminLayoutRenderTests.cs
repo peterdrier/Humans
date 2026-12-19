@@ -178,7 +178,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         var contributor = Substitute.For<IProblemsFanout>();
         contributor.GetProblemsAsync(Arg.Any<CancellationToken>()).Returns([
             new Problem("test/unassigned", "Workgroups", TileSeverity.Warning,
-                "Example group has no coordinator.", "Review group", "/Workgroups/example")
+                "Example group has no coordinator.", "Review group", "/Workgroups/example"),
         ]);
         await using var host = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(
             services => services.AddSingleton(contributor)));

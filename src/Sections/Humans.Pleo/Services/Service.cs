@@ -134,11 +134,10 @@ internal sealed class Service(
         var start = from.AtStartOfDayInZone(OrgZone).ToInstant();
         var end = to.PlusDays(1).AtStartOfDayInZone(OrgZone).ToInstant();
         var m = await LoadAsync(ct);
-        return m.Entries
+        return [.. m.Entries
             .Where(e => e.SettledAt is { } s && s >= start && s < end)
             .Select(e => new PleoEntryInfo(e.Id, e.Family, e.Status, e.SettledAt!.Value, e.AmountEur, e.MerchantName, e.CategoryId, m.HoldedCodeOf(e), e.ReceiptCount > 0,
-                e.Note, e.EmployeeId is null ? null : m.CardholderOf(e), ReceiptIdsOf(e)))
-            .ToList();
+                e.Note, e.EmployeeId is null ? null : m.CardholderOf(e), ReceiptIdsOf(e)))];
     }
 
     /// <summary>From <see cref="PleoEntry.Raw"/>, the entry as the sweep read it: no column holds the ids.</summary>
@@ -240,13 +239,12 @@ internal sealed class Service(
 
         return new PleoEntriesPage(
             filter,
-            rows.Select(e => ToRow(e, m)).ToList(),
-            m.Categories.Select(c => c.HoldedCode).Distinct(StringComparer.Ordinal)
+            [.. rows.Select(e => ToRow(e, m))],
+            [.. m.Categories.Select(c => c.HoldedCode).Distinct(StringComparer.Ordinal)
                 .Select(code => new PleoOption(code,
-                    m.AccountsByCode.TryGetValue(code, out var a) ? $"{code} · {a.Name}" : code))
-                .ToList(),
-            m.Employees.Values.Select(e => new PleoOption(e.Id, e.DisplayName)).ToList(),
-            m.Entries.Select(e => e.Family!).Distinct(StringComparer.Ordinal).ToList());
+                    m.AccountsByCode.TryGetValue(code, out var a) ? $"{code} · {a.Name}" : code))],
+            [.. m.Employees.Values.Select(e => new PleoOption(e.Id, e.DisplayName))],
+            [.. m.Entries.Select(e => e.Family!).Distinct(StringComparer.Ordinal)]);
     }
 
     private static PleoEntryRow ToRow(PleoEntry e, Mirror m)
@@ -326,8 +324,8 @@ internal sealed class Service(
     }
 
     private static List<string> UnlinkedCategoryIds(Mirror m) =>
-        m.Entries.Where(e => e.CategoryId is not null && !m.CategoryByPleoId.ContainsKey(e.CategoryId))
-            .Select(e => e.CategoryId!).Distinct(StringComparer.Ordinal).ToList();
+        [.. m.Entries.Where(e => e.CategoryId is not null && !m.CategoryByPleoId.ContainsKey(e.CategoryId))
+            .Select(e => e.CategoryId!).Distinct(StringComparer.Ordinal)];
 
     public async Task<PleoCategoriesPage> GetCategoriesPageAsync(CancellationToken ct = default)
     {
@@ -339,9 +337,9 @@ internal sealed class Service(
         {
             var rows = byCategory[id].ToList();
             return new PleoUnlinkedCategory(id, rows.Count, SpendOf(rows.Where(IsSpend)),
-                rows.Where(e => e.MerchantName is not null).GroupBy(e => e.MerchantName!, StringComparer.Ordinal)
-                    .OrderByDescending(g => g.Count()).Take(3).Select(g => g.Key).ToList(),
-                rows.Select(m.CardholderOf).Distinct(StringComparer.Ordinal).ToList());
+                [.. rows.Where(e => e.MerchantName is not null).GroupBy(e => e.MerchantName!, StringComparer.Ordinal)
+                    .OrderByDescending(g => g.Count()).Take(3).Select(g => g.Key)],
+                [.. rows.Select(m.CardholderOf).Distinct(StringComparer.Ordinal)]);
         }).ToList();
 
         var categories = m.Categories.Select(c =>
@@ -355,10 +353,8 @@ internal sealed class Service(
         return new PleoCategoriesPage(
             unlinked,
             categories,
-            m.Categories.Where(c => c.PleoCategoryId is null).Select(c => new PleoOption(c.Id.ToString(), c.Name))
-                .ToList(),
-            m.AccountsByCode.Values.Where(a => !a.Archived).Select(a => new PleoOption(a.Code, $"{a.Code} · {a.Name}"))
-                .ToList());
+            [.. m.Categories.Where(c => c.PleoCategoryId is null).Select(c => new PleoOption(c.Id.ToString(), c.Name))],
+            [.. m.AccountsByCode.Values.Where(a => !a.Archived).Select(a => new PleoOption(a.Code, $"{a.Code} · {a.Name}"))]);
     }
 
     /// <summary>One sweep at a time across the nightly job and Sync now; a second caller skips instead of waiting.</summary>
@@ -395,22 +391,22 @@ internal sealed class Service(
                 ct.ThrowIfCancellationRequested();
                 await repo.ReplaceMirrorAsync(new PleoMirrorSnapshot(
                     entries,
-                    employees.Select(e => new PleoEmployee
+                    [.. employees.Select(e => new PleoEmployee
                     {
                         Id = e.Id,
                         FirstName = e.FirstName ?? "",
                         LastName = e.LastName ?? "",
                         Code = e.Code,
                         IsDeleted = e.IsDeleted,
-                    }).ToList(),
-                    accounts.Select(a => new PleoAccount
+                    })],
+                    [.. accounts.Select(a => new PleoAccount
                     {
                         Id = a.Id,
                         Code = a.Code ?? "",
                         Name = a.Name ?? "",
                         ExternalId = a.ExternalId,
                         Archived = a.Archived,
-                    }).ToList(),
+                    })],
                     new PleoBalance
                     {
                         Currency = balance.Currency,
@@ -418,7 +414,7 @@ internal sealed class Service(
                         AvailableMinors = balance.Available,
                         PendingDebitsMinors = balance.PendingDebits,
                     },
-                    categoryChanges.Select(c => c.Category).ToList()), now, ct);
+                    [.. categoryChanges.Select(c => c.Category)]), now, ct);
                 mirrorReplaced = true;
                 foreach (var change in categoryChanges)
                     await audit.LogAsync(change.Action, "PleoCategory", change.Category.Id, change.Description,
