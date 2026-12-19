@@ -21,6 +21,8 @@
     <InternalsVisibleTo Include="Humans.Integration.Tests" />
     <!-- Temporary: TeamsTestHarness seeds auth_role_assignments rows for Teams' own role tests; comes out when that fixture is rewritten. -->
     <InternalsVisibleTo Include="Humans.Teams.Tests" />
+    <!-- SectionRolesTests checks every section's declared roles against the handovers' frozen names. -->
+    <InternalsVisibleTo Include="Humans.Web.Tests" />
   </ItemGroup>
 
   <ItemGroup>

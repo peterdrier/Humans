@@ -119,7 +119,7 @@ public sealed class SystemRoleRepositoryTests : IDisposable
         await SeedAssignmentAsync(Guid.NewGuid(), RoleNames.Admin, now - Duration.FromDays(1), null);
 
         var (items, total) = await _repo.GetFilteredAsync(
-            [RoleNames.Board], activeOnly: true, page: 1, pageSize: 50, now);
+            RoleNames.Board, activeOnly: true, page: 1, pageSize: 50, now);
 
         total.Should().Be(2);
         items.Should().HaveCount(2);
@@ -134,7 +134,7 @@ public sealed class SystemRoleRepositoryTests : IDisposable
         await SeedAssignmentAsync(userId, RoleNames.Board, now - Duration.FromDays(10), null);
 
         var hasOverlap = await _repo.HasOverlappingAssignmentAsync(
-            userId, [RoleNames.Board], now, validTo: null);
+            userId, RoleNames.Board, now, validTo: null);
 
         hasOverlap.Should().BeTrue();
     }
@@ -148,10 +148,10 @@ public sealed class SystemRoleRepositoryTests : IDisposable
             now - Duration.FromDays(30), now - Duration.FromDays(10));
 
         var before = await _repo.HasOverlappingAssignmentAsync(
-            userId, [RoleNames.Board],
+            userId, RoleNames.Board,
             now - Duration.FromDays(40), validTo: now - Duration.FromDays(35));
         var after = await _repo.HasOverlappingAssignmentAsync(
-            userId, [RoleNames.Board],
+            userId, RoleNames.Board,
             now - Duration.FromDays(5), validTo: now);
 
         before.Should().BeFalse();
@@ -167,7 +167,7 @@ public sealed class SystemRoleRepositoryTests : IDisposable
             now - Duration.FromDays(20), now - Duration.FromDays(10));
 
         var hasOverlap = await _repo.HasOverlappingAssignmentAsync(
-            userId, [RoleNames.Board], now, validTo: null);
+            userId, RoleNames.Board, now, validTo: null);
 
         hasOverlap.Should().BeFalse();
     }
@@ -180,7 +180,7 @@ public sealed class SystemRoleRepositoryTests : IDisposable
         await SeedAssignmentAsync(userId, RoleNames.Board, now + Duration.FromDays(10), null);
 
         var hasOverlap = await _repo.HasOverlappingAssignmentAsync(
-            userId, [RoleNames.Board], now, validTo: null);
+            userId, RoleNames.Board, now, validTo: null);
 
         hasOverlap.Should().BeTrue();
     }
@@ -193,7 +193,7 @@ public sealed class SystemRoleRepositoryTests : IDisposable
         await SeedAssignmentAsync(userId, RoleNames.Admin, now - Duration.FromDays(5), null);
 
         var hasOverlap = await _repo.HasOverlappingAssignmentAsync(
-            userId, [RoleNames.Board], now, validTo: null);
+            userId, RoleNames.Board, now, validTo: null);
 
         hasOverlap.Should().BeFalse();
     }
@@ -205,7 +205,7 @@ public sealed class SystemRoleRepositoryTests : IDisposable
         var now = _clock.GetCurrentInstant();
         await SeedAssignmentAsync(userId, RoleNames.Admin, now - Duration.FromDays(1), null);
 
-        var result = await _repo.HasActiveRoleAsync(userId, [RoleNames.Admin], now);
+        var result = await _repo.HasActiveRoleAsync(userId, RoleNames.Admin, now);
 
         result.Should().BeTrue();
     }
@@ -218,7 +218,7 @@ public sealed class SystemRoleRepositoryTests : IDisposable
         await SeedAssignmentAsync(userId, RoleNames.Admin,
             now - Duration.FromDays(10), now - Duration.FromDays(1));
 
-        var result = await _repo.HasActiveRoleAsync(userId, [RoleNames.Admin], now);
+        var result = await _repo.HasActiveRoleAsync(userId, RoleNames.Admin, now);
 
         result.Should().BeFalse();
     }

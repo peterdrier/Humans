@@ -530,16 +530,14 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     }
 
     [HumansFact]
-    public async Task Reassign_FormerNameDuplicate_IsDropped()
+    public async Task Reassign_ActiveDuplicate_IsDropped()
     {
-        // A merge between deploy and the rename migration: the survivor already holds the role under its current
-        // name, the archived account under the former one. Comparing raw names would leave two active rows for one
-        // role, and ending one would not revoke the other.
+        // Moving both rows would leave two active rows for one role, and ending one would not revoke the other.
         var archived = Guid.NewGuid();
         var survivor = Guid.NewGuid();
         await SeedUserAsync(archived, "Archived");
         await SeedUserAsync(survivor, "Survivor");
-        await AddAssignmentAsync(archived, TestRoles.FormerCampsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(3), null);
+        await AddAssignmentAsync(archived, CampsRoles.CampsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(3), null);
         await AddAssignmentAsync(survivor, CampsRoles.CampsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
 
         await _service.ReassignAsync(archived, survivor, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
@@ -576,91 +574,6 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         result.Should().Be(new SystemRoleResult(false, "UnknownRole"));
         (await _repository.GetByUserIdAsync(userId)).Should().BeEmpty();
         AuditLog.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task FormerNameRow_ReadsAsCurrentRole()
-    {
-        // Between deploy and the backfill, rows still carry the old name; nobody may lose the role meanwhile.
-        var userId = Guid.NewGuid();
-        await SeedUserAsync(userId, "Camps Admin");
-        SeedSystemRole(userId, TestRoles.FormerCampsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1));
-
-        (await _service.HasActiveRoleAsync(userId, CampsRoles.CampsAdmin))
-            .Should().BeTrue();
-        (await _service.GetActiveForUserAsync(userId))
-            .Select(r => r.RoleName).Should().Equal(CampsRoles.CampsAdmin);
-        (await _service.GetActiveUserIdsInRoleAsync(CampsRoles.CampsAdmin))
-            .Should().Equal(userId);
-        (await _service.GetActiveCountsByRoleAsync())
-            .Should().ContainKey(CampsRoles.CampsAdmin).WhoseValue.Should().Be(1);
-    }
-
-    [HumansFact]
-    public async Task AssignRoleAsync_SeesAnActiveRowUnderTheFormerName()
-    {
-        var userId = Guid.NewGuid();
-        var assignerId = Guid.NewGuid();
-        await SeedUserAsync(userId, "Camps Admin");
-        await SeedUserAsync(assignerId, "Admin User");
-        SeedSystemRole(userId, TestRoles.FormerCampsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1));
-
-        var result = await _service.AssignRoleAsync(
-            userId, CampsRoles.CampsAdmin, assignerId, null);
-
-        result.Should().Be(new SystemRoleResult(false, "RoleAlreadyActive"));
-    }
-
-    [HumansFact]
-    public async Task RewriteFormerNames_RewritesEveryRow()
-    {
-        var campsUser = Guid.NewGuid();
-        var usersUser = Guid.NewGuid();
-        var boardUser = Guid.NewGuid();
-        await SeedUserAsync(campsUser, "Camps Admin");
-        await SeedUserAsync(usersUser, "Users Admin");
-        await SeedUserAsync(boardUser, "Board Member");
-        var past = Clock.GetCurrentInstant() - Duration.FromDays(30);
-        SeedSystemRole(campsUser, TestRoles.FormerCampsAdmin, past);
-        // An ended row is rewritten too: history reads under the current name.
-        SeedSystemRole(usersUser, TestRoles.FormerUsersAdmin, past, past + Duration.FromDays(1));
-        SeedSystemRole(boardUser, RoleNames.Board, past);
-
-        var pending = await _service.GetRowsUnderFormerNamesAsync(CancellationToken.None);
-        pending.Select(r => (r.UserId, r.StoredName, r.CurrentName)).Should().BeEquivalentTo(
-        [
-            (campsUser, TestRoles.FormerCampsAdmin, CampsRoles.CampsAdmin),
-            (usersUser, TestRoles.FormerUsersAdmin, UsersRoles.UsersAdmin),
-        ]);
-
-        (await _service.RewriteFormerNamesAsync(CancellationToken.None)).Should().Be(2);
-
-        AuthDb.SystemRoles.AsNoTracking().Select(r => r.RoleName).ToList()
-            .Should().BeEquivalentTo([CampsRoles.CampsAdmin, UsersRoles.UsersAdmin, RoleNames.Board]);
-        (await _service.GetRowsUnderFormerNamesAsync(CancellationToken.None)).Should().BeEmpty();
-        (await _service.RewriteFormerNamesAsync(CancellationToken.None)).Should().Be(0);
-    }
-
-    [HumansFact]
-    public async Task EndRetiredRoles_ActiveRetiredRow_IsRevoked()
-    {
-        var retiredUser = Guid.NewGuid();
-        var boardUser = Guid.NewGuid();
-        var actorId = Guid.NewGuid();
-        var past = Clock.GetCurrentInstant() - Duration.FromDays(30);
-        var retired = await AddAssignmentAsync(retiredUser, "ShiftsNoInfo", past, null);
-        await AddAssignmentAsync(retiredUser, "ShiftsNoInfo", past, past + Duration.FromDays(1));
-        await AddAssignmentAsync(boardUser, RoleNames.Board, past, null);
-
-        (await _service.EndRetiredRolesAsync(actorId, CancellationToken.None)).Should().Be(1);
-
-        (await AuthDb.SystemRoles.AsNoTracking().SingleAsync(r => r.Id == retired.Id)).ValidTo.Should().Be(Clock.GetCurrentInstant());
-        (await _service.GetActiveRowsUnderRetiredNamesAsync(CancellationToken.None)).Should().BeEmpty();
-        (await _repository.HasActiveRoleAsync(boardUser, [RoleNames.Board], Clock.GetCurrentInstant())).Should().BeTrue();
-        await AuditLog.Received(1).LogAsync(
-            AuthAuditActions.RoleRevoked, nameof(User), retiredUser,
-            Arg.Is<string>(d => d.Contains("ShiftsNoInfo", StringComparison.Ordinal)),
-            actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]

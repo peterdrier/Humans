@@ -62,8 +62,7 @@ public sealed class Section :
     [
         new(TicketsRoles.TicketsAdmin, "Tickets Admin",
             "They conjure tickets from vendor APIs, match purchases to humans, and make sure the numbers add up before the gates open.",
-            "fa-solid fa-ticket",
-            FormerNames: ["TicketAdmin"]),
+            "fa-solid fa-ticket"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)

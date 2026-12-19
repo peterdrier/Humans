@@ -6,8 +6,7 @@ namespace Humans.Auth.Tests.Contracts;
 
 public sealed class RoleCatalogTests
 {
-    private static RoleDefinition Role(string name, string title, params string[] former) =>
-        new(name, title, "", "", FormerNames: former);
+    private static RoleDefinition Role(string name, string title) => new(name, title, "", "");
 
     [HumansFact]
     public void Create_DuplicateNameAcrossSections_Throws()
@@ -24,43 +23,6 @@ public sealed class RoleCatalogTests
         var act = () => new RoleCatalog([Role("XAdmin", "Same"), Role("YAdmin", "same")]);
 
         act.Should().Throw<InvalidOperationException>().WithMessage("*Same*");
-    }
-
-    [HumansFact]
-    public void Create_FormerNameStillInUse_Throws()
-    {
-        var act = () => new RoleCatalog([Role("XAdmin", "X Admin", "YAdmin"), Role("YAdmin", "Y Admin")]);
-
-        act.Should().Throw<InvalidOperationException>().WithMessage("*YAdmin*");
-    }
-
-    [HumansFact]
-    public void Create_FormerNameSharedByTwoRoles_Throws()
-    {
-        var act = () => new RoleCatalog([Role("XAdmin", "X Admin", "Old"), Role("YAdmin", "Y Admin", "Old")]);
-
-        act.Should().Throw<InvalidOperationException>().WithMessage("*Old*");
-    }
-
-    [HumansFact]
-    public void Canonical_FormerName_MapsToCurrent()
-    {
-        var catalog = new RoleCatalog([Role("XAdmin", "X Admin", "OldX")]);
-
-        catalog.Canonical("OldX").Should().Be("XAdmin");
-        catalog.Canonical("XAdmin").Should().Be("XAdmin");
-        catalog.Canonical("Nobody").Should().Be("Nobody");
-    }
-
-    [HumansFact]
-    public void StoredNames_ListsCurrentNameFirst()
-    {
-        var catalog = new RoleCatalog([Role("XAdmin", "X Admin", "OldX", "OlderX"), Role("YAdmin", "Y Admin")]);
-
-        catalog.StoredNames("XAdmin").Should().Equal("XAdmin", "OldX", "OlderX");
-        catalog.StoredNames("YAdmin").Should().Equal("YAdmin");
-        catalog.StoredNames("Nobody").Should().Equal("Nobody");
-        catalog.AllFormerNames.Should().BeEquivalentTo(["OldX", "OlderX"]);
     }
 
     [HumansFact]

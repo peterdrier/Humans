@@ -14,11 +14,9 @@ internal interface ISystemRoleRepository : IRepository
     /// <summary>Newest <c>ValidFrom</c> first.</summary>
     Task<IReadOnlyList<SystemRole>> GetByUserIdAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>
-    /// <paramref name="roleNames"/> is every stored name of one role (current and former), or null for all roles.
-    /// </summary>
+    /// <summary><paramref name="roleName"/> is null for all roles.</summary>
     Task<(IReadOnlyList<SystemRole> Items, int TotalCount)> GetFilteredAsync(
-        IReadOnlyList<string>? roleNames,
+        string? roleName,
         bool activeOnly,
         int page,
         int pageSize,
@@ -27,14 +25,14 @@ internal interface ISystemRoleRepository : IRepository
 
     Task<bool> HasOverlappingAssignmentAsync(
         Guid userId,
-        IReadOnlyList<string> roleNames,
+        string roleName,
         Instant validFrom,
         Instant? validTo,
         CancellationToken ct = default);
 
     Task<bool> HasActiveRoleAsync(
         Guid userId,
-        IReadOnlyList<string> roleNames,
+        string roleName,
         Instant now,
         CancellationToken ct = default);
 
@@ -54,17 +52,12 @@ internal interface ISystemRoleRepository : IRepository
         CancellationToken ct = default);
 
     Task<IReadOnlyList<Guid>> GetActiveUserIdsInRoleAsync(
-        IReadOnlyList<string> roleNames,
+        string roleName,
         Instant now,
         CancellationToken ct = default);
 
     Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(
         Instant now,
-        CancellationToken ct = default);
-
-    /// <summary>Tracked, for <see cref="UpdateManyAsync"/>: every row, active or ended, stored under one of the names.</summary>
-    Task<IReadOnlyList<SystemRole>> GetByRoleNamesForMutationAsync(
-        IReadOnlyList<string> roleNames,
         CancellationToken ct = default);
 
     Task AddAsync(SystemRole assignment, CancellationToken ct = default);
@@ -84,13 +77,11 @@ internal interface ISystemRoleRepository : IRepository
 
     /// <summary>
     /// A source row active at <paramref name="updatedAt"/> for a role the target also holds then is dropped (the
-    /// target's row wins); every other source row moves, so history is kept. One SaveChanges. Roles compare by
-    /// <paramref name="canonicalName"/>, so a row still stored under a former role name matches the current one.
+    /// target's row wins); every other source row moves, so history is kept. One SaveChanges.
     /// </summary>
     Task ReassignToUserAsync(
         Guid sourceUserId,
         Guid targetUserId,
         Instant updatedAt,
-        Func<string, string> canonicalName,
         CancellationToken ct = default);
 }

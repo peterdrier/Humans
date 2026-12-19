@@ -8,7 +8,6 @@ using Humans.Auth.ViewComponents;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Demo;
-using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
@@ -34,7 +33,7 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionHelp,
     ISectionAdminNav,
-    ISectionBackfills,
+    ISectionHandovers,
     ISectionRoles,
     IUserPart
 {
@@ -125,39 +124,7 @@ public sealed class Section :
         ]),
     ];
 
-    internal const string RoleRenamesKey = "auth.role-renames";
-    internal const string EndRetiredRolesKey = "auth.end-retired-roles";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(RoleRenamesKey, "Auth",
-            "Rewrite system roles stored under a former role name (HumanAdmin, CampAdmin, TicketAdmin, VolunteerCoordinator, EETeamAdmin, ConsentCoordinator) to the current name",
-            "RoleDefinition.FormerNames on each renamed role and the former-name reads in SystemRoleService",
-            StatusAsync, ApplyAsync),
-        new(EndRetiredRolesKey, "Auth",
-            "End active system roles stored under a name no section declares any more (ShiftsNoInfo, NoInfoAdmin), auditing each as revoked",
-            "SystemRoleService.EndRetiredRolesAsync and GetActiveRowsUnderRetiredNamesAsync",
-            RetiredStatusAsync, RetiredApplyAsync),
-    ];
-
-    private static async Task<BackfillStatus> StatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["User", "Stored role", "Current role", "Valid to"],
-            [.. (await sp.GetRequiredService<SystemRoleService>().GetRowsUnderFormerNamesAsync(ct))
-                .Select(r => (IReadOnlyList<string>)
-                [
-                    r.UserId.ToString(), r.StoredName, r.CurrentName, r.ValidTo.ToIso8601() ?? "open",
-                ])]);
-
-    private static Task<int> ApplyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<SystemRoleService>().RewriteFormerNamesAsync(ct);
-
-    private static async Task<BackfillStatus> RetiredStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["User", "Stored role", "Valid from"],
-            [.. (await sp.GetRequiredService<SystemRoleService>().GetActiveRowsUnderRetiredNamesAsync(ct))
-                .Select(r => (IReadOnlyList<string>)[r.UserId.ToString(), r.RoleName, r.ValidFrom.ToIso8601()])]);
-
-    private static Task<int> RetiredApplyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<SystemRoleService>().EndRetiredRolesAsync(actorUserId, ct);
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [RetiredRolesHandover.Handover, RoleRenamesHandover.Handover];
 
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [

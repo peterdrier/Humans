@@ -55,8 +55,7 @@ public sealed class Section :
     [
         new(ConsentRoles.ConsentAdmin, "Consent Admin",
             "Guardians of trust and safety. They review every new human's consent journey, ensuring our community standards are understood and upheld from day one.",
-            "fa-solid fa-shield-heart",
-            FormerNames: ["ConsentCoordinator"]),
+            "fa-solid fa-shield-heart"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)

@@ -22,8 +22,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     [
         new(EarlyEntryRoles.EarlyEntryAdmin, "Early Entry Admin",
             "Gatekeepers before the gate. They grant, edit and revoke early-entry passes across every team that opens early, so build crews arrive when the plan says.",
-            "fa-solid fa-door-open",
-            FormerNames: ["EETeamAdmin"]),
+            "fa-solid fa-door-open"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)

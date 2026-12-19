@@ -62,8 +62,7 @@ public sealed class Section :
     [
         new(UsersRoles.UsersAdmin, "Users Admin",
             "Keepers of the human directory. They manage profiles, handle role assignments, and provision workspace accounts. If you exist in this system, they probably helped.",
-            "fa-solid fa-users-gear",
-            FormerNames: ["HumanAdmin"]),
+            "fa-solid fa-users-gear"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)

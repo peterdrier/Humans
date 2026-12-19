@@ -9,19 +9,16 @@ using Humans.Users.Contracts;
 
 namespace Humans.Auth.Tests.Infrastructure;
 
-/// <summary>A fixture catalog: the two system roles plus a few section roles, two of them renamed.</summary>
+/// <summary>A fixture catalog: the two system roles plus a few section roles.</summary>
 internal static class TestRoles
 {
-    public const string FormerUsersAdmin = "HumanAdmin";
-    public const string FormerCampsAdmin = "CampAdmin";
-
     public static RoleCatalog Catalog() => new(new RoleDefinition[]
     {
         new(RoleNames.Admin, "Admin", "", ""),
         new(RoleNames.Board, "Board", "", ""),
-        new(UsersRoles.UsersAdmin, "Users Admin", "", "", FormerNames: [FormerUsersAdmin]),
+        new(UsersRoles.UsersAdmin, "Users Admin", "", ""),
         new(TeamsRoles.TeamsAdmin, "Teams Admin", "", ""),
-        new(CampsRoles.CampsAdmin, "Camps Admin", "", "", FormerNames: [FormerCampsAdmin]),
+        new(CampsRoles.CampsAdmin, "Camps Admin", "", ""),
         new(TicketsRoles.TicketsAdmin, "Tickets Admin", "", ""),
         new(FinanceRoles.FinanceAdmin, "Finance Admin", "", ""),
     });

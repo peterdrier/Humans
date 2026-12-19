@@ -5,7 +5,7 @@ public static class TicketsRoles
 {
     /// <summary>
     /// Tickets Admin: manages the ticketing platforms and the TicketTailor integration, triggers syncs, generates discount codes and exports
-    /// ticket data. Stored as <c>TicketAdmin</c> before 2026-10.
+    /// ticket data.
     /// </summary>
     public const string TicketsAdmin = "TicketsAdmin";
 }

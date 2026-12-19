@@ -63,8 +63,7 @@ public sealed class Section :
     [
         new(CampsRoles.CampsAdmin, "Camps Admin",
             "Masters of the camp universe. They review registrations, manage settings, and keep the camp ecosystem running smoothly season after season.",
-            "fa-solid fa-campground",
-            FormerNames: ["CampAdmin"]),
+            "fa-solid fa-campground"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)

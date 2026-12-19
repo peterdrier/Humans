@@ -65,8 +65,7 @@ public sealed class Section :
     [
         new(ShiftsRoles.ShiftsAdmin, "Shifts Admin",
             "The welcoming committee and the rota keepers. They shepherd new humans through onboarding, run shift management system-wide, and make sure no one gets lost along the way.",
-            "fa-solid fa-hand-holding-heart",
-            FormerNames: ["VolunteerCoordinator"]),
+            "fa-solid fa-hand-holding-heart"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
