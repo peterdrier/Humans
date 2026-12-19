@@ -42,14 +42,14 @@
         </dl>
         <details>
             <summary class="small">Every field, as Pleo returned it</summary>
-            <pre class="small bg-light p-2"><code>@Model.RawJson</code></pre>
+            <pre class="small border rounded p-2"><code>@Model.RawJson</code></pre>
         </details>
     </div>
     <div class="col-lg-7">
         <h2 class="h5">Receipts</h2>
         @if (Model.ReceiptError is not null)
         {
-            <div class="alert alert-warning">@Model.ReceiptError</div>
+            <div class="alert alert-warning" role="status">@Model.ReceiptError</div>
         }
         else if (Model.Receipts.Count == 0)
         {
@@ -61,7 +61,7 @@
             <div class="mb-3">
                 @if (r.MimeType == "application/pdf")
                 {
-                    <iframe src="@url" class="w-100 border" style="height: 700px;" title="Receipt"></iframe>
+                    <iframe src="@url" class="w-100 border" height="700" title="Receipt"></iframe>
                 }
                 else
                 {

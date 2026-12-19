@@ -1,5 +1,7 @@
 @model HoldedAccountStatement
 @using System.Globalization
+@using Humans.Base.Interfaces
+@using Humans.Base.Models
 @inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
 @{
     var a = Model.Account;
@@ -33,38 +35,11 @@
     }
 </p>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card text-center h-100"><div class="card-body">
-            <h6 class="card-subtitle mb-2 text-muted">Holded balance</h6>
-            <span class="fs-4">@a.HoldedBalance.ToSignedEuro()</span>
-        </div></div>
-    </div>
-    <div class="col-md-3">
-        <div class="card text-center h-100"><div class="card-body">
-            <h6 class="card-subtitle mb-2 text-muted">Mirror balance</h6>
-            <span class="fs-4">@(a.LocalBalance is null ? "—" : a.LocalBalance.Value.ToSignedEuro())</span>
-        </div></div>
-    </div>
-    <div class="col-md-3">
-        <div class="card text-center h-100"><div class="card-body">
-            <h6 class="card-subtitle mb-2 text-muted">Cached lines</h6>
-            <span class="fs-4">@a.LocalLineCount.ToString("N0", CultureInfo.InvariantCulture)</span>
-        </div></div>
-    </div>
-    <div class="col-md-3">
-        <div class="card text-center h-100"><div class="card-body">
-            <h6 class="card-subtitle mb-2 text-muted">Reconciled</h6>
-            @if (a.Reconciled)
-            {
-                <span class="fs-4 text-success"><i class="fa-solid fa-check"></i></span>
-            }
-            else
-            {
-                <span class="fs-4 text-danger"><i class="fa-solid fa-xmark"></i></span>
-            }
-        </div></div>
-    </div>
+<div class="stats mb-4">
+    <partial name="_StatTile" model='new StatTileViewModel("Holded balance", a.HoldedBalance.ToSignedEuro())' />
+    <partial name="_StatTile" model='new StatTileViewModel("Mirror balance", a.LocalBalance is null ? "—" : a.LocalBalance.Value.ToSignedEuro())' />
+    <partial name="_StatTile" model='new StatTileViewModel("Cached lines", a.LocalLineCount.ToString("N0", CultureInfo.InvariantCulture))' />
+    <partial name="_StatTile" model='new StatTileViewModel("Reconciled", a.Reconciled ? "Yes" : "No", Severity: a.Reconciled ? TileSeverity.Normal : TileSeverity.Critical)' />
 </div>
 
 <div class="card">
@@ -80,7 +55,7 @@
                 <a asp-action="Entry" asp-route-number="@item.EntryNumber">@item.EntryNumber/@item.Line</a>
                 @if (!string.IsNullOrEmpty(item.EntryId))
                 {
-                    <div class="font-monospace" style="font-size: .7em;" title="Holded's entry id">@item.EntryId</div>
+                    <div class="font-monospace small" title="Holded's entry id">@item.EntryId</div>
                 }
 
             </text>;

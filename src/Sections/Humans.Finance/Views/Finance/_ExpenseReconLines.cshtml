@@ -45,6 +45,7 @@
         .Template("Ledger entry", entryCell, sortBy: l => l.LedgerEntryNumber)
         .Template("Status", statusCell, sortBy: l => l.Status)
         .Css("align-middle")
+        .Empty("No expense lines yet. They show once an expense report is approved.")
         .Build();
 }
 <div class="mb-4"><partial name="_Table" model="table" /></div>

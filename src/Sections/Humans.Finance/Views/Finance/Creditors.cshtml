@@ -6,16 +6,13 @@
     // `<input type="number">` speaks invariant, and so does the controller that parses it back.
     string Amount(decimal? value) => (value ?? 0m).ToString("0.00", CultureInfo.InvariantCulture);
 
-    string ToggleDir(string col) => Model.SortBy == col && Model.SortDir == "asc" ? "desc" : "asc";
-    string Header(string label, string col) =>
-        Model.SortBy == col ? label + (Model.SortDir == "asc" ? " ▲" : " ▼") : label;
 
     Func<CreditorBindingVm, IHtmlContent> bindCell = @<form authorize-policy="@FinancePolicies.Manage" asp-action="BindCreditor" method="post" class="d-flex gap-2 align-items-center">
         @Html.AntiForgeryToken()
         <input type="hidden" name="userId" value="@item.UserId" />
         <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-        <input type="number" name="supplierAccountNum" class="form-control form-control-sm"
-               style="max-width: 10rem" placeholder="e.g. 40000004" required
+        <input type="number" name="supplierAccountNum" class="form-control form-control-sm mw-240"
+               placeholder="e.g. 40000004" required
                min="40000000" max="41999999" />
         <button type="submit" class="btn btn-sm btn-outline-primary">Bind</button>
     </form>;
@@ -24,7 +21,166 @@
         .Column("Source", b => b.Source, o => o.Css("text-muted small"))
         .Template("Bind to account", bindCell, o => o.NoSort())
         .Css("align-middle")
+        .Empty("No unresolved links. Members whose Holded contact has no creditor account show here.")
         .Build();
+
+    // Only a single-bound account with a positive balance and a Holded IBAN can be paid; everything else says why
+    // instead of offering a box. The service re-derives the same rules — this column is display, not the gate.
+    Func<CreditorAccountRowVm, IHtmlContent> payCell = @<text>
+        @if (!Model.Sepa.IsAvailable)
+        {
+            <span class="text-muted small">—</span>
+        }
+        else if (item.IsPayable)
+        {
+            <div class="d-flex align-items-center gap-2">
+                <input class="form-check-input mt-0" type="checkbox" form="sepaForm"
+                       name="selected" value="@item.SupplierAccountNum"
+                       aria-label="Include account @item.SupplierAccountNum in the SEPA file" />
+                <div class="input-group input-group-sm flex-nowrap w-auto">
+                    <span class="input-group-text">€</span>
+                    <input type="number" class="form-control flex-grow-0 w-auto" form="sepaForm"
+                           step="0.01" min="0.01"
+                           max="@Amount(item.Balance)" value="@Amount(item.Balance)"
+                           name="amounts[@item.SupplierAccountNum]"
+                           aria-label="Amount to pay account @item.SupplierAccountNum" />
+                </div>
+            </div>
+        }
+        else if (item.Bindings.Count == 1 && item.PendingPayoutFileName is not null && item.HasDuplicateDocuments == false)
+        {
+            <a asp-action="Sepa" class="text-decoration-none"
+               data-bs-toggle="tooltip"
+               title="In payout file @item.PendingPayoutFileName, not booked yet. Don't pay again until it is booked or withdrawn.">
+                <status-badge value="@CreditorPayoutState.InFlight" text="in flight" />
+            </a>
+        }
+        else if (item.HasDuplicateDocuments == true)
+        {
+            <a asp-action="HoldedDuplicates" class="small text-danger">@item.NotPayableReason</a>
+        }
+        else
+        {
+            <span class="text-muted small">@item.NotPayableReason</span>
+        }
+    </text>;
+    // A null balance means no cached ledger lines, which is exactly when CreditorStatement 404s — a contact with no
+    // journal activity yet. Show the number without a link rather than a dead one.
+    Func<CreditorAccountRowVm, IHtmlContent> accountCell = @<text>
+        @if (item.Balance.HasValue)
+        {
+            <a asp-action="CreditorStatement" asp-route-accountNum="@item.SupplierAccountNum">@item.SupplierAccountNum</a>
+        }
+        else
+        {
+            <span title="No cached ledger activity yet — nothing to show on a statement.">@item.SupplierAccountNum</span>
+        }
+    </text>;
+    Func<CreditorAccountRowVm, IHtmlContent> ibanCell = @<span title="Country of the Holded IBAN and its domestic currency. Transfers outside the EEA cost a bank fee.">
+        @if (item.IbanCountry is not { } country)
+        {
+            <span class="text-muted">—</span>
+        }
+        else if (item.IbanOutsideEea)
+        {
+            <status-badge value="@CreditorIbanZone.OutsideEea" text="@($"{country} · {item.IbanCurrency ?? "?"}")"
+                          title="Outside the EEA: the bank charges a fee for this transfer." />
+        }
+        else
+        {
+            <span class="text-muted">@country · @item.IbanCurrency</span>
+        }
+    </span>;
+    Func<CreditorAccountRowVm, IHtmlContent> balanceCell = @<text>
+        @if (item.Balance is { } bal)
+        {
+            <span class="@(bal > 0 ? "finance-positive fw-semibold" : bal < 0 ? "finance-negative fw-semibold" : "")">@bal.ToEuro()</span>
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }
+    </text>;
+    Func<CreditorAccountRowVm, IHtmlContent> openDocsCell = @<span title="Approved, still-owing purchase documents on the bound Holded contact: how many payments a payout to this row would post.">
+        @if (item.OpenDocs is { } open)
+        {
+            @open
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }
+    </span>;
+    Func<CreditorAccountRowVm, IHtmlContent> checksCell = @<text>
+        @if (item.Match is not { } match)
+        {
+            <span class="text-muted" title="A member's expense docs against the ledger's purchases, by count and amount.">—</span>
+        }
+        else if (match.HasWarnings)
+        {
+            <a asp-action="CreditorStatement" asp-route-accountNum="@item.SupplierAccountNum"
+               class="text-danger fw-semibold text-decoration-none" title="@string.Join("; ", match.Warnings)">
+                <i class="fa-solid fa-triangle-exclamation me-1"></i>Mismatch
+            </a>
+        }
+        else
+        {
+            <span class="text-success" title="Expense lines and ledger purchases match."><i class="fa-solid fa-check"></i></span>
+        }
+    </text>;
+    // Every binding, not just one: the automatic push paths record what Holded assigned rather than refusing, so
+    // this table is where a collision becomes visible.
+    Func<CreditorAccountRowVm, IHtmlContent> memberCell = @<text>
+        @if (item.Bindings.Count == 0)
+        {
+            <span class="text-muted"><i class="fa-solid fa-link-slash me-1"></i>unbound</span>
+        }
+        else
+        {
+            @if (item.HasCollision)
+            {
+                <div class="text-danger small fw-semibold mb-1">
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i>Collision —
+                    @item.Bindings.Count members share this account. Unbind all but the one who owns it in Holded.
+                </div>
+            }
+            @foreach (var b in item.Bindings)
+            {
+                @if (b.DriftedFromAccountNum is { } driftedFrom)
+                {
+                    <div class="text-danger small fw-semibold mb-1">
+                        <i class="fa-solid fa-link-slash me-1"></i>Drift — bound to @driftedFrom; Holded's contact now carries @item.SupplierAccountNum.
+                    </div>
+                    @bindCell(b)
+                }
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span><i class="fa-solid fa-link me-1 text-success"></i><vc:human user-id="@b.UserId" /></span>
+                    <span class="text-muted small">(@b.Source)</span>
+                    <form authorize-policy="@FinancePolicies.Manage" asp-action="UnbindCreditor" method="post" class="d-inline"
+                          data-confirm="Clear @b.MemberName's creditor account binding? Their next expense push will resolve it again from Holded.">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="userId" value="@b.UserId" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger py-0">Unbind</button>
+                    </form>
+                </div>
+            }
+        }
+    </text>;
+    var accountsTable = TableModel.For(Model.Accounts)
+        .Template("Pay out", payCell, o => o.NoSort())
+        .Template("Account", accountCell, o => o.Sort("account"), sortBy: r => r.SupplierAccountNum)
+        .Column("Name", r => string.IsNullOrWhiteSpace(r.Name) ? "—" : r.Name, o => o.Sort("name"))
+        .Template("IBAN", ibanCell, o => o.Css("text-nowrap"), sortBy: r => r.IbanCountry)
+        // A blank sort value makes the browser sort the column as text, so blanks sort as the server sorts them.
+        .Template("Balance", balanceCell, o => o.Sort("balance").End().Css("text-nowrap"), sortBy: r => r.Balance ?? 0m)
+        .Template("Open docs", openDocsCell, o => o.Sort("opendocs").End(), sortBy: r => r.OpenDocs ?? -1)
+        .Template("Checks", checksCell, o => o.Css("text-nowrap").NoSort())
+        .Template("Member", memberCell, o => o.Sort("member").Css("text-nowrap"), sortBy: r => r.MemberSortKey)
+        .RowCss(_ => "creditor-row")
+        .RowData("owed", r => r.Balance is > 0m ? "1" : "0")
+        .Css("align-middle w-auto")
+        .Empty("No creditor balances cached yet. Run the ledger-mirror sync from the Holded admin screen.")
+        .Build(Model.SortBy, Model.SortDir == "desc");
 }
 
 <page-header title="Creditor Accounts">
@@ -58,14 +214,14 @@
 
 @if (Model.UnavailableReason is { } unavailable)
 {
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
         <i class="fa-solid fa-circle-exclamation me-1"></i>
         <strong>Creditor accounts are not shown and no payout can be generated.</strong> @unavailable
     </div>
 }
 else if (Model.DuplicateFlaggedAccounts > 0)
 {
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
         <i class="fa-solid fa-clone me-1"></i>
         <strong>@Model.DuplicateFlaggedAccounts creditor account@(Model.DuplicateFlaggedAccounts == 1 ? "" : "s")</strong>
         carr@(Model.DuplicateFlaggedAccounts == 1 ? "ies" : "y") duplicate documents in Holded: an expense line matches more
@@ -75,7 +231,7 @@ else if (Model.DuplicateFlaggedAccounts > 0)
 }
 @if (Model.DriftedBindings > 0)
 {
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
         <i class="fa-solid fa-link-slash me-1"></i>
         <strong>@Model.DriftedBindings creditor link@(Model.DriftedBindings == 1 ? "" : "s") drifted</strong>:
         the member's Holded contact now carries a different account than the one they were bound to, usually because
@@ -85,7 +241,7 @@ else if (Model.DuplicateFlaggedAccounts > 0)
 }
 @if (Model.ReconProblems > 0)
 {
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
         <i class="fa-solid fa-scale-unbalanced me-1"></i>
         <strong>@Model.ReconProblems expense reconciliation problem@(Model.ReconProblems == 1 ? "" : "s")</strong>:
         approved expense lines and Holded disagree. Nothing is blocked. See the
@@ -94,7 +250,7 @@ else if (Model.DuplicateFlaggedAccounts > 0)
 }
 @if (Model.ReconWarnings > 0)
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         <i class="fa-solid fa-triangle-exclamation me-1"></i>
         <strong>@Model.ReconWarnings member balance warning@(Model.ReconWarnings == 1 ? "" : "s")</strong>:
         a creditor balance differs from what the expense lines and SEPA bookings predict. Advisory only. See the
@@ -103,14 +259,14 @@ else if (Model.DuplicateFlaggedAccounts > 0)
 }
 @if (Model.DuplicateFlaggedAccounts == 0 && Model.DuplicateCheckUnavailable)
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         <i class="fa-solid fa-triangle-exclamation me-1"></i>
         Holded's document list could not be read, so duplicate documents cannot be ruled out; no payout can be generated until it can.
     </div>
 }
 @if (Model.ReconUnavailable)
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         <i class="fa-solid fa-triangle-exclamation me-1"></i>
         The expense reconciliation cannot be computed: the Holded document mirror has never synced.
         See the <a asp-action="ExpenseRecon" class="alert-link">expense reconciliation</a>.
@@ -120,7 +276,7 @@ else if (Model.DuplicateFlaggedAccounts > 0)
 @if (Model.Unresolved.Count > 0)
 {
     <div class="card mb-4 border-warning">
-        <div class="card-header bg-warning-subtle">
+        <div class="card-header">
             <i class="fa-solid fa-triangle-exclamation me-1"></i>Unresolved creditor links
         </div>
         <div class="card-body">
@@ -157,7 +313,7 @@ else
         {
             <label class="text-muted small mb-0" for="maxPerTransfer">Cap per transfer (€)</label>
             <input type="number" id="maxPerTransfer" name="maxPerTransfer" form="sepaForm"
-                   class="form-control form-control-sm" style="max-width: 7rem"
+                   class="form-control form-control-sm w-auto"
                    step="0.01" min="0.01" required value="@Amount(Model.Sepa.MaxPerTransfer)" />
             <button type="submit" class="btn btn-primary">
                 <i class="fa-solid fa-file-arrow-down me-1"></i>Review SEPA file
@@ -179,189 +335,8 @@ else
     </div>
 
     @* Sized to the content, not the page: wide screens otherwise open a gap between Name and Balance. *@
-    <div class="card" style="width: fit-content; max-width: 100%; overflow-x: auto">
-        <table class="table table-hover mb-0 align-middle w-auto">
-            <thead>
-                <tr>
-                    <th>Pay out</th>
-                    <th>
-                        <a asp-action="Creditors" asp-route-sort="account" asp-route-dir="@ToggleDir("account")"
-                           class="text-decoration-none">@Header("Account", "account")</a>
-                    </th>
-                    <th>
-                        <a asp-action="Creditors" asp-route-sort="name" asp-route-dir="@ToggleDir("name")"
-                           class="text-decoration-none">@Header("Name", "name")</a>
-                    </th>
-                    <th title="Country of the Holded IBAN and its domestic currency. Transfers outside the EEA cost a bank fee.">IBAN</th>
-                    <th class="text-end">
-                        <a asp-action="Creditors" asp-route-sort="balance" asp-route-dir="@ToggleDir("balance")"
-                           class="text-decoration-none">@Header("Balance", "balance")</a>
-                    </th>
-                    <th class="text-end" title="Approved, still-owing purchase documents on the bound Holded contact: how many payments a payout to this row would post.">
-                        <a asp-action="Creditors" asp-route-sort="opendocs" asp-route-dir="@ToggleDir("opendocs")"
-                           class="text-decoration-none">@Header("Open docs", "opendocs")</a>
-                    </th>
-                    <th title="A member's expense docs against the ledger's purchases, by count and amount. Hover a warning for the detail.">Checks</th>
-                    <th>
-                        <a asp-action="Creditors" asp-route-sort="member" asp-route-dir="@ToggleDir("member")"
-                           class="text-decoration-none">@Header("Member", "member")</a>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach (var r in Model.Accounts)
-            {
-                <tr class="creditor-row" data-owed="@(r.Balance is > 0m ? "1" : "0")">
-                    @* Only a single-bound account with a positive balance and a Holded IBAN can be
-                       paid; everything else says why instead of offering a box. The service
-                       re-derives the same rules — this column is display, not the gate. *@
-                    <td>
-                        @if (!Model.Sepa.IsAvailable)
-                        {
-                            <span class="text-muted small">—</span>
-                        }
-                        else if (r.IsPayable)
-                        {
-                            <div class="d-flex align-items-center gap-2">
-                                <input class="form-check-input mt-0" type="checkbox" form="sepaForm"
-                                       name="selected" value="@r.SupplierAccountNum"
-                                       aria-label="Include account @r.SupplierAccountNum in the SEPA file" />
-                                <div class="input-group input-group-sm" style="max-width: 8rem">
-                                    <span class="input-group-text">€</span>
-                                    <input type="number" class="form-control" form="sepaForm"
-                                           step="0.01" min="0.01"
-                                           max="@Amount(r.Balance)" value="@Amount(r.Balance)"
-                                           name="amounts[@r.SupplierAccountNum]"
-                                           aria-label="Amount to pay account @r.SupplierAccountNum" />
-                                </div>
-                            </div>
-                        }
-                        else if (r.Bindings.Count == 1 && r.PendingPayoutFileName is not null && r.HasDuplicateDocuments == false)
-                        {
-                            <a asp-action="Sepa" class="badge rounded-pill text-bg-warning text-decoration-none"
-                               data-bs-toggle="tooltip"
-                               title="In payout file @r.PendingPayoutFileName, not booked yet. Don't pay again until it is booked or withdrawn.">
-                                <i class="fa-solid fa-paper-plane me-1"></i>in flight
-                            </a>
-                        }
-                        else if (r.HasDuplicateDocuments == true)
-                        {
-                            <a asp-action="HoldedDuplicates" class="small text-danger">@r.NotPayableReason</a>
-                        }
-                        else
-                        {
-                            <span class="text-muted small">@r.NotPayableReason</span>
-                        }
-                    </td>
-                    @* A null balance means no cached ledger lines, which is exactly when
-                       CreditorStatement 404s — a contact with no journal activity yet. Show the
-                       number without a link rather than a dead one. *@
-                    <td>
-                        @if (r.Balance.HasValue)
-                        {
-                            <a asp-action="CreditorStatement" asp-route-accountNum="@r.SupplierAccountNum">@r.SupplierAccountNum</a>
-                        }
-                        else
-                        {
-                            <span title="No cached ledger activity yet — nothing to show on a statement.">@r.SupplierAccountNum</span>
-                        }
-                    </td>
-                    <td>@(string.IsNullOrWhiteSpace(r.Name) ? "—" : r.Name)</td>
-                    <td class="text-nowrap">
-                        @if (r.IbanCountry is not { } country)
-                        {
-                            <span class="text-muted">—</span>
-                        }
-                        else if (r.IbanOutsideEea)
-                        {
-                            <span class="badge text-bg-warning" title="Outside the EEA: the bank charges a fee for this transfer.">
-                                <i class="fa-solid fa-triangle-exclamation me-1"></i>@country · @(r.IbanCurrency ?? "?")
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="text-muted">@country · @r.IbanCurrency</span>
-                        }
-                    </td>
-                    <td class="text-end text-nowrap">
-                        @if (r.Balance is { } bal)
-                        {
-                            <span class="@(bal > 0 ? "finance-positive fw-semibold" : bal < 0 ? "finance-negative fw-semibold" : "")">@bal.ToEuro()</span>
-                        }
-                        else
-                        {
-                            <span class="text-muted">—</span>
-                        }
-                    </td>
-                    <td class="text-end">
-                        @if (r.OpenDocs is { } open)
-                        {
-                            @open
-                        }
-                        else
-                        {
-                            <span class="text-muted">—</span>
-                        }
-                    </td>
-                    <td class="text-nowrap">
-                        @if (r.Match is not { } match)
-                        {
-                            <span class="text-muted">—</span>
-                        }
-                        else if (match.HasWarnings)
-                        {
-                            <a asp-action="CreditorStatement" asp-route-accountNum="@r.SupplierAccountNum"
-                               class="text-danger fw-semibold text-decoration-none" title="@string.Join("; ", match.Warnings)">
-                                <i class="fa-solid fa-triangle-exclamation me-1"></i>Mismatch
-                            </a>
-                        }
-                        else
-                        {
-                            <span class="text-success" title="Expense lines and ledger purchases match."><i class="fa-solid fa-check"></i></span>
-                        }
-                    </td>
-                    @* Every binding, not just one: the automatic push paths record what Holded assigned rather than
-                       refusing, so this table is where a collision becomes visible. *@
-                    <td>
-                        @if (r.Bindings.Count == 0)
-                        {
-                            <span class="text-muted"><i class="fa-solid fa-link-slash me-1"></i>unbound</span>
-                        }
-                        else
-                        {
-                            @if (r.HasCollision)
-                            {
-                                <div class="text-danger small fw-semibold mb-1">
-                                    <i class="fa-solid fa-triangle-exclamation me-1"></i>Collision —
-                                    @r.Bindings.Count members share this account. Unbind all but the one who owns it in Holded.
-                                </div>
-                            }
-                            @foreach (var b in r.Bindings)
-                            {
-                                @if (b.DriftedFromAccountNum is { } driftedFrom)
-                                {
-                                    <div class="text-danger small fw-semibold mb-1">
-                                        <i class="fa-solid fa-link-slash me-1"></i>Drift — bound to @driftedFrom; Holded's contact now carries @r.SupplierAccountNum.
-                                    </div>
-                                    @bindCell(b)
-                                }
-                                <div class="d-flex align-items-center gap-2 mb-1">
-                                    <span><i class="fa-solid fa-link me-1 text-success"></i><vc:human user-id="@b.UserId" /></span>
-                                    <span class="text-muted small">(@b.Source)</span>
-                                    <form authorize-policy="@FinancePolicies.Manage" asp-action="UnbindCreditor" method="post" class="d-inline"
-                                          data-confirm="Clear @b.MemberName's creditor account binding? Their next expense push will resolve it again from Holded.">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="userId" value="@b.UserId" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0">Unbind</button>
-                                    </form>
-                                </div>
-                            }
-                        }
-                    </td>
-                </tr>
-            }
-            </tbody>
-        </table>
+    <div class="card d-inline-flex mw-100">
+        <partial name="_Table" model="accountsTable" />
     </div>
 
     <script>
@@ -393,7 +368,7 @@ else
         bank's "Enviar ficheros"; you confirm the batch before the file is generated. Only single-bound
         accounts with a positive balance and an IBAN on their Holded contact can be paid; the amount
         defaults to the full balance and a partial payout leaves the remainder owed.
-        <span class="badge rounded-pill text-bg-warning"><i class="fa-solid fa-paper-plane me-1"></i>in flight</span>
+        <status-badge value="@CreditorPayoutState.InFlight" text="in flight" />
         means a transfer to that account is in a file not yet booked, so don't pay it again. The balance
         clears when the payment is booked in Holded and the next ledger sync picks it up. Book it from
         <a asp-action="Sepa">SEPA transfers</a> once the file is with the bank.

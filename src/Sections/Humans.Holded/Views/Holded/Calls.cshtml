@@ -6,12 +6,7 @@
 <page-header title="Holded API calls" />
 
 <div class="card">
-    @if (Model.Count == 0)
-    {
-        <div class="card-body"><p class="mb-0 text-muted">No calls metered yet.</p></div>
-    }
-    else
-    {
+    @{
         var endpoints = Model
             .SelectMany(m => m.ByEndpoint)
             .GroupBy(e => e.Key, StringComparer.Ordinal)
@@ -20,7 +15,8 @@
             .ThenBy(e => e.Endpoint, StringComparer.Ordinal)
             .ToList();
         var callsTable = TableModel.For(endpoints)
-            .Column("Endpoint", e => e.Endpoint, o => o.Code());
+            .Column("Endpoint", e => e.Endpoint, o => o.Code())
+            .Empty("No calls metered yet.");
         foreach (var m in Model)
         {
             callsTable.Column(new NodaTime.YearMonth(m.Year, m.Month).ToMonthYear(),
@@ -28,12 +24,15 @@
         }
         callsTable
             .Column("Total", e => e.Total, o => o.End().Css("fw-bold"))
-            .Footer([
+            .Css("table-striped align-middle");
+        if (Model.Count > 0)
+        {
+            callsTable.Footer([
                 new TableFooterCell("All endpoints"),
                 .. Model.Select(m => new TableFooterCell(m.Total.ToString(System.Globalization.CultureInfo.CurrentCulture), "text-end")),
                 new TableFooterCell(Model.Sum(m => m.Total).ToString(System.Globalization.CultureInfo.CurrentCulture), "text-end"),
-            ])
-            .Css("table-striped align-middle");
-        <partial name="_Table" model="callsTable.Build()" />
+            ]);
+        }
     }
+    <partial name="_Table" model="callsTable.Build()" />
 </div>

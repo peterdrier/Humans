@@ -10,7 +10,7 @@
 
     Func<ExpenseReconOrphan, IHtmlContent> orphanAmountCell = @<text>@item.Amount.ToEuro()</text>;
     Func<ExpenseReconOrphan, IHtmlContent> orphanKindCell =
-        @<text><span class="badge bg-danger">@(item.Kind == ExpenseReconOrphanKind.UnboundContact ? "Unbound contact" : "No matching line")</span></text>;
+        @<text><span class="badge bg-secondary">@(item.Kind == ExpenseReconOrphanKind.UnboundContact ? "Unbound contact" : "No matching line")</span></text>;
     var orphansTable = TableModel.For(Model.Orphans.OrderByDescending(o => o.Date).ToList())
         .Column("Date", o => o.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
         .Link("Account", o => o.AccountNum, o => Url.Action("CreditorStatement", new { accountNum = o.AccountNum }))
@@ -19,6 +19,7 @@
         .Template("Amount", orphanAmountCell, o => o.End().Css("text-nowrap"), sortBy: o => o.Amount)
         .Template("Kind", orphanKindCell)
         .Css("align-middle")
+        .Empty("No orphan purchases. Marked ledger lines that no expense line claims show here.")
         .Build();
 
     Func<ExpenseReconMember, IHtmlContent> memberAccountCell = @<text>
@@ -75,6 +76,7 @@
         .Template("Status", memberStatusCell, sortBy: m => m.IsWarning ? 0 : 1)
         .Template("Open SEPA transfers", openTransfersCell, sortBy: m => m.OpenTransfers.Count)
         .Css("align-middle")
+        .Empty("No members yet. They show once an expense report is approved.")
         .Build();
 }
 
@@ -116,7 +118,7 @@
 
 @if (!Model.IsAvailable)
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         <i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.UnavailableReason
         Run the ledger sync from the <a href="/Holded" class="alert-link">Holded page</a>.
     </div>
@@ -140,9 +142,9 @@
             <span class="badge bg-light text-dark">@totals.Reports reports</span>
             <span class="badge bg-light text-dark">@totals.Lines lines</span>
             <span class="badge bg-light text-dark">@totals.LedgerPurchases ledger purchases</span>
-            <span class="badge @(totals.DuplicateLines > 0 ? "bg-danger" : "bg-light text-dark")">@totals.DuplicateLines duplicates · @totals.ExcessAmount.ToEuro() excess</span>
-            <span class="badge @(totals.Orphans > 0 ? "bg-danger" : "bg-light text-dark")">@totals.Orphans orphans</span>
-            <span class="badge @(totals.MembersOff > 0 ? "bg-warning text-dark" : "bg-light text-dark")">@totals.MembersOff members off (warning)</span>
+            <span class="badge bg-light text-dark">@totals.DuplicateLines duplicates · @totals.ExcessAmount.ToEuro() excess</span>
+            <span class="badge bg-light text-dark">@totals.Orphans orphans</span>
+            <span class="badge bg-light text-dark">@totals.MembersOff members off (warning)</span>
         </div>
         <div class="ms-auto">
             @if (totals.Problems == 0)

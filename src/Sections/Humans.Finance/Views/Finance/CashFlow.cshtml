@@ -18,6 +18,7 @@
             new TableFooterCell(Model.Unscheduled.IncomeTotal.ToEuro(), "text-end text-muted small fw-normal"))
         .Footer(new TableFooterCell("Expenses", "ps-3 text-muted small fw-normal"),
             new TableFooterCell(Math.Abs(Model.Unscheduled.ExpenseTotal).ToEuro(), "text-end text-muted small fw-normal"))
+        .Empty("No unscheduled items. Line items without an expected date show here.")
         .Build();
 }
 
@@ -94,8 +95,8 @@
                             </td>
                         </tr>
                         <tr class="collapse" id="@detailId">
-                            <td colspan="6" class="p-0">
-                                <table class="table table-sm mb-0 ms-4" style="width: calc(100% - 2rem);">
+                            <td colspan="6" class="py-0 ps-4 pe-2">
+                                <table class="table table-sm mb-0">
                                     <tbody>
                                         @foreach (var cat in periodRow.Categories.OrderBy(c => c.GroupName, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.CategoryName, StringComparer.OrdinalIgnoreCase))
                                         {

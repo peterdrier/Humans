@@ -95,6 +95,7 @@
         .Template("Available", t => new HtmlContentBuilder().Append(t.AvailableOn.ToDate()), o => o.Css("text-nowrap small"), sortBy: t => t.AvailableOn)
         .Template("Payout", payoutCell, o => o.Css("small"), sortBy: t => t.PayoutId)
         .Css("align-middle")
+        .Empty("No transactions to show. A sync mirrors them from Stripe; filters narrow the list.")
         .Build();
 }
 <partial name="_Table" model="transactionsTable" />

@@ -90,3 +90,9 @@ internal sealed record HoldedEntryLine(
 
 /// <summary><paramref name="EntryId"/> is Holded's id for the entry, null until a sync has read it.</summary>
 internal sealed record HoldedEntry(int EntryNumber, string? EntryId, IReadOnlyList<HoldedEntryLine> Lines);
+
+/// <summary>The API connection's badge states.</summary>
+internal enum HoldedConnectionState { NotConfigured, Configured, Unreachable, Connected }
+
+/// <summary>The mirror's badge state; disagreements show as a count instead.</summary>
+internal enum HoldedMirrorState { Agrees }

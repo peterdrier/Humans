@@ -11,16 +11,16 @@
     Func<SupplierDocVm, IHtmlContent> docCell =
         @<text><a href="@item.HoldedUrl" target="_blank" rel="noopener noreferrer">@item.DocNumber <i class="fa-solid fa-arrow-up-right-from-square small"></i></a>@if (item.IsProforma)
         {
-            <span class="badge bg-warning text-dark ms-1">quote</span>
+            <status-badge value="@SupplierDocFlag.Quote" text="quote" class="ms-1" />
         }</text>;
     Func<SupplierDocVm, IHtmlContent> totalCell = @<text>@item.Total.ToEuro()</text>;
     Func<SupplierDocVm, IHtmlContent> paymentCell = @<text><status-badge value="@item.Payment" /></text>;
     Func<SupplierDocVm, IHtmlContent> groupHeading = @<text>
         @{ var g = groups[groupOf[item.Id]]; }
         @g.Amount.ToEuro() × @g.Docs.Count
-        @if (g.PaidVsPending) { <span class="badge bg-danger ms-1">paid vs pending</span> }
-        @if (g.HasProforma) { <span class="badge bg-warning text-dark ms-1">quote in group</span> }
-        @if (g.NamesDiffer) { <span class="badge bg-info text-dark ms-1">contact names differ</span> }
+        @if (g.PaidVsPending) { <status-badge value="@SupplierDocFlag.PaidVsPending" text="paid vs pending" class="ms-1" /> }
+        @if (g.HasProforma) { <status-badge value="@SupplierDocFlag.QuoteInGroup" text="quote in group" class="ms-1" /> }
+        @if (g.NamesDiffer) { <status-badge value="@SupplierDocFlag.NamesDiffer" text="contact names differ" class="ms-1" /> }
     </text>;
     var duplicatesTable = TableModel.For(groupDocs)
         .Template("Document", docCell)
@@ -89,6 +89,7 @@
         .Link("Paired with", l => l.Kind == SupplierBankLineKind.SepaPayout ? "SEPA payout" : "Pleo top-up",
             l => l.Kind == SupplierBankLineKind.SepaPayout ? Url.Action("Sepa") : Url.Action("Pleo"))
         .Css("align-middle")
+        .Empty("No line is paired to a SEPA payout or Pleo top-up.")
         .Build();
 }
 
@@ -147,7 +148,7 @@
 <h2 class="h4">Unreconciled bank lines</h2>
 @if (Model.FeedUnavailable is not null)
 {
-    <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.FeedUnavailable</div>
+    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.FeedUnavailable</div>
 }
 else
 {

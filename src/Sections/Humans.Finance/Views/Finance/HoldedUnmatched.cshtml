@@ -20,12 +20,7 @@
 </page-header>
 
 
-@if (!Model.Any())
-{
-    <empty-state>No unmatched documents — every Holded purchase is mapped to a budget category.</empty-state>
-}
-else
-{
+@{
     Func<UnmatchedDocRow, IHtmlContent> totalCell =
         @<text><span class="text-danger">@item.Total.ToEuro()</span></text>;
     Func<UnmatchedDocRow, IHtmlContent> linkCell =
@@ -37,12 +32,16 @@ else
         .Template("Total", totalCell, c => c.Css("text-nowrap").NoSort().End())
         .Column("Reason", r => r.Reason, c => c.Css("text-muted small"))
         .Template("", linkCell, c => c.NoSort())
+        .Empty("No unmatched documents — every Holded purchase is mapped to a budget category.")
         .Build();
-    <div class="card">
+}
+<div class="card">
+    @if (Model.Count > 0)
+    {
         <div class="card-header d-flex justify-content-between align-items-center">
             <span><i class="fa-solid fa-triangle-exclamation me-1 text-warning"></i>Unmatched Documents</span>
-            <span class="badge bg-warning text-dark">@Model.Count unmatched</span>
+            <span class="badge bg-secondary">@Model.Count unmatched</span>
         </div>
-        <partial name="_Table" model="unmatchedTable" />
-    </div>
-}
+    }
+    <partial name="_Table" model="unmatchedTable" />
+</div>

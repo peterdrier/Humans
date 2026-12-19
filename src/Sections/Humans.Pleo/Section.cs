@@ -10,6 +10,8 @@ using Humans.Pleo.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Pleo.Controllers;
+using Humans.Base.Models.Tables;
+using Humans.Pleo.Models;
 
 [assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: its data arrives through the Pleo sync, never from demo stories.")]
 
@@ -21,6 +23,12 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [PleoKeyState.Configured] = "bg-success",
+            [PleoKeyState.NotConfigured] = "bg-secondary",
+        });
+
         services.AddSectionDbContext<PleoDbContext>(sentinelTable: "pleo_entries");
 
         services.Configure<PleoClientOptions>(opts =>

@@ -10,6 +10,21 @@
         "Error" => "bg-danger",
         _ => "bg-success"
     };
+    Func<BalanceRow, IHtmlContent> balanceLabelCell = @<text>
+        @if (item.Href is not null)
+        {
+            <a href="@item.Href">@item.Label</a>
+        }
+        else
+        {
+            @item.Label
+        }
+    </text>;
+    Func<BalanceRow, IHtmlContent> balanceAmountCell = @<span class="@item.AmountCss">@item.Amount</span>;
+}
+
+@functions {
+    private sealed record BalanceRow(string Label, string Amount, string? Note = null, string AmountCss = "", string? Href = null);
 }
 
 <h1 class="visually-hidden">@ViewData["Title"]</h1>
@@ -44,12 +59,12 @@
                         <dd class="col-7">
                             @if (a.IsConfigured)
                             {
-                                <span class="badge bg-success">Configured</span>
+                                <status-badge value="@StripeKeyState.Configured" text="Configured" />
                                 <span class="text-muted">@(a.UsesOrgKey ? "org key" : "own key")</span>
                             }
                             else
                             {
-                                <span class="badge bg-secondary">Not configured</span>
+                                <status-badge value="@StripeKeyState.NotConfigured" text="Not configured" />
                             }
                         </dd>
                         <dt class="col-5">Last sweep</dt>
@@ -75,51 +90,37 @@
                         </dd>
                     </dl>
                 </div>
-                <table class="table table-sm align-middle mb-0">
-                    <tbody>
-                        @foreach (var b in a.Balances)
-                        {
-                            <tr>
-                                <td>Stripe balance (@b.Currency)</td>
-                                <td class="text-muted small">@StripeMoneyFormat.Show(b.Available, b.Currency) available · @StripeMoneyFormat.Show(b.Pending, b.Currency) pending</td>
-                                <td class="text-end text-nowrap fw-semibold">@StripeMoneyFormat.Show(b.Total, b.Currency)</td>
-                            </tr>
-                        }
-                        <tr>
-                            <td>Computed from transactions</td>
-                            <td class="text-muted small">sum of every transaction's net</td>
-                            <td class="text-end text-nowrap">@a.Computed.ToEuro()</td>
-                        </tr>
-                        <tr>
-                            <td>Difference (Stripe − computed)</td><td></td>
-                            <td class="text-end text-nowrap @(a.Difference is { } d && d != 0m ? "text-danger" : "text-success")">
-                                @(a.Difference is { } diff ? diff.ToSignedEuro() : "—")
-                            </td>
-                        </tr>
-                        <tr><td>Gross charges</td><td></td><td class="text-end text-nowrap">@a.Gross.ToEuro()</td></tr>
-                        <tr><td>Stripe fees</td><td></td><td class="text-end text-nowrap">@a.Fees.ToEuro()</td></tr>
-                        <tr><td>Refunds</td><td></td><td class="text-end text-nowrap">@a.Refunds.ToSignedEuro()</td></tr>
-                        <tr><td>Paid out</td><td class="text-muted small">net of failed payouts</td><td class="text-end text-nowrap">@a.PaidOut.ToEuro()</td></tr>
-                        <tr>
-                            <td><a asp-action="Reserves">Risk reserve held today</a></td>
-                            <td class="text-muted small">
-                                @if (a.ReservePeak is { } peak)
-                                {
-                                    <text>peak @peak.Held.ToEuro() on @peak.Date.ToDate()</text>
-                                }
-                            </td>
-                            <td class="text-end text-nowrap @(a.ReserveHeldNow != 0m ? "text-danger" : "")">@a.ReserveHeldNow.ToEuro()</td>
-                        </tr>
-                        @if (a.MinimumKept is { } kept)
-                        {
-                            <tr>
-                                <td>Payout minimum balance</td>
-                                <td class="text-muted small">kept back from the payout of @kept.Date.ToDate(); stays in the balance</td>
-                                <td class="text-end text-nowrap">@kept.Held.ToEuro()</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                @{
+                    var rows = a.Balances.Select(b => new BalanceRow($"Stripe balance ({b.Currency})",
+                            StripeMoneyFormat.Show(b.Total, b.Currency),
+                            $"{StripeMoneyFormat.Show(b.Available, b.Currency)} available · {StripeMoneyFormat.Show(b.Pending, b.Currency)} pending",
+                            "fw-semibold"))
+                        .ToList();
+                    rows.Add(new("Computed from transactions", a.Computed.ToEuro(), "sum of every transaction's net"));
+                    rows.Add(new("Difference (Stripe − computed)", a.Difference is { } diff ? diff.ToSignedEuro() : "—",
+                        AmountCss: a.Difference is { } d && d != 0m ? "text-danger" : "text-success"));
+                    rows.Add(new("Gross charges", a.Gross.ToEuro()));
+                    rows.Add(new("Stripe fees", a.Fees.ToEuro()));
+                    rows.Add(new("Refunds", a.Refunds.ToSignedEuro()));
+                    rows.Add(new("Paid out", a.PaidOut.ToEuro(), "net of failed payouts"));
+                    rows.Add(new("Risk reserve held today", a.ReserveHeldNow.ToEuro(),
+                        a.ReservePeak is { } peak ? $"peak {peak.Held.ToEuro()} on {peak.Date.ToDate()}" : null,
+                        a.ReserveHeldNow != 0m ? "text-danger" : "", Url.Action("Reserves")));
+                    if (a.MinimumKept is { } kept)
+                    {
+                        rows.Add(new("Payout minimum balance", kept.Held.ToEuro(),
+                            $"kept back from the payout of {kept.Date.ToDate()}; stays in the balance"));
+                    }
+                    var balanceTable = TableModel.For(rows)
+                        .Template("Line", balanceLabelCell)
+                        .Column("Detail", row => row.Note ?? "", o => o.Css("text-muted small"))
+                        .Template("Amount", balanceAmountCell, o => o.End().Css("text-nowrap"))
+                        .NoHeader()
+                        .Css("align-middle")
+                        .Empty("Nothing mirrored yet. Sync now.")
+                        .Build();
+                }
+                <partial name="_Table" model="balanceTable" />
                 @if (a.OtherCurrencies.Count > 0)
                 {
                     <div class="card-footer small text-danger">

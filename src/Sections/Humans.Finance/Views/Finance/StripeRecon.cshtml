@@ -83,7 +83,7 @@
 
 @if (Model.FeedUnavailable is not null)
 {
-    <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.FeedUnavailable Payouts are checked against the ledger only.</div>
+    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.FeedUnavailable Payouts are checked against the ledger only.</div>
 }
 
 @if (accounts.Count == 0)
@@ -101,7 +101,7 @@
         <div class="card-body">
             @if (account.Unknown is not null)
             {
-                <div class="alert alert-warning mb-3">@account.Unknown</div>
+                <div class="alert alert-warning mb-3" role="status">@account.Unknown</div>
             }
             <dl class="row mb-3">
                 <dt class="col-sm-4">In Holded</dt>

@@ -30,22 +30,22 @@
             <dd class="col-sm-9">
                 @if (!o.IsConfigured)
                 {
-                    <span class="badge bg-secondary">Not configured</span>
+                    <status-badge value="@HoldedConnectionState.NotConfigured" text="Not configured" />
                     <span class="text-muted small">No <code>HOLDED_API_KEY_V2</code>: the mirror is shown as last synced, and syncing is off.</span>
                 }
                 else if (o.Usage?.LastError is not null)
                 {
-                    <span class="badge bg-warning text-dark">Unreachable</span>
+                    <status-badge value="@HoldedConnectionState.Unreachable" text="Unreachable" />
                     <span class="text-muted small">Holded did not answer the last usage refresh.</span>
                 }
                 else if (o.Usage?.ReadAt is not null)
                 {
-                    <span class="badge bg-success">Connected</span>
+                    <status-badge value="@HoldedConnectionState.Connected" text="Connected" />
                     <span class="text-muted small">at the last usage refresh</span>
                 }
                 else
                 {
-                    <span class="badge bg-secondary">Configured</span>
+                    <status-badge value="@HoldedConnectionState.Configured" text="Configured" />
                 }
             </dd>
 

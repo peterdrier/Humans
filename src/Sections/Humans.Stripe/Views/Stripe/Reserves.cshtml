@@ -24,7 +24,7 @@
         <div class="table-responsive" style="max-height: 32rem;">
             @{
                 Func<StripeHeldPoint, IHtmlContent> barCell =
-                    @<text><div class="bg-warning" style="height: .6rem; width: @((c.Peak > 0m ? Math.Clamp(item.Held / c.Peak * 100m, 0m, 100m) : 0m).ToString("0.##", CultureInfo.InvariantCulture))%;"></div></text>;
+                    @<text><div class="progress progress-mini"><div class="progress-bar bg-warning" style="width: @((c.Peak > 0m ? Math.Clamp(item.Held / c.Peak * 100m, 0m, 100m) : 0m).ToString("0.##", CultureInfo.InvariantCulture))%"></div></div></text>;
                 var pointsTable = TableModel.For(c.Points)
                     .Template("Available on", p => new HtmlContentBuilder().Append(p.Date.ToDate()), o => o.Css("text-nowrap"), sortBy: p => p.Date)
                     .Template("Change", p => new HtmlContentBuilder().Append(p.Change.ToSignedEuro()), o => o.Css("text-nowrap text-muted").End(), sortBy: p => p.Change)
@@ -32,6 +32,7 @@
                     .Template("", barCell, o => o.NoSort().HeaderCss("w-50"))
                     .RowCss(p => p.Held == c.Peak && c.Peak > 0m ? "fw-semibold" : "")
                     .Css("align-middle")
+                    .Empty("No reserve rows for this account.")
                     .Build();
             }
             <partial name="_Table" model="pointsTable" />

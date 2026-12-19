@@ -123,6 +123,7 @@
         .Column("Receipt", r => r.HasReceipt ? "yes" : "no")
         .Column("Status", r => r.Status, o => o.Css("small"))
         .Css("align-middle")
+        .Empty("No entries to show. A sync mirrors them from Pleo; filters narrow the list.")
         .Build();
 }
 <partial name="_Table" model="entriesTable" />

@@ -41,8 +41,10 @@
             new TableFooterCell(ledger.CashTotal.ToEuro(), "text-end fw-bold"),
             new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""))
         .Css("table-sm mb-0")
+        .Empty("No cash accounts in the ledger mirror. Run the Holded sync.")
         .Build();
 
+    const string sepaNothing = "Nothing sent to the bank is waiting to be booked.";
     Func<FinanceSepaTransferVm, IHtmlContent> sepaAmountCell = @<text>@item.Amount.ToEuro()</text>;
     var sepaTable = TableModel.For(Model.SepaInProgress.OrderBy(transfer => transfer.GeneratedAt).ToList())
         .Human("Member", t => t.UserId)
@@ -52,7 +54,66 @@
         .Footer(new TableFooterCell("Total"), new TableFooterCell(""), new TableFooterCell(""),
             new TableFooterCell(Model.SepaInProgressTotal.ToEuro(), "text-end fw-bold"))
         .Css("table-sm mb-0")
+        .Empty(sepaNothing)
         .Build();
+
+    Func<AmountRow, IHtmlContent> amountLabelCell = @<div class="@(item.Indent ? "ps-2" : "") @item.LabelCss">
+        @if (item.IsWarning)
+        {
+            <i class="fa-solid fa-circle-exclamation me-1"></i>
+        }
+        @if (item.Href is not null)
+        {
+            <a href="@item.Href">@item.Label</a>
+        }
+        else
+        {
+            @item.Label
+        }
+        @if (item.Note is not null)
+        {
+            <div class="small text-muted">@item.Note</div>
+        }
+    </div>;
+    Func<AmountRow, IHtmlContent> amountValueCell = @<span class="@item.AmountCss">@item.Amount</span>;
+    ITableModel AmountTable(IReadOnlyList<AmountRow> rows) => TableModel.For(rows)
+        .Template("Item", amountLabelCell, c => c.Css("ps-3"))
+        .Template("Amount", amountValueCell, c => c.End().Css("pe-3"))
+        .NoHeader()
+        .RowCss(r => r.Bold ? "fw-bold" : "")
+        .Empty("No figures yet. Run the Holded sync.")
+        .Build();
+
+    var position = new List<AmountRow>
+    {
+        new("Cash on hand", ledger?.CashTotal.ToEuro() ?? "—", Bold: true),
+        new("Plus owed to us", ledger?.ReceivablesTotal.ToEuro() ?? "—", Bold: true),
+    };
+    position.AddRange((ledger?.Receivables ?? []).Select(r =>
+        new AmountRow(r.Name, r.Amount.ToEuro(), Indent: true, AmountCss: r.Amount == 0m ? "text-muted" : "")));
+    position.Add(new("Less what we owe", owed.Total is { } owedTotal ? (-owedTotal).ToEuro() : "—", Bold: true));
+    if (owed.Unavailable is { } owedUnavailable)
+    {
+        position.Add(new(owedUnavailable, "", Indent: true, LabelCss: "text-danger small", IsWarning: true));
+    }
+    else
+    {
+        position.Add(new("Members awaiting reimbursement", owed.Members.ToEuro(), Indent: true,
+            Href: Url.Action("Creditors"),
+            Note: $"{owed.MemberAccounts} account{(owed.MemberAccounts == 1 ? "" : "s")}{(owed.InSepaFiles > 0m ? " · " + owed.InSepaFiles.ToEuro() + " already in SEPA files, not booked yet" : "")}"));
+        position.Add(new("Suppliers", owed.Suppliers.ToEuro(), Indent: true, Href: Url.Action("Creditors"),
+            Note: $"{owed.SupplierAccounts} account{(owed.SupplierAccounts == 1 ? "" : "s")} with a balance owed"));
+        position.Add(new("Taxes owed to Hacienda", owed.Taxes?.ToEuro() ?? "—", Indent: true,
+            Note: "VAT payable and IRPF withheld (475)"));
+    }
+    position.Add(new("Net position", Model.NetPosition?.ToEuro() ?? "—", Bold: true,
+        AmountCss: Model.NetPosition < 0m ? "text-danger" : Model.NetPosition > 0m ? "text-success" : ""));
+}
+
+@functions {
+    private sealed record AmountRow(
+        string Label, string Amount, bool Indent = false, bool Bold = false, string? Href = null,
+        string? Note = null, string AmountCss = "", string LabelCss = "", bool IsWarning = false);
 }
 
 <h1 class="visually-hidden">@ViewData["Title"]</h1>
@@ -104,58 +165,7 @@
                     <span class="h5 mb-0 @(net < 0m ? "text-danger" : "text-success")">@net.ToEuro()</span>
                 }
             </div>
-            <table class="table table-sm mb-0">
-                <tbody>
-                    <tr class="fw-bold">
-                        <td class="ps-3">Cash on hand</td>
-                        <td class="text-end pe-3">@(ledger?.CashTotal.ToEuro() ?? "—")</td>
-                    </tr>
-                    <tr class="fw-bold">
-                        <td class="ps-3">Plus owed to us</td>
-                        <td class="text-end pe-3">@(ledger?.ReceivablesTotal.ToEuro() ?? "—")</td>
-                    </tr>
-                    @foreach (var r in ledger?.Receivables ?? [])
-                    {
-                        <tr><td class="ps-4">@r.Name</td><td class="text-end pe-3 @(r.Amount == 0m ? "text-muted" : "")">@r.Amount.ToEuro()</td></tr>
-                    }
-                    <tr class="fw-bold">
-                        <td class="ps-3">Less what we owe</td>
-                        <td class="text-end pe-3">@(owed.Total is { } owedTotal ? (-owedTotal).ToEuro() : "—")</td>
-                    </tr>
-                    @if (owed.Unavailable is { } owedUnavailable)
-                    {
-                        <tr><td colspan="2" class="ps-4 text-danger small"><i class="fa-solid fa-circle-exclamation me-1"></i>@owedUnavailable</td></tr>
-                    }
-                    else
-                    {
-                        <tr>
-                            <td class="ps-4">
-                                <a asp-action="Creditors">Members awaiting reimbursement</a>
-                                <div class="small text-muted">@owed.MemberAccounts account@(owed.MemberAccounts == 1 ? "" : "s")@(owed.InSepaFiles > 0m ? " · " + owed.InSepaFiles.ToEuro() + " already in SEPA files, not booked yet" : "")</div>
-                            </td>
-                            <td class="text-end pe-3">@owed.Members.ToEuro()</td>
-                        </tr>
-                        <tr>
-                            <td class="ps-4">
-                                <a asp-action="Creditors">Suppliers</a>
-                                <div class="small text-muted">@owed.SupplierAccounts account@(owed.SupplierAccounts == 1 ? "" : "s") with a balance owed</div>
-                            </td>
-                            <td class="text-end pe-3">@owed.Suppliers.ToEuro()</td>
-                        </tr>
-                        <tr>
-                            <td class="ps-4">
-                                Taxes owed to Hacienda
-                                <div class="small text-muted">VAT payable and IRPF withheld (475)</div>
-                            </td>
-                            <td class="text-end pe-3">@(owed.Taxes?.ToEuro() ?? "—")</td>
-                        </tr>
-                    }
-                    <tr class="fw-bold">
-                        <td class="ps-3">Net position</td>
-                        <td class="text-end pe-3 @(Model.NetPosition < 0m ? "text-danger" : Model.NetPosition > 0m ? "text-success" : "")">@(Model.NetPosition?.ToEuro() ?? "—")</td>
-                    </tr>
-                </tbody>
-            </table>
+            <partial name="_Table" model="AmountTable(position)" />
             @if (ledger is null)
             {
                 <div class="card-footer small text-muted">The Holded ledger mirror has never synced.</div>
@@ -169,7 +179,7 @@
             </div>
             @if (Model.SepaInProgress.Count == 0)
             {
-                <div class="card-body text-muted">Nothing sent to the bank is waiting to be booked.</div>
+                <div class="card-body text-muted">@sepaNothing</div>
             }
             else
             {
@@ -255,13 +265,10 @@
             }
             else
             {
-                <table class="table table-sm mb-0">
-                    <tbody>
-                        <tr><td class="ps-3">Planned spend this month</td><td class="text-end pe-3">@rw.ThisMonth.ToEuro()</td></tr>
-                        <tr><td class="ps-3">Planned spend next month</td><td class="text-end pe-3">@rw.NextMonth.ToEuro()</td></tr>
-                        <tr><td class="ps-3">Ticket funds run out</td><td class="text-end pe-3 @(rw.FundsRunOut is null ? "" : "text-danger")">@(rw.FundsRunOut ?? "Not within the plan")</td></tr>
-                    </tbody>
-                </table>
+                <partial name="_Table" model='AmountTable([
+                    new("Planned spend this month", rw.ThisMonth.ToEuro()),
+                    new("Planned spend next month", rw.NextMonth.ToEuro()),
+                    new("Ticket funds run out", rw.FundsRunOut ?? "Not within the plan", AmountCss: rw.FundsRunOut is null ? "" : "text-danger")])' />
                 <div class="card-footer small"><a class="text-body" asp-action="CashFlow">Cash forecast</a></div>
             }
         </div>
@@ -305,13 +312,10 @@
             }
             else
             {
-                <table class="table table-sm mb-0">
-                    <tbody>
-                        <tr><td class="ps-3">Ticket sales, paid (gross)</td><td class="text-end pe-3">@inc.TicketSalesPaid.ToEuro()</td></tr>
-                        <tr><td class="ps-3">Ticketing income target</td><td class="text-end pe-3">@inc.TicketingTarget.ToEuro()</td></tr>
-                        <tr><td class="ps-3">All budgeted income</td><td class="text-end pe-3">@inc.BudgetedIncome.ToEuro()</td></tr>
-                    </tbody>
-                </table>
+                <partial name="_Table" model='AmountTable([
+                    new("Ticket sales, paid (gross)", inc.TicketSalesPaid.ToEuro()),
+                    new("Ticketing income target", inc.TicketingTarget.ToEuro()),
+                    new("All budgeted income", inc.BudgetedIncome.ToEuro())])' />
             }
         </div>
     </div>

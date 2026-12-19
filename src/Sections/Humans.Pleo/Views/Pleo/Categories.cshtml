@@ -100,6 +100,7 @@ else
         .Template("Spend", spendCell, o => o.End().Css("text-nowrap"), sortBy: c => c.Spend)
         .Template("", categoryActionsCell, o => o.NoSort())
         .Css("align-middle")
+        .Empty("No categories yet. Add one below.")
         .Build();
 }
 <partial name="_Table" model="categoriesTable" />

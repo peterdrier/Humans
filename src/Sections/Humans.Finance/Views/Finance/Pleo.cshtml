@@ -54,6 +54,7 @@
         .Template("Entry", unattributedEntryCell, sortBy: l => l.EntryNumber)
         .Column("Description", l => l.Description ?? "")
         .Template("Debit − credit", unattributedNetCell, o => o.End().Css("pe-3").HeaderCss("pe-3"), sortBy: l => l.Debit - l.Credit)
+        .Empty("No unattributed lines.")
         .Build();
 
     Func<PleoBookingLine, IHtmlContent> runHoldedCell = @<text>
@@ -85,6 +86,7 @@
         .Column("Receipts", l => l.Receipts, o => o.End())
         .Template("Pleo", runPleoCell, o => o.NoSort())
         .RowCss(l => l.Outcome == PleoBookingOutcome.Failed ? "table-danger" : l.Outcome == PleoBookingOutcome.Unconfirmed ? "table-warning" : "")
+        .Empty("The last run has no lines.")
         .Build();
 
     Func<PleoReceiptsWaiting, IHtmlContent> waitingDateCell = @<a href="/Pleo/Entries/@item.Row.Entry.Id">@item.Row.Date.ToDate()</a>;
@@ -97,6 +99,7 @@
         .Template("Amount", waitingAmountCell, o => o.End(), sortBy: w => w.Row.Amount)
         .Template("Purchase", waitingPurchaseCell, sortBy: w => w.Row.Purchase!.Number)
         .Column("Receipts to attach", w => w.ReceiptIds.Count, o => o.End().Css("pe-3").HeaderCss("pe-3"))
+        .Empty("Every booked purchase has all its Pleo receipts.")
         .Build();
 
     Func<PleoChangeRow, IHtmlContent> changePleoCell =
@@ -118,6 +121,7 @@
         .Column("What changed", c => c.What)
         .Template("Correction", changeCorrectionCell, o => o.Css("pe-3").HeaderCss("pe-3").NoSort())
         .RowCss(c => c.Corrections.Count == 0 ? "table-warning" : "")
+        .Empty("Nothing has changed in Pleo since booking.")
         .Build();
 
     Func<PleoSpendRow, IHtmlContent> refundDateCell = @<a href="/Pleo/Entries/@item.Entry.Id">@item.Date.ToDate()</a>;
@@ -143,6 +147,7 @@
         .Column("Account", r => r.Account?.ToString() ?? "—")
         .Template("Likely original charge", refundOriginCell, o => o.Css("pe-3").HeaderCss("pe-3").NoSort())
         .RowCss(r => origins.GetValueOrDefault(r.Entry.Id)?.CategoryDiffers == true ? "table-warning" : "")
+        .Empty("No refunds in the mirror.")
         .Build();
 }
 
@@ -207,7 +212,7 @@
 
 @if (running)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-spinner fa-spin me-1"></i>
         @(run?.Kind switch { PleoRunKind.Receipts => "Attaching receipts", PleoRunKind.Corrections => "Posting corrections", _ => "Booking" })…
         @(run?.Lines.Count ?? 0) / @(run?.Total ?? 0) done@(run is not null && run.Lines.Any(l => l.Outcome == PleoBookingOutcome.Failed) ? $" · {run.Lines.Count(l => l.Outcome == PleoBookingOutcome.Failed)} failed" : "").
@@ -217,7 +222,7 @@
 }
 else if (Model.NotConfigured is { } why)
 {
-    <div class="alert alert-warning">@why Nothing can be booked.</div>
+    <div class="alert alert-warning" role="status">@why Nothing can be booked.</div>
 }
 
 <div class="card mb-4">
@@ -225,7 +230,7 @@ else if (Model.NotConfigured is { } why)
     <div class="card-body">
         @if (Model.View.Duplicates.Count > 0)
         {
-            <div class="alert alert-danger">
+            <div class="alert alert-danger" role="alert">
                 <i class="fa-solid fa-clone me-1"></i>
                 @Model.View.Duplicates.Count Pleo entr@(Model.View.Duplicates.Count == 1 ? "y has" : "ies have") more than one purchase. Delete the extra one in Holded:
                 <ul class="mb-0">
@@ -244,7 +249,7 @@ else if (Model.NotConfigured is { } why)
         }
         @if (checkInHolded.Count > 0)
         {
-            <div class="alert alert-warning">
+            <div class="alert alert-warning" role="status">
                 @checkInHolded.Count entr@(checkInHolded.Count == 1 ? "y was" : "ies were") sent to Holded but Holded does not list the purchase. They are never sent again; check in Holded:
                 <ul class="mb-0">
                     @foreach (var r in checkInHolded)

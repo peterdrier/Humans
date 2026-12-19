@@ -5,6 +5,9 @@ namespace Humans.Finance.Models;
 
 internal enum SupplierDocPayment { Draft, Unpaid, PartlyPaid, Paid, Unknown }
 
+/// <summary>Flags on a supplier document or duplicate group, for their badges.</summary>
+internal enum SupplierDocFlag { Quote, PaidVsPending, QuoteInGroup, NamesDiffer }
+
 /// <summary>A purchase document of a supplier no member is bound to. <paramref name="PaymentsPending"/> is null on a
 /// document not re-synced since it was first mirrored.</summary>
 internal sealed record SupplierDocVm(

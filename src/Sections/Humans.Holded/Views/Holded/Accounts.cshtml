@@ -5,7 +5,7 @@
     var f = Model.Filter;
     string N(int n) => n.ToString("N0", CultureInfo.InvariantCulture);
 
-    void Totals(int accounts, decimal holded, decimal mirror, int lines, int mismatches)
+    async Task Totals(int accounts, decimal holded, decimal mirror, int lines, int mismatches)
     {
         <span class="small text-muted">@N(accounts) accounts</span>
         <span class="small">Holded @holded.ToSignedEuro()</span>
@@ -13,11 +13,11 @@
         <span class="small text-muted">@N(lines) lines</span>
         if (mismatches > 0)
         {
-            <span class="badge bg-danger">@mismatches ✗</span>
+            <span class="badge bg-secondary">@mismatches ✗</span>
         }
         else
         {
-            <span class="badge bg-success">✓</span>
+            <status-badge value="@HoldedMirrorState.Agrees" text="✓" />
         }
     }
 }
@@ -27,7 +27,7 @@
 <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
     @if (f.Mismatched)
     {
-        <span class="badge bg-danger">Only accounts where the mirror disagrees</span>
+        <span class="small text-muted">Only accounts where the mirror disagrees</span>
         <a asp-action="Accounts" class="small">show all</a>
     }
     else
@@ -60,9 +60,9 @@
     {
         @:<details class="card mb-2">
     }
-        <summary class="card-header d-flex flex-wrap gap-3 align-items-center" style="cursor: pointer;">
+        <summary class="card-header d-flex flex-wrap gap-3 align-items-center">
             <span class="fw-semibold me-auto">@g.Digit · @g.Name</span>
-            @{ Totals(g.Accounts.Count, g.HoldedBalance, g.MirrorBalance, g.LineCount, g.Mismatches); }
+            @{ await Totals(g.Accounts.Count, g.HoldedBalance, g.MirrorBalance, g.LineCount, g.Mismatches); }
         </summary>
         <div class="card-body p-2">
         @foreach (var sg in g.Subgroups)
@@ -76,9 +76,9 @@
             {
                 @:<details class="border rounded mb-2">
             }
-                <summary class="d-flex flex-wrap gap-3 align-items-center px-3 py-2 bg-body-tertiary" style="cursor: pointer;">
+                <summary class="d-flex flex-wrap gap-3 align-items-center px-3 py-2 bg-body-tertiary">
                     <span class="me-auto">@sg.Number@(sg.Name is null ? "" : $" · {sg.Name}")</span>
-                    @{ Totals(sg.Accounts.Count, sg.HoldedBalance, sg.MirrorBalance, sg.LineCount, sg.Mismatches); }
+                    @{ await Totals(sg.Accounts.Count, sg.HoldedBalance, sg.MirrorBalance, sg.LineCount, sg.Mismatches); }
                 </summary>
                     Func<HoldedAccountRow, IHtmlContent> nameHoldedCell = @<text>@item.Name @if (item.Archived) { <span class="badge bg-secondary ms-1">archived</span> }</text>;
                     Func<HoldedAccountRow, IHtmlContent> holdedBalanceCell = @<text>@item.HoldedBalance.ToSignedEuro()</text>;
@@ -105,6 +105,7 @@
                         .Template("OK", okCell, o => o.Css("text-center").HeaderCss("text-center"), sortBy: a => a.Reconciled ? 1 : 0)
                         .RowCss(a => a.Archived ? "text-muted" : null)
                         .Css("align-middle")
+                        .Empty("No accounts in this subgroup.")
                         .Build();
                 <partial name="_Table" model="accountsTable" />
             @:</details>

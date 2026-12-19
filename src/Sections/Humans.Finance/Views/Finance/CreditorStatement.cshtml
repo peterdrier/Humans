@@ -19,17 +19,17 @@
     Func<SepaPayoutTransferRow, IHtmlContent> sepaStatusCell = @<text>
         @if (item.WithdrawnAt is { } withdrawnAt)
         {
-            <span class="badge text-bg-dark">Withdrawn</span>
+            <status-badge value="@SepaTransferState.Withdrawn" text="Withdrawn" />
             <span class="text-muted small">@withdrawnAt.InZone(orgZone).Date.ToInvariantDate()</span>
         }
         else if (item.BookedAt is { } bookedAt)
         {
-            <span class="badge text-bg-success">Booked</span>
+            <status-badge value="@SepaTransferState.Booked" text="Booked" />
             <span class="text-muted small">@bookedAt.InZone(orgZone).Date.ToInvariantDate()</span>
         }
         else
         {
-            <span class="badge text-bg-secondary">Generated</span>
+            <status-badge value="@SepaTransferState.Generated" text="Generated" />
         }
     </text>;
     Func<SepaPayoutTransferRow, IHtmlContent> sepaAmountCell = @<text>@item.Amount.ToEuro()</text>;
@@ -40,6 +40,7 @@
         .Template("Status", sepaStatusCell, o => o.Css("text-nowrap"))
         .Template("Amount", sepaAmountCell, o => o.Css("text-nowrap").End(), sortBy: t => t.Amount)
         .Css("align-middle")
+        .Empty("No SEPA payout file has paid this account.")
         .Build();
 
     Func<Humans.Expenses.Contracts.ExpenseReportDto, IHtmlContent> reportCell =
@@ -55,6 +56,7 @@
         .Column("Holded documents", r => r.HoldedDocIds.Count, o => o.Number().End())
         .Template("Payable", payableCell, o => o.End(), sortBy: r => r.Payable)
         .Css("align-middle")
+        .Empty("No expense reports are on this account.")
         .Build();
 
     Func<CreditorStatementLineVm, IHtmlContent> creditCell = @<text>@(item.Credit > 0 ? item.Credit.ToEuro() : "")</text>;
@@ -69,7 +71,28 @@
         .Template("Out", debitCell, o => o.End(), sortBy: r => r.Debit)
         .Template("Balance", balanceCell, o => o.End(), sortBy: r => r.RunningBalance)
         .Css("align-middle")
+        .Empty("No cached ledger lines for this account.")
         .Build();
+
+    Func<MatchRow, IHtmlContent> matchLabelCell = @<span title="@item.Title">@item.Label</span>;
+    Func<MatchRow, IHtmlContent> matchAmountCell = @<span class="@item.AmountCss" title="@item.Title">@item.Amount</span>;
+    var matchTable = m is null ? null : TableModel.For(new MatchRow[]
+        {
+            new("Expense purchases", Amt(m.ExpensePurchases), "Ledger purchases matched to an approved expense line."),
+            new("Paid by SEPA", Amt(m.SepaPaid), "Payments matched to a booked SEPA transfer."),
+            new("Unclaimed purchases", Amt(m.UnclaimedPurchases), "Expense purchases in the ledger that no report line claims: duplicates and strays.",
+                m.UnclaimedPurchaseCount > 0 ? "text-danger fw-bold" : ""),
+            new("Other movements", Amt(m.Other), "Everything else on the account: other purchases, journal entries, other payments."),
+        })
+        .Template("Movement", matchLabelCell)
+        .Template("Amount", matchAmountCell, o => o.End())
+        .NoHeader()
+        .Css("small mb-2")
+        .Build();
+}
+
+@functions {
+    private sealed record MatchRow(string Label, string Amount, string Title, string AmountCss = "");
 }
 
 <page-header title="@($"{ledger.SupplierAccountNum}{(string.IsNullOrEmpty(c?.Name) ? "" : " · " + c.Name)}")">
@@ -88,7 +111,7 @@
 
 @if (ledger.ContactUnavailableReason is { } unknown)
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         <i class="fa-solid fa-triangle-exclamation me-1"></i>
         The ledger lines are right, but who this account belongs to is not known. @unknown
     </div>
@@ -111,23 +134,7 @@
             }
             else
             {
-                <table class="table table-sm mb-2 small">
-                    <tbody>
-                        <tr title="Ledger purchases matched to an approved expense line.">
-                            <td>Expense purchases</td><td class="text-end">@Amt(m.ExpensePurchases)</td>
-                        </tr>
-                        <tr title="Payments matched to a booked SEPA transfer.">
-                            <td>Paid by SEPA</td><td class="text-end">@Amt(m.SepaPaid)</td>
-                        </tr>
-                        <tr title="Expense purchases in the ledger that no report line claims: duplicates and strays.">
-                            <td>Unclaimed purchases</td>
-                            <td class="text-end @(m.UnclaimedPurchaseCount > 0 ? "text-danger fw-bold" : "")">@Amt(m.UnclaimedPurchases)</td>
-                        </tr>
-                        <tr title="Everything else on the account: other purchases, journal entries, other payments.">
-                            <td>Other movements</td><td class="text-end">@Amt(m.Other)</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <partial name="_Table" model="matchTable" />
                 @if (m.HasWarnings)
                 {
                     <div class="text-danger small fw-semibold">
@@ -191,36 +198,15 @@
 
 <div class="card">
     <div class="card-header">Ledger — everything the mirror holds for this account (credit = owed/in, debit = paid/out; balance = running total after each line, positive = owed to the member)</div>
-    @if (lines.Count == 0)
-    {
-        <div class="card-body py-4"><empty-state class="mb-0">No cached ledger lines for this account.</empty-state></div>
-    }
-    else
-    {
-        <partial name="_Table" model="ledgerTable" />
-    }
+    <partial name="_Table" model="ledgerTable" />
 </div>
 
 <div class="card mt-4">
     <div class="card-header">SEPA payments sent to this account (from our payout files; booked = settled in Holded)</div>
-    @if (Model.SepaTransfers.Count == 0)
-    {
-        <div class="card-body py-4"><empty-state class="mb-0">No SEPA payout file has paid this account.</empty-state></div>
-    }
-    else
-    {
-        <partial name="_Table" model="sepaTable" />
-    }
+    <partial name="_Table" model="sepaTable" />
 </div>
 
 <div class="card mt-4">
     <div class="card-header">Expense reports on this account: booked to it, or its member's (submitted and later; approved reports are the ones pushed to Holded)</div>
-    @if (Model.ExpenseReports.Count == 0)
-    {
-        <div class="card-body py-4"><empty-state class="mb-0">No expense reports are on this account.</empty-state></div>
-    }
-    else
-    {
-        <partial name="_Table" model="reportsTable" />
-    }
+    <partial name="_Table" model="reportsTable" />
 </div>

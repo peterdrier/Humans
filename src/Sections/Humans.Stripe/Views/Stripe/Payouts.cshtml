@@ -61,6 +61,7 @@
         .Template("Linked rows", linkedRowsCell, o => o.End(), sortBy: p => p.Automatic ? p.LinkedCount : -1)
         .Template("Linked net", linkedNetCell, o => o.Css("text-nowrap").End(), sortBy: p => p.Automatic ? p.LinkedNet : (decimal?)null)
         .Css("align-middle")
+        .Empty("No payouts to show. A sync mirrors them from Stripe.")
         .Build();
 }
 <partial name="_Table" model="payoutsTable" />

@@ -78,6 +78,12 @@ internal sealed record SepaBankMovementVm(
 /// <summary>MemberName supplies native confirmation prompts; browser attribution renders Row's user IDs.</summary>
 internal sealed record SepaTransferVm(SepaPayoutTransferRow Row, string MemberName);
 
+/// <summary>A SEPA transfer's badge states.</summary>
+internal enum SepaTransferState { Generated, PartiallyBooked, Booked, ReconcilePending, Withdrawn }
+
+/// <summary>A SEPA payout file's badge states.</summary>
+internal enum SepaFileState { Cancelled, Done }
+
 /// <summary><paramref name="BatchLine"/> is the single bank line that debited the whole file, when there is
 /// one.</summary>
 internal sealed record SepaPayoutFileVm(

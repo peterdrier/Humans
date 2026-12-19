@@ -45,7 +45,13 @@ internal sealed record CreditorAccountRowVm(
         : string.Join(", ", Bindings.Select(b => b.MemberName)).ToUpperInvariant();
 }
 
-/// <summary>MemberName supports server-side sorting and native confirmation prompts; visible names render UserId.
+/// <summary>A payout to the account is in a file not yet booked.</summary>
+internal enum CreditorPayoutState { InFlight }
+
+/// <summary>Where the account's IBAN is, when that costs money.</summary>
+internal enum CreditorIbanZone { OutsideEea }
+
+/// <summary>MemberName supports sorting and native confirmation prompts; visible names render UserId.
 /// <paramref name="DriftedFromAccountNum"/> is the binding's stored number when the Holded contact now carries the row's
 /// different one: flagged for an admin, never rebound automatically.</summary>
 internal sealed record CreditorBindingVm(Guid UserId, string MemberName, string Source, int? DriftedFromAccountNum = null);

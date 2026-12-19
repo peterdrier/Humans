@@ -12,6 +12,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Holded.Controllers;
 using Humans.Audit.Contracts;
+using Humans.Base.Models.Tables;
+using Humans.Holded.Models;
 
 [assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: its data arrives through the Holded sync, never from demo stories.")]
 
@@ -23,6 +25,15 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [HoldedConnectionState.NotConfigured] = "bg-secondary",
+            [HoldedConnectionState.Configured] = "bg-secondary",
+            [HoldedConnectionState.Unreachable] = "bg-warning text-dark",
+            [HoldedConnectionState.Connected] = "bg-success",
+            [HoldedMirrorState.Agrees] = "bg-success",
+        });
+
         services.AddSingleton<IAuditActionContributor, HoldedAuditActions>();
         // The sentinel must prove this baseline ran. holded_ledger_lines can't: the old root chain and Finance's
         // pre-split model both created it. holded_accounts is created by this baseline alone. Sections migrate in

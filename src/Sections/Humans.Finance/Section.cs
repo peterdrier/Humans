@@ -52,6 +52,19 @@ public sealed class Section :
             [SupplierDocPayment.Unpaid] = "bg-secondary",
             [SupplierDocPayment.Draft] = "bg-info text-dark",
             [SupplierDocPayment.Unknown] = "bg-secondary",
+            [SupplierDocFlag.Quote] = "bg-warning text-dark",
+            [SupplierDocFlag.PaidVsPending] = "bg-danger",
+            [SupplierDocFlag.QuoteInGroup] = "bg-warning text-dark",
+            [SupplierDocFlag.NamesDiffer] = "bg-secondary",
+            [SepaTransferState.Generated] = "bg-secondary",
+            [SepaTransferState.PartiallyBooked] = "bg-warning text-dark",
+            [SepaTransferState.Booked] = "bg-success",
+            [SepaTransferState.ReconcilePending] = "bg-warning text-dark",
+            [SepaTransferState.Withdrawn] = "bg-danger",
+            [SepaFileState.Cancelled] = "bg-danger",
+            [SepaFileState.Done] = "bg-success",
+            [CreditorPayoutState.InFlight] = "bg-warning text-dark",
+            [CreditorIbanZone.OutsideEea] = "bg-warning text-dark",
         });
 
         services.AddSingleton<IAuditActionContributor, FinanceAuditActions>();

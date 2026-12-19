@@ -3,6 +3,9 @@ using Humans.Pleo.Services;
 
 namespace Humans.Pleo.Models;
 
+/// <summary>The API credentials' badge states.</summary>
+internal enum PleoKeyState { Configured, NotConfigured }
+
 internal sealed record PleoSyncInfo(
     string Status, Instant? LastSyncAt, int LastCount, int SkippedCount, string? LastError);
 

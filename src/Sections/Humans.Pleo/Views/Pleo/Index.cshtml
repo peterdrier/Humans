@@ -11,13 +11,37 @@
         "Error" => "bg-danger",
         _ => "bg-success"
     };
+
+    var reconRows = r.Kinds.Select(k => new ReconRow(k.Label, k.Total.ToSignedEuro(),
+            Note: $"{N(k.Count)} entr{(k.Count == 1 ? "y" : "ies")}"
+                + (k.RefundCount > 0 ? $", incl. {N(k.RefundCount)} refund{(k.RefundCount == 1 ? "" : "s")} of {k.RefundTotal.ToSignedEuro()}" : "")))
+        .Append(new ReconRow("Computed balance", r.Computed.ToEuro(), Bold: true))
+        .Append(new ReconRow("Pleo's current balance", r.PleoCurrent is { } current ? current.ToEuro() : "—", Bold: true,
+            Note: r.PleoPendingDebits is { } pending ? $"excludes {pending.ToEuro()} pending debits" : null))
+        .Append(new ReconRow("Difference (Pleo − computed)", r.Difference is { } diff ? diff.ToSignedEuro() : "—", Bold: true,
+            AmountCss: r.Difference is { } d && d != 0m ? "text-danger" : "text-success"))
+        .ToList();
+    Func<ReconRow, IHtmlContent> reconAmountCell = @<span class="@item.AmountCss">@item.Amount</span>;
+    var reconTable = TableModel.For(reconRows)
+        .Column("Kind", row => row.Label)
+        .Column("Entries", row => row.Note ?? "", o => o.Css("text-muted small"))
+        .Template("Amount", reconAmountCell, o => o.End().Css("text-nowrap"))
+        .NoHeader()
+        .RowCss(row => row.Bold ? "fw-semibold" : "")
+        .Css("align-middle")
+        .Empty("No entries yet. Sync to mirror Pleo's entries.")
+        .Build();
+}
+
+@functions {
+    private sealed record ReconRow(string Label, string Amount, bool Bold = false, string? Note = null, string AmountCss = "");
 }
 
 <h1 class="visually-hidden">@ViewData["Title"]</h1>
 
 @if (Model.UnlinkedCategoryCount > 0)
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         <a asp-action="Categories">@N(Model.UnlinkedCategoryCount) new categor@(Model.UnlinkedCategoryCount == 1 ? "y" : "ies") to map</a>:
         their entries count as unmapped until a Holded account is linked.
     </div>
@@ -61,11 +85,11 @@
             <dd class="col-sm-9">
                 @if (Model.IsConfigured)
                 {
-                    <span class="badge bg-success">Configured</span>
+                    <status-badge value="@PleoKeyState.Configured" text="Configured" />
                 }
                 else
                 {
-                    <span class="badge bg-secondary">Not configured</span>
+                    <status-badge value="@PleoKeyState.NotConfigured" text="Not configured" />
                     <span class="text-muted small">No <code>PLEO_API_KEY</code> / <code>PLEO_COMPANY_ID</code>: the mirror is shown as last synced, and syncing is off.</span>
                 }
             </dd>
@@ -97,46 +121,7 @@
 
 <div class="card mb-4">
     <div class="card-header"><i class="fa-solid fa-scale-balanced me-1"></i>Reconciliation (EUR, completed entries)</div>
-    <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-            <tbody>
-                @foreach (var k in r.Kinds)
-                {
-                    <tr>
-                        <td>@k.Label</td>
-                        <td class="text-muted small">
-                            @N(k.Count) entr@(k.Count == 1 ? "y" : "ies")
-                            @if (k.RefundCount > 0)
-                            {
-                                <text>, incl. @N(k.RefundCount) refund@(k.RefundCount == 1 ? "" : "s") of @k.RefundTotal.ToSignedEuro()</text>
-                            }
-                        </td>
-                        <td class="text-end text-nowrap">@k.Total.ToSignedEuro()</td>
-                    </tr>
-                }
-                <tr class="fw-semibold">
-                    <td>Computed balance</td><td></td>
-                    <td class="text-end text-nowrap">@r.Computed.ToEuro()</td>
-                </tr>
-                <tr class="fw-semibold">
-                    <td>Pleo's current balance</td>
-                    <td class="text-muted small">
-                        @if (r.PleoPendingDebits is { } pending)
-                        {
-                            <text>excludes @pending.ToEuro() pending debits</text>
-                        }
-                    </td>
-                    <td class="text-end text-nowrap">@(r.PleoCurrent is { } current ? current.ToEuro() : "—")</td>
-                </tr>
-                <tr class="fw-semibold">
-                    <td>Difference (Pleo − computed)</td><td></td>
-                    <td class="text-end text-nowrap @(r.Difference is { } d && d != 0m ? "text-danger" : "text-success")">
-                        @(r.Difference is { } diff ? diff.ToSignedEuro() : "—")
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+    <partial name="_Table" model="reconTable" />
     <div class="card-footer small text-muted">
         Beside the totals:
         @N(r.ConvertedCount) non-EUR entr@(r.ConvertedCount == 1 ? "y" : "ies") counted at Pleo's EUR figure ·
@@ -167,6 +152,7 @@
                     .Template("Entries", spendAccountEntriesCell, o => o.End(), sortBy: a => a.Count)
                     .Template("Spend", spendAccountSpendCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Spend)
                     .Css("align-middle")
+                    .Empty("No mapped spend yet. Link categories to Holded accounts to see it here.")
                     .Build();
             }
             <partial name="_Table" model="accountTable" />
@@ -188,6 +174,7 @@
                     .Template("Entries", entriesCell, o => o.End(), sortBy: c => c.Count)
                     .Template("Spend", spendCell, o => o.End().Css("text-nowrap"), sortBy: c => c.Spend)
                     .Css("align-middle")
+                    .Empty("No spend yet. It shows here once Pleo entries are mirrored.")
                     .Build();
             }
             <partial name="_Table" model="cardholderTable" />

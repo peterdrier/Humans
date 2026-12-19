@@ -15,11 +15,11 @@
 
 @if (Model.Error is { } error)
 {
-    <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>@error</div>
+    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation me-1"></i>@error</div>
 }
 else
 {
-    <div class="alert @(Model.Failures == 0 ? "alert-success" : "alert-warning")">
+    <div class="alert @(Model.Failures == 0 ? "alert-success" : "alert-warning")" role="status">
         Deleted <strong>@Model.DeletedDocuments document@(Model.DeletedDocuments == 1 ? "" : "s")</strong> and
         <strong>@Model.DeletedContacts contact@(Model.DeletedContacts == 1 ? "" : "s")</strong>.
         @if (Model.Failures > 0)
@@ -62,6 +62,7 @@ else
             .Column("Deleted contacts", r => r.DeletedContactIds.Count == 0 ? "—" : string.Join(", ", r.DeletedContactIds), o => o.Css("font-monospace small"))
             .Template("Failures", failuresCell, o => o.Css("small text-danger").NoSort())
             .Css("align-middle")
+            .Empty("No member had a document deleted.")
             .Build();
     <partial name="_Table" model="membersTable" />
 }

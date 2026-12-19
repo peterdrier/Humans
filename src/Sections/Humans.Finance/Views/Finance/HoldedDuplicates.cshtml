@@ -24,11 +24,11 @@
 
 @if (Model.Error is { } error)
 {
-    <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>@error</div>
+    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation me-1"></i>@error</div>
 }
 else if (!Model.HasWork && Model.RefusedCount == 0)
 {
-    <div class="alert alert-success"><i class="fa-solid fa-check me-1"></i>No duplicate documents: every linked expense line matches exactly one Holded document.</div>
+    <div class="alert alert-success" role="status"><i class="fa-solid fa-check me-1"></i>No duplicate documents: every linked expense line matches exactly one Holded document.</div>
 }
 else
 {
@@ -74,7 +74,7 @@ else
                 <strong>@member.DeletableCount</strong> duplicate@(member.DeletableCount == 1 ? "" : "s") · <strong>@member.DeletableTotal.ToEuro()</strong>
                 @if (member.OrphanContactIds.Count > 0)
                 {
-                    <span class="badge text-bg-dark ms-2" title="Deleted once its documents are gone; the bound contact is @(member.BoundContactId ?? "—").">contact@(member.OrphanContactIds.Count == 1 ? "" : "s") @string.Join(", ", member.OrphanContactIds)</span>
+                    <span class="badge bg-secondary ms-2" title="Deleted once its documents are gone; the bound contact is @(member.BoundContactId ?? "—").">contact@(member.OrphanContactIds.Count == 1 ? "" : "s") @string.Join(", ", member.OrphanContactIds)</span>
                 }
             </span>
         </div>
@@ -95,6 +95,7 @@ else
                 .Column("Duplicates to delete", r => r.DeletableDocIds.Count == 0 ? "—" : string.Join(", ", r.DeletableDocIds), o => o.Css("font-monospace small"))
                 .Template("Refused", refusedCell, o => o.Css("small").NoSort())
                 .Css("align-middle")
+                .Empty("No duplicate lines for this member.")
                 .Build();
         }
         <partial name="_Table" model="linesTable" />
