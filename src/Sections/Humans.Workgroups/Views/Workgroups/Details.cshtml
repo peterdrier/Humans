@@ -306,7 +306,7 @@
                 .ThenBy(m => m.JoinedAt).ToList();
             @if (pending.Count > 0)
             {
-                <h3 class="h6">@Localizer["Workgroups_PendingRequests"] <span class="badge bg-secondary">@pending.Count</span></h3>
+                <h3 class="h6">@Localizer["Workgroups_PendingRequests"] <span class="badge bg-warning text-dark">@pending.Count</span></h3>
                 <ul class="list-group mb-3">
                     @foreach (var p in pending)
                     {

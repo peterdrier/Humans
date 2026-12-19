@@ -101,7 +101,7 @@
     <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span>@Localizer["Teams_TeamDetail_PendingRequests"]</span>
-            <span class="badge bg-secondary">@Model.PendingRequests.Count</span>
+            <span class="badge bg-warning">@Model.PendingRequests.Count</span>
         </div>
         @{
         Func<TeamJoinRequestSnapshot, IHtmlContent> pendingApplicantCell =

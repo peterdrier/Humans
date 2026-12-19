@@ -391,7 +391,7 @@
                             @Localizer["Teams_TeamDetail_ManageMembers"]
                             @if (Model.PendingRequestCount > 0)
                             {
-                                <span class="badge bg-secondary">@Model.PendingRequestCount</span>
+                                <span class="badge bg-warning">@Model.PendingRequestCount</span>
                             }
                         </a>
                         @if (Model.CanCurrentUserManage)
