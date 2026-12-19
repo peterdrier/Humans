@@ -1076,7 +1076,7 @@ document.addEventListener('click', function (e) {
 })();
 
 // Ties each validation message (asp-validation-for) to its field, so a screen reader reads the error when the
-// field gets focus, and marks fields the server rejected as invalid. jQuery Validate keeps aria-invalid current
+// field gets focus, and marks fields the server rejected as invalid. _ValidationScriptsPartial keeps aria-invalid current
 // client-side once it runs.
 (function () {
     document.querySelectorAll('[data-valmsg-for]').forEach(function (message) {

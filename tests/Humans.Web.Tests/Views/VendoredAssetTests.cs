@@ -13,6 +13,7 @@ public partial class VendoredAssetTests
 {
     private static readonly Dictionary<string, string> Fingerprints = new(StringComparer.Ordinal)
     {
+        ["aspnet-client-validation/0.11.1"] = "005226a407752305",
         ["bootstrap/5.3.9"] = "db2a9ea8718c6c78",
         ["chart.js/4.6.3"] = "137c0f576e4023f5",
         ["dompurify/3.5.1"] = "795e5db1ce5436a9",
@@ -21,9 +22,6 @@ public partial class VendoredAssetTests
         ["flatpickr/4.6.13"] = "69f16a5016de4232",
         ["font-awesome/7.3.1"] = "02dba2078a0c374a",
         ["google-fonts/2026-12-11"] = "1f32d83520f6c6a6",
-        ["jquery-validate/1.22.1"] = "ba1076490bac4bc3",
-        ["jquery-validation-unobtrusive/4.0.0"] = "e237a9e36a9bdd2f",
-        ["jquery/3.8.0"] = "830bbc00b10161ac",
         ["mapbox-gl-draw/1.5.2"] = "2bb8e3a781f051cb",
         ["maplibre-gl/6.22.0"] = "f07321ccf40a42f9",
         ["marked/18.4.2"] = "902b7549294c06b7",
