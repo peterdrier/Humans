@@ -17,11 +17,11 @@
         Func<GoogleSyncLogView, IHtmlContent> resultCell = @<text>
             @if (item.Success)
             {
-                <span class="badge bg-success">OK</span>
+                <status-badge value="@SyncOutcome.Ok" text="OK" />
             }
             else
             {
-                <span class="badge bg-danger" title="@item.ErrorMessage">Failed</span>
+                <status-badge value="@SyncOutcome.Failed" text="Failed" title="@item.ErrorMessage" />
                 @if (!string.IsNullOrEmpty(item.ErrorMessage))
                 {
                     <br />
@@ -30,7 +30,7 @@
             }
         </text>;
         Func<GoogleSyncLogView, IHtmlContent> actorCell =
-            @<text><span class="badge bg-info">System</span></text>;
+            @<text><span class="badge bg-secondary">System</span></text>;
         Func<GoogleSyncLogView, IHtmlContent> whenCell =
             @<text><span class="text-nowrap">@item.OccurredAt.ToInvariantTimestamp()</span></text>;
         table = TableModel.For(Model.Entries)

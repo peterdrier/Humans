@@ -48,21 +48,21 @@
                             {
                                 var msg = Model[i];
                                 var collapseId = $"msg-body-{i}";
-                                <tr data-bs-toggle="collapse" data-bs-target="#@collapseId" role="button" style="cursor: pointer;">
+                                <tr data-bs-toggle="collapse" data-bs-target="#@collapseId" role="button">
                                     <td>@msg.Subject</td>
                                     <td><status-badge value="@msg.Status" /></td>
                                     <td>@msg.CreatedAt.ToDateTime()</td>
                                 </tr>
                                 <tr class="collapse" id="@collapseId">
-                                    <td colspan="3" class="p-0">
-                                        <div class="p-3 bg-light border-top">
+                                    <td colspan="3" class="table-light p-0">
+                                        <div class="p-3 border-top">
                                             @if (msg.HtmlBody is null)
                                             {
                                                 <span class="text-muted">@Localizer["Email_Outbox_BodyHidden", msg.RecipientEmail]</span>
                                             }
                                             else
                                             {
-                                                <iframe class="outbox-message-frame" srcdoc="@msg.HtmlBody" sandbox="" style="width:100%;border:none;min-height:300px;"></iframe>
+                                                <iframe class="outbox-message-frame w-100 border-0" srcdoc="@msg.HtmlBody" sandbox="" height="300"></iframe>
                                             }
                                         </div>
                                     </td>

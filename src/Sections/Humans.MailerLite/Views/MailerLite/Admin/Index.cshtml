@@ -49,26 +49,14 @@
             <div class="card-body p-0">
                 @if (Model.MlSummary is { } mlSummary)
                 {
-                    <table class="table table-sm mb-0">
-                        <thead>
-                            <tr>
-                                <th>Active</th>
-                                <th>Unsubscribed</th>
-                                <th>Unconfirmed</th>
-                                <th>Bounced</th>
-                                <th>Junk</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>@mlSummary.ActiveCount.ToString("N0")</td>
-                                <td>@mlSummary.UnsubscribedCount.ToString("N0")</td>
-                                <td>@mlSummary.UnconfirmedCount.ToString("N0")</td>
-                                <td>@mlSummary.BouncedCount.ToString("N0")</td>
-                                <td>@mlSummary.JunkCount.ToString("N0")</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    var summaryTable = TableModel.For(new[] { mlSummary })
+                        .Column("Active", r => r.ActiveCount.ToString("N0"), c => c.NoSort())
+                        .Column("Unsubscribed", r => r.UnsubscribedCount.ToString("N0"), c => c.NoSort())
+                        .Column("Unconfirmed", r => r.UnconfirmedCount.ToString("N0"), c => c.NoSort())
+                        .Column("Bounced", r => r.BouncedCount.ToString("N0"), c => c.NoSort())
+                        .Column("Junk", r => r.JunkCount.ToString("N0"), c => c.NoSort())
+                        .Build();
+                    <partial name="_Table" model="summaryTable" />
                 }
                 else
                 {
@@ -86,22 +74,14 @@
                 <strong>Humans Side</strong>
             </div>
             <div class="card-body p-0">
-                <table class="table table-sm mb-0">
-                    <thead>
-                        <tr>
-                            <th>ML Contacts in Humans</th>
-                            <th>Marketing Opted-In</th>
-                            <th>Marketing Opted-Out</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>@Model.HumansMailerLiteContacts.ToString("N0")</td>
-                            <td>@Model.HumansMarketingOptedIn.ToString("N0")</td>
-                            <td>@Model.HumansMarketingOptedOut.ToString("N0")</td>
-                        </tr>
-                    </tbody>
-                </table>
+                @{
+                    var humansTable = TableModel.For(new[] { Model })
+                        .Column("ML Contacts in Humans", r => r.HumansMailerLiteContacts.ToString("N0"), c => c.NoSort())
+                        .Column("Marketing Opted-In", r => r.HumansMarketingOptedIn.ToString("N0"), c => c.NoSort())
+                        .Column("Marketing Opted-Out", r => r.HumansMarketingOptedOut.ToString("N0"), c => c.NoSort())
+                        .Build();
+                }
+                <partial name="_Table" model="humansTable" />
             </div>
         </div>
     </div>
@@ -143,6 +123,7 @@
                             ? new HtmlString("<span class=\"text-muted\">—</span>")
                             : new HtmlString($"<span class=\"badge {r.Badge}\">{r.Severity}</span>"), c => c.NoSort())
                         .RowCss(r => r.Css)
+                        .Empty("No drift checks. Refresh to read MailerLite again.")
                         .Build();
                     <partial name="_Table" model="driftTable" />
                 }

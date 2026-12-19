@@ -73,6 +73,7 @@
         .Column("Current", x => x.Item2.CurrentRole)
         .Column("Expected", x => x.Item2.ExpectedRole)
         .Template("Teams", downgradeTeamsCell, o => o.NoSort())
+        .Empty("No pending downgrades.")
         .Build();
 
     static (string Label, string Badge) MemberState(MemberSyncState state) => state switch
@@ -100,7 +101,7 @@
 @if (downgrades.Count > 0)
 {
     <div class="card border-danger mb-4">
-        <div class="card-header bg-danger-subtle">
+        <div class="card-header">
             <strong>Pending downgrades (@downgrades.Count)</strong>
             <small class="text-muted ms-2">Direct roles above what teams/workgroups grant. When Drive sync mode is AddAndRemove, the next sync lowers each to its expected role. Give anyone who needs the access a team role or permission level first.</small>
         </div>
@@ -147,8 +148,8 @@ else
             <div class="card-header d-flex justify-content-between align-items-center py-2">
                 <div class="d-flex align-items-center gap-2">
                     <button class="btn btn-sm btn-link p-0 text-decoration-none"
-                            data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="false">
-                        <i class="fa-solid fa-chevron-right collapse-icon"></i>
+                            data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="false" aria-label="Show members">
+                        <i class="fa-solid fa-chevron-right collapse-icon" aria-hidden="true"></i>
                     </button>
                     <span>
                         @if (diff.Url is not null)
@@ -162,15 +163,15 @@ else
                     </span>
                     @if (hasError)
                     {
-                        <span class="badge bg-danger">Error</span>
+                        <status-badge value="@DriftState.Error" text="Error" />
                     }
                     else if (diff.IsInSync)
                     {
-                        <span class="badge bg-success">In Sync</span>
+                        <status-badge value="@DriftState.InSync" text="In Sync" />
                     }
                     else
                     {
-                        <span class="badge bg-warning text-dark">Drifted</span>
+                        <status-badge value="@DriftState.Drifted" text="Drifted" />
                     }
                 </div>
                 <div class="d-flex align-items-center gap-2">
@@ -222,7 +223,7 @@ else
                 <div class="card-body p-0">
                     @if (hasError)
                     {
-                        <div class="alert alert-danger m-3 mb-0">@diff.ErrorMessage</div>
+                        <div class="alert alert-danger m-3 mb-0" role="alert">@diff.ErrorMessage</div>
                     }
                     else if (diff.Members.Count > 0)
                     {

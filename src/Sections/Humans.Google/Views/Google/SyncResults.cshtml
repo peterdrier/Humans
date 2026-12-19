@@ -12,13 +12,13 @@
 
     @if (!Model.HasChanges)
     {
-        <div class="alert alert-success">
+        <div class="alert alert-success" role="status">
             <i class="fa-solid fa-check-circle me-1"></i>All @Model.Steps.Count steps completed — no changes needed.
         </div>
     }
     else
     {
-        <div class="alert alert-info">
+        <div class="alert alert-info" role="status">
             <i class="fa-solid fa-arrows-rotate me-1"></i>Sync completed with @Model.TotalChanges change(s) across @Model.Steps.Count steps.
         </div>
     }
@@ -30,14 +30,14 @@
                 <strong>@step.StepName</strong>
                 @if (step.HasChanges)
                 {
-                    <span class="badge bg-warning text-dark">@step.TotalChanges change(s)</span>
+                    <status-badge value="@DriftState.Drifted" text="@($"{step.TotalChanges} change(s)")" />
                 }
                 else
                 {
-                    <span class="badge bg-success">No changes</span>
+                    <status-badge value="@DriftState.InSync" text="No changes" />
                 }
             </div>
-            @if (step.HasChanges)
+            @if (step.Changes.Count > 0)
             {
                 Func<Humans.Teams.Contracts.SyncChange, IHtmlContent> actionCell = r =>
                     new HtmlString($"<span class=\"badge {(string.Equals(r.Action, "Added", StringComparison.Ordinal) ? "bg-success" : string.Equals(r.Action, "Removed", StringComparison.Ordinal) ? "bg-danger" : string.Equals(r.Action, "Fixed", StringComparison.Ordinal) ? "bg-info" : "bg-secondary")}\">{Html.Encode(r.Action)}</span>");

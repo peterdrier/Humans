@@ -140,7 +140,7 @@
   <data name="Notifications_Bulk_Dismiss" xml:space="preserve">
     <value>Ausgewählte verwerfen</value>
   </data>
-  <data name="Notifications_Popup_LoadError" xml:space="preserve"><value>Benachrichtigungen konnten nicht geladen werden. Bitte versuche es erneut.</value></data>
+  <data name="Notifications_Popup_LoadError" xml:space="preserve"><value>Benachrichtigungen konnten nicht geladen werden. Versuche es erneut.</value></data>
   <data name="Notifications_SentTo" xml:space="preserve">
     <value>Für {0}</value>
   </data>

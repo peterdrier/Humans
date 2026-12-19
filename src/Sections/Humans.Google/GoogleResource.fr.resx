@@ -147,12 +147,12 @@
   <data name="Google_TeamResources_NoResources" xml:space="preserve"><value>Aucune ressource liée à cette équipe pour le moment. Utilisez les formulaires ci-dessous pour lier un dossier Google Drive ou un Google Group.</value></data>
   <data name="Google_TeamResources_Restricted" xml:space="preserve"><value>Restreint</value></data>
   <data name="Google_TeamResources_Inherited" xml:space="preserve"><value>Hérité</value></data>
-  <data name="Google_TeamResources_InvalidDriveUrl" xml:space="preserve"><value>Veuillez saisir une URL valide de dossier Google Drive.</value></data>
-  <data name="Google_TeamResources_InvalidGroupEmail" xml:space="preserve"><value>Veuillez saisir une adresse e-mail valide de Google Group.</value></data>
-  <data name="Google_TeamResources_GroupLinked" xml:space="preserve"><value>Google Group « {0} » lié avec succès.</value><comment>{0} = group name</comment></data>
+  <data name="Google_TeamResources_InvalidDriveUrl" xml:space="preserve"><value>Saisissez une URL valide de dossier Google Drive.</value></data>
+  <data name="Google_TeamResources_InvalidGroupEmail" xml:space="preserve"><value>Saisissez une adresse e-mail valide de Google Group.</value></data>
+  <data name="Google_TeamResources_GroupLinked" xml:space="preserve"><value>Google Group « {0} » lié.</value><comment>{0} = group name</comment></data>
   <data name="Google_TeamResources_GroupLinkFailed" xml:space="preserve"><value>Échec de la liaison du Google Group.</value></data>
   <data name="Google_TeamResources_ResourceUnlinked" xml:space="preserve"><value>Ressource déliée de l'équipe.</value></data>
-  <data name="Google_TeamResources_ResourceSynced" xml:space="preserve"><value>Permissions de la ressource synchronisées avec succès.</value></data>
+  <data name="Google_TeamResources_ResourceSynced" xml:space="preserve"><value>Permissions de la ressource synchronisées.</value></data>
   <data name="Google_TeamResources_ResourceSyncFailed" xml:space="preserve"><value>Échec de la synchronisation des permissions de la ressource : {0}</value><comment>{0} = error message</comment></data>
   <data name="Google_TeamResources_ServiceAccount" xml:space="preserve"><value>Compte de service : {0}</value><comment>{0} = service account email</comment></data>
   <data name="Google_Permission_ManageResources_Title" xml:space="preserve"><value>Gérer les ressources Google</value></data>

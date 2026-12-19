@@ -4,99 +4,90 @@
 }
 
 <div class="card mb-4">
-    <div class="table-responsive">
-        <table class="table table-hover mb-0 align-middle">
-            <thead>
-                <tr>
-                    <th style="min-width: 250px;">@Localizer["Email_CommPrefs_Category"]</th>
-                    <th class="text-center" style="width: 100px;">@Localizer["Email_CommPrefs_Email"]</th>
-                    @if (isReadOnly)
-                    {
-                        <th style="min-width: 140px;">@Localizer["Email_CommPrefs_UpdateSource"]</th>
-                        <th style="min-width: 160px;">@Localizer["Email_CommPrefs_UpdatedAt"]</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @for (var i = 0; i < Model.Categories.Count; i++)
-                {
-                    var item = Model.Categories[i];
-                    var categoryName = item.Category == MessageCategory.Ticketing
-                        ? Localizer["Email_CommPrefs_TicketingYear", Model.TicketingYear].Value
-                        : Localizer[$"Email_CommPrefs_Name_{item.Category}"].Value;
+    @if (Model.Categories.Count > 0)
+    {
+        string CategoryName(CategoryPreferenceItem row) => row.Category == MessageCategory.Ticketing
+            ? Localizer["Email_CommPrefs_TicketingYear", Model.TicketingYear].Value
+            : Localizer[$"Email_CommPrefs_Name_{row.Category}"].Value;
 
-                    <tr class="@(!item.EmailEditable ? "table-light" : "")" data-alert-enabled="@(item.AlertEnabled ? "true" : "false")">
-                        <td>
-                            <div class="fw-semibold">@categoryName</div>
-                            <div class="form-text mb-0">@Localizer[$"Email_CommPrefs_Description_{item.Category}"]</div>
-                            @if (item.IsLocked)
-                            {
-                                <div class="form-text text-warning-emphasis mb-0">
-                                    <i class="fa-solid fa-lock fa-xs me-1"></i>@Localizer["Email_CommPrefs_TicketingLocked"]
-                                </div>
-                            }
-                        </td>
-                        <td class="text-center">
-                            @if (isReadOnly)
-                            {
-                                if (item.EmailEnabled)
-                                {
-                                    <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @categoryName" class="form-check-input" checked disabled />
-                                }
-                                else
-                                {
-                                    <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @categoryName" class="form-check-input" disabled />
-                                }
-                            }
-                            else if (item.EmailEditable)
-                            {
-                                <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @categoryName"
-                                       class="form-check-input pref-toggle"
-                                       data-category="@item.Category"
-                                       data-channel="email"
-                                       @(item.EmailEnabled ? "checked" : null) />
-                            }
-                            else
-                            {
-                                <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @categoryName"
-                                       class="form-check-input"
-                                       checked
-                                       disabled />
-                                <span class="text-muted small">@Localizer["Email_CommPrefs_AlwaysOn"]</span>
-                            }
-                        </td>
-                        @if (isReadOnly)
-                        {
-                            <td>
-                                @if (!string.IsNullOrEmpty(item.UpdateSource))
-                                {
-                                    <code class="small">@item.UpdateSource</code>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">—</span>
-                                }
-                            </td>
-                            <td>
-                                @if (item.UpdatedAt is { } updatedAt)
-                                {
-                                    <span class="small">@updatedAt.ToDateTime()</span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">—</span>
-                                }
-                            </td>
-                        }
-                    </tr>
+        Func<CategoryPreferenceItem, IHtmlContent> categoryCell = @<text>
+            <div class="fw-semibold">@CategoryName(item)</div>
+            <div class="form-text mb-0 fw-normal">@Localizer[$"Email_CommPrefs_Description_{item.Category}"]</div>
+            @if (item.IsLocked)
+            {
+                <div class="form-text text-warning-emphasis mb-0 fw-normal">
+                    <i class="fa-solid fa-lock fa-xs me-1"></i>@Localizer["Email_CommPrefs_TicketingLocked"]
+                </div>
+            }
+        </text>;
+        Func<CategoryPreferenceItem, IHtmlContent> emailCell = @<text>
+            @if (isReadOnly)
+            {
+                if (item.EmailEnabled)
+                {
+                    <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @CategoryName(item)" class="form-check-input" checked disabled />
                 }
-            </tbody>
-        </table>
-    </div>
+                else
+                {
+                    <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @CategoryName(item)" class="form-check-input" disabled />
+                }
+            }
+            else if (item.EmailEditable)
+            {
+                <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @CategoryName(item)"
+                       class="form-check-input pref-toggle"
+                       data-category="@item.Category"
+                       data-channel="email"
+                       @(item.EmailEnabled ? "checked" : null) />
+            }
+            else
+            {
+                <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @CategoryName(item)"
+                       class="form-check-input"
+                       checked
+                       disabled />
+                <span class="text-muted small">@Localizer["Email_CommPrefs_AlwaysOn"]</span>
+            }
+        </text>;
+        var builder = TableModel.For(Model.Categories)
+            .Template(Localizer["Email_CommPrefs_Category"].Value, categoryCell, c => c.NoSort().Phone(PhonePriority.Primary))
+            .Template(Localizer["Email_CommPrefs_Email"].Value, emailCell, c => c.NoSort().Phone(PhonePriority.Key).HeaderCss("text-center").Css("text-center"))
+            .RowCss(row => row.EmailEditable ? null : "table-light")
+            .RowData("alert-enabled", row => row.AlertEnabled ? "true" : "false")
+            .Css("align-middle");
+        if (isReadOnly)
+        {
+            Func<CategoryPreferenceItem, IHtmlContent> sourceCell = @<text>
+                @if (!string.IsNullOrEmpty(item.UpdateSource))
+                {
+                    <code class="small">@item.UpdateSource</code>
+                }
+                else
+                {
+                    <span class="text-muted small">—</span>
+                }
+            </text>;
+            Func<CategoryPreferenceItem, IHtmlContent> updatedCell = @<text>
+                @if (item.UpdatedAt is { } updatedAt)
+                {
+                    <span class="small">@updatedAt.ToDateTime()</span>
+                }
+                else
+                {
+                    <span class="text-muted small">—</span>
+                }
+            </text>;
+            builder
+                .Template(Localizer["Email_CommPrefs_UpdateSource"].Value, sourceCell, c => c.NoSort().Phone(PhonePriority.Key))
+                .Template(Localizer["Email_CommPrefs_UpdatedAt"].Value, updatedCell, c => c.NoSort().Phone(PhonePriority.Key));
+        }
+        var table = builder.Build();
+        <partial name="_Table" model="table" />
+    }
 </div>
 
 @if (!isReadOnly)
 {
     @* Read by the toggle script on the host view. *@
-    <form id="__AjaxAntiForgeryForm" asp-antiforgery="true" style="display:none;"></form>
+    <form id="__AjaxAntiForgeryForm" asp-antiforgery="true" hidden></form>
 }

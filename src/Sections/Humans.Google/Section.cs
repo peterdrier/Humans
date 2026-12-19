@@ -14,6 +14,7 @@ using Humans.Google.Authorization;
 using Humans.Google.Contracts;
 using Humans.Google.Health;
 using Humans.Google.Jobs;
+using Humans.Google.Models;
 using Humans.Google.Services;
 using Humans.Google.Services.Workspace;
 using Humans.Google.ViewComponents;
@@ -82,6 +83,26 @@ public sealed class Section :
             [SyncMode.None] = "bg-secondary",
             [SyncMode.AddOnly] = "bg-info",
             [SyncMode.AddAndRemove] = "bg-success",
+
+            [SyncOutcome.Ok] = "bg-success",
+            [SyncOutcome.Failed] = "bg-danger",
+
+            [DriftState.InSync] = "bg-success",
+            [DriftState.Drifted] = "bg-warning text-dark",
+            [DriftState.Error] = "bg-danger",
+
+            [FolderAccess.Inherited] = "bg-secondary",
+            [FolderAccess.Restricted] = "bg-warning text-dark",
+
+            [AccountState.Active] = "bg-success",
+            [AccountState.Suspended] = "bg-danger",
+
+            [TwoFactorState.Ready] = "bg-success",
+            [TwoFactorState.NotSetUp] = "bg-danger",
+
+            [MailboxState.Linked] = "bg-success",
+            [MailboxState.NotPrimary] = "bg-warning text-dark",
+            [MailboxState.NoRecovery] = "bg-warning text-dark",
         });
 
         services.AddSingleton<IAuditActionContributor, GoogleAuditActions>();

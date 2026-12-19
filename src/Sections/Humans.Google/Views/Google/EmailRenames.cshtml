@@ -13,13 +13,13 @@
 
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
-        <div class="alert alert-danger">
+        <div class="alert alert-danger" role="alert">
             <i class="fa-solid fa-triangle-exclamation me-1"></i>Error: @Model.ErrorMessage
         </div>
     }
     else if (Model.Renames.Count == 0)
     {
-        <div class="alert alert-success">
+        <div class="alert alert-success" role="status">
             <i class="fa-solid fa-check-circle me-1"></i>All @Model.TotalUsersChecked @@nobodies.team email(s) match Google Directory. No renames detected.
         </div>
     }
@@ -34,7 +34,7 @@
         Func<EmailRenameInfo, IHtmlContent> affectedCell = @<text>
             @if (item.AffectedResourceCount > 0)
             {
-                <span class="badge bg-warning text-dark">@item.AffectedResourceCount</span>
+                <span class="badge bg-secondary">@item.AffectedResourceCount</span>
             }
             else
             {
@@ -48,7 +48,7 @@
             .Template("New Email", newEmailCell)
             .Template("Affected Resources", affectedCell)
             .Build();
-        <div class="alert alert-warning">
+        <div class="alert alert-warning" role="status">
             <i class="fa-solid fa-triangle-exclamation me-1"></i>
             Found <strong>@Model.Renames.Count</strong> renamed email(s) out of <strong>@Model.TotalUsersChecked</strong> @@nobodies.team users checked.
             No admin action available — renames self-heal on the user's next Google sign-in.

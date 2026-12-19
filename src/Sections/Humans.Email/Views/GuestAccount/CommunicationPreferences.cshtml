@@ -10,7 +10,7 @@
 }
 
 <div class="row">
-    <div class="col-12" style="max-width: 900px;">
+    <div class="col-lg-8">
         @if (string.IsNullOrEmpty(Model.UnsubscribeToken))
         {
         }
@@ -24,7 +24,7 @@
                 ? Localizer["Email_CommPrefs_TicketingYear", Model.TicketingYear].Value
                 : Localizer[$"Email_CommPrefs_Name_{highlight}"].Value;
             <div id="oneClickBanner"
-                 class="alert alert-warning d-flex align-items-center justify-content-between gap-3 mb-4"
+                 class="alert alert-warning d-flex align-items-center justify-content-between gap-3 mb-4" role="status"
                  data-category="@highlight">
                 <div>
                     <strong>@Localizer["Email_CommPrefs_OneClick_Prompt", highlightName]</strong>
@@ -37,76 +37,68 @@
         }
 
         <div class="card mb-4">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle">
-                    <thead>
-                        <tr>
-                            <th style="min-width: 250px;">@Localizer["Email_CommPrefs_Category"]</th>
-                            <th class="text-center" style="width: 100px;">@Localizer["Email_CommPrefs_Email"]</th>
-                            <th class="text-center" style="width: 100px;">@Localizer["Email_CommPrefs_Alert"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @for (var i = 0; i < Model.Categories.Count; i++)
-                        {
-                            var item = Model.Categories[i];
-                            var categoryName = item.Category == MessageCategory.Ticketing
-                                ? Localizer["Email_CommPrefs_TicketingYear", Model.TicketingYear].Value
-                                : Localizer[$"Email_CommPrefs_Name_{item.Category}"].Value;
+            @if (Model.Categories.Count > 0)
+            {
+                string CategoryName(CategoryPreferenceItem row) => row.Category == MessageCategory.Ticketing
+                    ? Localizer["Email_CommPrefs_TicketingYear", Model.TicketingYear].Value
+                    : Localizer[$"Email_CommPrefs_Name_{row.Category}"].Value;
 
-                            <tr class="@(!item.EmailEditable ? "table-light" : (Model.HighlightCategory == item.Category ? "table-warning" : ""))"
-                                data-category-row="@item.Category">
-                                <td>
-                                    <div class="fw-semibold">@categoryName</div>
-                                    <div class="form-text mb-0">@Localizer[$"Email_CommPrefs_Description_{item.Category}"]</div>
-                                    @if (item.IsLocked)
-                                    {
-                                        <div class="form-text text-warning-emphasis mb-0">
-                                            <i class="fa-solid fa-lock fa-xs me-1"></i>@Localizer["Email_CommPrefs_TicketingLocked"]
-                                        </div>
-                                    }
-                                </td>
-                                <td class="text-center">
-                                    @if (item.EmailEditable)
-                                    {
-                                        <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @categoryName"
-                                               class="form-check-input pref-toggle"
-                                               data-category="@item.Category"
-                                               data-channel="email"
-                                               @(item.EmailEnabled ? "checked" : null) />
-                                    }
-                                    else
-                                    {
-                                        <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @categoryName"
-                                               class="form-check-input"
-                                               checked
-                                               disabled />
-                                        <span class="text-muted small">@Localizer["Email_CommPrefs_AlwaysOn"]</span>
-                                    }
-                                </td>
-                                <td class="text-center">
-                                    @if (item.AlertEditable)
-                                    {
-                                        <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Alert"] — @categoryName"
-                                               class="form-check-input pref-toggle"
-                                               data-category="@item.Category"
-                                               data-channel="alert"
-                                               @(item.AlertEnabled ? "checked" : null) />
-                                    }
-                                    else
-                                    {
-                                        <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Alert"] — @categoryName"
-                                               class="form-check-input"
-                                               checked
-                                               disabled />
-                                        <span class="text-muted small">@Localizer["Email_CommPrefs_AlwaysOn"]</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                Func<CategoryPreferenceItem, IHtmlContent> categoryCell = @<text>
+                    <div class="fw-semibold">@CategoryName(item)</div>
+                    <div class="form-text mb-0 fw-normal">@Localizer[$"Email_CommPrefs_Description_{item.Category}"]</div>
+                    @if (item.IsLocked)
+                    {
+                        <div class="form-text text-warning-emphasis mb-0 fw-normal">
+                            <i class="fa-solid fa-lock fa-xs me-1"></i>@Localizer["Email_CommPrefs_TicketingLocked"]
+                        </div>
+                    }
+                </text>;
+                Func<CategoryPreferenceItem, IHtmlContent> emailCell = @<text>
+                    @if (item.EmailEditable)
+                    {
+                        <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @CategoryName(item)"
+                               class="form-check-input pref-toggle"
+                               data-category="@item.Category"
+                               data-channel="email"
+                               @(item.EmailEnabled ? "checked" : null) />
+                    }
+                    else
+                    {
+                        <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Email"] — @CategoryName(item)"
+                               class="form-check-input"
+                               checked
+                               disabled />
+                        <span class="text-muted small">@Localizer["Email_CommPrefs_AlwaysOn"]</span>
+                    }
+                </text>;
+                Func<CategoryPreferenceItem, IHtmlContent> alertCell = @<text>
+                    @if (item.AlertEditable)
+                    {
+                        <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Alert"] — @CategoryName(item)"
+                               class="form-check-input pref-toggle"
+                               data-category="@item.Category"
+                               data-channel="alert"
+                               @(item.AlertEnabled ? "checked" : null) />
+                    }
+                    else
+                    {
+                        <input type="checkbox" aria-label="@Localizer["Email_CommPrefs_Alert"] — @CategoryName(item)"
+                               class="form-check-input"
+                               checked
+                               disabled />
+                        <span class="text-muted small">@Localizer["Email_CommPrefs_AlwaysOn"]</span>
+                    }
+                </text>;
+                var table = TableModel.For(Model.Categories)
+                    .Template(Localizer["Email_CommPrefs_Category"].Value, categoryCell, c => c.NoSort().Phone(PhonePriority.Primary))
+                    .Template(Localizer["Email_CommPrefs_Email"].Value, emailCell, c => c.NoSort().Phone(PhonePriority.Key).HeaderCss("text-center").Css("text-center"))
+                    .Template(Localizer["Email_CommPrefs_Alert"].Value, alertCell, c => c.NoSort().Phone(PhonePriority.Key).HeaderCss("text-center").Css("text-center"))
+                    .RowCss(row => !row.EmailEditable ? "table-light" : (Model.HighlightCategory == row.Category ? "table-warning" : null))
+                    .RowData("category-row", row => row.Category.ToString())
+                    .Css("align-middle")
+                    .Build();
+                <partial name="_Table" model="table" />
+            }
         </div>
 
         @if (string.IsNullOrEmpty(Model.UnsubscribeToken))
@@ -202,4 +194,4 @@
 </script>
 }
 
-<form id="__AjaxAntiForgeryForm" asp-antiforgery="true" style="display:none;"></form>
+<form id="__AjaxAntiForgeryForm" asp-antiforgery="true" hidden></form>

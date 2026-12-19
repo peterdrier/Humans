@@ -5,9 +5,10 @@
     var resourceLookup = (Dictionary<Guid, List<string>>)ViewData["ResourceLookup"]!;
     var showError = (bool)ViewData["ShowError"]!;
     var showRequeue = ViewData["ShowRequeue"] is bool sr && sr;
+    var events = Model.ToList();
 }
 
-@if (Model.Count == 0)
+@if (events.Count == 0)
 {
     <empty-state class="py-4">No events.</empty-state>
 }
@@ -33,7 +34,7 @@ else
             <span class="badge bg-secondary">@item.RetryCount</span>
         }
     </text>;
-    var builder = TableModel.For(Model.ToList())
+    var builder = TableModel.For(events)
         .Column("Event Type", r => r.EventType, o => o.Code())
         .Human("Human", r => r.UserId, HumanLink.Admin)
         .Template("Google Email", googleEmailCell)
@@ -59,8 +60,8 @@ else
             <form asp-action="RequeueOutboxEvent" asp-route-id="@item.Id" method="post">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-outline-warning btn-sm"
-                        data-confirm="Requeue this event for retry?">
-                    <i class="fa-solid fa-rotate-right"></i>
+                        data-confirm="Requeue this event for retry?" aria-label="Requeue">
+                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
                 </button>
             </form>
         </text>;

@@ -4,9 +4,11 @@ using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
 using Humans.Gdpr.Contracts;
 using Humans.MailerLite.Data;
 using Humans.MailerLite.Jobs;
+using Humans.MailerLite.Models;
 using Humans.MailerLite.Services;
 using Humans.MailerLite.Services.MailerLite;
 using Humans.MailingList.Contracts;
@@ -28,6 +30,11 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [MailerLiteGroupState.NotCreated] = "bg-warning text-dark",
+        });
+
         services.AddSingleton<IAuditActionContributor, MailerLiteAuditActions>();
         // The section's only table, so its presence proves the baseline ran.
         services.AddSectionDbContext<MailerLiteDbContext>(sentinelTable: "mailerlite_sync_states");

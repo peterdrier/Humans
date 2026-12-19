@@ -47,22 +47,14 @@
 
             </text>;
             Func<GoogleResourceSnapshot, IHtmlContent> typeCell = @<text>
-                @if (item.ResourceType == GoogleResourceType.DriveFolder)
+                <span class="badge bg-secondary">@(item.ResourceType switch
                 {
-                    <span class="badge bg-info">Drive Folder</span>
-                }
-                else if (item.ResourceType == GoogleResourceType.DriveFile)
-                {
-                    <span class="badge bg-warning text-dark">Drive File</span>
-                }
-                else if (item.ResourceType == GoogleResourceType.Group)
-                {
-                    <span class="badge bg-primary">Google Group</span>
-                }
-                else
-                {
-                    <span class="badge bg-secondary">@(item.ResourceType == GoogleResourceType.SharedDrive ? "Shared Drive" : item.ResourceType.ToString())</span>
-                }
+                    GoogleResourceType.DriveFolder => "Drive Folder",
+                    GoogleResourceType.DriveFile => "Drive File",
+                    GoogleResourceType.Group => "Google Group",
+                    GoogleResourceType.SharedDrive => "Shared Drive",
+                    _ => item.ResourceType.ToString(),
+                })</span>
 
             </text>;
             Func<GoogleResourceSnapshot, IHtmlContent> permissionCell = @<text>
@@ -73,7 +65,7 @@
                         @{
                             var currentLevel = item.DrivePermissionLevel.ToString();
                         }
-                        <select name="level" class="form-select form-select-sm d-inline-block permission-select" style="width: auto; min-width: 140px;" data-original="@currentLevel"
+                        <select name="level" class="form-select form-select-sm d-inline-block w-auto permission-select" data-original="@currentLevel"
                                 disabled="@(Model.CanManage ? null : "disabled")">
                             @foreach (var opt in new[] { ("Viewer", "Viewer"), ("Commenter", "Commenter"), ("Contributor", "Contributor (add/modify)"), ("ContentManager", "Content Manager (move/delete)"), ("Manager", "Manager") })
                             {
@@ -98,9 +90,8 @@
             Func<GoogleResourceSnapshot, IHtmlContent> restrictInheritanceCell = @<text>
                 @if (item.ResourceType == GoogleResourceType.DriveFolder && !Model.CanManage)
                 {
-                    <span class="badge @(item.RestrictInheritedAccess ? "bg-warning text-dark" : "bg-secondary")">
-                        @(item.RestrictInheritedAccess ? Localizer["Google_TeamResources_Restricted"] : Localizer["Google_TeamResources_Inherited"])
-                    </span>
+                    <status-badge value="@(item.RestrictInheritedAccess ? FolderAccess.Restricted : FolderAccess.Inherited)"
+                                  text="@(item.RestrictInheritedAccess ? Localizer["Google_TeamResources_Restricted"].Value : Localizer["Google_TeamResources_Inherited"].Value)" />
                 }
                 else if (item.ResourceType == GoogleResourceType.DriveFolder)
                 {
@@ -145,11 +136,11 @@
             Func<GoogleResourceSnapshot, IHtmlContent> statusCell = @<text>
                 @if (!string.IsNullOrEmpty(item.ErrorMessage))
                 {
-                    <span class="badge bg-danger" title="@item.ErrorMessage">Error</span>
+                    <status-badge value="@SyncOutcome.Failed" text="Error" title="@item.ErrorMessage" />
                 }
                 else
                 {
-                    <span class="badge bg-success">Active</span>
+                    <status-badge value="@SyncOutcome.Ok" text="Active" />
                 }
 
             </text>;
@@ -181,7 +172,7 @@
 }
 else
 {
-    <div class="alert alert-info mb-4">
+    <div class="alert alert-info mb-4" role="status">
         @Localizer["Google_TeamResources_NoResources"]
     </div>
 }
@@ -199,16 +190,18 @@ else
                            placeholder="https://drive.google.com/drive/folders/... or https://docs.google.com/spreadsheets/d/..." required>
                     <div class="form-text">Paste a Google Drive folder, Sheets, Docs, Slides, or other file URL.</div>
                 </div>
-                <div class="mb-3">
-                    <label for="permissionLevel" class="form-label">Permission Level</label>
-                    <select class="form-select" id="permissionLevel" name="PermissionLevel" style="max-width: 300px;">
-                        <option value="Viewer">Viewer (read-only)</option>
-                        <option value="Commenter">Commenter</option>
-                        <option value="Contributor" selected>Contributor (add/modify)</option>
-                        <option value="ContentManager">Content Manager (move/delete)</option>
-                        <option value="Manager">Manager</option>
-                    </select>
-                    <div class="form-text">Permission level granted to team humans for this resource.</div>
+                <div class="row mb-3">
+                    <div class="col-sm-6 col-md-4">
+                        <label for="permissionLevel" class="form-label">Permission Level</label>
+                        <select class="form-select" id="permissionLevel" name="PermissionLevel">
+                            <option value="Viewer">Viewer (read-only)</option>
+                            <option value="Commenter">Commenter</option>
+                            <option value="Contributor" selected>Contributor (add/modify)</option>
+                            <option value="ContentManager">Content Manager (move/delete)</option>
+                            <option value="Manager">Manager</option>
+                        </select>
+                        <div class="form-text">Permission level granted to team humans for this resource.</div>
+                    </div>
                 </div>
                 <button type="submit" class="btn btn-primary">Link Resource</button>
             </form>

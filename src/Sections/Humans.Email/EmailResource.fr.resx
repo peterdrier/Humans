@@ -172,7 +172,7 @@
     <value>Ce lien de désabonnement a expiré</value>
   </data>
   <data name="Email_Unsubscribe_ExpiredMessage" xml:space="preserve">
-    <value>Veuillez utiliser le lien d'un e-mail plus récent, ou</value>
+    <value>Utilisez le lien d'un e-mail plus récent, ou</value>
   </data>
   <data name="Email_Unsubscribe_ExpiredSignIn" xml:space="preserve">
     <value>connectez-vous pour gérer vos préférences de communication</value>

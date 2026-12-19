@@ -14,11 +14,11 @@
 
 @if (Model.RowsToAdd == 0)
 {
-    <div class="alert alert-info">Nothing to backfill — every (Date, Template) combination in retained outbox history already has a row.</div>
+    <div class="alert alert-info" role="status">Nothing to backfill — every (Date, Template) combination in retained outbox history already has a row.</div>
 }
 else
 {
-    <div class="alert alert-warning">
+    <div class="alert alert-warning" role="status">
         This would add <strong>@Model.RowsToAdd</strong> row(s), covering
         <strong>@Model.EarliestDate.ToInvariantDate()</strong> through <strong>@Model.LatestDate.ToInvariantDate()</strong> (UTC).
     </div>
@@ -31,6 +31,7 @@ else
                 .Column("Template", r => r.TemplateName, o => o.Code().Css("small"))
                 .Column("Would add Sent", r => r.SentCount, o => o.Number().Css("text-success"))
                 .Column("Would add Failed", r => r.FailedCount, o => o.Number().Css("text-danger"))
+                .Empty("No rows to add: every date and template already has a count.")
                 .Build();
         }
         <partial name="_Table" model="sampleTable" />

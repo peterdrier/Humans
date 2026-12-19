@@ -31,6 +31,7 @@
                 .Column("Category", r => r.Category, c => c.NoSort())
                 .Column("Count", r => r.Count.ToString("N0"), c => c.NoSort().End())
                 .RowCss(r => r.Css)
+                .Empty("No counts yet. Run the import preview again.")
                 .Build();
         }
         <partial name="_Table" model="planTable" />
@@ -76,7 +77,8 @@
     </text>;
     var decisionsBuilder = TableModel.For(catRows)
         .Column("Email", r => r.Email, o => o.Css("font-monospace"))
-        .Column("ML Status", r => r.Status);
+        .Column("ML Status", r => r.Status)
+        .Empty("No subscribers in this category.");
     if (cat.Outcome == SubscriberOutcome.AmbiguousEmailMatches)
     {
         decisionsBuilder.Template("Ambiguous User Ids", ambiguousCell);
@@ -115,15 +117,16 @@
                 <label for="maxPerOutcome" class="form-label fw-semibold">
                     Process at most N per category
                 </label>
-                <div class="d-flex align-items-center">
-                    <input type="number"
-                           class="form-control"
-                           style="max-width: 8rem;"
-                           id="maxPerOutcome"
-                           name="maxPerOutcome"
-                           min="1"
-                           value="1" />
-                    <small class="text-muted ms-3">
+                <div class="row align-items-center">
+                    <div class="col-6 col-sm-3 col-md-2">
+                        <input type="number"
+                               class="form-control"
+                               id="maxPerOutcome"
+                               name="maxPerOutcome"
+                               min="1"
+                               value="1" />
+                    </div>
+                    <small class="col text-muted">
                         Defaults to <strong>1 per category</strong> for safety. Clear the field to commit the entire plan.
                     </small>
                 </div>

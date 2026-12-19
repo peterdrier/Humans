@@ -33,7 +33,7 @@
         position: sticky;
         left: 0;
         min-width: 12rem;
-        background: #fff;
+        background: var(--h-bg-elevated);
         z-index: 2;
     }
 
@@ -41,13 +41,13 @@
         position: sticky;
         left: 12rem;
         min-width: 14rem;
-        background: #fff;
+        background: var(--h-bg-elevated);
         z-index: 2;
     }
 
     .all-groups-table thead .sticky-col-email,
     .all-groups-table thead .sticky-col-name {
-        background: #f8f9fa;
+        background: var(--h-muted-bg);
         z-index: 3;
     }
 </style>
@@ -74,13 +74,13 @@
 
     @if (Model.ErrorMessage is not null)
     {
-        <div class="alert alert-danger">
+        <div class="alert alert-danger" role="alert">
             <i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.ErrorMessage
         </div>
     }
     else if (Model.Groups.Count == 0)
     {
-        <div class="alert alert-info">
+        <div class="alert alert-info" role="status">
             <i class="fa-solid fa-circle-info me-1"></i>No groups found on the domain.
         </div>
     }
@@ -90,7 +90,7 @@
         var unlinkedCount = Model.Groups.Count(g => g.LinkedTeamId is null);
         var errorCount = Model.Groups.Count(g => g.ErrorMessage is not null);
 
-        <div class="alert alert-info mb-3">
+        <div class="alert alert-info mb-3" role="status">
             <i class="fa-solid fa-layer-group me-1"></i>
             <strong>@Model.Groups.Count</strong> group(s) total —
             <strong>@linkedCount</strong> linked to teams,
@@ -99,7 +99,7 @@
         </div>
 
         <div class="table-responsive all-groups-scroll">
-            <table class="table table-sm table-hover all-groups-table" style="white-space: nowrap;">
+            <table class="table table-sm table-hover all-groups-table text-nowrap">
                 <thead class="table-light">
                     <tr>
                         <th class="sticky-col-email">Group Email</th>
@@ -116,11 +116,11 @@
                             }
                             else if (isDeprecated)
                             {
-                                <th title="Deprecated by Google (shown for reference)" class="text-muted" style="text-decoration: line-through; font-weight: normal;">@key&#8203;&#8225;</th>
+                                <th title="Deprecated by Google (shown for reference)" class="text-muted text-decoration-line-through fw-normal">@key&#8203;&#8225;</th>
                             }
                             else
                             {
-                                <th title="Extra: not enforced by sync" class="text-muted" style="font-weight: normal;">@key&#8203;&dagger;</th>
+                                <th title="Extra: not enforced by sync" class="text-muted fw-normal">@key&#8203;&dagger;</th>
                             }
                         }
                         <th>Actions</th>
@@ -140,7 +140,7 @@
                                 @if (!string.IsNullOrWhiteSpace(group.LinkedTeamSlug))
                                 {
                                     <a asp-controller="Team" asp-action="Details" asp-route-slug="@group.LinkedTeamSlug"
-                                       class="badge bg-primary text-decoration-none">
+                                       class="badge bg-light text-dark border text-decoration-none">
                                         @group.LinkedTeamName
                                     </a>
                                 }
@@ -163,17 +163,10 @@
                                     var hasActual = group.ActualSettings.TryGetValue(key, out var actual);
                                     var isEnforced = Model.ExpectedSettings.TryGetValue(key, out var expected);
                                     var hasDrift = isEnforced && hasActual && actual != expected;
-                                    var isCellDeprecated = deprecatedKeys.Contains(key);
                                     if (hasDrift)
                                     {
-                                        <td style="background-color: var(--h-alert-danger-bg); color: var(--h-alert-danger-text);" title="Expected: @expected">
+                                        <td class="table-danger" title="Expected: @expected">
                                             <small>@actual</small>
-                                        </td>
-                                    }
-                                    else if (isCellDeprecated)
-                                    {
-                                        <td style="opacity: 0.5;">
-                                            <small class="text-muted">@(hasActual ? actual : "—")</small>
                                         </td>
                                     }
                                     else

@@ -147,12 +147,12 @@
   <data name="Google_TeamResources_NoResources" xml:space="preserve"><value>Noch keine Ressourcen mit diesem Team verknüpft. Verwenden Sie die folgenden Formulare, um einen Google Drive-Ordner oder eine Google Group zu verknüpfen.</value></data>
   <data name="Google_TeamResources_Restricted" xml:space="preserve"><value>Eingeschränkt</value></data>
   <data name="Google_TeamResources_Inherited" xml:space="preserve"><value>Vererbt</value></data>
-  <data name="Google_TeamResources_InvalidDriveUrl" xml:space="preserve"><value>Bitte geben Sie eine gültige Google Drive-Ordner-URL ein.</value></data>
-  <data name="Google_TeamResources_InvalidGroupEmail" xml:space="preserve"><value>Bitte geben Sie eine gültige Google Group-E-Mail-Adresse ein.</value></data>
-  <data name="Google_TeamResources_GroupLinked" xml:space="preserve"><value>Google Group „{0}" erfolgreich verknüpft.</value><comment>{0} = group name</comment></data>
+  <data name="Google_TeamResources_InvalidDriveUrl" xml:space="preserve"><value>Geben Sie eine gültige Google Drive-Ordner-URL ein.</value></data>
+  <data name="Google_TeamResources_InvalidGroupEmail" xml:space="preserve"><value>Geben Sie eine gültige Google Group-E-Mail-Adresse ein.</value></data>
+  <data name="Google_TeamResources_GroupLinked" xml:space="preserve"><value>Google Group „{0}" verknüpft.</value><comment>{0} = group name</comment></data>
   <data name="Google_TeamResources_GroupLinkFailed" xml:space="preserve"><value>Verknüpfung der Google Group fehlgeschlagen.</value></data>
   <data name="Google_TeamResources_ResourceUnlinked" xml:space="preserve"><value>Ressourcenverknüpfung mit dem Team aufgehoben.</value></data>
-  <data name="Google_TeamResources_ResourceSynced" xml:space="preserve"><value>Ressourcenberechtigungen erfolgreich synchronisiert.</value></data>
+  <data name="Google_TeamResources_ResourceSynced" xml:space="preserve"><value>Ressourcenberechtigungen synchronisiert.</value></data>
   <data name="Google_TeamResources_ResourceSyncFailed" xml:space="preserve"><value>Synchronisierung der Ressourcenberechtigungen fehlgeschlagen: {0}</value><comment>{0} = error message</comment></data>
   <data name="Google_TeamResources_ServiceAccount" xml:space="preserve"><value>Dienstkonto: {0}</value><comment>{0} = service account email</comment></data>
   <data name="Google_Permission_ManageResources_Title" xml:space="preserve"><value>Google-Ressourcen verwalten</value></data>

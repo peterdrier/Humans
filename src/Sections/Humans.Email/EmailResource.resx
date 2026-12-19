@@ -90,7 +90,7 @@
   <data name="Email_Unsubscribe_BackHome" xml:space="preserve"><value>Back to home</value></data>
   <data name="Email_Unsubscribe_ExpiredTitle" xml:space="preserve"><value>Unsubscribe link expired</value></data>
   <data name="Email_Unsubscribe_ExpiredHeading" xml:space="preserve"><value>This unsubscribe link has expired</value></data>
-  <data name="Email_Unsubscribe_ExpiredMessage" xml:space="preserve"><value>Please use the link from a more recent email, or</value></data>
+  <data name="Email_Unsubscribe_ExpiredMessage" xml:space="preserve"><value>Use the link from a more recent email, or</value></data>
   <data name="Email_Unsubscribe_ExpiredSignIn" xml:space="preserve"><value>sign in to manage your communication preferences</value></data>
   <data name="Email_CommPrefs_Name_System" xml:space="preserve"><value>System</value></data>
   <data name="Email_CommPrefs_Name_CampaignCodes" xml:space="preserve"><value>Campaign Codes</value></data>

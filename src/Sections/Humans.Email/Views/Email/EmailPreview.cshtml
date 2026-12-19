@@ -10,7 +10,7 @@
 }
 
 <page-header title="Email Preview">
-    <span class="badge bg-secondary fs-6">@Model.Previews.Values.FirstOrDefault()?.Count emails</span>
+    <span class="badge bg-secondary">@Model.Previews.Values.FirstOrDefault()?.Count emails</span>
 </page-header>
 
 <p class="text-muted mb-4">
@@ -31,7 +31,7 @@
     }
 </ul>
 
-<div class="tab-content border border-top-0 bg-white p-3" id="langTabsContent">
+<div class="tab-content border border-top-0 p-3" id="langTabsContent">
     @foreach (var lang in orderedLanguages)
     {
         var isActive = lang.Key == defaultLang;
@@ -56,13 +56,13 @@
                         <div id="@collapseId" class="accordion-collapse collapse @(i == 0 ? "show" : "")"
                              aria-labelledby="@headingId" data-bs-parent="#emails-@lang.Key">
                             <div class="accordion-body p-0">
-                                <div class="p-3 bg-light border-bottom small">
+                                <div class="p-3 border-bottom small">
                                     <strong>From:</strong> @Model.FromAddress &nbsp;|&nbsp;
                                     <strong>To:</strong> @email.Message.RecipientEmail &nbsp;|&nbsp;
                                     <strong>Subject:</strong> @email.Message.Subject
                                 </div>
                                 <div class="email-preview-frame p-0">
-                                    <iframe srcdoc="@email.Message.HtmlBody" title="@email.Message.Subject" class="w-100 border-0" style="height: 450px;"></iframe>
+                                    <iframe srcdoc="@email.Message.HtmlBody" title="@email.Message.Subject" class="w-100 border-0" height="450"></iframe>
                                 </div>
                             </div>
                         </div>
@@ -78,7 +78,7 @@
         min-height: 300px;
     }
     .accordion-button:not(.collapsed) {
-        background-color: #f8f5f0;
-        color: #3d2b1f;
+        background-color: var(--h-parchment-light);
+        color: var(--h-aged-ink);
     }
 </style>

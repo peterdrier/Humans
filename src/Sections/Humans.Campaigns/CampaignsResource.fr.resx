@@ -41,4 +41,5 @@
   <data name="Campaigns_MyCodes_Code" xml:space="preserve"><value>Code</value></data>
   <data name="Campaigns_MyCodes_Assigned" xml:space="preserve"><value>Attribué</value></data>
   <data name="Campaigns_MyCodes_Redeemed" xml:space="preserve"><value>Utilisé</value></data>
+  <data name="Campaigns_MyCodes_Empty" xml:space="preserve"><value>Pas encore de code. Il apparaîtra ici quand une campagne t’en enverra un.</value></data>
 </root>

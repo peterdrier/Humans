@@ -149,10 +149,10 @@
   <data name="Google_TeamResources_Inherited" xml:space="preserve"><value>Ereditata</value></data>
   <data name="Google_TeamResources_InvalidDriveUrl" xml:space="preserve"><value>Inserisca un URL valido di una cartella Google Drive.</value></data>
   <data name="Google_TeamResources_InvalidGroupEmail" xml:space="preserve"><value>Inserisca un indirizzo email valido di Google Group.</value></data>
-  <data name="Google_TeamResources_GroupLinked" xml:space="preserve"><value>Google Group "{0}" collegato con successo.</value><comment>{0} = group name</comment></data>
+  <data name="Google_TeamResources_GroupLinked" xml:space="preserve"><value>Google Group "{0}" collegato.</value><comment>{0} = group name</comment></data>
   <data name="Google_TeamResources_GroupLinkFailed" xml:space="preserve"><value>Collegamento del Google Group non riuscito.</value></data>
   <data name="Google_TeamResources_ResourceUnlinked" xml:space="preserve"><value>Risorsa scollegata dal team.</value></data>
-  <data name="Google_TeamResources_ResourceSynced" xml:space="preserve"><value>Permessi delle risorse sincronizzati con successo.</value></data>
+  <data name="Google_TeamResources_ResourceSynced" xml:space="preserve"><value>Permessi delle risorse sincronizzati.</value></data>
   <data name="Google_TeamResources_ResourceSyncFailed" xml:space="preserve"><value>Sincronizzazione dei permessi delle risorse non riuscita: {0}</value><comment>{0} = error message</comment></data>
   <data name="Google_TeamResources_ServiceAccount" xml:space="preserve"><value>Account di servizio: {0}</value><comment>{0} = service account email</comment></data>
   <data name="Google_Permission_ManageResources_Title" xml:space="preserve"><value>Gestire le risorse Google</value></data>

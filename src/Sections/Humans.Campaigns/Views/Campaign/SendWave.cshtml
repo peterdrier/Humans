@@ -13,7 +13,7 @@
     <div class="card-header">Select Team</div>
     <div class="card-body">
         <form method="get" class="d-flex align-items-center gap-3">
-            <select name="teamId" class="form-select" style="max-width: 400px;">
+            <select name="teamId" class="form-select w-auto">
                 <option value="">-- Select a team --</option>
                 @foreach (var team in Model.Teams.OrderBy(t => t.Name, StringComparer.Ordinal))
                 {
@@ -32,24 +32,22 @@
         <div class="card-body">
             <div class="row mb-3">
                 <div class="col-md-6">
-                    <table class="table table-sm mb-0">
-                        <tr>
-                            <td class="text-muted">Eligible humans</td>
-                            <td class="fw-bold">@preview.EligibleCount</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted">Already granted (excluded)</td>
-                            <td>@preview.AlreadyGrantedExcluded</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted">Codes available</td>
-                            <td>@preview.CodesAvailable</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted">Codes remaining after send</td>
-                            <td>@preview.CodesRemainingAfterSend</td>
-                        </tr>
-                    </table>
+                    @{
+                        var countRows = new[]
+                        {
+                            new { Label = "Eligible humans", Value = preview.EligibleCount, Css = "fw-bold" },
+                            new { Label = "Already granted (excluded)", Value = preview.AlreadyGrantedExcluded, Css = "" },
+                            new { Label = "Codes available", Value = preview.CodesAvailable, Css = "" },
+                            new { Label = "Codes remaining after send", Value = preview.CodesRemainingAfterSend, Css = "" },
+                        };
+                        var countsTable = TableModel.For(countRows)
+                            .Column("Count", r => r.Label, c => c.NoSort().Css("text-muted"))
+                            .Template("Humans or codes", r => new HtmlString($"<span class=\"{r.Css}\">{r.Value}</span>"), c => c.NoSort())
+                            .NoHeader()
+                            .Empty("No counts yet. Select a team and preview again.")
+                            .Build();
+                    }
+                    <partial name="_Table" model="countsTable" />
                 </div>
             </div>
 
@@ -69,7 +67,7 @@
             }
             else
             {
-                <div class="alert alert-warning mb-0">
+                <div class="alert alert-warning mb-0" role="status">
                     Not enough codes available. Need @preview.EligibleCount but only @preview.CodesAvailable available.
                 </div>
             }

@@ -58,8 +58,7 @@
         <div class="d-flex align-items-center gap-2">
             <label for="audienceKey" class="form-label mb-0 fw-semibold">Audience</label>
             <select id="audienceKey"
-                    class="form-select"
-                    style="max-width: 28rem;"
+                    class="form-select w-auto"
                     data-debug-nav="/MailerLite/Admin/Audiences/{key}/Debug">
                 @foreach (var a in Model.AvailableAudiences)
                 {
@@ -69,7 +68,7 @@
             <span class="text-muted small ms-2">→ <code>@Model.SelectedMailerLiteGroupName</code></span>
             @if (!Model.GroupExists)
             {
-                <span class="badge bg-warning text-dark ms-2">Group not yet in MailerLite</span>
+                <status-badge value="@MailerLiteGroupState.NotCreated" text="Group not yet in MailerLite" class="ms-2" />
             }
         </div>
     </div>
@@ -258,7 +257,7 @@
     <header class="card-header d-flex align-items-center justify-content-between">
         <div>
             <strong class="text-warning-emphasis">5. Subscribed under non-primary email</strong>
-            <span class="badge bg-warning text-dark ms-2">@np.Total.ToString("N0")</span>
+            <span class="badge bg-secondary ms-2">@np.Total.ToString("N0")</span>
         </div>
         <small class="text-muted">Diagnostic — these will swap naturally when §3 + §4 apply</small>
     </header>

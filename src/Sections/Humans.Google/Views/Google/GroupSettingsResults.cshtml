@@ -15,19 +15,19 @@
 
     @if (Model.Skipped)
     {
-        <div class="alert alert-secondary">
+        <div class="alert alert-secondary" role="status">
             <i class="fa-solid fa-circle-pause me-1"></i>Check skipped: @Model.SkipReason
         </div>
     }
     else if (Model.DriftCount == 0 && Model.ErrorCount == 0)
     {
-        <div class="alert alert-success">
+        <div class="alert alert-success" role="status">
             <i class="fa-solid fa-check-circle me-1"></i>All @Model.TotalGroups group(s) have correct settings.
         </div>
     }
     else
     {
-        <div class="alert alert-info">
+        <div class="alert alert-info" role="status">
             <i class="fa-solid fa-magnifying-glass me-1"></i>Checked @Model.TotalGroups group(s):
             <strong>@Model.OkCount</strong> OK,
             <strong>@Model.DriftCount</strong> with drift,
@@ -37,9 +37,9 @@
 
     @foreach (var report in Model.Reports.OrderByDescending(r => r.HasDrift).ThenByDescending(r => r.HasError))
     {
-        var headerClass = report.HasDrift ? "bg-warning text-dark" : report.HasError ? "bg-danger text-white" : "bg-success text-white";
-        <div class="card mb-3">
-            <div class="card-header d-flex justify-content-between align-items-center @headerClass">
+        var cardClass = report.HasDrift ? "border-warning" : report.HasError ? "border-danger" : null;
+        <div class="card mb-3 @cardClass">
+            <div class="card-header d-flex justify-content-between align-items-center">
                 <div>
                     <strong>@report.GroupName</strong>
                     <small class="ms-2">@report.GroupEmail</small>
@@ -47,7 +47,7 @@
                 <div class="d-flex align-items-center gap-2">
                     @if (report.HasDrift)
                     {
-                        <span class="badge bg-dark">@report.Drifts.Count drift(s)</span>
+                        <status-badge value="@DriftState.Drifted" text="@($"{report.Drifts.Count} drift(s)")" />
                         <form asp-action="RemediateGroupSettings" method="post" class="d-inline">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="groupEmail" value="@report.GroupEmail" />
@@ -59,11 +59,11 @@
                     }
                     else if (report.HasError)
                     {
-                        <span class="badge bg-dark">Error</span>
+                        <status-badge value="@DriftState.Error" text="Error" />
                     }
                     else
                     {
-                        <span class="badge bg-dark">OK</span>
+                        <status-badge value="@DriftState.InSync" text="OK" />
                     }
                 </div>
             </div>
@@ -77,12 +77,12 @@
                 </div>
             }
 
-            @if (report.HasDrift)
+            @if (report.Drifts.Count > 0)
             {
                 Func<GroupSettingDrift, IHtmlContent> driftExpectedCell =
-                    @<text><span class="badge bg-success">@item.ExpectedValue</span></text>;
+                    @<text><span class="badge bg-secondary">@item.ExpectedValue</span></text>;
                 Func<GroupSettingDrift, IHtmlContent> driftActualCell =
-                    @<text><span class="badge bg-danger">@item.ActualValue</span></text>;
+                    @<text><span class="badge bg-secondary">@item.ActualValue</span></text>;
                 var driftTable = TableModel.For(report.Drifts)
                     .Column("Setting", r => r.SettingName, o => o.Code())
                     .Template("Expected", driftExpectedCell)
@@ -104,15 +104,15 @@
         </div>
     }
 
-    @if (Model.ExpectedSettings.Count > 0)
+    @{ var settingRows = Model.ExpectedSettings.Select(kv => new { Setting = kv.Key, kv.Value }).ToList(); }
+    @if (settingRows.Count > 0)
     {
-        var settingRows = Model.ExpectedSettings.Select(kv => new { Setting = kv.Key, kv.Value }).ToList();
         var settingsTable = TableModel.For(settingRows)
             .Template("Setting", item => new HtmlString($"<code>{Html.Encode(item.Setting)}</code>"))
-            .Template("Expected Value", item => new HtmlString($"<span class=\"badge bg-success\">{Html.Encode(item.Value)}</span>"))
+            .Template("Expected Value", item => new HtmlString($"<span class=\"badge bg-secondary\">{Html.Encode(item.Value)}</span>"))
             .Build();
         <div class="card mt-4 mb-4">
-            <div class="card-header bg-light">
+            <div class="card-header">
                 <i class="fa-solid fa-list-check me-1"></i><strong>Expected Settings Reference</strong>
             </div>
             <div class="card-body p-0">

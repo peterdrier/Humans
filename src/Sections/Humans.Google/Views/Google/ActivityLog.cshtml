@@ -27,11 +27,11 @@
     Func<GoogleSyncLogView, IHtmlContent> resultCell = @<text>
         @if (item.Success)
         {
-            <span class="badge bg-success">OK</span>
+            <status-badge value="@SyncOutcome.Ok" text="OK" />
         }
         else
         {
-            <span class="badge bg-danger">Failed</span>
+            <status-badge value="@SyncOutcome.Failed" text="Failed" />
             @if (!string.IsNullOrEmpty(item.ErrorMessage))
             {
                 <br />
@@ -48,6 +48,7 @@
         .Column("Trigger", e => e.Source.ToString())
         .Template("Result", resultCell, c => c.NoSort())
         .RowCss(e => e.Success ? null : "table-danger")
+        .Empty("No sync log entries here. Sync runs add them; clear any filters to see all.")
         .Build();
 }
 
@@ -111,12 +112,5 @@
 
 <div class="card mb-4">
     <div class="card-header">Newest 500 matching entries</div>
-    @if (Model.Entries.Count > 0)
-    {
-        <partial name="_Table" model="table" />
-    }
-    else
-    {
-        <div class="card-body"><empty-state class="mb-0">No sync log entries match.</empty-state></div>
-    }
+    <partial name="_Table" model="table" />
 </div>

@@ -122,7 +122,7 @@
         <i class="fa-solid fa-users me-1"></i>All Accounts
     </div>
     <div class="card-body p-0">
-        @if (Model.Accounts.Count == 0)
+        @if (accountRows.Count == 0)
         {
             <empty-state class="py-4 mb-0">No @@nobodies.team accounts found.</empty-state>
         }
@@ -132,10 +132,8 @@
                     <code>@item.PrimaryEmail</code>
                     @if (item.MatchedUserId.HasValue && !item.IsUsedAsPrimary)
                     {
-                        <span class="badge bg-warning ms-1" title="Account linked but not used as primary notification email"
-                              data-bs-toggle="tooltip">
-                            <i class="fa-solid fa-triangle-exclamation"></i> Not primary
-                        </span>
+                        <status-badge value="@MailboxState.NotPrimary" text="Not primary" class="ms-1"
+                                      title="Account linked but not used as primary notification email" data-bs-toggle="tooltip" />
                     }
 
                 </text>;
@@ -152,8 +150,8 @@
                             <input type="hidden" name="email" value="@item.PrimaryEmail" />
                             <input type="hidden" name="userId" class="link-userId" />
                             <vc:human-search field-name="@($"link-{accountRows.IndexOf(item)}")" />
-                            <button type="submit" class="btn btn-outline-primary btn-sm flex-shrink-0">
-                                <i class="fa-solid fa-link"></i>
+                            <button type="submit" class="btn btn-outline-primary btn-sm flex-shrink-0" aria-label="Link account">
+                                <i class="fa-solid fa-link" aria-hidden="true"></i>
                             </button>
                         </form>
                     }
@@ -162,26 +160,24 @@
                 Func<WorkspaceAccountInfo, IHtmlContent> statusCell = @<text>
                     @if (item.IsSuspended)
                     {
-                        <span class="badge bg-danger">Suspended</span>
+                        <status-badge value="@AccountState.Suspended" text="Suspended" />
                     }
                     else
                     {
-                        <span class="badge bg-success">Active</span>
+                        <status-badge value="@AccountState.Active" text="Active" />
                     }
 
                 </text>;
                 Func<WorkspaceAccountInfo, IHtmlContent> accountTwoFactorCell = @<text>
                     @if (item.IsEnrolledIn2Sv)
                     {
-                        <span class="badge bg-success" title="2-Step Verification is enrolled on this account" data-bs-toggle="tooltip">
-                            <i class="fa-solid fa-shield-halved me-1"></i>2FA ready
-                        </span>
+                        <status-badge value="@TwoFactorState.Ready" text="2FA ready"
+                                      title="2-Step Verification is enrolled on this account" data-bs-toggle="tooltip" />
                     }
                     else
                     {
-                        <span class="badge bg-danger" title="Account has not completed 2FA enrollment — cannot sign in" data-bs-toggle="tooltip">
-                            <i class="fa-solid fa-triangle-exclamation me-1"></i>2FA not set up
-                        </span>
+                        <status-badge value="@TwoFactorState.NotSetUp" text="2FA not set up"
+                                      title="Account has not completed 2FA enrollment — cannot sign in" data-bs-toggle="tooltip" />
                     }
 
                 </text>;
@@ -192,9 +188,8 @@
                     }
                     else
                     {
-                        <span class="badge bg-warning text-dark" title="No personal recovery email on file — recovery requires admin intervention" data-bs-toggle="tooltip">
-                            <i class="fa-solid fa-triangle-exclamation me-1"></i>None
-                        </span>
+                        <status-badge value="@MailboxState.NoRecovery" text="None"
+                                      title="No personal recovery email on file — recovery requires admin intervention" data-bs-toggle="tooltip" />
                     }
 
                 </text>;
@@ -284,13 +279,13 @@
                     </h5>
                 </div>
                 <div class="modal-body">
-                    <div class="alert alert-warning mb-3">
+                    <div class="alert alert-warning mb-3" role="status">
                         <i class="fa-solid fa-triangle-exclamation me-1"></i>
                         <strong>One-shot delivery.</strong>
                         Hand these to <code>@recoveryCreds.Email</code> securely — they cannot be retrieved again after you close this dialog.
                     </div>
 
-                    <pre id="recovery-credentials-text" class="bg-light p-3 border rounded mb-3 small pre-wrap">@clipboardText</pre>
+                    <pre id="recovery-credentials-text" class="p-3 border rounded mb-3 small pre-wrap">@clipboardText</pre>
 
                     <button type="button" class="btn btn-outline-primary btn-sm" data-copy="#recovery-credentials-text" data-copied="Copied">
                         <i class="fa-solid fa-copy me-1"></i>Copy to clipboard

@@ -46,7 +46,9 @@ public class CommunicationPreferenceAccessibilityTests
             EnvironmentName = "Testing",
         });
         builder.Services.AddLocalization();
-        builder.Services.AddControllersWithViews().AddApplicationPart(typeof(EmailResource).Assembly);
+        builder.Services.AddControllersWithViews()
+            .AddApplicationPart(typeof(EmailResource).Assembly)
+            .AddApplicationPart(typeof(Humans.Base.ViewComponents.HumanViewComponent).Assembly);
         builder.Services.AddSingleton<IClock>(new FakeClock(Instant.FromUtc(2026, 5, 20, 0, 0)));
         builder.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
         var url = Substitute.For<IUrlHelper>();

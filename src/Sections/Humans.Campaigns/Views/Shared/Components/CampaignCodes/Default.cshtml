@@ -4,6 +4,7 @@
         .Column("Campaign", g => g.CampaignTitle)
         .Column("Code", g => g.Code, o => o.Code())
         .Column("Assigned", g => g.AssignedAt, c => c.Date())
+        .Empty("No campaign codes yet. They arrive when a campaign wave is sent.")
         .Build();
 }
 <div class="card mb-4">

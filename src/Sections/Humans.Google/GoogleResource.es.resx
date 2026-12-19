@@ -147,12 +147,12 @@
   <data name="Google_TeamResources_NoResources" xml:space="preserve"><value>Aún no hay recursos vinculados a este equipo. Utilice los formularios a continuación para vincular una carpeta de Google Drive o un Google Group.</value></data>
   <data name="Google_TeamResources_Restricted" xml:space="preserve"><value>Restringida</value></data>
   <data name="Google_TeamResources_Inherited" xml:space="preserve"><value>Heredada</value></data>
-  <data name="Google_TeamResources_InvalidDriveUrl" xml:space="preserve"><value>Por favor, introduzca una URL válida de carpeta de Google Drive.</value></data>
-  <data name="Google_TeamResources_InvalidGroupEmail" xml:space="preserve"><value>Por favor, introduzca una dirección de correo válida de Google Group.</value></data>
-  <data name="Google_TeamResources_GroupLinked" xml:space="preserve"><value>Google Group “{0}” vinculado correctamente.</value><comment>{0} = group name</comment></data>
+  <data name="Google_TeamResources_InvalidDriveUrl" xml:space="preserve"><value>Introduzca una URL válida de carpeta de Google Drive.</value></data>
+  <data name="Google_TeamResources_InvalidGroupEmail" xml:space="preserve"><value>Introduzca una dirección de correo válida de Google Group.</value></data>
+  <data name="Google_TeamResources_GroupLinked" xml:space="preserve"><value>Google Group “{0}” vinculado.</value><comment>{0} = group name</comment></data>
   <data name="Google_TeamResources_GroupLinkFailed" xml:space="preserve"><value>No se ha podido vincular el Google Group.</value></data>
   <data name="Google_TeamResources_ResourceUnlinked" xml:space="preserve"><value>Recurso desvinculado del equipo.</value></data>
-  <data name="Google_TeamResources_ResourceSynced" xml:space="preserve"><value>Permisos del recurso sincronizados correctamente.</value></data>
+  <data name="Google_TeamResources_ResourceSynced" xml:space="preserve"><value>Permisos del recurso sincronizados.</value></data>
   <data name="Google_TeamResources_ResourceSyncFailed" xml:space="preserve"><value>Error al sincronizar los permisos del recurso: {0}</value><comment>{0} = error message</comment></data>
   <data name="Google_TeamResources_ServiceAccount" xml:space="preserve"><value>Cuenta de servicio: {0}</value><comment>{0} = service account email</comment></data>
   <data name="Google_Permission_ManageResources_Title" xml:space="preserve"><value>Gestionar recursos de Google</value></data>

@@ -19,11 +19,8 @@ else if (string.Equals(mode, "status", StringComparison.Ordinal))
 {
     if (hasEmail && !isPrimary)
     {
-        <span class="badge bg-warning text-dark ms-1"
-              title="@Localizer["Google_NobodiesEmailBadge_NotPrimary"]"
-              data-bs-toggle="tooltip">
-            <i class="fa-solid fa-at"></i>
-        </span>
+        <status-badge value="@MailboxState.NotPrimary" text="@@" class="ms-1"
+                      title="@Localizer["Google_NobodiesEmailBadge_NotPrimary"]" data-bs-toggle="tooltip" />
     }
 }
 else if (string.Equals(mode, "email", StringComparison.Ordinal))
@@ -39,7 +36,7 @@ else if (string.Equals(mode, "detail", StringComparison.Ordinal))
     {
         <p class="mb-0">
             <code>@email</code>
-            <span class="badge bg-success ms-1">Linked</span>
+            <status-badge value="@MailboxState.Linked" text="Linked" class="ms-1" />
         </p>
     }
     else

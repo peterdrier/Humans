@@ -20,14 +20,14 @@
     </dl>
     <div class="wg-variants">
         <div class="wg-variant-label">read-only="false"<span class="wg-variant-sub">@Localizer["Email_Gallery_ControlsDisabled"]</span></div>
-        <div class="wg-variant-render" style="display:block;">
+        <div class="wg-variant-render d-block">
             <fieldset disabled>
                 @await Html.PartialAsync("Components/CommunicationPreferencesPanel/Default", Model)
             </fieldset>
         </div>
 
         <div class="wg-variant-label">read-only="true"<span class="wg-variant-sub">@Localizer["Email_Gallery_AdminView"]</span></div>
-        <div class="wg-variant-render" style="display:block;">
+        <div class="wg-variant-render d-block">
             @await Html.PartialAsync("Components/CommunicationPreferencesPanel/Default", new CommunicationPreferencesViewModel
             {
                 Categories = Model.Categories,

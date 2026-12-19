@@ -13,7 +13,7 @@
         <i class="fa-brands fa-google text-success me-1" role="img" aria-label="@Localizer["Google_Identity_Google"]"></i>
         @if (Model.Status == GoogleEmailStatus.Rejected)
         {
-            <span class="badge bg-danger me-1" title="@Localizer["Google_Identity_Problem"].Value">@Localizer["Google_Identity_Problem"]</span>
+            <status-badge value="@Model.Status" text="@Localizer["Google_Identity_Problem"].Value" class="me-1" title="@Localizer["Google_Identity_Problem"].Value" />
             @* The rejected identity has no other retry surface: re-asserting it resets Rejected to Unknown, so the next reconcile retries. *@
             @if (canSet)
             {
@@ -30,7 +30,7 @@
         }
         else if (Model.Status == GoogleEmailStatus.Valid)
         {
-            <span class="badge bg-success" title="@Localizer["Google_Identity_Ok"].Value">@Localizer["Google_Identity_Ok"]</span>
+            <status-badge value="@Model.Status" text="@Localizer["Google_Identity_Ok"].Value" title="@Localizer["Google_Identity_Ok"].Value" />
         }
     </span>
 }

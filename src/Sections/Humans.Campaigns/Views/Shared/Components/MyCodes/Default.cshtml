@@ -10,7 +10,7 @@
                 @<text>
                     @if (item.RedeemedAt.HasValue)
                     {
-                        <span class="badge bg-success">@item.RedeemedAt.Value.ToDate()</span>
+                        <status-badge value="@CodeState.Redeemed" text="@item.RedeemedAt.Value.ToDate()" />
                     }
                     else
                     {
@@ -22,6 +22,7 @@
                 .Column(Localizer["Campaigns_MyCodes_Code"].Value, g => g.Code, c => c.Css("text-nowrap"))
                 .Column(Localizer["Campaigns_MyCodes_Assigned"].Value, g => g.AssignedAt, c => c.Date())
                 .Template(Localizer["Campaigns_MyCodes_Redeemed"].Value, redeemedCell)
+                .Empty(Localizer["Campaigns_MyCodes_Empty"].Value)
                 .Build();
         }
         <partial name="_Table" model="grantsTable" />

@@ -172,7 +172,7 @@
     <value>Dieser Abmelde-Link ist abgelaufen</value>
   </data>
   <data name="Email_Unsubscribe_ExpiredMessage" xml:space="preserve">
-    <value>Bitte verwende den Link aus einer neueren E-Mail, oder</value>
+    <value>Verwende den Link aus einer neueren E-Mail, oder</value>
   </data>
   <data name="Email_Unsubscribe_ExpiredSignIn" xml:space="preserve">
     <value>melde dich an, um deine Kommunikationseinstellungen zu verwalten</value>

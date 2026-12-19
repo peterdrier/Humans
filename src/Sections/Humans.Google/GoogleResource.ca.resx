@@ -147,12 +147,12 @@
   <data name="Google_TeamResources_NoResources" xml:space="preserve"><value>Encara no hi ha recursos vinculats a aquest equip. Fes servir els formularis de sota per vincular una carpeta de Google Drive o un Google Group.</value></data>
   <data name="Google_TeamResources_Restricted" xml:space="preserve"><value>Restringida</value></data>
   <data name="Google_TeamResources_Inherited" xml:space="preserve"><value>Heretada</value></data>
-  <data name="Google_TeamResources_InvalidDriveUrl" xml:space="preserve"><value>Si us plau, introdueix una URL vàlida de carpeta de Google Drive.</value></data>
-  <data name="Google_TeamResources_InvalidGroupEmail" xml:space="preserve"><value>Si us plau, introdueix una adreça de correu vàlida de Google Group.</value></data>
-  <data name="Google_TeamResources_GroupLinked" xml:space="preserve"><value>Google Group "{0}" vinculat correctament.</value><comment>{0} = group name</comment></data>
+  <data name="Google_TeamResources_InvalidDriveUrl" xml:space="preserve"><value>Introdueix una URL vàlida de carpeta de Google Drive.</value></data>
+  <data name="Google_TeamResources_InvalidGroupEmail" xml:space="preserve"><value>Introdueix una adreça de correu vàlida de Google Group.</value></data>
+  <data name="Google_TeamResources_GroupLinked" xml:space="preserve"><value>Google Group "{0}" vinculat.</value><comment>{0} = group name</comment></data>
   <data name="Google_TeamResources_GroupLinkFailed" xml:space="preserve"><value>No s'ha pogut vincular el Google Group.</value></data>
   <data name="Google_TeamResources_ResourceUnlinked" xml:space="preserve"><value>Recurs desvinculat de l'equip.</value></data>
-  <data name="Google_TeamResources_ResourceSynced" xml:space="preserve"><value>Permisos del recurs sincronitzats correctament.</value></data>
+  <data name="Google_TeamResources_ResourceSynced" xml:space="preserve"><value>Permisos del recurs sincronitzats.</value></data>
   <data name="Google_TeamResources_ResourceSyncFailed" xml:space="preserve"><value>Error al sincronitzar els permisos del recurs: {0}</value><comment>{0} = error message</comment></data>
   <data name="Google_TeamResources_ServiceAccount" xml:space="preserve"><value>Compte de servei: {0}</value><comment>{0} = service account email</comment></data>
   <data name="Google_Permission_ManageResources_Title" xml:space="preserve"><value>Gestionar els recursos de Google</value></data>
