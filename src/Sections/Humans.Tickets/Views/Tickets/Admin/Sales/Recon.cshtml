@@ -117,13 +117,14 @@
             }
             else
             {
-                <span class="badge @(r.Balanced ? "bg-success" : "bg-danger")">@(r.Balanced ? "Balanced" : "Out of balance")</span>
+                <status-badge value="@(r.Balanced ? ReconBalanceState.Balanced : ReconBalanceState.OutOfBalance)"
+                              text="@(r.Balanced ? "Balanced" : "Out of balance")" />
             }
         </div>
         <div class="card-body">
             @if (r.Error is not null)
             {
-                <div class="alert alert-warning mb-0">@r.Error</div>
+                <div class="alert alert-warning mb-0" role="status">@r.Error</div>
             }
             else
             {
@@ -150,6 +151,7 @@
                     .Column("Humans", l => l.Humans, c => c.NoSort().End())
                     .Column("Platform", l => l.Platform, c => c.NoSort().End())
                     .Column("Difference", l => l.Diff == 0 ? "" : l.IsMoney ? (l.Diff / 100m).ToSignedEuro() : l.Diff.ToString("+#;−#", culture), c => c.NoSort().End().Css("text-danger"))
+                    .Empty("Nothing to total for this period.")
                     .Build();
 
                 Func<TicketReconRow, IHtmlContent> issuesCell = @<text>@string.Join(", ", item.Issues.Select(i => i.Label()))@(item.Issues.Count > 0 && !item.MoneyMoved ? " (no money moved)" : "")</text>;
@@ -216,7 +218,7 @@
             else if (p.Error is not null)
             {
                 <h3 class="h6 mt-4">Payments, fees and payouts</h3>
-                <div class="alert alert-warning mb-0">@p.Error</div>
+                <div class="alert alert-warning mb-0" role="status">@p.Error</div>
             }
             else
             {
@@ -244,6 +246,7 @@
                         .Select(l => new PayLine(l.Label, Eur(l.Minor))).ToList())
                     .Column("", l => l.Label, c => c.NoSort().Css("fw-semibold"))
                     .Column("Payment account", l => l.Amount, c => c.NoSort().End().Css("text-nowrap"))
+                    .Empty("No money moved in this period.")
                     .Build();
 
                 Func<TicketPaymentRow, IHtmlContent> payOrderCell = @<text>
@@ -275,6 +278,7 @@
                     .Column("Kind", x => Kind(x.Entry.Kind))
                     .Column("Description", x => x.Entry.Description ?? "")
                     .Column("Fee", x => Eur(x.Entry.Kind == PaymentLedgerEntryKind.Fee ? x.Entry.FeeMinor - x.Entry.AmountMinor : x.Entry.FeeMinor), c => c.End().Css("text-nowrap"))
+                    .Empty("Every fee in this period is on a payment.")
                     .Build();
 
                 var payoutTable = TableModel.For(p.Payouts)
@@ -291,7 +295,8 @@
 
                 <div class="d-flex align-items-center gap-2 mt-4 mb-2">
                     <h3 class="h6 mb-0">Payments, fees and payouts</h3>
-                    <span class="badge @(p.Balanced ? "bg-success" : "bg-danger")">@(p.Balanced ? "Balanced" : "Out of balance")</span>
+                    <status-badge value="@(p.Balanced ? ReconBalanceState.Balanced : ReconBalanceState.OutOfBalance)"
+                                  text="@(p.Balanced ? "Balanced" : "Out of balance")" />
                     <span class="small text-muted">by the day the money moved in the payment account</span>
                 </div>
 

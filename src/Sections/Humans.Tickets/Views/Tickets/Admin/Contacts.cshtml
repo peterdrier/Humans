@@ -2,6 +2,16 @@
 @{
     ViewData["Title"] = "Import Attendee Contacts";
     var c = Model.Plan.Counts;
+    string OutcomeText(AttendeeImportOutcome outcome) => outcome switch
+    {
+        AttendeeImportOutcome.AttachVerified => "Attach existing",
+        AttendeeImportOutcome.CreateNewUser => "Create new user",
+        AttendeeImportOutcome.DeleteUnverifiedThenCreate => "Delete unverified + create",
+        AttendeeImportOutcome.AmbiguousEmailMatches => "Ambiguous",
+        AttendeeImportOutcome.SkipNoEmail => "No email",
+        AttendeeImportOutcome.SkipVoided => "Voided",
+        _ => outcome.ToString(),
+    };
 }
 
 <page-header title="Import Attendee Contacts" />
@@ -19,9 +29,9 @@
 </p>
 
 <div class="mb-3">
-    <span class="badge text-bg-success me-1">Attach existing: @c.AttachVerified</span>
-    <span class="badge text-bg-primary me-1">Create new user: @c.CreateNewUser</span>
-    <span class="badge text-bg-warning me-1">Delete unverified + create: @c.DeleteUnverifiedThenCreate</span>
+    <span class="badge bg-secondary me-1">Attach existing: @c.AttachVerified</span>
+    <span class="badge bg-secondary me-1">Create new user: @c.CreateNewUser</span>
+    <span class="badge bg-secondary me-1">Delete unverified + create: @c.DeleteUnverifiedThenCreate</span>
     @if (c.AmbiguousEmailMatches > 0)
     {
         <span class="badge text-bg-danger me-1">Ambiguous (skipped): @c.AmbiguousEmailMatches</span>
@@ -63,7 +73,7 @@
             @(item.Email ?? "—")
             @if (groupSize > 1)
             {
-                <span class="badge text-bg-info ms-1" title="@groupSize tickets share this email">×@groupSize</span>
+                <span class="badge bg-secondary ms-1" title="@groupSize tickets share this email">×@groupSize</span>
             }
 
         </text>;
@@ -90,27 +100,7 @@
 
         </text>;
         Func<AttendeeImportDecision, IHtmlContent> decisionCell = @<text>
-            @switch (item.Outcome)
-            {
-                case AttendeeImportOutcome.AttachVerified:
-                    <span class="badge text-bg-success">Attach existing</span>
-                    break;
-                case AttendeeImportOutcome.CreateNewUser:
-                    <span class="badge text-bg-primary">Create new user</span>
-                    break;
-                case AttendeeImportOutcome.DeleteUnverifiedThenCreate:
-                    <span class="badge text-bg-warning">Delete unverified + create</span>
-                    break;
-                case AttendeeImportOutcome.AmbiguousEmailMatches:
-                    <span class="badge text-bg-danger">Ambiguous</span>
-                    break;
-                case AttendeeImportOutcome.SkipNoEmail:
-                    <span class="badge text-bg-secondary">No email</span>
-                    break;
-                case AttendeeImportOutcome.SkipVoided:
-                    <span class="badge text-bg-secondary">Voided</span>
-                    break;
-            }
+            <status-badge value="@item.Outcome" text="@OutcomeText(item.Outcome)" />
 
         </text>;
         Func<AttendeeImportDecision, IHtmlContent> targetNotesCell = @<text>
@@ -140,6 +130,7 @@
             .Template("Target / Notes", targetNotesCell)
             .Column("Vendor Ticket Id", r => r.VendorTicketId, o => o.Code())
             .Css("align-middle")
+            .Empty("No unmatched attendees. Sync tickets to bring in new ones.")
             .Build();
     }
     <partial name="_Table" model="contactsTable" />

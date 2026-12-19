@@ -11,14 +11,7 @@
 </page-header>
 
 
-@if (Model.Count == 0)
-{
-    <div class="alert alert-info">
-        No venues yet. Add one to get started.
-    </div>
-}
-else
-{
+@{
     var venueList = Model;
     Func<EventVenueView, IHtmlContent> venueOrderCell = @<text>
         <div class="btn-group btn-group-sm">
@@ -46,11 +39,11 @@ else
     Func<EventVenueView, IHtmlContent> venueActiveCell = @<text>
         @if (item.IsActive)
         {
-            <span class="badge bg-success">Active</span>
+            <status-badge value="@EventListingState.Active" text="Active" />
         }
         else
         {
-            <span class="badge bg-secondary">Inactive</span>
+            <status-badge value="@EventListingState.Inactive" text="Inactive" />
         }
     </text>;
     Func<EventVenueView, IHtmlContent> venueActionsCell = @<text>
@@ -72,10 +65,11 @@ else
         .Column("Events", r => r.EventCount)
         .Template("Actions", venueActionsCell, c => c.NoSort())
         .RowCss(r => !r.IsActive ? "table-secondary" : null)
+        .Empty("No venues yet. Add one to get started.")
         .Build();
-    <partial name="_Table" model="venueTable" />
 }
+<partial name="_Table" model="venueTable" />
 
-<a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary">
+<a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary mt-3">
     <i class="fa-solid fa-arrow-left me-1"></i>Back to Admin
 </a>

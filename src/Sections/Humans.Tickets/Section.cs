@@ -21,6 +21,7 @@ using Humans.Tickets.Models;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Checkout;
 using Humans.Tickets.Services.Delivery;
+using Humans.Tickets.Services.Dtos;
 using Humans.Tickets.Services.Stores;
 using Humans.Tickets.ViewComponents;
 using Humans.Users.Contracts;
@@ -155,6 +156,25 @@ public sealed class Section :
             [RefundState.Pending] = "bg-warning text-dark",
             [RefundState.Failed] = "bg-danger",
             [RefundState.ManualRequired] = "bg-danger",
+            [AttendeeImportOutcome.AttachVerified] = "bg-success",
+            [AttendeeImportOutcome.CreateNewUser] = "bg-success",
+            [AttendeeImportOutcome.DeleteUnverifiedThenCreate] = "bg-warning text-dark",
+            [AttendeeImportOutcome.AmbiguousEmailMatches] = "bg-danger",
+            [AttendeeImportOutcome.SkipNoEmail] = "bg-secondary",
+            [AttendeeImportOutcome.SkipVoided] = "bg-secondary",
+            [OnsiteState.Onsite] = "bg-success",
+            [OrderMatchState.Matched] = "bg-success",
+            [OrderMatchState.Unmatched] = "bg-secondary",
+            [TicketHoldingState.HasTicket] = "bg-success",
+            [TicketHoldingState.NoTicket] = "bg-warning text-dark",
+            [PlatformSettingState.Set] = "bg-success",
+            [PlatformSettingState.Missing] = "bg-warning text-dark",
+            [PlatformConnectionState.Configured] = "bg-success",
+            [PlatformConnectionState.NotConfigured] = "bg-secondary",
+            [SaleCancellationState.Cancelled] = "bg-danger",
+            [ReconBalanceState.Balanced] = "bg-success",
+            [ReconBalanceState.OutOfBalance] = "bg-danger",
+            [ResaleHoldState.Stuck] = "bg-danger",
         });
 
 

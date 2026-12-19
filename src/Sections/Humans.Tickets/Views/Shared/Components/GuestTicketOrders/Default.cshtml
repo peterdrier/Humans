@@ -20,6 +20,7 @@
                         .Column(SharedLocalizer["Guest_TicketsHeader_Buyer"].Value, r => r.BuyerName)
                         .Column(SharedLocalizer["Guest_TicketsHeader_Tickets"].Value, r => r.AttendeeCount, c => c.Number())
                         .Template(SharedLocalizer["Guest_TicketsHeader_Amount"].Value, amountCell, c => c.Css("text-nowrap").End())
+                        .Empty(SharedLocalizer["Guest_TicketsConfirmed"].Value)
                         .Build();
                     <partial name="_Table" model="ticketsTable" />
                 }

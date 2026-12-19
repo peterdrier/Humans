@@ -1,7 +1,15 @@
+@using System.Globalization
+@using Humans.Base.Interfaces
 @using Microsoft.AspNetCore.Html
 @model Humans.Events.Models.MySubmissionsViewModel
 @{
     ViewData["Title"] = Localizer["Events_MySubmissionsTitle"].Value;
+    StatTileViewModel[] Tiles(int submitted, int pending, int approved) =>
+    [
+        new(Localizer["Events_StatSubmitted"].Value, submitted.ToString(CultureInfo.CurrentCulture)),
+        new(Localizer["Events_StatPending"].Value, pending.ToString(CultureInfo.CurrentCulture), Severity: TileSeverity.Warning),
+        new(Localizer["Events_StatApproved"].Value, approved.ToString(CultureInfo.CurrentCulture)),
+    ];
 }
 
 @section Crumbs {
@@ -13,7 +21,7 @@
 
 @if (!Model.IsSubmissionOpen)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-clock me-1"></i>
         @if (Model.SubmissionOpenAt.HasValue && Model.SubmissionCloseAt.HasValue)
         {
@@ -41,31 +49,11 @@
         }
     </div>
     <div class="card-body">
-        <div class="row mb-3">
-            <div class="col-4">
-                <div class="card text-center border-0 bg-light">
-                    <div class="card-body py-2">
-                        <div class="fs-5 fw-bold">@Model.Personal.SubmittedCount</div>
-                        <small class="text-muted">@Localizer["Events_StatSubmitted"]</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-4">
-                <div class="card text-center border-0 bg-light">
-                    <div class="card-body py-2">
-                        <div class="fs-5 fw-bold text-warning">@Model.Personal.PendingCount</div>
-                        <small class="text-muted">@Localizer["Events_StatPending"]</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-4">
-                <div class="card text-center border-0 bg-light">
-                    <div class="card-body py-2">
-                        <div class="fs-5 fw-bold text-success">@Model.Personal.ApprovedCount</div>
-                        <small class="text-muted">@Localizer["Events_StatApproved"]</small>
-                    </div>
-                </div>
-            </div>
+        <div class="stats" style="--stats-cols: 3">
+            @foreach (var tile in Tiles(Model.Personal.SubmittedCount, Model.Personal.PendingCount, Model.Personal.ApprovedCount))
+            {
+                <partial name="_StatTile" model="tile" />
+            }
         </div>
 
         @if (Model.Personal.Events.Count == 0)
@@ -87,8 +75,8 @@
                 {
                     <form method="post" asp-action="Withdraw" asp-route-eventId="@item.Id" class="d-inline" data-confirm="@Localizer["Events_WithdrawConfirm"].Value">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                            <i class="fa-solid fa-xmark"></i>
+                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="@Localizer["Events_Withdraw"].Value">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                         </button>
                     </form>
                 }
@@ -122,31 +110,11 @@
             }
         </div>
         <div class="card-body">
-            <div class="row mb-3">
-                <div class="col-4">
-                    <div class="card text-center border-0 bg-light">
-                        <div class="card-body py-2">
-                            <div class="fs-5 fw-bold">@barrio.SubmittedCount</div>
-                            <small class="text-muted">@Localizer["Events_StatSubmitted"]</small>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-4">
-                    <div class="card text-center border-0 bg-light">
-                        <div class="card-body py-2">
-                            <div class="fs-5 fw-bold text-warning">@barrio.PendingCount</div>
-                            <small class="text-muted">@Localizer["Events_StatPending"]</small>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-4">
-                    <div class="card text-center border-0 bg-light">
-                        <div class="card-body py-2">
-                            <div class="fs-5 fw-bold text-success">@barrio.ApprovedCount</div>
-                            <small class="text-muted">@Localizer["Events_StatApproved"]</small>
-                        </div>
-                    </div>
-                </div>
+            <div class="stats" style="--stats-cols: 3">
+                @foreach (var tile in Tiles(barrio.SubmittedCount, barrio.PendingCount, barrio.ApprovedCount))
+                {
+                    <partial name="_StatTile" model="tile" />
+                }
             </div>
 
             @if (barrio.Events.Count == 0)
@@ -166,8 +134,8 @@
                     {
                         <form method="post" asp-action="BarrioWithdraw" asp-route-slug="@barrio.CampSlug" asp-route-eventId="@item.Id" class="d-inline" data-confirm="@Localizer["Events_WithdrawConfirm"].Value">
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-sm btn-outline-danger">
-                                <i class="fa-solid fa-xmark"></i>
+                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="@Localizer["Events_Withdraw"].Value">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                             </button>
                         </form>
                     }
@@ -190,7 +158,7 @@
                 </a>
                 <form method="post" asp-action="BulkUploadImport" asp-route-slug="@barrio.CampSlug" enctype="multipart/form-data" class="d-flex align-items-center gap-2">
                     @Html.AntiForgeryToken()
-                    <input type="file" name="file" accept=".csv" class="form-control form-control-sm" style="max-width: 260px;" />
+                    <input type="file" name="file" accept=".csv" class="form-control form-control-sm mw-280" />
                     <button type="submit" class="btn btn-sm btn-outline-primary">
                         <i class="fa-solid fa-upload me-1"></i>@Localizer["Events_UploadCsv"]
                     </button>
@@ -199,7 +167,7 @@
 
             @if (barrio.BulkUploadErrors.Count > 0)
             {
-                <div class="alert alert-danger mt-3">
+                <div class="alert alert-danger mt-3" role="alert">
                     <strong>@Localizer["Events_UploadFailed"]</strong> @Localizer["Events_UploadFailedDetail"]
                 </div>
                 Func<BulkImportRowError, IHtmlContent> uploadErrorsCell = @<text>

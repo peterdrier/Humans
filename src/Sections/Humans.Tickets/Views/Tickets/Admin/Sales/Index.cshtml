@@ -7,7 +7,9 @@
     Func<TicketingSettings, IHtmlContent> modeCell = @<text>
         @if (item.CancelledAt is not null)
         {
-            <a class="badge bg-danger text-decoration-none" asp-controller="TicketsSupportAdmin" asp-action="Cancel" asp-route-id="@item.Id">Cancelled</a>
+            <a class="text-decoration-none" asp-controller="TicketsSupportAdmin" asp-action="Cancel" asp-route-id="@item.Id">
+                <status-badge value="@SaleCancellationState.Cancelled" text="Cancelled" />
+            </a>
         }
         else
         {
@@ -54,14 +56,8 @@
         .Build();
 
     Func<PlatformInfo, IHtmlContent> configuredCell = @<text>
-        @if (item.IsConfigured)
-        {
-            <span class="badge bg-success">Configured</span>
-        }
-        else
-        {
-            <span class="badge bg-secondary">Not configured</span>
-        }
+        <status-badge value="@(item.IsConfigured ? PlatformConnectionState.Configured : PlatformConnectionState.NotConfigured)"
+                      text="@(item.IsConfigured ? "Configured" : "Not configured")" />
     </text>;
     Func<PlatformInfo, IHtmlContent> platformLinksCell = @<text>
         <div class="btn-group btn-group-sm">

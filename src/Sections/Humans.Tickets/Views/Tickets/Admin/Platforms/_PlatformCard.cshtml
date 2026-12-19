@@ -9,11 +9,11 @@
     Func<PlatformSetting, IHtmlContent> valueCell = @<text>
         @if (!item.IsSet)
         {
-            <span class="badge bg-warning text-dark">Missing</span>
+            <status-badge value="@PlatformSettingState.Missing" text="Missing" />
         }
         else if (item.IsSecret)
         {
-            <span class="badge bg-success">Set</span>
+            <status-badge value="@PlatformSettingState.Set" text="Set" />
         }
         else
         {
@@ -31,7 +31,8 @@
 <section class="card mb-4" id="platform-@p.Key">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h2 class="h5 mb-0">@s.DisplayName <code class="small ms-1">@p.Key</code></h2>
-        <span class="badge @(p.IsConfigured ? "bg-success" : "bg-secondary")">@(p.IsConfigured ? "Configured" : "Not configured")</span>
+        <status-badge value="@(p.IsConfigured ? PlatformConnectionState.Configured : PlatformConnectionState.NotConfigured)"
+                      text="@(p.IsConfigured ? "Configured" : "Not configured")" />
     </div>
     <div class="card-body">
         <dl class="row mb-3">

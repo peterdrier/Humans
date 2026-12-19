@@ -29,7 +29,11 @@
 
             <div class="mb-3">
                 <label asp-for="DisplayOrder" class="form-label"></label>
-                <input asp-for="DisplayOrder" type="number" class="form-control" style="max-width: 120px;" />
+                <div class="row">
+                    <div class="col-6 col-sm-3 col-md-2">
+                        <input asp-for="DisplayOrder" type="number" class="form-control" />
+                    </div>
+                </div>
                 <span asp-validation-for="DisplayOrder" class="text-danger"></span>
             </div>
 

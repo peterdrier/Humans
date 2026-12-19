@@ -15,7 +15,7 @@
 
 @if (Model.DayGroups.Count == 0)
 {
-    <div class="alert alert-secondary">
+    <div class="alert alert-secondary" role="status">
         @Html.Raw(Localizer["Events_ScheduleEmpty", "<a href=\"" + Url.Action("Browse", "Events") + "\">" + Localizer["Events_ScheduleEmptyLink"].Value + "</a>"])
     </div>
 }
@@ -32,9 +32,8 @@ else
                         <div>
                             @if (item.HasConflict)
                             {
-                                <span class="badge bg-warning text-dark me-1" title="@Localizer["Events_ConflictBadge"]">
-                                    <i class="fa-solid fa-triangle-exclamation"></i>
-                                </span>
+                                <status-badge value="@ScheduleConflictState.Conflict" class="me-1" title="@Localizer["Events_ConflictBadge"].Value"
+                                              text="@(Localizer["Events_ConflictShort"].Value)" />
                             }
                             <strong>@item.Title</strong>
                             <span class="badge bg-secondary ms-1">@item.CategoryName</span>

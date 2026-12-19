@@ -54,6 +54,7 @@
   <data name="Events_ColEventName" xml:space="preserve"><value>Event name</value></data>
   <data name="Events_ColPriority" xml:space="preserve"><value>Priority</value></data>
   <data name="Events_ConflictBadge" xml:space="preserve"><value>Time conflict with another favourited event</value></data>
+  <data name="Events_ConflictShort" xml:space="preserve"><value>Conflict</value></data>
   <data name="Events_DownloadCsv" xml:space="preserve"><value>Download events CSV</value></data>
   <data name="Events_DurationMin" xml:space="preserve"><value>{0} min</value></data>
   <data name="Events_DurationHours" xml:space="preserve"><value>{0} h</value></data>
@@ -90,6 +91,7 @@
   <data name="Events_UploadFailed" xml:space="preserve"><value>Upload failed.</value></data>
   <data name="Events_UploadFailedDetail" xml:space="preserve"><value>Fix the errors below and try again. No events were saved.</value></data>
   <data name="Events_WithdrawConfirm" xml:space="preserve"><value>Withdraw this event?</value></data>
+  <data name="Events_Withdraw" xml:space="preserve"><value>Withdraw</value></data>
   <data name="Events_Submission_EditTitle" xml:space="preserve"><value>Edit Event</value></data>
   <data name="Events_Submission_SubmitTitle" xml:space="preserve"><value>Submit an Event</value></data>
   <data name="Events_Submission_Edit" xml:space="preserve"><value>Edit</value></data>
@@ -133,7 +135,7 @@
   <data name="Events_SubmittedForReview" xml:space="preserve"><value>Event “{0}” submitted for review.</value><comment>{0} = event title</comment></data>
   <data name="Events_ResubmittedForReview" xml:space="preserve"><value>Event “{0}” resubmitted for review.</value><comment>{0} = event title</comment></data>
   <data name="Events_Withdrawn" xml:space="preserve"><value>Event “{0}” withdrawn.</value><comment>{0} = event title</comment></data>
-  <data name="Events_UploadSelectCsv" xml:space="preserve"><value>Please select a CSV file to upload.</value></data>
+  <data name="Events_UploadSelectCsv" xml:space="preserve"><value>Select a CSV file to upload.</value></data>
   <data name="Events_UploadNoRows" xml:space="preserve"><value>The CSV had no event rows. Add at least one row below the header and try again.</value></data>
   <data name="Events_UploadComplete" xml:space="preserve"><value>Bulk upload complete — {0} created, {1} updated.</value><comment>{0} = created count; {1} = updated count</comment></data>
   <data name="Events_Upload_TitleRequired" xml:space="preserve"><value>Title is required.</value></data>

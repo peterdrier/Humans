@@ -74,10 +74,12 @@
     }
 
     <h4 class="mb-3">Individual Codes</h4>
-    <form method="get" class="mb-3">
-        <div class="input-group" style="max-width: 400px;">
-            <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search code or recipient..." />
-            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i></button>
+    <form method="get" class="row mb-3">
+        <div class="col-md-6">
+            <div class="input-group">
+                <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search code or recipient..." />
+                <button type="submit" class="btn btn-primary" aria-label="Search"><i class="fa-solid fa-search" aria-hidden="true"></i></button>
+            </div>
         </div>
     </form>
 

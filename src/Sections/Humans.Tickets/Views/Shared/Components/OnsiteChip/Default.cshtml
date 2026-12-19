@@ -1,6 +1,4 @@
 @model NodaTime.Instant
 
-<span class="badge text-bg-success align-self-start mb-2" title="@Localizer["Tickets_Onsite_Title"].Value">
-    <i class="fa-solid fa-circle-check"></i>
-    @Localizer["Tickets_Onsite_Since", Model.ToDateTime()]
-</span>
+<status-badge value="@OnsiteState.Onsite" class="align-self-start mb-2" title="@Localizer["Tickets_Onsite_Title"].Value"
+              text="@(Localizer["Tickets_Onsite_Since", Model.ToDateTime()].Value)" />

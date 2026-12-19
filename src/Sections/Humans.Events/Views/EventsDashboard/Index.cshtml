@@ -1,59 +1,27 @@
+@using System.Globalization
+@using Humans.Base.Interfaces
 @model Humans.Events.Models.EventsDashboardViewModel
 @{
     ViewData["Title"] = "Event Guide Dashboard";
+    string Count(int n) => n.ToString(CultureInfo.CurrentCulture);
+    StatTileViewModel[] tiles =
+    [
+        new("Total", Count(Model.TotalCount)),
+        new("Pending", Count(Model.PendingCount), Severity: TileSeverity.Warning),
+        new("Approved", Count(Model.ApprovedCount)),
+        new("Rejected", Count(Model.RejectedCount), Severity: TileSeverity.Critical),
+        new("Resubmit", Count(Model.ResubmitRequestedCount)),
+        new("Withdrawn", Count(Model.WithdrawnCount)),
+    ];
 }
 
 <page-header title="Event Guide Dashboard" />
 
-<div class="row mb-4">
-    <div class="col-md-2">
-        <div class="card text-center">
-            <div class="card-body py-2">
-                <div class="fs-4 fw-bold">@Model.TotalCount</div>
-                <small class="text-muted">Total</small>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-2">
-        <div class="card text-center">
-            <div class="card-body py-2">
-                <div class="fs-4 fw-bold text-warning">@Model.PendingCount</div>
-                <small class="text-muted">Pending</small>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-2">
-        <div class="card text-center">
-            <div class="card-body py-2">
-                <div class="fs-4 fw-bold text-success">@Model.ApprovedCount</div>
-                <small class="text-muted">Approved</small>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-2">
-        <div class="card text-center">
-            <div class="card-body py-2">
-                <div class="fs-4 fw-bold text-danger">@Model.RejectedCount</div>
-                <small class="text-muted">Rejected</small>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-2">
-        <div class="card text-center">
-            <div class="card-body py-2">
-                <div class="fs-4 fw-bold text-info">@Model.ResubmitRequestedCount</div>
-                <small class="text-muted">Resubmit</small>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-2">
-        <div class="card text-center">
-            <div class="card-body py-2">
-                <div class="fs-4 fw-bold text-secondary">@Model.WithdrawnCount</div>
-                <small class="text-muted">Withdrawn</small>
-            </div>
-        </div>
-    </div>
+<div class="stats" style="--stats-cols: 6">
+    @foreach (var tile in tiles)
+    {
+        <partial name="_StatTile" model="tile" />
+    }
 </div>
 
 <div class="row mb-4">
@@ -123,6 +91,7 @@
                     .Column("App", r => r.ApprovedCount, c => c.End())
                     .Column("Pen", r => r.PendingCount, c => c.End())
                     .Column("Rej", r => r.RejectedCount, c => c.End())
+                    .Empty("No categories yet. Add one on the Categories page.")
                     .Build();
             }
             <partial name="_Table" model="categoryTable" />

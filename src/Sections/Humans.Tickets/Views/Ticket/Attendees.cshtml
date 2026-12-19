@@ -12,7 +12,7 @@
             @item.Price.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)
             @if (item.Price > TicketConstants.VipThresholdEuros)
             {
-                <span class="badge bg-warning text-dark" title="VIP ticket">VIP</span>
+                <span class="badge bg-secondary" title="VIP ticket">VIP</span>
             }
         </text>;
         Func<AttendeeRow, IHtmlContent> vipSplitCell = @<text>

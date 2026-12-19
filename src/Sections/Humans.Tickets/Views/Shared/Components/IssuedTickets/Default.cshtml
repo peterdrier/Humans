@@ -10,7 +10,7 @@
             <li class="list-group-item small">
                 <div class="d-flex justify-content-between align-items-center gap-2">
                     <strong class="text-break">@t.EventName</strong>
-                    <span class="badge @(t.State == "Valid" ? "bg-success" : "bg-secondary")">@Localizer[$"Tickets_Ticket_State_{t.State}"]</span>
+                    <status-badge value="@t.State" text="@(Localizer[$"Tickets_Ticket_State_{t.State}"].Value)" />
                 </div>
                 <div class="text-muted">
                     @if (t.ChildName is not null && Model.ViewMode == ProfileCardViewMode.Self)

@@ -23,6 +23,20 @@
             new("Tickets to void", p.LiveTickets.ToString(culture)),
             new("To refund", (p.StillRefundableMinor / 100m).ToEuro(), Subline: $"{(p.DonationsMinor / 100m).ToEuro()} of donations stay"),
         ];
+    var differenceCss = difference == 0 ? "" : "table-danger";
+    var money = TableModel.For(new[]
+        {
+            new { Label = "Ticket money taken, paid orders", Minor = p.TicketMoneyMinor },
+            new { Label = "Taken back by banks (chargebacks)", Minor = p.ChargedBackMinor },
+            new { Label = "Refunded", Minor = p.RefundedMinor },
+            new { Label = "Refunds on their way", Minor = p.InFlightMinor },
+            new { Label = "Still to refund", Minor = p.StillRefundableMinor },
+        })
+        .Column("Money", x => x.Label)
+        .Column("Amount", x => (x.Minor / 100m).ToEuro(), c => c.End())
+        .Footer(new TableFooterCell("Difference", differenceCss), new TableFooterCell((difference / 100m).ToEuro(), $"text-end {differenceCss}"))
+        .NoHeader()
+        .Build();
 }
 
 <page-header title="@(ViewData["Title"])" subtitle="@Model.EventName" badge="@(cancelled ? "Cancelled" : null)" badge-class="bg-danger">
@@ -74,19 +88,7 @@
         <div class="col-lg-6">
             <div class="card mb-4">
                 <div class="card-header">Where the ticket money is</div>
-                <table class="table table-sm mb-0">
-                    <tbody>
-                        <tr><td>Ticket money taken, paid orders</td><td class="text-end">@((p.TicketMoneyMinor / 100m).ToEuro())</td></tr>
-                        <tr><td>Taken back by banks (chargebacks)</td><td class="text-end">@((p.ChargedBackMinor / 100m).ToEuro())</td></tr>
-                        <tr><td>Refunded</td><td class="text-end">@((p.RefundedMinor / 100m).ToEuro())</td></tr>
-                        <tr><td>Refunds on their way</td><td class="text-end">@((p.InFlightMinor / 100m).ToEuro())</td></tr>
-                        <tr><td>Still to refund</td><td class="text-end">@((p.StillRefundableMinor / 100m).ToEuro())</td></tr>
-                        <tr class="@(difference == 0 ? "" : "table-danger")">
-                            <th>Difference</th>
-                            <th class="text-end">@((difference / 100m).ToEuro())</th>
-                        </tr>
-                    </tbody>
-                </table>
+                <partial name="_Table" model="money" />
                 <div class="card-body small text-muted">
                     Humans' own side; a difference means a refund made outside Humans went past the ticket lines. The ticketing platform's side is on
                     the reconciliation page. Donations of @((p.DonationsMinor / 100m).ToEuro()) are not refunded automatically: buyers are told

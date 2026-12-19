@@ -368,6 +368,7 @@ body.tour-body {
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    background-image: var(--bg);
 }
 
 @media (hover: none) { .tour-break { background-attachment: scroll; } }

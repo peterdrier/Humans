@@ -44,7 +44,7 @@
 <p class="text-muted">@Localizer["Tickets_Buy_Intro"]</p>
 @if (directedToken is not null)
 {
-    <div class="alert alert-info">@Localizer[Model[0].InviteTaken ? "Tickets_Resale_InviteTaken" : "Tickets_Resale_DirectedIntro"]</div>
+    <div class="alert alert-info" role="status">@Localizer[Model[0].InviteTaken ? "Tickets_Resale_InviteTaken" : "Tickets_Resale_DirectedIntro"]</div>
 }
 else if (User.GetUserId() is { } bannerUserId)
 {
@@ -67,7 +67,7 @@ var p = sale.Ticketing.Id.ToString("N");
 @if (sale.Unavailable is not null)
 {
     <div class="col-lg-8">
-        <div class="alert alert-info mb-0">@Localizer[sale.Unavailable]</div>
+        <div class="alert alert-info mb-0" role="status">@Localizer[sale.Unavailable]</div>
     </div>
 }
 else

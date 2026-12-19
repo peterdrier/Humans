@@ -41,7 +41,7 @@
 
         function toggleRecurrence() {
             if (!recurringCheck || !recSection) return;
-            recSection.style.display = recurringCheck.checked ? 'block' : 'none';
+            recSection.hidden = !recurringCheck.checked;
         }
 
         if (recurringCheck) {

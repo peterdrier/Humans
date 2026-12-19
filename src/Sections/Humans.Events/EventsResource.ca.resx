@@ -59,6 +59,7 @@
   <data name="Events_ColEventName" xml:space="preserve"><value>Nom de l'esdeveniment</value></data>
   <data name="Events_ColPriority" xml:space="preserve"><value>Prioritat</value></data>
   <data name="Events_ConflictBadge" xml:space="preserve"><value>Conflicte d'horari amb un altre esdeveniment preferit</value></data>
+  <data name="Events_ConflictShort" xml:space="preserve"><value>Conflicte</value></data>
   <data name="Events_DownloadCsv" xml:space="preserve"><value>Descarrega el CSV d'esdeveniments</value></data>
   <data name="Events_DurationMin" xml:space="preserve"><value>{0} min</value></data>
   <data name="Events_DurationHours" xml:space="preserve"><value>{0} h</value></data>
@@ -95,6 +96,7 @@
   <data name="Events_UploadFailed" xml:space="preserve"><value>La pujada ha fallat.</value></data>
   <data name="Events_UploadFailedDetail" xml:space="preserve"><value>Corregeix els errors de sota i torna-ho a provar. No s'ha desat cap esdeveniment.</value></data>
   <data name="Events_WithdrawConfirm" xml:space="preserve"><value>Vols retirar aquest esdeveniment?</value></data>
+  <data name="Events_Withdraw" xml:space="preserve"><value>Retira</value></data>
   <data name="Events_Submission_EditTitle" xml:space="preserve"><value>Edita l'esdeveniment</value></data>
   <data name="Events_Submission_SubmitTitle" xml:space="preserve"><value>Envia un esdeveniment</value></data>
   <data name="Events_Submission_Edit" xml:space="preserve"><value>Edita</value></data>

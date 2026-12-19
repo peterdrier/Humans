@@ -7,7 +7,7 @@
     <page-header-badge><status-badge value="@Model.Status" localizer="@Localizer" /></page-header-badge>
 </page-header>
 
-<div class="alert alert-info">
+<div class="alert alert-info" role="status">
     <i class="fa-solid fa-pen-to-square me-1"></i>Admin in-place edit. Saving keeps the current
     <strong>@Model.Status</strong> status — the event is <strong>not</strong> re-queued for moderation.
 </div>
@@ -19,7 +19,7 @@
     </p>
 }
 
-<div class="card" style="max-width: 700px;">
+<div class="card mw-720 mx-auto">
     <div class="card-body">
         <form method="post"
               asp-controller="EventsModeration"
@@ -124,7 +124,7 @@
                 <label asp-for="IsRecurring" class="form-check-label">This event repeats on multiple days</label>
             </div>
 
-            <div class="mb-3" id="recurrence-days-section" style="display: none;">
+            <div class="mb-3" id="recurrence-days-section" hidden>
                 <div class="form-label" id="recurrence-days-label">Recurrence days</div>
                 <div role="group" aria-labelledby="recurrence-days-label" class="d-flex flex-wrap gap-2">
                     @foreach (var day in Model.EventDays)

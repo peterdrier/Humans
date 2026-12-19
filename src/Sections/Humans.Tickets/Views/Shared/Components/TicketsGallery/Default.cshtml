@@ -13,7 +13,7 @@
     <dl class="wg-params">
         <dt>stub</dt><dd><code>TicketStubInfo</code> — @Localizer["Tickets_Gallery_StubParameter", "EarlyEntryDate", "ITicketService"]</dd>
     </dl>
-    <div class="wg-card-example" style="display:flex; gap:16px; flex-wrap:wrap;">
+    <div class="wg-card-example d-flex flex-wrap gap-3">
         <vc:ticket-stub stub="@(new TicketStubInfo(Localizer["Tickets_Gallery_SampleHuman"].Value, "sample@example.com", TicketAttendeeStatus.Valid, new NodaTime.LocalDate(2026, 8, 24)))" />
         <vc:ticket-stub stub="@(new TicketStubInfo(Localizer["Tickets_Gallery_SampleHuman"].Value, "sample@example.com", TicketAttendeeStatus.Void, null))" />
     </div>

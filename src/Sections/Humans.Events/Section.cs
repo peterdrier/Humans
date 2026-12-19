@@ -11,6 +11,7 @@ using Humans.Email.Contracts;
 using Humans.Events.Contracts;
 using Humans.Events.Data;
 using Humans.Events.Filters;
+using Humans.Events.Models;
 using Humans.Events.Services;
 using Humans.Events.ViewComponents;
 using Humans.Gdpr.Contracts;
@@ -69,6 +70,11 @@ public sealed class Section :
             [EventModerationActionType.ResubmitRequested] = "bg-info",
             [EventModerationActionType.Edited] = "bg-primary",
             [EventModerationActionType.Withdrawn] = "bg-secondary",
+
+            [EventListingState.Active] = "bg-success",
+            [EventListingState.Inactive] = "bg-secondary",
+            [EventDuplicateState.PossibleDuplicate] = "bg-warning text-dark",
+            [ScheduleConflictState.Conflict] = "bg-warning text-dark",
         });
 
         services.AddSingleton<IAuditActionContributor, EventsAuditActions>();

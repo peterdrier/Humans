@@ -59,6 +59,7 @@
   <data name="Events_ColEventName" xml:space="preserve"><value>Naam evenement</value></data>
   <data name="Events_ColPriority" xml:space="preserve"><value>Prioriteit</value></data>
   <data name="Events_ConflictBadge" xml:space="preserve"><value>Overlapt in tijd met een ander favoriet evenement</value></data>
+  <data name="Events_ConflictShort" xml:space="preserve"><value>Conflict</value></data>
   <data name="Events_DownloadCsv" xml:space="preserve"><value>Evenementen-CSV downloaden</value></data>
   <data name="Events_DurationMin" xml:space="preserve"><value>{0} min</value></data>
   <data name="Events_DurationHours" xml:space="preserve"><value>{0} u</value></data>
@@ -95,6 +96,7 @@
   <data name="Events_UploadFailed" xml:space="preserve"><value>Uploaden mislukt.</value></data>
   <data name="Events_UploadFailedDetail" xml:space="preserve"><value>Los de onderstaande fouten op en probeer het opnieuw. Er zijn geen evenementen opgeslagen.</value></data>
   <data name="Events_WithdrawConfirm" xml:space="preserve"><value>Dit evenement intrekken?</value></data>
+  <data name="Events_Withdraw" xml:space="preserve"><value>Intrekken</value></data>
   <data name="Events_Submission_EditTitle" xml:space="preserve"><value>Evenement bewerken</value></data>
   <data name="Events_Submission_SubmitTitle" xml:space="preserve"><value>Een evenement indienen</value></data>
   <data name="Events_Submission_Edit" xml:space="preserve"><value>Bewerken</value></data>

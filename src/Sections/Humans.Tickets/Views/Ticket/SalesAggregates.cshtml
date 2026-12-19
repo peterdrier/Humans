@@ -4,6 +4,8 @@
     ViewData["Title"] = "Sales Aggregates";
 
     const string currency = "EUR";
+    const string noOrders = "No paid orders yet.";
+    const string noCampaignCodes = "No campaign codes granted or redeemed yet.";
     var ui = System.Globalization.CultureInfo.CurrentUICulture;
     var ticketTypeTable = TableModel.For(Model.ByTicketType)
         .Column("Ticket Type", t => t.TicketTypeName)
@@ -13,6 +15,7 @@
         .Footer(new TableFooterCell("Total"), new TableFooterCell(""),
             new TableFooterCell(Model.ByTicketType.Sum(t => t.TicketsSold).ToString("N0", ui), "text-end"),
             new TableFooterCell(Model.ByTicketType.Sum(t => t.FaceValue).ToString("N2", ui), "text-end"))
+        .Empty(noOrders)
         .Build();
     var campaignTable = TableModel.For(Model.ByDiscountCampaign)
         .Column("Campaign", c => c.CampaignTitle)
@@ -25,6 +28,7 @@
             new TableFooterCell(Model.ByDiscountCampaign.Sum(d => d.CodesUsed).ToString("N0", ui), "text-end"),
             new TableFooterCell(""),
             new TableFooterCell(Model.ByDiscountCampaign.Sum(d => d.TotalDiscount).ToString("N2", ui), "text-end"))
+        .Empty(noCampaignCodes)
         .Build();
     Func<WeeklySalesAggregate, IHtmlContent> weekCell = @<text>@item.WeekLabel</text>;
     Func<QuarterlySalesAggregate, IHtmlContent> quarterCell = @<text>@item.QuarterLabel</text>;
@@ -45,6 +49,7 @@
             new TableFooterCell(Model.WeeklySales.Sum(w => w.VipDonations).ToString("N2", ui), "text-end"),
             new TableFooterCell(Model.WeeklySales.Sum(w => w.VatAmount).ToString("N2", ui), "text-end"),
             new TableFooterCell(Model.WeeklySales.Sum(w => w.NetTicketRevenue).ToString("N2", ui), "text-end"))
+        .Empty(noOrders)
         .Build();
     var monthlyTotal = MonthlySalesAggregate.Total(Model.MonthlySales);
     var monthlyTable = TableModel.For(Model.MonthlySales)
@@ -76,6 +81,7 @@
             new TableFooterCell(monthlyTotal.FeeTax.ToString("N2", ui), "text-end"),
             new TableFooterCell(monthlyTotal.WithheldTax.ToString("N2", ui), "text-end"),
             new TableFooterCell(monthlyTotal.RefundedGross.ToString("N2", ui), "text-end"))
+        .Empty(noOrders)
         .Build();
     var quarterlyTable = TableModel.For(Model.QuarterlySales)
         .Template("Quarter", quarterCell, sortBy: q => q.Year * 10 + q.Quarter)
@@ -94,6 +100,7 @@
             new TableFooterCell(Model.QuarterlySales.Sum(q => q.VipDonations).ToString("N2", ui), "text-end"),
             new TableFooterCell(Model.QuarterlySales.Sum(q => q.VatAmount).ToString("N2", ui), "text-end"),
             new TableFooterCell(Model.QuarterlySales.Sum(q => q.NetTicketRevenue).ToString("N2", ui), "text-end"))
+        .Empty(noOrders)
         .Build();
 }
 
@@ -115,7 +122,7 @@
             }
             else
             {
-                <empty-state class="py-3">No paid orders yet.</empty-state>
+                <empty-state class="py-3">@noOrders</empty-state>
             }
         </div>
     </div>
@@ -150,7 +157,7 @@
             }
             else
             {
-                <empty-state class="py-3">No paid orders yet.</empty-state>
+                <empty-state class="py-3">@noOrders</empty-state>
             }
         </div>
     </div>
@@ -174,7 +181,7 @@
             }
             else
             {
-                <empty-state class="py-3">No paid orders yet.</empty-state>
+                <empty-state class="py-3">@noOrders</empty-state>
             }
         </div>
     </div>
@@ -198,7 +205,7 @@
             }
             else
             {
-                <empty-state class="py-3">No paid orders yet.</empty-state>
+                <empty-state class="py-3">@noOrders</empty-state>
             }
         </div>
     </div>
@@ -224,7 +231,7 @@
             }
             else
             {
-                <empty-state class="py-3">No campaign codes granted or redeemed yet.</empty-state>
+                <empty-state class="py-3">@noCampaignCodes</empty-state>
             }
         </div>
     </div>

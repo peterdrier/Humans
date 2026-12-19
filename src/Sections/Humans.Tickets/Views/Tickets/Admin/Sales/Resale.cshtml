@@ -38,7 +38,7 @@
             <a class="small d-block" asp-controller="TicketsSalesAdmin" asp-action="Order" asp-route-id="@holdingId">order @(holding?.Reference ?? holdingId.ToString())</a>
             @if (Model.IsStuck(item.Offer))
             {
-                <span class="badge bg-danger" title="The order holding it is closed or past its hold; the reconcile job should release or complete it within five minutes. Open the order to check it.">Stuck</span>
+                <status-badge value="@ResaleHoldState.Stuck" text="Stuck" title="The order holding it is closed or past its hold; the reconcile job should release or complete it within five minutes. Open the order to check it." />
             }
         }
     </text>;

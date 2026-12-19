@@ -14,12 +14,13 @@
 
         <div id="scanner-status" class="small text-muted mb-2" aria-live="polite"></div>
 
-        <video id="scanner-video"
-               class="w-100 rounded border bg-dark"
-               style="aspect-ratio: 4 / 3; object-fit: cover;"
-               playsinline
-               muted
-               aria-label="@Localizer["Scanner_Barcode_VideoAria"]"></video>
+        <div class="ratio ratio-4x3">
+            <video id="scanner-video"
+                   class="object-fit-cover rounded border"
+                   playsinline
+                   muted
+                   aria-label="@Localizer["Scanner_Barcode_VideoAria"]"></video>
+        </div>
 
         <div id="scanner-error" class="alert alert-danger mt-3 d-none" role="alert"></div>
     </div>

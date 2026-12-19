@@ -53,14 +53,8 @@
         Func<WhoHasntBoughtRowDto, IHtmlContent> tierCell =
             @<text><span class="badge bg-secondary">@item.Tier</span></text>;
         Func<WhoHasntBoughtRowDto, IHtmlContent> ticketCell = @<text>
-            @if (item.HasTicket)
-            {
-                <span class="badge bg-success"><i class="fa-solid fa-check"></i></span>
-            }
-            else
-            {
-                <span class="badge bg-warning text-dark"><i class="fa-solid fa-xmark"></i></span>
-            }
+            <status-badge value="@(item.HasTicket ? TicketHoldingState.HasTicket : TicketHoldingState.NoTicket)"
+                          text="@(item.HasTicket ? "Yes" : "No")" />
         </text>;
         var pager = new PagerViewModel(Model.TotalPages, Model.Page, "WhoHasntBought");
         var table = TableModel.For(Model.Humans.ToList())

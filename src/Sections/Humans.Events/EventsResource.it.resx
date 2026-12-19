@@ -59,6 +59,7 @@
   <data name="Events_ColEventName" xml:space="preserve"><value>Nome evento</value></data>
   <data name="Events_ColPriority" xml:space="preserve"><value>Priorità</value></data>
   <data name="Events_ConflictBadge" xml:space="preserve"><value>Sovrapposizione di orario con un altro evento preferito</value></data>
+  <data name="Events_ConflictShort" xml:space="preserve"><value>Conflitto</value></data>
   <data name="Events_DownloadCsv" xml:space="preserve"><value>Scarica CSV eventi</value></data>
   <data name="Events_DurationMin" xml:space="preserve"><value>{0} min</value></data>
   <data name="Events_DurationHours" xml:space="preserve"><value>{0} h</value></data>
@@ -95,6 +96,7 @@
   <data name="Events_UploadFailed" xml:space="preserve"><value>Caricamento fallito.</value></data>
   <data name="Events_UploadFailedDetail" xml:space="preserve"><value>Correggi gli errori qui sotto e riprova. Nessun evento è stato salvato.</value></data>
   <data name="Events_WithdrawConfirm" xml:space="preserve"><value>Ritirare questo evento?</value></data>
+  <data name="Events_Withdraw" xml:space="preserve"><value>Ritira</value></data>
   <data name="Events_Submission_EditTitle" xml:space="preserve"><value>Modifica evento</value></data>
   <data name="Events_Submission_SubmitTitle" xml:space="preserve"><value>Invia un evento</value></data>
   <data name="Events_Submission_Edit" xml:space="preserve"><value>Modifica</value></data>

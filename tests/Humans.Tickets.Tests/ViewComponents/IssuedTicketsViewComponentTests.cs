@@ -69,7 +69,7 @@ public sealed class IssuedTicketsViewComponentTests
 
         var model = (IssuedTicketsViewModel)result.Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model!;
         model.Tickets.Select(t => (t.Barcode, t.EventName, t.State)).Should().Equal(
-            ("HNEW", "Nowhere 2027", "Valid"), ("HOLD", "Nowhere 2027", "Void"));
+            ("HNEW", "Nowhere 2027", TicketCheckoutTicketState.Valid), ("HOLD", "Nowhere 2027", TicketCheckoutTicketState.Void));
     }
 
     [HumansTheory]

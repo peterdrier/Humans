@@ -90,7 +90,7 @@ for (const view of ['Events/IndividualEventForm', 'Events/BarrioEventForm', 'Eve
     test(`${view} synchronizes recurrence controls through submission`, () => {
         const source = loadView(view);
         const recurring = { checked: true, addEventListener(event, handler) { this[event] = handler; } };
-        const section = { style: {} }, hidden = { value: 'stale' };
+        const section = { hidden: true }, hidden = { value: 'stale' };
         const days = ['Mon', 'Tue', 'Wed'].map((value, index) => ({ value, checked: index !== 1,
             addEventListener(event, handler) { this[event] = handler; } }));
         const form = { addEventListener(event, handler) { this[event] = handler; } };
@@ -102,16 +102,16 @@ for (const view of ['Events/IndividualEventForm', 'Events/BarrioEventForm', 'Eve
         for (const match of source.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
             vm.runInNewContext(match[1], context);
         }
-        assert.equal(section.style.display, 'block');
+        assert.equal(section.hidden, false);
         assert.equal(hidden.value, 'Mon,Wed');
         days[1].checked = true; days[1].change();
         assert.equal(hidden.value, 'Mon,Tue,Wed');
         recurring.checked = false; recurring.change();
-        assert.equal(section.style.display, 'none');
+        assert.equal(section.hidden, true);
         assert.equal(hidden.value, 'Mon,Tue,Wed');
         recurring.checked = true; recurring.change();
         days[0].checked = false; hidden.value = 'outdated'; form.submit();
-        assert.equal(section.style.display, 'block');
+        assert.equal(section.hidden, false);
         assert.equal(hidden.value, 'Tue,Wed');
     });
 }

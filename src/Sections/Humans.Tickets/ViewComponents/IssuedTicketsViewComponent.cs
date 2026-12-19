@@ -1,5 +1,6 @@
 using Humans.Base.Enums;
 using Humans.Settings.Contracts;
+using Humans.Tickets.Domain.Checkout;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -36,7 +37,7 @@ public sealed class IssuedTicketsViewComponent(ISettingsService settings) : View
         var rows = tickets
             .OrderByDescending(t => t.IssuedAt).ThenBy(t => t.ParentTicketId is not null)
             .Select(t => new IssuedTicketRow(
-                eventNames.GetValueOrDefault(t.TicketingSettingsId, string.Empty), t.Kind.ToString(), t.State.ToString(), t.Barcode,
+                eventNames.GetValueOrDefault(t.TicketingSettingsId, string.Empty), t.Kind.ToString(), t.State, t.Barcode,
                 t.HolderUserId is null ? t.HolderName : null))
             .ToList();
         return View(new IssuedTicketsViewModel(viewMode, rows));
@@ -44,6 +45,6 @@ public sealed class IssuedTicketsViewComponent(ISettingsService settings) : View
 }
 
 /// <summary><paramref name="ChildName"/> is set only for an unaddressed dependent listed on its adult's profile.</summary>
-internal sealed record IssuedTicketRow(string EventName, string Kind, string State, string Barcode, string? ChildName);
+internal sealed record IssuedTicketRow(string EventName, string Kind, TicketCheckoutTicketState State, string Barcode, string? ChildName);
 
 internal sealed record IssuedTicketsViewModel(ProfileCardViewMode ViewMode, IReadOnlyList<IssuedTicketRow> Tickets);
