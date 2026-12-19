@@ -219,7 +219,7 @@ internal sealed class SurveyAdminController(
     [Authorize(Policy = SurveysPolicies.Read)]
     public async Task<IActionResult> Official(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Forbid();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var link = await surveyService.GetOfficialLinkAsync(id, userId);
         if (link?.InvitationToken is { } token)
@@ -356,7 +356,7 @@ internal sealed class SurveyAdminController(
         Guid id,
         [FromServices] ISurveyPreviewEmailService previewEmailService)
     {
-        if (GetCurrentUserId() is not { } actorId) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
@@ -381,7 +381,7 @@ internal sealed class SurveyAdminController(
         Guid id,
         [FromServices] ISurveyPreviewEmailService previewEmailService)
     {
-        if (GetCurrentUserId() is not { } actorId) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         var access = await RequirePreviewAsync(id);
         if (access.Error is not null) return access.Error;
@@ -409,7 +409,7 @@ internal sealed class SurveyAdminController(
     [RequestSizeLimit(55 * 1024 * 1024)] // Five 10 MB Information images plus multipart overhead; service enforces each image cap.
     public async Task<IActionResult> Save(SurveyBuilderViewModel model, string? submitAction)
     {
-        if (GetCurrentUserId() is not { } actorId) return Forbid();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         if (!ModelState.IsValid)
         {

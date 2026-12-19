@@ -73,7 +73,7 @@ public class GateControllerOverridePinTests
             overrideEarly: false, supervisorPin: null, laneId: null);
 
         if (authenticated) Assert.IsType<BadRequestResult>(result);
-        else Assert.IsType<UnauthorizedResult>(result);
+        else Assert.IsType<ChallengeResult>(result);
         await _gate.DidNotReceive().RecordDecisionAsync(
             Arg.Any<GateDecisionInput>(), Arg.Any<CancellationToken>());
     }

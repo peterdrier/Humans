@@ -29,7 +29,7 @@ internal sealed class MemberDataController(
     public async Task<IActionResult> RequestDeletion()
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         try
         {
@@ -54,7 +54,7 @@ internal sealed class MemberDataController(
     public async Task<IActionResult> DownloadData()
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         try
         {

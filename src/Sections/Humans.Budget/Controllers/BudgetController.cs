@@ -31,7 +31,7 @@ internal sealed class BudgetController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
+            if (GetCurrentUserId() is not { } userId) return Challenge();
 
             var isFinanceAdmin = (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
             var editableTeamIds = (await permissions.GetOwnersAsync(BudgetPermissions.Edit))
@@ -67,7 +67,7 @@ internal sealed class BudgetController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
+            if (GetCurrentUserId() is not { } userId) return Challenge();
 
             var activeYear = await budgetService.GetActiveYearAsync();
             if (activeYear is null)
@@ -141,7 +141,7 @@ internal sealed class BudgetController(
     public async Task<IActionResult> CreateLineItem(Guid budgetCategoryId, string description, [BindRequired] decimal amount,
         Guid? responsibleTeamId, string? notes, LocalDate? expectedDate, [BindRequired] int vatRate)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var authResult = await AuthorizeCategoryEditAsync(budgetCategoryId);
         if (authResult is not null) return authResult;
@@ -179,7 +179,7 @@ internal sealed class BudgetController(
     public async Task<IActionResult> UpdateLineItem(Guid id, string description, [BindRequired] decimal amount,
         Guid? responsibleTeamId, string? notes, LocalDate? expectedDate, [BindRequired] int vatRate)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var categoryId = await budgetService.GetLineItemCategoryIdAsync(id);
         if (categoryId is null) return NotFound();
@@ -219,7 +219,7 @@ internal sealed class BudgetController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteLineItem(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var categoryId = await budgetService.GetLineItemCategoryIdAsync(id);
         if (categoryId is null) return NotFound();

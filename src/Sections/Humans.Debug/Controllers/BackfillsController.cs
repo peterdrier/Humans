@@ -28,7 +28,7 @@ internal sealed class BackfillsController(
     public async Task<IActionResult> Apply(string key)
     {
         if (GetCurrentUserId() is not { } actorId)
-            return Unauthorized();
+            return Challenge();
 
         var rows = await backfills.ApplyAsync(key, actorId);
         if (rows is null)

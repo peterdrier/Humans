@@ -168,7 +168,7 @@ internal sealed class TicketController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public async Task<IActionResult> PostEventHold([Range(0, 3650)] int days)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed post-event hold by {ActorUserId}", userId);

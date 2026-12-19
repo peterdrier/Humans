@@ -196,7 +196,7 @@ internal sealed class TeamController(
     {
         if (GetCurrentUserId() is not { } userId)
         {
-            return Unauthorized();
+            return Challenge();
         }
 
         var teamsById = await teamService.GetTeamsAsync();
@@ -230,7 +230,7 @@ internal sealed class TeamController(
     {
         if (GetCurrentUserId() is not { } userId)
         {
-            return Unauthorized();
+            return Challenge();
         }
 
         var team = await teamService.GetTeamBySlugAsync(slug);
@@ -281,7 +281,7 @@ internal sealed class TeamController(
     {
         if (GetCurrentUserId() is not { } userId)
         {
-            return Unauthorized();
+            return Challenge();
         }
 
         var team = await teamService.GetTeamBySlugAsync(slug);
@@ -334,7 +334,7 @@ internal sealed class TeamController(
     {
         if (GetCurrentUserId() is not { } userId)
         {
-            return Unauthorized();
+            return Challenge();
         }
 
         var team = await teamService.GetTeamBySlugAsync(slug);
@@ -360,7 +360,7 @@ internal sealed class TeamController(
     {
         if (GetCurrentUserId() is not { } userId)
         {
-            return Unauthorized();
+            return Challenge();
         }
 
         var result = await teamService.WithdrawJoinRequestAsync(id);
@@ -593,7 +593,7 @@ internal sealed class TeamController(
     {
         if (GetCurrentUserId() is not { } currentUserId)
         {
-            return Unauthorized();
+            return Challenge();
         }
 
         var result = await teamService.DeleteTeamAsync(id);
@@ -618,7 +618,7 @@ internal sealed class TeamController(
     {
         if (GetCurrentUserId() is not { } currentUserId)
         {
-            return Unauthorized();
+            return Challenge();
         }
 
         var result = await teamService.EraseMembersAsync(id);

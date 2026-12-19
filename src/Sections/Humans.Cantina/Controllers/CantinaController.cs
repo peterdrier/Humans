@@ -47,7 +47,7 @@ internal sealed class CantinaController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevealHealth(int? weekStartOffset = null)
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.HealthReveal(actorId)).ConfigureAwait(false);
         TempData[HealthRevealedKey] = RevealToken("week", roster.WeekStartOffset);
@@ -58,7 +58,7 @@ internal sealed class CantinaController : HumansControllerBase
     [Authorize(Policy = CantinaPolicies.Manage)]
     public async Task<IActionResult> Csv(int? weekStartOffset = null)
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.Export(actorId)).ConfigureAwait(false);
         roster = roster with { People = CantinaRosterAssembler.SortForDisplay(roster.People) };
@@ -85,7 +85,7 @@ internal sealed class CantinaController : HumansControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevealDayHealth(int? dayOffset = null)
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.HealthReveal(actorId)).ConfigureAwait(false);
         TempData[HealthRevealedKey] = RevealToken("day", matrix.DayOffset);
@@ -96,7 +96,7 @@ internal sealed class CantinaController : HumansControllerBase
     [Authorize(Policy = CantinaPolicies.Manage)]
     public async Task<IActionResult> DayCsv(int? dayOffset = null)
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.Export(actorId)).ConfigureAwait(false);
         matrix = CantinaRosterAssembler.WithSortedPeople(matrix);

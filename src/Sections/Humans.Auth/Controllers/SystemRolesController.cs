@@ -93,7 +93,7 @@ internal sealed class SystemRolesController(
 
         if (GetCurrentUserId() is not { } currentUserId)
         {
-            return Unauthorized();
+            return Challenge();
         }
 
         var authResult = await authorizationService.AuthorizeAsync(
@@ -146,7 +146,7 @@ internal sealed class SystemRolesController(
 
         if (GetCurrentUserId() is not { } currentUserId)
         {
-            return Unauthorized();
+            return Challenge();
         }
 
         var authResult = await authorizationService.AuthorizeAsync(

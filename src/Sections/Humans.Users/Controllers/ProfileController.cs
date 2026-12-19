@@ -227,7 +227,7 @@ internal sealed class ProfileController(
     public async Task<IActionResult> Medical()
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         return View(new MedicalViewModel
         {
@@ -242,7 +242,7 @@ internal sealed class ProfileController(
     public async Task<IActionResult> Medical([Bind(nameof(MedicalViewModel.MedicalConditions))] MedicalViewModel model)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         try
         {
@@ -271,7 +271,7 @@ internal sealed class ProfileController(
     public async Task<IActionResult> SetHighContrast(string? value, string? returnUrl)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         bool? highContrast = value switch
         {

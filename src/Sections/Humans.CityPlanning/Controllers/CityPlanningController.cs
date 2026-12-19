@@ -27,7 +27,7 @@ internal sealed class CityPlanningController(
 
     private async Task<(IActionResult? Error, Guid UserId)> RequireMapAdminAsync()
     {
-        if (GetCurrentUserId() is not { } userId) return (NotFound(), default);
+        if (GetCurrentUserId() is not { } userId) return (Challenge(), default);
         if (!await IsMapAdminAsync()) return (Forbid(), default);
         return (null, userId);
     }
@@ -35,7 +35,7 @@ internal sealed class CityPlanningController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
@@ -55,7 +55,7 @@ internal sealed class CityPlanningController(
     [HttpGet("BarrioMap")]
     public async Task<IActionResult> BarrioMap()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
@@ -278,7 +278,7 @@ internal sealed class CityPlanningController(
     [HttpGet("ContainerMap/{eventId:guid}")]
     public async Task<IActionResult> ContainerMap(Guid eventId)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         // Map pages require a current event, including when viewing a different event.
         if (await cityPlanningService.GetSettingsAsync() is null) return NotFound(); // no active event

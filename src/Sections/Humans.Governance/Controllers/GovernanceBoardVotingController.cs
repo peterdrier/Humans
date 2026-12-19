@@ -62,7 +62,7 @@ internal sealed class GovernanceBoardVotingController(
             return NotFound();
 
         if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
+            return Challenge();
 
         var currentVote = application.Votes.FirstOrDefault(v => v.BoardMemberUserId == currentUserId);
         var isAdmin = RoleChecks.IsAdmin(User);
@@ -96,7 +96,7 @@ internal sealed class GovernanceBoardVotingController(
     public async Task<IActionResult> Vote(Guid applicationId, [BindRequired] VoteChoice vote, string? note)
     {
         if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
+            return Challenge();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid board decision form for application {ApplicationId}", applicationId);
@@ -129,7 +129,7 @@ internal sealed class GovernanceBoardVotingController(
     public async Task<IActionResult> Finalize(BoardVotingFinalizeModel model)
     {
         if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
+            return Challenge();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid board decision form for application {ApplicationId}", model.ApplicationId);

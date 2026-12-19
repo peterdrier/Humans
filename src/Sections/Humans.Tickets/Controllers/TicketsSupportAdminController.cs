@@ -124,7 +124,7 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetResaleOpen(Guid id, [BindRequired] bool open)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed resale control for sale {SaleId} by {ActorUserId}", id, userId);
@@ -157,7 +157,7 @@ internal sealed class TicketsSupportAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DecideCompanion(Guid id, Guid requestId, [BindRequired] bool approve, string? note)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected malformed companion decision for request {RequestId} by {ActorUserId}", requestId, userId);

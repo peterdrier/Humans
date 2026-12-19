@@ -26,7 +26,7 @@ internal sealed class TeamMessageController(
     public async Task<IActionResult> SendMessage(Guid teamId, Guid id)
     {
         if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
+            return Challenge();
         var context = await teamOptions.GetContextAsync(id);
         if (RefusalResponse(context) is { } response)
             return response;
@@ -44,7 +44,7 @@ internal sealed class TeamMessageController(
     public async Task<IActionResult> SendMessage(Guid teamId, Guid id, TeamSendMessageViewModel model)
     {
         if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
+            return Challenge();
         var context = await teamOptions.GetContextAsync(id);
         if (RefusalResponse(context) is { } response)
             return response;

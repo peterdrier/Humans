@@ -31,7 +31,7 @@ internal sealed class TicketBuyController(
     {
         if (User.Identity?.IsAuthenticated != true)
             return RedirectToAction(nameof(Public));
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var pages = (await checkout.GetBuyPagesAsync(userId))
             .OrderBy(page => page.GateOpeningDate).Select(ForDisplay).ToList();
@@ -77,7 +77,7 @@ internal sealed class TicketBuyController(
     [HttpGet("Resale/{token}")]
     public async Task<IActionResult> Resale(string token)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var page = await checkout.GetDirectedBuyPageAsync(token, userId);
         if (page is null)
@@ -96,7 +96,7 @@ internal sealed class TicketBuyController(
         string? donationPurpose, string?[]? childNames, string?[]? childTypes, bool acceptTerms, string? termsFolder, string? termsVersion,
         bool marketingOptIn, string? directedToken)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         if (!ModelState.IsValid)
         {
@@ -152,7 +152,7 @@ internal sealed class TicketBuyController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Mine()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         // Children ride on the adult's entry, so the viewer's own Early Entry applies to every ticket listed.
         ViewData["EarlyEntryDate"] = (await earlyEntry.GetForUserAsync(userId))?.EarliestEntryDate;
@@ -207,7 +207,7 @@ internal sealed class TicketBuyController(
     private async Task<IActionResult> OnTicketAsync(
         Func<Guid, Task<CheckoutMutationResult>> act, string successKey)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var result = await act(userId);
         if (string.Equals(result.Refusal, "Tickets_Resale_NotFound", StringComparison.Ordinal))
@@ -222,7 +222,7 @@ internal sealed class TicketBuyController(
     [HttpGet("Order/{id:guid}")]
     public async Task<IActionResult> Order(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         if (await checkout.GetBuyOrderAsync(id) is not { } order)
             return NotFound();
@@ -236,7 +236,7 @@ internal sealed class TicketBuyController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(Guid id, bool startAgain)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var result = await checkout.CancelAsync(id, userId);
         if (result.Refusal is { } refusal)

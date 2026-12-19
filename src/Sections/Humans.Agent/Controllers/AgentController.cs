@@ -97,7 +97,7 @@ internal sealed class AgentController(
         bool unansweredOnly = false, Guid? userId = null,
         int page = 0)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
+        if (GetCurrentUserId() is not { } currentUserId) return Challenge();
 
         var isAdmin = RoleChecks.IsAdminOrBoard(User);
         var (rows, hasNext) = await LoadConversationsAsync(
@@ -109,7 +109,7 @@ internal sealed class AgentController(
     [HttpGet("Conversation/{id:guid}")]
     public async Task<IActionResult> Conversation(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
+        if (GetCurrentUserId() is not { } currentUserId) return Challenge();
 
         // 404, not 403: someone else's conversation must not be inferable from the status code.
         var view = await agent.GetMyConversationAsync(currentUserId, id);
@@ -121,7 +121,7 @@ internal sealed class AgentController(
     [HttpGet("Conversations/{id:guid}")]
     public async Task<IActionResult> ConversationDetail(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
+        if (GetCurrentUserId() is not { } currentUserId) return Challenge();
 
         var isAdmin = RoleChecks.IsAdminOrBoard(User);
         var conv = await LoadConversationForViewerAsync(isAdmin, currentUserId, id);

@@ -59,7 +59,7 @@ internal sealed class UserController(
     public async Task<IActionResult> CancelDeletion()
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var result = await accountDeletionService.CancelDeletionAsync(userId);
         if (result.Success)

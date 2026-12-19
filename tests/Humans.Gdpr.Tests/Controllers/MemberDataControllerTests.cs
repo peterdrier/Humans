@@ -51,11 +51,11 @@ public class MemberDataControllerTests
     }
 
     [HumansFact]
-    public async Task DownloadData_NoSignedInMember_IsNotFound()
+    public async Task DownloadData_NoSignedInMember_Challenges()
     {
         var result = await Create(signedIn: false).DownloadData();
 
-        result.Should().BeOfType<NotFoundResult>();
+        result.Should().BeOfType<ChallengeResult>();
         await _gdpr.DidNotReceiveWithAnyArgs().ExportForUserAsync(default);
     }
 
@@ -132,11 +132,11 @@ public class MemberDataControllerTests
     }
 
     [HumansFact]
-    public async Task RequestDeletion_NoSignedInMember_IsNotFound()
+    public async Task RequestDeletion_NoSignedInMember_Challenges()
     {
         var result = await Create(signedIn: false).RequestDeletion();
 
-        result.Should().BeOfType<NotFoundResult>();
+        result.Should().BeOfType<ChallengeResult>();
         await _deletion.DidNotReceiveWithAnyArgs().RequestDeletionAsync(default);
     }
 

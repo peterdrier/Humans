@@ -24,7 +24,7 @@ internal sealed class TicketParticipationController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> DeclareNotAttending()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         try
         {
@@ -53,7 +53,7 @@ internal sealed class TicketParticipationController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> UndoNotAttending()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         try
         {

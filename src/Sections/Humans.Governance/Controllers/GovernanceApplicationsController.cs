@@ -31,7 +31,7 @@ internal sealed class GovernanceApplicationsController(
     public async Task<IActionResult> Index()
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var applications = await applicationDecisionService.GetUserApplicationsAsync(userId);
 
@@ -54,7 +54,7 @@ internal sealed class GovernanceApplicationsController(
     public async Task<IActionResult> Create()
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var applications = await applicationDecisionService.GetUserApplicationsAsync(userId);
         var hasPending = applications.Any(a => a.Status == ApplicationStatus.Submitted);
@@ -90,7 +90,7 @@ internal sealed class GovernanceApplicationsController(
         }
 
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         try
         {
@@ -148,7 +148,7 @@ internal sealed class GovernanceApplicationsController(
     public async Task<IActionResult> Details(Guid id)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var application = await applicationDecisionService.GetUserApplicationDetailAsync(id, userId);
         if (application is null)
@@ -181,7 +181,7 @@ internal sealed class GovernanceApplicationsController(
     public async Task<IActionResult> Withdraw(Guid id)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         try
         {

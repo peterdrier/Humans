@@ -30,7 +30,7 @@ internal sealed class BackdoorController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } meId) return NotFound();
+        if (GetCurrentUserId() is not { } meId) return Challenge();
 
         if (!await SeesEveryKeyAsync() && !await keys.MayConnectAsync(meId)) return Forbid();
 
@@ -51,7 +51,7 @@ internal sealed class BackdoorController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Guid? ownerUserId, string? label)
     {
-        if (GetCurrentUserId() is not { } actorId) return NotFound();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         var owner = ownerUserId ?? actorId;
         var result = await keys.CreateAsync(owner, label ?? string.Empty);

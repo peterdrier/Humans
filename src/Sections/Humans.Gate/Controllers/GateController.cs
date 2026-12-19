@@ -46,7 +46,7 @@ internal sealed class GateController(
         string? supervisorPin, string? laneId)
     {
         if (GetCurrentUserId() is not { } scannerId)
-            return Unauthorized();
+            return Challenge();
 
         if (!ModelState.IsValid || idConfirmed is not { } confirmed)
         {

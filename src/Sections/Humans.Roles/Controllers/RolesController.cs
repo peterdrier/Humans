@@ -22,7 +22,7 @@ internal sealed class RolesController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var owners = await roles.GetOwnersAsync();
         var byOwner = owners.ToDictionary(o => o.Owner);
@@ -45,7 +45,7 @@ internal sealed class RolesController(
     [Authorize(Policy = RolesPolicies.Read)]
     public async Task<IActionResult> Admin()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var owners = await roles.GetOwnersAsync();
         var all = await roles.GetRolesAsync();
@@ -73,7 +73,7 @@ internal sealed class RolesController(
     [HttpGet("{kind}/{key}")]
     public async Task<IActionResult> Owner(string kind, string key)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
         if (!await roles.CanManageAsync(owner.Owner, userId)) return Forbid();
 
@@ -83,7 +83,7 @@ internal sealed class RolesController(
     [HttpGet("{kind}/{key}/{slug}")]
     public async Task<IActionResult> Role(string kind, string key, string slug)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
 
         var role = (await roles.GetVisibleRolesAsync(userId)).FirstOrDefault(r => r.Owner == owner.Owner && Matches(r, slug));
@@ -96,7 +96,7 @@ internal sealed class RolesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Add(string kind, string key, RoleForm form)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
 
         if (!ModelState.IsValid)
@@ -123,7 +123,7 @@ internal sealed class RolesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(string kind, string key, string slug, RoleForm form)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
         if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
 

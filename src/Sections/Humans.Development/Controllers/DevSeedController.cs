@@ -52,7 +52,7 @@ internal sealed class DevSeedController(
 
         if (GetCurrentUserId() is not { } userId)
         {
-            return NotFound();
+            return Challenge();
         }
 
         if (!serviceProvider.GetRequiredService<DemoRunStatus>().TryStart())
@@ -97,7 +97,7 @@ internal sealed class DevSeedController(
 
         if (GetCurrentUserId() is not { } userId)
         {
-            return NotFound();
+            return Challenge();
         }
 
         var seeder = serviceProvider.GetRequiredService<DevelopmentCampRoleSeeder>();
@@ -119,7 +119,7 @@ internal sealed class DevSeedController(
 
         if (GetCurrentUserId() is not { } userId)
         {
-            return NotFound();
+            return Challenge();
         }
 
         var scrubber = serviceProvider.GetRequiredService<ContactScrubber>();

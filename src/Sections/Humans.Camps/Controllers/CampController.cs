@@ -159,7 +159,7 @@ internal sealed class CampController(
         var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         var season = await ResolveContactSeasonAsync(camp, userId);
         if (season is null) return NotFound();
         var model = new CampContactViewModel
@@ -269,7 +269,7 @@ internal sealed class CampController(
 
         if (GetCurrentUserId() is not { } userId)
         {
-            return Unauthorized();
+            return Challenge();
         }
 
         var registrationEvent = (await _campService.GetSettingsAsync()).OpenEvents.MaxBy(e => e.GateOpeningDate);
@@ -702,7 +702,7 @@ internal sealed class CampController(
         var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var result = await _campService.RequestCampMembershipAsync(camp.Id);
         if (result.NoticeLevel == CampMemberRequestNoticeLevel.Success)
@@ -729,7 +729,7 @@ internal sealed class CampController(
         var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var result = await _campService.WithdrawCampMembershipRequestAsync(campMemberId);
         if (result.ErrorMessage is { } key)
@@ -753,7 +753,7 @@ internal sealed class CampController(
         var camp = await GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var result = await _campService.LeaveCampAsync(campMemberId);
         if (result.Succeeded)

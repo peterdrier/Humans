@@ -41,7 +41,7 @@ internal sealed class IssuesController(
         string? search,
         Guid? selected)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         // Page shape only: the service applies the same reach to the rows from the caller's roles.
         var isAdmin = RoleChecks.IsAdmin(User);
@@ -184,7 +184,7 @@ internal sealed class IssuesController(
     [HttpGet("{id}")]
     public async Task<IActionResult> Detail(Guid id, bool partial = false)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var isPartial = partial || Request.Headers.XRequestedWith == "XMLHttpRequest";
         var issue = await issues.GetIssueByIdAsync(id);

@@ -28,7 +28,7 @@ internal sealed class ShiftProfileController(
         try
         {
             if (GetCurrentUserId() is not { } userId)
-                return NotFound();
+                return Challenge();
             var profile = await shiftMgmt.GetShiftProfileAsync(userId);
             var model = ShiftInfoViewModel.FromProfile(profile);
             await PopulateTagsAsync(model, userId);
@@ -55,7 +55,7 @@ internal sealed class ShiftProfileController(
         try
         {
             if (GetCurrentUserId() is not { } userId)
-                return NotFound();
+                return Challenge();
 
             var existing = await shiftMgmt.GetShiftProfileAsync(userId);
 

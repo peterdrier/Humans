@@ -26,7 +26,7 @@ internal sealed class CommunicationPreferencesController(
         try
         {
             if (GetCurrentUserId() is not { } userId)
-                return NotFound();
+                return Challenge();
 
             return View(model: userId);
         }
@@ -46,7 +46,7 @@ internal sealed class CommunicationPreferencesController(
         try
         {
             if (GetCurrentUserId() is not { } userId)
-                return Unauthorized();
+                return Challenge();
             if (!ModelState.IsValid)
             {
                 logger.LogWarning("Rejected malformed communication preference update for {UserId}", userId);

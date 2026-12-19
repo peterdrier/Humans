@@ -63,11 +63,11 @@ public sealed class MemberOutboxControllerTests
     }
 
     [HumansFact]
-    public async Task MyOutbox_IsNotFound_WhenNobodyIsSignedIn()
+    public async Task MyOutbox_NobodySignedIn_Challenges()
     {
         var result = await BuildController(null).MyOutbox();
 
-        result.Should().BeOfType<NotFoundResult>();
+        result.Should().BeOfType<ChallengeResult>();
         await _outbox.DidNotReceive().GetMessagesForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 

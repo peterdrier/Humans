@@ -56,7 +56,7 @@ public abstract class HumansCampControllerBase(
 
         if (GetCurrentUserId() is not { } userId)
         {
-            return (Unauthorized(), default, camp);
+            return (Challenge(), default, camp);
         }
 
         var result = await authorizationService.AuthorizeAsync(User, camp, operation);

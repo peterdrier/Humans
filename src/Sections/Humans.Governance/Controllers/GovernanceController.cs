@@ -28,7 +28,7 @@ internal sealed class GovernanceController(
     public async Task<IActionResult> Index()
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var data = await governanceIndexService.GetIndexDataAsync(userId);
         var boardInfos = await UserService.GetUserInfosAsync(data.BoardMemberIds);
@@ -82,7 +82,7 @@ internal sealed class GovernanceController(
     public async Task<IActionResult> Assembly(Guid assemblyId)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var agenda = await voteService.GetAgendaAsync(assemblyId, RoleChecks.IsAdminOrBoard(User));
         return agenda is null

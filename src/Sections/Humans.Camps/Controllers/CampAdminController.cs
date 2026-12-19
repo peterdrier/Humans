@@ -30,7 +30,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(Guid seasonId, string? notes)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var result = await campService.ApproveSeasonAsync(seasonId, notes);
         if (result.Succeeded)
@@ -51,7 +51,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(Guid seasonId, string notes)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         if (string.IsNullOrWhiteSpace(notes))
         {
@@ -78,7 +78,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OpenSeason(Guid eventSettingsId)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         await campService.OpenSeasonAsync(eventSettingsId);
         SetSuccess("Camp registration opened.");
@@ -91,7 +91,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegistrationInfo(Guid eventSettingsId, string? registrationInfo)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         await campService.SetRegistrationInfoAsync(eventSettingsId, registrationInfo);
         SetSuccess("Registration info saved.");
@@ -103,7 +103,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CloseSeason(Guid eventSettingsId)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         await campService.CloseSeasonAsync(eventSettingsId);
         SetSuccess("Camp registration closed.");
@@ -116,7 +116,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetNameLockDate([BindRequired] Guid eventSettingsId, string lockDate)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var parseResult = NodaTime.Text.LocalDatePattern.Iso.Parse(lockDate);
@@ -137,7 +137,7 @@ internal sealed class CampAdminController(
     public async Task<IActionResult> SetCampSeasonEeSlotCount(
         Guid seasonId, [BindRequired] int slotCount)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var result = await campService.SetCampSeasonEeSlotCountAsync(
@@ -162,7 +162,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reactivate(Guid seasonId, string? returnSlug)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var result = await campService.ReactivateSeasonAsync(seasonId);
         if (result.Succeeded)
@@ -184,7 +184,7 @@ internal sealed class CampAdminController(
     [Authorize(Policy = CampsPolicies.Manage)]
     public async Task<IActionResult> ExportCamps()
     {
-        if (GetCurrentUserId() is not { } actorId) return Unauthorized();
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         var export = await campCsvExportBuilder.BuildAsync(actorId);
         return File(export.Content, export.ContentType, export.FileName);
@@ -195,7 +195,7 @@ internal sealed class CampAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Delete([FromForm] Guid campId)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var result = await campService.DeleteCampAsync(campId);
         if (result.Succeeded)
@@ -288,7 +288,7 @@ internal sealed class CampAdminController(
         if (!ModelState.IsValid)
             return View("RoleForm", form);
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         try
         {
@@ -339,7 +339,7 @@ internal sealed class CampAdminController(
         if (!ModelState.IsValid)
             return View("RoleForm", form);
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         try
         {
@@ -379,7 +379,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeactivateRole(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var ok = await campRoleService.DeactivateDefinitionAsync(id);
         if (!ok) return NotFound();
@@ -392,7 +392,7 @@ internal sealed class CampAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ReactivateRole(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var ok = await campRoleService.ReactivateDefinitionAsync(id);
         if (!ok) return NotFound();

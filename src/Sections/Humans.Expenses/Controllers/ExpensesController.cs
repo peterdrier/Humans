@@ -41,7 +41,7 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
+            if (GetCurrentUserId() is not { } userId) return Challenge();
 
             var model = await _pageBuilder.BuildIndexAsync(userId);
             return View(model);
@@ -66,7 +66,7 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
+            if (GetCurrentUserId() is not { } userId) return Challenge();
 
             var accounts = await BuildAccountOptionsAsync();
             if (accounts.Count == 0)
@@ -98,7 +98,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(ExpenseNewViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         // Blank means "me": the picker renders only for finance admins, and clearing its search clears the hidden id.
         var submitterUserId = model.SubmitterUserId is { } picked && picked != Guid.Empty
@@ -831,7 +831,7 @@ internal sealed class ExpensesController(
     private async Task<(IActionResult? ErrorResult, Guid UserId, ExpenseReportDto Report)>
         RequireReportAsync(Guid id, ExpenseReportOperation? operation = null)
     {
-        if (GetCurrentUserId() is not { } userId) return (NotFound(), Guid.Empty, null!);
+        if (GetCurrentUserId() is not { } userId) return (Challenge(), Guid.Empty, null!);
 
         ExpenseReportDto? report;
         try

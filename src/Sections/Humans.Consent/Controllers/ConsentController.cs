@@ -23,7 +23,7 @@ internal sealed class ConsentController(
     public async Task<IActionResult> Index()
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         return View(await consentService.GetConsentDashboardAsync(userId));
     }
@@ -51,7 +51,7 @@ internal sealed class ConsentController(
     public async Task<IActionResult> Submit(ConsentSubmitModel model)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         if (!model.ExplicitConsent)
         {

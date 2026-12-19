@@ -85,7 +85,7 @@ internal sealed class ProfileEmailsController(
     public async Task<IActionResult> SetPrimary(Guid emailId)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
@@ -101,7 +101,7 @@ internal sealed class ProfileEmailsController(
     public async Task<IActionResult> SetEmailVisibility(Guid emailId, string? visibility)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
@@ -134,7 +134,7 @@ internal sealed class ProfileEmailsController(
     public async Task<IActionResult> DeleteEmail(Guid emailId)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
@@ -160,7 +160,7 @@ internal sealed class ProfileEmailsController(
     public async Task<IActionResult> ClearPrimary(Guid emailId)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
@@ -191,7 +191,7 @@ internal sealed class ProfileEmailsController(
     public async Task<IActionResult> Link(string provider, string? returnUrl = null)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
@@ -215,7 +215,7 @@ internal sealed class ProfileEmailsController(
     public async Task<IActionResult> Unlink(Guid id)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         var authz = await authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit);
         if (!authz.Succeeded)
@@ -303,7 +303,7 @@ internal sealed class ProfileEmailsController(
             return Forbid();
 
         if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
+            return Challenge();
 
         await SetPrimaryEmailAsync(id, emailId, actorId, isAdminContext: true);
 
@@ -333,7 +333,7 @@ internal sealed class ProfileEmailsController(
             return Forbid();
 
         if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
+            return Challenge();
 
         var result = await userEmailService.ClearPrimaryAsync(id, emailId);
         SetPrimaryEmailClearedResult(result, id, emailId, actorId);
@@ -356,7 +356,7 @@ internal sealed class ProfileEmailsController(
         }
 
         if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
+            return Challenge();
 
         var targetUser = await userManager.FindByIdAsync(id.ToString());
         if (targetUser is null)
@@ -436,7 +436,7 @@ internal sealed class ProfileEmailsController(
     public async Task<IActionResult> AdminVerifyEmail(Guid id, Guid emailId)
     {
         if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
+            return Challenge();
 
         var result = await userEmailService.AdminMarkVerifiedAsync(id, emailId);
         if (result.NoPendingVerification)
@@ -466,7 +466,7 @@ internal sealed class ProfileEmailsController(
             return Forbid();
 
         if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
+            return Challenge();
 
         var result = await userEmailService.UnlinkAsync(id, emailId);
         SetEmailUnlinkedResult(result, id, emailId, actorId);
@@ -483,7 +483,7 @@ internal sealed class ProfileEmailsController(
             return Forbid();
 
         if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
+            return Challenge();
 
         var deleted = await userEmailService.DeleteEmailAsync(id, emailId);
         SetAdminEmailDeletedResult(id, emailId, actorId, deleted);
@@ -513,7 +513,7 @@ internal sealed class ProfileEmailsController(
             return Forbid();
 
         if (GetCurrentUserId() is not { } actorId)
-            return Forbid();
+            return Challenge();
 
         var result = await userEmailService.SetVisibilityAsync(id, emailId, visibility);
         if (!result.Succeeded)

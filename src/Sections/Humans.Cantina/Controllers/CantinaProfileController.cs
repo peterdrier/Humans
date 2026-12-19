@@ -28,7 +28,7 @@ internal sealed class CantinaProfileController(
         try
         {
             if (GetCurrentUserId() is not { } userId)
-                return NotFound();
+                return Challenge();
 
             var vm = DietaryViewModel.FromProfile(await dietary.GetDietaryProfileAsync(userId));
             vm.ReturnAction = returnAction;
@@ -66,7 +66,7 @@ internal sealed class CantinaProfileController(
         }
 
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         try
         {
@@ -92,7 +92,7 @@ internal sealed class CantinaProfileController(
     private async Task<IActionResult> DeclineAsync(string? returnAction)
     {
         if (GetCurrentUserId() is not { } userId)
-            return NotFound();
+            return Challenge();
 
         try
         {

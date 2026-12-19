@@ -59,7 +59,7 @@ internal sealed class TicketsSalesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid? id, SalesEditForm form)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         if (!ModelState.IsValid)
         {
@@ -112,7 +112,7 @@ internal sealed class TicketsSalesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Refund(Guid id, [BindRequired] string? amount, string? reason)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         if (!ModelState.IsValid)
         {
@@ -140,7 +140,7 @@ internal sealed class TicketsSalesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Resend(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var result = await delivery.ResendAsync(id, userId);
         if (result.Succeeded)

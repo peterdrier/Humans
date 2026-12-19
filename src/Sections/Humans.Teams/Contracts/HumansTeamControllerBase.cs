@@ -75,7 +75,7 @@ public abstract class HumansTeamControllerBase(
     {
         if (GetCurrentUserId() is not { } userId)
         {
-            return (NotFound(), default, null!);
+            return (Challenge(), default, null!);
         }
 
         var team = TeamSlugResolver.Find(await teamService.GetTeamsAsync(), slug);

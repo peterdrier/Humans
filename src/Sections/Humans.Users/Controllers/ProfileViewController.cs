@@ -68,7 +68,7 @@ internal sealed class ProfileViewController(
 
         if (GetCurrentUserId() is not { } viewerId)
         {
-            return NotFound();
+            return Challenge();
         }
 
         var isOwnProfile = viewerId == id;

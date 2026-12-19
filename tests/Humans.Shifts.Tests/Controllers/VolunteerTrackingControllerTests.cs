@@ -320,7 +320,7 @@ public class VolunteerTrackingControllerTests
     }
 
     [HumansFact]
-    public async Task SetCampSetup_NoCurrentUser_ReturnsForbid()
+    public async Task SetCampSetup_NoCurrentUser_Challenges()
     {
         // GetCurrentUserAsync returns null when the cookie maps to a deleted/
         // inaccessible identity row even though [Authorize] passed claims.
@@ -330,7 +330,7 @@ public class VolunteerTrackingControllerTests
 
         var result = await ctrl.SetCampSetup(form, null);
 
-        Assert.IsType<ForbidResult>(result);
+        Assert.IsType<ChallengeResult>(result);
     }
 
     [HumansFact]
@@ -499,7 +499,7 @@ public class VolunteerTrackingControllerTests
             : await ctrl.ClearAvailabilityDay(target, dayOffset, null);
 
         if (hasActor) result.Should().BeOfType<BadRequestResult>();
-        else result.Should().BeOfType<ForbidResult>();
+        else result.Should().BeOfType<ChallengeResult>();
         await _service.DidNotReceive().SetDayAvailabilityAsync(
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
