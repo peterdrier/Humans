@@ -1,4 +1,3 @@
-using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -18,7 +17,7 @@ using Humans.Audit.Contracts;
 
 namespace Humans.Containers;
 
-public sealed class Section : SectionBase, ISectionAdminNav, ISectionBackfills
+public sealed class Section : SectionBase, ISectionAdminNav, ISectionHandovers
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -45,22 +44,5 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionBackfills
         ]),
     ];
 
-    internal const string EventIdsKey = "containers.event-ids";
-
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(EventIdsKey, "Containers",
-            "Give every container placement the event of its year",
-            "Container placements without an event id, the year fallback that reads them, and the (container, year) key",
-            EventIdsStatusAsync, ApplyEventIdsAsync),
-    ];
-
-    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Container", "Year", "Event"],
-            [.. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[
-                    p.ContainerId.ToString(), p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
-
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<Service>().StampEventIdsAsync(ct);
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 }

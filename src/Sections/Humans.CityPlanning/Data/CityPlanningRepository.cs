@@ -168,47 +168,17 @@ internal sealed class CityPlanningRepository(IDbContextFactory<CityPlanningDbCon
 
         if (settings is null)
         {
-            settings = new CityPlanningSettings { Year = key.Year, UpdatedAt = now };
+            settings = new CityPlanningSettings { Year = key.Year, EventSettingsId = key.EventSettingsId, UpdatedAt = now };
             ctx.CityPlanningSettings.Add(settings);
         }
 
-        settings.EventSettingsId = key.EventSettingsId;
         mutate(settings);
         settings.UpdatedAt = now;
         await ctx.SaveChangesAsync(ct);
         return settings.Id;
     }
 
-    public async Task<IReadOnlyList<(Guid Id, int Year)>> GetUnstampedSettingsAsync(CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var rows = await ctx.CityPlanningSettings.AsNoTracking()
-            .Where(s => s.EventSettingsId == null)
-            .Select(s => new { s.Id, s.Year })
-            .ToListAsync(ct);
-        return [.. rows.Select(r => (r.Id, r.Year))];
-    }
-
-    public async Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var years = eventByYear.Keys.ToList();
-        var rows = await ctx.CityPlanningSettings
-            .Where(s => s.EventSettingsId == null && years.Contains(s.Year))
-            .ToListAsync(ct);
-        foreach (var row in rows) row.EventSettingsId = eventByYear[row.Year];
-        await ctx.SaveChangesAsync(ct);
-        return rows.Count;
-    }
-
-    /// <summary>A stamped row wins over an unstamped one of the event's year.</summary>
-    private static async Task<CityPlanningSettings?> FindSettingsAsync(
-        IQueryable<CityPlanningSettings> settings, CityPlanningEventKey key, CancellationToken ct)
-    {
-        var rows = await settings
-            .Where(s => s.EventSettingsId == key.EventSettingsId
-                || (key.OwnsUnstampedRows && s.EventSettingsId == null && s.Year == key.Year))
-            .ToListAsync(ct);
-        return rows.Find(s => s.EventSettingsId is not null) ?? rows.FirstOrDefault();
-    }
+    private static Task<CityPlanningSettings?> FindSettingsAsync(
+        IQueryable<CityPlanningSettings> settings, CityPlanningEventKey key, CancellationToken ct) =>
+        settings.FirstOrDefaultAsync(s => s.EventSettingsId == key.EventSettingsId, ct);
 }

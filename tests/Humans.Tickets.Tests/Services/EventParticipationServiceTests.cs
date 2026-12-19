@@ -67,7 +67,7 @@ public sealed class EventParticipationServiceTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    /// <summary>The event of a year. Seeded rows carry only their year, as rows from before event ids do.</summary>
+    /// <summary>The event of a year.</summary>
     private static Guid E(int year) => new(year, 0, 0, new byte[8]);
 
     private UserInfo SeedUser(params (int Year, ParticipationStatus Status, ParticipationSource Source)[] rows)
@@ -81,6 +81,7 @@ public sealed class EventParticipationServiceTests : IDisposable
             Id = Guid.NewGuid(),
             UserId = userId,
             Year = r.Year,
+            EventSettingsId = E(r.Year),
             Status = r.Status,
             Source = r.Source,
             DeclaredAt = r.Status == ParticipationStatus.NotAttending ? Earlier : null,
@@ -93,27 +94,6 @@ public sealed class EventParticipationServiceTests : IDisposable
 
     private Task<List<TicketRow>> RowsAsync(Guid userId) =>
         _db.EventParticipations.AsNoTracking().Where(r => r.UserId == userId).ToListAsync();
-
-    [HumansFact]
-    public async Task Read_LegacyRows_ReadAsTheirYearsEvent()
-    {
-        var user = SeedUser(
-            (2025, ParticipationStatus.Attended, ParticipationSource.TicketSync),
-            (2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync));
-
-        (await _queries.GetParticipationsAsync(user.Id)).Should().BeEquivalentTo(
-        [
-            new { EventSettingsId = (Guid?)E(2025), Status = ParticipationStatus.Attended, OnsiteSince = (Instant?)Earlier },
-            new { EventSettingsId = (Guid?)E(2026), Status = ParticipationStatus.Ticketed, OnsiteSince = (Instant?)null },
-        ], o => o.ExcludingMissingMembers());
-
-        await _sut.RecordParticipationAsync(user.Id, E(2026), ParticipationStatus.Attended, Now);
-
-        var read = await _queries.GetParticipationsAsync(user.Id);
-        read.Single(p => p.EventSettingsId == E(2026)).OnsiteSince.Should().Be(Now);
-        read.Single(p => p.EventSettingsId == E(2025)).Status.Should().Be(ParticipationStatus.Attended);
-        (await _queries.GetAllParticipationsAsync()).Should().BeEquivalentTo(read);
-    }
 
     [HumansFact]
     public async Task Read_AMergedAwayId_ResolvesToTheSurvivorsParticipations()
@@ -280,33 +260,6 @@ public sealed class EventParticipationServiceTests : IDisposable
 
         _sut.ErasureDeclaration[EventParticipationService.EventParticipationsSlice].Should().StartWith("Retained");
         (await RowsAsync(user.Id)).Should().ContainSingle();
-    }
-
-    [HumansFact]
-    public async Task StampEventIds_LegacyRows_GetTheirYearsEvent()
-    {
-        var user = SeedUser(
-            (2025, ParticipationStatus.Attended, ParticipationSource.TicketSync),
-            (2019, ParticipationStatus.Attended, ParticipationSource.AdminBackfill));
-
-        (await _sut.GetEventIdPlanAsync()).Select(p => (p.Year, p.Event.Id)).Should().Equal((2025, E(2025)));
-        (await _sut.StampEventIdsAsync()).Should().Be(1);
-
-        var rows = await RowsAsync(user.Id);
-        rows.Single(r => r.Year == 2025).EventSettingsId.Should().Be(E(2025));
-        rows.Single(r => r.Year == 2019).EventSettingsId.Should().BeNull();
-    }
-
-    [HumansFact]
-    public void PickEventForYear_SeveralEvents_PicksEarliestLiveOne()
-    {
-        var deleted = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 3, 1))
-            with
-        { Status = EventSettingsStatus.Deleted, };
-        var first = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 5, 1));
-        var second = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 8, 1));
-
-        EventParticipationService.PickEventForYear([second, deleted, first], 2026).Should().Be(first);
     }
 
     [HumansFact]

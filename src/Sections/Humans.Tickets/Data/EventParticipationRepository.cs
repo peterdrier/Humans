@@ -50,7 +50,6 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
                 existing.Source = source;
                 existing.DeclaredAt = declaredAt;
             }
-            existing.EventSettingsId = key.EventSettingsId;
             // Arrival is write-once, including when attendance was known before its timestamp.
             existing.CheckedInAt ??= checkedInAt;
         }
@@ -71,7 +70,6 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
         existing.Source = ParticipationSource.TicketSync;
         existing.DeclaredAt = null;
         existing.CheckedInAt = null;
-        existing.EventSettingsId = key.EventSettingsId;
         await ctx.SaveChangesAsync(ct);
         return true;
     }
@@ -124,7 +122,6 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
                 ctx.EventParticipations.Add(ep);
                 existing[userId] = ep;
             }
-            ep.EventSettingsId = key.EventSettingsId;
             before.TryAdd(userId, (ep.Status, ep.Source, ep.DeclaredAt));
 
             if (ep.Status == ParticipationStatus.Attended)
@@ -188,29 +185,9 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<int>> GetUnstampedYearsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EventParticipations.AsNoTracking()
-            .Where(ep => ep.EventSettingsId == null)
-            .Select(ep => ep.Year)
-            .Distinct()
-            .ToListAsync(ct), ct);
-
-    public async Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var years = eventByYear.Keys.ToList();
-        var rows = await ctx.EventParticipations
-            .Where(ep => ep.EventSettingsId == null && years.Contains(ep.Year))
-            .ToListAsync(ct);
-        foreach (var row in rows) row.EventSettingsId = eventByYear[row.Year];
-        await ctx.SaveChangesAsync(ct);
-        return rows.Count;
-    }
-
     private static IQueryable<EventParticipation> OfEvent(
         IQueryable<EventParticipation> rows, ParticipationEventKey key) =>
-        rows.Where(ep => ep.EventSettingsId == key.EventSettingsId
-            || (key.OwnsUnstampedRows && ep.EventSettingsId == null && ep.Year == key.Year));
+        rows.Where(ep => ep.EventSettingsId == key.EventSettingsId);
 
     /// <summary>A stamped row's event, else its year: the merge folds rows of the same event.</summary>
     private static (Guid? EventSettingsId, int Year) EventOf(EventParticipation ep) =>

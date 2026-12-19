@@ -154,6 +154,7 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
             {
                 ContainerId = containerId,
                 Year = key.Year,
+                EventSettingsId = key.EventSettingsId,
                 LocationGeoJson = geoJson,
                 CreatedAt = now,
                 UpdatedAt = now,
@@ -165,7 +166,6 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
             placement.LocationGeoJson = geoJson;
             placement.UpdatedAt = now;
         }
-        placement.EventSettingsId = key.EventSettingsId;
         await ctx.SaveChangesAsync(ct);
         return placement;
     }
@@ -180,29 +180,6 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<(Guid ContainerId, int Year)>> GetUnstampedPlacementsAsync(CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var rows = await ctx.ContainerPlacements.AsNoTracking()
-            .Where(p => p.EventSettingsId == null)
-            .Select(p => new { p.ContainerId, p.Year })
-            .ToListAsync(ct);
-        return [.. rows.Select(r => (r.ContainerId, r.Year))];
-    }
-
-    public async Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var years = eventByYear.Keys.ToList();
-        var rows = await ctx.ContainerPlacements
-            .Where(p => p.EventSettingsId == null && years.Contains(p.Year))
-            .ToListAsync(ct);
-        foreach (var row in rows) row.EventSettingsId = eventByYear[row.Year];
-        await ctx.SaveChangesAsync(ct);
-        return rows.Count;
-    }
-
     private static IQueryable<ContainerPlacement> OfEvent(IQueryable<ContainerPlacement> placements, PlacementEventKey key) =>
-        placements.Where(p => p.EventSettingsId == key.EventSettingsId
-            || (key.OwnsUnstampedRows && p.EventSettingsId == null && p.Year == key.Year));
+        placements.Where(p => p.EventSettingsId == key.EventSettingsId);
 }

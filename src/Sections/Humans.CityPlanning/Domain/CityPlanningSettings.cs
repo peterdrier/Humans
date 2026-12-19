@@ -10,9 +10,8 @@ internal sealed class CityPlanningSettings
     public int Year { get; init; }
 
     /// <summary>
-    /// The event this row belongs to; unique. Null on rows from before events were tracked, until the
-    /// <c>city-planning.event-ids</c> backfill stamps them; until then they belong to the earliest event of
-    /// their year.
+    /// The event this row belongs to; unique. Null only on rows from before events were tracked whose year has no
+    /// event; nothing reads those.
     /// </summary>
     public Guid? EventSettingsId { get; set; }
 

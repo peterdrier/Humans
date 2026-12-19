@@ -644,48 +644,14 @@ internal sealed class Service(
         };
     }
 
-    /// <summary>
-    /// Throws when the event does not exist: callers pass an event they already resolved. Unstamped placements of the
-    /// event's year belong to it when it is the earliest event of that year.
-    /// </summary>
+    /// <summary>Throws when the event does not exist: callers pass an event they already resolved.</summary>
     private async Task<(EventSettingsInfo Event, PlacementEventKey Key)> ResolveEventAsync(
         Guid eventSettingsId, CancellationToken ct)
     {
         var events = await settingsService.GetAllEventSettingsAsync(ct);
         var evt = events.FirstOrDefault(e => e.Id == eventSettingsId)
             ?? throw new InvalidOperationException($"Event {eventSettingsId} does not exist.");
-        var owner = PickEventForYear(events, evt.Year);
-        return (evt, new PlacementEventKey(evt.Id, evt.Year, owner?.Id == evt.Id));
-    }
-
-    /// <summary>
-    /// The event an unstamped placement of <paramref name="year"/> belongs to: the earliest of that year by gate
-    /// opening, deleted ones aside. Null when the year has no event; such rows stay unstamped.
-    /// </summary>
-    internal static EventSettingsInfo? PickEventForYear(IReadOnlyList<EventSettingsInfo> events, int year) =>
-        events
-            .Where(e => e.Year == year && e.Status != EventSettingsStatus.Deleted)
-            .OrderBy(e => e.GateOpeningDate)
-            .FirstOrDefault();
-
-    /// <summary>Unstamped placements and the event each will get; those of a year with no event are left out.</summary>
-    internal async Task<IReadOnlyList<(Guid ContainerId, int Year, EventSettingsInfo Event)>> GetEventIdPlanAsync(
-        CancellationToken ct = default)
-    {
-        var events = await settingsService.GetAllEventSettingsAsync(ct);
-        return [.. (await repo.GetUnstampedPlacementsAsync(ct))
-            .Select(r => (r.ContainerId, r.Year, Event: PickEventForYear(events, r.Year)))
-            .Where(r => r.Event is not null)
-            .Select(r => (r.ContainerId, r.Year, r.Event!))];
-    }
-
-    internal async Task<int> StampEventIdsAsync(CancellationToken ct = default)
-    {
-        var eventByYear = (await GetEventIdPlanAsync(ct))
-            .Select(p => (p.Year, p.Event.Id))
-            .Distinct()
-            .ToDictionary(p => p.Year, p => p.Id);
-        return await repo.StampEventIdsAsync(eventByYear, ct);
+        return (evt, new PlacementEventKey(evt.Id, evt.Year));
     }
 
     internal static ContainerPlacementDto ToPlacementDto(ContainerPlacement p, Guid eventSettingsId) => new(

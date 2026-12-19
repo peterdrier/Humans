@@ -573,12 +573,14 @@ public sealed class ServiceImageTests
                 {
                     ContainerId = container.Id,
                     Year = year,
+                    EventSettingsId = year == TestEvents.Event.Year ? TestEvents.Event.Id : null,
                     PlacementImageStoragePath = $"uploads/containers/placement-{year}.jpg",
                 });
             seed.ContainerPlacements.Add(new ContainerPlacement
             {
                 ContainerId = other.Id,
                 Year = 2026,
+                EventSettingsId = TestEvents.Event.Id,
                 PlacementImageStoragePath = "uploads/containers/other.jpg",
             });
             await seed.SaveChangesAsync();

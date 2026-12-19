@@ -12,7 +12,7 @@ internal static class TestEvents
     public static readonly EventSettingsInfo NextEvent = BurnFixtures.Burn(
         id: Guid.Parse("00000000-0000-0000-0098-000000002027"), eventName: "Burn 2027", year: 2027);
 
-    public static readonly PlacementEventKey Key = new(Event.Id, Event.Year, OwnsUnstampedRows: true);
+    public static readonly PlacementEventKey Key = new(Event.Id, Event.Year);
 
     public static ISettingsService Settings(params EventSettingsInfo[] events)
     {

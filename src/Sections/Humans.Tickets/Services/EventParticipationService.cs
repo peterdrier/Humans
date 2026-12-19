@@ -4,7 +4,6 @@ using Humans.Gdpr.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Data;
-using Humans.Tickets.Domain;
 using Humans.Users.Contracts;
 using NodaTime;
 
@@ -43,7 +42,8 @@ internal sealed class EventParticipationService(
     public async Task<bool> UndoNotAttendingAsync(Guid userId, Guid eventSettingsId, CancellationToken ct = default)
     {
         var (_, key) = await KeyForAsync(eventSettingsId, ct);
-        var current = (await repo.GetByUserIdAsync(userId, ct)).FirstOrDefault(p => Matches(p, key));
+        var current = (await repo.GetByUserIdAsync(userId, ct))
+            .FirstOrDefault(p => p.EventSettingsId == key.EventSettingsId);
         if (current is not { Status: ParticipationStatus.NotAttending, Source: ParticipationSource.UserDeclared })
         {
             logger.LogWarning(
@@ -104,38 +104,8 @@ internal sealed class EventParticipationService(
         var events = await settingsService.GetAllEventSettingsAsync(ct);
         var evt = events.FirstOrDefault(e => e.Id == eventSettingsId)
             ?? throw new InvalidOperationException($"Event {eventSettingsId} does not exist.");
-        var owner = PickEventForYear(events, evt.Year);
-        return (evt, new ParticipationEventKey(evt.Id, evt.Year, owner?.Id == evt.Id));
+        return (evt, new ParticipationEventKey(evt.Id, evt.Year));
     }
-
-    private static bool Matches(EventParticipation row, ParticipationEventKey key) =>
-        row.EventSettingsId == key.EventSettingsId
-        || (key.OwnsUnstampedRows && row.EventSettingsId is null && row.Year == key.Year);
-
-    /// <summary>
-    /// The event an unstamped row of <paramref name="year"/> belongs to: the earliest of that year by gate opening,
-    /// deleted ones aside. Null when the year has no event; such rows stay unstamped.
-    /// </summary>
-    internal static EventSettingsInfo? PickEventForYear(IReadOnlyList<EventSettingsInfo> events, int year) =>
-        events
-            .Where(e => e.Year == year && e.Status != EventSettingsStatus.Deleted)
-            .OrderBy(e => e.GateOpeningDate)
-            .FirstOrDefault();
-
-    /// <summary>Each year with unstamped rows and the event they will get; years with no event are left out.</summary>
-    internal async Task<IReadOnlyList<(int Year, EventSettingsInfo Event)>> GetEventIdPlanAsync(CancellationToken ct = default)
-    {
-        var events = await settingsService.GetAllEventSettingsAsync(ct);
-        return [.. (await repo.GetUnstampedYearsAsync(ct))
-            .Order()
-            .Select(year => (Year: year, Event: PickEventForYear(events, year)))
-            .Where(p => p.Event is not null)
-            .Select(p => (p.Year, p.Event!))];
-    }
-
-    internal async Task<int> StampEventIdsAsync(CancellationToken ct = default) =>
-        await repo.StampEventIdsAsync(
-            (await GetEventIdPlanAsync(ct)).ToDictionary(p => p.Year, p => p.Event.Id), ct);
 
     public async Task ReassignAsync(
         Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct)

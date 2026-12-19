@@ -29,6 +29,9 @@ internal sealed class TicketsAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition ParticipationBackfilled = new("ParticipationBackfilled", AuditKept.Forever);
 
+    // Written by the tickets.event-ids handover, one per participation record it stamps.
+    public static readonly AuditActionDefinition ParticipationEventStamped = new("ParticipationEventStamped", AuditKept.Forever);
+
     public static readonly AuditActionDefinition TicketSalesEventSaved = new("TicketSalesEventSaved", AuditKept.Forever);
 
     public static readonly AuditActionDefinition TicketResaleOpenSet = new("TicketResaleOpenSet", AuditKept.Forever);

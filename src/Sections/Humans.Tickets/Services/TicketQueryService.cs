@@ -42,24 +42,15 @@ internal sealed class TicketQueryService(
     {
         var info = await userService.GetUserInfoAsync(userId, ct);
         var id = info?.Id ?? userId;
-        return await ToParticipationInfosAsync(await participations.GetByUserIdAsync(id, ct), ct);
+        return ToParticipationInfos(await participations.GetByUserIdAsync(id, ct));
     }
 
     public async Task<IReadOnlyList<EventParticipationInfo>> GetAllParticipationsAsync(CancellationToken ct = default) =>
-        await ToParticipationInfosAsync(await participations.GetAllAsync(ct), ct);
+        ToParticipationInfos(await participations.GetAllAsync(ct));
 
-    /// <summary>An unstamped row reads as its year's earliest event, the one the backfill will stamp.</summary>
-    private async Task<List<EventParticipationInfo>> ToParticipationInfosAsync(
-        IReadOnlyList<EventParticipation> rows, CancellationToken ct)
-    {
-        var events = rows.Any(r => r.EventSettingsId is null)
-            ? await settingsService.GetAllEventSettingsAsync(ct)
-            : [];
-        return [.. rows.Where(r => r.Status is not null).Select(r => new EventParticipationInfo(
-            r.UserId,
-            r.EventSettingsId ?? EventParticipationService.PickEventForYear(events, r.Year)?.Id,
-            r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
-    }
+    private static List<EventParticipationInfo> ToParticipationInfos(IReadOnlyList<EventParticipation> rows) =>
+        [.. rows.Where(r => r.Status is not null).Select(r => new EventParticipationInfo(
+            r.UserId, r.EventSettingsId, r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) =>
         [.. await GetVendorTicketOrdersAsync(ct), .. await GetCheckoutTicketOrdersAsync(ct)];

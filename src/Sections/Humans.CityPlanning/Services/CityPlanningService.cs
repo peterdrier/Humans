@@ -479,40 +479,7 @@ internal sealed class CityPlanningService(
         var evt = eventSettingsId is { } id
             ? await settingsService.GetEventSettingsByIdAsync(id, ct)
             : settingsService.GetActiveEventSettings();
-        if (evt is null) return null;
-
-        var owner = PickEventForYear(await settingsService.GetAllEventSettingsAsync(ct), evt.Year);
-        return new EventScope(evt, new CityPlanningEventKey(evt.Id, evt.Year, owner?.Id == evt.Id));
-    }
-
-    /// <summary>
-    /// The event an unstamped row of <paramref name="year"/> belongs to: the earliest of that year by gate opening,
-    /// deleted ones aside. Null when the year has no event; such rows stay unstamped.
-    /// </summary>
-    internal static EventSettingsInfo? PickEventForYear(IReadOnlyList<EventSettingsInfo> events, int year) =>
-        events
-            .Where(e => e.Year == year && e.Status != EventSettingsStatus.Deleted)
-            .OrderBy(e => e.GateOpeningDate)
-            .FirstOrDefault();
-
-    /// <summary>Unstamped settings rows and the event each will get; rows of a year with no event are left out.</summary>
-    public async Task<IReadOnlyList<(Guid Id, int Year, EventSettingsInfo Event)>> GetEventIdPlanAsync(
-        CancellationToken ct = default)
-    {
-        var events = await settingsService.GetAllEventSettingsAsync(ct);
-        return [.. (await repo.GetUnstampedSettingsAsync(ct))
-            .Select(r => (r.Id, r.Year, Event: PickEventForYear(events, r.Year)))
-            .Where(r => r.Event is not null)
-            .Select(r => (r.Id, r.Year, r.Event!))];
-    }
-
-    public async Task<int> StampEventIdsAsync(CancellationToken ct = default)
-    {
-        var eventByYear = (await GetEventIdPlanAsync(ct))
-            .Select(p => (p.Year, p.Event.Id))
-            .Distinct()
-            .ToDictionary(p => p.Year, p => p.Id);
-        return await repo.StampEventIdsAsync(eventByYear, ct);
+        return evt is null ? null : new EventScope(evt, new CityPlanningEventKey(evt.Id, evt.Year));
     }
 
     private sealed record EventScope(EventSettingsInfo Event, CityPlanningEventKey Key);

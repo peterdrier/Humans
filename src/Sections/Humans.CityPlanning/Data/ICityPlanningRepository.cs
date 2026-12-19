@@ -1,6 +1,7 @@
 using Humans.Base.Interfaces.Repositories;
 using Humans.CityPlanning.Domain;
 using NodaTime;
+using System.Runtime.InteropServices;
 
 namespace Humans.CityPlanning.Data;
 
@@ -50,24 +51,16 @@ internal interface ICityPlanningRepository : IRepository
     Task<CityPlanningSettings?> GetSettingsAsync(CityPlanningEventKey key, CancellationToken ct = default);
 
     /// <summary>
-    /// Creates the row (no override, no schedule) when missing, stamps the event id on an unstamped one, applies
-    /// <paramref name="mutate"/>, stamps <c>UpdatedAt</c>, and saves. Returns the row's id.
+    /// Creates the row (no override, no schedule) when missing, applies <paramref name="mutate"/>, stamps
+    /// <c>UpdatedAt</c>, and saves. Returns the row's id.
     /// </summary>
     Task<Guid> MutateSettingsAsync(
         CityPlanningEventKey key,
         Action<CityPlanningSettings> mutate,
         Instant now,
         CancellationToken ct = default);
-
-    /// <summary>Rows from before events were tracked: id and year.</summary>
-    Task<IReadOnlyList<(Guid Id, int Year)>> GetUnstampedSettingsAsync(CancellationToken ct = default);
-
-    /// <summary>Stamps each unstamped row of a listed year with that year's event; returns rows written.</summary>
-    Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default);
 }
 
-/// <summary>
-/// An event's settings row: the one stamped with <see cref="EventSettingsId"/>, else, when
-/// <see cref="OwnsUnstampedRows"/>, the unstamped row of <see cref="Year"/>.
-/// </summary>
-internal readonly record struct CityPlanningEventKey(Guid EventSettingsId, int Year, bool OwnsUnstampedRows);
+/// <summary>An event's settings row: the one stamped with <see cref="EventSettingsId"/>. <see cref="Year"/> is written on create.</summary>
+[StructLayout(LayoutKind.Auto)]
+internal readonly record struct CityPlanningEventKey(Guid EventSettingsId, int Year);

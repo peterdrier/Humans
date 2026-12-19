@@ -16,4 +16,7 @@ internal sealed class ContainersAuditActions : AuditActionContributor
     public static readonly AuditActionDefinition ContainerPlacementCleared = new("ContainerPlacementCleared", AuditKept.Forever);
 
     public static readonly AuditActionDefinition ContainerPlacementNotesUpdated = new("ContainerPlacementNotesUpdated", AuditKept.Forever);
+
+    // Written by the containers.event-ids handover, one per placement it stamps.
+    public static readonly AuditActionDefinition ContainerPlacementEventStamped = new("ContainerPlacementEventStamped", AuditKept.Forever);
 }

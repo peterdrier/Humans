@@ -62,6 +62,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
         {
             Year = year,
+            EventSettingsId = EventIdOf(year),
             PlacementOverride = placementOverride,
             PlacementOpensOffset = opens,
             PlacementClosesOffset = closes,

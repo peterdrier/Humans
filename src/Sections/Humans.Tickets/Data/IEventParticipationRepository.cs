@@ -2,6 +2,7 @@ using Humans.Base.Interfaces.Repositories;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Domain;
 using NodaTime;
+using System.Runtime.InteropServices;
 
 namespace Humans.Tickets.Data;
 
@@ -41,16 +42,11 @@ internal interface IEventParticipationRepository : IRepository
     Task ReassignAsync(
         Guid sourceUserId, Guid targetUserId,
         CancellationToken ct = default);
-
-    /// <summary>The years of rows written before events had ids.</summary>
-    Task<IReadOnlyList<int>> GetUnstampedYearsAsync(CancellationToken ct = default);
-
-    /// <summary>Gives each unstamped row of a mapped year that year's event. Returns the count stamped.</summary>
-    Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default);
 }
 
 /// <summary>
-/// One event's rows: those stamped with <paramref name="EventSettingsId"/>, plus the unstamped rows of
-/// <paramref name="Year"/> when this event owns them (the earliest of its year).
+/// One event's rows: those stamped with <paramref name="EventSettingsId"/>. <paramref name="Year"/> is written on
+/// create.
 /// </summary>
-internal readonly record struct ParticipationEventKey(Guid EventSettingsId, int Year, bool OwnsUnstampedRows);
+[StructLayout(LayoutKind.Auto)]
+internal readonly record struct ParticipationEventKey(Guid EventSettingsId, int Year);

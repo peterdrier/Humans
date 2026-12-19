@@ -59,6 +59,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         var settings = new CityPlanningSettings
         {
             Year = year,
+            EventSettingsId = EventIdOf(year),
             PlacementOverride = placementOpen ? true : null,
             UpdatedAt = Clock.GetCurrentInstant(),
         };
@@ -725,6 +726,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
         {
             Year = 2027,
+            EventSettingsId = EventIdOf(2027),
             PlacementOverride = true,
             UpdatedAt = Clock.GetCurrentInstant(),
         });

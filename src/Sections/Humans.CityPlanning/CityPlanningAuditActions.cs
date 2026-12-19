@@ -29,4 +29,7 @@ internal sealed class CityPlanningAuditActions : AuditActionContributor
     public static readonly AuditActionDefinition CityPlanningPlacementDatesUpdated = new("CityPlanningPlacementDatesUpdated", AuditKept.Forever);
 
     public static readonly AuditActionDefinition CityPlanningRegistrationInfoUpdated = new("CityPlanningRegistrationInfoUpdated", AuditKept.Forever);
+
+    // Written by the city-planning.event-ids handover, one per settings row it stamps.
+    public static readonly AuditActionDefinition CityPlanningSettingsEventStamped = new("CityPlanningSettingsEventStamped", AuditKept.Forever);
 }

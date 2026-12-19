@@ -24,8 +24,7 @@ public sealed class EventParticipationRepositoryTests : IDisposable
 
     private static Guid EventIdOf(int year) => new(year, 0, 0, new byte[8]);
 
-    private static ParticipationEventKey Key(int year = 2026, bool ownsUnstampedRows = true) =>
-        new(EventIdOf(year), year, ownsUnstampedRows);
+    private static ParticipationEventKey Key(int year = 2026) => new(EventIdOf(year), year);
 
     private static EventParticipation Row(
         Guid userId, ParticipationStatus? status, ParticipationSource source,
@@ -229,49 +228,16 @@ public sealed class EventParticipationRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Upsert_LegacyRow_StampsIt()
-    {
-        var userId = Guid.NewGuid();
-        await SeedAsync(Row(userId, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, stamped: false));
-
-        await _repo.UpsertAsync(userId, Key(), ParticipationStatus.Attended, ParticipationSource.TicketSync, null, Now);
-
-        var row = (await RowsAsync(userId)).Single();
-        row.Status.Should().Be(ParticipationStatus.Attended);
-        row.EventSettingsId.Should().Be(EventIdOf(2026));
-    }
-
-    [HumansFact]
-    public async Task Upsert_LegacyRowOfAnotherEvent_IsLeftAlone()
+    public async Task Upsert_UnstampedRow_IsLeftAlone()
     {
         var userId = Guid.NewGuid();
         await SeedAsync(Row(userId, ParticipationStatus.Attended, ParticipationSource.TicketSync, stamped: false));
 
-        (await _repo.UpsertAsync(userId, Key(ownsUnstampedRows: false), ParticipationStatus.NotAttending,
+        (await _repo.UpsertAsync(userId, Key(), ParticipationStatus.NotAttending,
             ParticipationSource.UserDeclared, Now, null)).Should().BeTrue();
 
         var rows = await RowsAsync(userId);
         rows.Should().HaveCount(2);
         rows.Single(r => r.EventSettingsId is null).Status.Should().Be(ParticipationStatus.Attended);
-    }
-
-    [HumansFact]
-    public async Task StampEventIds_StampsOnlyUnstampedRowsOfMappedYears()
-    {
-        var userId = Guid.NewGuid();
-        var otherEvent = Guid.NewGuid();
-        await SeedAsync(
-            Row(userId, ParticipationStatus.Attended, ParticipationSource.TicketSync, year: 2024, stamped: false),
-            Row(userId, ParticipationStatus.Attended, ParticipationSource.TicketSync, year: 2025, stamped: false),
-            Row(userId, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, year: 2026));
-
-        (await _repo.GetUnstampedYearsAsync()).Should().BeEquivalentTo([2024, 2025]);
-        (await _repo.StampEventIdsAsync(new Dictionary<int, Guid> { [2025] = otherEvent, [2026] = Guid.NewGuid() }))
-            .Should().Be(1);
-
-        var rows = await RowsAsync(userId);
-        rows.Single(r => r.Year == 2024).EventSettingsId.Should().BeNull();
-        rows.Single(r => r.Year == 2025).EventSettingsId.Should().Be(otherEvent);
-        rows.Single(r => r.Year == 2026).EventSettingsId.Should().Be(EventIdOf(2026));
     }
 }

@@ -1,6 +1,7 @@
 using Humans.Base.Interfaces.Repositories;
 using Humans.Containers.Domain;
 using NodaTime;
+using System.Runtime.InteropServices;
 
 namespace Humans.Containers.Data;
 
@@ -33,16 +34,11 @@ internal interface IContainerRepository : IRepository
         Guid containerId, PlacementEventKey key, string geoJson, Instant now, CancellationToken ct = default);
 
     Task DeletePlacementAsync(Guid containerId, PlacementEventKey key, CancellationToken ct = default);
-
-    /// <summary>Placements from before events were tracked: container and year.</summary>
-    Task<IReadOnlyList<(Guid ContainerId, int Year)>> GetUnstampedPlacementsAsync(CancellationToken ct = default);
-
-    /// <summary>Stamps each unstamped placement of a listed year with that year's event; returns rows written.</summary>
-    Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default);
 }
 
 /// <summary>
-/// An event's placements: those stamped with <see cref="EventSettingsId"/>, plus, when
-/// <see cref="OwnsUnstampedRows"/>, the unstamped ones of <see cref="Year"/>.
+/// An event's placements: those stamped with <see cref="EventSettingsId"/>. <see cref="Year"/> is written on create,
+/// since it is still part of the primary key.
 /// </summary>
-internal readonly record struct PlacementEventKey(Guid EventSettingsId, int Year, bool OwnsUnstampedRows);
+[StructLayout(LayoutKind.Auto)]
+internal readonly record struct PlacementEventKey(Guid EventSettingsId, int Year);
