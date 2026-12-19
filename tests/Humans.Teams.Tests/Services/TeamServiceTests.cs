@@ -1893,7 +1893,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     {
         var coordinator = SeedUser(displayName: "Coordinator");
         var requester = SeedUser(displayName: "Requester");
-        requester.Email = address;
+        requester.UserEmails.Single().Email = address;
         requester.PreferredLanguage = "es";
         var team = SeedTeam("Alpha", requiresApproval: true);
         SeedTeamMember(team.Id, coordinator.Id, TeamMemberRole.Coordinator);
@@ -3013,8 +3013,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         {
             Id = merged ? Guid.NewGuid() : user.Id,
             BurnerName = "Updated Human",
-            Email = "updated@example.test",
-        });
+        }).WithEmail("updated@example.test");
         // Users keys its merge-resolved read by the requested id, even when the value is a survivor.
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [user.Id] = replacement });

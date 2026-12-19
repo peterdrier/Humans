@@ -227,10 +227,10 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         var second = await SeedDocumentAsync("Code", folderPath: "code/");
         StubGitHubFolder("privacy/", "Privacy content", "sha-privacy", "Privacy update");
         StubGitHubFolder("code/", "Code content", "sha-code", "Code update");
-        var person = UserInfo.Create(new User { Id = Guid.NewGuid(), BurnerName = "Human", Email = "human@example.com" },
-            [], [], UserFixtures.Profile());
-        var reached = UserInfo.Create(new User { Id = Guid.NewGuid(), BurnerName = "Reached", Email = "reached@example.com" },
-            [], [], UserFixtures.Profile());
+        var person = UserInfo.Create(new User { Id = Guid.NewGuid(), BurnerName = "Human" },
+            [], [], UserFixtures.Profile()).WithEmail("human@example.com");
+        var reached = UserInfo.Create(new User { Id = Guid.NewGuid(), BurnerName = "Reached" },
+            [], [], UserFixtures.Profile()).WithEmail("reached@example.com");
         _teamService.GetTeamAsync(_team.Id, Arg.Any<CancellationToken>()).Returns(_team with
         {
             Members = [.. new[] { person, reached }.Select(user => new TeamMemberInfo(
@@ -302,8 +302,8 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
                 transient, new IOException("PRIVATE_GITHUB_BODY"));
         _gitHub.DiscoverLanguageFilesAsync("broken/", Arg.Any<CancellationToken>())
             .Returns(Task.FromException<IReadOnlyDictionary<string, string>>(failure));
-        var person = UserInfo.Create(new User { Id = Guid.NewGuid(), BurnerName = "Human", Email = "human@example.com" },
-            [], [], UserFixtures.Profile());
+        var person = UserInfo.Create(new User { Id = Guid.NewGuid(), BurnerName = "Human" },
+            [], [], UserFixtures.Profile()).WithEmail("human@example.com");
         _teamService.GetTeamAsync(_team.Id, Arg.Any<CancellationToken>()).Returns(_team with
         {
             Members = [new TeamMemberInfo(Guid.NewGuid(), person.Id, person.BurnerName, person.Email, TeamMemberRole.Member, default)],

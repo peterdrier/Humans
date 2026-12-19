@@ -123,7 +123,7 @@ public interface IUserEmailService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The verified primary row, else <c>User.Email</c>; users with neither are absent. Keyed by the requested id,
+    /// The first verified row, primary first; users with none are absent. Keyed by the requested id,
     /// with the resolved human's address: a merged-away id gets the survivor's.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, string>> GetNotificationTargetEmailsAsync(

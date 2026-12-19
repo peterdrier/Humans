@@ -37,20 +37,12 @@ public class User : IdentityUser<Guid>
     internal ICollection<UserEmail> UserEmails { get; } = new List<UserEmail>();
 
     /// <summary>
-    /// First verified row, primary first; falls back to base.Email when UserEmails isn't loaded, so always
+    /// First verified row, primary first; null when UserEmails isn't loaded, so always
     /// <c>.Include(u => u.UserEmails)</c> when reading it. Never set directly.
     /// </summary>
     public override string? Email
     {
-        get
-        {
-            if (UserEmails.Count == 0)
-                return base.Email;
-
-            return UserEmails
-                .Where(e => e.IsVerified)
-                .MaxBy(e => e.IsPrimary)?.Email ?? base.Email;
-        }
+        get => UserEmails.Where(e => e.IsVerified).MaxBy(e => e.IsPrimary)?.Email;
         set => base.Email = value;
     }
 
@@ -71,7 +63,7 @@ public class User : IdentityUser<Guid>
     /// <inheritdoc />
     public override bool EmailConfirmed
     {
-        get => UserEmails.Any(e => e.IsVerified) || base.EmailConfirmed;
+        get => UserEmails.Any(e => e.IsVerified);
         set => base.EmailConfirmed = value;
     }
 

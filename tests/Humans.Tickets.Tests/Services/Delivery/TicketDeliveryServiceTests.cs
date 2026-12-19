@@ -60,7 +60,7 @@ public sealed class TicketDeliveryServiceTests
                 new LocalDate(2027, 6, 1), 0, 5, 7, new Dictionary<int, int>(), null, null));
         _users.GetUserInfoAsync(PartnerId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
             new UserInfo(PartnerId, "Ben", "de", Instant.MinValue, Instant.MinValue, null, null, null, null, null, null, null,
-                "ben@example.com", [], [], null)));
+                null, [], [], null).WithEmail("ben@example.com")));
         _email.SendAsync(Arg.Do<EmailMessage>(_sent.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
     }
 

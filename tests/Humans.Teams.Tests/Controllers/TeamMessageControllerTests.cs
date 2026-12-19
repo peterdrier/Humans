@@ -103,9 +103,9 @@ public sealed class TeamMessageControllerTests
     }
 
     private static UserInfo Info(Guid id, string name, string email, string language = "en") =>
-        new(id, name, language, Instant.FromUnixTimeSeconds(0),
+        new UserInfo(id, name, language, Instant.FromUnixTimeSeconds(0),
             null, null, null, null, null, null,
-            null, null, email, [], [], null);
+            null, null, null, [], [], null).WithEmail(email);
 
     [HumansTheory]
     [InlineData(null)]

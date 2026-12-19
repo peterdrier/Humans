@@ -1896,7 +1896,6 @@ public class UserEmailServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false, "login@example.org")]
     [Xunit.InlineData(true, "primary@example.org")]
     [Xunit.InlineData(false, null)]
     [Xunit.InlineData(false, "")]

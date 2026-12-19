@@ -89,10 +89,9 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
                 // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
                 BurnerName = "Member " + id,
                 UserName = id + "@example.org",
-                Email = id + "@example.org",
                 PreferredLanguage = "en",
                 State = UserState.Active,
-            }));
+            }).WithEmail(id + "@example.org"));
 
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(map));
@@ -127,12 +126,12 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Id = id,
             DisplayName = "Member " + id,
             UserName = id + "@example.org",
-            Email = mergedTo is null ? id + "@example.org" : $"merged-{id:N}@merged.local",
             PreferredLanguage = "en",
             State = UserState.Active,
             MergedToUserId = mergedTo,
             MergedAt = mergedTo is null ? null : Clock.GetCurrentInstant(),
-        });
+            Email = mergedTo is null ? null : $"merged-{id:N}@merged.local",
+        }).WithEmail(mergedTo is null ? id + "@example.org" : null);
 
     public async Task<AssemblyVote> AddVoteAsync(
         AssemblyVoteStatus status = AssemblyVoteStatus.Open,

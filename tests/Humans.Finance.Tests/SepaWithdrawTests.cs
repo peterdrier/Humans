@@ -54,14 +54,14 @@ public class SepaWithdrawTests
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [UserId] = new(
+                [UserId] = new UserInfo(
                     Id: UserId, BurnerName: "Paul", PreferredLanguage: "fr",
                     CreatedAt: FixedNow, LastSignInAt: null,
                     DeletionRequestedAt: null, DeletionScheduledFor: null,
                     DeletionEligibleAfter: null,
                     ContactSource: null,
-                    ExternalSourceId: null, MergedToUserId: null, MergedAt: null, IdentityEmailColumn: "paul@example.org",
-                    UserEmails: [], ExternalLogins: [], Profile: null),
+                    ExternalSourceId: null, MergedToUserId: null, MergedAt: null, IdentityEmailColumn: null,
+                    UserEmails: [], ExternalLogins: [], Profile: null).WithEmail("paul@example.org"),
             });
     }
 
@@ -213,7 +213,7 @@ public class SepaWithdrawTests
         Seed();
         var members = await _users.GetUserInfosAsync([UserId]);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, UserInfo> { [UserId] = members[UserId] with { IdentityEmailColumn = null } });
+            .Returns(new Dictionary<Guid, UserInfo> { [UserId] = members[UserId].WithEmail(null) });
 
         var result = await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId);
 

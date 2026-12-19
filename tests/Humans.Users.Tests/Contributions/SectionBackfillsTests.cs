@@ -13,7 +13,6 @@ namespace Humans.Users.Tests.Contributions;
 /// </summary>
 public class SectionBackfillsTests
 {
-    private readonly IEmailProblemsService _emailProblems = Substitute.For<IEmailProblemsService>();
     private readonly IAccountMergeService _merges = Substitute.For<IAccountMergeService>();
     private readonly Guid _actorId = Guid.NewGuid();
     private readonly IServiceProvider _services;
@@ -22,7 +21,6 @@ public class SectionBackfillsTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton(_emailProblems);
         services.AddSingleton(_merges);
         _services = services.BuildServiceProvider();
     }
@@ -37,33 +35,10 @@ public class SectionBackfillsTests
 
         migrations.Select(m => m.Key).Should().BeEquivalentTo(
         [
-            Section.LegacyIdentityEmailsKey,
             Section.LeftoverMergeRequestsKey,
         ]);
         migrations.Should().OnlyContain(m => string.Equals(m.Section, "Users", StringComparison.Ordinal) && m.Key.StartsWith("users.", StringComparison.Ordinal));
         migrations.Should().OnlyContain(m => !string.IsNullOrWhiteSpace(m.Title) && !string.IsNullOrWhiteSpace(m.Retires));
-    }
-
-    [HumansFact]
-    public async Task LegacyEmails_Apply_PassesActor()
-    {
-        var legacyUser = Guid.NewGuid();
-        _emailProblems.ScanAsync(Arg.Any<CancellationToken>()).Returns(new EmailProblemsReport(
-            Instant.FromUtc(2026, 1, 1, 0, 0),
-            [
-                new EmailProblem(EmailProblemKind.LegacyIdentityEmailNotInUserEmails, legacyUser, null, null, "old@x.com"),
-                new EmailProblem(EmailProblemKind.MultipleIsPrimary, Guid.NewGuid(), null, null, null),
-            ]));
-        _emailProblems.BackfillLegacyIdentityEmailsAsync(_actorId, Arg.Any<CancellationToken>())
-            .Returns([(legacyUser, "old@x.com")]);
-        var migration = Migration(Section.LegacyIdentityEmailsKey);
-
-        var status = await migration.Status(_services, CancellationToken.None);
-        status.PendingRows.Should().ContainSingle()
-            .Which.Should().Equal(legacyUser.ToString(), "old@x.com");
-
-        (await migration.Apply(_services, _actorId, CancellationToken.None)).Should().Be(1);
-        await _emailProblems.Received(1).BackfillLegacyIdentityEmailsAsync(_actorId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

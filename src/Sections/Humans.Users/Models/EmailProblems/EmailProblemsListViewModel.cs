@@ -8,11 +8,10 @@ internal sealed class EmailProblemsListViewModel
 {
     public Instant ScannedAt { get; init; }
     public int TotalProblems =>
-        SingleUserIssues.Count + SystemLevelIssues.Count + LegacyEmailRows.Count + MailDomainRows.Count;
+        SingleUserIssues.Count + SystemLevelIssues.Count + MailDomainRows.Count;
 
     public IReadOnlyList<SingleUserIssueRow> SingleUserIssues { get; init; } = [];
     public IReadOnlyList<SystemLevelIssueRow> SystemLevelIssues { get; init; } = [];
-    public IReadOnlyList<LegacyEmailRow> LegacyEmailRows { get; init; } = [];
     public IReadOnlyList<MailDomainRow> MailDomainRows { get; init; } = [];
 
     public static EmailProblemsListViewModel From(
@@ -24,7 +23,6 @@ internal sealed class EmailProblemsListViewModel
 
         var singleUserMap = new Dictionary<Guid, List<string>>();
         var systemLevel = new List<SystemLevelIssueRow>();
-        var legacyEmails = new List<LegacyEmailRow>();
         var mailDomains = new List<MailDomainRow>();
 
         foreach (var p in report.Problems)
@@ -61,10 +59,6 @@ internal sealed class EmailProblemsListViewModel
                         $"Ghost AspNetUserLogins for userId {p.UserId}"));
                     break;
 
-                case EmailProblemKind.LegacyIdentityEmailNotInUserEmails when p.UserId is { } uid:
-                    legacyEmails.Add(new LegacyEmailRow(uid, DisplayName(uid), p.Email ?? "(unknown)"));
-                    break;
-
                 case EmailProblemKind.DomainNotFound
                     or EmailProblemKind.DomainHasNoMailServer
                     or EmailProblemKind.DomainLookupFailed
@@ -89,7 +83,6 @@ internal sealed class EmailProblemsListViewModel
             ScannedAt = report.ScannedAt,
             SingleUserIssues = singleUser,
             SystemLevelIssues = systemLevel,
-            LegacyEmailRows = [.. legacyEmails.OrderBy(r => r.DisplayName, StringComparer.OrdinalIgnoreCase)],
             MailDomainRows = [.. mailDomains.OrderBy(r => r.Email[(r.Email.LastIndexOf('@') + 1)..], StringComparer.OrdinalIgnoreCase)],
         };
     }
@@ -104,11 +97,6 @@ internal sealed record SystemLevelIssueRow(
     Guid? UserEmailId,
     Guid? UserId,
     string Detail);
-
-internal sealed record LegacyEmailRow(
-    Guid UserId,
-    string DisplayName,
-    string LegacyEmail);
 
 internal sealed record MailDomainRow(
     Guid UserId,

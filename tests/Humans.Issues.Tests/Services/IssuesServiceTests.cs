@@ -165,7 +165,7 @@ public sealed class IssuesServiceTests
                 user: user,
                 userEmails: [],
                 externalLogins: [],
-                profile: UserFixtures.Profile());
+                profile: UserFixtures.Profile()).WithEmail(user.IdentityEmailColumn);
     }
 
     private User SeedUser(Guid? id = null, string displayName = "Test User")

@@ -2317,8 +2317,8 @@ public class HoldedFinanceServiceTests
         var members = new Dictionary<Guid, UserInfo>
         {
             [userId] = UserInfo.Create(
-                new User { Id = userId, BurnerName = "Ana", Email = "ana@example.com", PreferredLanguage = "es", CreatedAt = FixedNow },
-                [], [], null),
+                new User { Id = userId, BurnerName = "Ana", PreferredLanguage = "es", CreatedAt = FixedNow },
+                [], [], null).WithEmail("ana@example.com"),
         };
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -2409,11 +2409,11 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [firstUserId] = UserInfo.Create(
-                    new User { Id = firstUserId, BurnerName = "Ana", Email = "ana@example.com", CreatedAt = FixedNow },
-                    [], [], null),
+                    new User { Id = firstUserId, BurnerName = "Ana", CreatedAt = FixedNow },
+                    [], [], null).WithEmail("ana@example.com"),
                 [secondUserId] = UserInfo.Create(
-                    new User { Id = secondUserId, BurnerName = "Dani", Email = "dani@example.com", CreatedAt = FixedNow },
-                    [], [], null),
+                    new User { Id = secondUserId, BurnerName = "Dani", CreatedAt = FixedNow },
+                    [], [], null).WithEmail("dani@example.com"),
             });
         _emailService.SendAsync(Arg.Is<EmailMessage>(m => m.RecipientEmail == "ana@example.com"), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("Outbox temporarily unavailable")));
@@ -2452,9 +2452,9 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [unavailableId] = UserInfo.Create(new User
-                { Id = unavailableId, BurnerName = "Ana", Email = "ana@example.com", State = state }, [], [], null),
+                { Id = unavailableId, BurnerName = "Ana", State = state }, [], [], null).WithEmail("ana@example.com"),
                 [liveId] = UserInfo.Create(new User
-                { Id = liveId, BurnerName = "Dani", Email = "dani@example.com" }, [], [], null),
+                { Id = liveId, BurnerName = "Dani" }, [], [], null).WithEmail("dani@example.com"),
             });
 
         var result = await MakeService().As(Caller, actor).GenerateSepaPayoutAsync(
@@ -2495,9 +2495,9 @@ public class HoldedFinanceServiceTests
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [userId] = UserInfo.Create(
-                    user: new User { Id = userId, DisplayName = burnerName, BurnerName = burnerName, Email = email, PreferredLanguage = language, CreatedAt = FixedNow },
+                    user: new User { Id = userId, DisplayName = burnerName, BurnerName = burnerName, PreferredLanguage = language, CreatedAt = FixedNow },
                     userEmails: [], externalLogins: [],
-                    profile: null),
+                    profile: null).WithEmail(email),
             });
     }
 

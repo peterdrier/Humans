@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
 using DnsClient;
 using DnsClient.Protocol;
-using Humans.Audit.Contracts;
-using Humans.Base.Helpers;
 using Humans.Users.Contracts;
 using NodaTime;
 
@@ -11,7 +9,6 @@ namespace Humans.Users.Services;
 internal sealed class EmailProblemsService(
     IUserEmailService userEmailService,
     IUserManagement userService,
-    IAuditLogService audit,
     IClock clock,
     ILookupClient dns,
     ILogger<EmailProblemsService> logger)
@@ -23,9 +20,9 @@ internal sealed class EmailProblemsService(
 
         var allInfos = await userService.GetAllUserInfosAsync(ct).ConfigureAwait(false);
 
-        // Tombstones' sentinel emails yield only false positives, so the profile and legacy scans
-        // skip them. The orphan-email and ghost-login scans deliberately don't: a row still pointing
-        // at a tombstone is leftover data an admin can only clean up here.
+        // Tombstones' sentinel emails yield only false positives, so the profile scan skips them.
+        // The orphan-email and ghost-login scans deliberately don't: a row still pointing at a
+        // tombstone is leftover data an admin can only clean up here.
         var profiled = allInfos.Where(i => i.Profile is not null && !i.IsTombstone).ToList();
 
         foreach (var p in profiled)
@@ -60,13 +57,6 @@ internal sealed class EmailProblemsService(
         {
             problems.Add(new EmailProblem(
                 EmailProblemKind.GhostExternalLogins, ghostId, null, null, null));
-        }
-
-        foreach (var (info, legacy) in GetUnmatchedLegacyEmails(allInfos))
-        {
-            problems.Add(new EmailProblem(
-                EmailProblemKind.LegacyIdentityEmailNotInUserEmails,
-                info.Id, null, null, legacy));
         }
 
         return new EmailProblemsReport(clock.GetCurrentInstant(), problems);
@@ -134,52 +124,6 @@ internal sealed class EmailProblemsService(
             // Not a valid DNS name, so no such domain can exist.
             logger.LogInformation(ex, "Mail domain {Domain} is not a valid DNS name", domain);
             return EmailProblemKind.DomainNotFound;
-        }
-    }
-
-    public async Task<IReadOnlyList<(Guid UserId, string Email)>> BackfillLegacyIdentityEmailsAsync(
-        Guid actorUserId, CancellationToken ct = default)
-    {
-        var allInfos = await userService.GetAllUserInfosAsync(ct).ConfigureAwait(false);
-        var backfilled = new List<(Guid, string)>();
-
-        foreach (var (info, legacy) in GetUnmatchedLegacyEmails(allInfos))
-        {
-            // Plain verified row; the next OAuth sign-in attaches the provider tag.
-            // A refused row stays unmatched, so the status list keeps showing it; the add logs the reason.
-            var emailAddition = await userEmailService.AddVerifiedEmailAsync(info.Id, legacy, ct);
-            if (emailAddition.ErrorKey is not null)
-                continue;
-            if (!emailAddition.Added)
-            {
-                // The user already has an unverified row for the address. Verify it instead; an address
-                // another account has confirmed is refused, and the row stays listed until the two are merged.
-                var verification = await userEmailService.MarkVerifiedAsync(
-                    info.Id, emailAddition.EmailId, actorUserId, ct);
-                if (verification.NoPendingVerification || verification.ErrorKey is not null)
-                    continue;
-            }
-            await audit.LogAsync(
-                UsersAuditActions.LegacyIdentityEmailBackfilled, AuditSubjectTypes.User, info.Id,
-                $"Backfilled verified UserEmail row from legacy User.Email column: {legacy}",
-                actorUserId);
-            backfilled.Add((info.Id, legacy));
-        }
-
-        return backfilled;
-    }
-
-    private static IEnumerable<(UserInfo User, string Email)> GetUnmatchedLegacyEmails(IEnumerable<UserInfo> users)
-    {
-        foreach (var info in users)
-        {
-            // Never present or copy a tombstone's sentinel address as a real email.
-            if (info.IsTombstone) continue;
-            var legacy = info.IdentityEmailColumn;
-            if (string.IsNullOrEmpty(legacy)) continue;
-            // Same match as the add, so a row the add treats as existing never stays listed.
-            if (info.UserEmails.Any(e => e.IsVerified && EmailNormalization.EmailsMatch(e.Email, legacy))) continue;
-            yield return (info, legacy);
         }
     }
 

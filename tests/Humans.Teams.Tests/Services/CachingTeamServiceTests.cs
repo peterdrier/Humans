@@ -310,7 +310,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     public async Task GetTeamAsync_IncludesCanonicalUserEmail()
     {
         var user = SeedUser("Alice");
-        user.Email = null;
+        user.UserEmails.Clear();
         Db.UserEmails.Add(new UserEmail
         {
             Id = Guid.NewGuid(),

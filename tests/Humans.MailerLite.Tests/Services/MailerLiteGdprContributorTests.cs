@@ -134,8 +134,8 @@ public class MailerLiteGdprContributorTests
     [HumansTheory]
     [InlineData("frank@gmail.com", true)]
     [InlineData("frank@googlemail.com", true)]
-    [InlineData("Frank@GMAIL.COM", false)]
-    [InlineData("Frank@GOOGLEMAIL.COM", false)]
+    [InlineData("Frank@GMAIL.COM", true)]
+    [InlineData("Frank@GOOGLEMAIL.COM", true)]
     public async Task EraseForUserAsync_DeletesBothGmailDomainAliases(string address, bool verified)
     {
         Emails(verified ? null : address, verified ? [address] : []);

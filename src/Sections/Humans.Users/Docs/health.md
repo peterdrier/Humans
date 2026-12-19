@@ -31,7 +31,7 @@ and the guest data pages (people with no session or no profile) are Email's and 
 | **Presence** | Tickets owns participation and its export/retention paths | `ITicketService.GetParticipationsAsync` |
 | **Account life** | create (OAuth callback, magic link, import), suspend / unsuspend / reject / restore, request and cancel deletion, anonymize on expiry, purge (non-prod), merge two accounts | `IExternalLoginService`, `IAccountProvisioningService`, `IHumanLifecycleService`, `IAccountDeletionService`, `IAccountMergeService` + `IDuplicateAccountService`, `INonCompliantMemberSuspension` |
 | **Cache signal** | "this person changed" from a write the service did not see | section-internal: `IUserInfoSliceRefresher` + `UserInfoSaveChangesInterceptor` |
-| **Repair** | email-invariant violations; the backfills (legacy Identity emails) | `IEmailProblemsService` behind `/Profile/Admin/EmailProblems`; `ISectionBackfills` on `Section.cs` |
+| **Repair** | email-invariant violations; the backfill (leftover merge requests) | `IEmailProblemsService` behind `/Profile/Admin/EmailProblems`; `ISectionBackfills` on `Section.cs` |
 | **Admin views** | list / detail; suspend, unsuspend, reject, purge; account merges | `UsersAdminController`, `UsersAdminAccountMergesController` |
 | **Directory views** | whose birthday is this month; where everyone is | `UsersController` (`/Users/Birthdays`, `/Users/Map`) |
 
@@ -106,8 +106,10 @@ The shapes imply one register with one cache and one write funnel:
 
 - Drop of the shadow `users.GoogleEmail` and `user_emails` `IsGoogle` / `GoogleEmailStatus`
   columns waits on prod verification (peterdrier/Humans#2156).
-- Users' backfill `users.legacy-identity-emails` retires when production reports it done.
 - `Profile.Id` names no picture file; dropping it is peterdrier/Humans#2872.
+- The legacy `users.Email`, `NormalizedEmail` and `EmailConfirmed` columns and the Email index
+  wait on a destructive drop PR; the `users.tombstone-state` handover reads `users."Email"`,
+  so that drop is its `Before`.
 - `AccountMergeRequest` still carries `User` navs; strip when the nav-strip pattern is
   generalised.
 - The partial unique index on `user_emails.Email` (verified rows) is a unique index on an
@@ -127,8 +129,8 @@ The shapes imply one register with one cache and one write funnel:
 
 ## Load-bearing weirdness
 
-- `User.Email` is an override computed from `UserEmails` and silently falls back to the legacy
-  Identity column when the collection is not loaded. Callers that want truth read `UserInfo`.
+- `User.Email` is an override computed from `UserEmails` and is null when the collection is not
+  loaded. Callers that want truth read `UserInfo`.
 - The inner `UserService` is keyed-scoped and the decorator opens a scope per call; several
   read methods exist only on the decorator and the inner throws `NotSupportedException`.
 - `UserInfoSaveChangesInterceptor` is registered on every section's context because Identity

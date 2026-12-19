@@ -1800,8 +1800,8 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
             .Returns(new PlatformOrderStatus(PlatformOrderState.Expired, null, null, null));
         await _service.PlatformOrderChangedAsync("test", late.PlatformOrderId!);
         var thirdId = Guid.NewGuid();
-        var third = new User { Id = thirdId, BurnerName = "Kite", FirstName = "Cy", LastName = "Doe", Email = "cy@example.com" };
-        _users.GetUserInfoAsync(thirdId, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(third, [], [], UserFixtures.Profile()));
+        var third = new User { Id = thirdId, BurnerName = "Kite", FirstName = "Cy", LastName = "Doe" };
+        _users.GetUserInfoAsync(thirdId, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(third, [], [], UserFixtures.Profile()).WithEmail("cy@example.com"));
         var winner = await _service.StartCheckoutAsync(Buy(), thirdId);
         _repo.Offers.Single().ReservedByOrderId.Should().Be(winner.OrderId);
 

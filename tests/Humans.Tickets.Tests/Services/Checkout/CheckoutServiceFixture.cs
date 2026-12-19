@@ -106,12 +106,12 @@ public abstract class CheckoutServiceFixture
         _userEmails.FindByAddressAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var buyer = new User { Id = _buyerId, BurnerName = "Sparky", FirstName = "Ana", LastName = "García", Email = "ana@example.com" };
+        var buyer = new User { Id = _buyerId, BurnerName = "Sparky", FirstName = "Ana", LastName = "García" };
         _users.GetUserInfoAsync(_buyerId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(buyer, [], [], UserFixtures.Profile()));
-        var other = new User { Id = _otherBuyerId, BurnerName = "Moth", FirstName = "Bo", LastName = "Smith", Email = "bo@example.com" };
+            .Returns(UserInfo.Create(buyer, [], [], UserFixtures.Profile()).WithEmail("ana@example.com"));
+        var other = new User { Id = _otherBuyerId, BurnerName = "Moth", FirstName = "Bo", LastName = "Smith" };
         _users.GetUserInfoAsync(_otherBuyerId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(other, [], [], UserFixtures.Profile()));
+            .Returns(UserInfo.Create(other, [], [], UserFixtures.Profile()).WithEmail("bo@example.com"));
         var localizer = Substitute.For<IStringLocalizer<TicketsResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
         localizer["Tickets_Resale_Email_Invite_Body"].Returns(new LocalizedString("body", "{2}"));
@@ -159,9 +159,9 @@ public abstract class CheckoutServiceFixture
     /// <summary>A person in Humans who has verified <paramref name="email"/>.</summary>
     private protected Guid Human(string email, string first, string last, Action<User>? shape = null)
     {
-        var user = new User { Id = Guid.NewGuid(), BurnerName = first, FirstName = first, LastName = last, Email = email };
+        var user = new User { Id = Guid.NewGuid(), BurnerName = first, FirstName = first, LastName = last };
         shape?.Invoke(user);
-        _users.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(user, [], [], UserFixtures.Profile()));
+        _users.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(user, [], [], UserFixtures.Profile()).WithEmail(email));
         _userEmails.FindByAddressAsync(Arg.Is<string>(e => string.Equals(e, email, StringComparison.OrdinalIgnoreCase)), true, true,
             Arg.Any<CancellationToken>()).Returns([Row(user.Id, verified: true)]);
         return user.Id;

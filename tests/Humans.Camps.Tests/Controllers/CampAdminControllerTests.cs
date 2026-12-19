@@ -106,7 +106,7 @@ public class CampAdminControllerTests
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), ct)
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [leadId] = MakeUser(leadId) with { BurnerName = "Lead", IdentityEmailColumn = "lead@example.org" },
+                [leadId] = (MakeUser(leadId) with { BurnerName = "Lead" }).WithEmail("lead@example.org"),
             });
 
         var file = (await controller.ExportCamps()).Should().BeOfType<FileContentResult>().Which;

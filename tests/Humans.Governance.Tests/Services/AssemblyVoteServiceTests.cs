@@ -1824,7 +1824,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var vote = await _fx.AddVoteAsync(closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromDays(3));
         var userId = Guid.NewGuid();
         var row = await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true, notified: false);
-        var member = UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Member", Email = address });
+        var member = UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Member" }).WithEmail(address);
         _fx.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [userId] = member });
 
@@ -1836,7 +1836,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             .NotifiedAt.Should().BeNull();
 
         _fx.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, UserInfo> { [userId] = member with { IdentityEmailColumn = "member@example.org" } });
+            .Returns(new Dictionary<Guid, UserInfo> { [userId] = member.WithEmail("member@example.org") });
         await _fx.Service.RunSweepAsync();
 
         await _fx.Email.Received(1).SendAsync(

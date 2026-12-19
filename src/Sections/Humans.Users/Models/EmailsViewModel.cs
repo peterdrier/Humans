@@ -27,8 +27,8 @@ internal sealed class EmailsViewModel
     public bool IsAdminContext { get; set; }
 
     /// <summary>
-    /// The raw Identity <c>Email</c> column — the silent fallback behind the <c>User.Email</c>
-    /// override. Full Admin on another user only; null otherwise.
+    /// The raw Identity <c>Email</c> column, which the <c>User.Email</c> override never reads.
+    /// Full Admin on another user only; null otherwise.
     /// </summary>
     public string? LegacyIdentityEmailColumn { get; set; }
 

@@ -50,7 +50,7 @@ public sealed class ComposerSelfSendTests
 
     private void GivenAddress(string? address, Guid? resolvedId = null) =>
         _users.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = resolvedId ?? UserId, Email = address }, [], [], null));
+            .Returns(UserInfo.Create(new User { Id = resolvedId ?? UserId }, [], [], null).WithEmail(address));
 
     [HumansTheory]
     [Xunit.InlineData(false)]

@@ -637,7 +637,7 @@ public class DriveActivityMonitorServiceTests
         Url: null);
 
     private UserInfo BuildUserInfo(string email, params UserExternalLoginInfo[] externalLogins) =>
-        new(
+        new UserInfo(
             Guid.NewGuid(),
             BurnerName: email,
             PreferredLanguage: "en",
@@ -650,10 +650,10 @@ public class DriveActivityMonitorServiceTests
             ExternalSourceId: null,
             MergedToUserId: null,
             MergedAt: null,
-            IdentityEmailColumn: email,
+            IdentityEmailColumn: null,
             UserEmails: [],
             ExternalLogins: externalLogins,
-            Profile: null);
+            Profile: null).WithEmail(email);
 
     private UserInfo BuildUserInfoWithNullEmail(params UserExternalLoginInfo[] externalLogins) =>
         new(

@@ -96,7 +96,7 @@ public abstract class GrantsTestHarness : IDisposable
             null, null, null, null, null, null,
             null, null, null, [], [],
             UserFixtures.Profile())
-        { IdentityEmailColumn = $"{userId}@example.org", MergedUserIds = mergedIds ?? [] };
+        { MergedUserIds = mergedIds ?? [] }.WithEmail($"{userId}@example.org");
         return userId;
     }
 

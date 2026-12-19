@@ -153,8 +153,8 @@ public sealed class TermRenewalReminderJobTests
             Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
                 .Returns(new Dictionary<Guid, UserInfo>
                 {
-                    [First.UserId] = UserInfoFixtures.FromUser(new User { Id = First.UserId, BurnerName = "First", Email = "first@example.com" }),
-                    [Next.UserId] = UserInfoFixtures.FromUser(new User { Id = Next.UserId, BurnerName = "Next", Email = "next@example.com" }),
+                    [First.UserId] = UserInfoFixtures.FromUser(new User { Id = First.UserId, BurnerName = "First" }).WithEmail("first@example.com"),
+                    [Next.UserId] = UserInfoFixtures.FromUser(new User { Id = Next.UserId, BurnerName = "Next" }).WithEmail("next@example.com"),
                 });
             Job = new(Applications, Users, Email, TestGovernanceEmails.Create(), Notices, Logger, new FakeClock(Now));
         }
@@ -178,7 +178,7 @@ public sealed class TermRenewalReminderJobTests
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [candidate.UserId] = UserInfoFixtures.FromUser(new User { Id = liveId, BurnerName = "Member", Email = "member@example.org" }),
+                [candidate.UserId] = UserInfoFixtures.FromUser(new User { Id = liveId, BurnerName = "Member" }).WithEmail("member@example.org"),
             });
         var job = new TermRenewalReminderJob(applications, users, email, TestGovernanceEmails.Create(),
             notifications, NullLogger<TermRenewalReminderJob>.Instance, clock);
@@ -212,7 +212,7 @@ public sealed class TermRenewalReminderJobTests
             .Returns(Task.FromResult<IReadOnlyList<ApplicationRenewalReminderCandidate>>([candidate]));
         applications.GetPendingApplicationUserTiersAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlySet<(Guid UserId, MembershipTier Tier)>>(new HashSet<(Guid, MembershipTier)>()));
-        var member = UserInfoFixtures.FromUser(new User { Id = candidate.UserId, BurnerName = "Member", Email = address });
+        var member = UserInfoFixtures.FromUser(new User { Id = candidate.UserId, BurnerName = "Member" }).WithEmail(address);
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [candidate.UserId] = member });
         var job = new TermRenewalReminderJob(applications, users, email, TestGovernanceEmails.Create(),
@@ -225,7 +225,7 @@ public sealed class TermRenewalReminderJobTests
             candidate.Id, Arg.Any<Instant>(), Arg.Any<CancellationToken>());
 
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, UserInfo> { [candidate.UserId] = member with { IdentityEmailColumn = "member@example.org" } });
+            .Returns(new Dictionary<Guid, UserInfo> { [candidate.UserId] = member.WithEmail("member@example.org") });
         await job.ExecuteAsync(CancellationToken.None);
 
         await email.Received(1).SendAsync(
@@ -254,8 +254,8 @@ public sealed class TermRenewalReminderJobTests
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
             {
-                [first.UserId] = UserInfoFixtures.FromUser(new User { Id = first.UserId, BurnerName = "First", Email = "first@example.com" }),
-                [next.UserId] = UserInfoFixtures.FromUser(new User { Id = next.UserId, BurnerName = "Next", Email = "next@example.com" }),
+                [first.UserId] = UserInfoFixtures.FromUser(new User { Id = first.UserId, BurnerName = "First" }).WithEmail("first@example.com"),
+                [next.UserId] = UserInfoFixtures.FromUser(new User { Id = next.UserId, BurnerName = "Next" }).WithEmail("next@example.com"),
             }));
         var failure = new IOException("Reminder dependency unavailable");
         if (string.Equals(failedStep, "email", StringComparison.Ordinal))
@@ -333,7 +333,7 @@ public sealed class TermRenewalReminderJobTests
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
             {
-                [userId] = UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Applicant", Email = "applicant@example.com", PreferredLanguage = language }),
+                [userId] = UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Applicant", PreferredLanguage = language }).WithEmail("applicant@example.com"),
             }));
         var job = new TermRenewalReminderJob(applications, users, email, TestGovernanceEmails.Create(),
             notifications, NullLogger<TermRenewalReminderJob>.Instance, clock);

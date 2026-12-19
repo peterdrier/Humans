@@ -372,12 +372,11 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             Id = userId,
             UserName = "testuser",
             NormalizedUserName = "TESTUSER",
-            Email = "test@example.com",
-            NormalizedEmail = "TEST@EXAMPLE.COM",
             BurnerName = "Test User",
             DisplayName = "Test User",
             PreferredLanguage = "en",
         };
+        user.UserEmails.Add(UserEmailFixtures.Primary(userId, "test@example.com"));
 
         _userService.GetUserInfosAsync(
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),

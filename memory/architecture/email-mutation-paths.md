@@ -46,14 +46,15 @@ such as `AccountProvisioningService`.
 
 ## `User.Email` is computed
 
-The `Email` getter override on `User` returns the verified `IsPrimary` `UserEmail` row's address. No
-service or admin button writes it; it changes only because the underlying rows change. The legacy
-Identity column is readable for diagnostics through `User.IdentityEmailColumn` and otherwise ignored.
+The `Email` getter override on `User` returns the verified `IsPrimary` `UserEmail` row's address, or null
+when none is loaded. No service or admin button writes it; it changes only because the underlying rows
+change. The legacy Identity column is readable for diagnostics through `User.IdentityEmailColumn` and
+otherwise ignored.
 
 ## Operations that never rewrite an address
 
-Account merge (reparents and dedupes rows), provisioning (inserts), admin email backfill (inserts missing
-rows only, attaches no OAuth tag), profile email add/remove (insert and delete), sync jobs and reads.
+Account merge (reparents and dedupes rows), provisioning (inserts), profile email add/remove (insert and
+delete), sync jobs and reads.
 
 Drift between the two stores shows on the per-user admin emails diagnostic and self-heals on the user's
 next OAuth sign-in.

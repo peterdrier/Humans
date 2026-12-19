@@ -222,12 +222,11 @@ public class EmailProvisioningServiceTests
             FirstName = firstName,
             LastName = lastName,
             PreferredLanguage = language,
-            Email = email,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         },
         userEmails: [],
         externalLogins: [],
-        profile: profile);
+        profile: profile).WithEmail(email);
 
     private static void StubTargetUser(ProvisioningFixture f, Guid userId)
     {

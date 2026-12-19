@@ -50,26 +50,6 @@ else
     a domain passes with an MX record, or with an A/AAAA address when it has none.
 </p>
 
-<h2>Legacy User.Email column not in user_emails</h2>
-<p class="text-muted">
-    Pre-decoupling users whose <code>User.Email</code> AspNetIdentity column was populated but
-    no matching verified <code>UserEmail</code> row exists. The fix is the
-    <code>users.legacy-identity-emails</code> backfill on
-    <a href="/Debug/Backfills">Debug › Backfills</a> (idempotent — skips users whose row already exists).
-</p>
-@if (Model.LegacyEmailRows.Count == 0)
-{
-    <p class="text-success">No problems found</p>
-}
-else
-{
-    var legacyTable = TableModel.For(Model.LegacyEmailRows)
-        .Human("User", r => r.UserId, HumanLink.Admin)
-        .Column("Legacy User.Email", r => r.LegacyEmail, o => o.Code())
-        .Build();
-    <partial name="_Table" model="legacyTable" />
-}
-
 <h2>System-level issues</h2>
 @if (Model.SystemLevelIssues.Count == 0)
 {

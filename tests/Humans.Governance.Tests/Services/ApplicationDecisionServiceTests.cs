@@ -872,8 +872,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         await SeedBoardVoteAsync(app.Id);
         if (deliveryFailure)
         {
-            var user = new User { Id = userId, BurnerName = "Applicant", PreferredLanguage = "en", Email = "applicant@example.com" };
-            _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoFixtures.FromUser(user));
+            var user = new User { Id = userId, BurnerName = "Applicant", PreferredLanguage = "en" };
+            _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoFixtures.FromUser(user).WithEmail("applicant@example.com"));
             _emailService.SendAsync(Arg.Any<EmailMessage>())
                 .Returns(Task.FromException(new IOException("email delivery unavailable")));
         }
@@ -913,7 +913,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var app = await SeedSubmittedApplicationAsync(userId);
         await SeedBoardVoteAsync(app.Id);
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Applicant", PreferredLanguage = "es", Email = "applicant@example.com" }));
+            .Returns(UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Applicant", PreferredLanguage = "es" }).WithEmail("applicant@example.com"));
 
         if (emailFailure)
             _emailService.SendAsync(Arg.Any<EmailMessage>())
@@ -961,10 +961,9 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Alice",
             UserName = "alice@test.com",
-            Email = "alice@test.com",
             PreferredLanguage = language,
         };
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoFixtures.FromUser(user));
+        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoFixtures.FromUser(user).WithEmail("alice@test.com"));
 
         var result = approve
             ? await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1))
@@ -1352,8 +1351,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             {
                 Id = call.Arg<Guid>(),
                 DisplayName = "Human",
-                Email = "human@example.com",
-            })));
+            }).WithEmail("human@example.com")));
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
         using var services = registrations.BuildServiceProvider();
@@ -1626,13 +1624,12 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Applicant",
             UserName = "a@t.com",
-            Email = "a@t.com",
         };
         _userService.GetUserInfosAsync(
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user) }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user).WithEmail("a@t.com") }));
 
         var (items, _) = await _service.GetFilteredApplicationsAsync(null, null, null, 1, 10);
 
@@ -1653,10 +1650,9 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Applicant",
             UserName = "a@t.com",
-            Email = "a@t.com",
         };
         _userService.GetUserInfoAsync(applicantId, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(applicant));
+            .Returns(UserInfoFixtures.FromUser(applicant).WithEmail("a@t.com"));
 
         var app = await SeedSubmittedApplicationAsync(applicantId);
         app.Approve(reviewerId, "Looks good", _clock);

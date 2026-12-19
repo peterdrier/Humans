@@ -16,7 +16,7 @@ These properties are virtual overrides on `User`:
   uniqueness validator always sees a non-empty unique value.
 
 Application reads through these properties are a vestigial coupling to ASP.NET Identity — they
-silently fall back to `base.Email` when `UserEmails` is not loaded, which is the wrong answer.
+return null when `UserEmails` is not loaded.
 The canonical read paths are:
 
 - `UserInfo.Email` / `UserInfo.PrimaryEmail` (the materialised UserEmails projection on the

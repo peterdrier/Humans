@@ -322,13 +322,12 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoFixtures.FromUser(new User
         {
             Id = userId,
-            Email = "holder@example.com",
             UserName = "holder@example.com",
             BurnerName = "Holder",
             PreferredLanguage = "en",
             DeletionRequestedAt = requestedAt,
             DeletionScheduledFor = scheduledFor,
-        }));
+        }, [UserEmailFixtures.Primary(userId, "holder@example.com")]));
         _tickets.GetUserTicketHoldingsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserTicketHoldings(0, [], PostEventHoldDate: hold));
         _userService.SetDeletionPendingAsync(userId, requestedAt, scheduledFor, hold, Arg.Any<CancellationToken>())
@@ -353,11 +352,10 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         var user = UserInfoFixtures.FromUser(new User
         {
             Id = userId,
-            Email = email,
             UserName = email,
             BurnerName = name,
             PreferredLanguage = language,
-        });
+        }, email is null ? [] : [UserEmailFixtures.Primary(userId, email)]);
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(user);
     }
 

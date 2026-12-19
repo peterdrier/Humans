@@ -126,18 +126,7 @@ public sealed record UserInfo(
             : null;
 
     /// <summary>Mirrors <see cref="User.Email"/>.</summary>
-    public string? Email
-    {
-        get
-        {
-            if (UserEmails.Count == 0)
-                return IdentityEmailColumn;
-
-            return UserEmails
-                .Where(e => e.IsVerified)
-                .MaxBy(e => e.IsPrimary)?.Email ?? IdentityEmailColumn;
-        }
-    }
+    public string? Email => UserEmails.Where(e => e.IsVerified).MaxBy(e => e.IsPrimary)?.Email;
 
     public bool EmailConfirmed => UserEmails.Any(e => e.IsVerified);
 

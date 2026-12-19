@@ -761,7 +761,7 @@ public class ShiftAdminControllerTests
             .Returns([new ShiftAdminRota(ToInfo(rota), [new ShiftAdminShift(ToShiftInfo(MakeShift(rota)),
                 [.. new[] { archivedId, survivorId, deletedId }.Select(id => new ShiftAdminSignup(Guid.NewGuid(), id, null,
                     SignupStatus.Confirmed, Instant.MinValue))])])]);
-        var survivor = MakeUserInfo(survivorId) with { BurnerName = "Human", IdentityEmailColumn = "human@example.org" };
+        var survivor = (MakeUserInfo(survivorId) with { BurnerName = "Human" }).WithEmail("human@example.org");
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {

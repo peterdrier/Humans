@@ -97,7 +97,8 @@ public sealed class HumanSummaryViewComponentTests
     public async Task InvokeAsync_ProfilelessHuman_UsesCanonicalEmailFallback()
     {
         var userId = Guid.NewGuid();
-        var info = UserInfoFixtures.FromUser(new User { Id = userId }) with { IdentityEmailColumn = "canonical@example.com" };
+        var info = UserInfoFixtures.FromUser(new User { Id = userId },
+            [new UserEmail { UserId = userId, Email = "canonical@example.com", IsVerified = true, IsPrimary = true }]);
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(info);
         var component = new HumanSummaryViewComponent(users, Substitute.For<ITeamService>())

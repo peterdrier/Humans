@@ -97,12 +97,12 @@ public abstract class TeamsTestHarness : IDisposable
         {
             Id = userId,
             UserName = $"test-{userId}@test.com",
-            Email = $"test-{userId}@test.com",
             PreferredLanguage = "en",
             State = UserState.Active,
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = displayName,
         };
+        user.UserEmails.Add(UserEmailFixtures.Primary(userId, $"test-{userId}@test.com"));
         LegacyDisplayNameProperty.SetValue(user, displayName);
         Db.Users.Add(user);
         return user;

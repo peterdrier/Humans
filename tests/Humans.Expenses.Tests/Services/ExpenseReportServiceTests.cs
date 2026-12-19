@@ -2971,9 +2971,9 @@ public sealed class ExpenseReportServiceTests
     {
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(
-                user: new User { Id = userId, DisplayName = burnerName, BurnerName = burnerName, Email = email, PreferredLanguage = language, CreatedAt = FakeNow },
+                user: new User { Id = userId, DisplayName = burnerName, BurnerName = burnerName, PreferredLanguage = language, CreatedAt = FakeNow },
                 userEmails: [], externalLogins: [],
-                profile: null));
+                profile: null).WithEmail(email));
     }
 
     [HumansFact]

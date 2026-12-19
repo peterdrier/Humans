@@ -685,7 +685,6 @@ public class AccountDeletionServiceTests
         var user = new User
         {
             Id = userId,
-            Email = email,
             UserName = email,
             BurnerName = displayName,
             DisplayName = displayName,
@@ -697,7 +696,8 @@ public class AccountDeletionServiceTests
             user.DeletionRequestedAt = now;
             user.DeletionScheduledFor = now.Plus(Duration.FromDays(30));
         }
-        return UserInfoFactory.Create(user, [], [], null, [], [], []);
+        return UserInfoFactory.Create(
+            user, email is null ? [] : [UserEmailFixtures.Primary(userId, email)], [], null, [], [], []);
     }
 
 }

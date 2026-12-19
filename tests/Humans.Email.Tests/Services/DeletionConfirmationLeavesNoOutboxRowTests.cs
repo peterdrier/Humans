@@ -73,10 +73,7 @@ public sealed class DeletionConfirmationLeavesNoOutboxRowTests : IDisposable
         userService.GetAccountsDueForAnonymizationAsync(Now, Arg.Any<CancellationToken>())
             .Returns([_userId]);
 
-        var user = UserFixtures.MakeUserInfo(_userId, displayName: ErasedName) with
-        {
-            IdentityEmailColumn = ErasedEmail,
-        };
+        var user = UserFixtures.MakeUserInfo(_userId, displayName: ErasedName).WithEmail(ErasedEmail);
         userService.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(user);
         var deletionService = new AccountDeletionService(
             userService, Substitute.For<IUserEmailService>(), Substitute.For<ITeamWrite>(),

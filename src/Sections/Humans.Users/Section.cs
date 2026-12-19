@@ -269,18 +269,12 @@ public sealed class Section :
 
     private const string SectionName = "Users";
 
-    internal const string LegacyIdentityEmailsKey = "users.legacy-identity-emails";
-
     internal const string LeftoverMergeRequestsKey = "users.leftover-merge-requests";
 
     IEnumerable<Handover> ISectionHandovers.Handovers() => [TombstoneStateHandover.Handover];
 
     IEnumerable<Backfill> ISectionBackfills.Backfills() =>
     [
-        new(LegacyIdentityEmailsKey, SectionName,
-            "Create a verified UserEmail row from the legacy User.Email Identity column",
-            "The legacy-column fallback in User.Email / UserInfo.Email",
-            LegacyEmailsStatusAsync, ApplyLegacyEmailsAsync),
         new(LeftoverMergeRequestsKey, SectionName,
             "Dismiss merge requests left from before merges were self-service: removes each pending email, the accounts are untouched",
             "The leftover-request listing and dismiss code in AccountMergeService",
@@ -308,18 +302,6 @@ public sealed class Section :
         }
         return dismissed;
     }
-
-    private static async Task<BackfillStatus> LegacyEmailsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["User", "Legacy User.Email"],
-            [.. (await sp.GetRequiredService<IEmailProblemsService>().ScanAsync(ct)).Problems
-                .Where(p => p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails && p.UserId is not null)
-                .Select(p => (IReadOnlyList<string>)
-                [
-                    p.UserId!.Value.ToString(), p.Email ?? string.Empty,
-                ])]);
-
-    private static async Task<int> ApplyLegacyEmailsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        (await sp.GetRequiredService<IEmailProblemsService>().BackfillLegacyIdentityEmailsAsync(actorUserId, ct)).Count;
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 
