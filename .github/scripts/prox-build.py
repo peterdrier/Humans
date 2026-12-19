@@ -2,14 +2,15 @@
 import json
 import os
 import signal
+import sys
 import time
 import urllib.request
 from datetime import datetime
 
-# A queued self-hosted job can otherwise wait for a day. Give a running build
-# time to finish, but bound both the queue and a worker lost during a build.
+# A queued self-hosted job can otherwise wait for a day. The worker skips itself when
+# the runner is busy, so one still queued after START_GRACE has no runner to take it.
+# Give a running build time to finish, but bound a worker lost during a build.
 START_GRACE = 60
-MAX_QUEUE = 20 * 60
 MAX_BUILD = 18 * 60
 POLL = 10
 WORKFLOW = ".github/workflows/prox-worker.yml"
@@ -18,10 +19,10 @@ RUNNER_SHARERS = (WORKFLOW, ".github/workflows/deploy-qa.yml", ".github/workflow
                   ".github/workflows/localization.yml")
 
 
-def api(path, body=None):
+def api(path, body=None, method=None):
     request = urllib.request.Request(
         f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/{path}",
-        data=json.dumps(body).encode() if body is not None else None,
+        data=json.dumps(body).encode() if body is not None else None, method=method,
         headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}",
                  "Accept": "application/vnd.github+json",
                  "Content-Type": "application/json", "X-GitHub-Api-Version": "2026-03-10"})
@@ -60,6 +61,10 @@ def busy(run_id):
             continue
         if run["path"] not in RUNNER_SHARERS:
             continue
+        # The worker run this one supersedes is being cancelled: its build is about to stop.
+        if (run["path"] == WORKFLOW and run.get("event") == os.environ["GITHUB_EVENT_NAME"]
+                and run.get("head_branch") == os.environ["HEAD_BRANCH"]):
+            continue
         jobs = api(f"runs/{run['id']}/jobs?per_page=100")["jobs"]
         if any(j["status"] == "in_progress" and "humans-prox" in j["labels"] for j in jobs):
             return True
@@ -67,7 +72,7 @@ def busy(run_id):
 
 
 def wait_for_worker(run_id):
-    start = idle_since = time.monotonic()
+    start = time.monotonic()
     running_since = None
     while True:
         jobs = api(f"runs/{run_id}/attempts/1/jobs?per_page=100")["jobs"]
@@ -95,22 +100,52 @@ def wait_for_worker(run_id):
                 running_since = now
             if now - running_since >= MAX_BUILD:
                 return "hosted"
-        elif now - start >= MAX_QUEUE or running_since is not None:
+        elif running_since is not None or now - start >= START_GRACE:
             return "hosted"
-        elif now - idle_since >= START_GRACE:
-            if not busy(run_id):
-                return "hosted"
-            print("Proxmox is busy. Keeping our place in the queue.", flush=True)
-            idle_since = now
+        elif not worker and api(f"runs/{run_id}").get("status") == "completed":
+            print("The worker run ended without a build: its runner was busy.", flush=True)
+            return "hosted"
         time.sleep(POLL)
 
 
-def cancel(run_id):
+def discard(run_id):
+    """Cancel a worker the hosted build replaces. One that never reached the runner has no
+    log to keep, so it is deleted: its cancelled check would show red on the pull request.
+    Returns whether the run was deleted."""
     try:
         api(f"runs/{run_id}/cancel", {})
     except (OSError, ValueError):
         # Already completed, or the API is unavailable. The worker has its own timeout.
         pass
+    try:
+        for _ in range(15):
+            run = api(f"runs/{run_id}")
+            if run["status"] == "completed":
+                break
+            time.sleep(2)
+        else:
+            return False
+        jobs = api(f"runs/{run_id}/attempts/1/jobs?per_page=100")["jobs"]
+        ran = any(j.get("steps") for j in jobs if "humans-prox" in j["labels"])
+        if run["conclusion"] == "cancelled" and not ran:
+            api(f"runs/{run_id}", method="DELETE")
+            print("Removed the worker run: it never started.", flush=True)
+            return True
+    except (OSError, ValueError, KeyError):
+        pass
+    return False
+
+
+def report_free():
+    """For the worker's own plan: a busy runner is not worth queuing for."""
+    free = False
+    try:
+        free = not busy(int(os.environ["GITHUB_RUN_ID"]))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"::warning::Could not tell whether Proxmox is busy ({type(error).__name__}).")
+    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+        print(f"free={str(free).lower()}", file=out)
+    print(f"Proxmox free: {free}")
 
 
 def main():
@@ -124,8 +159,8 @@ def main():
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"::warning::Proxmox worker unavailable ({type(error).__name__}).")
     finally:
-        if result == "hosted" and run_id:
-            cancel(run_id)
+        if result == "hosted" and run_id and discard(run_id):
+            run_id = None  # Nothing left for the hosted job to link to.
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
         print(f"result={result}", file=out)
         print(f"worker={run_id or ''}", file=out)
@@ -135,4 +170,7 @@ def main():
 if __name__ == "__main__":
     # GitHub sends SIGINT to the step when a newer push supersedes this one.
     signal.signal(signal.SIGTERM, signal.default_int_handler)
-    main()
+    if sys.argv[1:] == ["free"]:
+        report_free()
+    else:
+        main()

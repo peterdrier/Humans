@@ -62,7 +62,7 @@ Publishing a GitHub release on a `v*` tag starts it. It proves the tagged commit
 | `e2e.yml` | daily | Playwright against QA |
 | `localization.yml` | twice a month | hard-coded string report |
 | `test-fork.yml` | on request | unit tests for one reviewed commit of a fork pull request |
-| `prox-worker.yml` | with PR and Deploy QA | the same unit tests on the fast runner; the hosted job is the fallback |
+| `prox-worker.yml` | with PR and Deploy QA | the same unit tests on the fast runner; the hosted job is the fallback. A busy runner is never queued for: the worker skips itself and the hosted job starts at once |
 | `claude-review.yml`, `pr-labels.yml`, `merge-conflicts.yml`, `surface-report*.yml`, `board-tidy.yml` | pull request events and schedules | review, labels and reports; none of them builds or deploys |
 
 ## Invariants

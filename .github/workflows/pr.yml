@@ -40,8 +40,9 @@ jobs:
         if: steps.plan.outputs.ci_scripts == 'true'
         run: python3 -m unittest discover -s .github/scripts -v
 
-  # The Proxmox worker starts on the same event. Only this hosted observer can cancel a
-  # stranded worker run; it never executes build commands, and falls back to hosted.
+  # The Proxmox worker starts on the same event, unless its runner is busy. Only this hosted
+  # observer can cancel a stranded worker run, and it deletes one that never started; it never
+  # executes build commands, and falls back to hosted.
   try_prox:
     name: Try Proxmox
     needs: plan

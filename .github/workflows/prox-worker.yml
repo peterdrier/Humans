@@ -21,6 +21,7 @@ permissions:
 jobs:
   # Same plan.py as the hosted run, so the EF step's digest matches its watcher's.
   # Fast: it must queue the worker well inside prox-build.py's START_GRACE.
+  # A busy runner is not queued for: the worker is skipped and the hosted build starts at once.
   plan:
     name: Plan
     if: >-
@@ -31,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.plan.outputs.code }}
+      free: ${{ steps.free.outputs.free }}
       contexts: ${{ steps.plan.outputs.contexts }}
       contexts_digest: ${{ steps.plan.outputs.contexts_digest }}
     steps:
@@ -46,11 +48,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ github.event_name == 'push' && 'main' || 'pr' }}
         run: python3 -I .github/scripts/plan.py "$MODE"
+      - name: Check the runner is free
+        id: free
+        if: steps.plan.outputs.code == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: python3 -I .github/scripts/prox-build.py free
 
   worker:
     name: Worker
     needs: plan
-    if: ${{ needs.plan.outputs.code == 'true' }}
+    if: ${{ needs.plan.outputs.code == 'true' && needs.plan.outputs.free == 'true' }}
     permissions:
       contents: read
     uses: ./.github/workflows/_unit-tests.yml
