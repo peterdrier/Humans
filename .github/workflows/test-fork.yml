@@ -1,0 +1,51 @@
+name: Test Fork PR
+
+# Fork PRs never run workflows automatically. A maintainer reviews the diff, then runs this
+# from main with the PR number and the full SHA of the reviewed commit. Runs on GitHub-hosted
+# runners with a read-only token, no secrets and no shared caches. It reports no CI Gate on the
+# fork PR: to land the change, push the reviewed SHA to a branch here and open a PR from it.
+on:
+  workflow_dispatch:
+    inputs:
+      fork_pr:
+        description: Fork PR number
+        required: true
+      fork_sha:
+        description: Full 40-character commit SHA reviewed on the fork PR
+        required: true
+
+# Fork code must neither read nor write main's caches.
+cache-mode: none
+
+concurrency:
+  group: test-fork-${{ inputs.fork_pr }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check inputs
+        env:
+          FORK_PR: ${{ inputs.fork_pr }}
+          FORK_SHA: ${{ inputs.fork_sha }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || ! "$FORK_PR" =~ ^[1-9][0-9]*$ || ! "$FORK_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Run from main with the PR number and the full SHA of the reviewed commit."
+            exit 1
+          fi
+
+  unit_tests:
+    name: Unit Tests
+    needs: validate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_unit-tests.yml
+    with:
+      ref: refs/pull/${{ inputs.fork_pr }}/head
+      expected_sha: ${{ inputs.fork_sha }}
+      use_cache: false

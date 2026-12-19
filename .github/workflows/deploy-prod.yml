@@ -1,0 +1,105 @@
+name: Deploy Production
+
+# Promotes the exact image Deploy QA attested on main. No compile, no retag, no re-test.
+# A release runs the tagged commit's copy of this file; the Protected Release Tags ruleset
+# keeps v* tags to maintainers. Older tags (before this workflow existed) use the dispatch.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag, branch or commit on main to release.
+        default: main
+      allow_rollback:
+        description: Deploy even if production runs a newer or unrelated commit.
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify_qa:
+    name: Verify Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      attestations: read
+    outputs:
+      target_sha: ${{ steps.verify.outputs.target_sha }}
+      image_sha: ${{ steps.verify.outputs.image_sha }}
+      image_tag: ${{ steps.verify.outputs.image_tag }}
+      image_digest: ${{ steps.verify.outputs.image_digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          filter: blob:none
+          persist-credentials: false
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # On main, green on its latest Deploy QA run, and the image attested by deploy-qa.yml
+      # on main for that exact commit.
+      - name: Verify QA passed
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GHCR_TOKEN: ${{ github.token }}
+          REF: ${{ github.event.release.tag_name || inputs.ref }}
+        run: |
+          export IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          python3 -I .github/scripts/verify-qa.py verify "$REF"
+
+  deploy_prod:
+    name: Deploy Production
+    needs: verify_qa
+    environment: production
+    runs-on: ${{ fromJSON(vars.PROD_COOLIFY_RUNS_ON || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # Approval can sit for hours: the tag must still point at the verified digest.
+      - name: Re-verify after approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GHCR_TOKEN: ${{ github.token }}
+          IMAGE_SHA: ${{ needs.verify_qa.outputs.image_sha }}
+          IMAGE_DIGEST: ${{ needs.verify_qa.outputs.image_digest }}
+        run: |
+          export IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          python3 -I .github/scripts/verify-qa.py recheck "$IMAGE_SHA" "$IMAGE_DIGEST"
+      - uses: ./.github/actions/deploy
+        with:
+          api_url: ${{ secrets.COOLIFY_API_URL }}
+          api_token: ${{ secrets.COOLIFY_API_TOKEN }}
+          app_uuid: ${{ vars.COOLIFY_APP_UUID }}
+          image_tag: ${{ needs.verify_qa.outputs.image_tag }}
+          expected_sha: ${{ needs.verify_qa.outputs.image_sha }}
+          app_url: ${{ vars.APP_URL }}
+          on_downgrade: fail
+          allow_rollback: ${{ inputs.allow_rollback == true }}

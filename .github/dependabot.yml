@@ -70,6 +70,6 @@ updates:
     commit-message:
       prefix: "chore(e2e-deps)"
     ignore:
-      # Tracks the Node major the e2e workflow runs on (node-version in e2e-qa.yml).
+      # Tracks the Node major the e2e workflow runs on (node-version in e2e.yml).
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]

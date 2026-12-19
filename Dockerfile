@@ -42,12 +42,13 @@ EXPOSE 9090
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD curl -f http://localhost:8080/health/live || exit 1
 
-# Copy entrypoint wrapper (handles preview environment DB selection)
-COPY --chown=appuser:appuser docker-entrypoint.sh /app/docker-entrypoint.sh
+# Entrypoint wrapper (handles preview environment DB selection). Outside /app and root-owned,
+# so neither the app user nor the published app layers can replace it.
+COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # tini as PID 1: the kernel ignores a default-action SIGABRT sent to PID 1, so a dotnet crash (a startup failure
 # rethrown from Program.cs included) ends in a glibc general protection fault, exit 139, instead of abort, exit 134.
-ENTRYPOINT ["/usr/bin/tini", "--", "/app/docker-entrypoint.sh"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/docker-entrypoint.sh"]
 
 # Build stage
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
@@ -71,7 +72,7 @@ RUN dotnet publish src/Humans.Web/Humans.Web.csproj -c Release -o /app/publish \
         -p:TreatWarningsAsErrors=false \
         -p:SourceRevisionId="${SOURCE_COMMIT}"
 
-# CI image (.github/workflows/build.yml): the app is already built, tested and published
+# CI image (.github/actions/build-image): the app is already built, tested and published
 # on the runner, partitioned into dependency and app contexts so ghcr.io and Coolify
 # reuse the larger third-party/native layer across commits:
 #   docker buildx build --target prebuilt \

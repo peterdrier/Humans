@@ -1,0 +1,30 @@
+name: Set up .NET
+description: .NET SDK, the NuGet cache on hosted runners, and build-server settings safe for shared runners.
+
+inputs:
+  use_cache:
+    description: Restore and save ~/.nuget/packages. Off for fork code and on self-hosted runners.
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.0.x'
+
+    # Self-hosted runners keep their own package folder; their cache would only be uploaded again.
+    - name: Cache NuGet packages
+      if: inputs.use_cache == 'true' && runner.environment == 'github-hosted'
+      uses: actions/cache@v6
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
+        restore-keys: nuget-${{ runner.os }}-
+
+    # No MSBuild server or reused nodes: several runner users share one Proxmox VM.
+    - name: Keep build servers per job
+      shell: bash
+      run: |
+        echo "DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1" >> "$GITHUB_ENV"
+        echo "MSBUILDDISABLENODEREUSE=1" >> "$GITHUB_ENV"

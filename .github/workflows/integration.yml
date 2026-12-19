@@ -1,0 +1,91 @@
+name: Integration Tests
+
+# Nightly on main, and on request for any branch: `gh workflow run integration.yml --ref <branch>`.
+# Never on PR pushes. A branch other than main always runs on GitHub-hosted runners.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  RUNS_ON: ${{ github.ref == 'refs/heads/main' && (vars.BUILD_RUNS_ON || '["ubuntu-latest"]') || '["ubuntu-latest"]' }}
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      runs_on: ${{ env.RUNS_ON }}
+      shard_count: ${{ steps.plan.outputs.shard_count }}
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Plan
+        id: plan
+        env:
+          INTEGRATION_SHARD_COUNT: ${{ vars.INTEGRATION_SHARD_COUNT }}
+        run: python3 -I .github/scripts/plan.py full
+
+  build:
+    name: Build
+    needs: plan
+    runs-on: ${{ fromJSON(needs.plan.outputs.runs_on) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-image
+        with:
+          head_sha: ${{ github.sha }}
+          push: 'false'
+          build_integration_tests: 'true'
+
+  integration:
+    name: Integration (${{ matrix.shard }}/${{ needs.plan.outputs.shard_count }})
+    needs: [plan, build]
+    runs-on: ${{ fromJSON(needs.plan.outputs.runs_on) }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/integration-shard
+        with:
+          shard: ${{ matrix.shard }}
+          shard_count: ${{ needs.plan.outputs.shard_count }}
+
+  report_failure:
+    name: Report Failure
+    needs: [plan, build, integration]
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: nightly-red-issue
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/report-failure
+        with:
+          title: Integration tests on main are red
+          details: >-
+            Each failed test is listed at the end of its job log, in the "Summarize failures" step. To
+            reproduce, start Docker and run `HUMANS_INTEGRATION_TESTS=1 dotnet test tests/Humans.Integration.Tests -v quiet`.

@@ -1,4 +1,4 @@
-name: Board tidy
+name: Board Tidy
 
 # Twice-weekly upkeep of the "Humans Project" board (github.com/orgs/nobodies-collective/projects/1)
 # by Claude, following .claude/board-tidy-prompt.md. It may move Status, add missing issues,
@@ -41,6 +41,7 @@ concurrency:
 
 jobs:
   tidy:
+    name: Tidy
     # The fork syncs this file too; only the org repo owns the board.
     if: github.repository == 'nobodies-collective/Humans'
     runs-on: ubuntu-latest
