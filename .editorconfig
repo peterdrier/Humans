@@ -67,6 +67,10 @@ dotnet_diagnostic.xUnit1051.severity = none
 dotnet_diagnostic.xUnit1069.severity = none
 # Test-local token sources outlive every lambda that captures them; Peter, peterdrier/Humans#2582.
 resharper_access_to_disposed_closure_highlighting = none
+# A fake reads a local flag that the test flips mid-test; that is the test. Peter, peterdrier/Humans#2582.
+resharper_access_to_modified_closure_highlighting = none
+# Logging and caching tests pass operation:/filePath:/memberName: to check what gets recorded.
+resharper_explicit_caller_info_argument_highlighting = none
 
 [*.csproj]
 indent_style = tab
