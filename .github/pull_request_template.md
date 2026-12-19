@@ -26,9 +26,9 @@ Tick items as you go, or strike through (`~~item~~`) with a reason if a row genu
 
 <!-- List existing services/components/helpers/routes/DTOs considered before adding new surface. Use "No new durable surface" when true. -->
 
-## UI changes / screenshots
+## UI changes
 
-<!-- Drop screenshots or short clips for any user-visible change. Delete this section if there are none. -->
+<!-- What a user sees change, in words. Images go only in the "Screens" comment that the screen-review skill posts (tools/look-audit/publish.sh), never here. Delete this section if there are none. -->
 
 ## Checklist
 
